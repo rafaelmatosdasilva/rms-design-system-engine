@@ -44,7 +44,7 @@ test('its main findings: what fails first, one a check, its fix when the run pri
   const out = firstResultLines({ component: 'cardTile', findings: main, report: 'out/first-result.txt' });
   assert.match(out[0], /^🎯 First result: cardTile, the component Figma and the code pair most fully, checked against Figma \(its whole report: out\/first-result\.txt\)\.$/);
   assert.ok(out.includes('      What to do: styles/tokens.css:10 - change --acme-radius-control: 4px → 6px (you decide which side is right, then one side changes).'));
-  assert.deepEqual(out.slice(-3), ['   /rms-design-system-engine check the cardTile and show it in the style guide', '   /rms-design-system-engine which component should I fix first?', '   /rms-design-system-engine check everything']);
+  assert.deepEqual(out.slice(-3), ['   /rms-design-system-engine check the cardTile and show it in the control center', '   /rms-design-system-engine which component should I fix first?', '   /rms-design-system-engine check everything']);
   assert.match(firstResultLines({ component: 'chip', findings: [], asked: true })[1], /Nothing to fix in chip/);
 });
 
@@ -56,7 +56,7 @@ test('the command on a system set up: one component checked, its findings and wh
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /SUMMARY\n🎯 First result: \w+, the component Figma and the code pair most fully, checked against Figma/);
   assert.match(r.stdout, /\n {3}1\. .+\n {6}What to do: .+/);
-  assert.match(r.stdout, /Ask next:\n {3}\/rms-design-system-engine check the \w+ and show it in the style guide/);
+  assert.match(r.stdout, /Ask next:\n {3}\/rms-design-system-engine check the \w+ and show it in the control center/);
   assert.match(r.stdout, /NEXT: show the person these findings/);
   assert.ok(existsSync(join(dir, '.design-system-engine-out', 'first-result.txt')), 'the whole report kept');
   rmSync(join(dir, 'figma', 'structure.snapshot.json'));

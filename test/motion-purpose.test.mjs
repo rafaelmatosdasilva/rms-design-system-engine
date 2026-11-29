@@ -73,8 +73,8 @@ test('a component moving with a token meant for another size is said on the moti
     const sp = join(dir, 'src/figma/figma-structure.snapshot.json'), st = JSON.parse(readFileSync(sp, 'utf8'));
     st.components.button = { ...(st.components.button ?? {}), box: { width: 320, height: 130 } };
     writeFileSync(sp, JSON.stringify(st));
-    const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
-    const html = readPage(join(dir, '.design-system-engine-out/styleguide/index.html'));
+    const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+    const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
     const data = JSON.parse(html.match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
     const row = (data.motion?.overview ?? []).find((x) => x.vars.some((v) => v.var === '--motion-quick'));
     assert.ok(row, r.stdout.slice(-2000));

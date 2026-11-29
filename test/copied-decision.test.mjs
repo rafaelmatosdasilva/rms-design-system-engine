@@ -1,4 +1,4 @@
-// A decision copied from the style guide: the system's command, the page by its kind and name, the decision in words.
+// A decision copied from the control center: the system's command, the page by its kind and name, the decision in words.
 // The router turns it into the command (route.mjs → copiedDecision, decisionSteps); drafts name the task that wrote
 // them (doc-source-dsds.mjs → DRAFT, draftTask), the System page holds its drafts apart, and the review is kept to that
 // task and to the number the person saw (intent-changes.mjs → reviewPlan, draftLinesPlan).

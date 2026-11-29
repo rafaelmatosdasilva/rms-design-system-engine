@@ -1,4 +1,4 @@
-// known-pages: every style guide this computer built is built again when the installed engine moves on - a merge
+// known-pages: every control center this computer built is built again when the installed engine moves on - a merge
 // pulled in, or the daily self-update - through the engine's own post-merge hook. Only the pages that fell behind, under
 // the same rules as every rebuild; never a test's or a temporary folder's page on the person's list.
 import { test } from 'node:test';
@@ -15,10 +15,10 @@ const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, env: ENV, en
 const run = (cmd, args, o = {}) => spawnSync(cmd, args, { ...o, env: ENV });
 // The fixtures sit in the system's temporary folder, which rememberPage leaves out on purpose: here another one counts.
 const NOT_TMP = '/no-such-temporary-folder';
-const PAGE = '.design-system-engine-out/styleguide/index.html';
+const PAGE = '.design-system-engine-out/control-center/index.html';
 const project = (stamp) => {
   const dir = makeFixture({ 'ds-config.json': {}, '.gitlab-source.json': { ref: 'master', sha: 'code-new' } });
-  if (stamp) { mkdirSync(join(dir, '.design-system-engine-out/styleguide'), { recursive: true }); writeFileSync(join(dir, PAGE), `<html><head>${stampMeta(stamp)}</head></html>`); }
+  if (stamp) { mkdirSync(join(dir, '.design-system-engine-out/control-center'), { recursive: true }); writeFileSync(join(dir, PAGE), `<html><head>${stampMeta(stamp)}</head></html>`); }
   return dir;
 };
 function engineRepo() {

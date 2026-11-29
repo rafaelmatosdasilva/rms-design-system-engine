@@ -93,7 +93,7 @@ reference it points to say, never from memory or from this table alone.
 | Figma brought in line with the code (a component's role, its accessibility spec), accessibility findings pinned on the screens, or the prototypes' gaps sent to Figma as a to do list, once the person says yes | `figma-edits` |
 | a component's props and values, where a component is used, or a token's variable and value, asked or needed to write UI | `ask-the-system` |
 | CI, webhooks, git hooks or the project's Claude hooks | `ci-and-hooks` |
-| the control center published for the team, one link rebuilt on every push (GitHub Pages or GitLab Pages) | `publish-styleguide` |
+| the control center published for the team, one link rebuilt on every push (GitHub Pages or GitLab Pages) | `publish-control-center` |
 | an idea, an article or a fix for the engine itself, not for a design system | `engine-ideas` |
 
 Reference (`rms-design-system-engine --reference <name>`): `usage` (every command, option and output), `config`
@@ -161,7 +161,7 @@ Route by intent:
 - **The whole design system:** run `rms-design-system-engine` in the terminal (or `/rms-design-system-engine` in Claude Code),
   then follow the `full-audit` recipe.
 - **The control center:** a request that names it gets it, accessibility named or not ("show the
-  accessibility of buttonPrimary in the control center"): `--styleguide`, with `--component <name>` when
+  accessibility of buttonPrimary in the control center"): `--control-center`, with `--component <name>` when
   it names one. That page holds the component and the ones it nests only, written beside the whole
   system's page (`styleguide/<name>.html`), never in its place. Accessibility asked for alone stays
   in the chat (`--only accessibility`) and builds no page.

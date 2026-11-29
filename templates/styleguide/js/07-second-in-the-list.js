@@ -322,7 +322,7 @@
         lib && lib.instances != null ? lib.instances + ' instance' + (lib.instances === 1 ? '' : 's') + ' in ' + lib.files + ' team file' + (lib.files === 1 ? '' : 's') + ' (Figma\'s library analytics)' : 'Team files the engine does not read are not counted' + (lib && lib.unseen ? ': ' + lib.unseen : '') + '.'].filter(Boolean)) : '';
       var after = x.status === 'waiting' ? '<p class="sg-il-line">Not made yet: once the script runs and Figma is read again, rms-design-system-engine --change-report ' + esc(x.component) + ' fills this in.</p>'
         : diffTable(x.real) + (x.mismatch.length ? '<p class="sg-il-line"><strong>' + esc('Not what the change said (' + x.mismatch.length + ')') + '</strong></p>' + lines(x.mismatch.map(function (y) { return capital(y.change) + ' ' + y.what + (y.from != null || y.to != null ? ': ' + [y.from, y.to].filter(function (z) { return z != null; }).join(' → ') : ''); })) : '<p class="sg-il-line">It is what the change said.</p>');
-      // What to do, from its status: a person makes the change in Figma (the style guide never writes there), then Figma
+      // What to do, from its status: a person makes the change in Figma (the control center never writes there), then Figma
       // is read again. Its See in Figma opens the component's node, as every Figma task's does. Made or taken back: nothing.
       var fcComp = HAS_PAGE[x.component], fcUrl = fcComp ? figmaUrlOf(fcComp) : null;
       var fcTodo = x.status === 'waiting' ? 'Make its steps in Figma, then read Figma again.'

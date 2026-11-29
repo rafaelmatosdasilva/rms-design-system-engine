@@ -76,7 +76,7 @@ test('asked in words, it is the run that hears, and the reader named is the one 
   assert.ok(!how.run?.some((x) => /--hear/.test(x)), String(how.run));
 });
 
-test('what the style guide shows: who heard it, when, what was said apart, and to hear again once it changed', () => {
+test('what the control center shows: who heard it, when, what was said apart, and to hear again once it changed', () => {
   const run = { at: '2026-11-14T10:00:00Z', reader: { name: 'VoiceOver', version: 'macOS 27.2' }, components: {
     menu: { signature: 'aaa', lines: [{ desc: 'button.menu', want: 'button, Menu, expanded', said: 'Menu, button', ok: false, missing: [{ part: 'state', want: 'expanded' }] }, { desc: 'a.home', want: 'link, Home', said: 'Home, link', ok: true }] },
   } };
@@ -93,11 +93,11 @@ test('what the style guide shows: who heard it, when, what was said apart, and t
   assert.match(heardLine({ reader: null, why: 'VoiceOver is not allowed to be driven on this computer yet', how: 'Turn it on.' }), /^Nothing heard: VoiceOver is not allowed .*\. Turn it on\.$/);
 });
 
-test('no style guide, no reader: the run says why and writes what it found', async () => {
+test('no control center, no reader: the run says why and writes what it found', async () => {
   const dir = makeFixture({ 'ds-config.json': '{}' });
   try {
     const run = await hearRun(dir, {}, { load: async () => { throw new Error('never asked'); } });
-    assert.match(run.why, /no style guide/);
+    assert.match(run.why, /no control center/);
     assert.ok(JSON.parse(readFileSync(join(dir, RESULT_FILE), 'utf8')).why);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

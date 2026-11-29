@@ -89,7 +89,7 @@ Click a component on the screen. The innermost one under the pointer is picked (
 | Place | What it holds |
 |---|---|
 | This browser | A working copy of each theme, and the one in use, kept per system so a theme made on one guide never shows on another |
-| Your themes folder | One file per theme, `<name>.theme.json`, in a folder per system: `~/.claude/rms-design-system-engine-themes/<system>/` unless `styleguide.themes` names another |
+| Your themes folder | One file per theme, `<name>.theme.json`, in a folder per system: `~/.claude/rms-design-system-engine-themes/<system>/` unless `controlCenter.themes` names another |
 | The team's themes store | Every theme the team made, when `stores.themes` is set: each build sends yours that it lacks |
 
 - The first save asks for the folder once (Chrome writes into it from then on). Other browsers download the file, to be put there by hand.

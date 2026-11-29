@@ -61,7 +61,7 @@ test('the edit check: a rule the edit adds that nearly copies a system component
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the audit says it under System health, and the style guide puts it in the component\'s To do as a decision', { timeout: budget(300000) }, async (t) => {
+test('the audit says it under System health, and the control center puts it in the component\'s To do as a decision', { timeout: budget(300000) }, async (t) => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-copy-'), shop = `${dir}-shop`;
   try {
     const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
@@ -77,8 +77,8 @@ test('the audit says it under System health, and the style guide puts it in the 
     mkdirSync(shop, { recursive: true });
     writeFileSync(join(shop, 'shop.css'), `/* the shop's own */\n.shopButton {\n  ${copy};\n}\n`);
     writeFileSync(join(shop, 'index.html'), '<link rel="stylesheet" href="shop.css">\n<button class="shopButton">Buy</button>\n');
-    const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
-    const html = readPage(join(dir, '.design-system-engine-out/styleguide/index.html'));
+    const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+    const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
     const data = JSON.parse(html.match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
     const button = (data.allComponents ?? data.components).find((c) => c.name === 'button');
     assert.deepEqual(button?.copies?.map((x) => [x.product, x.file, x.line, x.cls]), [[basename(shop), 'shop.css', 2, 'shopButton']], r.stdout.slice(-2000));
@@ -90,7 +90,7 @@ test('the audit says it under System health, and the style guide puts it in the 
     const c = await launchChrome(chromePath);
     try {
       const { send, close } = await connectCDP(c.wsUrl);
-      const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}#c-button/products`);
+      const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#c-button/products`);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
       const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
       let row = '';

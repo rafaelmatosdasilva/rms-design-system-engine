@@ -1,4 +1,4 @@
-// Each pattern the style guide draws has one implementation, used everywhere (the owner's rule, 16 November 2026): a
+// Each pattern the control center draws has one implementation, used everywhere (the owner's rule, 16 November 2026): a
 // component's Rules, Accessibility, Documentation and History areas are the very table and panel of the page of the same
 // name, a list of names is shown as pills with one "N more", a date is said by one of the shared helpers, and a side
 // panel's cards come from one helper. These tests keep a second way from coming back.

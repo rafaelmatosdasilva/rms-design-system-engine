@@ -1,5 +1,5 @@
 // An id a label or a reference points at, on more than one element: the reference lands on the first one, which may
-// be another copy of the component (the style guide's thumbnail of it). The browser check names it, and the style
+// be another copy of the component (the control center's thumbnail of it). The browser check names it, and the style
 // guide gives every copy it draws ids of its own, with what points at them inside it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ test('ids used once, or used twice where nothing points at them: nothing to say'
   assert.deepEqual(out, []);
 });
 
-test('style guide: a thumbnail is drawn with ids of its own, and what points at them inside it follows', { skip: SKIP, timeout: budget(60000) }, async () => {
+test('control center: a thumbnail is drawn with ids of its own, and what points at them inside it follows', { skip: SKIP, timeout: budget(60000) }, async () => {
   assert.match(js('06-overview.js'), /var k = src\.cloneNode\(true\); uniqueIds\(k\);/, 'the overview\'s copy of a preview');
   const src = js('18-component-playground.js');
   const fn = src.slice(src.indexOf('  var ID_N = 0'), src.indexOf('\n  }\n', src.indexOf('function uniqueIds')) + 4);

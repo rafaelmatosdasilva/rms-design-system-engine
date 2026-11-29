@@ -83,10 +83,10 @@ test('the reading is kept on the build, so a run with no browser reads it again'
 });
 
 test("where the stories disagree, a change to make in the component's Documentation, never a draft to write", { skip: READY, timeout: budget(600000) }, async () => {
-  const a = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], {
+  const a = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], {
     cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(280000) });
   assert.ok(a.status === 0 || a.status === 1, `${a.stdout}\n${a.stderr}`.slice(-2000));
-  const out = join(dir, '.design-system-engine-out', 'styleguide');
+  const out = join(dir, '.design-system-engine-out', 'control-center');
   const { serveStatic } = await import('../lib/storybook-stories.mjs');
   const { launchChrome, connectCDP, openPage, waitForTrue } = await import('../lib/cdp.mjs');
   const server = await serveStatic(out), c = await launchChrome(CHROME);

@@ -39,8 +39,8 @@ test('its control center has the Tokens page and its Export menu of every format
   writeFileSync(join(dir, 'src', 'styles', 'tokens.css'), TOKENS);
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ name: 'Acme', paths: { themeCSS: 'src/styles/tokens.css' }, figma: { modes: MODES } }));
   spawnSync('git', ['init', '-q'], { cwd: dir });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(380000) });
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(380000) });
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const data = JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)?.[1] ?? 'null');
   assert.ok(data, `${r.stdout}\n${r.stderr}`.slice(-1500));
   assert.equal(data.allVars.length, 5);

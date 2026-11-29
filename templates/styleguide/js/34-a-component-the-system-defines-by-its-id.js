@@ -80,7 +80,7 @@
   if (sMount) {
     sMount.innerHTML = DATA.ui && DATA.ui.field ? DATA.ui.field.markup : '<input type="text" class="sg-input">';
     sMount.insertAdjacentHTML('afterbegin', '<svg class="sg-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>');
-    var q = sMount.querySelector('input'); q.type = 'search'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search the style guide'); q.removeAttribute('value');
+    var q = sMount.querySelector('input'); q.type = 'search'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search the control center'); q.removeAttribute('value');
     // Its clear button: the page's own (the browser's is hidden), 32px square inside the field, shown while it has words.
     var qClear = document.createElement('button'); qClear.type = 'button'; qClear.className = 'sg-btn sg-search-clear'; qClear.setAttribute('aria-label', 'Clear the search'); qClear.hidden = true;
     qClear.innerHTML = '<svg class="sg-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
@@ -441,7 +441,7 @@
       // tried), it keeps where the person is, their scroll and their focus.
       var page = target.id + (target._screen ? '/' + (target._title ? at.slug : '') : ''), fresh = route.at !== page; route.at = page;
       if (fresh) { window.scrollTo(0, 0); requestAnimationFrame(function () { window.scrollTo(0, 0); }); }   // every page opens at its top, the browser's own jump to the address's section undone
-      var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living style guide';
+      var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
       if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
     route.ran = true; nudge();

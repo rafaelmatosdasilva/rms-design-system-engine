@@ -12,7 +12,7 @@ import { installHooks, installGitHooks, gitHooksStatus, upgradeHooks } from '../
 import { makeFixture } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
-// Every git hook the engine writes: the checks before a commit and a push, the local style guide after a change.
+// Every git hook the engine writes: the checks before a commit and a push, the local control center after a change.
 const ALL = ['pre-commit', 'pre-push', 'post-commit', 'post-merge', 'post-rewrite'];
 const each = (v) => Object.fromEntries(ALL.map((n) => [n, v]));
 // A git that reads no person's own settings, and writes as a role.

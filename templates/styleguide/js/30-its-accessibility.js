@@ -188,7 +188,7 @@
       var comp = /^Figma has the (.+) component[;.] [Tt]he code does not have it yet\.$/.exec(t.say || '');
       // A component only the code has: its file on the code's side, nothing on Figma's.
       if (t.codeFile) return { from: t, key: '\u0000system:' + i + ':' + t.say, area: 'Parity', kind: 'Component', figma: '<span class="pg-par-none">Not there</span>', code: '<code>' + esc(t.codeFile) + '</code>', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: (WHO[t.who] || WHO.both) + teamNote(t.say, t.team), st: 'todo', rel: PAR_REL.code, at: DATA.builtAt || null };
-      return { key: '\u0000system:' + i + ':' + t.say, area: t.area || (comp ? 'Parity' : 'Style guide'), kind: t.type || (comp ? 'Component' : 'Stand-in'), figma: comp ? '<code>' + esc(comp[1]) + '</code>' : '', code: comp ? '<span class="pg-par-none">Not there</span>' : t.found ? '<p>' + esc(t.found) + '</p>' : '', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: (WHO[t.who] || WHO.both) + teamNote(t.say, t.team), st: t.st || (t.who !== 'both' ? 'todo' : 'check'), rel: comp ? PAR_REL.figma : '', from: t, at: DATA.builtAt || null, figmaUrl: t.figmaUrl || null };
+      return { key: '\u0000system:' + i + ':' + t.say, area: t.area || (comp ? 'Parity' : 'Control center'), kind: t.type || (comp ? 'Component' : 'Stand-in'), figma: comp ? '<code>' + esc(comp[1]) + '</code>' : '', code: comp ? '<span class="pg-par-none">Not there</span>' : t.found ? '<p>' + esc(t.found) + '</p>' : '', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: (WHO[t.who] || WHO.both) + teamNote(t.say, t.team), st: t.st || (t.who !== 'both' ? 'todo' : 'check'), rel: comp ? PAR_REL.figma : '', from: t, at: DATA.builtAt || null, figmaUrl: t.figmaUrl || null };
     });
     if (sys.length) order.push({ name: null, rows: sys });
     COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
@@ -371,7 +371,7 @@
     // What belongs to no one component (the system's tokens, a control the page stands in for): each kind's own table
     // under the components', its rows numbered as before. A component only one side has is a row of the table above.
     var inTable = function (r) { return r.from && (r.from.figmaOnly || r.from.codeOnly || r.from.pairing); };
-    var sysHTML = byKind.map(function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0], rows = g ? g.rows.filter(function (r) { return !inTable(r); }) : []; return rows.length ? issueTableHTML(rows, '', esc(k.area === 'Style guide' ? 'Missing components' : k.area === 'System' ? 'Tokens' : k.area), k.area) : ''; }).filter(Boolean).join('');
+    var sysHTML = byKind.map(function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0], rows = g ? g.rows.filter(function (r) { return !inTable(r); }) : []; return rows.length ? issueTableHTML(rows, '', esc(k.area === 'Control center' ? 'Missing components' : k.area === 'System' ? 'Tokens' : k.area), k.area) : ''; }).filter(Boolean).join('');
     var html = '<div class="sg-todo-head"><p class="pg-par-sum sg-todo-sum">' + chipsRow + '</p></div>' +
       table +
       (sysHTML ? '<h3 class="sg-mx-sys-head">Not tied to one component</h3><div class="sg-mx-sys">' + sysHTML + '</div>' : '');

@@ -256,7 +256,7 @@ test('a folder store: read and written on this computer; the lines say what each
   assert.equal(readFileSync(join(shared, 'team', 'design-system-engine-kept.json'), 'utf8'), '[{"reason":"brand"}]');
   const lines = (await accessLines(ROOT, cfg, { env, offline: true })).join('\n');
   assert.match(lines, /Snapshots: lives in design\/snapshots; you can only read it: this setup reads snapshots from design\/snapshots and writes it nowhere/);
-  assert.match(lines, /Style guide: lives in the folder .*site; you can change it/);
+  assert.match(lines, /Control center: lives in the folder .*site; you can change it/);
 });
 
 test('the differences kept on purpose are a part of their own, kept with the decisions when the setup names no place', () => {
@@ -271,7 +271,7 @@ test('the differences kept on purpose are a part of their own, kept with the dec
   assert.deepEqual([...localFiles(ROOT, {}, 'decisions').keys()], ['design-system-engine-checked.json']);
 });
 
-test('publishing the style guide sends the page and what it links to, never the rest of its folder', async () => {
+test('publishing the control center sends the page and what it links to, never the rest of its folder', async () => {
   const { pageFiles } = await import('../lib/stores.mjs');
   const { mkdirSync, writeFileSync } = await import('node:fs');
   const { join } = await import('node:path');
@@ -302,7 +302,7 @@ test('the team\'s themes: read into the engine\'s own folder, never the project\
   assert.equal(existsSync(join(shared, 'themes', '.env')), false, 'only theme files are sent');
 });
 
-test('a style guide build shares the themes the store lacks, or holds older; a colleague\'s newer one is kept', async () => {
+test('a control center build shares the themes the store lacks, or holds older; a colleague\'s newer one is kept', async () => {
   const { themesToShare, THEMES_DIR } = await import('../lib/stores.mjs');
   const ROOT = project(), mine = project();
   mkdirSync(join(ROOT, THEMES_DIR), { recursive: true });
@@ -434,7 +434,7 @@ test('a store on GitHub is read and written with git, the same way as one on Git
   assert.match(no.line, /git could not reach it/);
 });
 
-test('publishing the style guide again removes the files an earlier page linked, never one a page there still links', async () => {
+test('publishing the control center again removes the files an earlier page linked, never one a page there still links', async () => {
   const { pageFiles } = await import('../lib/stores.mjs');
   const { writeStyleguide } = await import('../lib/styleguide-files.mjs');
   const page = (n) => `<!--sg-file:styleguide-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">{"n":${n}}</script>`;
@@ -445,7 +445,7 @@ test('publishing the style guide again removes the files an earlier page linked,
   const g = fakeGitlab({ files: { 'sg/index.html': '<script src="' + old + '"></script>', ['sg/' + old]: 'x', 'sg/index.data.0123456789.js': 'beside the page, as builds once wrote it', 'sg/chip.html': '<script src="chip.data.0123456789.js"></script>', 'sg/chip.data.0123456789.js': 'y', 'sg/notes.txt': 'mine' } });
   writeStyleguide(join(d, 'index.html'), page(2));
   const files = pageFiles(join(d, 'index.html'));
-  const r = await pushStore(project(), cfgWith({ styleguide: { write: { gitlab: LINK, path: 'sg' } } }), 'styleguide', files, 'Style guide', { env, http: g.http });
+  const r = await pushStore(project(), cfgWith({ styleguide: { write: { gitlab: LINK, path: 'sg' } } }), 'styleguide', files, 'Control center', { env, http: g.http });
   assert.equal(r.ok, true, r.line);
   assert.ok(!('sg/' + old in g.files), 'the last build\'s data is removed');
   assert.ok(!('sg/index.data.0123456789.js' in g.files), 'and one an older build left beside the page');
@@ -453,11 +453,11 @@ test('publishing the style guide again removes the files an earlier page linked,
   // A folder store too.
   const dir = project(), cfg = cfgWith({ styleguide: { write: { folder: dir } } });
   mkdirSync(join(dir, 'assets')); writeFileSync(join(dir, old), 'x'); writeFileSync(join(dir, 'notes.txt'), 'mine');
-  assert.equal((await pushStore(project(), cfg, 'styleguide', files, 'Style guide')).ok, true);
+  assert.equal((await pushStore(project(), cfg, 'styleguide', files, 'Control center')).ok, true);
   assert.ok(!existsSync(join(dir, old)) && existsSync(join(dir, 'notes.txt')) && existsSync(join(dir, 'index.html')));
 });
 
-test('publishing the style guide again removes a picture its last data named, never one another page\'s data still names', async () => {
+test('publishing the control center again removes a picture its last data named, never one another page\'s data still names', async () => {
   const { pageFiles } = await import('../lib/stores.mjs');
   const { writeStyleguide } = await import('../lib/styleguide-files.mjs');
   const pic = (seed) => `data:image/png;base64,${Buffer.alloc(3000, seed).toString('base64')}`;
@@ -474,13 +474,13 @@ test('publishing the style guide again removes a picture its last data named, ne
   writeStyleguide(join(d, 'index.html'), page(3));
   const files = pageFiles(join(d, 'index.html'));
   assert.ok([...files.keys()].some((f) => f.startsWith('assets/img/')), 'the picture is sent with the page');
-  const r = await pushStore(project(), cfgWith({ styleguide: { write: { gitlab: LINK, path: 'sg' } } }), 'styleguide', files, 'Style guide', { env, http: g.http });
+  const r = await pushStore(project(), cfgWith({ styleguide: { write: { gitlab: LINK, path: 'sg' } } }), 'styleguide', files, 'Control center', { env, http: g.http });
   assert.equal(r.ok, true, r.line);
   assert.ok(!('sg/' + oldData in g.files) && !('sg/' + oldPic in g.files), 'the last build\'s data and picture are removed');
   for (const f of ['chip.html', chipData, chipPic]) assert.ok('sg/' + f in g.files, f);
 });
 
-test('publishing the style guide again removes the parts its last data named, never one another page\'s data still names', async () => {
+test('publishing the control center again removes the parts its last data named, never one another page\'s data still names', async () => {
   const { pageFiles } = await import('../lib/stores.mjs');
   const { writeStyleguide } = await import('../lib/styleguide-files.mjs');
   const pic = (seed) => `data:image/png;base64,${Buffer.alloc(3000, seed).toString('base64')}`;
@@ -497,7 +497,7 @@ test('publishing the style guide again removes the parts its last data named, ne
   const g = fakeGitlab({ files: { ...at([...before, ...chip]) } });
   writeStyleguide(join(d, 'index.html'), page(3));
   const files = pageFiles(join(d, 'index.html'));
-  const r = await pushStore(project(), cfgWith({ styleguide: { write: { gitlab: LINK, path: 'sg' } } }), 'styleguide', files, 'Style guide', { env, http: g.http });
+  const r = await pushStore(project(), cfgWith({ styleguide: { write: { gitlab: LINK, path: 'sg' } } }), 'styleguide', files, 'Control center', { env, http: g.http });
   assert.equal(r.ok, true, r.line);
   assert.ok(!('sg/' + oldPart in g.files) && !('sg/' + oldPic in g.files), 'the last build\'s part and its picture are removed');
   for (const f of ['chip.html', chipPart, chipPic]) assert.ok('sg/' + f in g.files, f);
@@ -506,10 +506,10 @@ test('publishing the style guide again removes the parts its last data named, ne
   mkdirSync(join(dir, 'assets'), { recursive: true });
   writeFileSync(join(dir, 'chip.html'), '<script id="sg-data" data-src="assets/chip.data.0123456789.js"></script>');
   writeFileSync(join(dir, oldPart), 'x');
-  assert.equal((await pushStore(project(), cfg, 'styleguide', files, 'Style guide')).ok, true);
+  assert.equal((await pushStore(project(), cfg, 'styleguide', files, 'Control center')).ok, true);
   assert.ok(existsSync(join(dir, oldPart)), 'kept while a page\'s data is missing');
   writeFileSync(join(dir, 'chip.html'), '<p>no data</p>');
-  assert.equal((await pushStore(project(), cfg, 'styleguide', files, 'Style guide')).ok, true);
+  assert.equal((await pushStore(project(), cfg, 'styleguide', files, 'Control center')).ok, true);
   assert.ok(!existsSync(join(dir, oldPart)), 'removed once no page may name it');
 });
 
@@ -523,7 +523,7 @@ test('a refused commit says GitLab\'s reason; a page with none says the status a
   const g = fakeGitlab();
   g.http.send = async (url, o) => (o?.body?.branch ? { ok: false, status: 400, json: async () => ({ message: 'A file with this name already exists' }) } : fakeGitlab().http.send(url, o));
   forgetAccess();
-  const r = await pushStore(project(), cfgWith({ styleguide: { write: LINK } }), 'styleguide', new Map([['index.html', '<p>x</p>']]), 'Style guide published', { env, http: g.http, retryMs: 1 });
+  const r = await pushStore(project(), cfgWith({ styleguide: { write: LINK } }), 'styleguide', new Map([['index.html', '<p>x</p>']]), 'Control center published', { env, http: g.http, retryMs: 1 });
   assert.equal(r.ok, false);
   assert.match(r.line, /GitLab answered 400 to the commit: "A file with this name already exists"/);
 });
@@ -533,14 +533,14 @@ test('a commit the gateway timed out on but GitLab made is sent, said once and n
   const send = g.http.send;
   g.http.send = async (url, o) => { const r = await send(url, o); return o?.body?.branch ? { ...r, ok: false, status: 502, json: async () => ({}) } : r; };
   const ROOT = project(), cfg = cfgWith({ styleguide: { write: LINK } });
-  const r = await pushStore(ROOT, cfg, 'styleguide', new Map([['index.html', '<p>new</p>']]), 'Style guide published', { env, http: g.http, retryMs: 1 });
+  const r = await pushStore(ROOT, cfg, 'styleguide', new Map([['index.html', '<p>new</p>']]), 'Control center published', { env, http: g.http, retryMs: 1 });
   assert.equal(r.ok, true, r.line);
   assert.match(r.line, /committed on/);
   assert.equal(g.files['index.html'], '<p>new</p>');
   const other = fakeGitlab();
   other.http.send = async (url, o) => (o?.body?.branch ? { ok: false, status: 502, json: async () => ({}) } : (await fakeGitlab().http.send(url, o)));
   forgetAccess();
-  const never = await pushStore(project(), cfg, 'styleguide', new Map([['index.html', '<p>x</p>']]), 'Style guide published', { env, http: other.http, retryMs: 1 });
+  const never = await pushStore(project(), cfg, 'styleguide', new Map([['index.html', '<p>x</p>']]), 'Control center published', { env, http: other.http, retryMs: 1 });
   assert.equal(never.ok, false, 'one that never landed is not sent');
   assert.match(never.line, /GitLab answered 502 to the commit \(sent 3 times\)/);
   // A gateway that turns the commit down once, and takes it the next time: sent again, and said sent.
@@ -548,12 +548,12 @@ test('a commit the gateway timed out on but GitLab made is sent, said once and n
   let refused = 0;
   once.http.send = async (url, o) => (o?.body?.branch && refused++ === 0 ? { ok: false, status: 502, json: async () => ({}) } : sendOnce(url, o));
   forgetAccess();
-  const again = await pushStore(project(), cfg, 'styleguide', new Map([['index.html', '<p>again</p>']]), 'Style guide published', { env, http: once.http, retryMs: 1 });
+  const again = await pushStore(project(), cfg, 'styleguide', new Map([['index.html', '<p>again</p>']]), 'Control center published', { env, http: once.http, retryMs: 1 });
   assert.equal(again.ok, true, again.line);
   assert.equal(once.files['index.html'], '<p>again</p>');
 });
 
-test('a large style guide goes in parts: pictures, then its parts and data, the page that links them last, each on the one before', async () => {
+test('a large control center goes in parts: pictures, then its parts and data, the page that links them last, each on the one before', async () => {
   const { inParts } = await import('../lib/stores.mjs');
   const act = (file_path, n, action = 'create') => ({ action, file_path, ...(action === 'delete' ? {} : { content: 'x'.repeat(n) }) });
   const acts = [act('sg/index.html', 10), act('sg/assets/index.data.0123456789.js', 60), act('sg/assets/img/0123456789.png', 50), act('sg/assets/tile.part.0123456789.js', 30), act('sg/assets/img/abcdef0123.png', 50), act('sg/old.data.0123456789.js', 0, 'delete')];
@@ -563,18 +563,18 @@ test('a large style guide goes in parts: pictures, then its parts and data, the 
   // Sent: three commits in that order, each said as a part, the state kept after each.
   const g = fakeGitlab(), ROOT = project();
   const files = new Map([['index.html', '<script src="assets/index.data.0123456789.js"></script>'], ['assets/index.data.0123456789.js', 'd'.repeat(60)], ['assets/img/0123456789.png', 'p'.repeat(50)], ['assets/img/abcdef0123.png', 'q'.repeat(50)]]);
-  const r = await pushStore(ROOT, cfgWith({ styleguide: { write: LINK } }), 'styleguide', files, 'Style guide published', { env, http: g.http, partBytes: 150 });
+  const r = await pushStore(ROOT, cfgWith({ styleguide: { write: LINK } }), 'styleguide', files, 'Control center published', { env, http: g.http, partBytes: 150 });
   assert.equal(r.ok, true, r.line);
   assert.match(r.line, /4 files committed on .* in 3 parts/);
   const commits = g.writes().filter((c) => c[1].endsWith('/repository/commits'));
-  assert.deepEqual(commits.map((c) => c[3].commit_message), ['Style guide published (part 1 of 3)', 'Style guide published (part 2 of 3)', 'Style guide published (part 3 of 3)']);
+  assert.deepEqual(commits.map((c) => c[3].commit_message), ['Control center published (part 1 of 3)', 'Control center published (part 2 of 3)', 'Control center published (part 3 of 3)']);
   assert.deepEqual(commits.at(-1)[3].actions.map((x) => x.file_path), ['index.html'], 'the page last');
   for (const [k, v] of files) assert.equal(g.files[k], v, k);
   // The branch moves between two parts: what landed is said, and the rest waits for the next round.
   const m = fakeGitlab(), send = m.http.send;
   m.http.send = async (url, o) => { const res = await send(url, o); if (o?.body?.branch && /part 1 of/.test(o.body.commit_message)) m.head = 'f'.repeat(40); return res; };
   forgetAccess();
-  const moved = await pushStore(project(), cfgWith({ styleguide: { write: LINK } }), 'styleguide', files, 'Style guide published', { env, http: m.http, partBytes: 150 });
+  const moved = await pushStore(project(), cfgWith({ styleguide: { write: LINK } }), 'styleguide', files, 'Control center published', { env, http: m.http, partBytes: 150 });
   assert.equal(moved.ok, false);
   assert.match(moved.line, /1 of 3 parts committed, then main moved \(now ffffffff\): run again to send the rest/);
   assert.equal(m.files['index.html'], undefined, 'the page never names files not there yet');
@@ -777,14 +777,14 @@ const page = () => new Map([['index.html', '<p>hi</p>']]);
 test('a commit that landed tells the CI once, with the credential from .env as Basic; never the query in the line', async () => {
   const g = fakeGitlab(), ci = fakeCi(), ROOT = project();
   writeFileSync(join(ROOT, '.env'), 'ACME_CI_AUTH=builder:api-secret\n');
-  const r = await pushStore(ROOT, notifyCfg({ url: `${CI}?token=build-secret`, authEnv: 'ACME_CI_AUTH' }), 'styleguide', page(), 'Style guide published', { env, http: g.http, notifySend: ci.send, runBy: null });
+  const r = await pushStore(ROOT, notifyCfg({ url: `${CI}?token=build-secret`, authEnv: 'ACME_CI_AUTH' }), 'styleguide', page(), 'Control center published', { env, http: g.http, notifySend: ci.send, runBy: null });
   assert.equal(r.ok, true, r.line);
   assert.equal(r.landed, true);
   assert.equal(ci.calls.length, 1);
   assert.equal(ci.calls[0][0], `${CI}?token=build-secret`);
   assert.equal(ci.calls[0][1].method, 'POST');
   assert.equal(ci.calls[0][1].headers.Authorization, `Basic ${Buffer.from('builder:api-secret').toString('base64')}`);
-  assert.match(r.line, /committed on[^\n]*\n🔔 Style guide: told ci\.acme\.test\/job\/style-guide\/build \(201\)$/);
+  assert.match(r.line, /committed on[^\n]*\n🔔 Control center: told ci\.acme\.test\/job\/style-guide\/build \(201\)$/);
   assert.ok(!/build-secret|api-secret|builder/.test(r.line), 'no query, no credential in the line');
 });
 
@@ -820,12 +820,12 @@ test('a folder written tells the CI; a push with the person\'s own git access do
   const ci = fakeCi(), dir = join(project(), 'site');
   const f = await pushStore(project(), cfgWith({ styleguide: { write: { folder: dir }, notify: 'http://localhost:8080/hook' } }), 'styleguide', page(), 'm', { notifySend: ci.send });
   assert.equal(f.landed, true);
-  assert.match(f.line, /written to[^\n]*\n🔔 Style guide: told localhost:8080\/hook \(201\)/);
+  assert.match(f.line, /written to[^\n]*\n🔔 Control center: told localhost:8080\/hook \(201\)/);
   const p = await pushStore(project(), notifyCfg(CI), 'styleguide', page(), 'm', {
     env: { GITLAB_HOST: HOST }, gitStore: () => ({ sha: 'a'.repeat(40), files: new Map() }), runBy: null, notifySend: ci.send,
     gitPushStore: () => ({ ok: true, sha: 'c'.repeat(40) }),
   });
-  assert.match(p.line, /pushed to[^\n]*\n🔔 Style guide: told/);
+  assert.match(p.line, /pushed to[^\n]*\n🔔 Control center: told/);
   assert.equal(ci.calls.length, 2);
 });
 
@@ -843,20 +843,20 @@ test('a token the engine uses elsewhere, an http link, a password in the link or
   assert.equal(ci.calls.length, 0);
   const lines = r.line.split('\n').slice(1);
   assert.equal(lines.length, 6, r.line);
-  assert.match(lines[0], /^⚠️ {2}Style guide: ci\.acme\.test\/job\/style-guide\/build not told: GITLAB_TOKEN holds a token the engine uses for something else/);
+  assert.match(lines[0], /^⚠️ {2}Control center: ci\.acme\.test\/job\/style-guide\/build not told: GITLAB_TOKEN holds a token the engine uses for something else/);
   assert.match(lines[1], /ACME_SNAPSHOTS_TOKEN holds a token the engine uses/);
   assert.match(lines[2], /FIGMA_TOKEN holds a token the engine uses/);
   assert.match(lines[3], /ci\.acme\.test\/job\/x\/build not told: only an https link is called/);
   assert.match(lines[4], /carries a user or password/);
   assert.ok(!lines[4].includes('pw'), 'the password is not repeated');
-  assert.match(lines[5], /^ℹ️ {2}Style guide: ci\.acme\.test\/job\/style-guide\/build not told: set ACME_CI_AUTH in \.env/);
+  assert.match(lines[5], /^ℹ️ {2}Control center: ci\.acme\.test\/job\/style-guide\/build not told: set ACME_CI_AUTH in \.env/);
 });
 
 test('a CI that refuses or never answers is said, and the write still counts', async () => {
   const refuses = fakeCi({ ok: false, status: 403 });
   const a = await pushStore(project(), notifyCfg(CI), 'styleguide', page(), 'm', { env, http: fakeGitlab().http, notifySend: refuses.send, runBy: null });
   assert.equal(a.ok, true);
-  assert.match(a.line, /\n⚠️ {2}Style guide: ci\.acme\.test\/job\/style-guide\/build answered 403$/);
+  assert.match(a.line, /\n⚠️ {2}Control center: ci\.acme\.test\/job\/style-guide\/build answered 403$/);
   let aborted = false;
   const silent = (url, o) => new Promise(() => { o.signal.addEventListener('abort', () => { aborted = true; }); });
   const b = await pushStore(project(), notifyCfg(CI), 'styleguide', page(), 'm', { env, http: fakeGitlab().http, notifySend: silent, notifyTimeoutMs: 30, runBy: null });
@@ -878,7 +878,7 @@ test('the real sender: a trigger that takes an empty POST, over Node\'s own http
     const url = `http://127.0.0.1:${server.address().port}/job/style-guide/build`;
     const r = await pushStore(project(), cfgWith({ styleguide: { write: { folder: join(project(), 'site') }, notify: { url, authEnv: 'ACME_CI_AUTH' } } }), 'styleguide', page(), 'm', { env: { ACME_CI_AUTH: 'builder:api-secret' } });
     assert.deepEqual(got, [['POST', '/job/style-guide/build', `Basic ${Buffer.from('builder:api-secret').toString('base64')}`, '0', 0]]);
-    assert.match(r.line, /🔔 Style guide: told 127\.0\.0\.1:\d+\/job\/style-guide\/build \(201\)$/);
+    assert.match(r.line, /🔔 Control center: told 127\.0\.0\.1:\d+\/job\/style-guide\/build \(201\)$/);
   } finally { server.close(); }
 });
 

@@ -1,4 +1,4 @@
-// The style guide's accessibility, tried while the page is built and kept in it (styleguide-bake.mjs): the results go
+// The control center's accessibility, tried while the page is built and kept in it (styleguide-bake.mjs): the results go
 // in once, replace an earlier build's, and never close the page's own script early.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -94,9 +94,9 @@ test('a page built without trying its accessibility carries the saved results: t
   const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'sg-saved-');
   writeFileSync(join(dir, 'a11y-results.snapshot.json'), JSON.stringify({ at: '2026-01-01T00:00:00.000Z', themes: { acme: { button: { sig: 'x.y', live: { ran: {} }, items: [] } } } }));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /Accessibility from the saved results/);
-  const baked = JSON.parse(new RegExp(`<script id="${BAKED_ID}" type="application/json">([\\s\\S]*?)</script>`).exec(readPage(join(dir, '.design-system-engine-out', 'styleguide', 'index.html')))[1]);
+  const baked = JSON.parse(new RegExp(`<script id="${BAKED_ID}" type="application/json">([\\s\\S]*?)</script>`).exec(readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html')))[1]);
   assert.deepEqual(baked, { at: '2026-01-01T00:00:00.000Z', themes: { default: { button: { sig: 'x.y', live: { ran: {} }, items: [] } } } });
 });

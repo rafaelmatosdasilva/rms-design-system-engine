@@ -83,7 +83,7 @@ test('Tokens Studio: every mode crosses, as a set over the collection\'s own and
   assert.deepEqual(plain.global.spacing.s, { value: '8px', type: 'spacing' });
 });
 
-// The style guide's list of Figma's variables, as styleguide-data.mjs allVariables gives it.
+// The control center's list of Figma's variables, as styleguide-data.mjs allVariables gives it.
 const VARS = [
   { figma: 'blue/500', var: '--blue-500', type: 'colour', collection: 'Primitives', modes: ['Value'], values: ['#2b5cff'] },
   { figma: 'blue/200', var: '--blue-200', type: 'colour', collection: 'Primitives', modes: ['Value'], values: ['#88a9ff'] },

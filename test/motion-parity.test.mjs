@@ -82,7 +82,7 @@ test('the motion page\'s data: durations and easings as the theme declares them,
     [{ component: 'button', change: 'State Default to Hover', trigger: 'hover', ms: 200, easing: 'ease-out', code: '300ms' }]);
 });
 
-test('--figma-motion writes the capture script, keeps the answer as the snapshot and says what differs; the style guide lists it under the component', { timeout: budget(300000) }, async (t) => {
+test('--figma-motion writes the capture script, keeps the answer as the snapshot and says what differs; the control center lists it under the component', { timeout: budget(300000) }, async (t) => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-motion-');
   try {
     const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
@@ -100,12 +100,12 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
     assert.match(b.stdout, /✓ 1 transition on 1 component, 0 components with Motion keyframes and 0 overlays read from Figma → src\/figma\/figma-motion\.snapshot\.json/);
     assert.match(b.stdout, /button State Default to Hover on hover: (Figma animates it \(250ms, ease-out\); the code changes it at once|the code takes \d+ms .*Figma 250ms)/);
     assert.match(b.stdout, /button opens: the code animates it \(fades in, 200ms, ease-out, \.button, src\/components\/button\.css:\d+\); Figma has no motion for it/);
-    // The audit keeps it for the style guide, which lists it in the button's Parity area.
+    // The audit keeps it for the control center, which lists it in the button's Parity area.
     run();
     const saved = JSON.parse(readFileSync(join(dir, '.design-system-engine-out/motion.json'), 'utf8'));
     assert.equal(saved.findings[0].component, 'button');
-    run('--styleguide', '--no-a11y-bake');
-    const html = readPage(join(dir, '.design-system-engine-out/styleguide/index.html'));
+    run('--control-center', '--no-a11y-bake');
+    const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
     const data = JSON.parse(html.match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
     const button = (data.allComponents ?? data.components).find((c) => c.name === 'button');
     assert.equal(button.motionDiffs?.[0]?.trigger, 'hover');
@@ -115,7 +115,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
     const c = await launchChrome(chromePath);
     try {
       const { send, close } = await connectCDP(c.wsUrl);
-      const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}#c-button/motion`);
+      const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#c-button/motion`);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
       const run2 = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
       // Its Motion area: everything that moves in it, in the table every task shares: what happens (when, what, the part),

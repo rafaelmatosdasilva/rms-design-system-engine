@@ -193,7 +193,7 @@ for(const cc of COLLECTIONS){const c=collections.find(x=>x.name===cc.name);if(!c
 // bucket above keeps only the FIRST mode (base) for the value gate; its OTHER modes
 // would otherwise be lost, so capture them here into modeVariants like any per-mode
 // axis (each mode keyed by its name, Desktop -> 'desktop', Phone -> 'phone'). Single-mode
-// sizing collections are a no-op. The styleguide's [data-size] axis is built from this.
+// sizing collections are a no-op. The control center's [data-size] axis is built from this.
 if(SIZING_COLLECTION){const _s=collections.find(c=>c.name===SIZING_COLLECTION);if(_s&&_s.modes.length>=2&&!COLLECTIONS.some(c=>c.name===SIZING_COLLECTION))COLLECTIONS.push({name:SIZING_COLLECTION,modes:_s.modes.map(m=>({name:m.name,snapshotKey:(_s===col?(MODES.find(x=>x.name===m.name)||{}).snapshotKey:null)||m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}))});} // the colour modes' keys when it is the colour collection, else each mode's name
 // Every other collection with two or more modes too (breakpoints, density, locale), even when ds-config names none:
 // a value that changes with a mode is never captured as one value.
@@ -334,7 +334,7 @@ for(const cc of COLLECTIONS){const c=collections.find(x=>x.name===cc.name);if(!c
 // bucket above keeps only the FIRST mode (base) for the value gate; its OTHER modes
 // would otherwise be lost, so capture them here into modeVariants like any per-mode
 // axis (each mode keyed by its name, Desktop -> 'desktop', Phone -> 'phone'). Single-mode
-// sizing collections are a no-op. The styleguide's [data-size] axis is built from this.
+// sizing collections are a no-op. The control center's [data-size] axis is built from this.
 if(SIZING_COLLECTION){const _s=collections.find(c=>c.name===SIZING_COLLECTION);if(_s&&_s.modes.length>=2&&!COLLECTIONS.some(c=>c.name===SIZING_COLLECTION))COLLECTIONS.push({name:SIZING_COLLECTION,modes:_s.modes.map(m=>({name:m.name,snapshotKey:(_s===col?(MODES.find(x=>x.name===m.name)||{}).snapshotKey:null)||m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}))});} // the colour modes' keys when it is the colour collection, else each mode's name
 // Every other collection with two or more modes too (breakpoints, density, locale), even when ds-config names none:
 // a value that changes with a mode is never captured as one value.

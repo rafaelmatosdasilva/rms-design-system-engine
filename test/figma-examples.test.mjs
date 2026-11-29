@@ -1,5 +1,5 @@
 // The examples the design team placed in Figma: read in parts, the best kept, and each component opened as one of them
-// (its words, its icons, a list's items) in the style guide's Playground.
+// (its words, its icons, a list's items) in the control center's Playground.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { examplesSnapshot, bestExample, readExamplesWith } from '../lib/figma-examples.mjs';

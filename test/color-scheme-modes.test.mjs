@@ -1,5 +1,5 @@
 // A theme of light-dark() values, which follows the page's colour scheme (as Angular Material's themes do): read as a
-// mode of its own, switched by setting the colour scheme, and drawn in dark on the style guide's Dark switch.
+// mode of its own, switched by setting the colour scheme, and drawn in dark on the control center's Dark switch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -29,7 +29,7 @@ test('a system that declares no dark mode has its colour-scheme dark implied, an
   assert.deepEqual(sw.media[0], { name: 'prefers-color-scheme', value: 'dark' });
 });
 
-test('the style guide\'s colour scopes set the colour scheme, so a Dark preview draws the dark values', () => {
+test('the control center\'s colour scopes set the colour scheme, so a Dark preview draws the dark values', () => {
   const css = deriveModeCSS(THEME);
   assert.match(css, /\[data-color="dark"\] \{ color-scheme: dark; \}/);
   assert.match(deriveModeCSS('html { --fg: light-dark(#111, #eee); }'), /\[data-color="dark"\] \{ color-scheme: dark; \}/, 'with no :root block too');
@@ -55,6 +55,6 @@ test('in a real browser: switched by the colour scheme, the text draws in its da
     assert.equal(await ev(colour), 'rgb(238, 238, 238)', 'dark once the colour scheme is dark');
     await ev(sw.undo);
     assert.equal(await ev(colour), 'rgb(17, 17, 17)', 'light again after');
-    assert.equal(await ev(`getComputedStyle(document.getElementById('scoped')).color`), 'rgb(238, 238, 238)', 'the style guide\'s Dark scope draws dark');
+    assert.equal(await ev(`getComputedStyle(document.getElementById('scoped')).color`), 'rgb(238, 238, 238)', 'the control center\'s Dark scope draws dark');
   } finally { close(); chrome.kill(); rmSync(dir, { recursive: true, force: true }); }
 });

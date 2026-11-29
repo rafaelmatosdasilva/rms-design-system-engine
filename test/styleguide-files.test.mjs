@@ -1,4 +1,4 @@
-// The style guide as a page and the files beside it (styleguide-files.mjs): its styles, code, fonts and data each in a
+// The control center as a page and the files beside it (styleguide-files.mjs): its styles, code, fonts and data each in a
 // file named by what it holds; read back as one text; copied for publishing without the rest of its folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -93,7 +93,7 @@ test('published: the page and what it links, never the rest of its folder', () =
   const d = tempDir('sg-files-');
   const { files } = writeStyleguide(join(d, 'guide.html'), page());
   writeFileSync(join(d, 'notes.txt'), 'mine');
-  // The style guide store follows its links.
+  // The control center store follows its links.
   assert.deepEqual([...pageFiles(join(d, 'guide.html')).keys()].sort(), ['guide.html', ...files].sort());
   // The Pages job copies it into public/, the page as index.html.
   const pub = join(d, 'public');
