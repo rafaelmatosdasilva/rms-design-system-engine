@@ -250,6 +250,28 @@ Two things it leaves alone:
 
 On a real system of 275 components this found two. It is meant to: a check that flags a tenth of your library is measuring your writing style, not finding a gap.
 
+### A request in your team's own language
+
+Your documentation may be in one language and the request in another. Asked in the documentation's words, a request finds its components. Asked in the person's own words, it used to find nothing, and the catalog said only that nothing matched what the components are for. That reads as a vague request, when the engine simply could not read it.
+
+So the catalog tells the two apart:
+
+```
+FOR THIS REQUEST  "uma página de configurações onde a pessoa liga ou desliga as notificações"
+  IN THE SYSTEM'S WORDS: none of the request's words is in the system's documentation, which describes its
+  components at length. It is most likely written in another language than the documentation, not a vague request.
+    its components: acmeButton, acmeTextField, acmeToggle, …
+    the words its documentation describes them with: action, form, people, setting, …
+    Put the request again in these terms, keeping what the person meant, and run the catalog with it and --reworded.
+```
+
+- **How it knows.** Every word of the request is looked up in what your system wrote: component names, what each is for, the guidelines, the designed screens. None of them found, or one in five at most, in a system that documents its components at length, means another language. A vague request in the documentation's language still meets its common words.
+- **It knows no language.** There is no word list and no setting for which language your team speaks, so it works for any two. Words in any script count, so a request in Greek or Japanese is read too.
+- **A small system says nothing.** With a handful of components and a line each, meeting nothing is what an ordinary request does too.
+- **The agent puts the request again.** It reads both languages, and the terms it lands on are your team's own, which no dictionary would reach. Then it runs the catalog with `--reworded`.
+- **Nothing is matched by a guess.** On that second pass the catalog names every word it still could not place, so a poor rewording shows.
+- **The person hears their own words.** What the agent says back stays in the language they wrote in.
+
 ### The words you write are the words it draws
 
 Your components are captured under the names your design file uses (`Label`, `Disabled`). Your catalog hands an agent the names your code uses (`label`, `disabled`) — because that is what a developer writes. The drawn page used to match those exactly, so a page written from the catalog matched none of them: **the words were dropped and the component's placeholder drew instead.**
