@@ -99,7 +99,7 @@ test('the style guide has a Requests page beside Status: a row a need, its panel
   const tpl = templateText();
   assert.match(tpl, /navLink\('requests', 'requests'\)/);
   assert.match(tpl, /section\('requests', 'Requests', 'Requests'/);
-  assert.match(tpl, /card\('What to do', todo\)[\s\S]*card\('Who asked'[\s\S]*card\('Status'[\s\S]*card\('Decided'/, 'the panels\' one order');
+  assert.match(tpl, /card\('What to do', todo\)[\s\S]*card\('Asked by'[\s\S]*card\('Decision'[\s\S]*card\('Status'/, 'what to do, then the table\'s columns in its order, each a card by its name');
   assert.match(tpl, /data-chip="' \+ esc\(x\.status === 'merged' \? 'closed' : x\.status\)/, 'a merged request is filtered with the closed');
   assert.match(tpl, /NAV_MARK\.requests = /);
   assert.match(readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8'), /view\.requests = rows\.map/);
@@ -111,6 +111,6 @@ test('a request that names a component shows on that component\'s page, in the R
   assert.match(tpl, /REQ_PAGE = \{ of: function \(name\) \{ return REQ\.filter\(function \(x\) \{ return x\.closest === name \|\| x\.used === name; \}\); \}, tableHTML: tableHTML, wire: wire, open: openKey \}/);
   assert.match(tpl, /\['requests', 'Requests'\]/, 'an area of its own on the component\'s page');
   assert.match(tpl, /REQ_PAGE\.tableHTML\(compReq\)/);
-  assert.match(tpl, /requests: 'requests', log: 'history'/, 'its own address, #c-<name>/requests');
+  assert.match(tpl, /requests: 'requests', decisions: 'decisions', log: 'history'/, 'its own address, #c-<name>/requests');
   assert.match(tpl, /REQ_PAGE\.wire\(sec\.querySelector\('\.pg-area\[data-area="requests"\] \.pg-doc'\), compReq\)/);
 });

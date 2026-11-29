@@ -231,6 +231,43 @@
     var text = b.label ? '<' + b.label.tag + (b.label.cls ? ' class="' + esc(b.label.cls) + '"' : '') + '>' + words + '</' + b.label.tag + '>' : words;
     return '<' + tag + ' class="' + esc(b.cls) + '"' + (tag === 'button' ? ' type="button"' : '') + (attrs || '') + '>' + text + ic + '</' + tag + '>';
   }
+  // The mark a control that opens a list wears (the page's selects, a menu button): one drawing, wherever it is.
+  function listMark() { return '<svg class="sg-dd-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>'; }
+  // A button that opens a menu of actions (New theme's starts, the Tokens page's downloads): the page's button, a list
+  // of the page's options under it, each with its icon, and the keys a menu takes (arrows, Home, End, Enter, Escape).
+  // o: { id, label, aria, lead (a mark before the words), cls (the wrapper's), btnCls, menuCls, itemCls,
+  //      items: [{ key, label, sub (a quieter line under it, as a table's status cell has), icon, title }], current() → key, onChoose(key, button) } → the wrapper
+  function menuButton(o) {
+    var wrap = document.createElement('div'); wrap.className = 'sg-dd sg-menu-dd' + (o.cls ? ' ' + o.cls : '');
+    var aria = o.aria || o.label || '';
+    wrap.innerHTML = sysButton('button', o.label || '', ' data-menu-open aria-label="' + esc(aria) + '" title="' + esc(aria) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + esc(o.id) + '"', o.btnCls || null, null, o.lead || null) +
+      '<div class="sg-select-list sg-menu' + (o.menuCls ? ' ' + o.menuCls : '') + '" id="' + esc(o.id) + '" role="menu" aria-label="' + esc(aria) + '" tabindex="-1" hidden>' +
+      o.items.map(function (x, i) { return '<div class="sg-dd-option sg-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="sg-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join('') + '</div>';
+    var btn = wrap.querySelector('[data-menu-open]'), menu = wrap.querySelector('[role="menu"]'), at = 0;
+    var items = function () { return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]')); };
+    var mark = function (i) { var its = items(); at = (i + its.length) % its.length; its.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); menu.setAttribute('aria-activedescendant', its[at].id); };
+    var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };
+    var shut = function (back) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
+    var show = function () {
+      menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      var cur = o.current ? o.items.map(function (x) { return x.key; }).indexOf(o.current()) : 0;
+      mark(cur < 0 ? 0 : cur); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
+    };
+    var choose = function (i) { var k = items()[i].getAttribute('data-key'); shut(false); o.onChoose(k, btn); };
+    btn.addEventListener('click', function () { if (menu.hidden) show(); else shut(true); });
+    menu.addEventListener('click', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) choose(items().indexOf(x)); });
+    menu.addEventListener('mousemove', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) mark(items().indexOf(x)); });
+    menu.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); mark(at + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); mark(0); }
+      else if (e.key === 'End') { e.preventDefault(); mark(items().length - 1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(at); }
+      else if (e.key === 'Escape') { e.preventDefault(); shut(true); }
+      else if (e.key === 'Tab') shut(false);
+    });
+    return wrap;
+  }
   // The system's icon for a link that opens elsewhere: one named for it, else an arrow.
   var LINK_ICON = (DATA.icons || []).find(function (i) { return /external|open|launch|link/i.test(i); }) || (DATA.icons || []).find(function (i) { return /arrow-?(up-)?right|arrow/i.test(i); }) || null;
   // Where the component is used: each product by its full name, linked when the config gives its page.

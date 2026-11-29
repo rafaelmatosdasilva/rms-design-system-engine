@@ -92,9 +92,9 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     assert.equal(await until(`document.documentElement.getAttribute('data-ts-theme')`), 'tsharbour', 'the link\'s theme applied');
     assert.match(await run(`document.getElementById('sg-ts-applied').textContent`), /--editor-test: 1/, 'its CSS over the system');
     // This system has no brands: New theme is a button beside the Theme choice, its menu the four starts.
-    await run(`document.querySelector('.sg-brand-ctl [data-ts-open]').click()`);
+    await run(`document.querySelector('.sg-brand-ctl .sg-ts-new [data-menu-open]').click()`);
     assert.deepEqual(await until(`(() => { const m = document.getElementById('sg-ts-menu'); return m && !m.hidden ? [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()) : null; })()`), ['From a Figma file', 'Upload tokens', 'From scratch', 'From references']);
-    await run(`document.querySelector('#sg-ts-menu [data-start="scratch"]').click()`);
+    await run(`document.querySelector('#sg-ts-menu [data-key="scratch"]').click()`);
     assert.equal(await until(`(() => { const p = document.getElementById('sg-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name') ? p.querySelector('.sg-ts-pick-head > span').textContent.trim() : null; })()`), 'Base customization', 'From scratch opens its form');
     // A name is asked for first.
     await run(`document.querySelector('#sg-theme-panel [data-ts="create"]').click()`);

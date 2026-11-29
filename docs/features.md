@@ -19,6 +19,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Write component specs](#write-component-specs) | One contract per component, its props, states, tokens and decisions, that developers and AI agents build from without guessing. | Ready to use |
 | [Maintain usage guidelines](#maintain-usage-guidelines) | The intent layer, why each component exists and when to use it, kept current where your docs live, with drafts for the gaps. | Ready to use |
+| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Coming soon |
 
 ### Collaboration
 
@@ -285,11 +286,28 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
-| `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, shown in History and given to agents |
 | `/rms-design-system-engine the row is a part of the tile list, it is never used on its own` | Recorded on the tile list's page in the intent layer: the row shown and documented inside it, and agents told to place the list |
 | `/rms-design-system-engine which mistakes should our docs warn agents about?` | For each component, the mistakes its kind is known for that its page does not say, and each one it says without why it fails or what to use instead |
 | `/rms-design-system-engine rate our guidelines for agents` | How much an agent can take from your guidance: ready, partial or thin, for each component, with what to add |
 | `/rms-design-system-engine rate our guidelines and test extraction with a model` | The same, plus a test where a model answers questions from your guidance alone (uses your model tokens) |
+
+## Record design decisions
+
+**Coming soon** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+
+- Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
+- Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
+- Saved in your own docs as decision records, one file each, replaced by a newer one and never edited.
+- A Decisions page, and a Decisions area on each component: each decision in one plain sentence, what it affects, its kind, when and who, with what was ruled out leading its card.
+- The reason shown beside the prop, token or rule it is about.
+- An option already ruled out shows its decision before anyone asks for it again.
+- Agents read every decision before they build.
+
+### What to ask
+
+| Ask in Claude Code | What you get |
+|---|---|
+| `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, on the Decisions page and in History, and given to agents |
 
 ## Publish a living control center
 

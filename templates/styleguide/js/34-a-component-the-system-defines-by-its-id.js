@@ -186,7 +186,7 @@
   // A select the page draws itself (the brand's): a button with the choice and a list mark, and a list under it, over a
   // select kept for the choice (its change is what acts). A list box as WAI-ARIA has it: the arrow keys, Home and End
   // move, Enter or Space picks, Escape or Tab closes, a click outside closes.
-  var LIST_MARK = '<svg class="sg-dd-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>';
+  var LIST_MARK = listMark();
   function customSelect(sel, labelId) {
     var wrap = sel.parentElement, id = sel.id + '-list';
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sg-select-trigger'; btn.id = sel.id + '-trigger';
@@ -415,8 +415,9 @@
     var panelWant = qWant('panel'), openPanel = document.querySelector('.sg-comp-panel:not([hidden])');
     if (panelWant && !(openPanel && openPanel._open && openPanel._key === panelWant)) whenThere(function () {
       // A rule's panel (cx:<id>) opens wherever its row is, the Rules page or a component's Rules area.
-      // A documentation row's (doc:<file>) wherever its row is too, the Documentation page or a component's area.
-      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
+      // A documentation row's (doc:<file>) wherever its row is too, the Documentation page or a component's area, and a
+      // decision's (dec:<key>) the same, the Decisions page's or a component's Decisions area.
+      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
     }, function () {});
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .sg-hr')) k.hidden = k !== target; });
     pageTop();
@@ -548,7 +549,7 @@
   // selects and side panel, the system's tokens, and the place beside the Theme choice (made when the system has no
   // brands, so a module's control always has one).
   window.SG = {
-    esc: esc, sysButton: sysButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
+    esc: esc, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },

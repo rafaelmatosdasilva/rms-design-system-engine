@@ -126,15 +126,18 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 - **A value no format of 2025.10 holds is kept as written.** A colour CSS spells another way (`color-mix()`), and a size in `%` or `em`, are left as the design file gives them.
 - **A reference stays a reference** (`{color.blue}`).
 - **What you read is unchanged.** Whatever the engine shows you or an agent says the value as CSS writes it: `#0a84ff`, `24px`. The Style Dictionary and Tokens Studio files carry the same text their formats always held.
-- **The same tokens from the control center.** The Tokens page saves them in three formats, made from one dictionary when the page is built:
+- **The same tokens from the control center.** The Tokens page's **Export** button opens a menu of the six formats `--export-tokens` writes, each with its mark. They are made from one dictionary when the page is built:
 
-| Download | What it holds |
+| Export | What it holds |
 |---|---|
 | DTCG | Every token of Figma's variables, at its Figma name's path. An alias is the reference to its token. Every mode of its collection, its collection, what it styles and its name in the code are under `$extensions` (`com.rms.design-system-engine`). A word or a yes or no, which DTCG has no type for, keeps its value with no `$type`. |
+| CSS | Each token as a custom property in `:root`, and each other mode a block of what differs in it, as [the command](#the-tokens-straight-from-figma-with-no-project) writes it. |
+| SCSS | A `$variable` per token, and every mode in a map. |
+| Style Dictionary | Style Dictionary's own JSON, in the first mode of each token. |
 | Tokens Studio | A set per collection. A collection with modes has its first mode in its own set, a set per other mode with only what differs in it (`Theme/Dark`), and a theme per mode that turns them on. |
 | WordPress | A `theme.json` (version 3): colours, font sizes, font families, spacing, radii and shadows as presets, each named by the code's variable when there is one. A border, a duration and every other token go under `settings.custom`. A font size with a value per screen width is fluid. The other looks (Dark) are style variations, which [the WordPress view](#the-whole-system-in-a-wordpress-theme) writes beside it, with your components as its styles. |
 
-- **Two tokens at one name.** A token where another one's group already is (or the same name in two collections) cannot be in one file. It is left out of the downloads, and each button's hint names it.
+- **Two tokens at one name.** A token where another one's group already is (or the same name in two collections) cannot be in one file. It is left out of the files, and each format's hint in the menu names it.
 - **Watched like the other standards.** Its version is pinned in `lib/dtcg.mjs`. A newer one moves the writer through a pull request.
 
 ### The tokens straight from Figma, with no project
@@ -525,6 +528,15 @@ rms-design-system-engine --decision-records
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
 A decision a person makes on purpose lives in your intent layer, on the page it is about: a component's, a pattern's, a template's, a flow's, a foundation's or the system's own. It sits under a Decisions heading, one line each: what was decided, what was ruled out, why, who and when. [Tell Claude](features.md#maintain-usage-guidelines) and it writes the line for you to read first, and sends it to the layer only when you ask.
+
+The control center shows them as answers on its **Decisions** page, in the System group, and in a **Decisions** area on each component (the same table, filtered to it):
+
+- **Four kinds a person reads.** A Choice (we do it this way), Ruled out (we don't do this), an Exception (it differs on purpose, or for now) and Confirmed (checked, and it still holds). A rule or a proposal found from repeated findings is a suggestion until someone says yes, so it stays in History.
+- **One plain title each**, in the same shape whatever file it came from: "Don't add a Large size", "Keeps the code's corner radius", "Rating stars stays out of the system". The component is never repeated in it: the Affects column names it.
+- **The columns:** Decision, Affects, Kind, Date and Decided by. Filter by Affects (a component, a page or the system) and by Kind.
+- **Only what the title does not say, under it:** what was ruled out, the day an exception is looked at again, or that its component changed since it was decided.
+- **A replaced decision stays,** right after the one that replaced it, saying "Replaced by a later decision", so nobody brings it back.
+- **A row opens one card,** a card for each column: what was ruled out first, then what it affects, its kind, date and who decided, then why and where it is saved. A component's name opens its page.
 
 The control center shows them in **History** (it was the Changelog): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's History area lists the changes to that component.
 

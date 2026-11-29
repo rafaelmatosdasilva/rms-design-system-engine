@@ -1756,27 +1756,6 @@
   // The button, beside the Theme choice: an icon, and a menu of the three starts in the Theme choice's own dropdown.
   if (CHOICE) return;   // the Theme choice holds Create new theme…
   var bar = SG.themeBar(); if (!bar) return;
-  var wrap = document.createElement('div'); wrap.className = 'sg-dd sg-ts-new';
-  wrap.innerHTML = SG.sysButton('button', '', ' data-ts-open aria-label="New theme" title="New theme" aria-haspopup="menu" aria-expanded="false" aria-controls="sg-ts-menu"', 'sg-ts-open', null, PLUS) +
-    '<div class="sg-select-list sg-ts-menu" id="sg-ts-menu" role="menu" aria-label="New theme" tabindex="-1" hidden>' +
-    STARTS.map(function (x, i) { return '<div class="sg-dd-option sg-ts-start" role="menuitem" tabindex="-1" id="sg-ts-menu-' + i + '" data-start="' + x[0] + '">' + x[2] + '<span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
-  bar.appendChild(wrap);
-  var btn = wrap.querySelector('[data-ts-open]'), menu = wrap.querySelector('.sg-ts-menu'), items = function () { return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]')); }, at = 0;
-  var mark = function (i) { var its = items(); at = (i + its.length) % its.length; its.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); menu.setAttribute('aria-activedescendant', its[at].id); };
-  var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };
-  var shut = function (back) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
-  var show = function () { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); mark(STARTS.map(function (x) { return x[0]; }).indexOf(source)); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
-  var choose = function (i) { var k = items()[i].getAttribute('data-start'); shut(false); open(btn, k); };
-  btn.addEventListener('click', function () { if (menu.hidden) show(); else shut(true); });
-  menu.addEventListener('click', function (e) { var o = e.target.closest('[role="menuitem"]'); if (o) choose(items().indexOf(o)); });
-  menu.addEventListener('mousemove', function (e) { var o = e.target.closest('[role="menuitem"]'); if (o) mark(items().indexOf(o)); });
-  menu.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowDown') { e.preventDefault(); mark(at + 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at - 1); }
-    else if (e.key === 'Home') { e.preventDefault(); mark(0); }
-    else if (e.key === 'End') { e.preventDefault(); mark(items().length - 1); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(at); }
-    else if (e.key === 'Escape') { e.preventDefault(); shut(true); }
-    else if (e.key === 'Tab') shut(false);
-  });
+  bar.appendChild(SG.menuButton({ id: 'sg-ts-menu', aria: 'New theme', lead: PLUS, cls: 'sg-ts-new', btnCls: 'sg-ts-open', menuCls: 'sg-ts-menu', itemCls: 'sg-ts-start',
+    items: STARTS.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }), current: function () { return source; }, onChoose: function (k, btn) { open(btn, k); } }));
 })();

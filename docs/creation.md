@@ -138,6 +138,15 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 - A value bound to the data model (`{ "path": "/user/name" }`) and what A2UI gives every part (`action`, `weight`, `accessibility`) are left to the host.
 - Messages in another version than the one you declared fail the check.
 
+### In your system's own framework
+
+A prototype page is written the way your own components are, and drawn and measured the same way whichever framework that is.
+
+- **Vue, React, Angular, Lit or plain Web Components.** A Vue page is drawn by your own build, a React page by your own React, an Angular page compiled and drawn by your own Angular, and a Lit page or a custom element by your own Lit.
+- **Named in your framework.** The route tells the agent to write `<name>.component.ts` in an Angular system and `<name>.ts` or `<name>.js` in a Lit one, as your components are, never a `.jsx` page.
+- **Its template is what is checked.** An Angular page's inline template or its `templateUrl` file, with `[prop]`, `(event)` and `[(model)]` read as Angular writes them, and a Lit page's `html` templates or a custom element's shadow root markup, with `.prop` and `@event`.
+- **Inside shadow roots too.** A control inside a Lit component is named by the words slotted into it, and its text is measured at every width like any other.
+
 ### In a product beside your system
 
 A product checked out beside your system (listed in `pluginDirs` or `products` in `ds-config.json`) imports it by its package name, as products do: `import { AcmeButton } from '@acme/ds'`.
@@ -240,6 +249,28 @@ Two things it leaves alone:
 - **A small system.** Under eight written descriptions, a shared word is a coincidence rather than a pattern, so nothing is taken away.
 
 On a real system of 275 components this found two. It is meant to: a check that flags a tenth of your library is measuring your writing style, not finding a gap.
+
+### A request in your team's own language
+
+Your documentation may be in one language and the request in another. Asked in the documentation's words, a request finds its components. Asked in the person's own words, it used to find nothing, and the catalog said only that nothing matched what the components are for. That reads as a vague request, when the engine simply could not read it.
+
+So the catalog tells the two apart:
+
+```
+FOR THIS REQUEST  "uma página de configurações onde a pessoa liga ou desliga as notificações"
+  IN THE SYSTEM'S WORDS: none of the request's words is in the system's documentation, which describes its
+  components at length. It is most likely written in another language than the documentation, not a vague request.
+    its components: acmeButton, acmeTextField, acmeToggle, …
+    the words its documentation describes them with: action, form, people, setting, …
+    Put the request again in these terms, keeping what the person meant, and run the catalog with it and --reworded.
+```
+
+- **How it knows.** Every word of the request is looked up in what your system wrote: component names, what each is for, the guidelines, the designed screens. None of them found, or one in five at most, in a system that documents its components at length, means another language. A vague request in the documentation's language still meets its common words.
+- **It knows no language.** There is no word list and no setting for which language your team speaks, so it works for any two. Words in any script count, so a request in Greek or Japanese is read too.
+- **A small system says nothing.** With a handful of components and a line each, meeting nothing is what an ordinary request does too.
+- **The agent puts the request again.** It reads both languages, and the terms it lands on are your team's own, which no dictionary would reach. Then it runs the catalog with `--reworded`.
+- **Nothing is matched by a guess.** On that second pass the catalog names every word it still could not place, so a poor rewording shows.
+- **The person hears their own words.** What the agent says back stays in the language they wrote in.
 
 ### The words you write are the words it draws
 
