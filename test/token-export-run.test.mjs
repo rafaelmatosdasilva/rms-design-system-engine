@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { exportTokens, formatsAsked, fileNameOf, ALL, nextLines } from '../lib/token-export-run.mjs';
+import { exportTokens, formatsAsked, fileNameOf, ALL, nextLines, figmaFile } from '../lib/token-export-run.mjs';
 import { tempDir } from './helpers.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -140,4 +140,29 @@ test('through the Figma tool: the scripts to run, then the same command again wr
   // Exported again later: the capture starts from Figma's checksums again, so a change in Figma is read.
   const again = await exportTokens({ link: LINK, as: 'css', cwd: dir, deps });
   assert.ok(again.next?.some((s) => /vars-sums\.js$/.test(s.script)), 'a second export asks Figma what changed');
+});
+
+// The files say which Figma they are: the file, and its version and the day it was saved when Figma's API says them.
+// An export of tokens that did not change is the same file, so it is no change in a team's history.
+test('each file says which Figma it is from, and an export of the same tokens is the same file', async () => {
+  const dir = tempDir('export-source-');
+  const asked = [];
+  const fetchImpl = async (url, o) => { asked.push([url, o.headers['X-Figma-Token']]); return { ok: true, json: async () => ({ name: 'Acme Design System', version: '2024681357', lastModified: '2026-11-28T10:15:00Z' }) }; };
+  assert.deepEqual(await figmaFile('AcmeKey0123456', { FIGMA_TOKEN: 'test-token' }, fetchImpl), { name: 'Acme Design System', version: '2024681357', saved: '2026-11-28T10:15:00Z' });
+  assert.deepEqual(asked, [['https://api.figma.com/v1/files/AcmeKey0123456?depth=1', 'test-token']], 'the one call every plan answers');
+  assert.equal(await figmaFile('AcmeKey0123456', {}, fetchImpl), null, 'no token: the file alone');
+  assert.equal(await figmaFile('AcmeKey0123456', { FIGMA_TOKEN: 'x' }, async () => ({ ok: false })), null, 'Figma refused: the file alone, never an error');
+  const deps = { figmaFile: async () => ({ name: 'Acme Design System', version: '2024681357', saved: '2026-11-28T10:15:00Z' }) };
+  const run = () => exportTokens({ link: LINK, as: 'all', cwd: dir, from: DEMO, deps });
+  assert.ok((await run()).ok);
+  const read = (f) => readFileSync(join(dir, 'tokens', f), 'utf8');
+  const line = 'From Figma: Acme Design System (AcmeKey0123456), version 2024681357, saved 2026-11-28.';
+  assert.ok(read('tokens.css').startsWith('/* ') && read('tokens.css').split('\n')[0].includes(line));
+  assert.ok(read('_tokens.scss').includes(`// ${line}\n`));
+  assert.equal(JSON.parse(read('tokens.json')).$extensions['com.rms.design-system-engine'].source.version, '2024681357');
+  assert.equal(JSON.parse(read('style-dictionary.json')).$metadata.source.saved, '2026-11-28');
+  assert.equal(JSON.parse(read('tokens-studio.json')).$metadata.source.name, 'Acme Design System');
+  const first = ['tokens.css', '_tokens.scss', 'tokens.json', 'style-dictionary.json', 'tokens-studio.json'].map(read);
+  assert.ok((await run()).ok);
+  assert.deepEqual(['tokens.css', '_tokens.scss', 'tokens.json', 'style-dictionary.json', 'tokens-studio.json'].map(read), first, 'the same tokens, the same files');
 });
