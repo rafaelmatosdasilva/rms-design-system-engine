@@ -343,5 +343,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `webhook-listener` | The 25 guide tasks on Haiku (engine d7200251) | "The Figma webhook listener takes only what it should" |
 | `2026-11-26-no-value-set-that-is` | The 25 guide tasks on Haiku (engine bb55b3cf) | "Pull requests open from a cloud session by GitHub's REST route" |
 | `figma-a11y-reading-reach-focus` | The 25 guide tasks on Haiku (engine 2b647397) | "Figma accessibility: small text, targets on both sides, focus on group items" |
+| `figma-a11y-checks` | The 25 guide tasks on Haiku (engine bb76c024) | "Figma accessibility: small text, targets on both sides, focus on group items" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

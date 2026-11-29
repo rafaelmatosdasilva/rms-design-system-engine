@@ -4,6 +4,24 @@ What each run scored is here. What reading them taught is in [FINDINGS.md](FINDI
 
 ## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
 
+What changed since the entry below (engine acc512e0): A spec is said as a file, never as something made in Figma (a measured run's wording).
+
+Guide set measured: `8cf1cfb48dae` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md 9aaf250e` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md b75be538` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 33b7e97a` `cookbook/publish-styleguide.md f0d77ac1` `cookbook/refresh-figma.md 1af319d7` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 30de3d61` `reference/gates.md a8e75b2a` `reference/maintainers.md 8fc0b070` `reference/personality.md 851bd4e2` `reference/usage.md def88c74` `rms-design-system-engine.md 6b5a83b5`
+
+| Haiku, engine bb76c024 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 81/82 | 82/82 |
+| Mean cost a run | 0.050 | 0.051 |
+| Input a run | 86k | 83k |
+| Turns a run | 3.5 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 83k a run against 86k, in 3.3 turns against 3.5. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/figma-a11y-checks`.
+
+## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
+
 What changed since the entry below (engine acc512e0): .
 
 Guide set measured: `8cf1cfb48dae` · Project measured: `13d811a9d668`
