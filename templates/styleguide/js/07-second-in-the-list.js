@@ -10,7 +10,7 @@
   // sorts by it, again for the other way round. A row opens in the side panel: what is suggested, every component or
   // place it changes and the decision under them, in one card; each fix is copied for the person's agent (renames are made by the engine's script,
   // --figma-fix; a name to give, layout and bindings are a person's; the code's change is a patch handed back). No
-  // exceptions: a component follows it or is to fix. In the menu, unless the team leaves it out (styleguide.construction).
+  // exceptions: a component follows it or is to fix. In the menu, unless the team leaves it out (controlCenter.construction).
   // The page lives at #rules; #construction, the address it had, opens it still.
   // The kind of rule each is, by the page's Area filter: the Rules page and a component's Rules area say it alike.
   var RULE_AREA = {

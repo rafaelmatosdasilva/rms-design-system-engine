@@ -2,7 +2,7 @@
 // button beside it, for a system with no brands) opens a panel: the form on the left (from scratch today; from a Figma
 // file, a file of tokens or pictures next), a Showroom screen on the right that takes the theme live while it is set,
 // and a component clicked in it shows its own tokens to change. A theme is kept in this browser and as a file in the
-// person's themes folder (styleguide.themes: <folder>/<system>/), which the next build puts into the page; the team's
+// person's themes folder (controlCenter.themes: <folder>/<system>/), which the next build puts into the page; the team's
 // themes store adds the ones others made. It changes no code: a theme is tokens over the system, never the system.
 // Its own script, after the page's (which it builds on: window.SG); its themes are in #sg-theme-editor-data.
 (function () {
@@ -1454,7 +1454,7 @@
   // file each in its <system>/ subfolder, which the build puts into the page. This browser keeps a working copy: a file newer than it
   // replaces it, and a theme deleted here is not brought back by its file.
   var GONE_KEY = 'sg-ts-deleted' + PER, FILES = (EDITOR.files || []).filter(function (t) { return t && t.id && t.name; });
-  var SYS = EDITOR.system || 'system', HOME = EDITOR.folder || '';   // the themes folder, as the setup writes it (styleguide.themes)
+  var SYS = EDITOR.system || 'system', HOME = EDITOR.folder || '';   // the themes folder, as the setup writes it (controlCenter.themes)
   var gone = function () { try { return JSON.parse(localStorage.getItem(GONE_KEY) || '[]'); } catch (e) { return []; } };
   (function () {
     var list = savedThemes(), off = gone(), moved = false;

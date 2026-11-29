@@ -16,7 +16,7 @@
   if (DATA.scope) { var sc = DATA.scope, sp = document.createElement('div'); sp.className = 'sg-pending sg-scope'; sp.innerHTML = '<b>This page shows ' + namePills(sc.asked) + (sc.nested.length ? ' and the components ' + (sc.asked.length > 1 ? 'they nest' : 'it nests') + ': ' + namePills(sc.nested) : '') + '.</b> The whole system\'s control center: <code>rms-design-system-engine --control-center</code>'; ov.appendChild(sp); }
   // Two groups, as the page has them: the foundations, then every component in the order of its sections. Each card
   // is a thumbnail (a few of the real tokens, or the component itself, drawn when its section is built) and its name.
-  // Each group says what it holds (styleguide.groups in ds-config.json words it your way).
+  // Each group says what it holds (controlCenter.groups in ds-config.json words it your way).
   function group(title, desc, n) { var g = document.createElement('div'); g.className = 'sg-overview-group'; g.innerHTML = '<h3>' + esc(title) + (n != null ? countHTML(n) : '') + '</h3>';   /* the group's name only: the cards say the rest */ var grid = document.createElement('div'); grid.className = 'sg-card-grid'; g.appendChild(grid); ov.appendChild(g); return grid; }
   var GROUPS = DATA.groups || {};
   // The components the index page shows, one card each, and the number its group says: decided once, here. The

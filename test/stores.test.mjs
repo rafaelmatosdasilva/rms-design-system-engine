@@ -437,7 +437,7 @@ test('a store on GitHub is read and written with git, the same way as one on Git
 test('publishing the control center again removes the files an earlier page linked, never one a page there still links', async () => {
   const { pageFiles } = await import('../lib/stores.mjs');
   const { writeStyleguide } = await import('../lib/styleguide-files.mjs');
-  const page = (n) => `<!--sg-file:styleguide-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">{"n":${n}}</script>`;
+  const page = (n) => `<!--sg-file:control-center-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">{"n":${n}}</script>`;
   const d = project();
   writeStyleguide(join(d, 'index.html'), page(1));
   const old = [...pageFiles(join(d, 'index.html')).keys()].find((f) => /\.data\./.test(f));
@@ -461,7 +461,7 @@ test('publishing the control center again removes a picture its last data named,
   const { pageFiles } = await import('../lib/stores.mjs');
   const { writeStyleguide } = await import('../lib/styleguide-files.mjs');
   const pic = (seed) => `data:image/png;base64,${Buffer.alloc(3000, seed).toString('base64')}`;
-  const page = (seed) => `<!--sg-file:styleguide-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">{"shot":"${pic(seed)}"}</script>`;
+  const page = (seed) => `<!--sg-file:control-center-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">{"shot":"${pic(seed)}"}</script>`;
   const d = project();
   writeStyleguide(join(d, 'index.html'), page(1));
   const before = [...pageFiles(join(d, 'index.html')).keys()];
@@ -485,7 +485,7 @@ test('publishing the control center again removes the parts its last data named,
   const { writeStyleguide } = await import('../lib/styleguide-files.mjs');
   const pic = (seed) => `data:image/png;base64,${Buffer.alloc(3000, seed).toString('base64')}`;
   // A component whose Code Connect and Figma image only its own page reads: both in its part.
-  const page = (seed) => `<!--sg-file:styleguide-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">${JSON.stringify({ components: [{ name: 'cardTile', codeConnect: { n: seed }, figmaShots: [{ src: pic(seed) }] }] })}</script>`;
+  const page = (seed) => `<!--sg-file:control-center-->\n<style>.a{}</style>\n<script type="application/json" id="sg-data">${JSON.stringify({ components: [{ name: 'cardTile', codeConnect: { n: seed }, figmaShots: [{ src: pic(seed) }] }] })}</script>`;
   const d = project();
   writeStyleguide(join(d, 'index.html'), page(1));
   const before = [...pageFiles(join(d, 'index.html')).keys()];

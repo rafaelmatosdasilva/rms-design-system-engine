@@ -545,7 +545,7 @@
   if (skip) { skip.className += ' sg-btn'; skip.addEventListener('click', function (e) { e.preventDefault(); var h = document.getElementById(hashParts().id || homeId()); h = h && h.querySelector('h1, h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }); }
   window.addEventListener('resize', function () { underTitle(document.getElementById(hashParts().id || homeId())); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { underTitle(document.getElementById(hashParts().id || homeId())); });
-  // What a module (ds-config.json → styleguide.modules, inlined after this script) builds with: the page's own buttons,
+  // What a module (ds-config.json → controlCenter.modules, inlined after this script) builds with: the page's own buttons,
   // selects and side panel, the system's tokens, and the place beside the Theme choice (made when the system has no
   // brands, so a module's control always has one).
   window.SG = {

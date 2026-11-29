@@ -1,7 +1,7 @@
   // ── Health: the dashboard ────────────────────────────────────────────────────────────────────────────────────────
   // Every row of each area, as each component's own areas show it; what is not compared or not needed is left out. Each
   // component counts the same in an area, and the area's score is their average, the system's the areas' scores
-  // weighted (styleguide.health.weights in ds-config.json changes the weights). Accessibility waits, as on the Status page,
+  // weighted (controlCenter.health.weights in ds-config.json changes the weights). Accessibility waits, as on the Status page,
   // until every component is tried in this browser, and the system's number with it, so no number moves in front of the
   // reader.
   var HEALTH_AREAS = [['Parity', 35], ['Accessibility', 30], ['Documentation', 20], ['Motion', 15]].map(function (a) {
