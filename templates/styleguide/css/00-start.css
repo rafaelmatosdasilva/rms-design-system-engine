@@ -54,7 +54,10 @@
   --sg-text-weight: calc(var(--sg-m-weight) + 100);
   /* A page's title: the system's largest text style, scaled up, so the guide has its own hierarchy above any system's
      text styles while every size still comes from the system ("title-scale" in styleguide.chrome, ds-config.json, changes it). */
-  --sg-title-scale: 3.125; --sg-title: calc(var(--sg-h1) * var(--sg-title-scale));
+  --sg-title-scale: 3.125; --sg-title: calc(var(--sg-h1) * var(--sg-title-scale) * var(--sg-size-step));
+  /* The page's size step: what its largest words (a page's title, a card's number) are scaled by on the screen it is on.
+     1 on a laptop and a desktop, smaller on a tablet and a phone (11-small-screens.css). */
+  --sg-size-step: 1;
   --sg-space-xxs: 0.125rem; --sg-space-xs: 0.25rem; --sg-space-s: 0.5rem; --sg-space-m: 0.75rem; --sg-space-l: 1rem; --sg-space-xl: 1.5rem; --sg-space-xxl: 2rem;
   --sg-row-h: calc(var(--sg-space-xxl) + var(--sg-space-m));
   /* A panel's fill inside the page (a card's name, a table's head, a bar, a note): the text's colour a little, see-through,
@@ -63,7 +66,7 @@
   /* The page's two timings: a colour or a line that changes (fast), and something that moves (a card, a panel, a mark). */
   --sg-fast: 0.15s ease;
   --sg-move: 0.3s cubic-bezier(0.2, 0, 0, 1);
-  --sg-cell-x: var(--sg-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value at every width, the same a card pads itself with, so a table's words start where a card's do. */
+  --sg-cell-x: var(--sg-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value on every screen but a phone (12px there, 11-small-screens.css), the same a card pads itself with, so a table's words start where a card's do. */
   --sg-mark: 1rem;   /* every mark the page draws itself (the menu's, a button's, the search's, the way back): one size, so their 1.5 lines read one weight */
   --sg-dot: calc(var(--sg-space-xs) * 1.5);   /* every status dot (a parity sign, a chip's, a legend's): one size, 6px on an 8px system */
   --sg-underline-offset: 3px;   /* every underline the page draws (a link, a hovered action): one distance under its words */

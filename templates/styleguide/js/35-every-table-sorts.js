@@ -79,15 +79,219 @@
       var again = [];
       ms.forEach(function (m) {
         if (m.target.closest && m.target.closest(SORT_OWN)) return;
-        Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) sortTables(n); });
+        Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) { sortTables(n); fitTables(n); edgeWatch(n); swipeRows(n); } });
         var t = m.target.closest && m.target.closest('table');
         if (t && t._sortSeen && again.indexOf(t) < 0 && m.addedNodes.length) again.push(t);
       });
-      again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); });
+      again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); if (t._fitSeen) { t._fitW = null; fitTable(t); } });
+      fitFocusable();
       sortWatch.takeRecords();
     });
     sortWatch.observe(document.body, { childList: true, subtree: true });
   }
+
+  /* ── Every table fits its box: what matters most always shown, the rest in the row's panel ──────────────────────── */
+  // Narrower than 1100px (a tablet, a phone, a split window), a table never scrolls sideways nor stacks its rows into
+  // blocks: it keeps its most important columns and drops the others, the least important first, while it is wider
+  // than its box. Every column, shown or not, is in the side panel its row opens. Wider than 1100px nothing here runs,
+  // and every table is as it was. Each table says, by its columns' names, which one names its rows (title), which
+  // always show beside it (key), and in what order the rest come back as room allows. A column it does not name comes
+  // after those, in its own place; the arrow that opens a row, last. A table it does not list keeps its first column
+  // and the next two (the owner's, 29 November 2026).
+  var FIT_SPECS = [
+    { sel: '.sg-cx-table', title: ['Rule'], key: ['Status'], order: ['Follow it', 'Area', 'Source', 'Owned by'] },
+    { sel: '.sg-il', title: ['For'], key: ['Status'], order: ['Area', 'Last updated', 'Sources', 'File'] },
+    { sel: '.sg-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Kind', 'Decided by'] },
+    { sel: '.sg-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
+    { sel: '.sg-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
+    { sel: '.sg-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
+    { sel: '.sg-a11y-table', title: ['Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Level', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.sg-log', title: ['What'], key: ['Date'], order: ['Affects', 'Source', 'Done by'] },
+    { sel: '.sg-issues', title: ['What to do', 'What happens', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.sg-token-card table', title: ['Name'], key: ['Preview', 'Value'], order: [] },
+    { sel: '.sg-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
+    { sel: 'table', title: [], key: [], order: [] }
+  ];
+  var FIT_MQ = typeof matchMedia === 'function' ? matchMedia('(max-width: 1100px)') : null;
+  var FIT_GO = 'sg-row-go sg-mx-open-cell';
+  var fitOn = function () { return !!(FIT_MQ && FIT_MQ.matches); };
+  function fitName(c) { var copy = c.cloneNode(true); Array.prototype.forEach.call(copy.querySelectorAll('.sg-tip, [role="tooltip"], .sg-hidden-text, svg'), function (n) { n.remove(); }); return copy.textContent.replace(/\s+/g, ' ').trim(); }
+  function fitIsGo(c) { return FIT_GO.split(' ').some(function (k) { return c.classList.contains(k); }) || !fitName(c); }
+  // The columns of a table, most important first: [{ i, name, keep }] (keep: never dropped).
+  function fitRanks(t) {
+    var head = sortHeadRow(t); if (!head) return null;
+    var cols = [], at = 0;
+    Array.prototype.forEach.call(head.cells, function (c) { cols.push({ i: at, span: c.colSpan || 1, name: fitName(c), go: fitIsGo(c), th: c }); at += c.colSpan || 1; });
+    if (cols.length < 3 || cols.some(function (c) { return c.span > 1; })) return null;   // nothing to drop, or a head of its own shape
+    var spec = FIT_SPECS.filter(function (s) { try { return t.matches(s.sel); } catch (e) { return false; } })[0];
+    var low = function (n) { return String(n).toLowerCase(); };
+    var named = function (n) { return cols.filter(function (c) { return !c.go && low(c.name) === low(n); })[0]; };
+    var out = [], take = function (c, keep) { if (c && out.indexOf(c) < 0) { c.keep = keep; out.push(c); } };
+    var title = spec.title.map(named).filter(Boolean)[0] || cols.filter(function (c) { return !c.go; })[0];
+    take(title, true);
+    var keys = spec.key.map(named).filter(Boolean);
+    if (!spec.key.length || !keys.length) keys = cols.filter(function (c) { return !c.go && c !== title; }).slice(0, spec.key.length ? 1 : 2);
+    keys.forEach(function (c) { take(c, true); });
+    spec.order.map(named).forEach(function (c) { take(c, false); });
+    cols.forEach(function (c) { if (!c.go) take(c, false); });
+    cols.forEach(function (c) { if (c.go) take(c, true); });   // the arrow that opens a row always shown, its last item
+    return out;
+  }
+  function fitCells(t, col, fn) {
+    Array.prototype.forEach.call(t.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && (tr.cells.length > 1 || (c.colSpan || 1) === 1)) fn(c); });
+    var cg = t.querySelector(':scope > colgroup'); if (cg && cg.children[col.i]) fn(cg.children[col.i]);
+  }
+  function fitLabel(t, ranks) {
+    ranks.forEach(function (col) { if (col.name) Array.prototype.forEach.call(t.tBodies, function (tb) { Array.prototype.forEach.call(tb.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && tr.cells.length > 1 && !c.hasAttribute('data-label')) c.setAttribute('data-label', col.name); }); }); });
+  }
+  function fitBox(t) { return t.closest('.pg-par-scroll, .sg-token-scroll') || t.parentElement; }
+  function unfit(t) {
+    if (!t.classList.contains('sg-fit')) return;
+    Array.prototype.forEach.call(t.querySelectorAll('.sg-col-off'), function (c) { c.classList.remove('sg-col-off'); });
+    Array.prototype.forEach.call(t.querySelectorAll('[data-fit-span]'), function (c) { c.colSpan = +c.getAttribute('data-fit-span'); c.removeAttribute('data-fit-span'); });
+    Array.prototype.forEach.call(t.querySelectorAll('.sg-fit-title, .sg-fit-last'), function (c) { c.classList.remove('sg-fit-title', 'sg-fit-last'); });
+    t.classList.remove('sg-fit', 'sg-fit-cut', 'sg-fit-has-go', 'sg-fit-tight', 'sg-fit-go-off');
+  }
+  function fitTable(t) {
+    if (!t || t.closest(SORT_OWN)) return;
+    if (!fitOn()) { unfit(t); return; }
+    var box = fitBox(t); if (!box || !box.clientWidth) return;   // not shown yet: fitted once it is (its box's size)
+    var ranks = t._fitRanks || (t._fitRanks = fitRanks(t)); if (!ranks) return;
+    fitLabel(t, ranks);
+    Array.prototype.forEach.call(t.querySelectorAll('.sg-col-off'), function (c) { c.classList.remove('sg-col-off'); });
+    t.classList.add('sg-fit'); t.classList.remove('sg-fit-cut', 'sg-fit-tight', 'sg-fit-go-off');
+    Array.prototype.forEach.call(t.querySelectorAll('.sg-fit-last'), function (c) { c.classList.remove('sg-fit-last'); });
+    fitCells(t, ranks[0], function (c) { if (c.tagName !== 'COL') c.classList.add('sg-fit-title'); });
+    var room = box.clientWidth, off = 0;
+    for (var k = ranks.length - 1; k >= 0 && t.offsetWidth > room + 1; k--) {
+      if (ranks[k].keep) continue;
+      fitCells(t, ranks[k], function (c) { c.classList.add('sg-col-off'); });
+      off++;
+    }
+    // Still too wide with only what matters: the arrow column gives its room up, its arrow drawn at the row's end instead.
+    var goCol = ranks.filter(function (c) { return c.go; })[0];
+    if (goCol && t.offsetWidth > room + 1) { fitCells(t, goCol, function (c) { c.classList.add('sg-col-off'); }); off++; t.classList.add('sg-fit-go-off'); }
+    // The last column shown ends the row: its corner rounded, its arrow when the table has no arrow column of its own.
+    var lastCol = ranks.filter(function (c) { return !c.th.classList.contains('sg-col-off'); }).sort(function (a, b) { return b.i - a.i; })[0];
+    if (lastCol) fitCells(t, lastCol, function (c) { if (c.tagName !== 'COL') c.classList.add('sg-fit-last'); });
+    t.classList.toggle('sg-fit-has-go', ranks.some(function (c) { return c.go; }));
+    if (off) t.classList.add('sg-fit-cut');
+    // Its important columns alone still wider than its box (a long word, its borders): their words break where they must.
+    t.classList.toggle('sg-fit-tight', t.offsetWidth > room + 1);
+    // A row across the whole table (a group's name) spans what is left.
+    var shown = ranks.length - off, width = sortWidth(t);
+    Array.prototype.forEach.call(t.rows, function (tr) { if (tr.cells.length !== 1) return; var c = tr.cells[0]; var was = +(c.getAttribute('data-fit-span') || c.colSpan || 1); if (was >= width && width > 1) { c.setAttribute('data-fit-span', was); c.colSpan = shown; } });
+    t._fitW = room;
+  }
+  var fitRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) {
+    es.forEach(function (e) {
+      var t = e.target._fitTable; if (!t || !t.isConnected) return;
+      if (e.target === t) { var b = fitBox(t); if (fitOn() && b && t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t); } return; }   // the table grew past its box (its fonts arrived, a row drawn again)
+      if (fitOn() ? t._fitW !== e.target.clientWidth : t.classList.contains('sg-fit')) fitTable(t);
+    });
+  }) : null;
+  function fitWatch(t) {
+    if (t._fitSeen || t.closest(SORT_OWN)) return; t._fitSeen = true;
+    var box = fitBox(t); if (box && fitRO && !box._fitTable) { box._fitTable = t; fitRO.observe(box); }
+    if (fitRO) { t._fitTable = t; fitRO.observe(t); }
+    fitTable(t);
+  }
+  function fitTables(root) {
+    if (root.matches && root.matches('table')) fitWatch(root);
+    if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('table'), fitWatch);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen) { t._fitW = null; fitTable(t); } }); });   // words a little wider once the system's fonts are in
+  if (FIT_MQ) { var fitAll = function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen) { t._fitW = null; fitTable(t); } }); }; if (FIT_MQ.addEventListener) FIT_MQ.addEventListener('change', fitAll); else if (FIT_MQ.addListener) FIT_MQ.addListener(fitAll); }
+  // A row of a table with columns dropped opens what it holds in full: its own panel when it has one, the link its
+  // dropped arrow held, else a panel of every column and its value.
+  document.addEventListener('click', function (e) {
+    var tr = e.target.closest && e.target.closest('table.sg-fit-cut > tbody > tr'); if (!tr || tr.classList.contains('sg-row-open') || tr.cells.length < 2) return;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, [contenteditable]') || String(window.getSelection && window.getSelection()).length) return;
+    var go = fitGoOf(tr); if (go) { go.click(); return; }
+    fitPanel(tr);
+  });
+  document.addEventListener('keydown', function (e) {
+    var tr = e.target.closest && e.target.closest('table.sg-fit-cut > tbody > tr'); if (!tr || e.target !== tr || e.key !== 'Enter' || tr.classList.contains('sg-row-open')) return;
+    e.preventDefault(); var go = fitGoOf(tr); if (go) go.click(); else fitPanel(tr);
+  });
+  // The link or button a row's arrow column holds (its Open), never one of a dropped column's values.
+  function fitGoOf(tr) { var c = tr.querySelector(':scope > :is(.sg-row-go, .sg-mx-open-cell)'); return c ? c.querySelector('a[href], button') : null; }
+  function fitPanel(tr) {
+    var t = tr.closest('table'), ranks = t._fitRanks || []; if (!ranks.length) return;
+    var byPlace = ranks.slice().sort(function (a, b) { return a.i - b.i; }).filter(function (c) { return !c.go; });
+    var title = ranks[0], tc = sortCellAt(tr, title.i), name = tc ? fitName(tc) : 'Row';
+    // Each column a card of its own under its own name, in the table's order; its main column the panel's title.
+    var cards = byPlace.filter(function (c) { return c !== title; }).map(function (c) { var cell = sortCellAt(tr, c.i); return cell && cell.textContent.trim() ? panelCard(c.name, cell.innerHTML.replace(/\s(id|aria-describedby|aria-controls)="[^"]*"/g, '')) : ''; }).join('');
+    var m = panelShell('sg-fit-panel', 'Row details');
+    m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: trailHere(tr), title: name, body: cards });
+    panelShow(m, tr);
+  }
+  // Rows with columns dropped can be opened from the keyboard too.
+  function fitFocusable(root) { Array.prototype.forEach.call((root || document).querySelectorAll('table.sg-fit-cut > tbody > tr:not(.sg-row-open):not([tabindex])'), function (tr) { if (tr.cells.length > 1) tr.setAttribute('tabindex', '0'); }); }
+  fitTables(document); fitFocusable();
+
+  /* ── A row that scrolls sideways: what it hides shown, what it opens never cut ───────────────────────────────────── */
+  // A row of tabs or chips that scrolls sideways (a phone, a tablet) fades at the side where more of it is, so what is
+  // cut reads as more to swipe to. The list a chip opens in such a row is placed by the page under its chip, so the row
+  // never cuts it, and follows the chip as the page or the row scrolls. A row that does not scroll is left as it is.
+  var EDGE_SEL = '.pg-areas-scroll, .sg-chips, .pg-par-filter, .sg-swipe';
+  function edgeMarks(el) {
+    var more = el.scrollWidth > el.clientWidth + 1, x = Math.abs(el.scrollLeft);
+    el.classList.toggle('sg-more-start', more && x > 1);
+    el.classList.toggle('sg-more-end', more && x + el.clientWidth < el.scrollWidth - 1);
+  }
+  var edgeRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) { es.forEach(function (e) { edgeMarks(e.target); }); }) : null;
+  function edgeWatch(root) {
+    var els = [];
+    if (root.matches && root.matches(EDGE_SEL)) els.push(root);
+    if (root.querySelectorAll) els = els.concat(Array.prototype.slice.call(root.querySelectorAll(EDGE_SEL)));
+    els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) edgeRO.observe(el); edgeMarks(el); });
+  }
+  function chipListsPlace() {
+    Array.prototype.forEach.call(document.querySelectorAll('.sg-chip-dd > .sg-chip-menu'), function (btn) {
+      var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
+      var row = btn.closest(EDGE_SEL), open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
+      if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1) {
+        var r = btn.getBoundingClientRect(); list.classList.add('sg-list-placed');
+        list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + 'px';
+      } else if (list.classList.contains('sg-list-placed')) { list.classList.remove('sg-list-placed'); list.style.top = list.style.left = ''; }
+    });
+  }
+  var chipLater = function () { setTimeout(chipListsPlace, 0); };
+  document.addEventListener('click', chipLater); document.addEventListener('keydown', chipLater);
+  window.addEventListener('scroll', function () { if (document.querySelector('.sg-list-placed')) chipListsPlace(); }, true);
+  window.addEventListener('resize', chipListsPlace);
+  edgeWatch(document);
+
+  /* ── The cards at the top of a page swipe sideways on a phone ────────────────────────────────────────────────────── */
+  // On a phone the cards over a page's table (Status's, the Rules page's) sit side by side in a row that swipes, the
+  // next one showing at the edge (the CSS), with a dot each under them: the card shown filled, a dot pressed showing its
+  // card. Wider, the dots are hidden and the cards are as they were.
+  function swipeRow(row) {
+    if (row._swipe) return; row._swipe = true;
+    var cards = Array.prototype.filter.call(row.children, function (c) { return c.classList.contains('sg-health-tile'); });
+    if (cards.length < 2) return;
+    row.classList.add('sg-swipe');
+    // Where the row is: a dot a card, the one shown filled; said to a screen reader by the row's own name, the cards
+    // themselves read in order. The row takes the keyboard's focus, so its arrows swipe it.
+    var reach = function () {
+      var swipes = row.scrollWidth > row.clientWidth + 1;
+      if (swipes) { row.setAttribute('role', 'region'); row.setAttribute('aria-label', cards.length + ' cards, side by side'); row.setAttribute('tabindex', '0'); }
+      else { row.removeAttribute('role'); row.removeAttribute('aria-label'); row.removeAttribute('tabindex'); }
+    };
+    reach(); if (typeof ResizeObserver !== 'undefined') new ResizeObserver(reach).observe(row);
+    var dots = document.createElement('div'); dots.className = 'sg-swipe-dots'; dots.setAttribute('aria-hidden', 'true');
+    dots.innerHTML = cards.map(function (c, i) { return '<span class="sg-swipe-dot' + (i ? '' : ' is-on') + '"></span>'; }).join('');
+    row.insertAdjacentElement('afterend', dots);
+    var marks = Array.prototype.slice.call(dots.children);
+    var now = function () { var x = row.scrollLeft, best = 0; cards.forEach(function (c, i) { if (Math.abs(c.offsetLeft - cards[0].offsetLeft - x) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - x)) best = i; }); marks.forEach(function (d, i) { d.classList.toggle('is-on', i === best); }); };
+    row.addEventListener('scroll', now, { passive: true });
+  }
+  function swipeRows(root) {
+    if (root.matches && root.matches('.sg-health-tiles')) swipeRow(root);
+    if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('.sg-health-tiles'), swipeRow);
+  }
+  swipeRows(document);
 
   // The page drawn, the last thing its script does (the page's one scope closes here).
   route();

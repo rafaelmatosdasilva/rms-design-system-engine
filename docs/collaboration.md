@@ -366,9 +366,16 @@ The control center is held to what a page owes the people who read it, as a prod
 
 Each component and foundation has its own switch for each mode collection, and the page has one for colour. By default everything follows your device (Dark when it is set to dark, Phone sizes in a narrow window) until you pick a mode. A mode your code has no CSS for yet is shown as such, never drawn with Figma's values.
 
-### It works on a phone
+### It works on a phone and a tablet
 
-Every page fits a 320 pixel screen (WCAG 1.4.10). Cards sit two side by side, every table reads as a block per row, and the menu opens from a Menu button.
+Every page fits a 320 pixel screen (WCAG 1.4.10). A wider window, over 1100 pixels, looks exactly as before.
+
+- **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines, the search, then Dark and Light. The menu slides in over the page, so the page keeps the whole width, and the system's name is in the menu only.
+- **Sizes for each screen.** A desktop (over 1440 pixels) and a laptop (1101 to 1440) use the template's own sizes. A tablet (721 to 1100) shows the largest words, a page's title and a card's number, a step smaller, and a phone two steps smaller, with tighter padding.
+- **Tables.** Each table shows its most important columns, such as Rule and Status, and drops the others, least important first, only while they do not fit. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.
+- **The cards at the top.** On a phone they sit side by side and swipe, the next one showing at the edge, which fades, with a dot for each under them.
+- **Filters.** On a phone they stay on one line that swipes, and a filter's list opens in full under it.
+- **Tabs.** A component's tabs fade at the edge where more of them are.
 
 ### Read by machines too
 
