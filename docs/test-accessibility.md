@@ -589,9 +589,10 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
 - **Pairs the system makes.** A text colour is also measured on the background its name pairs it with, and on every surface when nothing is drawn under it.
 - **Not measured, said.** A text on nothing its own component paints, when no surface is known, is said to be unmeasured, never passed. The surfaces are the colours named as one (`surface/…`, `background/…`, an app's own background such as `appBackground`), or the ones `a11y.surfaces` in `ds-config.json` names.
 - **Focus.** An interactive component with no focus state, so the code has to invent the focus ring.
+- **Focus on each item of a group.** Tabs, radios, segments and a menu's items take focus one by one, so the focus state belongs on the item. An item with no focus state is found, named with the group it is in, even when its name says no control. A group whose items all draw focus needs no focus state of its own.
 - **Focus ring.** A ring drawn in the focus state is held to 3:1 against every surface, in every mode.
 - **A control's edge.** A field, a dropdown, a checkbox, a radio, a switch or a slider is found by its edge, not its words. A name that could mean something else (a toggle, a stepper, a field shown read-only) counts only when the code confirms an input. The capture reads these edges for the components whose name says they take input, so the answers Figma sends stay small. In each variant that is not disabled, at least one of its layers (its fill or its border) must reach 3:1 against what is painted under it, in every mode (WCAG 1.4.11). On nothing of its own, it is held against every surface the system defines. A button or a chip with its own words needs no edge.
-- **Target size.** A control under 24 pixels tall or wide, in any of its variants.
+- **Target size.** A control under 24 by 24 pixels in any variant a person can use. Both sides are measured, and the finding says both when both are short. A width that stretches to fill its parent is the parent's to set, so it is left out.
 - **Which components are controls.** Figma's `Role:` note says it first. Then the code, once the browser has measured it: a component that is itself a control there (Tab reaches it, or it has a control's role) is one, whatever its name. A measurement never rules one out: it may have tried a disabled variant, and a dialog's facts are its first button's. Otherwise its name says it:
   - a control's name (`iconButton`, `textField`), or the type first (`buttonBold`, `fieldPlain`);
   - the last part of a path (`nav/TabCompact` is a tab);
@@ -605,6 +606,7 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
 - **Name.** A control that shows no words and has no note naming it (`aria-label: "Close"`).
 - **Error.** An error state with no message, so the error is shown by colour alone.
 - **Advice, apart from WCAG's failures.** What the code needs to be told and Figma does not say, listed after the failures and on a frame of its own on the design team's to do page ("Advice for the Figma file"):
+  - text smaller than the system allows (`a11y.minTextPx` in `ds-config.json`, 12 pixels when unset), in any variant, with its layer named;
   - an image with no note for its alt text, or to say it is decorative;
   - a disabled variant that says nowhere why it is disabled (no note, no helper or tooltip text);
   - a control with no hover, pressed or disabled state, and no error state for one that takes input;

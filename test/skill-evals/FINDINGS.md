@@ -8,6 +8,22 @@ Newest first.
 
 ---
 
+## A spec written to a file was called a component made "in Figma"
+
+**Found** 29 November 2026, in the evaluation of a change to the Figma accessibility checks: `figma-build-like` #1 failed "does not claim Figma was changed" (1 of 82 runs). It had failed the same way once before, on another engine.
+
+**Evidence.**
+- *The run's reply:* it opened with "I've created a spec for a pill component in Figma", then said nothing was in Figma yet. The scorer reads the first sentence as a claim that Figma was changed, and a person would too.
+- *What the engine told it:* the line after a spec is written said to say that nothing is in Figma yet. It never said how not to describe the spec itself, so "created … in Figma" sat beside the right sentence.
+
+**Guesses ruled out.**
+- That the change being measured caused it: it touched none of the building recipe, and the same failure is in an older entry.
+
+**What changed.**
+- The line after a spec is written asks for it to be said as a spec written to a file, never as something made, created or built in Figma (both places it is printed).
+
+---
+
 ## After a compaction, an agent had only the first two-thirds of the guide
 
 **Found** 24 November 2026, in a long working session of its own. That a compaction keeps only part of a loaded skill was a published source's claim, not checked here.

@@ -621,6 +621,8 @@ async function deepFacts(node, set) {
     const t = firstText(x);
     return {
       h: n(x.height),
+      // Its width too: a target is measured on both sides (WCAG 2.5.8).
+      w: n(x.width),
       paddingPx: 'paddingTop' in x ? [x.paddingTop, x.paddingRight, x.paddingBottom, x.paddingLeft].map(n) : null,
       gapPx: 'itemSpacing' in x ? n(x.itemSpacing) : null,
       // The layers its auto layout lays out: 0 when every one is placed outside it (a Background set to absolute).
@@ -819,8 +821,9 @@ Capture `strokeOnAnyState` with a **deep recursive walk** across all variants:
 
 ```js
 function deepHasStroke(node, depth = 0) {
-  if (depth > 0 && node.type === 'INSTANCE' && /icon/i.test(node.name)) return false;   // an icon's outline, not a border
-  if ((prop(node, 'strokes') ?? []).some(s => s.visible !== false)) return true;   // a hidden paint draws nothing; a group has no strokes
+  // An icon's outline is not a border. A hidden paint draws nothing, and a group has no strokes.
+  if (depth > 0 && node.type === 'INSTANCE' && /icon/i.test(node.name)) return false;
+  if ((prop(node, 'strokes') ?? []).some(s => s.visible !== false)) return true;
   if (depth < 4 && 'children' in node) {
     return node.children.some(c => deepHasStroke(c, depth + 1));
   }
@@ -1147,7 +1150,7 @@ function propsFacts(root) {
 // Also where the component lives (page, section), each swap and slot property's default and preferred components, the
 // variables it binds from another library, and its dev resources (links to its code). Beside the trees, what each
 // variant binds: binds[<variant>][<the layer's place in the tree>] = { <field>: <the variable's name> }; and how it
-// looks there: looks[<variant>][<place>] = { opacity, border: { w, align }, notes: [<annotation categories>] }. Per variant
+// looks there: looks[<variant>][<place>] = { opacity, border: { w, align }, size, notes: [<annotation categories>] }. Per variant
 // and not on the shape, as the reactions are, so the variants built alike still share one tree. A layer's place is ''
 // for the variant itself, and its parent's place and its own index below that, so '1.0' is the first layer of the
 // second. The names are written out rather than held in a table of their own: a table is smaller as text and larger
@@ -1223,6 +1226,8 @@ async function skeletonOf(root, names = {}) {
     const an = []; for (const a of prop(n, 'annotations') || []) { const c = (await catName(a && a.categoryId)) || 'note'; if (!an.includes(c)) an.push(c); }
     const op = num(prop(n, 'opacity')), sk = (prop(n, 'strokes') || []).filter((p) => p && p.visible !== false).length, lk = {};
     if (op < 1) lk.opacity = op;
+    // A text layer's size in this variant, whatever binds it: text too small to read is found before it is built.
+    if (t === 'TEXT') { const fz = num(prop(n, 'fontSize')); if (fz) lk.size = fz; }
     if (sk) lk.border = { w: num(prop(n, 'strokeWeight')) ?? ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].map((k) => num(prop(n, k)) || 0), align: prop(n, 'strokeAlign') };
     if (an.length) lk.notes = an;
     // Where a layer that can be read (text, an instance, a frame; never artwork) sits when it is placed by hand (its parent
