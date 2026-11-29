@@ -2,6 +2,64 @@
   (function () { var a = nav.querySelector('a[href="#status"]'), o = nav.querySelector('a[href="#index"]'); if (a && o) o.insertAdjacentElement('afterend', a); })();
   var td = section('status', 'Status', 'How the system is doing', '');   // no line under its title: the cards say it
   var hl = td, hlBox = document.createElement('div'); hlBox.className = 'sg-health-box'; td.appendChild(hlBox);
+  // The decisions the team made (DATA.decisions, decisions.mjs), shared by the Decisions page below and by every mark
+  // that opens one of its cards: the Rules page, drawn first, carries its marks too.
+  var DEC_PAGE = null;
+  var DEC_KIND = { choice: 'Choice', ruledOut: 'Ruled out', exception: 'Exception', confirmed: 'Confirmed' };
+  var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
+  var decKey = function (d) { return 'dec:' + d.key; };
+  // The address of a decision's card, for History's row and every other place that names one.
+  var decHref = function (d) { return '#decisions?panel=' + encodeURIComponent(decKey(d)); };
+  var DEC_ALL = (DATA.decisions || []).filter(function (d) { return d.reads && DEC_KIND[d.reads] && d.key; });
+  // The component a decision is about: its own, or the component its page of the intent layer documents.
+  var decComp = function (d) { return d.component && COMPONENTS.some(function (c) { return c.name === d.component; }) ? d.component : !d.component && d.page && COMPONENTS.some(function (c) { return c.name === d.page; }) ? d.page : null; };
+  // A decision's title says what was decided and never names the component again: Affects names it, beside it. Its
+  // words open with a capital, unless they open on a name of the system, written as the system names it.
+  var NAMES = {}; COMPONENTS.forEach(function (c) { NAMES[c.name] = 1; });
+  var reEsc = function (t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var cap = function (t) { var w = String(t || '').split(/[\s:]/)[0]; return NAMES[w] ? String(t) : capital(t); };
+  var titleOf = function (d) {
+    var t = String(d.title || d.what || ''), c = decComp(d);
+    if (c) t = t.replace(new RegExp('^' + reEsc(c) + '(?:\\s*:\\s*|\\s+)', 'i'), '').replace(new RegExp('\\s+(?:to|for|in|on|of)\\s+(?:the\\s+)?' + reEsc(c) + '\\.?$', 'i'), '');
+    return cap(t.trim());
+  };
+  // A decision shown where it applies: beside the prop or option of its component's Playground it names, on the row of
+  // the token it names and of the rule whose words it repeats, each a mark that opens its card on the Decisions page. A
+  // name only counts as a whole word of the decision's own words (its title, what it said, what it ruled out), and a
+  // replaced decision marks nothing: only what holds now is said where people look.
+  var decWords = function (t) { return ' ' + String(t || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' '; };
+  var decText = function (d) { return d._words || (d._words = decWords([d.title, d.what].concat(d.ruledOut || []).join(' '))); };
+  var decSays = function (d, name) { var w = decWords(name); return w.trim().length > 1 && decText(d).indexOf(w) >= 0; };
+  // An option's word too common to point at one (an on/off value) never counts on its own.
+  var DEC_PLAIN = { 'true': 1, 'false': 1, on: 1, off: 1, yes: 1, no: 1, none: 1, 'default': 1 };
+  var decHolds = function (d) { return d.status !== 'replaced'; };
+  // The question a mark asks, in the decision's own words: what it ruled out ("Why no Large size?"), else what it chose
+  // ("Why the code's corner radius?"), never naming the component it sits on.
+  var decAsk = function (d) {
+    var t = String(d.reads === 'ruledOut' && (d.ruledOut || []).length ? d.ruledOut[0] : titleOf(d)), c = decComp(d);
+    if (c) t = t.replace(new RegExp('\\s+(?:to|for|in|on|of)\\s+(?:the\\s+)?' + reEsc(c) + '\\.?$', 'i'), '');
+    // Its verb goes ("Keeps", "Don't add"), and for what was ruled out its article too ("a Large size" → "Large size").
+    for (var k = 0; k < 3; k++) { t = t.replace(/^(?:don't|do not|never|add|adds|keep|keeps|use|uses|matches|make|makes|give|gives|have|has)\s+/i, ''); if (d.reads === 'ruledOut') t = t.replace(/^(?:a|an|the)\s+/i, ''); }
+    t = t.replace(/[.!?]+$/, '').trim();
+    if (t.length > 40) t = t.slice(0, 39).replace(/\s+\S*$/, '') + '…';
+    return 'Why ' + (d.reads === 'ruledOut' ? 'no ' : '') + (NAMES[t.split(/\s/)[0]] ? t : t.charAt(0).toLowerCase() + t.slice(1)) + '?';
+  };
+  var DEC_MARK_SVG = navMark('decisions').replace('class="sg-nav-mark"', 'class="sg-dec-mark-icon"');
+  var DEC_MARK = {
+    // The decisions about a component that name one of its props, by its label or its code name, or one of its options.
+    forProp: function (comp, p) { return DEC_ALL.filter(function (d) { return decHolds(d) && decComp(d) === comp && ([p.label, p.prop].some(function (n) { return n && decSays(d, n); }) || (p.options || []).some(function (o) { var l = String(o.label || ''); return l.length > 2 && !DEC_PLAIN[l.toLowerCase()] && decSays(d, l); })); }); },
+    // The decisions that name a token by its name in the code or in Figma: a name of one word is too common to count.
+    forToken: function (t) { var ns = [t.var && String(t.var).replace(/^--/, ''), t.figma].filter(function (n) { return n && /[\/._ -]/.test(n); }); return DEC_ALL.filter(function (d) { return decHolds(d) && ns.some(function (n) { return decSays(d, n); }); }); },
+    // The decisions that repeat a rule's own words, or name it by its id.
+    forRule: function (r) { return DEC_ALL.filter(function (d) { return decHolds(d) && ((r.says && decWords(r.says).trim().split(' ').length > 2 && decSays(d, r.says)) || (r.id && decSays(d, r.id))); }); },
+    html: function (list) { return (list || []).map(function (d) { return '<button type="button" class="sg-dec-mark" data-dec-open="' + esc(decKey(d)) + '" title="' + esc(titleOf(d)) + '">' + DEC_MARK_SVG + esc(decAsk(d)) + '</button>'; }).join(''); }
+  };
+  // A mark opens the decision's card, wherever it is (a component's page in a side panel included).
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest && e.target.closest('[data-dec-open]'); if (!m) return;
+    e.preventDefault(); e.stopPropagation();
+    if (DEC_PAGE) DEC_PAGE.open(m.getAttribute('data-dec-open'));
+  }, true);
   // Rules: how the system is built, in Figma and in the code (DATA.construction, construction-page.mjs). One table,
   // a row a rule: in Figma the rules it builds a component by (construction-grammar.mjs), the Figma file's own hygiene,
   // the components of one type compared with each other and the tokens; in the code what the code linting finds. Each
@@ -101,7 +159,7 @@
     var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Copies the decision: paste it in your agent'); };
     var decideRow = function (btns) { return '<div class="sg-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
     var rowHTML = function (r, i) {
-      return '<tr class="sg-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong></td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="sg-row-go">' + USERS_ARROW + '</td></tr>';
+      return '<tr class="sg-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r)) + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="sg-row-go">' + USERS_ARROW + '</td></tr>';
     };
     // A column head sorts by it; clicked again, the other way round. A name A to Z, a share and a status with what is
     // most open first; rules of the same value keep the page's own order. A row keeps its number (data-cx-row), so it
@@ -1746,15 +1804,6 @@
   // component changed since says so under its title. A row opens one card: what was ruled out first, since it is
   // what someone is about to ask for again, then what was chosen, why, who decided and where it is saved.
   // DEC_PAGE: the same table and card for a component's Decisions area (33), filtered to that component.
-  var DEC_PAGE = null;
-  var DEC_KIND = { choice: 'Choice', ruledOut: 'Ruled out', exception: 'Exception', confirmed: 'Confirmed' };
-  var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
-  var decKey = function (d) { return 'dec:' + d.key; };
-  // The address of a decision's card, for History's row and every other place that names one.
-  var decHref = function (d) { return '#decisions?panel=' + encodeURIComponent(decKey(d)); };
-  var DEC_ALL = (DATA.decisions || []).filter(function (d) { return d.reads && DEC_KIND[d.reads] && d.key; });
-  // The component a decision is about: its own, or the component its page of the intent layer documents.
-  var decComp = function (d) { return d.component && COMPONENTS.some(function (c) { return c.name === d.component; }) ? d.component : !d.component && d.page && COMPONENTS.some(function (c) { return c.name === d.page; }) ? d.page : null; };
   (function () {
     hr(); navLink('decisions', 'decisions');
     var sec = section('decisions', 'System', 'Decisions', '');
@@ -1768,16 +1817,6 @@
     var rows = [];
     var place = function (d) { rows.push(d); DEC_ALL.filter(function (x) { return folded(x) && x.replacedBy === d.key; }).sort(function (a, b) { return stamp(b) - stamp(a); }).forEach(place); };
     tops.forEach(place);
-    // A decision's title says what was decided and never names the component again: Affects names it, beside it. Its
-    // words open with a capital, unless they open on a name of the system, written as the system names it.
-    var NAMES = {}; COMPONENTS.forEach(function (c) { NAMES[c.name] = 1; });
-    var reEsc = function (t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
-    var cap = function (t) { var w = String(t || '').split(/[\s:]/)[0]; return NAMES[w] ? String(t) : capital(t); };
-    var titleOf = function (d) {
-      var t = String(d.title || d.what || ''), c = decComp(d);
-      if (c) t = t.replace(new RegExp('^' + reEsc(c) + '(?:\\s*:\\s*|\\s+)', 'i'), '').replace(new RegExp('\\s+(?:to|for|in|on|of)\\s+(?:the\\s+)?' + reEsc(c) + '\\.?$', 'i'), '');
-      return cap(t.trim());
-    };
     var aboutOf = function (d) { return decComp(d) || d.page || d.component || 'The system'; };
     // A component it is about opens its own page in the side panel, as the Status page's rows do, so a person sees which
     // component it is before reading on.

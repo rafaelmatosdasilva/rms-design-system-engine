@@ -1886,7 +1886,7 @@
           if (g.join('/') !== last) { last = g.join('/'); body += '<tr class="sg-tk-group"><th scope="rowgroup" colspan="' + (cols + 2) + '">' + (g.length ? g.map(function (x, i) { return part(i); }).join(' / ') : '<b>' + esc(c || 'Tokens') + '</b>') + '</th></tr>'; }
           // Before its name, what kind of token it is, as Figma marks it (a colour's swatches are in its modes' columns).
           var kind = tkKind(r), mark = '<span class="sg-tk-mark" aria-hidden="true">' + (kind === 'colour' ? TK_PALETTE : TK_MARK[kind]) + '</span>';
-          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="sg-tk-name">' + mark + '<span class="sg-tk-names">' + esc(r.path[r.path.length - 1]) + '</span></span></td>' + modes.map(function (m, i) {
+          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="sg-tk-name">' + mark + '<span class="sg-tk-names">' + esc(r.path[r.path.length - 1]) + '</span></span>' + DEC_MARK.html(DEC_MARK.forToken(r.t)) + '</td>' + modes.map(function (m, i) {
             return tkCell(r, modes[i], r.labels.length === modes.length ? i : 0, span(i));
           }).join('') + '<td class="sg-tk-open-cell"><button type="button" class="sg-mx-go" data-detail="' + esc(r.t.figma) + '" aria-label="Details of ' + esc(r.t.figma) + '">' + TK_ARROW + '</button></td></tr>';
         });
