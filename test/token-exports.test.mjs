@@ -3,7 +3,7 @@
 // below is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, cssName, modeSelector } from '../lib/token-exports.mjs';
+import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
 
 const DICT = {
   $description: 'Design-system tokens (W3C DTCG). Auto-generated — do not edit by hand.',
@@ -288,4 +288,29 @@ test('SCSS: a variable after the ones it refers to, a font stack still bare in t
   assert.match(r.scss, /\$theme-modes: \(\n {2}light: \(\n {4}color-text-primary: #1a1a33,\n {2}\),\n {2}dark: \(\n {4}color-text-primary: #fafafa,\n {2}\),\n\);/, 'a map holds each value read through its references in that mode');
   assert.deepEqual(r.maps, ['$theme-modes']);
   assert.equal(r.count, cssVariables(SHEET).count, 'the same variables in both');
+});
+
+// Where the tokens came from: the Figma file and its version, said in every format, and never the day of the export,
+// so an export of tokens that did not change is the same file.
+test('the source: the Figma file and its version in every format, never a date of the export', () => {
+  const vars = [{ figma: 'color/brand', type: 'colour', collection: 'Theme', modes: ['Light', 'Dark'], values: ['#2b5cff', '#88a9ff'] }];
+  const source = { fileKey: 'AcmeKey0123456', name: 'Acme', version: '1234567890', saved: '2026-11-28T10:15:00Z' };
+  const { tokens } = fromVariables(vars, { name: 'Acme', source });
+  assert.deepEqual(sourceOfTokens(tokens), { fileKey: 'AcmeKey0123456', name: 'Acme', version: '1234567890', saved: '2026-11-28' });
+  assert.equal(sourceLine(sourceOfTokens(tokens)), 'From Figma: Acme (AcmeKey0123456), version 1234567890, saved 2026-11-28.');
+  assert.deepEqual([...leaves(tokens)].map((l) => l.path.join('.')), ['color.brand'], 'the stamp is no token');
+  assert.match(cssVariables(tokens).css, /^\/\* Acme tokens [^\n]*From Figma: Acme \(AcmeKey0123456\), version 1234567890, saved 2026-11-28\. Written by/);
+  assert.match(scssVariables(tokens).scss, /\n\/\/ From Figma: Acme \(AcmeKey0123456\), version 1234567890, saved 2026-11-28\.\n/);
+  assert.deepEqual(styleDictionary(tokens).$metadata.source.version, '1234567890');
+  assert.deepEqual(tokensStudio(tokens).$metadata.source.fileKey, 'AcmeKey0123456');
+  assert.ok(tokensStudio(tokens).$metadata.tokenSetOrder.length, 'its own metadata is kept');
+  // Two exports of the same tokens are the same text, whatever the day.
+  assert.equal(cssVariables(fromVariables(vars, { name: 'Acme', source }).tokens).css, cssVariables(tokens).css);
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== '2026-11-28') for (const text of [cssVariables(tokens).css, scssVariables(tokens).scss, JSON.stringify(tokens)]) assert.ok(!text.includes(today), 'no date of the export');
+  // What Figma did not say is left out, and a file read from the code alone says nothing of Figma.
+  assert.equal(sourceLine(sourceOf({ fileKey: 'AcmeKey0123456' })), 'From Figma: AcmeKey0123456.');
+  assert.equal(sourceOf({ name: 'no key' }), null);
+  assert.equal(sourceOfTokens(fromVariables(vars, { from: 'code', source }).tokens), null);
+  assert.doesNotMatch(cssVariables(fromVariables(vars, {}).tokens).css, /From Figma/);
 });
