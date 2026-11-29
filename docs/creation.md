@@ -138,6 +138,15 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 - A value bound to the data model (`{ "path": "/user/name" }`) and what A2UI gives every part (`action`, `weight`, `accessibility`) are left to the host.
 - Messages in another version than the one you declared fail the check.
 
+### In your system's own framework
+
+A prototype page is written the way your own components are, and drawn and measured the same way whichever framework that is.
+
+- **Vue, React, Angular, Lit or plain Web Components.** A Vue page is drawn by your own build, a React page by your own React, an Angular page compiled and drawn by your own Angular, and a Lit page or a custom element by your own Lit.
+- **Named in your framework.** The route tells the agent to write `<name>.component.ts` in an Angular system and `<name>.ts` or `<name>.js` in a Lit one, as your components are, never a `.jsx` page.
+- **Its template is what is checked.** An Angular page's inline template or its `templateUrl` file, with `[prop]`, `(event)` and `[(model)]` read as Angular writes them, and a Lit page's `html` templates or a custom element's shadow root markup, with `.prop` and `@event`.
+- **Inside shadow roots too.** A control inside a Lit component is named by the words slotted into it, and its text is measured at every width like any other.
+
 ### In a product beside your system
 
 A product checked out beside your system (listed in `pluginDirs` or `products` in `ds-config.json`) imports it by its package name, as products do: `import { AcmeButton } from '@acme/ds'`.
