@@ -100,15 +100,29 @@ test('--code-connect-draft writes the drafts to the engine\'s own folder only, n
   const before = readdirSync(join(root, 'src', 'components')).sort();
   const out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--code-connect-draft'], { cwd: root, encoding: 'utf8' });
   assert.match(out, /Code Connect drafts? → \.design-system-engine-out\/code-connect-drafts/);
-  const draft = join(root, '.design-system-engine-out', 'code-connect-drafts', 'src', 'components', 'Button.figma.jsx');
+  // The template form: Code Connect 2 reads nothing else, and this project names no Code Connect of its own.
+  const draft = join(root, '.design-system-engine-out', 'code-connect-drafts', 'src', 'components', 'Button.figma.js');
   assert.ok(existsSync(draft), out);
-  assert.match(readFileSync(draft, 'utf8'), /^\/\/ DRAFT/);
+  assert.match(out, /\(template form/);
+  assert.match(readFileSync(draft, 'utf8'), /^\/\/ url=https:\/\/www\.figma\.com\/design\/[^\n]*node-id=10-1\n[\s\S]*^\/\/ DRAFT/m);
   assert.deepEqual(readdirSync(join(root, 'src', 'components')).sort(), before, 'nothing written into the code');
   // A component a Code Connect file maps already is left alone.
   writeFileSync(join(root, 'src', 'components', 'Button.figma.jsx'), "figma.connect(Button, 'https://www.figma.com/design/AcmeKey/Kit?node-id=10-1', { props: {}, example: () => <Button /> })\n");
   const again = execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--code-connect-draft'], { cwd: root, encoding: 'utf8' });
   assert.match(again, /1 already mapped/);
   assert.ok(!existsSync(draft), 'rewritten whole: the old draft is gone');
+});
+
+// Code Connect 2 refuses figma.connect files: the classic form is drafted only for a project that keeps Code Connect 1.
+test('--code-connect-draft drafts the classic form only for a project on Code Connect 1', () => {
+  const root = tempDir('acme-cc-v1-');
+  cpSync(join(ENGINE, 'test', 'fixtures', 'demo-ds'), root, { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', private: true, devDependencies: { '@figma/code-connect': '^1.3.4' } }));
+  const out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--code-connect-draft'], { cwd: root, encoding: 'utf8' });
+  assert.match(out, /\(figma\.connect form/);
+  assert.ok(existsSync(join(root, '.design-system-engine-out', 'code-connect-drafts', 'src', 'components', 'Button.figma.jsx')), out);
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', private: true, devDependencies: { '@figma/code-connect': '^2.1.1' } }));
+  assert.match(execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--code-connect-draft'], { cwd: root, encoding: 'utf8' }), /\(template form/);
 });
 
 // What fills a slot: a text or a swapped instance written between the tags, a named slot in the element the framework

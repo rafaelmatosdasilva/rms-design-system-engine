@@ -65,6 +65,10 @@ test('a state Radix sets from a prop the component passes on, and its classes st
   assert.deepEqual(Object.keys(radixStateProps(root('@radix-ui/react-toggle', 'Root', 'data-[state=on]:bg-accent data-[disabled]:opacity-50'))).sort(), ['disabled', 'pressed']);
   assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-[state=open]:rotate-180'))), ['open']);
   assert.equal(radixStateProps(root('@radix-ui/react-switch', 'Root', 'data-[state=checked]:bg-primary')).checked.default, 'false');
+  // shadcn 4.23.1 writes the state as Tailwind's short data variant: its checkbox and switch, as it ships them.
+  assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-checked:border-primary data-checked:bg-primary aria-invalid:border-destructive'))), ['checked']);
+  assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-checked:bg-primary data-unchecked:bg-input data-disabled:opacity-50'))).sort(), ['checked', 'disabled']);
+  assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-slot:block data-foo:hidden'))), [], 'a data variant that is no Radix state is no prop');
   // A part (not a Root) whose state its Root keeps, a file that passes nothing on, and one with no Radix are left.
   assert.deepEqual(radixStateProps(root('@radix-ui/react-dialog', 'Content', 'data-[state=open]:animate-in')), {});
   assert.deepEqual(radixStateProps(root('@radix-ui/react-switch', 'Root', 'data-[state=checked]:bg-primary').replace('{...props}', '')), {});
