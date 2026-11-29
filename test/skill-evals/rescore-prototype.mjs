@@ -8,6 +8,7 @@ import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROTO } from './proto-tasks.mjs';
 import { globalChecks } from './rules.mjs';
+import { passed, faults, faultNote } from './reading.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'results', 'prototype');
@@ -38,5 +39,5 @@ for (const file of files) {
     if (!pass) console.log(`  ✗ ${variant} ${row.task} #${row.run}  (${[...checks, ...rules].filter((c) => !c.ok).map((c) => c.name).join('; ')})`);
   }
   writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  console.log(`${basename(file)}: ${rows.length} rows, ${rows.filter((r) => r.pass).length} pass, ${changed} changed verdict`);
+  console.log(`${basename(file)}: ${rows.length} rows, ${rows.filter(passed).length} pass${faultNote(faults(rows))}, ${changed} changed verdict`);
 }
