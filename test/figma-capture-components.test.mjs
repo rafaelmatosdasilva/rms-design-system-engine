@@ -537,7 +537,9 @@ test('components: about 200 component sets, read compressed, give byte for byte 
   for (const p of rb.written) assert.equal(strip(b, p), strip(a, p), p);
   // About a tenth of the answers, and far fewer bytes.
   const reads = sizes.length - readComponents(dirB).pages, bytes = (xs) => xs.reduce((n, x) => n + Buffer.byteLength(JSON.stringify(x)), 0);
-  assert.ok(full.length >= 150 && reads * 8 <= full.length, `${full.length} answers in the full form, ${reads} compressed`);
+  // Seven times fewer at least: the capture also carries each text layer's size and each variant's width (what the
+  // design accessibility check measures), so a component's answer is a little larger than when this said eight.
+  assert.ok(full.length >= 150 && reads * 7 <= full.length, `${full.length} answers in the full form, ${reads} compressed`);
   assert.ok(bytes(full) >= 5 * sizes.reduce((n, x) => n + x, 0), 'the bytes the agent reads and writes');
   // What a compressed answer holds reads back as the items themselves.
   const one = readdirSync(dirB).find((x) => /^components-\w+-0\.json$/.test(x));

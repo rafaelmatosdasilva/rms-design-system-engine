@@ -821,8 +821,9 @@ Capture `strokeOnAnyState` with a **deep recursive walk** across all variants:
 
 ```js
 function deepHasStroke(node, depth = 0) {
-  if (depth > 0 && node.type === 'INSTANCE' && /icon/i.test(node.name)) return false;   // an icon's outline, not a border
-  if ((prop(node, 'strokes') ?? []).some(s => s.visible !== false)) return true;   // a hidden paint draws nothing; a group has no strokes
+  // An icon's outline is not a border. A hidden paint draws nothing, and a group has no strokes.
+  if (depth > 0 && node.type === 'INSTANCE' && /icon/i.test(node.name)) return false;
+  if ((prop(node, 'strokes') ?? []).some(s => s.visible !== false)) return true;
   if (depth < 4 && 'children' in node) {
     return node.children.some(c => deepHasStroke(c, depth + 1));
   }

@@ -2,6 +2,25 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
+
+What changed since the entry below (engine bb55b3cf): A pull request opened through the privacy check opens from a cloud session too (#751); Every framework's new major found every week, and every test tool folder kept up to date (#741); test-tools: bump @wp-playground/cli (#752); test-tools: bump @anthropic-ai/claude-agent-sdk (#753); test-tools: bump @sveltejs/vite-plugin-svelte (#754); test-tools: bump @anthropic-ai/claude-code (#755); test-tools: bump nuxt in /test/.nuxt-tools in the nuxt-tools group (#756); Figma accessibility: text too small to read, targets measured on both sides, focus on each item of a group; Group focus: read an instance's component as the skeleton records it ({ name, variant }). The guide changed in `cookbook/refresh-figma.md`, `reference/config.md`.
+
+Guide set measured: `8de5af19dc08` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md 9aaf250e` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md b75be538` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 33b7e97a` `cookbook/publish-styleguide.md f0d77ac1` `cookbook/refresh-figma.md 9547f9e7` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 30de3d61` `reference/gates.md a8e75b2a` `reference/maintainers.md 8fc0b070` `reference/personality.md 851bd4e2` `reference/usage.md def88c74` `rms-design-system-engine.md 6b5a83b5`
+
+| Haiku, engine 2b647397 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 69/82 |
+| Mean cost a run | 0.049 | 0.046 |
+| Input a run | 81k | 83k |
+| Turns a run | 3.2 | 3.1 |
+| Rule violations | 0 | 11 |
+| Runs stopped at a limit | 0 | 12 |
+
+**Reading.** Haiku: 13 of 82 runs failed, fewer passes than the entry below, 11 rule violations, and 12 of them never finished: audit-chip #2: timed out; audit-chip #1: timed out; audit-chip #0: timed out — read those as the ceiling, not the guide. Failed: audit-chip #2: the run was given room to finish (timed out); audit-chip #2: reports in the chat, not in a file (no reply); audit-chip #1: the run was given room to finish (timed out); audit-chip #1: reports in the chat, not in a file (no reply); audit-chip #0: the run was given room to finish (timed out); audit-chip #0: reports in the chat, not in a file (no reply). 2 tasks went from passing every run to failing every run (audit-chip, audit-all), 2 of them a regression that must never come back; 7 more runs moved inside tasks that pass sometimes, which is noise. Records: `records/figma-a11y-reading-reach-focus`.
+
 ## 2026-11: Pull requests open from a cloud session by GitHub's REST route (continuous evaluation)
 
 What changed since the entry below (engine d7200251): The Figma webhook listener takes only what it should (#749); Each framework's badges say the parts a real run proves, and the four match (#750); A pull request opened through the privacy check opens from a cloud session too, by GitHub's REST route where its GraphQL is refused; No value set that is never read. The guide changed in `reference/maintainers.md`.
