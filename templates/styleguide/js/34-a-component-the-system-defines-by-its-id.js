@@ -186,7 +186,7 @@
   // A select the page draws itself (the brand's): a button with the choice and a list mark, and a list under it, over a
   // select kept for the choice (its change is what acts). A list box as WAI-ARIA has it: the arrow keys, Home and End
   // move, Enter or Space picks, Escape or Tab closes, a click outside closes.
-  var LIST_MARK = '<svg class="sg-dd-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>';
+  var LIST_MARK = listMark();
   function customSelect(sel, labelId) {
     var wrap = sel.parentElement, id = sel.id + '-list';
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sg-select-trigger'; btn.id = sel.id + '-trigger';
@@ -549,7 +549,7 @@
   // selects and side panel, the system's tokens, and the place beside the Theme choice (made when the system has no
   // brands, so a module's control always has one).
   window.SG = {
-    esc: esc, sysButton: sysButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
+    esc: esc, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
