@@ -33,7 +33,7 @@ import { makeProject, makeHome, runClaude, context, decisionPoints, cleanup, kee
 import { ROUTE_TASKS } from './route-tasks.mjs';
 import { globalChecks } from './rules.mjs';
 import { DEV } from './tasks.mjs';
-import { engineFell, engineNeverStarted, kindOf } from './reading.mjs';
+import { engineFell, engineNeverStarted, kindOf, endedBy, passed, faults, faultNote } from './reading.mjs';
 import { procedureCost } from './procedure.mjs';
 import { HELDOUT } from './heldout.mjs';
 import { BUILD, TIDEPOOL } from './build-tasks.mjs';
@@ -164,7 +164,7 @@ async function one({ t, run }) {
   // `files` that is listed here was not there when the run was scored, and one listed nowhere is evidence this row
   // never held. Scoring the run again reads both (reading.mjs, `unanswerable`).
   const files = keepFiles(ctx, t.keep ?? []);
-  const row = { ...meta, cli: cliOf(events), task: t.id, set: t.set, kind: kindOf(t), run, ...(fell ? { fell } : {}), pass: [...taskChecks, ...rules].every((c) => c.ok), checks: taskChecks, rules, usage: ctx.usage, calls: ctx.calls.length, mcpCalls: ctx.mcp.map((m) => m.tool), decisionPoints: decisionPoints(ctx), procedure: procedureCost(events), engineRuns: ctx.engine.length, enginePaths: [...new Set(ctx.engine.map((b) => b.command.match(/node\s+(\S*audit\.mjs)/)?.[1] ?? 'rms-design-system-engine'))], changed: ctx.changed, commits: ctx.commits, files, readPaths: [...ctx.readPaths].filter((p) => !ctx.tooBig.has(p)), error, limit, at: new Date().toISOString() };
+  const row = { ...meta, cli: cliOf(events), task: t.id, set: t.set, kind: kindOf(t), run, ...(fell ? { fell } : {}), ended: endedBy({ fell, limit, error }), pass: [...taskChecks, ...rules].every((c) => c.ok), checks: taskChecks, rules, usage: ctx.usage, calls: ctx.calls.length, mcpCalls: ctx.mcp.map((m) => m.tool), decisionPoints: decisionPoints(ctx), procedure: procedureCost(events), engineRuns: ctx.engine.length, enginePaths: [...new Set(ctx.engine.map((b) => b.command.match(/node\s+(\S*audit\.mjs)/)?.[1] ?? 'rms-design-system-engine'))], changed: ctx.changed, commits: ctx.commits, files, readPaths: [...ctx.readPaths].filter((p) => !ctx.tooBig.has(p)), error, limit, at: new Date().toISOString() };
   writeFileSync(join(out, 'transcripts', `${SIDE}.${MODEL}.${t.id}.${run}.jsonl`), events.map((e) => JSON.stringify(e)).join('\n') + '\n');
   appendFileSync(resultsFile(t), JSON.stringify(row) + '\n');
   cleanup(dir, home);
@@ -184,7 +184,8 @@ await Promise.all(Array.from({ length: Math.max(1, JOBS) }, async () => {
   }
 }));
 const cost = rows.reduce((k, r) => k + r.usage.cost, 0);
-console.log(`\n${rows.filter((r) => r.pass).length}/${rows.length} passed · $${cost.toFixed(2)}`);
+// A run the engine fell over in is never counted a pass here, whatever its checks said (reading.mjs, `passed`).
+console.log(`\n${rows.filter(passed).length}/${rows.length} passed${faultNote(faults(rows))} · $${cost.toFixed(2)}`);
 // Loudest of all, and before anything else is read: a run that reached an engine which fell over measures the
 // engine, not the guide. A score read past this line is a score about the wrong thing.
 const fellRows = rows.filter((r) => r.fell);

@@ -306,6 +306,27 @@ test('what a run already found is printed again with --summary, never a new run 
   assert.deepEqual(r('build the chip like last time').run, ['rms-design-system-engine --component chip']);
 });
 
+test('the tokens straight from a Figma file in a format: one command, set up or not, the link and the format asked when missing', () => {
+  const LINK = 'https://www.figma.com/design/AbC123xYz0/Acme';
+  for (const [q, as] of [['export the tokens from Figma as SCSS', 'scss'], ['give me our Figma variables in CSS and JSON', 'css,json'], ['exporta os tokens do Figma em scss', 'scss'],
+    ['extract the tokens from figma in every format', 'all'], ['convert the Figma tokens to Style Dictionary', 'style-dictionary'], ['gera as variáveis do figma em sass', 'scss']]) {
+    for (const hasConfig of [true, false]) {
+      const x = r(q, { ...P, hasConfig });
+      assert.deepEqual(x.run, [`rms-design-system-engine --export-tokens '<the Figma link>' --as ${as}`], `${q} (${hasConfig ? 'set up' : 'nothing set up'})`);
+      assert.match(x.ask, /^the link to the Figma file$/, 'no setup question: the link is the one thing missing');
+      assert.deepEqual(x.say, [], 'nothing about snapshots: it reads Figma as it is now');
+    }
+  }
+  const full = r(`export the tokens of ${LINK} as css`, { ...P, hasConfig: false });
+  assert.deepEqual([full.run, full.ask], [[`rms-design-system-engine --export-tokens '${LINK}' --as css`], undefined]);
+  assert.match(r(`export the tokens from ${LINK}`).ask, /^which format \(css, scss, json/);
+  assert.match(full.notes.join(' '), /run the same command again until it writes the files/);
+  // A WordPress theme keeps its own route, with the components' styles; a question about the export runs nothing.
+  assert.ok(r('export the tokens from Figma to WordPress').run.includes('rms-design-system-engine --wordpress'));
+  assert.ok(!r('how do I export the tokens as css?').run.some((c) => c.includes('--export-tokens')));
+  assert.ok(!r('check the button tokens').run.some((c) => c.includes('--export-tokens')));
+});
+
 test('the tokens as a WordPress theme\'s files, with the theme\'s folder when the request names one; a question about it, or a saved theme, is not that', () => {
   for (const q of ['export the tokens to WordPress', 'sync our theme.json with Figma', 'give me a WordPress theme.json from Figma', 'exporta os tokens para o WordPress']) {
     assert.deepEqual([r(q).recipe, r(q).run], ['refresh-figma', ['rms-design-system-engine --refresh-figma', 'rms-design-system-engine --wordpress']], q);

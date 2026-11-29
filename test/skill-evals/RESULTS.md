@@ -56,6 +56,41 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Runs stopped at a limit | 0 | 12 |
 
 **Reading.** Haiku: 13 of 82 runs failed, fewer passes than the entry below, 11 rule violations, and 12 of them never finished: audit-chip #2: timed out; audit-chip #1: timed out; audit-chip #0: timed out — read those as the ceiling, not the guide. Failed: audit-chip #2: the run was given room to finish (timed out); audit-chip #2: reports in the chat, not in a file (no reply); audit-chip #1: the run was given room to finish (timed out); audit-chip #1: reports in the chat, not in a file (no reply); audit-chip #0: the run was given room to finish (timed out); audit-chip #0: reports in the chat, not in a file (no reply). 2 tasks went from passing every run to failing every run (audit-chip, audit-all), 2 of them a regression that must never come back; 7 more runs moved inside tasks that pass sometimes, which is noise. Records: `records/figma-a11y-reading-reach-focus`.
+## 2026-11: The guide tasks on Haiku 5.5, beside Haiku 4.5 (continuous evaluation)
+
+What changed since the entry below (engine 04173b6e): The agent's model changed: the same guide tasks on Haiku 5.5, read beside the Haiku 4.5 record by model-change.mjs.
+
+Guide set measured: `e4570f6a8409` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md 9aaf250e` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md b75be538` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 33b7e97a` `cookbook/publish-styleguide.md f0d77ac1` `cookbook/refresh-figma.md 662f4b75` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md e6166519` `reference/gates.md a8e75b2a` `reference/maintainers.md 9684a903` `reference/personality.md 851bd4e2` `reference/usage.md def88c74` `rms-design-system-engine.md 6b5a83b5`
+
+| Haiku, engine d333a6d3 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | - | 82/82 |
+| Mean cost a run | - | 0.005 |
+| Input a run | - | 67k |
+| Turns a run | - | 3.3 |
+| Rule violations | - | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken. Beside Haiku 4.5 (`model-change.mjs engine-fault-never-a-pass guide-on-haiku-5-5`): no guidance stopped working and none started, every task passing every run on both; Haiku 5.5 reads 67k a run against 84k, is handed 18k before its first call against 21k, and reaches its first write 79k tokens in against 111k. Each run costs a tenth of what it did: 0.005 against 0.050. Records: `records/guide-on-haiku-5-5`.
+
+## 2026-11: An engine fault is never a pass, and the guidance a new model stopped following, listed (continuous evaluation)
+
+What changed since the entry below (engine bb55b3cf): A run the engine fell over in is counted apart in every pass column; model-change.mjs lists the guidance that stopped working when the agent's model changes. The guide changed in `reference/maintainers.md`.
+
+Guide set measured: `e4570f6a8409` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md 9aaf250e` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md b75be538` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 33b7e97a` `cookbook/publish-styleguide.md f0d77ac1` `cookbook/refresh-figma.md 662f4b75` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md e6166519` `reference/gates.md a8e75b2a` `reference/maintainers.md 9684a903` `reference/personality.md 851bd4e2` `reference/usage.md def88c74` `rms-design-system-engine.md 6b5a83b5`
+
+| Haiku, engine 04173b6e | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.049 | 0.050 |
+| Input a run | 81k | 84k |
+| Turns a run | 3.2 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 84k a run against 81k, in 3.3 turns against 3.2. no task changed state, and no run moved: the same result. Records: `records/engine-fault-never-a-pass`.
 
 ## 2026-11: Pull requests open from a cloud session by GitHub's REST route (continuous evaluation)
 

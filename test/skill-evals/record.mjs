@@ -15,7 +15,7 @@
 // Transcripts are never copied (they stay in results/, gitignored). Rescore and summarize read the copies as they read
 // results/.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { readingLine, leftOut } from './reading.mjs';
+import { readingLine, leftOut, passed, faultNote } from './reading.mjs';
 import { homedir } from 'node:os';
 import { join, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,7 +79,7 @@ export function runStats(rows = []) {
   for (const r of rows) byTask.set(r.task, (byTask.get(r.task) ?? 0) + 1);
   const usual = Math.min(...byTask.values());
   return {
-    tasks: byTask.size, runs: rows.length, pass: rows.filter((r) => r.pass).length,
+    tasks: byTask.size, runs: rows.length, pass: rows.filter(passed).length,
     more: [...byTask].filter(([, n]) => n > usual).map(([t, n]) => `\`${t}\` at ${n} runs`),
     cost: mean(rows.map((r) => r.usage?.cost ?? 0)), input: mean(rows.map((r) => r.usage?.input ?? 0)),
     // Turns too: input counts the whole conversation again on every turn, so a run that takes one more step reads more
@@ -98,7 +98,8 @@ export function runStats(rows = []) {
     fell: rows.filter((r) => r.fell).length,
     fellOver: rows.filter((r) => r.fell).map((r) => `${r.task} #${r.run}: ${r.fell.said} (${r.fell.command})`),
     rows,
-    failed: rows.flatMap((r) => [...(r.checks ?? []), ...(r.rules ?? [])].filter((c) => !c.ok).map((c) => `${r.task} #${r.run}: ${c.name}${c.detail ? ` (${c.detail})` : ''}`)),
+    // The agent's misses only: a run the engine fell over in is listed above, under fellOver, never here.
+    failed: rows.filter((r) => !r.fell).flatMap((r) => [...(r.checks ?? []), ...(r.rules ?? [])].filter((c) => !c.ok).map((c) => `${r.task} #${r.run}: ${c.name}${c.detail ? ` (${c.detail})` : ''}`)),
     engine: [...new Set(rows.map((r) => r.engineHash))].join(', '), project: rows[0]?.project ?? '',
   };
 }
@@ -161,7 +162,7 @@ export function resultsEntry({ title, what, guideFiles = [], prevEngine = '', gu
   for (const [model, s] of Object.entries(now)) {
     const b = before[model];
     out.push(`| ${MODEL_NAME(model)}, engine ${s.engine} | Entry below | This version |`, '|---|---|---|');
-    out.push(`| The ${s.tasks} guide tasks${s.more.length ? ` (${s.more.join(', ')})` : ''} | ${b ? `${b.pass}/${b.runs}` : '-'} | ${s.pass}/${s.runs} |`);
+    out.push(`| The ${s.tasks} guide tasks${s.more.length ? ` (${s.more.join(', ')})` : ''} | ${b ? `${b.pass}/${b.runs}${faultNote(b.fell)}` : '-'} | ${s.pass}/${s.runs}${faultNote(s.fell)} |`);
     out.push(`| Mean cost a run | ${b ? usd(b.cost) : '-'} | ${usd(s.cost)} |`);
     out.push(`| Input a run | ${b ? k(b.input) : '-'} | ${k(s.input)} |`);
     if (s.turns) out.push(`| Turns a run | ${t(b?.turns)} | ${t(s.turns)} |`);
@@ -172,7 +173,9 @@ export function resultsEntry({ title, what, guideFiles = [], prevEngine = '', gu
     const lower = b && s.pass / s.runs < b.pass / b.runs;
     reading.push(s.pass === s.runs && !s.violations
       ? `${MODEL_NAME(model)}: every task passes and no rule is broken${b ? `; runs read ${k(s.input)} a run against ${k(b.input)}${s.turns && b.turns ? `, in ${t(s.turns)} turns against ${t(b.turns)}` : ''}` : ''}.`
-      : `${MODEL_NAME(model)}: ${s.runs - s.pass} of ${s.runs} runs failed${lower ? ', fewer passes than the entry below' : ''}${s.violations ? `, ${s.violations} rule violation${s.violations === 1 ? '' : 's'}` : ''}${s.limits ? `, and ${s.limits} of them never finished: ${s.limited.slice(0, 3).join('; ')} — read those as the ceiling, not the guide` : ''}. Failed: ${s.failed.slice(0, 6).join('; ')}.`);
+      : s.runs - s.pass - (s.fell ?? 0) === 0 && !s.violations
+      ? `${MODEL_NAME(model)}: no run failed the agent, and ${s.fell} of ${s.runs} are not passes: the engine fell over in them.`
+      : `${MODEL_NAME(model)}: ${s.runs - s.pass - (s.fell ?? 0)} of ${s.runs} runs failed${s.fell ? ` (and ${s.fell} more the engine fell over in)` : ''}${lower ? ', fewer passes than the entry below' : ''}${s.violations ? `, ${s.violations} rule violation${s.violations === 1 ? '' : 's'}` : ''}${s.limits ? `, and ${s.limits} of them never finished: ${s.limited.slice(0, 3).join('; ')} — read those as the ceiling, not the guide` : ''}. Failed: ${s.failed.slice(0, 6).join('; ')}.`);
     // What actually changed, task by task: a count that moved by one is a task that passes sometimes, not a
     // difference. Said after the failures, because it is what a person should act on.
     if (b?.rows?.length && s.rows?.length) reading.push(readingLine(b.rows, s.rows));

@@ -9,6 +9,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { passed, faults, passCell } from './reading.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ORDER = ['shell', 'both', 'mcp', 'none'];
@@ -32,7 +33,7 @@ export function routeStats(rows) {
   const tools = {};
   for (const r of rows) for (const t of r.mcpCalls ?? []) tools[t] = (tools[t] ?? 0) + 1;
   return {
-    runs: rows.length, pass: rows.filter((r) => r.pass).length,
+    runs: rows.length, pass: rows.filter(passed).length, fell: faults(rows),
     seconds: mean(rows.map((r) => (r.usage?.ms ?? 0) / 1000)), input: mean(rows.map((r) => r.usage?.input ?? 0)), output: mean(rows.map((r) => r.usage?.output ?? 0)),
     calls: mean(rows.map((r) => r.calls ?? 0)), cost: mean(rows.map((r) => r.usage?.cost ?? 0)), reached: by, mcpTools: tools,
   };
@@ -44,11 +45,11 @@ export function routeTable(byRoute) {
   const lines = ['| Route | Pass | Time a run | Input a run | Output a run | Tool calls a run | Cost a run | Reached the engine by |', '|---|---|---|---|---|---|---|---|'];
   for (const route of routes) {
     const s = routeStats(byRoute[route]);
-    lines.push(`| ${LABEL[route]} | ${s.pass}/${s.runs} | ${s.seconds.toFixed(0)} s | ${k(s.input)} | ${s.output.toFixed(0)} | ${s.calls.toFixed(1)} | $${s.cost.toFixed(3)} | ${Object.entries(s.reached).map(([w, n]) => `${w} ${n}`).join(', ')} |`);
+    lines.push(`| ${LABEL[route]} | ${passCell(byRoute[route])} | ${s.seconds.toFixed(0)} s | ${k(s.input)} | ${s.output.toFixed(0)} | ${s.calls.toFixed(1)} | $${s.cost.toFixed(3)} | ${Object.entries(s.reached).map(([w, n]) => `${w} ${n}`).join(', ')} |`);
   }
   const tasks = [...new Set(routes.flatMap((r) => byRoute[r].map((x) => x.task)))];
   lines.push('', `| Task | ${routes.map((r) => LABEL[r]).join(' | ')} |`, `|---|${routes.map(() => '---').join('|')}|`);
-  for (const t of tasks) lines.push(`| \`${t}\` | ${routes.map((r) => { const xs = byRoute[r].filter((x) => x.task === t); return `${xs.filter((x) => x.pass).length}/${xs.length}`; }).join(' | ')} |`);
+  for (const t of tasks) lines.push(`| \`${t}\` | ${routes.map((r) => { const xs = byRoute[r].filter((x) => x.task === t); return passCell(xs); }).join(' | ')} |`);
   return lines.join('\n');
 }
 
@@ -57,9 +58,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (existsSync(join(dir, 'route'))) dir = join(dir, 'route');
   const byRoute = routeRows(dir);
   console.log(routeTable(byRoute));
-  const failed = Object.values(byRoute).flat().filter((r) => !r.pass);
+  const failed = Object.values(byRoute).flat().filter((r) => !passed(r));
   if (failed.length) {
     console.log('\nFailed checks:');
-    for (const r of failed) console.log(`  ${r.route} ${r.task} #${r.run}: ${[...(r.checks ?? []), ...(r.rules ?? [])].filter((c) => !c.ok).map((c) => `${c.name}${c.detail ? ` (${c.detail})` : ''}`).join('; ')}`);
+    for (const r of failed) console.log(`  ${r.route} ${r.task} #${r.run}: ${r.fell ? `the engine fell over (${r.fell.said} — ${r.fell.command})` : [...(r.checks ?? []), ...(r.rules ?? [])].filter((c) => !c.ok).map((c) => `${c.name}${c.detail ? ` (${c.detail})` : ''}`).join('; ')}`);
   }
 }

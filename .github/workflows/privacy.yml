@@ -7,6 +7,9 @@ on:
   push:
   pull_request:
     types: [opened, edited, synchronize, reopened]
+  # A pull request a workflow opens (overrides.yml) starts neither of the two above, so that workflow starts this one on
+  # its branch: every commit since main is checked.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,7 +27,7 @@ jobs:
       - name: Every commit this brings
         shell: bash
         env:
-          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'workflow_dispatch' && 'origin/main' || github.event.before }}
           AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: node .githooks/private-check.mjs --range "$BEFORE..$AFTER"
       - name: The pull request's title and description

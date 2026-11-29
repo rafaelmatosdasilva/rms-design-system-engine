@@ -228,6 +228,17 @@ against the runs recorded for that entry), the `records/` folder and its README 
 command exits 1: the engine is fixed and measured again before the change ships. `record.mjs <name> <results> --entry`
 does the recording alone, for runs made by hand.
 
+**A run the engine fell over in is never a pass.** A run records what ended it (`ended`: the agent finishing, a
+ceiling, an error, or the engine falling over). One the engine fell over in is counted apart in every pass column
+(`4/5 · 1 engine fault`), never as a pass and never among the agent's misses, and nothing is adopted on a side that
+holds one: the measurement is about the engine until it is fixed and measured again.
+
+**When the agent's model changes**, the guide tasks are run on the new model (`continuous.mjs --model <id>`) and
+read beside the last record of the old one: `node test/skill-evals/model-change.mjs <record before> <record after>`
+lists the guidance that stopped working, gathered by the recipe the router hands each task, with the checks each now
+fails, what started working, and what following the guide cost each model before its first write. It exits 1 when
+any guidance stopped working.
+
 A fuller comparison (Sonnet, a baseline guide, the adoption rule):
 
 ```bash
