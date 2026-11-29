@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exportTokens, formatsAsked, fileNameOf, ALL, nextLines } from '../lib/token-export-run.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -54,7 +54,7 @@ const SASS = join(HERE, '.vue-tools', 'node_modules', 'sass', 'sass.node.mjs');
 test('the SCSS compiles with Sass, and a loop over its modes gives each mode\'s value', { skip: existsSync(SASS) ? false : 'no Sass (npm ci --prefix test/.vue-tools)' }, async () => {
   const dir = tempDir('export-sass-');
   assert.equal(cli(dir, '--export-tokens', LINK, '--as', 'scss,css', '--from', DEMO).status, 0);
-  const sass = await import(SASS);
+  const sass = await import(pathToFileURL(SASS).href);   // a path on Windows (D:\…) is no URL the loader takes
   const src = "@use 'sass:map';\n@use 'tokens' as t;\n.btn { color: t.$button-text-color; padding: t.$padding-s; }\n@each $mode, $vals in t.$mode-modes { [data-mode='#{$mode}'] .btn { background: map.get($vals, button-background-color); } }\n";
   const { css } = sass.compileString(src, { loadPaths: [join(dir, 'tokens')] });
   assert.match(css, /\.btn \{\n {2}color: #ffffff;\n {2}padding: 8px;\n\}/);
