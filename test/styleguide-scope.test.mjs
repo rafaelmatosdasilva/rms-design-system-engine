@@ -1,4 +1,4 @@
-// A style guide for one component: --component X --styleguide builds a page of X and the components it nests
+// A control center for one component: --component X --control-center builds a page of X and the components it nests
 // only, each nested one followed in turn, beside the whole system's page (never in its place), and says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +32,7 @@ test('a nested component is found by the tag its own file gives it (HbBadge for 
   assert.deepEqual(nestedComponents({ name: 'button', cls: 'hb-button', text, names, tags: { badge: ['HbBadge'] } }), ['badge']);
 });
 
-test('--component X --styleguide builds X and what it nests, beside the whole system\'s page', { timeout: budget(300000) }, () => {
+test('--component X --control-center builds X and what it nests, beside the whole system\'s page', { timeout: budget(300000) }, () => {
   const dir = tempDir('sg-scope-');
   cpSync(HARBOR, dir, { recursive: true });
   // The button nests the badge (its tag, as its own file names it).
@@ -42,13 +42,13 @@ withDefaults(defineProps<{ variant?: 'Primary' | 'Secondary'; size?: 'Small' | '
 </script>
 <template><button :class="['hb-button', { 'hb-button--secondary': variant === 'Secondary' }]" type="button">{{ label }}<HbBadge /></button></template>
 `);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--component', 'button', '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--component', 'button', '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   const out = r.stdout + r.stderr;
-  assert.match(out, /🖼 {2}Style guide of button → \.design-system-engine-out\/styleguide\/button\.html {2}\(and the component it nests: badge · the engine's template\)/, out);
-  assert.match(out, /The whole system's style guide: rms-design-system-engine --styleguide/);
-  assert.match(out, /button: \.design-system-engine-out\/styleguide\/button\.html#c-button/);
-  assert.ok(!existsSync(join(dir, '.design-system-engine-out', 'styleguide', 'index.html')), 'the whole system\'s page is not written in its place');
-  const page = readPage(join(dir, '.design-system-engine-out', 'styleguide', 'button.html'));
+  assert.match(out, /🖼 {2}Control center of button → \.design-system-engine-out\/control-center\/button\.html {2}\(and the component it nests: badge · the engine's template\)/, out);
+  assert.match(out, /The whole system's control center: rms-design-system-engine --control-center/);
+  assert.match(out, /button: \.design-system-engine-out\/control-center\/button\.html#c-button/);
+  assert.ok(!existsSync(join(dir, '.design-system-engine-out', 'control-center', 'index.html')), 'the whole system\'s page is not written in its place');
+  const page = readPage(join(dir, '.design-system-engine-out', 'control-center', 'button.html'));
   const data = JSON.parse(page.match(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/)?.[1] ?? 'null');
   assert.ok(data, 'the page holds its data');
   assert.deepEqual(data.components.map((c) => c.name).sort(), ['badge', 'button']);

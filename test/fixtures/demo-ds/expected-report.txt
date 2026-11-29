@@ -32,7 +32,7 @@
 ✅  [7] No invented CSS variables  (every CSS variable traces back to a Figma token)
        ✅ TRACEABLE    17  (maps back to a Figma token or SYSTEM_VARS)
 
-⏭   [8] Docs tell the truth  (a style guide / DS doc references only tokens & vars that exist)
+⏭   [8] Docs tell the truth  (a doc of the system references only tokens & vars that exist)
        ⏭ no documentation surfaces configured — skipped
 
 ✅  [9] No invented text casing  (no text-transform the DS/Figma does not define)
@@ -221,7 +221,7 @@
 
 🧮 Values written by hand in the styles: 0 errors, 3 warnings in 1 file (font size 3); the most in src/theme.css (0 errors, 3 warnings).
    rms-design-system-engine --census lists each one with the token to use, and keeps the count so it only falls.
-ℹ️  [a11y] The criteria a browser decides (what Tab reaches, where the focus shows, reflow, zoom, text spacing, target size) were answered for Chrome alone this run. Firefox and WebKit try them on the style guide's components when a run has them.
+ℹ️  [a11y] The criteria a browser decides (what Tab reaches, where the focus shows, reflow, zoom, text spacing, target size) were answered for Chrome alone this run. Firefox and WebKit try them on the control center's components when a run has them.
 
 ─── Accessibility check (advisory — never blocks the build) ───
 
@@ -249,7 +249,7 @@ Want the exact list? Run the same command again with --a11y — it shows every e
 
 axe-core's rules ran on the same page and found nothing.
 
-Tip for a deeper check: this looked at "apps/gallery/ui.html", which only shows the components that happen to be on screen. For the most thorough check — every component in every state (normal, disabled, error, focused) — add a styleguide (one page that shows all your components). Once it exists, this check finds and uses it automatically, so nothing is missed.
+Tip for a deeper check: this looked at "apps/gallery/ui.html", which only shows the components that happen to be on screen. For the most thorough check — every component in every state (normal, disabled, error, focused) — add a control center (one page that shows all your components). Once it exists, this check finds and uses it automatically, so nothing is missed.
 
 Measured in the browser: 4 texts and 3 controls, each text in 2 themes.
 

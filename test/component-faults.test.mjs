@@ -59,7 +59,7 @@ test('one click that fires the same event twice: the child emits it and the clic
   // With .stop on the child's click there is one event.
   const fixed = { ...tick, text: tick.text.replace('@click.prevent', '@click.stop.prevent') };
   assert.deepEqual(componentFaults([fixed, row], { styles: ['.acme-tick{} .acme-tick-label{} .acme-row{}'] }).filter((x) => x.kind === 'twice'), []);
-  // The line names the parent first, so the style guide puts it on the parent's page, not the child's.
+  // The line names the parent first, so the control center puts it on the parent's page, not the child's.
   const line = `Component code :: ${faultLines(twice)[0]}`;
   assert.equal(componentOf(line, ['acmeTick', 'acmePickerRow']), 'acmePickerRow');
 });

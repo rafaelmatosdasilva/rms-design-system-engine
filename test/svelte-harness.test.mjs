@@ -83,7 +83,7 @@ test('each component drawn by the project\'s own Svelte: Svelte 5 and 4, its con
   } finally { browser.kill(); await h.close(); }
 });
 
-test('the style guide gets each case as Svelte drew it, with the styles Svelte scoped to it', { skip: READY, timeout: budget(300000) }, async () => {
+test('the control center gets each case as Svelte drew it, with the styles Svelte scoped to it', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = acme('svelte-rendered-');
   const files = filesOf(dir);
   const r = await renderedSvelte(dir, CFG, ['AcmeButton', 'AcmeToggle'], { locate: (n) => files[n], max: 4 });

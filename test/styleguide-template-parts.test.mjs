@@ -1,4 +1,4 @@
-// The style guide's template in parts: its file is the page's frame, its styles and its script are files of their own
+// The control center's template in parts: its file is the page's frame, its styles and its script are files of their own
 // under templates/styleguide/, joined where each @part line stands. Every line names a part that is there, every part is
 // joined once, and a project's own template (one file, or parts of its own) is read the same way.
 import { test } from 'node:test';

@@ -1,4 +1,4 @@
-// What answers a click and Tab never reaches, as the style guide's page reads it on the variant shown (unreachedClicks,
+// What answers a click and Tab never reaches, as the control center's page reads it on the variant shown (unreachedClicks,
 // in the accessibility part of its script): a control by what it does as well as by its role. Needs Chrome.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

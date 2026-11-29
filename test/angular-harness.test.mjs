@@ -115,7 +115,7 @@ test('every way an Angular library writes a component is drawn by its own Angula
   } finally { browser.kill(); await h.close(); }
 });
 
-test('the style guide gets each case as Angular drew it, with the styles Angular scoped to it', { skip: READY, timeout: budget(300000) }, async () => {
+test('the control center gets each case as Angular drew it, with the styles Angular scoped to it', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = acme('ng-rendered-');
   const r = await renderedAngular(dir, CFG, ['acme-button', 'acme-chip'], { locate: locate(dir), max: 4 });
   assert.equal(r.why, undefined, r.why);

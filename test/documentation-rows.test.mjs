@@ -82,9 +82,9 @@ test('with no intent layer, a component\'s Do and don\'t and its properties in t
   writeFileSync(join(dir, 'contract.authored.json'), JSON.stringify(authored, null, 2));
   mkdirSync(join(dir, 'contracts'), { recursive: true });
   writeFileSync(join(dir, 'contracts', 'button.contract.json'), JSON.stringify({ id: 'button', props: [{ name: 'variant' }, { name: 'size' }] }));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', CI: '1' }, timeout: budget(250000) });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', CI: '1' }, timeout: budget(250000) });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const data = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(readPage(file))[1]);
   assert.equal(data.components.find((c) => c.name === 'button').guidance.doDont.from, 'contract.authored.json');
   const c = await launchChrome(chromePath);

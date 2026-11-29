@@ -12,7 +12,7 @@
 //
 // Left out, and why: --auto and --auto --once (a round builds the whole guide; auto-build.test.mjs runs them),
 // --install-hooks and --remove-hooks (they change a
-// project's git config), --commit and --publish-styleguide (they write somewhere real), --init and --reconfigure
+// project's git config), --commit and --publish-control-center (they write somewhere real), --init and --reconfigure
 // (covered by the setup tests, which check what they scaffold), and --refresh-figma and the captures (they want a
 // token and a browser; their offline refusal is covered by their own tests).
 import { test } from 'node:test';
@@ -41,7 +41,7 @@ const COMMANDS = [
   '--version', '--census', '--doctor', '--harness', '--generations', '--status', '--summary', '--trend', '--writes', '--findings', '--hygiene',
   '--duplication', '--agent-rules', '--annotation-categories', '--check-intent', '--code-drift',
   '--contract-completeness', '--exemption-debt', '--guidance-rating', '--guide-status', '--readmes', '--route',
-  '--stores', '--styleguide-check', '--tailwind', '--unchecked', '--prune', '--figma-edits', '--figma-edits spec-pages', '--figma-undo', '--query chip',
+  '--stores', '--control-center-check', '--tailwind', '--unchecked', '--prune', '--figma-edits', '--figma-edits spec-pages', '--figma-undo', '--query chip',
   // A command whose argument is a file, not only a flag. This project has no components in code, so --prototype on
   // a page returns before it checks anything: what it guards here is that saying so is all it does. The page check
   // itself needs a project whose system is built, and has its own test (page-report-cli.test.mjs) - this sweep

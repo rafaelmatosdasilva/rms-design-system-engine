@@ -1,5 +1,5 @@
 // A Showroom screen is drawn in a frame as wide as the screen, so its @media rules, its vw and its fixed parts read the
-// screen's width, never the style guide's window (06-overview.js screenFrame). Before, a screen designed at 640px was
+// screen's width, never the control center's window (06-overview.js screenFrame). Before, a screen designed at 640px was
 // drawn inside a 1600px window, and every rule for a narrow screen read 1600.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,9 +19,9 @@ test('in the browser: a Showroom screen reads its own width in its frame, and it
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'sr-frame-');
   const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
   for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
-  const b = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const b = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(b.status, 0, b.stdout + b.stderr);
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const html = readPage(file);
   const tag = /<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/;
   const data = JSON.parse(tag.exec(html)[1]);
@@ -65,7 +65,7 @@ test('in the browser: a Showroom screen reads its own width in its frame, and it
       });
     })()` }, sessionId);
     const got = JSON.parse(r.result.value);
-    assert.equal(got.windowWidth, 1600, 'the style guide\'s window');
+    assert.equal(got.windowWidth, 1600, 'the control center\'s window');
     assert.equal(got.frameWidth, 375, 'the frame as wide as the screen');
     assert.equal(got.inner, 375, 'the screen\'s own window');
     assert.equal(got.display, 'block', 'the rule for a narrow screen holds: it reads the screen\'s 375px, not the window\'s 1600');

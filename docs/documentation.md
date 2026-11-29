@@ -527,6 +527,22 @@ rms-design-system-engine --decision-records
   release is a new decision, not an edit.
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
+**Every decision made through the engine is saved as a record too.** A difference kept on purpose, a proposal answered,
+a request decided, a change signed off and a criterion checked by hand each get a record of their own, so your team
+keeps its decisions with its docs and can move them with them.
+
+- **Where.** The folder your team keeps its records in, else a `decisions` folder in an intent layer kept in this
+  project, else `docs/decisions`. Each file is numbered after the last one there, yours included.
+- **What it says.** A title, its status, the day, who decided, its kind (Choice, Ruled out, Exception or Confirmed),
+  what it is about, the decision, what was ruled out and why, and a last line saying the engine saved it and from what.
+- **Changed, never edited.** When the same decision changes (a difference kept for another reason, a request decided
+  again), a new record supersedes the last one. One taken back (a kept difference dropped, a check removed) is a record
+  that says "Taken back", with the status deprecated.
+- **Read once.** The engine's own entry keeps a pointer to its record, and the log reads each decision from the entry
+  while that file is there, saying where it is saved. If that file is gone, the records are the decisions.
+- **Yours to commit.** Nothing is committed for you: the records are part of your docs, as every page of your intent
+  layer is.
+
 A decision a person makes on purpose lives in your intent layer, on the page it is about: a component's, a pattern's, a template's, a flow's, a foundation's or the system's own. It sits under a Decisions heading, one line each: what was decided, what was ruled out, why, who and when. [Tell Claude](features.md#maintain-usage-guidelines) and it writes the line for you to read first, and sends it to the layer only when you ask.
 
 The control center shows them as answers on its **Decisions** page, in the System group, and in a **Decisions** area on each component (the same table, filtered to it):

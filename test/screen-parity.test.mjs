@@ -117,7 +117,7 @@ test('the product a screen is for: ds-config\'s screens, the screen components s
   assert.equal(productOfScreen({ id: '7:8', name: 'Other' }, { products: ['shop'] }), null);
 });
 
-test('in the browser: the product\'s page at the screen\'s size, against the screen; the style guide\'s To do row', { timeout: budget(120000), skip: (!findChrome({ playwright: true }) || typeof WebSocket !== 'function') && 'no Chrome' }, async () => {
+test('in the browser: the product\'s page at the screen\'s size, against the screen; the control center\'s To do row', { timeout: budget(120000), skip: (!findChrome({ playwright: true }) || typeof WebSocket !== 'function') && 'no Chrome' }, async () => {
   const root = makeFixture({});
   const ds = join(root, 'ds'), shop = join(root, 'shop');
   try {

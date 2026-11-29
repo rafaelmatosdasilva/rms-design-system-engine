@@ -1,5 +1,5 @@
 // Three readings of a Figma library (library-rules.mjs): a property named after the layer it drives, two components
-// that do one job, and the team's declared tiers where the style guide can see them.
+// that do one job, and the team's declared tiers where the control center can see them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { libraryRules } from '../lib/library-rules.mjs';
@@ -31,7 +31,7 @@ test('two components built the same and given the same properties are a pair to 
   assert.deepEqual(off(rule(x, 'no-twins')), [['badgeInfo', 'built and given like badgeNote'], ['badgeNote', 'built and given like badgeInfo']]);
 });
 
-test('declared tiers, read from the tokens where the style guide sees them; none declared, no rule', () => {
+test('declared tiers, read from the tokens where the control center sees them; none declared, no rule', () => {
   const t = (name, to) => ({ name, collection: 'Theme', kind: 'COLOR', values: { Light: '#000' }, ...(to ? { aliases: { Light: to } } : {}) });
   const tokens = { tokens: [t('primitive/blue'), t('semantic/action', 'primitive/blue'), t('component/button', 'semantic/action'), t('component/chip', 'primitive/blue')] };
   const tiers = [{ name: 'primitive', match: '^primitive/' }, { name: 'semantic', match: '^semantic/', mayReference: ['primitive'] }, { name: 'component', match: '^component/', mayReference: ['semantic'] }];

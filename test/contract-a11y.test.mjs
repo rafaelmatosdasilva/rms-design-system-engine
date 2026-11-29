@@ -1,5 +1,5 @@
 // What a screen reader is given, in each component's contract (contract-a11y.mjs): read from the code's markup, measured
-// in a browser on every variant by the style guide's build (wcag-page.js facts, kept in the output folder's
+// in a browser on every variant by the control center's build (wcag-page.js facts, kept in the output folder's
 // a11y-facts.json), each fact with where it came from, and each state whose facts differ. Browser cases need Chrome.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -122,9 +122,9 @@ test('page: each control as the browser gives it to a screen reader', { skip: HA
   });
 });
 
-test('demo system: the style guide\'s build measures each component, and its contract says what a screen reader is given', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
+test('demo system: the control center\'s build measures each component, and its contract says what a screen reader is given', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'a11y-facts-');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.ok(existsSync(a11yFactsPath(dir)), 'kept in the output folder for the contracts');
   const { generateContracts } = await import('../lib/contract-gen.mjs');
@@ -147,14 +147,14 @@ test('demo system: the style guide\'s build measures each component, and its con
 // component's check wait for the load while the sweep passed it untried, so its facts were never measured.
 test('demo system: a page that is still loading when its sweep starts still has every component measured', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(240000) }, async () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'a11y-slow-');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(200000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(200000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const { createServer } = await import('node:http');
   const gif = Buffer.from('R0lGODlhAQABAAAAACw=', 'base64');
   const server = createServer((q, res) => setTimeout(() => { res.writeHead(200, { 'content-type': 'image/gif' }); res.end(gif); }, 2500));
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   try {
-    const page = join(dir, OUT_DIR, 'styleguide', 'index.html');
+    const page = join(dir, OUT_DIR, 'control-center', 'index.html');
     writeFileSync(page, readFileSync(page, 'utf8').replace('</body>', `<img src="http://127.0.0.1:${server.address().port}/slow.gif" alt="">\n</body>`));
     const { bakeA11y } = await import('../lib/styleguide-bake.mjs');
     const b = await bakeA11y(page, { chromePath: CHROME, jobs: 3 });

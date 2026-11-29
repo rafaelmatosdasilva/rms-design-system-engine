@@ -1,4 +1,4 @@
-// styleguide-inputs.mjs - a style guide is built from the capture, the logo and the fonts, or it is not built.
+// styleguide-inputs.mjs - a control center is built from the capture, the logo and the fonts, or it is not built.
 //
 // The line this draws, and the reason it is not one rule: a project with no Figma at all has an honest page built
 // from its code alone. A project whose setup *names a store* for its capture and has no capture has lost it on the
@@ -133,9 +133,9 @@ test('a run that reads nothing over the network says what the page is built with
   assert.match(i.lines.join('\n'), /logo\.svg and fonts not here, and this run reads nothing over the network/);
 });
 
-test('the style guide is never built from a capture that is not there', async () => {
+test('the control center is never built from a capture that is not there', async () => {
   // What a person on the team had today: a page whose every component read as code-only and whose parity figures
-  // were of nothing, because the capture never arrived. --styleguide does not pass through the code capture, so the
+  // were of nothing, because the capture never arrived. --control-center does not pass through the code capture, so the
   // build asks for itself.
   const d = project({});
   writeFileSync(join(d, 'ds-config.json'), JSON.stringify(named()));

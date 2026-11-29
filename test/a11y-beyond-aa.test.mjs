@@ -56,7 +56,7 @@ test('a finding beyond A and AA says which row it belongs to, and names no crite
   assert.equal(focus.beyond, undefined);
 });
 
-test('the style guide names the row in words, never as a criterion', () => {
+test('the control center names the row in words, never as a criterion', () => {
   for (const k of FORCED) assert.equal(A11Y_WCAG[k], 'Forced colours', k);
   assert.equal(A11Y_WCAG.motion, 'Reduced motion');
   assert.equal(wcagLabel('Forced colours'), 'Forced colours: icons, borders, states and the focus ring stay visible (beyond WCAG 2.2 at A and AA)');
@@ -72,7 +72,7 @@ test('the style guide names the row in words, never as a criterion', () => {
   assert.equal(v.checked.issues.find((i) => i.kind === 'contrast').wcag, 'WCAG 1.4.3 Contrast (Minimum) (AA)');
 });
 
-test('the style guide gives each row its own line, as the audit made it', () => {
+test('the control center gives each row its own line, as the audit made it', () => {
   // The page is given the catalogue, and its rows go through the audit branch: until an audit has run, a row says to
   // run it rather than reading Done.
   const src = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');

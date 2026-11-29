@@ -37,9 +37,9 @@ test('the check is signed by the engine files its results rest on: never the tem
   assert.notEqual(checkSignature({ dir: '/e', read }), before, 'a module the check imports changed');
   fake['/e/x.mjs'] = '1';
   assert.equal(checkSignature({ dir: '/e', read }), before);
-  // The template is not part of it: each style guide part is signed by what its components draw (styleguideSignatures).
+  // The template is not part of it: each control center part is signed by what its components draw (styleguideSignatures).
   fake['/e/templates/styleguide.template.html'] = 't2';
-  assert.equal(checkSignature({ dir: '/e', read }), before, 'a new page in the style guide measures nothing differently');
+  assert.equal(checkSignature({ dir: '/e', read }), before, 'a new page in the control center measures nothing differently');
   // The browser's plumbing neither; what renders the components from their code only for the pages rendered so.
   fake['/e/a11y-check.mjs'] = "import './x.mjs'; import './cdp.mjs'; import './vue-harness.mjs';";
   fake['/e/cdp.mjs'] = 'c'; fake['/e/vue-harness.mjs'] = 'v';
@@ -74,7 +74,7 @@ test('a run is signed by what it was asked, never by where its report goes or wh
   assert.notEqual(runSignature({ ...base, check: 'c2' }), sig, 'the check');
 });
 
-test('a style guide part is signed by its components as the page data gives them and the system CSS in any order', () => {
+test('a control center part is signed by its components as the page data gives them and the system CSS in any order', () => {
   const page = (comps, css = 'main{color:red}body{color:blue}') => `<style data-system>${css}</style><script type="application/json" id="sg-data">${JSON.stringify({ components: comps, audit: { at: Date.now() } })}</script>`;
   const cardTile = { name: 'cardTile', cls: 'cardTile', markup: '<div class="cardTile" data-v-1a2b3c4d>x</div>', a11y: { role: 'group', checked: 'today' }, renders: [{ style: 'top: 120px; width: 10px' }] };
   const chip = { name: 'chip', cls: 'chip', markup: '<span class="chip">y</span>' };
@@ -343,9 +343,9 @@ test('a part takes the results of the one checked before only when its component
   assert.equal(sharedOnly(parts, { a: was, b: newer }), null, 'the newest is the one that counts');
 });
 
-test('the style guide\'s own CSS changed outside every stage: its parts are put back after a look, never checked again', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(600000) }, () => {
-  const dir = makeFixture({ 'ds-config.json': JSON.stringify({ name: 'Acme' }), [`${OUT_DIR}/styleguide/index.html`]: guidePage() });
-  const page = join(dir, OUT_DIR, 'styleguide', 'index.html');
+test('the control center\'s own CSS changed outside every stage: its parts are put back after a look, never checked again', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(600000) }, () => {
+  const dir = makeFixture({ 'ds-config.json': JSON.stringify({ name: 'Acme' }), [`${OUT_DIR}/control-center/index.html`]: guidePage() });
+  const page = join(dir, OUT_DIR, 'control-center', 'index.html');
   const go = (env = {}) => {
     let out; try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', timeout: budget(120000), env: { ...process.env, ...env } }); } catch (e) { out = (e.stdout ?? '') + (e.stderr ?? ''); }
     return { out, json: JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8')) };
@@ -354,7 +354,7 @@ test('the style guide\'s own CSS changed outside every stage: its parts are put 
   assert.ok(Object.values(readKept(join(dir, OUT_DIR, KEPT_FILE))).every((k) => k.parts?.reachBase), 'what reaches its stages is kept with it');
   writeFileSync(page, guidePage('.sg-panel .sg-il-choice { border: 1px solid red }'));
   const panel = go();
-  assert.match(panel.out, /1 of them only after a look: the style guide's own CSS changed, and none of what changed reaches a component's stage/);
+  assert.match(panel.out, /1 of them only after a look: the control center's own CSS changed, and none of what changed reaches a component's stage/);
   assert.deepEqual(panel.json.issues, first.json.issues);
   assert.match(go({ CHROME_PATH: '/nonexistent/chrome' }).out, /1 of 1 page unchanged since it was last checked/, 'and from then on, no browser');
   writeFileSync(page, guidePage('.sg-panel .sg-il-choice { border: 1px solid red } .sg-comp { background: #000 }'));

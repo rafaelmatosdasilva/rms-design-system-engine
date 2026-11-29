@@ -1,4 +1,4 @@
-// The style guide never writes a ";" in its own words: a description, a task, a suggestion (the owner's rule,
+// The control center never writes a ";" in its own words: a description, a task, a suggestion (the owner's rule,
 // 12 November 2026). Two sentences are two sentences, or one joined by "and" or "but"; a list is joined by " · ". What a
 // team wrote (its intent layer, its commit messages) is shown as written, never rewritten.
 import { test } from 'node:test';
@@ -22,7 +22,7 @@ function strings(file) {
 const SENTENCE = /(^|[A-Za-z0-9)\]'"’])\s*; [a-z]/;
 const NOT_WORDS = /px;|var\(--|^\s*[a-z-]+: [^;]+;|\{|=>|\bfunction\b|\breturn\b|\bif \(|\s=\s|\.className\b/;
 
-test('no sentence the style guide template writes has a ";" in it', () => {
+test('no sentence the control center template writes has a ";" in it', () => {
   const dir = join(ROOT, 'templates', 'styleguide', 'js'), found = [];
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
     const lines = readFileSync(join(dir, f), 'utf8').split('\n');

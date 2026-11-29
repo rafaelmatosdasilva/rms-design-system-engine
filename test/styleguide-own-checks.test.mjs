@@ -1,4 +1,4 @@
-// The style guide held to what a page owes its readers, beside the system's own rules: every file it links to is there
+// The control center held to what a page owes its readers, beside the system's own rules: every file it links to is there
 // (a missing one fails the check, so a page with a hole is never published), its weight is said, with a warning past the
 // budget, and a build with the browser pictures its own pages and says which changed since the build before.
 import { test } from 'node:test';
@@ -33,7 +33,7 @@ test('a file the page links to that is not there fails the check; the weight is 
   const found = pageFindings(page);
   assert.deepEqual(failures(found).map((f) => [f.property, f.value]), [['file', 'assets/gone.css']]);
   const lines = checkLines(found);
-  assert.match(lines[0], /^❌ Style guide check: 1 file the page links to not there$/);
+  assert.match(lines[0], /^❌ Control center check: 1 file the page links to not there$/);
   assert.match(lines.join('\n'), /a file the page links to is not there \(assets\/gone\.css\): publish the page with the files beside it, or build it again/);
   assert.match(lines.join('\n'), /ℹ️ {2}The page and its files weigh 0\.0 MB \(the largest: assets\/page\.js 0\.0 MB, index\.html 0\.0 MB\)\./);
   // Past the budget: a warning, never a failure.
@@ -44,18 +44,18 @@ test('a file the page links to that is not there fails the check; the weight is 
   assert.match(checkLines(heavy).join('\n'), /⚠️ {2}The page and its files weigh 0\.0 MB, past 0\.001 MB, slow to open on a phone or a slow connection; the largest: assets\/page\.js/);
   // Every file there: the check passes, its weight said.
   writeFileSync(join(dir, 'assets', 'gone.css'), 'a{}');
-  assert.match(checkLines(pageFindings(page))[0], /^✅ Style guide check/);
+  assert.match(checkLines(pageFindings(page))[0], /^✅ Control center check/);
 });
 
 test('what a build says of its own pages: pictured the first time, unchanged, or which changed and by how much', () => {
-  const dir = '/p/.design-system-engine-out/styleguide-shots';
+  const dir = '/p/.design-system-engine-out/control-center-shots';
   assert.equal(changedShare({ diff: 50, total: 1000 }), 0.05);
-  assert.deepEqual(shotLines({ skipped: 'no Chrome' }, dir, '/p'), ['   The style guide\'s own pages not pictured (no Chrome).']);
-  assert.deepEqual(shotLines({ pages: 9, compared: 0, changed: [], fresh: 9, left: 0 }, dir, '/p'), ['📸 The style guide\'s own pages pictured (9), for the next build to compare with: .design-system-engine-out/styleguide-shots/last.']);
-  assert.deepEqual(shotLines({ pages: 9, compared: 9, changed: [], fresh: 0, left: 2 }, dir, '/p'), ['📸 The style guide\'s own pages: none of 9 changed since the last build; the other 2 pages are not pictured.']);
+  assert.deepEqual(shotLines({ skipped: 'no Chrome' }, dir, '/p'), ['   The control center\'s own pages not pictured (no Chrome).']);
+  assert.deepEqual(shotLines({ pages: 9, compared: 0, changed: [], fresh: 9, left: 0 }, dir, '/p'), ['📸 The control center\'s own pages pictured (9), for the next build to compare with: .design-system-engine-out/control-center-shots/last.']);
+  assert.deepEqual(shotLines({ pages: 9, compared: 9, changed: [], fresh: 0, left: 2 }, dir, '/p'), ['📸 The control center\'s own pages: none of 9 changed since the last build; the other 2 pages are not pictured.']);
   const changed = shotLines({ pages: 9, compared: 8, changed: [{ id: 'status', title: 'Status', share: 0.031 }, { id: 'templates', title: 'Templates', share: 0.004 }], fresh: 1, left: 0 }, dir, '/p');
-  assert.equal(changed[0], '📸 The style guide\'s own pages: 2 of 8 changed since the last build (Status 3%, Templates 0.4%), 1 new.');
-  assert.match(changed[1], /What changed is marked in \.design-system-engine-out\/styleguide-shots\/diff\. A change nobody meant is a fault in the page/);
+  assert.equal(changed[0], '📸 The control center\'s own pages: 2 of 8 changed since the last build (Status 3%, Templates 0.4%), 1 new.');
+  assert.match(changed[1], /What changed is marked in \.design-system-engine-out\/control-center-shots\/diff\. A change nobody meant is a fault in the page/);
 });
 
 test('in the browser: the same page twice is unchanged; a page whose layout moved is said, with a picture of what changed', { timeout: budget(300000) }, async (t) => {
@@ -63,10 +63,10 @@ test('in the browser: the same page twice is unchanged; a page whose layout move
   if (!findChrome({ playwright: true }) || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
   const dir = tempDir('sg-shots-');
   cpSync(HARBOR, dir, { recursive: true });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.doesNotMatch(r.stdout, /📸/, 'a build without the browser pictures nothing');
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html'), shots = join(dir, 'shots');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html'), shots = join(dir, 'shots');
   const first = await guideShots(page, shots);
   assert.equal(first.skipped, undefined, JSON.stringify(first));
   assert.ok(first.pages >= 5, `the menu's pages and each component's: ${first.pages}`);
@@ -91,15 +91,15 @@ test('a build with the browser pictures the guide\'s own pages in a folder that 
   const dir = tempDir('sg-shots-build-');
   cpSync(HARBOR, dir, { recursive: true });
   // A first build in a folder: no guide before it, nothing pictured.
-  const first = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '' } });
+  const first = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '' } });
   assert.equal(first.status, 0, first.stdout + first.stderr);
   assert.doesNotMatch(first.stdout, /📸|own pages not pictured/, 'a first build pictures nothing');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /📸 The style guide's own pages pictured \(\d+\), for the next build to compare with: \.design-system-engine-out\/styleguide-shots\/last\./);
+  assert.match(r.stdout, /📸 The control center's own pages pictured \(\d+\), for the next build to compare with: \.design-system-engine-out\/control-center-shots\/last\./);
   assert.match(r.stdout, /ℹ️ {2}The page and its files weigh [\d.]+ MB \(the largest: assets\//);
   // In CI the folder is thrown away after the run: nothing to compare with, so nothing pictured.
-  const ci = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: 'true' } });
+  const ci = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: 'true' } });
   assert.equal(ci.status, 0, ci.stdout + ci.stderr);
   assert.doesNotMatch(ci.stdout, /📸|own pages not pictured/);
 });
@@ -115,7 +115,7 @@ test('a time that ticks over between two pictures moves nothing', { timeout: bud
   const b = await launchChrome(chrome, { tmpPrefix: 'sg-clock-' });
   try {
     const { send } = await connectCDP(b.wsUrl);
-    // The shape the style guide uses: a cell whose text is a time carries data-at, with something after it.
+    // The shape the control center uses: a cell whose text is a time carries data-at, with something after it.
     const where = async (words, css) => {
       const { sessionId } = await openPage(send, 'about:blank');
       await send('Page.navigate', { url: `data:text/html,<table style="width:600px"><tr><td data-at="x">${words}</td><td id="after">after</td></tr></table>` }, sessionId);

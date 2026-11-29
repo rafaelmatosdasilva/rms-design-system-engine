@@ -1,9 +1,9 @@
-// Text styles from Figma to the style guide, complete and accurate. The capture recipe takes a field bound to a variable
+// Text styles from Figma to the control center, complete and accurate. The capture recipe takes a field bound to a variable
 // from that variable (in the mode the code's root shows, not the mode Figma last drew), records the family and the
 // variable each field binds, keeps a weight unitless and keeps the constants of a second collection ds-config names.
 // The token check pairs each bound field with the code's variable by the naming convention (no map entry), lets one map
 // entry feed a whole scale, compares a field that changes with a breakpoint in every breakpoint, and compares the family
-// once. The style guide draws a style only when every field Figma gives it agrees. Every name here is invented.
+// once. The control center draws a style only when every field Figma gives it agrees. Every name here is invented.
 import { test } from 'node:test';
 import { templateText } from '../lib/styleguide-template.mjs';
 import assert from 'node:assert/strict';
@@ -171,7 +171,7 @@ test('token check: a style that sets its own family is compared with the code\'s
   assert.ok(r.skip.some((s) => s.token === 'body/weight' && /^not compared/.test(s.reason)));
 });
 
-test('style guide: a style shows only when every field Figma gives it agrees, in every mode; the rest are named and on the Tasks page', () => {
+test('control center: a style shows only when every field Figma gives it agrees, in every mode; the rest are named and on the Tasks page', () => {
   const pass = (token, cssVar, value, mode) => ({ dimension: 'typography', token, cssVar, value, ...(mode ? { mode } : {}) });
   const figmaVars = { typography: {
     'l/regular': { size: '28px', weight: '400', lh: '34px' },
@@ -206,7 +206,7 @@ test('style guide: a style shows only when every field Figma gives it agrees, in
   assert.match(typographyTodos({ fail: [{ dimension: 'typography', family: true, figma: 'Lumen Sans', css: 'Serifa', cssVar: '--type-family', styles: ['a', 'b'] }] }).at(-1).say, /family differs: Figma Lumen Sans, 2 styles; the code's --type-family is Serifa/);
 });
 
-test('style guide page: no Typography page of its own; the system\'s family still sets what the page draws of it', () => {
+test('control center page: no Typography page of its own; the system\'s family still sets what the page draws of it', () => {
   const tpl = templateText();
   assert.doesNotMatch(tpl, /foundationLink\('typography'/, 'its text styles are on Tokens, its type set large on Identity');
   const block = tpl.slice(tpl.indexOf('/* ── The system\'s own font family ─'));

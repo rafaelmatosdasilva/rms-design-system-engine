@@ -76,7 +76,8 @@ test('the log a person reads: one section per component, then the system as a wh
 test('gathered from where each decision is kept, and a project with none says so', () => {
   const dir = makeFixture('decisions');
   assert.equal(gatherDecisions(dir).total, 0);
-  writeFileSync(join(dir, 'design-system-engine-kept.json'), JSON.stringify(sources().kept));
+  // As kept.mjs writes it: the list under `decisions` (a bare list here once hid that the log never read the real file).
+  writeFileSync(join(dir, 'design-system-engine-kept.json'), JSON.stringify({ version: 1, decisions: sources().kept }));
   writeFileSync(join(dir, 'design-system-engine-intent-decisions.json'), JSON.stringify(sources().answered));
   writeFileSync(join(dir, 'DECISIONS.md'), '## chip: one size only\n\nRuled out: a small chip\n');
   const view = gatherDecisions(dir);

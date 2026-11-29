@@ -91,7 +91,7 @@ test("a story's play function is a behaviour tried: Opens passes, Closes On Esca
   assert.doesNotMatch(JSON.stringify(a11y), /the Opens story's play function[^"]*fails/);
 });
 
-// Parity reads the code capture. Harbor has no built page and no style guide, so before its stories every component was
+// Parity reads the code capture. Harbor has no built page and no control center, so before its stories every component was
 // a bare element of its class, measured without its content. Each is now measured where the team draws it.
 test('parity measures each component on its own story when nothing else draws it', { skip: READY, timeout: budget(600000) }, () => {
   const r = run(dir, 'code-capture.mjs', ['--force']);
@@ -131,9 +131,9 @@ test('each story is compared with its own Figma variant: Button · Large against
 // Playground. With a Storybook the Playground draws the team's story live: published beside the page, its args set by
 // the controls through Storybook's own channel (one load, no reload), and Inspect drawn over the story itself.
 test('the Playground draws the live story: its controls set the args, and Inspect reads the story where it is drawn', { skip: READY, timeout: budget(600000) }, async () => {
-  const r = run(dir, 'audit.mjs', ['--styleguide', '--no-a11y-bake']);
+  const r = run(dir, 'audit.mjs', ['--control-center', '--no-a11y-bake']);
   assert.equal(r.status === 0 || r.status === 1, true, `${r.stdout}\n${r.stderr}`.slice(-2000));
-  const out = join(dir, '.design-system-engine-out', 'styleguide');
+  const out = join(dir, '.design-system-engine-out', 'control-center');
   assert.ok(existsSync(join(out, 'storybook', 'iframe.html')), 'the Storybook is published beside the page');
   const { readPage, copyPage } = await import('../lib/styleguide-files.mjs');
   const data = JSON.parse(readPage(join(out, 'index.html')).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
@@ -174,12 +174,12 @@ test('a Storybook the team hosts at another address: its controls set the story 
   try {
     // Run beside this process, never blocking it: the address it reads is served from here.
     const r = await new Promise((ok) => {
-      const p = spawn(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+      const p = spawn(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
       let said = ''; p.stdout.on('data', (d) => { said += d; }); p.stderr.on('data', (d) => { said += d; });
       p.on('close', (status) => ok({ status, said }));
     });
     assert.equal(r.status === 0 || r.status === 1, true, r.said.slice(-2000));
-    const out = join(dir, '.design-system-engine-out', 'styleguide');
+    const out = join(dir, '.design-system-engine-out', 'control-center');
     const { readPage } = await import('../lib/styleguide-files.mjs');
     const data = JSON.parse(readPage(join(out, 'index.html')).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
     assert.deepEqual(data.storybook, { base: `${hosted.url}/`, hosted: true }, r.said.slice(-1500));
