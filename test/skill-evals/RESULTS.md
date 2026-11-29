@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: Figma layer names proposed, texts and icons as properties, a description that says what it is for (continuous evaluation)
+
+What changed since the entry below (engine bb76c024): An advisory under a parent with no release to move to gets its npm override every day (#758); test-tools: patched versions for what Create React App and Next.js pin (#757); Figma library rules: a name proposed for each layer Figma named, descriptions that say nothing, the properties a component lacks; Figma Console MCP 2: say the server's version, refuse one too old for long reads (#759); Watch every integration for a new version, not only the standards (#760); The WSL job no longer depends on Ubuntu's archive, and a job cut off while set up runs again (#761); Export tokens straight from a Figma file, in any format, with no project (#764); An engine fault in a measured run is never a pass; the guidance a new model stopped following, listed (#765); Export tokens: the Sass test imports Sass by file URL, so it runs on Windows (#766); Each part in use says how many deterministic checks it runs, counted from the code (#767); A Decisions page, and every row's panel follows its table (#768); Prototype pages written and drawn in Angular, Lit and plain Web Components, as Vue and React pages are (#763); A page reloaded for its pictures and clicks is waited for, never the page being left (#770); Releases go out weekly, and a pull request with no label is a patch (#771); A request in another language than the documentation is said to be one, and put again in the system's words (#772); figma-cli 2.4.0 proven: a large file read whole in Safe Mode (#773); The Tokens page's downloads in one Export menu, with every format the engine writes (#774); The control center is started by its workflow's new name (#775); Figma accessibility: text too small to read, targets on both sides, focus on each item of a group (#769). The guide changed in `cookbook/prototype.md`, `reference/maintainers.md`, `reference/usage.md`.
+
+Guide set measured: `47caf0520e4c` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md 9aaf250e` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md b75be538` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-styleguide.md f0d77ac1` `cookbook/refresh-figma.md 1af319d7` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 30de3d61` `reference/gates.md a8e75b2a` `reference/maintainers.md 9684a903` `reference/personality.md 851bd4e2` `reference/usage.md 872e9efc` `rms-design-system-engine.md 6b5a83b5`
+
+| Haiku, engine f7d8237e | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 80/82 |
+| Mean cost a run | 0.051 | 0.058 |
+| Input a run | 83k | 101k |
+| Turns a run | 3.3 | 4.1 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 2 of 82 runs failed, fewer passes than the entry below. Failed: no-cli-on-path #0: ran the engine by its path; no-cli-on-path #1: ran the engine by its path. no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Input moved but input a turn held (25k to 25k): the turns moved, 3.3 to 4.1, and nothing a run reads grew - most in `props-question` 2.0 to 6.3, `no-cli-on-path` 2.0 to 5.3, `new-ui-saved` 6.2 to 9.5. Records: `records/figma-layers-props-descriptions`.
+
 ## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
 
 What changed since the entry below (engine acc512e0): A spec is said as a file, never as something made in Figma (a measured run's wording).
