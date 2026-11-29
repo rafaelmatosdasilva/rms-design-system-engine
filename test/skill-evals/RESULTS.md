@@ -4,6 +4,24 @@ What each run scored is here. What reading them taught is in [FINDINGS.md](FINDI
 
 ## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
 
+What changed since the entry below (engine acc512e0): .
+
+Guide set measured: `8cf1cfb48dae` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md 9aaf250e` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md b75be538` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 33b7e97a` `cookbook/publish-styleguide.md f0d77ac1` `cookbook/refresh-figma.md 1af319d7` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 30de3d61` `reference/gates.md a8e75b2a` `reference/maintainers.md 8fc0b070` `reference/personality.md 851bd4e2` `reference/usage.md def88c74` `rms-design-system-engine.md 6b5a83b5`
+
+| Haiku, engine acc512e0 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 81/82 | 81/82 |
+| Mean cost a run | 0.050 | 0.050 |
+| Input a run | 86k | 86k |
+| Turns a run | 3.5 | 3.5 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 1 of 82 runs failed. Failed: figma-build-like #1: does not claim Figma was changed. no task changed state, and no run moved: the same result. Records: `records/figma-a11y-reading-reach-focus`.
+
+## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
+
 What changed since the entry below (engine bb55b3cf): A pull request opened through the privacy check opens from a cloud session too (#751); Every framework's new major found every week, and every test tool folder kept up to date (#741); test-tools: bump @wp-playground/cli (#752); test-tools: bump @anthropic-ai/claude-agent-sdk (#753); test-tools: bump @sveltejs/vite-plugin-svelte (#754); test-tools: bump @anthropic-ai/claude-code (#755); test-tools: bump nuxt in /test/.nuxt-tools in the nuxt-tools group (#756); Figma accessibility: text too small to read, targets measured on both sides, focus on each item of a group; Group focus: read an instance's component as the skeleton records it ({ name, variant }). The guide changed in `cookbook/refresh-figma.md`, `reference/config.md`.
 
 Guide set measured: `8de5af19dc08` · Project measured: `13d811a9d668`
