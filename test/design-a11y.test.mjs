@@ -55,7 +55,7 @@ test('text under the smallest size the system allows is advice, its smallest lay
 
 test('a group is focused on its items: an item with no focus state is found, a group whose items draw focus owes none', () => {
   const v = (...o) => ({ properties: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', ...o] } } });
-  const tree = (of) => ({ t: 'FRAME', n: 'root', c: [{ t: 'INSTANCE', n: 'a', of }, { t: 'INSTANCE', n: 'b', of }, { t: 'INSTANCE', n: 'icon', of: 'icon' }] });
+  const tree = (of) => ({ t: 'FRAME', n: 'root', c: [{ t: 'INSTANCE', n: 'a', of: { name: of, variant: 'State=Default' } }, { t: 'INSTANCE', n: 'b', of }, { t: 'INSTANCE', n: 'icon', of: { name: 'icon' } }] });
   const props = { tabBar: { annotations: [{ label: 'Role: tablist' }], ...v('Hover') }, tabItem: v('Hover', 'Selected'), segmentedControl: { annotations: [{ label: 'Role: radiogroup' }], ...v('Hover') }, segment: v('Hover', 'Focus'), icon: {} };
   const skeleton = { tabBar: { trees: [tree('tabItem')], variants: [['State=Default', 0]] }, segmentedControl: { trees: [tree('segment')], variants: [['State=Default', 0]] } };
   const { add, drop } = groupItemFocus(props, skeleton);
