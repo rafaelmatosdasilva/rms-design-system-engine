@@ -150,3 +150,8 @@ test('a run the engine fell over in never reads as a pass, in any tally', async 
   assert.match(report.table(A, B, 'a', 'b'), /\| 5\/5 \| 0\/5 · 5 engine faults \|/);
   assert.ok(report.decide(A, B).reasons.some((x) => /B: 5 runs reached an engine that fell over/.test(x)), 'nothing is adopted on a fallen engine');
 });
+
+test('a resume with nothing left to run says no runner changed', async () => {
+  const { cliChange } = await import('./skill-evals/lib.mjs');
+  assert.equal(cliChange([], [{ cli: { version: '2.1.330', skills: ['a'] }, runner: 'cli' }]), null);
+});

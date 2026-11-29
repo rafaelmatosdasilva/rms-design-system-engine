@@ -244,6 +244,8 @@ export function cliOf(events) {
 // removed). → { within, added, removed, versions, was } | null when nothing changed or nothing was recorded.
 export function cliChange(rows, before = []) {
   const now = rows.filter((r) => r.cli), was = before.filter((r) => r.cli);
+  // No run measured now (a resume with nothing left) is no runner at all: nothing changed, nothing to say.
+  if (!now.length) return null;
   const all = (rs) => new Set(rs.flatMap((r) => r.cli.skills ?? []));
   const within = new Set(now.map((r) => (r.cli.skills ?? []).join(','))).size > 1;
   const a = all(now), b = all(was);
