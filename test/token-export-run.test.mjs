@@ -1,0 +1,143 @@
+// The tokens straight out of a Figma file, with no project: a folder with no ds-config.json, no package.json and no
+// git gets every format asked for, each a view of one dictionary, and nothing a person wrote is written over. Every
+// name below is invented.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { exportTokens, formatsAsked, fileNameOf, ALL, nextLines } from '../lib/token-export-run.mjs';
+import { tempDir } from './helpers.mjs';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const AUDIT = join(HERE, '..', 'audit.mjs');
+const DEMO = join(HERE, 'fixtures', 'demo-ds', 'src', 'figma-vars.snapshot.json');
+const LINK = 'https://www.figma.com/design/AcmeKey0123456/Acme-Design-System?node-id=0-1';
+const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+const cli = (cwd, ...args) => spawnSync(process.execPath, [AUDIT, ...args], { cwd, encoding: 'utf8', env: { ...process.env, DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none', FIGMA_TOKEN: '' } });
+
+test('the formats as people say them, one, several or all, and a word that is none of them named', () => {
+  assert.deepEqual(formatsAsked('css').formats, ['css']);
+  assert.deepEqual(formatsAsked('CSS, scss and json').formats, ['css', 'scss', 'json']);
+  assert.deepEqual(formatsAsked('dtcg,sass,wp,studio,sd').formats, ['json', 'scss', 'wordpress', 'tokens-studio', 'style-dictionary']);
+  assert.deepEqual(formatsAsked('all').formats, ALL);
+  assert.deepEqual(formatsAsked('css,pdf'), { formats: ['css'], unknown: ['pdf'] });
+  assert.equal(fileNameOf(LINK), 'Acme Design System');
+  assert.equal(fileNameOf('https://www.figma.com/design/AcmeKey0123456/branch/Br4nchKey01/Acme'), null);
+});
+
+test('in a folder with no project, every format is written from one snapshot and nothing asks for a config', () => {
+  const dir = tempDir('export-');
+  assert.ok(!existsSync(join(dir, 'ds-config.json')) && !existsSync(join(dir, 'package.json')) && !existsSync(join(dir, '.git')));
+  const r = cli(dir, '--export-tokens', LINK, '--as', 'all', '--from', DEMO);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout + r.stderr, /ds-config/);
+  assert.match(r.stdout, /✅ 17 tokens from Acme Design System: 2 modes \(Light, Dark\)/);
+  for (const f of ['tokens.css', '_tokens.scss', 'tokens.json', 'style-dictionary.json', 'tokens-studio.json', 'wordpress/theme.json', 'wordpress/styles/dark.json']) assert.ok(existsSync(join(dir, 'tokens', f)), f);
+  assert.deepEqual(readdirSync(dir).sort(), ['tokens'], 'nothing is written outside the output folder');
+  const css = readFileSync(join(dir, 'tokens', 'tokens.css'), 'utf8');
+  assert.match(css, /:root \{\n {2}--surface-page-color: #ffffff;/);
+  assert.match(css, /\[data-mode="dark"\] \{\n {2}--surface-page-color: #10151f;/);
+  assert.match(readFileSync(join(dir, 'tokens', '_tokens.scss'), 'utf8'), /\$mode-modes: \(\n {2}light: \(/);
+  assert.match(r.stdout, /The components' styles need the design system's code/, 'a WordPress theme with no project says what it leaves out');
+  assert.match(r.stdout, /9 tokens have a value in another mode, which Style Dictionary's file has no place for: tokens\.json carries them/);
+  // The same export again is the same files, and --out names another folder.
+  assert.equal(cli(dir, '--export-tokens', LINK, '--as', 'all', '--from', DEMO).status, 0);
+  assert.equal(cli(dir, '--export-tokens', LINK, '--as', 'scss', '--from', DEMO, '--out', 'styles/tokens').status, 0);
+  assert.ok(existsSync(join(dir, 'styles', 'tokens', '_tokens.scss')));
+});
+
+// The SCSS compiles with the real Sass (the one test/.vue-tools pins), used as a team would: a variable, and a loop
+// over the modes map. The CSS is the same tokens, so the light and dark values must agree with it.
+const SASS = join(HERE, '.vue-tools', 'node_modules', 'sass', 'sass.node.mjs');
+test('the SCSS compiles with Sass, and a loop over its modes gives each mode\'s value', { skip: existsSync(SASS) ? false : 'no Sass (npm ci --prefix test/.vue-tools)' }, async () => {
+  const dir = tempDir('export-sass-');
+  assert.equal(cli(dir, '--export-tokens', LINK, '--as', 'scss,css', '--from', DEMO).status, 0);
+  const sass = await import(SASS);
+  const src = "@use 'sass:map';\n@use 'tokens' as t;\n.btn { color: t.$button-text-color; padding: t.$padding-s; }\n@each $mode, $vals in t.$mode-modes { [data-mode='#{$mode}'] .btn { background: map.get($vals, button-background-color); } }\n";
+  const { css } = sass.compileString(src, { loadPaths: [join(dir, 'tokens')] });
+  assert.match(css, /\.btn \{\n {2}color: #ffffff;\n {2}padding: 8px;\n\}/);
+  assert.match(css, /\[data-mode=light\] \.btn \{\n {2}background: #1f5fd6;/);
+  assert.match(css, /\[data-mode=dark\] \.btn \{\n {2}background: #5b8def;/);
+  const plain = readFileSync(join(dir, 'tokens', 'tokens.css'), 'utf8');
+  assert.match(plain, /--button-background-color: #1f5fd6;[\s\S]*\[data-mode="dark"\] \{[\s\S]*--button-background-color: #5b8def;/, 'the CSS says the same values');
+});
+
+test('a file the export did not write, or one changed by hand since, is never written over', () => {
+  const dir = tempDir('export-theirs-');
+  mkdirSync(join(dir, 'tokens'));
+  writeFileSync(join(dir, 'tokens', 'tokens.css'), ':root { --mine: 1px; }\n');
+  let r = cli(dir, '--export-tokens', LINK, '--as', 'css,json', '--from', DEMO);
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /nothing was written: tokens\/tokens\.css \(no export wrote it\)/);
+  assert.equal(readFileSync(join(dir, 'tokens', 'tokens.css'), 'utf8'), ':root { --mine: 1px; }\n');
+  assert.ok(!existsSync(join(dir, 'tokens', 'tokens.json')), 'not one file of the export is written when one is refused');
+  const other = tempDir('export-edited-');
+  assert.equal(cli(other, '--export-tokens', LINK, '--as', 'css', '--from', DEMO).status, 0);
+  writeFileSync(join(other, 'tokens', 'tokens.css'), readFileSync(join(other, 'tokens', 'tokens.css'), 'utf8') + '/* a line of mine */\n');
+  r = cli(other, '--export-tokens', LINK, '--as', 'css', '--from', DEMO);
+  assert.match(r.stdout, /changed by hand after the last export/);
+});
+
+test('what the command needs is said, with the formats there are', () => {
+  const dir = tempDir('export-asks-');
+  let r = cli(dir, '--export-tokens', LINK, '--as', 'pdf');
+  assert.equal(r.status, 2);
+  assert.match(r.stdout, /pdf: not a format the engine writes\. It writes css, scss, json, style-dictionary, tokens-studio, wordpress or all/);
+  r = cli(dir, '--export-tokens', LINK);
+  assert.equal(r.status, 2);
+  assert.match(r.stdout, /say which format/);
+  r = cli(dir, '--export-tokens', 'not-a-link', '--as', 'css');
+  assert.equal(r.status, 2);
+  assert.match(r.stdout, /is not a link to a Figma file/);
+  assert.deepEqual(readdirSync(dir), [], 'a command that was not right writes nothing');
+});
+
+// The Figma tool of the session reads Figma when figma-cli and Figma Console MCP do not answer: the run writes the
+// scripts, each answer is saved as it came, and the same command again writes the files. Here a stand-in Figma file
+// with two collections, two modes and an alias answers the very scripts the run wrote.
+function standInFigma() {
+  const rgb = (r, g, b) => ({ r, g, b, a: 1 });
+  const vars = {
+    n9: { id: 'n9', name: 'color/neutral/900', resolvedType: 'COLOR', variableCollectionId: 'prim', valuesByMode: { P: rgb(0.1, 0.1, 0.2) } },
+    n0: { id: 'n0', name: 'color/neutral/50', resolvedType: 'COLOR', variableCollectionId: 'prim', valuesByMode: { P: rgb(0.98, 0.98, 0.98) } },
+    tx: { id: 'tx', name: 'text/primary', resolvedType: 'COLOR', variableCollectionId: 'theme', valuesByMode: { L: { type: 'VARIABLE_ALIAS', id: 'n9' }, D: { type: 'VARIABLE_ALIAS', id: 'n0' } } },
+    gp: { id: 'gp', name: 'space/4', resolvedType: 'FLOAT', variableCollectionId: 'prim', valuesByMode: { P: 16 }, scopes: ['GAP'] },
+  };
+  for (const v of Object.values(vars)) Object.assign(v, { scopes: v.scopes ?? ['ALL_SCOPES'], description: '', remote: false });
+  const collections = [
+    { id: 'prim', name: 'Primitives', modes: [{ modeId: 'P', name: 'Value' }], variableIds: ['n9', 'n0', 'gp'] },
+    { id: 'theme', name: 'Theme', modes: [{ modeId: 'L', name: 'Light' }, { modeId: 'D', name: 'Dark' }], variableIds: ['tx'] },
+  ];
+  return {
+    variables: { getLocalVariableCollectionsAsync: async () => collections, getVariableByIdAsync: async (id) => vars[id] ?? null, getLocalVariablesAsync: async () => Object.values(vars) },
+    getLocalTextStylesAsync: async () => [], getLocalEffectStylesAsync: async () => [],
+  };
+}
+
+test('through the Figma tool: the scripts to run, then the same command again writes the files, aliases kept', async () => {
+  const dir = tempDir('export-tool-'), figma = standInFigma(), deps = { readWithRunner: async () => null };
+  let r = await exportTokens({ link: LINK, as: 'css,scss', cwd: dir, deps });
+  for (let round = 0; r.next && round < 5; round++) {
+    assert.match(nextLines(r, dir).at(-1), /use_figma, file key AcmeKey0123456.*run the same command again/);
+    for (const s of r.next) {
+      const script = readFileSync(s.script, 'utf8');
+      assert.doesNotMatch(script, /\.set[A-Z]\w*\(|\.remove\(|create[A-Z]\w*\(/, 'each script only reads');
+      writeFileSync(s.save, JSON.stringify(await new AsyncFunction('figma', script)(figma)));
+    }
+    r = await exportTokens({ link: LINK, as: 'css,scss', cwd: dir, deps });
+  }
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.match(r.lines.join('\n'), /✅ 4 tokens from Acme Design System: 2 collections, 2 modes \(Light, Dark\), 1 alias kept as references/);
+  const css = readFileSync(join(dir, 'tokens', 'tokens.css'), 'utf8');
+  assert.match(css, /--text-primary: var\(--color-neutral-900\);/);
+  assert.match(css, /\[data-theme="dark"\] \{\n {2}--text-primary: var\(--color-neutral-50\);/);
+  assert.match(css, /--space-4: 16px;/);
+  const scss = readFileSync(join(dir, 'tokens', '_tokens.scss'), 'utf8');
+  assert.ok(scss.indexOf('$color-neutral-900:') < scss.indexOf('$text-primary: $color-neutral-900;'), 'a variable is set before one that refers to it');
+  assert.match(scss, /\$theme-modes: \(\n {2}light: \(\n {4}text-primary: #1a1a33,\n {2}\),\n {2}dark: \(\n {4}text-primary: #fafafa,/);
+  // Exported again later: the capture starts from Figma's checksums again, so a change in Figma is read.
+  const again = await exportTokens({ link: LINK, as: 'css', cwd: dir, deps });
+  assert.ok(again.next?.some((s) => /vars-sums\.js$/.test(s.script)), 'a second export asks Figma what changed');
+});
