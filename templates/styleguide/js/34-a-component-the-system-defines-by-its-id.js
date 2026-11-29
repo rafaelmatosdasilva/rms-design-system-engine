@@ -37,14 +37,18 @@
   if (ALL && ONLY) { document.body.classList.add('sg-only'); var onlySt = document.createElement('style'); onlySt.textContent = 'body.sg-only main > :not(.sg-only-keep) { display: none !important; }'; document.head.appendChild(onlySt); }
   if (!COMPONENTS.length && !FLAT.length) { var empty = document.createElement('p'); empty.className = 'pg-empty'; empty.textContent = 'Nothing agreed yet.'; main.appendChild(empty); }
 
-  // The menu: its buttons say what they do in words (the system's own text button), never an icon alone. On a wide
-  // screen it is always there. On a phone, Menu at the top opens the sidebar as a panel over the page (the system's
-  // overlay), closed by Close menu, the overlay, a link or Escape.
+  // The menu. On a wide screen it is always there. On a tablet or a phone the system's own button with three lines,
+  // named Menu for a screen reader, sits first in the page's top bar, beside the search and the mode, and opens the
+  // sidebar as a panel over the page (the system's overlay), closed by Close menu, the overlay, a link or Escape. The
+  // system's name is in the menu, never repeated over the page (the owner's, 29 November 2026).
   (function () {
     var bar = document.getElementById('sg-topbar'), side = document.getElementById('sg-sidebar'), scrim = document.getElementById('sg-scrim');
     document.getElementById('sg-topbar-title').textContent = DATA.title || 'Design system';
-    bar.insertAdjacentHTML('afterbegin', sysButton('button', 'Menu', ' id="sg-menu"'));
-    side.querySelector('.sg-sidebar-header').insertAdjacentHTML('afterbegin', sysButton('button', 'Close menu', ' id="sg-nav-close"'));
+    var cbar0 = document.getElementById('sg-controlbar') || bar;
+    cbar0.insertAdjacentHTML('afterbegin', sysButton('button', '', ' id="sg-menu" aria-label="Menu"'));
+    document.getElementById('sg-menu').insertAdjacentHTML('afterbegin', '<svg class="sg-menu-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>');
+    side.querySelector('.sg-sidebar-header').insertAdjacentHTML('afterbegin', sysButton('button', '', ' id="sg-nav-close" aria-label="Close menu"'));
+    document.getElementById('sg-nav-close').insertAdjacentHTML('afterbegin', '<svg class="sg-menu-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>');   // its cross, the same size as the menu's three lines
     var menu = document.getElementById('sg-menu'), shut = document.getElementById('sg-nav-close');
     shut.classList.add('sg-nav-close');
     if (DATA.ui && DATA.ui.overlay) scrim.classList.add(DATA.ui.overlay);
@@ -53,6 +57,7 @@
     var cbar = document.getElementById('sg-controlbar');
     var stickTop = function () {
       var h = getComputedStyle(bar).display === 'none' ? 0 : bar.getBoundingClientRect().height;
+      document.documentElement.style.setProperty('--sg-topbar-h', Math.max(0, h - 1) + 'px');   // the page's top bar sticks under the menu bar, over its edge
       if (cbar && getComputedStyle(cbar).position === 'sticky') h += cbar.getBoundingClientRect().height;   // the page's top bar too
       h = Math.max(0, h - 1);   // what sticks under the bars tucks under their edge (stuckH)
       document.documentElement.style.setProperty('--sg-sticky-top', h + 'px');

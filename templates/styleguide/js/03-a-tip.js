@@ -13,9 +13,11 @@
     return o.label ? '<span class="sg-mx-why">' + esc(o.label) + tip + '</span>' : tip;
   }
   // A tip inside a table opens over it, under its mark (above it when the window has no room below), never cut by the
-  // table's own scroll.
+  // table's own scroll. On a window 1100px or narrower every tip does, so none spills past the screen's edge or is cut
+  // by a row that swipes.
+  var tipNarrow = typeof matchMedia === 'function' ? matchMedia('(max-width: 1100px)') : null;
   var placeTip = function (e) {
-    var t = e.target.closest && e.target.closest('.sg-mx-why .sg-tip, td .sg-tip'); if (!t) return;
+    var t = e.target.closest && e.target.closest(tipNarrow && tipNarrow.matches ? '.sg-tip' : '.sg-mx-why .sg-tip, td .sg-tip'); if (!t) return;
     var b = t.querySelector('.sg-tip-bubble'), r = t.getBoundingClientRect(); if (!b) return;
     b.style.left = Math.max(8, Math.min(r.left, window.innerWidth - b.offsetWidth - 8)) + 'px';
     b.style.top = (r.bottom + 4 + b.offsetHeight > window.innerHeight ? r.top - 4 - b.offsetHeight : r.bottom + 4) + 'px';

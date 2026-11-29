@@ -45,7 +45,7 @@
 .sg-health-card > h3 { font-size: var(--sg-s); font-weight: var(--sg-heading-weight); color: var(--sg-muted); }
 .sg-health-card + .sg-health-card { margin-top: var(--sg-space-l); }
 .sg-health-label { font-size: calc(var(--sg-s) + var(--sg-space-xxs)); color: var(--sg-muted); }
-.sg-health-num { font-size: calc(var(--sg-h1) * 4); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: var(--sg-lh); font-variant-numeric: tabular-nums; }
+.sg-health-num { font-size: calc(var(--sg-h1) * 4 * var(--sg-size-step)); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: var(--sg-lh); font-variant-numeric: tabular-nums; }
 .sg-health-num small { font-size: var(--sg-s); font-weight: var(--sg-text-weight); color: var(--sg-muted); }
 .sg-health-sub { font-size: var(--sg-s); color: var(--sg-text-2); }
 .sg-health-bar { display: flex; height: calc(var(--sg-space-xs) * 2); border-radius: var(--sg-radius-pill); background: var(--sg-a4);   /* the empty track, clear enough to read as one */ overflow: hidden; }

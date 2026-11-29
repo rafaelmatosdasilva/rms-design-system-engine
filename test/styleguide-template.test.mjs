@@ -348,6 +348,9 @@ test('in the browser: no script error, a control changes the real component, the
     // A token's name opens a panel in place: its value, the components that use it and a copy button; the page stays where
     // it is, and Escape closes it, the focus back on the name.
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
+    // On a wide window, where the table shows every column (narrower, a column may be in the row's panel only).
+    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await new Promise((r) => setTimeout(r, 200));
     const tokenBtn = `document.querySelector('#c-chip .pg-par .sg-token-link[data-token="--chip-background"]')`;
     const hashBefore = await run(`location.hash`);
     await run(`${tokenBtn}.click()`);
@@ -356,6 +359,8 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.activeElement === document.querySelector('.sg-token-pop')`), true);
     await run(`document.querySelector('.sg-token-pop').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     assert.equal(await run(`document.querySelector('.sg-token-pop').hidden + '|' + (document.activeElement === ${tokenBtn})`), 'true|true');
+    await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
+    await new Promise((r) => setTimeout(r, 200));
     // The full view of what uses a token stays at its address.
     await run(`location.hash = '#uses?t=--chip-background'`); await shownIs('uses');
     await until(`document.getElementById('uses').textContent`, (v) => /Used by/.test(v));
@@ -561,13 +566,14 @@ test('in the browser: no script error, a control changes the real component, the
     assert.ok(await run(`(() => { const p = document.querySelector('#c-chip .pg-preview').getBoundingClientRect(), t = document.querySelector('#c-chip .pg-stage-bar--top').getBoundingClientRect(); return t.bottom <= p.top + 1; })()`), 'the bar sits above the stage, never over the component');
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'log').click()`);
     assert.equal(await run(`(() => { const s = document.querySelector('#c-chip .pg-areas-scroll'), b = s.querySelector('[data-v="log"]').getBoundingClientRect(), r = s.getBoundingClientRect(); return s.scrollLeft > 0 && b.right <= r.right + 1; })()`), true, 'History scrolled into view');
-    // On a phone a table of several columns is a block per row: no head row over the text, each value under the name of its
-    // column, no cell narrower than the card, nothing wider than the screen.
+    // On a phone a table of several columns keeps its most important ones and drops the rest (35-every-table-sorts.js):
+    // its head row kept, its rows still rows, nothing wider than its card, every value carrying its column's name for
+    // the side panel its row opens, where every column is (the owner's, 29 November 2026).
     for (const area of ['parity', 'a11y']) {
       await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === '${area}').click()`);
       await new Promise((r) => setTimeout(r, 150));
-      assert.equal(await run(`(() => { const t = document.querySelector('#c-chip [data-area="${area}"] .pg-par-table'), rows = [...t.querySelectorAll('tbody tr')], card = t.closest('.pg-par-card').getBoundingClientRect();
-        return getComputedStyle(t.querySelector('thead')).position === 'absolute' && rows.length > 0 && rows.every((r) => getComputedStyle(r).display === 'block' && [...r.cells].every((td, i) => i === 0 || !td.textContent.trim() || td.getAttribute('data-label')) && [...r.cells].every((td) => td.getBoundingClientRect().width >= card.width - 64 || !td.textContent.trim())) && document.documentElement.scrollWidth <= innerWidth; })()`), true, area + ' reads as blocks on a phone');
+      assert.equal(await run(`(() => { const t = document.querySelector('#c-chip [data-area="${area}"] .pg-par-table'), rows = [...t.querySelectorAll('tbody tr')].filter((r) => r.cells.length > 1), card = t.closest('.pg-par-card').getBoundingClientRect();
+        return t.classList.contains('sg-fit') && getComputedStyle(t.querySelector('thead')).position !== 'absolute' && rows.length > 0 && rows.every((r) => getComputedStyle(r).display === 'table-row' && [...r.cells].every((td) => td.classList.contains('sg-col-off') || td.getBoundingClientRect().right <= card.right + 1) && [...r.cells].filter((td) => td.textContent.trim() && !td.classList.contains('sg-row-go')).every((td) => td.getAttribute('data-label') || td.classList.contains('sg-fit-title'))) && t.getBoundingClientRect().width <= card.width + 1; })()`), true, `${area} keeps its important columns on a phone, within its card`);
     }
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'docs').click()`);
     await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -584,8 +590,9 @@ test('in the browser: no script error, a control changes the real component, the
     assert.match(docPanel, /(Points to cover|How to write it)/);
     assert.match(await run(`document.querySelector('#c-chip .pg-areas [data-v="docs"]').textContent`), /^Documentation, (Review|Missing)$/, 'its tab says its Status state, as Parity and Accessibility do');
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-knowledge').textContent`), /Not written yet|You in Figma/, 'what is written and what to do: in the panel only');
-    // The menu: worded buttons; on a wide screen it is always there, with nothing to hide it.
-    assert.equal(await run(`document.getElementById('sg-menu').textContent + '|' + document.getElementById('sg-nav-close').textContent`), 'Menu|Close menu');
+    // The menu: three lines named Menu, first in the page's top bar on a smaller screen, and a worded Close menu; on a
+    // wide screen it is always there, with nothing to hide it.
+    assert.equal(await run(`document.getElementById('sg-menu').getAttribute('aria-label') + '|' + !!document.querySelector('#sg-controlbar > #sg-menu svg') + '|' + document.getElementById('sg-nav-close').getAttribute('aria-label')`), 'Menu|true|Close menu');
     await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
     assert.equal(await run(`!document.getElementById('sg-hide-nav') && getComputedStyle(document.getElementById('sg-sidebar')).display !== 'none' && getComputedStyle(document.getElementById('sg-topbar')).display === 'none'`), true);
     // The overview holds the cards, never notes on what is left off, usage counts, statuses or a To do button.
@@ -1516,7 +1523,7 @@ test('a page title: the system\'s own heading when it has a large one, else its 
   assert.equal(chromeRoles({ tokens: type([10, 11, 13]) }).roles.title, undefined, 'no large heading: the template scales the largest');
   assert.equal(chromeRoles({ tokens: type([12, 14, 16, 28]) }).roles.title, 'var(--t3)', 'its own heading, as it is');
   const tpl = templateText();
-  assert.match(tpl, /--sg-title: calc\(var\(--sg-h1\) \* var\(--sg-title-scale\)\)/);
+  assert.match(tpl, /--sg-title: calc\(var\(--sg-h1\) \* var\(--sg-title-scale\) \* var\(--sg-size-step\)\)/);
   assert.match(tpl, /\.sg-section > h2, \.pg-head > h2 \{ font-size: calc\(var\(--sg-title\) \+ var\(--sg-space-xxs\) \* 3\.5\);/);
 });
 
@@ -1922,4 +1929,31 @@ test('History: a contract change is done by the person who ran the build, under 
   assert.match(src, /b\.by \? \['Done by ' \+ b\.by\] : b\.run \? \['Done by the ' \+ b\.run\] : \[\], known/, 'the person, never the engine');
   assert.doesNotMatch(src, /Done by the engine/);
   assert.match(src, /contracts: 'Contracts'/, 'its source as its chip says it');
+});
+
+// A smaller screen changes nothing on a wider one (the owner's, 29 November 2026): every rule of the small-screen
+// sheet sits in a max-width media query, but for the swipe dots, hidden everywhere until a phone shows them. The menu
+// slides in up to 1100px, the page's top bar wraps only on a phone, and every table that keeps its most important
+// columns does so from the shared script (35-every-table-sorts.js), never with a width set for a wide window.
+test('a smaller screen: its rules only ever under a max-width, the menu a panel up to 1100px, every table fitted by one script', () => {
+  const here = dirname(fileURLToPath(import.meta.url)), part = (p) => readFileSync(join(here, '..', 'templates', 'styleguide', p), 'utf8');
+  const small = part('css/11-small-screens.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  let depth = 0, inMax = 0; const loose = [];
+  for (const m of small.matchAll(/(@media[^{]*\{)|([^{}]+)\{([^{}]*)\}|(\})/g)) {
+    if (m[1]) { depth++; if (/max-width/.test(m[1])) inMax = depth; }
+    else if (m[2] && (!inMax || depth < inMax)) { if (m[2].trim() !== '.sg-swipe-dots' || !/^\s*display:\s*none;\s*$/.test(m[3])) loose.push(m[2].trim()); }
+    else if (m[4]) { if (depth === inMax) inMax = 0; depth--; }
+  }
+  assert.deepEqual(loose, [], 'every small-screen rule under a max-width media query');
+  assert.match(readFileSync(join(here, '..', 'templates', 'styleguide.template.html'), 'utf8'), /\/\*@part styleguide\/css\/11-small-screens\.css\*\//, 'the small-screen sheet is part of the page');
+  const pg = part('css/09-component-playground.css');
+  const at = (q) => pg.slice(pg.indexOf(q), pg.indexOf('\n}', pg.indexOf(q)));
+  assert.match(at('@media (max-width: 1100px) {\n  .sg-layout'), /\.sg-sidebar \{ position: fixed;[^}]*transform: translateX\(-100%\)/, 'the menu a panel up to 1100px');
+  assert.match(at('@media (max-width: 1100px) {\n  .sg-layout'), /table\.sg-fit \{ table-layout: auto/, 'a fitted table as wide as its box');
+  assert.match(at('@media (max-width: 1100px) {\n  .sg-layout'), /#sg-menu \{ display: inline-flex;[^}]*order: -1/, 'the menu first in the page\'s top bar');
+  assert.match(part('css/11-small-screens.css'), /@media \(max-width: 1100px\) \{ :root \{ --sg-size-step: 0\.8; \} \}[\s\S]*@media \(max-width: 720px\) \{ :root \{ --sg-size-step: 0\.6;/, 'a tablet a size step down, a phone two');
+  assert.match(part('css/00-start.css'), /--sg-size-step: 1;/, 'a laptop and a desktop at the template\'s own sizes');
+  const js = part('js/35-every-table-sorts.js');
+  assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'tables fitted only on a smaller screen');
+  for (const sel of ['.sg-cx-table', '.sg-il', '.sg-dec-table', '.sg-proto-table', '.sg-req-table', '.sg-matrix', '.sg-a11y-table', '.sg-log', '.sg-issues']) assert.ok(js.includes(`sel: '${sel}'`), `${sel} says its important columns`);
 });
