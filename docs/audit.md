@@ -30,6 +30,12 @@ Code can only match what Figma states, so the summary says first when the file i
 
 Every run reads your components and writes down how they are built: how components, properties and variant options are named, whether layers have names of their own (every layer of every variant, `Frame 12` or a `Union` left as Figma named it, or a text layer Figma names after its words), auto layout everywhere (a variant's own frame, and each row of words or controls inside it placed by hand, such as a divider and its label set side by side; a chart, a map or an image's overlay is drawn freely on purpose and left out), whether a component binds its own variables or the shared ones, a description on each. Nothing is a rule until every component follows it: each line is a rule, to fix (most follow it, or your team decided it) or to decide. It reads how each component is built inside too: every variant's layers, auto layout, what each property drives, styles, nesting and slots, and the shape each family (the buttons, the cards) is built in. The control center's Rules page lists them; each fix copies into Claude Code, and renames are made in Figma for you ([how to ask](features.md#check-your-figma-library-rules)).
 
+What it hands you for the fixes it finds:
+
+- **A name for each layer Figma named itself.** `Frame 12` comes with a name from what it is and holds: `label` for a text, the component's name for an instance, `row`, `stack` or `content` for a frame, `chipList` for a frame of chips. It is written in the case your layers already use, never twice beside its siblings, and renamed only after your yes.
+- **A description that says nothing counts as none.** One that only repeats the component's name and the words every description shares is flagged with the rest.
+- **The properties a component lacks.** A text written anew in each use with no text property, an icon swapped by hand with no swap property, and a hidden layer with no boolean to show it. Each comes as a property wired to its layer, held for a sign-off because it adds to the system.
+
 Two more things it reads of every layer, which make a rule about *which* token possible rather than only about whether there is one:
 
 - **What each variant binds, layer by layer.** For every variant, each of its layers and the variable each field of that layer binds. A component can bind a variable everywhere and still bind the wrong one; until now the component was read as a whole, so nothing could say that a disabled button takes the default's text colour.
