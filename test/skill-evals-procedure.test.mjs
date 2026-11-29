@@ -82,3 +82,20 @@ test('a model change lists the guidance that stopped working, by recipe, with fa
   // The recipe is asked of the router, as a run is handed it.
   assert.deepEqual(await recipesOf([{ id: 'x', prompt: 'audit the chip' }]), { x: 'audit-component' });
 });
+
+// What each recipe is worth: its tasks run without it and read beside the whole guide's record.
+test('a recipe taken out reads as earning its place, adding nothing measured, or saving reading', async () => {
+  const { cutRecipe, pruneVerdicts, pruneLines } = await import('./skill-evals/prune.mjs');
+  assert.equal(cutRecipe('# Accept a difference as debt\n\n1. Run the audit.\n2. Ask.\n'), '# Accept a difference as debt\n');
+  const row = (task, pass, input, extra = {}) => ({ task, pass, usage: { input }, ...extra });
+  const record = [row('accept-radius', true, 80000), row('accept-radius', true, 80000), row('toggle-note', true, 60000), row('visual-howto', true, 50000)];
+  const v = pruneVerdicts({
+    'accept-debt': { tasks: ['accept-radius'], rows: [row('accept-radius', false, 90000), row('accept-radius', true, 85000)] },
+    'a11y-notes': { tasks: ['toggle-note'], rows: [row('toggle-note', true, 61000), row('toggle-note', true, 59000, { fell: { said: 'x', command: 'rms' } })] },
+    'visual-diff': { tasks: ['visual-howto'], rows: [row('visual-howto', true, 90000)] },
+  }, record);
+  assert.deepEqual(Object.fromEntries(v.map((x) => [x.recipe, x.verdict])), { 'accept-debt': 'earns', 'a11y-notes': 'adds nothing measured', 'visual-diff': 'costs reading' });
+  const a11y = v.find((x) => x.recipe === 'a11y-notes');
+  assert.deepEqual([a11y.without.pass, a11y.without.runs, a11y.without.fell], [1, 1, 1], 'a fallen engine counts on neither side');
+  assert.match(pruneLines(v).join('\n'), /\| `a11y-notes` \| `toggle-note` \| 1\/1 \| 1\/1 · 1 engine fault \| 60k → 61k \| adds nothing measured \|/);
+});
