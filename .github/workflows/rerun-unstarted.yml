@@ -1,11 +1,13 @@
-# A run of the suite that failed only because GitHub never gave one of its jobs a machine is run again, once
-# (lib/unstarted.mjs says why: on 24 November 2026 the macOS Playwright job waited 25 minutes, was cancelled with no
-# step run, and main went red with every test passing). A job that ran and failed is a result and is never run again.
+# A run of the suite, on Ubuntu or on Windows, that failed only because GitHub never gave one of its jobs a machine, or
+# gave it one that could not reach the internet while it was set up, is run again, once (lib/unstarted.mjs says why: on
+# 24 November 2026 the macOS Playwright job waited 25 minutes, was cancelled with no step run, and main went red with
+# every test passing; on 29 November the WSL job's apt could not reach Ubuntu's archive). A job that ran and failed is
+# a result and is never run again.
 name: rerun unstarted
 
 on:
   workflow_run:
-    workflows: [Tests]
+    workflows: [Tests, Windows]
     types: [completed]
 
 permissions:
@@ -25,7 +27,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Run again the jobs that never started
+      - name: Run again the jobs that never started, or were cut off while set up
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}

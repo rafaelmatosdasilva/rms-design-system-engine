@@ -115,6 +115,8 @@ Their majors are left out of those bumps. Each framework's folder is the app the
 
 Left out, a major would never be seen again. So `lib/test-tool-majors.mjs` asks the npm registry every Monday for every dependency of those folders, in a job of its own in `.github/workflows/pinned-standards.yml`, and keeps one issue current while any has a major the suite does not prove. Run it by hand with `node lib/test-tool-majors.mjs` (it exits 1 when one is behind). The folders it asks about and the ones Dependabot leaves majors out for are one list, held together by its test. Svelte's folder is the one exception: it keeps its fixes, and nothing asks about its majors while Svelte is parked.
 
+Dependabot fixes an advisory by moving the package that brings it in, so one under a parent with no release to move to stays open: Create React App is no longer maintained, and Next 15 pins PostCSS exactly. `lib/override-fix.mjs` writes the npm override for those, every day after Dependabot's run (`.github/workflows/overrides.yml`). Only for a package that is not a folder's own dependency and whose advisory no `osv-scanner.toml` has answered, and only to a version npm audit then finds clean: the newest of the major already installed first, then each newer major's. The lockfile is resolved again with `--ignore-scripts`, so none of the new code runs there. Its pull request starts the three checks `main` requires (a pull request a workflow opens starts none) and merges itself once they are green. A package no release fixes yet is left for the advisories watch. Run it by hand with `node lib/override-fix.mjs fix`, which edits the folders in place.
+
 Dependabot's pull requests quote each package's release notes, changelog and commits, which name people, and a squash merge writes a description into the commit message. So the auto-merge workflow keeps only Dependabot's own lines (what it bumps, from which version to which) before turning auto-merge on (`lib/dependabot-body.mjs`), and the privacy check reads that. A package quoted at its version (`pinia@4.1.0`) is not an address to that check either, since a domain ends in letters and a version in a number. An address beside one is still found.
 
 ### When a job never got a machine
@@ -123,8 +125,11 @@ A run can go red with every test passing: a job waits for a GitHub machine that 
 its first step, and the job that adds up the results counts that as a failure. On 24 November 2026 that took main,
 and the README's tests badge, red for the macOS Playwright job alone.
 
-- `.github/workflows/rerun-unstarted.yml` reads each failed run of the suite (`lib/unstarted.mjs`).
+- `.github/workflows/rerun-unstarted.yml` reads each failed run of the suite, on Ubuntu and on Windows (`lib/unstarted.mjs`).
 - When every job that ran passed, and the only red is a job with no step run, the failed jobs run again, once.
+- The same holds for a job cut off from the internet while it was being set up: it failed in GitHub's own setup or in an
+  action's `uses:` step, and its log says the network failed (apt's "Connection failed", curl's "Could not resolve host",
+  npm's `ECONNRESET`). A step of ours that fails is still a result, whatever its log says.
 - A job that ran and failed is a result, and is never run again here. A run that still gets no machine on its second
   attempt stays red, and the main-red watcher above counts it.
 
@@ -214,6 +219,16 @@ asked. See them all, with what their sources say now:
 ```bash
 node lib/pinned-standards.mjs
 ```
+
+The tools the engine runs are on the same list, pinned at the newest version a real run proved: Figma Console MCP
+(`CONSOLE_PROVEN` in `lib/figma-console.mjs`), figma-cli (`FIGMA_CLI_PROVEN` in `lib/figma-source.mjs`), Code Connect and
+the shadcn CLI. A tool no run has proven yet is pinned `'none'` and stays behind until one does, so the issue says what is
+left to prove. Moving one is a run on the new version, then the line: Figma Console MCP 2 came out in November 2026
+and nothing said so, because only the standards were asked about.
+
+Every integration the README shows (`lib/integrations.mjs`) is watched one way, written in `WATCHED_BY`: a pin on this
+list, a `test/.<x>-tools` folder Dependabot moves (with its majors asked by `lib/test-tool-majors.mjs`), or why nothing
+has a version to ask. An integration added with none fails `test/pinned-standards.test.mjs`.
 
 It exits 1 when one is behind. `.github/workflows/pinned-standards.yml` runs it every Monday and keeps **one** issue
 current while anything is behind, closing it when nothing is. A new issue each week for the same standard is how a

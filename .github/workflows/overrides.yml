@@ -1,0 +1,60 @@
+# An advisory under a parent with no release to move to is one Dependabot cannot fix: it waited, counted against the
+# OpenSSF Scorecard, until somebody asked for an npm override by hand (26 of them on 29 November 2026). This writes the
+# override every day, after Dependabot's own run, and lib/override-fix.mjs says when it does and when it leaves one.
+#
+# One job, and none of the new versions' code runs in it: the lockfiles are resolved again with --ignore-scripts and
+# read by npm audit, nothing is installed. A pull request a workflow opens starts no pull_request workflow, so this
+# starts the three the main ruleset requires (the suite, the privacy check, CodeQL) on its branch, and turns on
+# auto-merge: it merges itself once they are green, as Dependabot's do, and a red one holds it.
+name: Overrides
+
+on:
+  schedule:
+    # Every day, after Dependabot's 07:00 run, off the hour.
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overrides
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Is one already proposed
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head overrides/security --state open --json number --jq 'length > 0')" >> "$GITHUB_OUTPUT"
+      - name: Patched versions for what no update reaches
+        if: steps.open.outputs.open != 'true'
+        run: node lib/override-fix.mjs fix "$RUNNER_TEMP/report.md"
+      - name: The pull request
+        if: steps.open.outputs.open != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "nothing to override"; exit 0; fi
+          title='test-tools: patched versions for what no update reaches'
+          printf '%s\n\n%s\n' "$title" "$(cat "$RUNNER_TEMP/report.md")" > "$RUNNER_TEMP/pr.txt"
+          node .githooks/private-check.mjs --text "$RUNNER_TEMP/pr.txt"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C overrides/security
+          git commit -qam "$title"
+          git push --force origin overrides/security
+          gh pr create --repo "$GITHUB_REPOSITORY" --head overrides/security --base main \
+            --title "$title" --body-file "$RUNNER_TEMP/report.md" --label 'release: patch' --label 'after: nothing'
+          gh pr merge overrides/security --repo "$GITHUB_REPOSITORY" --auto --squash
+          for w in tests.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref overrides/security; done

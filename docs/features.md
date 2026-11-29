@@ -59,6 +59,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
+[8 deterministic checks](audit.md#the-figma-file-itself)
+
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
 - Finds values with no token or style, detached instances, missing auto layout and missing descriptions.
@@ -79,6 +81,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Lint your codebase rules
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
+
+[33 deterministic checks](audit.md#lint-your-codebase-rules)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -147,6 +151,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** No more visual QA by eye. Drift is caught before release, not by users.
 
+[25 deterministic checks](audit.md#the-gates)
+
 *Today: each component is measured in a real browser. Components with no page to open are drawn straight from their own code, which works for most React and Vue components, not yet for all. One that cannot be drawn says why.*
 
 - Compares every colour, size, font, shadow and duration with Figma, in every mode (light and dark, phone and desktop).
@@ -180,6 +186,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Test accessibility
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
+
+[52 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
 
 *Today: automated checks against WCAG 2.2 A and AA. They find many failures, but they cannot prove a product meets WCAG or judge whether its words make sense. What a screen reader says is read from the browser, and from VoiceOver or NVDA themselves only when you ask.*
 
@@ -225,6 +233,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Publishes the contracts to a shared repository.
 - Writes the whole system in the DSDS format for teams that document their system that way: components, tokens and themes, the patterns and foundations of your pages, and the rules they share, in the DSDS version your pages use.
 - Writes the contracts in the open component specs format too: each component's parts, props, slots and the tokens each part uses.
+- Exports your tokens straight from a Figma file, with no project, as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or a WordPress `theme.json`: every mode, and aliases kept as references.
 - Writes your system as a WordPress theme, only what `theme.json` can say: your tokens as presets the editor offers, your button, link, headings, caption, citation, divider, quote, table and disclosure as its styles, a style variation for each other look, and a patch that brings your theme in line, or applied to it when you choose.
 - Records each breaking change as a release of the system, so products know what moved.
 - Shows on a merge request or pull request what it changes in each contract, what breaks and which products use the component.
@@ -237,6 +246,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 |---|---|
 | `/rms-design-system-engine which props does the badge take?` | A component's props and where it is used, or a token's values |
 | `/rms-design-system-engine draft the Code Connect files` | A draft Code Connect file for each component that has none, from its contract, in the engine's own folder, with a TODO for what a person decides |
+| `/rms-design-system-engine export the tokens from Figma as SCSS` | `tokens/_tokens.scss` with every token and every mode, read from the Figma file as it is now. Nothing is set up, and only the link is asked |
+| `/rms-design-system-engine export the tokens from Figma in every format` | The same tokens as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio and a WordPress `theme.json`, in `tokens/` |
 | `/rms-design-system-engine export the Figma tokens to WordPress` | Figma's variables and components read again, then a `theme.json` with your components as its styles and a style variation per mode, with no control center built. In a folder with nothing set up, only the Figma link is asked |
 | `/rms-design-system-engine export the Figma tokens to our WordPress theme in <folder>` | The same, after you are asked whether to change the theme itself or only get a patch that brings its own files in line, for you to apply |
 

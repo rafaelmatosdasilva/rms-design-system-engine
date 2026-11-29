@@ -113,3 +113,45 @@ test('the RESULTS entry counts a fallen engine apart and says what actually chan
   const clean = resultsEntry({ title: 't', what: 'x', guideSet: 'a'.repeat(12), now: { m: runStats(beforeRows) }, before: {}, name: 'rec' });
   assert.doesNotMatch(clean, /fell over/);
 });
+
+// Found reading a measured arm: five runs of one task each ended in a raw stack out of the engine, all five scored
+// green, and the arm read as perfect. A run the engine fell over in is never a pass, never an agent's miss, and every
+// pass column says how many there were.
+test('a run the engine fell over in never reads as a pass, in any tally', async () => {
+  const { endedBy, passed, passCell } = await import('./skill-evals/reading.mjs');
+  const fell = { said: 'is not defined', command: 'rms --prototype' };
+  const arm = Array.from({ length: 5 }, (_, run) => ({ task: 'proto-form', run, pass: true, fell, usage: { cost: 0.1, input: 1000 }, engineHash: 'abc1234' }));
+  assert.equal(endedBy(arm[0]), 'engine');
+  assert.equal(endedBy({ limit: 'max turns' }), 'limit');
+  assert.equal(endedBy({ error: 'x' }), 'error');
+  assert.equal(endedBy({ pass: false }), 'finished');
+  assert.equal(passed(arm[0]), false, 'green checks on a fallen engine are not a pass');
+  assert.equal(passCell(arm), '0/5 · 5 engine faults');
+  assert.equal(passCell([{ pass: true }, { pass: false }]), '1/2', 'nothing added when nothing fell');
+  assert.equal(byTask(arm).get('proto-form').pass, 0);
+
+  const { runStats, resultsEntry } = await import('./skill-evals/record.mjs');
+  const s = runStats(arm);
+  assert.equal(s.pass, 0);
+  assert.deepEqual(s.failed, [], 'a fault is not listed among the agent\'s misses');
+  const entry = resultsEntry({ title: 't', what: 'x', guideSet: 'a'.repeat(12), now: { m: s }, before: {}, name: 'rec' });
+  assert.match(entry, /\| 0\/5 · 5 engine faults \|/);
+  assert.doesNotMatch(entry, /every task passes/);
+  assert.match(entry, /no run failed the agent, and 5 of 5 are not passes: the engine fell over in them/);
+
+  const { summarize } = await import('./skill-evals/summarize.mjs');
+  assert.match(await summarize([{ set: 'proto', model: 'claude-haiku-4-5-20251001', variant: 'cookbook', rows: arm }]), /0\/5 · 5 engine faults/);
+  const { routeTable } = await import('./skill-evals/route-report.mjs');
+  assert.match(routeTable({ shell: arm }), /\| 0\/5 · 5 engine faults \|/);
+
+  const report = await import('./skill-evals/report.mjs');
+  const A = report.byTask(arm.map((r) => ({ ...r, set: 'dev', fell: undefined }))), B = report.byTask(arm.map((r) => ({ ...r, set: 'dev' })));
+  assert.equal(B['proto-form'].passes, 0);
+  assert.match(report.table(A, B, 'a', 'b'), /\| 5\/5 \| 0\/5 · 5 engine faults \|/);
+  assert.ok(report.decide(A, B).reasons.some((x) => /B: 5 runs reached an engine that fell over/.test(x)), 'nothing is adopted on a fallen engine');
+});
+
+test('a resume with nothing left to run says no runner changed', async () => {
+  const { cliChange } = await import('./skill-evals/lib.mjs');
+  assert.equal(cliChange([], [{ cli: { version: '2.1.330', skills: ['a'] }, runner: 'cli' }]), null);
+});

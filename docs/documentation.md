@@ -137,6 +137,31 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 - **Two tokens at one name.** A token where another one's group already is (or the same name in two collections) cannot be in one file. It is left out of the downloads, and each button's hint names it.
 - **Watched like the other standards.** Its version is pinned in `lib/dtcg.mjs`. A newer one moves the writer through a pull request.
 
+### The tokens straight from Figma, with no project
+
+One command gets your tokens out of a Figma file in the format your code reads. It needs no project: no `ds-config.json`, no `package.json`, no git.
+
+```bash
+rms-design-system-engine --export-tokens "<Figma link>" --as css
+```
+
+`--as` takes one format, several (`--as css,scss`) or `all`:
+
+| `--as` | Files in `./tokens/` | What they hold |
+|---|---|---|
+| `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
+| `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
+| `json` | `tokens.json` | The DTCG dictionary above. |
+| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. |
+| `tokens-studio` | `tokens-studio.json` | A set per collection and a theme per mode. |
+| `wordpress` | `wordpress/theme.json`, `wordpress/styles/<mode>.json` | Your tokens as presets, and a style variation per other mode. Your components' styles come from your code, so they are left out here: `--wordpress` in a project adds them. |
+
+- **One dictionary, every format.** Each file is a view of the same DTCG dictionary, so a token has one name and one value everywhere. Its name is its Figma path in kebab case (`color/text/primary` becomes `--color-text-primary` and `$color-text-primary`).
+- **Aliases stay aliases.** A variable that points at another is `var(--color-neutral-900)` in CSS and `$color-neutral-900` in SCSS, never the value copied in.
+- **Figma read as it is now.** It is read the way every other command reads it: through figma-cli, else Figma Console MCP, else the Figma tool of your agent's session. In that last case, the command writes read-only scripts for the agent to run and says to run it again. Each later export reads again only the part of the file that changed.
+- **Your files are never written over.** A file in the folder that no export wrote, or one changed by hand since, stops the run, and nothing is written. Export to another folder with `--out <folder>`.
+- **Already captured.** `--from <snapshot.json>` exports a variables snapshot the engine saved before, without reading Figma.
+
 ### The whole system in a WordPress theme
 
 Beside the contracts, `contracts/wordpress/` holds your system as a WordPress theme's files, for a team whose site is a WordPress theme. Like the DSDS and open specs views, it is written again on every run. It holds only what `theme.json` can say: no PHP, and no block of its own.

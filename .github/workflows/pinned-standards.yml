@@ -1,6 +1,8 @@
 # The engine pins outside facts - an accessibility rule set's version, a report format, a table of which browser runs
 # what - and a pin nobody asks about goes stale unseen. DSDS has a watch of its own that proposes the move; this asks
 # about every other pin once a week and keeps one issue current while any is behind (lib/pinned-standards.mjs).
+# The tools the engine runs are pinned there too, at the newest version a real run proved (Figma Console MCP, figma-cli,
+# Code Connect, shadcn), and every integration the README shows is watched one way or says why not.
 # A second job asks the same of the test tools' majors (lib/test-tool-majors.mjs).
 #
 # It proposes nothing: moving a pin changes what the engine writes or checks, so a person decides it. Reading the

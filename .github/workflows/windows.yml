@@ -209,10 +209,26 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The distribution only: asking the action for packages ran apt against Ubuntu's archive on every run, and on
+      # 29 November 2026 that archive could not be reached twice in two minutes, before any step of ours had run.
       - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
         with:
           distribution: Ubuntu-24.04
-          additional-packages: ca-certificates curl git xz-utils
+      # What the steps below need. Ubuntu's WSL image already carries all four, so apt is asked only for one missing, from
+      # the Azure mirror these runners sit beside, and again when a fetch fails.
+      - name: What the steps below need
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          missing=
+          for c in curl git xz update-ca-certificates; do command -v "$c" >/dev/null || missing=1; done
+          if [ -z "$missing" ]; then echo "curl, git, xz and the certificates are in the image"; exit 0; fi
+          sed -i 's#http://\(archive\|security\)\.ubuntu\.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
+          for i in 1 2 3; do
+            apt-get -o Acquire::Retries=5 update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl git xz-utils && exit 0
+            sleep $((i * 20))
+          done
+          exit 1
       # Node from nodejs.org, checked against the checksums it publishes: the distribution's own is older than the engine needs.
       - name: Node in WSL
         shell: wsl-bash {0}
@@ -220,8 +236,8 @@ jobs:
           set -euo pipefail
           v=v22.23.5; f=node-$v-linux-x64.tar.xz
           cd /tmp
-          curl -fsSLO "https://nodejs.org/dist/$v/$f"
-          curl -fsSL "https://nodejs.org/dist/$v/SHASUMS256.txt" | grep " $f\$" | sha256sum -c -
+          curl -fsSLO --retry 5 --retry-all-errors "https://nodejs.org/dist/$v/$f"
+          curl -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/$v/SHASUMS256.txt" | grep " $f\$" | sha256sum -c -
           mkdir -p ~/.node && tar -xJf "$f" -C ~/.node --strip-components=1
           ~/.node/bin/node --version
       - name: Install from install.sh
