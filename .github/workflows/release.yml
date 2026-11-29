@@ -1,9 +1,9 @@
-# Publishes a version once 15 commits on main are in no release yet (CLAUDE.md, Releases; lib/release-due.mjs holds
-# the number), and at once for a security fix or a fix for a problem that stops people, started by Claude. It tags the
+# Publishes a version once a week has passed since the last one and main has work no release holds (CLAUDE.md,
+# Releases; lib/release-due.mjs holds the number), and at once for a security fix or a fix for a problem that stops people, started by Claude. It tags the
 # next version and creates a GitHub Release whose notes list the pull requests merged since the previous one.
 # How big the step is (patch, minor or major) comes from the release labels on those pull requests
-# (release-version.mjs). A version covers a set amount of work, never a date: it is asked once a day, so two versions
-# never land the same day and none covers a handful of commits. People's installs follow main every day
+# (release-version.mjs), a pull request with none counting as a patch. A version covers a week: it is asked once a
+# day, so a week whose run did not fire goes out the next morning and two versions never land the same day. People's installs follow main every day
 # (self-update.mjs): a release is the record of what went in, never what brings them a change. Nobody runs this by
 # hand. Only tags, releases and the package are written: main itself is never pushed to.
 name: release
@@ -63,7 +63,7 @@ jobs:
           fi
           # Is a version due: the one question release-due.mjs answers for the issue it raises, asked here so the
           # number lives in one place. A run started by hand is a security fix or a fix for a problem that stops
-          # people, which is exactly the release that must not wait for the group to fill.
+          # people, which is exactly the release that must not wait for the week.
           verdict=$(node lib/release-due.mjs due)
           echo "$verdict"
           if [ "${GITHUB_EVENT_NAME:-schedule}" != workflow_dispatch ] && [ "${verdict%% *}" != yes ]; then
