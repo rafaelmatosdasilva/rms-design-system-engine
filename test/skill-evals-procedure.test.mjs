@@ -60,3 +60,25 @@ test('the summary is per model, over the rows that carry the measure, and says i
   assert.equal(procedureLines(s)[0], 'm1: 40,000 input tokens handed over before the first call · the first write came at call 5 (median of the 2 runs that wrote), 5,000 input tokens in · 3.0 KB of the guide read before it · 1 of 3 runs read a file twice (src/theme.css ×1)');
   assert.match(procedureLines(procedureSummary([{ model: 'm2', procedure: p(3, null) }]))[0], /no run wrote anything/);
 });
+
+// When the agent's model changes, the guidance that stopped working is named by the recipe it follows, never left
+// as a pass count that moved.
+test('a model change lists the guidance that stopped working, by recipe, with faults counted on neither side', async () => {
+  const { modelChange, modelChangeLines, recipesOf } = await import('./skill-evals/model-change.mjs');
+  const row = (model, task, run, pass, extra = {}) => ({ model, task, run, pass, checks: pass ? [] : [{ name: 'the audit ran on the component', ok: false }], ...extra });
+  const old = 'claude-haiku-4-5-20251001', neu = 'claude-haiku-5-5';
+  const before = [0, 1, 2].flatMap((i) => [row(old, 'audit-chip', i, true), row(old, 'accept-radius', i, i > 0), row(old, 'toggle-note', i, true)]);
+  const after = [0, 1, 2].flatMap((i) => [row(neu, 'audit-chip', i, i !== 1), row(neu, 'accept-radius', i, true), row(neu, 'toggle-note', i, true, i === 0 ? { fell: { said: 'is not defined', command: 'rms' } } : {})]);
+  const recipes = { 'audit-chip': 'audit-component', 'accept-radius': 'accept-debt', 'toggle-note': 'a11y-notes' };
+  const c = modelChange(before, after, recipes);
+  assert.deepEqual(c.stopped.map((s) => `${s.recipe} ${s.task} ${s.from}→${s.to}`), ['audit-component audit-chip 3/3→2/3']);
+  assert.deepEqual(c.started.map((s) => s.task), ['accept-radius']);
+  assert.deepEqual(c.faults, { before: 0, after: 1 });
+  const text = modelChangeLines(c).join('\n');
+  assert.match(text, /claude-haiku-4-5-20251001 to claude-haiku-5-5/);
+  assert.match(text, /Guidance that stopped working \(1 task\):\n {2}audit-component\n {4}audit-chip: 3\/3 → 2\/3 · fails the audit ran on the component \(1\)/);
+  assert.match(text, /1 run reached an engine that fell over/);
+  assert.doesNotMatch(text, /toggle-note/, 'a task whose only miss was the engine falling over did not stop working');
+  // The recipe is asked of the router, as a run is handed it.
+  assert.deepEqual(await recipesOf([{ id: 'x', prompt: 'audit the chip' }]), { x: 'audit-component' });
+});

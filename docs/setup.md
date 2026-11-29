@@ -465,6 +465,9 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
   - Its Desktop Bridge plugin, open in Figma Desktop, finds the server on its own within a few seconds, beside the one your Claude session runs.
   - Every script runs in the file `figmaFileKey` names, so another file open in Figma is never read.
   - No Figma token and no figma-cli are needed, and the snapshots are the ones every other route writes.
+  - It works with the server's version 2 as it is, with no toolset to switch on: the engine only runs scripts (`figma_execute`), which stays on when that version leaves its other tools off.
+  - It needs version 1.42.1 or later, since older ones stop every script after 30 s and a real file's components take longer. An older server is refused before anything is read, with what to do.
+  - After updating the server to a new major version, import its Desktop Bridge plugin again: `npx figma-console-mcp --print-path` says where its manifest is.
 
 ### Every output says what it was built from
 

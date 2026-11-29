@@ -3,7 +3,7 @@
 // below is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS } from '../lib/token-exports.mjs';
+import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, cssName, modeSelector } from '../lib/token-exports.mjs';
 
 const DICT = {
   $description: 'Design-system tokens (W3C DTCG). Auto-generated — do not edit by hand.',
@@ -242,4 +242,50 @@ test('WordPress: a theme\'s own styles keep what the system does not write, and 
   assert.deepEqual([m.changed, m.added], [['styles elements.button.color'], ['styles elements.button.border']]);
   const fresh = mergeTheme(null, { $schema: 'x', version: 3, title: 'Outline', slug: 'button-outline', blockTypes: ['core/button'], styles: { color: { text: 'red' } } });
   assert.deepEqual([fresh.theme.slug, fresh.theme.blockTypes, fresh.theme.styles], ['button-outline', ['core/button'], { color: { text: 'red' } }], 'a new block style keeps what makes it one');
+});
+
+// The stylesheets: one dictionary, the names alike in CSS and SCSS, a reference still a reference.
+const SHEET = {
+  $description: 'Acme tokens.',
+  color: {
+    neutral: { 900: { $type: 'color', $value: { colorSpace: 'srgb', components: [0.1, 0.1, 0.2], hex: '#1a1a33' } }, scrim: { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.5, hex: '#000000' } } },
+    text: { primary: { $type: 'color', $value: '{color.neutral.900}', $extensions: { [NS]: { collection: 'Theme', modes: { Light: '{color.neutral.900}', Dark: '#fafafa' } } } } },
+  },
+  font: { stack: { $type: 'fontFamily', $value: 'Inter, sans-serif' }, weight: { bold: { $type: 'fontWeight', $value: 700 } } },
+  lineHeight: { body: { $type: 'number', $value: 1.5 } },
+  type: { body: { $type: 'typography', $value: { fontFamily: 'Inter', fontSize: { value: 14, unit: 'px' } } } },
+  motion: { ease: { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] } },
+  label: { cta: { $value: 'Buy now' } },
+  'Brand Blue': { $type: 'color', $value: '#0000ff' },
+  'brand-blue': { $type: 'color', $value: '#0000fe' },
+};
+
+test('CSS: :root holds the first mode, each other mode a block of what differs, and a dark one follows the reader\'s setting', () => {
+  const r = cssVariables(SHEET);
+  assert.match(r.css, /^\/\* Acme tokens\. Written by rms-design-system-engine --export-tokens/);
+  assert.match(r.css, /--color-text-primary: var\(--color-neutral-900\);/, 'an alias stays a reference');
+  assert.match(r.css, /--color-neutral-scrim: #00000080;/, 'a colour keeps its alpha');
+  assert.match(r.css, /--font-stack: Inter, sans-serif;/);
+  assert.match(r.css, /--font-weight-bold: 700;/);
+  assert.match(r.css, /--line-height-body: 1\.5;/, 'a number with no size has no unit, and a camelCase name is kebab case');
+  assert.match(r.css, /--type-body-font-family: Inter;\n {2}--type-body-font-size: 14px;/, 'a composite is a variable per part');
+  assert.match(r.css, /--motion-ease: cubic-bezier\(0\.2, 0, 0, 1\);/);
+  assert.match(r.css, /--label-cta: "Buy now";/, 'a word with no type is a string, not a keyword');
+  assert.match(r.css, /\[data-theme="dark"\] \{\n {2}--color-text-primary: #fafafa;\n\}/);
+  assert.match(r.css, /@media \(prefers-color-scheme: dark\) \{\n {2}:root:not\(\[data-theme\]\) \{\n {4}--color-text-primary: #fafafa;/);
+  assert.deepEqual(r.modes, [{ collection: 'Theme', mode: 'Dark', selector: '[data-theme="dark"]' }]);
+  assert.deepEqual(r.dropped, ['brand-blue'], 'two paths that come out as one name: the second is named, never written over the first');
+  assert.match(r.css, /--brand-blue: #0000ff;/);
+  assert.equal(modeSelector(null, 'High Contrast'), '[data-mode="high-contrast"]');
+  assert.equal(cssName(['lineHeight', 'Body XL']), 'line-height-body-xl');
+});
+
+test('SCSS: a variable after the ones it refers to, a font stack still bare in the CSS, and every mode in a map', () => {
+  const r = scssVariables(SHEET);
+  assert.ok(r.scss.indexOf('$color-neutral-900:') < r.scss.indexOf('$color-text-primary: $color-neutral-900;'));
+  assert.match(r.scss, /\$font-stack: unquote\("Inter, sans-serif"\);/);
+  assert.match(r.scss, /\$label-cta: "Buy now";/);
+  assert.match(r.scss, /\$theme-modes: \(\n {2}light: \(\n {4}color-text-primary: #1a1a33,\n {2}\),\n {2}dark: \(\n {4}color-text-primary: #fafafa,\n {2}\),\n\);/, 'a map holds each value read through its references in that mode');
+  assert.deepEqual(r.maps, ['$theme-modes']);
+  assert.equal(r.count, cssVariables(SHEET).count, 'the same variables in both');
 });

@@ -125,8 +125,11 @@ A run can go red with every test passing: a job waits for a GitHub machine that 
 its first step, and the job that adds up the results counts that as a failure. On 24 November 2026 that took main,
 and the README's tests badge, red for the macOS Playwright job alone.
 
-- `.github/workflows/rerun-unstarted.yml` reads each failed run of the suite (`lib/unstarted.mjs`).
+- `.github/workflows/rerun-unstarted.yml` reads each failed run of the suite, on Ubuntu and on Windows (`lib/unstarted.mjs`).
 - When every job that ran passed, and the only red is a job with no step run, the failed jobs run again, once.
+- The same holds for a job cut off from the internet while it was being set up: it failed in GitHub's own setup or in an
+  action's `uses:` step, and its log says the network failed (apt's "Connection failed", curl's "Could not resolve host",
+  npm's `ECONNRESET`). A step of ours that fails is still a result, whatever its log says.
 - A job that ran and failed is a result, and is never run again here. A run that still gets no machine on its second
   attempt stays red, and the main-red watcher above counts it.
 
@@ -216,6 +219,16 @@ asked. See them all, with what their sources say now:
 ```bash
 node lib/pinned-standards.mjs
 ```
+
+The tools the engine runs are on the same list, pinned at the newest version a real run proved: Figma Console MCP
+(`CONSOLE_PROVEN` in `lib/figma-console.mjs`), figma-cli (`FIGMA_CLI_PROVEN` in `lib/figma-source.mjs`), Code Connect and
+the shadcn CLI. A tool no run has proven yet is pinned `'none'` and stays behind until one does, so the issue says what is
+left to prove. Moving one is a run on the new version, then the line: Figma Console MCP 2 came out in November 2026
+and nothing said so, because only the standards were asked about.
+
+Every integration the README shows (`lib/integrations.mjs`) is watched one way, written in `WATCHED_BY`: a pin on this
+list, a `test/.<x>-tools` folder Dependabot moves (with its majors asked by `lib/test-tool-majors.mjs`), or why nothing
+has a version to ask. An integration added with none fails `test/pinned-standards.test.mjs`.
 
 It exits 1 when one is behind. `.github/workflows/pinned-standards.yml` runs it every Monday and keeps **one** issue
 current while anything is behind, closing it when nothing is. A new issue each week for the same standard is how a

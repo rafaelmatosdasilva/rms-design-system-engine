@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findFigmaConsole, stdioMcp, executeAnswer, figmaConsoleRunner, figmaConsoleAnswers, figmaConsoleOff } from '../lib/figma-console.mjs';
+import { findFigmaConsole, stdioMcp, executeAnswer, figmaConsoleRunner, figmaConsoleAnswers, figmaConsoleOff, olderThan, CONSOLE_MIN_VERSION } from '../lib/figma-console.mjs';
+import { readdirSync } from 'node:fs';
 import { chooseFigmaSource, refreshFromFigmaConsole, consoleLine, figmaRouteChoice, figmaRunner } from '../lib/figma-source.mjs';
 import { spawnSync } from 'node:child_process';
 import { captureWithFigmaCli } from '../lib/figma-capture.mjs';
@@ -78,6 +79,40 @@ test('the runner waits for the Desktop Bridge plugin to find the server, runs in
   await assert.rejects(figmaConsoleRunner('/p', {}, { server: null }), /not configured in this project/);
 });
 
+test('the server\'s version: said when the bridge answers, and one that stops scripts at 30 s refused at the start with what to do', async () => {
+  assert.equal(CONSOLE_MIN_VERSION, '1.42.1');
+  assert.deepEqual(['1.42.0', '1.41.9', '0.9.0', 'v1.40.9-beta'].map((v) => olderThan(v, CONSOLE_MIN_VERSION)), [true, true, true, true]);
+  assert.deepEqual(['1.42.1', '1.46.0', '2.0.0', '2.3.1', '10.0.0'].map((v) => olderThan(v, CONSOLE_MIN_VERSION)), [false, false, false, false, false]);
+  assert.deepEqual([null, '', 'local-build'].map((v) => olderThan(v, CONSOLE_MIN_VERSION)), [false, false, false], 'a version that does not parse is never refused for it');
+  const mcp = await stdioMcp(standinEntry());
+  assert.deepEqual(mcp.server, { name: 'figma-console-mcp', version: '2.3.1' });
+  mcp.close();
+  const r = await figmaConsoleRunner('/p', {}, { server: standinEntry(), connect: (s) => stdioMcp(s), ...fast });
+  assert.equal(r.version, '2.3.1');
+  r.close();
+  let ran = 0;
+  await assert.rejects(figmaConsoleRunner('/p', {}, { server: { ...standinEntry({ STANDIN_VERSION: '1.41.5' }), file: '.mcp.json' }, connect: async (s) => { const m = await stdioMcp(s); const call = m.call; m.call = (...a) => { ran++; return call(...a); }; return m; }, ...fast }),
+    /Figma Console MCP 1\.41\.5 stops every script after 30 s, .*update it to 1\.42\.1 or later \(`npx -y figma-console-mcp@latest` in \.mcp\.json\) and import its Desktop Bridge plugin again/);
+  assert.equal(ran, 0, 'refused before any script runs');
+  const said = await figmaConsoleAnswers('/p', {}, { server: { ...standinEntry(), file: '.mcp.json' }, runner: (s) => figmaConsoleRunner('/p', {}, { server: s, connect: (x) => stdioMcp(x), ...fast }) });
+  assert.deepEqual(said, { ok: true, version: '2.3.1', why: 'Figma Console MCP 2.3.1 is configured in .mcp.json and its Desktop Bridge plugin answers' });
+  const old = await figmaConsoleAnswers('/p', {}, { server: { ...standinEntry({ STANDIN_VERSION: '1.40.0' }), file: '.mcp.json' }, runner: (s) => figmaConsoleRunner('/p', {}, { server: s, connect: (x) => stdioMcp(x), ...fast }) });
+  assert.equal(old.ok, false);
+  assert.match(old.why, /Figma Console MCP 1\.40\.0 stops every script after 30 s/);
+});
+
+test('only figma_execute is ever called, the one tool version 2 keeps on with no toolset switched on', async () => {
+  const mcp = await stdioMcp(standinEntry());
+  await assert.rejects(mcp.call('figma_get_component_for_development_deep', {}), /Tool figma_get_component_for_development_deep disabled/, 'the stand-in refuses a tool left off, as the server does');
+  mcp.close();
+  const lib = join(HERE, '..', 'lib');
+  const called = new Set();
+  for (const f of readdirSync(lib).filter((n) => n.endsWith('.mjs'))) {
+    for (const m of readFileSync(join(lib, f), 'utf8').matchAll(/\bcall\(\s*['"`](figma_[a-z_]+)['"`]/g)) called.add(m[1]);
+  }
+  assert.deepEqual([...called], ['figma_execute']);
+});
+
 test('the route: figma-cli first, then the console bridge where the project configures it and its plugin answers, then the API, then the session\'s Figma tool', async () => {
   const base = { which: () => null, answers: async () => false, safe: async () => false, env: {}, mtime: () => null };
   const c = { figmaFileKey: 'abc' };
@@ -104,7 +139,7 @@ test('a refresh through the console bridge writes the very snapshots a run of th
   assert.equal(r.server.file, '.mcp.json');
   const line = consoleLine(r);
   assert.equal(line.ok, true);
-  assert.match(line.line, /^Figma read through Figma Console MCP \(\.mcp\.json\)\nFigma's variables, text styles and effect styles read through Figma Console MCP in \d+ checked chunks → /);
+  assert.match(line.line, /^Figma read through Figma Console MCP 2\.3\.1 \(\.mcp\.json\)\nFigma's variables, text styles and effect styles read through Figma Console MCP in \d+ checked chunks → /);
   assert.match(line.line, /Figma's components read through Figma Console MCP in \d+ checked chunks?: 12 components/);
   // The same scripts on the same file, through a runner that is not the bridge.
   const viaCli = project(null);

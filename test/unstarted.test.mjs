@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unstartedOnly, run } from '../lib/unstarted.mjs';
+import { unstartedOnly, inSetup, cutOff, run } from '../lib/unstarted.mjs';
 
 const job = (name, conclusion, steps = 3) => ({ name, conclusion, steps: Array.from({ length: steps }, (_, i) => ({ number: i + 1 })) });
 // The run of 24 November 2026: every quarter and two Playwright jobs passed, the macOS one never started.
@@ -10,7 +10,7 @@ const NO_MACHINE = [job('suite 1/4', 'success'), job('suite 2/4', 'success'), jo
   job('playwright macos-latest', 'cancelled', 0), job('test', 'failure'), job('badge', 'skipped', 0)];
 
 test('a run red only for a job that never got a machine is run again', () => {
-  assert.deepEqual(unstartedOnly(NO_MACHINE), { rerun: true, unstarted: ['playwright macos-latest'], failed: [] });
+  assert.deepEqual(unstartedOnly(NO_MACHINE), { rerun: true, unstarted: ['playwright macos-latest'], unreachable: [], failed: [] });
 });
 
 test('a job that ran and failed is a result: never run again, even beside one that never started', () => {
@@ -30,8 +30,48 @@ test('once only: on its second attempt a run that still got no machine stays red
 
 test('the workflow runs it after the suite fails, on the first attempt only, with the right to run jobs again', () => {
   const wf = readFileSync(new URL('../.github/workflows/rerun-unstarted.yml', import.meta.url), 'utf8');
-  assert.match(wf, /workflows: \[Tests\]/);
+  assert.match(wf, /workflows: \[Tests, Windows\]/, 'the Windows run too, where the WSL job is');
   assert.match(wf, /conclusion == 'failure' && github\.event\.workflow_run\.run_attempt == 1/);
   assert.match(wf, /actions: write/);
   assert.match(wf, /node lib\/unstarted\.mjs/);
+});
+
+// The WSL job of 29 November 2026: Vampire/setup-wsl's apt could not reach Ubuntu's archive, before a step of ours ran.
+const step = (name, conclusion) => ({ name, conclusion });
+const WSL = { name: 'wsl', conclusion: 'failure', steps: [step('Set up job', 'success'), step('Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', 'success'),
+  step('Run Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4', 'failure'), step('Node in WSL', 'skipped')],
+log: 'E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-backports/InRelease  Connection failed [IP: 172.66.152.176 80]\n##[error]The process failed with exit code 100' };
+const QUARTERS = [job('windows 1/4', 'success'), job('windows 2/4', 'success'), job('install', 'success')];
+
+test('a job cut off from the internet while it was set up is run again, once', () => {
+  assert.equal(inSetup(WSL), true);
+  assert.equal(cutOff(WSL, WSL.log), true);
+  assert.deepEqual(unstartedOnly([...QUARTERS, WSL]), { rerun: true, unstarted: [], unreachable: ['wsl'], failed: [] });
+  const asked = [];
+  assert.equal(run(7, 1, { jobs: [...QUARTERS, WSL], rerun: (id) => asked.push(id) }).ran, true);
+  assert.equal(run(7, 2, { jobs: [...QUARTERS, WSL], rerun: (id) => asked.push(id) }).ran, false, 'cut off twice stays red');
+  assert.deepEqual(asked, [7]);
+});
+
+test('only the setup, and only the network: a step of ours that fails is a result, whatever its log says', () => {
+  const ours = { ...WSL, steps: [step('Set up job', 'success'), step('Run Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4', 'success'), step('Node in WSL', 'failure')] };
+  assert.equal(inSetup(ours), false, 'a run: step of ours');
+  assert.equal(unstartedOnly([...QUARTERS, ours]).rerun, false);
+  const broken = { ...WSL, log: 'E: Unable to locate package xz-utils' };
+  assert.equal(cutOff(broken, broken.log), false, 'a setup that failed for its own reasons is a result too');
+  assert.equal(unstartedOnly([...QUARTERS, broken]).rerun, false);
+  assert.equal(unstartedOnly([...QUARTERS, WSL, job('windows 3/4', 'failure')]).rerun, false, 'never beside a job that ran and failed');
+  for (const l of ['curl: (6) Could not resolve host: nodejs.org', 'npm error code ECONNRESET', 'npm error errno EAI_AGAIN', 'curl: (22) The requested URL returned error: 503']) {
+    assert.equal(cutOff(WSL, l), true, l);
+  }
+});
+
+test('the WSL job asks apt for nothing the image already has, and retries what it fetches', () => {
+  const wf = readFileSync(new URL('../.github/workflows/windows.yml', import.meta.url), 'utf8');
+  const wsl = wf.slice(wf.indexOf('\n  wsl:'));
+  assert.doesNotMatch(wsl, /additional-packages:/, 'the action no longer runs apt on every run');
+  assert.match(wsl, /command -v "\$c"/);
+  assert.match(wsl, /azure\.archive\.ubuntu\.com/);
+  assert.match(wsl, /Acquire::Retries=/);
+  for (const c of wsl.match(/curl -fsSL[^\n]*nodejs\.org[^\n]*/g) ?? []) assert.match(c, /--retry \d+ --retry-all-errors/, c);
 });
