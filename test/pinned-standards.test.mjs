@@ -125,7 +125,7 @@ test('every integration the README shows is watched one way, and each way is rea
     if (w.pin) assert.ok(ids.has(w.pin), `${name}: no pin ${w.pin} in PINNED`);
     else if (w.folder) {
       assert.ok(existsSync(join(ENGINE, w.folder, 'package.json')), `${name}: ${w.folder} has no package.json`);
-      assert.match(dependabot, new RegExp(`directory: /${w.folder.replace(/\./g, '\\.')}\\s`), `${name}: Dependabot does not move ${w.folder}`);
+      assert.ok(dependabot.split('\n').some((l) => l.trim() === `directory: /${w.folder}`), `${name}: Dependabot does not move ${w.folder}`);
     } else assert.ok(String(w.why ?? '').length > 20, `${name}: why nothing can ask, in words`);
   }
 });
