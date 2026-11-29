@@ -2,8 +2,8 @@
 // never edited, superseded by a newer record when it changes, read back as a chain, and read once by the decisions log.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { tempDir } from './helpers.mjs';
 import { join } from 'node:path';
 import { recordsHome, saveDecision, savedRecords } from '../lib/decision-home.mjs';
 import { readRecords, recordChains } from '../lib/decision-records.mjs';
@@ -15,7 +15,7 @@ import { recordCheck, removeCheck } from '../lib/checked.mjs';
 import { gatherDecisions } from '../lib/decisions.mjs';
 import { projectPath } from '../lib/names.mjs';
 
-const project = (cfg = {}) => { const d = mkdtempSync(join(tmpdir(), 'dse-home-')); writeFileSync(join(d, 'ds-config.json'), JSON.stringify(cfg)); return d; };
+const project = (cfg = {}) => { const d = tempDir('dse-home-'); writeFileSync(join(d, 'ds-config.json'), JSON.stringify(cfg)); return d; };
 const files = (d, dir = 'docs/decisions') => { try { return readdirSync(join(d, dir)).sort(); } catch { return []; } };
 
 test('the records go where the team keeps them: the folder it named, one that has records, its intent layer, else docs/decisions', () => {
