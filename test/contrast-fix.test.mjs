@@ -2,12 +2,12 @@
 // Figma findings and written as a patch at the declaration in the code (contrast-fix-code.mjs), or said as a gap.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { nearestPassing, fixWords, ratioOn } from '../lib/contrast-fix.mjs';
 import { groundsOf, codePalette, contrastFixes } from '../lib/contrast-fix-code.mjs';
 import { designContrastFindings } from '../lib/design-a11y.mjs';
+import { tempDir } from './helpers.mjs';
 
 const palette = {
   Light: { 'text/primary': '#111111', 'text/secondary': '#8a8a8a', 'text/strong': '#333333', 'grey/400': '#9a9a9a', 'grey/700': '#4a4a4a', 'surface/page': '#ffffff', 'text/disabled': '#000000' },
@@ -42,7 +42,7 @@ test('a Figma contrast finding names the colour to bind instead', () => {
 });
 
 test('a rendered state under its contrast comes back as a patch at the declaration, in every mode', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'dse-contrast-fix-'));
+  const root = tempDir('dse-contrast-fix-');
   mkdirSync(join(root, 'src'));
   writeFileSync(join(root, 'src', 'badge.css'), '.badge {\n  color: var(--text-secondary);\n  background: var(--surface-page);\n}\n');
   writeFileSync(join(root, 'figma-vars.snapshot.json'), JSON.stringify({ color: palette }));
