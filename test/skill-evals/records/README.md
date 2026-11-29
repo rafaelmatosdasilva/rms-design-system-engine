@@ -347,5 +347,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `engine-fault-never-a-pass` | The 25 guide tasks on Haiku (engine 04173b6e) | "An engine fault is never a pass, and the guidance a new model stopped following, listed" |
 | `guide-on-haiku-5-5` | The 25 guide tasks on Haiku (engine d333a6d3) | "The guide tasks on Haiku 5.5, beside Haiku 4.5" |
 | `request-other-language` | The 25 guide tasks on Haiku (engine c3bdffd6) | "A request in another language than the documentation is said to be one" |
+| `figma-variable-offers` | The 25 guide tasks on Haiku (engine 7aca2df6) | "Figma variables offered by where they may be used, padding per side, one bind script for several components" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
