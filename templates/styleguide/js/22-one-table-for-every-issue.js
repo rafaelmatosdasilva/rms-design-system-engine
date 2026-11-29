@@ -179,7 +179,9 @@
       if (k === 'written' && (r.writtenParts || []).length > 1) return r.writtenParts.map(function (p) { return card(col[0] + ' · ' + p.where.replace(/\s*\([^()]*\)$/, ''), p.html); }).join('');
       // A criterion's level and the WCAG principle it is under, the Accessibility page's Level and Principle filters, said
       // before who acts on it (the owner's, 15 November 2026).
-      if (k === 'whoCell') return (r.k && r.k.sc ? card('Level and principle', '<p>' + esc(r.k.beyond || !r.k.level ? 'Beyond A and AA' : 'Level ' + r.k.level + (/^(\d)\./.test(r.k.sc) ? ' · ' + A11Y_PRINCIPLE[r.k.sc.charAt(0)] : '')) + '</p>') : '') + card(col[0], r.who ? '<p><span class="sg-todo-who">' + esc(r.who) + '</span></p>' : '');
+      // Level is the Accessibility page's column, a card of its own by that name (the owner's, 29 November 2026), and the
+      // principle a card beside it.
+      if (k === 'whoCell') return (r.k && r.k.sc ? card('Level', '<p>' + esc(r.k.beyond || !r.k.level ? 'Beyond A and AA' : r.k.level) + '</p>') + (/^(\d)\./.test(r.k.sc) ? card('Principle', '<p>' + esc(A11Y_PRINCIPLE[r.k.sc.charAt(0)]) + '</p>') : '') : '') + card(col[0], r.who ? '<p><span class="sg-todo-who">' + esc(r.who) + '</span></p>' : '');
       if (k === 'todo') return card(col[0], (r.todo ? '<div class="sg-il-line">' + ((r.notes || []).length ? '<span class="sg-il-label">Points to cover</span><ul class="sg-il-points">' + r.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul><span class="sg-il-label">How to write it</span><span class="sg-il-text">' + esc(r.how) + '</span>' : (r.writeTo && srcLines() ? '<span class="sg-il-label">What to do</span>' : '') + '<span class="sg-il-text">' + r.todo + '</span>') + (r.writeTo && srcLines() ? '<span class="sg-il-label">Where</span><span class="sg-il-text">' + srcLines().replace(/<\/?p>/g, ' ').trim() + '</span>' : '') + '</div>' + (r.decide || '') : ''), { see: see });   // nothing to do: no card; a decision to copy after it (a pair to confirm)
       if (k === 'status') { var line = statusLine(r); return card(col[0], '<p>' + statusHTML(r.st, '', d.area) + '</p>' + (line ? '<p class="pg-par-val">' + esc(line) + '</p>' : '')); }
       if (k === 'updated') return card(col[0], r.at ? '<p>' + esc(whenShort(r.at)) + '</p>' : '');   // the table's own format, its one date
@@ -204,7 +206,8 @@
       // A list: the panel opens from a row of an issue table.
       affects = card('What it affects', kvList(hits.map(function (x) { return used.map(function (cc) { return [cc[0], cc[1](x)]; }); }), 'sg-affects'), { bare: true });
     }
-    var body = colsAt(['todo'])
+    // Task nr is the table's first column: a card of its own, by its name (the owner's rule, 29 November 2026).
+    var body = colsAt(['todo']) + (nr ? card('Task nr', '<p>' + esc(String(nr)) + '</p>') : '')
       + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="sg-uses-link" href="#' + esc(cid(comp)) + '">' + esc(comp) + '</a></p>') : '')
       + colsAt(['status'])
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')
@@ -214,7 +217,7 @@
     var det = m.querySelector('.sg-row-detail');
     var trail = trailHere(from);
     if (comp && trail.indexOf(comp) < 0) trail.push(comp);
-    det.innerHTML = sidePanelPage({ crumbs: trail.concat([d.area || 'Task', nr ? 'Task ' + nr : '']), title: title, titleTip: tipNode ? tipNode.outerHTML : '', body: body });
+    det.innerHTML = sidePanelPage({ crumbs: trail.concat([d.area || 'Task']), title: title, titleTip: tipNode ? tipNode.outerHTML : '', body: body });
     panelShow(m, from);
   }
   // The side panel from the right a row opens in (and a module's, window.SG.openPanel): its scrim, its close button,

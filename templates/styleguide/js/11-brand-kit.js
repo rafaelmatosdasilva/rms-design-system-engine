@@ -1786,14 +1786,14 @@
       (u.via || []).forEach(function (x) { if (comps.indexOf(x.name) < 0) comps.push(x.name); });
       comps.sort();
       var row = function (k, v) { return v ? '<div><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>' : ''; };
-      // Its values as the main table shows them: one row, each mode a column, in the theme chosen on the page.
-      // A label for each mode over its value, the main table's cell without its cell: the panel opens from that table's row.
-      var vals = kvOne(r.labels.map(function (l, i) { return [l, tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '')]; }), 'sg-tk-vals');
+      // Its values as the main table shows them, each mode a column there and so a card of its own here, by the mode's
+      // name (the owner's rule, 29 November 2026): the main table's cell without its cell.
+      var vals = r.labels.map(function (l, i) { return panelCard(l, '<div class="sg-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>'); }).join('');
       var det = m.querySelector('.sg-tk-detail');
       det.innerHTML = sidePanelPage({ crumbs: trailHere(from).concat([r.coll || 'Tokens']).concat(r.path.slice(0, -1)), title: r.path[r.path.length - 1], sub: r.t.figma, body:
         // What it is, a label over each value: what it styles, its name in the code, what it is for.
         panelCard('Token', kvOne([['What it styles', esc(TYPE_LABEL[r.t.type] || r.t.type)], ['In the code', r.t.var ? '<span class="sg-tk-code-line"><code>' + esc(r.t.var) + '</code><button type="button" class="sg-token-link sg-tk-copy" data-copy-text="' + esc(r.t.var) + '">Copy</button></span>' : '<span class="pg-missing">Not in the code</span>'], ['What it is for', r.t.description ? esc(r.t.description) : '<span class="pg-missing">Not written yet</span>']], 'sg-tk-facts'), { bare: true }) +
-        panelCard('Values', vals, { bare: true }) +
+        vals +
         panelCard('Used by ' + plural(comps.length, 'component', 'components'), usersTable(comps), { bare: true }) });
       m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('sg-panel-open');
       m._key = key; setHashQuery({ panel: key });

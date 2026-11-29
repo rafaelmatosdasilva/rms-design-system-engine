@@ -133,3 +133,28 @@ test('an answer about a page of the intent layer names the page, in its words an
   const [r] = decisionsFrom({ answered: { 'review:Saving': { answer: 'yes', at: '2026-10-25T10:00:00Z' } } });
   assert.equal(r.page, 'Saving');
 });
+
+test('each decision is one of four kinds a person reads, with one plain title, and a replaced one names what replaced it', () => {
+  const all = decisionsFrom({
+    kept: [{ component: 'chip', check: 'radius', what: 'corner radius', truth: 'code', reason: 'rounder on small screens', at: '2026-11-20' }],
+    answered: { 'chip:size-large': { proposal: 'Add a Large size to chip', answer: 'no', why: 'no screen needs it', at: '2026-11-18' }, 'card:elevation': { proposal: 'Card uses one elevation token', answer: 'yes', at: '2026-11-10' } },
+    requests: { 'component|Rating stars': { decision: 'out', why: 'not our products', at: '2026-11-12' }, 'option|Loader on dark': { decision: 'for-now', lookAgain: '2027-01-15', at: '2026-11-22' } },
+    checked: [{ name: 'tag', at: '2026-11-25' }],
+    records: [{ what: 'tooltip: opens after 300 ms', at: '2026-10-02', from: 'docs/decisions/0001.md', status: 'superseded', overruledBy: ['tooltip: opens after 500 ms'] }, { what: 'tooltip: opens after 500 ms', at: '2026-11-05', from: 'docs/decisions/0002.md', status: 'accepted', ruledOut: ['opening on click'] }],
+  });
+  const by = (re) => all.find((d) => re.test(d.what));
+  assert.deepEqual([by(/radius/), by(/Large size/), by(/elevation/), by(/Rating/), by(/Loader/), by(/tag checked/)].map((d) => [d.reads, d.title]), [
+    ['exception', "Keeps the code's corner radius"],
+    ['ruledOut', "Don't add a Large size to chip"],
+    ['choice', 'Card uses one elevation token'],
+    ['ruledOut', 'Rating stars stays out of the system'],
+    ['exception', 'Loader on dark is accepted for now'],
+    ['confirmed', 'Matches its design, checked by hand'],
+  ]);
+  assert.equal(by(/Loader/).until, '2027-01-15', 'an exception for now says when to look again');
+  const old = by(/300 ms/), now = by(/500 ms/);
+  assert.equal(old.status, 'replaced');
+  assert.equal(old.replacedBy, now.key, 'the record that overruled it');
+  assert.equal(now.status, 'holds');
+  assert.equal(new Set(all.map((d) => d.key)).size, all.length, 'every decision has a key of its own');
+});

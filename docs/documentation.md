@@ -526,6 +526,15 @@ rms-design-system-engine --decision-records
 
 A decision a person makes on purpose lives in your intent layer, on the page it is about: a component's, a pattern's, a template's, a flow's, a foundation's or the system's own. It sits under a Decisions heading, one line each: what was decided, what was ruled out, why, who and when. [Tell Claude](features.md#maintain-usage-guidelines) and it writes the line for you to read first, and sends it to the layer only when you ask.
 
+The control center shows them as answers on its **Decisions** page, in the System group, and in a **Decisions** area on each component (the same table, filtered to it):
+
+- **Four kinds a person reads.** A Choice (we do it this way), Ruled out (we don't do this), an Exception (it differs on purpose, or for now) and Confirmed (checked, and it still holds). A rule or a proposal found from repeated findings is a suggestion until someone says yes, so it stays in History.
+- **One plain title each**, in the same shape whatever file it came from: "Don't add a Large size", "Keeps the code's corner radius", "Rating stars stays out of the system". The component is never repeated in it: the Affects column names it.
+- **The columns:** Decision, Affects, Kind, Date and Decided by. Filter by Affects (a component, a page or the system) and by Kind.
+- **Only what the title does not say, under it:** what was ruled out, the day an exception is looked at again, or that its component changed since it was decided.
+- **A replaced decision stays,** right after the one that replaced it, saying "Replaced by a later decision", so nobody brings it back.
+- **A row opens one card,** a card for each column: what was ruled out first, then what it affects, its kind, date and who decided, then why and where it is saved. A component's name opens its page.
+
 The control center shows them in **History** (it was the Changelog): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's History area lists the changes to that component.
 
 - **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.

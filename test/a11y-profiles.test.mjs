@@ -80,12 +80,12 @@ test('every finding carries its tasks, so a11y.json says who acts', () => {
 test('who acts has a card of its own in the panel, and what to do says only what to do, at the top', () => {
   const page = templateText();
   // Its own card, from the row's own who, where the table has its column.
-  // A criterion's level and principle stand in front of it, a card of their own (the Accessibility page's filters).
-  assert.match(page, /if \(k === 'whoCell'\) return \(r\.k && r\.k\.sc \? card\('Level and principle', [^\n]*\+ card\(col\[0\], r\.who \?/);
+  // A criterion's level (the table's column) and its principle stand in front of it, each a card of its own.
+  assert.match(page, /if \(k === 'whoCell'\) return \(r\.k && r\.k\.sc \? card\('Level', [^\n]*card\('Principle', [^\n]*\+ card\(col\[0\], r\.who \?/);
   // What to do never repeats who acts (the owner's, 12 November 2026), and every panel opens with it.
   assert.match(page, /if \(k === 'todo'\) return card\(col\[0\], \(r\.todo \?/);
   // One order in every panel (panelCard): what to do, what it affects and whose it is, its status, then the rest.
-  assert.match(page, /var body = colsAt\(\['todo'\]\)\s*\+ affects \+ colsAt\(\['where'\]\) \+ \(A11Y_TOP \? card\('Component'[^\n]*\n\s*\+ colsAt\(\['status'\]\)/);
+  assert.match(page, /var body = colsAt\(\['todo'\]\) \+ \(nr \? card\('Task nr'[^\n]*\n\s*\+ affects \+ colsAt\(\['where'\]\) \+ \(A11Y_TOP \? card\('Component'[^\n]*\n\s*\+ colsAt\(\['status'\]\)/);
   assert.doesNotMatch(page, /if \(taskOpen\) order =/, 'whether the task is open or done');
   assert.match(page, /affects = card\('What it affects', kvList\(/, 'what it affects goes under it, a panel card as every other');
 });
