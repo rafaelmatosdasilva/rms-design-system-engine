@@ -16,6 +16,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { envVar } from '../../lib/names.mjs';
 import { procedureSummary, procedureLines } from './procedure.mjs';
+import { passed, faultNote } from './reading.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -27,8 +28,8 @@ export function load(variant, model, dirs) {
 export function byTask(rows) {
   const out = {};
   for (const r of rows) {
-    const t = (out[r.task] ??= { set: r.set, runs: 0, passes: 0, violations: {}, input: 0, turns: 0, decisions: 0, cost: 0 });
-    t.runs++; if (r.pass) t.passes++;
+    const t = (out[r.task] ??= { set: r.set, runs: 0, passes: 0, violations: {}, input: 0, turns: 0, decisions: 0, cost: 0, fell: 0 });
+    t.runs++; if (passed(r)) t.passes++; if (r.fell) t.fell++;
     for (const c of r.rules ?? []) if (!c.ok) t.violations[c.name] = (t.violations[c.name] ?? 0) + 1;
     t.input += r.usage?.input ?? 0; t.turns += r.usage?.turns ?? 0; t.decisions += r.decisionPoints ?? 0; t.cost += r.usage?.cost ?? 0;
   }
@@ -51,6 +52,11 @@ export function decide(A, B) {
   const a = total(A, 'heldout'), b = total(B, 'heldout');
   if (b.rate < a.rate - 1e-9) reasons.push(`held-out pass rate ${pct(b.rate)} < ${pct(a.rate)}`);
   if (!(b.input < a.input)) reasons.push(`input tokens not lower (${Math.round(b.input)} vs ${Math.round(a.input)})`);
+  // A side the engine fell over in measured the engine: nothing is adopted on it, either way.
+  for (const [name, side] of [['A', A], ['B', B]]) {
+    const fell = Object.values(side).reduce((k, t) => k + (t.fell ?? 0), 0);
+    if (fell) reasons.push(`${name}: ${fell} run${fell === 1 ? '' : 's'} reached an engine that fell over, so this measures the engine: fix it and measure again`);
+  }
   const missing = Object.keys(A).filter((id) => !B[id]);
   if (missing.length) reasons.push(`not run on B: ${missing.join(', ')}`);
   return { adopt: !reasons.length, reasons, lower };
@@ -75,7 +81,7 @@ export function table(A, B, nameA, nameB) {
   const lines = [`| task | set | ${nameA} pass | ${nameB} pass | ${nameA} input | ${nameB} input | ${nameA} decisions | ${nameB} decisions |`, '|---|---|---|---|---|---|---|---|'];
   for (const id of ids) {
     const a = A[id], b = B[id];
-    lines.push(`| ${id} | ${(a ?? b).set} | ${a ? `${a.passes}/${a.runs}` : '-'} | ${b ? `${b.passes}/${b.runs}` : '-'} | ${a ? Math.round(a.input / 1000) + 'k' : '-'} | ${b ? Math.round(b.input / 1000) + 'k' : '-'} | ${a ? a.decisions.toFixed(1) : '-'} | ${b ? b.decisions.toFixed(1) : '-'} |`);
+    lines.push(`| ${id} | ${(a ?? b).set} | ${a ? `${a.passes}/${a.runs}${faultNote(a.fell)}` : '-'} | ${b ? `${b.passes}/${b.runs}${faultNote(b.fell)}` : '-'} | ${a ? Math.round(a.input / 1000) + 'k' : '-'} | ${b ? Math.round(b.input / 1000) + 'k' : '-'} | ${a ? a.decisions.toFixed(1) : '-'} | ${b ? b.decisions.toFixed(1) : '-'} |`);
   }
   return lines.join('\n');
 }

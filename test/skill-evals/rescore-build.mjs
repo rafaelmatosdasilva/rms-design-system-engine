@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { BUILD, TIDEPOOL } from './build-tasks.mjs';
 import { globalChecks } from './rules.mjs';
 import { context } from './lib.mjs';
+import { passed, faults, faultNote } from './reading.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'results', 'build');
@@ -39,5 +40,5 @@ for (const file of files) {
     console.log(`  ${pass ? '✓' : '✗'} ${variant} ${row.task} #${row.run}${pass ? '' : `  (${[...checks, ...rules].filter((c) => !c.ok).map((c) => c.name).join('; ')})`}`);
   }
   writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  console.log(`${file.split('/').pop()}: ${rows.length} rows, ${changedCount} changed verdict`);
+  console.log(`${file.split('/').pop()}: ${rows.length} rows, ${rows.filter(passed).length} pass${faultNote(faults(rows))}, ${changedCount} changed verdict`);
 }

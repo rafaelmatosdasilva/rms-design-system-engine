@@ -16,6 +16,7 @@ import { BUILD, TIDEPOOL } from './build-tasks.mjs';
 import { capturePictures } from './build-score.mjs';
 import { globalChecks } from './rules.mjs';
 import { context } from './lib.mjs';
+import { passed, passCell } from './reading.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
@@ -51,8 +52,8 @@ let totals = { mcp: [0, 0], cookbook: [0, 0] };
 for (const t of BUILD) {
   const per = Object.fromEntries(SIDES.map(([v]) => [v, rowsOf(v).filter((r) => r.task === t.id)]));
   if (!SIDES.every(([v]) => per[v].length)) continue;
-  const tally = Object.fromEntries(SIDES.map(([v]) => [v, `${per[v].filter((r) => r.pass).length}/${per[v].length}`]));
-  for (const [v] of SIDES) { totals[v][0] += per[v].filter((r) => r.pass).length; totals[v][1] += per[v].length; }
+  const tally = Object.fromEntries(SIDES.map(([v]) => [v, passCell(per[v])]));
+  for (const [v] of SIDES) { totals[v][0] += per[v].filter(passed).length; totals[v][1] += per[v].length; }
   const shown = {};
   for (const [v] of SIDES) {
     const row = per[v].find((r) => r.run === RUN) ?? per[v][0];

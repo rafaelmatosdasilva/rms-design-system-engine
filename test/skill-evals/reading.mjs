@@ -39,6 +39,20 @@ export function engineFell(ctx = {}) {
   return null;
 }
 
+// How a run ended, kept on its row so nobody has to read the transcript to know: on an engine that fell over, at a
+// ceiling this harness set, on an error, or because the agent finished.
+export const endedBy = (r = {}) => (r.fell ? 'engine' : r.limit ? 'limit' : r.error ? 'error' : 'finished');
+// A pass is a run whose checks held on an engine that held. A run that reached an engine which fell over is never
+// one, whatever its checks said: five runs of one task once ended in a raw stack out of the engine, all five scored
+// green, and the arm read as perfect until someone read the transcripts. It is not a miss either - the agent did not
+// fail - so it is counted apart (`faults`) and every tally says both. Rows recorded before `ended` existed carry
+// `fell` all the same, so old records read the same way.
+export const passed = (r = {}) => r.pass === true && !r.fell;
+export const faults = (rows = []) => rows.filter((r) => r.fell).length;
+// What a pass column shows: passes of runs, and beside them the runs the engine fell over in, when there are any.
+export const faultNote = (n) => (n ? ` · ${n} engine fault${n === 1 ? '' : 's'}` : '');
+export const passCell = (rows = []) => `${rows.filter(passed).length}/${rows.length}${faultNote(faults(rows))}`;
+
 // A call that never reached the engine, because the shell could not start the runtime it needs. Not the engine
 // falling back (the engine never ran) and not the agent's choice either: the machine is broken. Every variant's
 // run gets node linked into its own bin (`makeHome`), the ones that take the engine's command away included, so
@@ -81,8 +95,8 @@ export function unanswerable(row = {}, readPaths = []) {
 export function byTask(rows = []) {
   const out = new Map();
   for (const r of rows) {
-    const t = out.get(r.task) ?? { task: r.task, kind: kindOf(r), runs: 0, pass: 0 };
-    t.runs++; if (r.pass) t.pass++;
+    const t = out.get(r.task) ?? { task: r.task, kind: kindOf(r), runs: 0, pass: 0, fell: 0 };
+    t.runs++; if (passed(r)) t.pass++; if (r.fell) t.fell++;
     out.set(r.task, t);
   }
   return out;
