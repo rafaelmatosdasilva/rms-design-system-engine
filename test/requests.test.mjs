@@ -33,7 +33,7 @@ test('a decision is a person\'s, with its reason when it keeps a need out and it
   assert.throws(() => decideRequest(dir, key, 'out', { by: 'QA' }), /needs its reason/);
   assert.throws(() => decideRequest(dir, key, 'for-now', { by: 'QA' }), /day to look again/);
   decideRequest(dir, key, 'out', { why: 'status colours come from the brand team', by: 'Design lead', need: 'a success colour', kind: 'token', at: '2026-11-22T10:00:00Z' });
-  assert.deepEqual(readDecisions(dir)[key], { decision: 'out', why: 'status colours come from the brand team', by: 'Design lead', at: '2026-11-22', need: 'a success colour', kind: 'token' });
+  assert.deepEqual(readDecisions(dir)[key], { decision: 'out', why: 'status colours come from the brand team', by: 'Design lead', at: '2026-11-22', need: 'a success colour', kind: 'token', record: 'docs/decisions/0001-a-success-colour-stays-out-of-the-system.md' });
   // Told to agents as a decision that rules the need out, so nobody asks again.
   const told = decisionsFrom({ requests: readDecisions(dir) });
   assert.equal(told.length, 1);
