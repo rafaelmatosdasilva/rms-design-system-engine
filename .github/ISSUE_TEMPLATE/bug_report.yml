@@ -19,6 +19,7 @@ body:
         - Test accessibility
         - Write component specs
         - Maintain usage guidelines
+        - Record design decisions
         - Publish a living control center
         - Try components in a playground
         - Design themes over your system

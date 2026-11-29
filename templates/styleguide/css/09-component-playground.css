@@ -246,6 +246,11 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .sg-cx-table { table-layout: fixed; width: 100%; min-width: 64rem; }   /* narrower, it scrolls: no word broken in two */
 .sg-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sg-cx-table col.sg-cx-rule { width: 32%; } .sg-cx-table col.sg-cx-col { width: 12%; } .sg-cx-table col.sg-cx-follow-col { width: 16%; } .sg-cx-table col.sg-cx-owner-col { width: 16%; }   /* Follow it holds a count, its share and the bar under them */
+/* Decisions: every row lines up. A decision a later one replaced follows it and says so under its title, never set in. */
+.sg-dec-table { table-layout: fixed; width: 100%; min-width: 50rem; }   /* narrower, it scrolls: no word broken in two */
+.sg-dec-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.sg-dec-table col.sg-dec-col { width: 7.5rem; } .sg-dec-table col.sg-dec-about { width: 10.5rem; } .sg-dec-table col:last-child { width: 3rem; }   /* the Decision column takes the rest */
+
 .sg-issues .sg-todo-who { display: block; font-weight: var(--sg-heading-weight); color: var(--sg-text); margin-bottom: var(--sg-space-xs); }   /* who acts, above what to do */
 /* Who acts, in a column of its own where the table has one (Accessibility): its words stay on one line. */
 .sg-issues td.sg-todo-whocell { white-space: nowrap; }

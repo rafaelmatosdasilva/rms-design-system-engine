@@ -143,14 +143,14 @@
       var conds = {}; r.toFix.forEach(function (t) { var c = actionOf((t.fix && t.fix.say) || t.value).main.match(/, (if .+)$/); conds[c ? c[1] : ''] = 1; });
       var sharedIf = Object.keys(conds).length === 1 ? Object.keys(conds)[0] : '';
       var bare = function (x) { return sharedIf ? x.replace(', ' + sharedIf, '') : x; };
-      var share = r.of != null ? esc(r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.') : '';
       var sentence = function (t) { return '<p class="sg-il-line">' + pillNamesIn(t, allNames) + '</p>'; };
       var noteOf = function (t) { return t ? '<span class="sg-il-source">' + pillNamesIn(t, allNames) + '</span>' : ''; };
       var u = byComponent(r) ? plural2(n) : (n === 1 ? 'place' : 'places');
       // What to do comes first, says only what to do, and holds the decision: one task, one decision, for every
       // component the rule changes. Why says how much of the system already follows it.
       var lead = '', why = '';
-      if (r.status === 'rule') why = '<p>' + esc(r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') + '</p>';
+      // How many follow it is its own card, Follow it, as the table's column is. Why keeps the rest.
+      if (r.status === 'rule') why = '';
       else if (r.ways) {
         var best = r.ways[0], other = r.ways[1];
         lead = sentence('Choose one way to build every component. The others then change to match.')
@@ -162,7 +162,7 @@
         lead = sentence('Decide whether this is a rule of the system. If it is, the ' + n + ' ' + u + ' that don\'t follow it change.')
           + (r.side === 'code' ? '' : seeInFigma(r))
           + decideRow(copyBtn('approve', 'Make it the rule', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'Not a rule', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
-        why = '<p>' + share + '</p>' + (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
+        why = (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
       }
       else {
         // Every change the same action (its names aside): that action is the task, else the count of what changes.
@@ -175,7 +175,6 @@
           // when it is one, else the file, each component's own link listed below. A person makes the change there. The
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
           + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r))) : seeInFigma(r));
-        why = '<p>' + share + '</p>';
       }
       // The draft: every component or place the task changes, as labelled values (kvOne): the components on the
       // left, what they take on the right, one change a line. Components that take the same changes share one entry, so
@@ -218,10 +217,15 @@
       // A token order rule's detail, under what to do (token-grammar.mjs, places): each part where most names put it,
       // with one of the system's own names that does. Labelled values, as the draft is.
       var placesCard = (r.places || []).length ? card('Where most names put it', kvOne(r.places.map(function (p) { return [p.what, esc(p.at) + (p.example ? '<span class="pg-par-val">Like ' + namePill(p.example) + '</span>' : '')]; }), 'sg-cx-kv')) : '';
-      var body = card('What to do', lead) + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list)) + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>') + card('Owned by', '<p>' + esc((OWNER[r.who] || OWNER.figma) + ', ' + (r.side === 'code' ? 'in the code' : 'in Figma')) + '</p>')
+      // Each column of the table a card of its own, by its name (the owner's rule, 29 November 2026): Area, Source,
+      // Follow it, Owned by and Status, the rule itself being the title.
+      var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
+      var body = card('What to do', lead) + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
+        + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>')
+        + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)
         + (fam ? card('How the ' + fam.components + ' in the family are built', ways) : '');
-      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Rules', SIDE[r.side] || SIDE.figma, ST[r.status][1]], title: r.says, body: body });
+      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Rules'], title: r.says, body: body });
       panelShow(m, from);
     };
     // The checks that wait on a fresh read of Figma: a check that finds nothing because the capture predates it must
@@ -325,7 +329,14 @@
         : x.status === 'not as said' ? 'Make in Figma what is not as said' + (x.mismatch.length ? ' (' + x.mismatch.length + ')' : '') + ', then read Figma again.' : '';
       var fcSee = fcUrl ? '<p class="sg-see">' + sysButton('a', 'See in Figma', ' href="' + esc(fcUrl) + '" target="_blank" rel="noopener" title="' + esc('Open ' + x.component + ' in Figma') + '" data-see="sg-cx-figma"', null, null, FIGMA_SVG) + '</p>' : '';
       // Every panel's one order (panelCard, 00-start.js): what to do, what it changes and where, its status, the rest.
+      // History's columns, each a card by its name (the owner's rule, 29 November 2026): Date, Source, Affects and Done
+      // by, What being the title and its steps.
+      var who = fcWho(x);
       var body = card('What to do', fcTodo ? '<p class="sg-il-line">' + esc(fcTodo) + '</p>' : '', { see: fcSee })
+        + card('Date', x.at ? '<p class="sg-il-line">' + esc(when(x.at)) + '</p>' : '')
+        + card('Source', lines(['Figma']))
+        + card('Affects', '<p class="sg-il-line">' + (HAS_PAGE[x.component] ? '<a class="sg-uses-link" href="#' + esc(cid(x.component)) + '">' + esc(x.component) + '</a>' : esc(x.component)) + '</p>')
+        + card('Done by', who.length ? lines(who) : '<p class="sg-il-line"><span class="pg-dim">Not known</span></p>')
         + card('Its steps', lines(x.steps))
         + card('What the change said it does', diffTable(x.report))
         + card('Where it is used', used)
@@ -336,7 +347,7 @@
         + card('Local or shared', x.scope ? lines([x.scope.reason]) : '')
         + card('Signed off', x.signedOff ? lines([(x.signedOff.reviewerSaid || x.signedOff.by) + ', ' + String(x.signedOff.at || '').slice(0, 10)].concat(x.authorSaid ? ['Made by ' + x.authorSaid + ', reviewed by ' + (x.signedOff.reviewerSaid || x.signedOff.by) + '.'] : []).concat(x.signedOff.notOwner && x.decider ? [x.decider.name + ' decides it: the sign-off stands, and they should hear of it.'] : [])) : x.decider ? lines(['Waits on ' + x.decider.name + '.']) + (x.authorSaid ? lines(['Made by ' + x.authorSaid + ': someone else reviews it.']) : '') : '')
         + card('Faults it already had, not fixed by this change', lines(x.faults.map(function (f) { return f.says + (f.value ? ': ' + f.value : ''); })));
-      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Changes in Figma', x.component], title: x.asked || x.steps[0] || x.component, body: body });
+      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['History'], title: x.asked || x.steps[0] || x.component, body: body });
       panelShow(m, from);
     };
     // What its History row says: what was asked, then its status and how many steps it has.
@@ -434,8 +445,9 @@
         : x.state === 'not checked' ? line('It is checked at the next build. Continue it meanwhile if it needs a change.')
         : line(c && c.review && c.review.length ? 'Its check found nothing to fix. Continue it when it needs a change.' : 'Nothing to fix. Continue it when it needs a change.'))
         + '<p class="sg-il-line">' + soonLabel() + '</p>';   // Continue, coming soon
-      var asks = (x.asks || []).map(function (a, j) { return [['Asked', esc(a.request)], [j ? 'Changed by' : 'By', a.by ? esc(a.by) : '<span class="pg-dim">Not known</span>'], ['When', a.at ? esc(dayShort(a.at)) : '']]; });
-      if (!asks.length && x.asked && x.asked.by) asks.push([['By', esc(x.asked.by)], ['When', x.asked.at ? esc(dayShort(x.asked.at)) : '']]);
+      // Who asked first and when are the table's Asked by and Asked on, cards of their own: each change asked since says
+      // who asked it here.
+      var asks = (x.asks || []).map(function (a, j) { return [['Asked', esc(a.request)], ['Changed by', j && a.by ? esc(a.by) : ''], ['When', j && a.at ? esc(dayShort(a.at)) : '']]; });
       // Its pictures, one at a time: each width, narrowest first, then each state it was pictured in.
       var pics = x.screens.concat((x.states || []).map(function (s) { return { label: s.label, src: s.src, w: s.w, h: s.h, state: true }; }));
       var screens = pics.length ? '<div class="sg-proto-screens">' + (pics.length > 1 ? segHTML(pics.map(function (s, j) { return { v: String(j), label: capital(s.label) }; }), 'Screen') : '')
@@ -460,7 +472,7 @@
             ['Graded by', g ? esc(g.by + (g.at ? ', ' + dayShort(g.at) : '') + (changed ? ', proposed ' + p.proposed.grade : '')) : '<span class="pg-dim">Proposed by the engine</span>'],
             ['', g ? '' : soonLabel()]];   // Confirm or change, coming soon
         })) : '';
-      var status = '<p>' + protoDot(x) + '</p>' + (c ? kvOne([['Checked', esc(when(c.at))], ['Against the system', v ? esc(v) : ''], ['At its commit', c.commit ? '<code>' + esc(String(c.commit).slice(0, 8)) + '</code>' : ''], ['At its tag', c.tag ? '<code>' + esc(c.tag) + '</code>' : ''], ['Each width', (c.widths || []).length ? esc(c.widths.map(function (w) { return w.width + ' ' + (w.fits ? 'fits' : w.problems + (w.problems === 1 ? ' problem' : ' problems')); }).join(' · ')) : '']]) : '');
+      var status = '<p>' + protoDot(x) + '</p>' + (c ? kvOne([['Checked', esc(when(c.at))], ['At its commit', c.commit ? '<code>' + esc(String(c.commit).slice(0, 8)) + '</code>' : ''], ['At its tag', c.tag ? '<code>' + esc(c.tag) + '</code>' : ''], ['Each width', (c.widths || []).length ? esc(c.widths.map(function (w) { return w.width + ' ' + (w.fits ? 'fits' : w.problems + (w.problems === 1 ? ' problem' : ' problems')); }).join(' · ')) : '']]) : '');
       var lacked = x.lacked.length ? x.lacked.map(function (g) { return line(g.need + (g.times > 1 ? ' (in ' + g.times + ' places)' : '')); }).join('') : '';
       var used = c && Object.keys(c.used).length ? '<p class="sg-il-line">' + namePills(Object.keys(c.used)) + '</p>' : '';
       var handoff = x.versions.length ? kvList(x.versions.slice().reverse().map(function (hv) { return [['Version', '<code>' + esc(hv.version || 'Draft') + '</code>'], ['Given', hv.at ? esc(dayShort(hv.at)) : ''], ['What changed', hv.since.length ? hv.since.map(esc).join(' · ') : '']]; })) : '';
@@ -470,11 +482,18 @@
       // Every panel's one order (panelCard, 00-start.js): what to do, what it is about, its status, the rest.
       // Made from: where it came from, the page it was rebuilt from or the words that asked for it, and what it is held to.
       var made = x.made || { kind: 'prompt' };
-      var madeFrom = kvOne([['Source', esc(sourceOf(x))], [made.kind === 'page' ? 'Page' : 'Asked', made.kind === 'page' ? esc(made.from) : x.asks && x.asks[0] ? esc(x.asks[0].request) : ''], ['Held to', esc(made.kind === 'page' ? 'The system\'s components, tokens and rules, with what the page was wired to' : 'The system\'s components, tokens and rules')]]);
+      var madeFrom = kvOne([[made.kind === 'page' ? 'Page' : 'Asked', made.kind === 'page' ? esc(made.from) : x.asks && x.asks[0] ? esc(x.asks[0].request) : ''], ['Held to', esc(made.kind === 'page' ? 'The system\'s components, tokens and rules, with what the page was wired to' : 'The system\'s components, tokens and rules')]]);
       // What to do says the grades too: a page with nothing to fix can still have a Major problem its review found.
       var ungraded = review.filter(function (p) { return !p.grade; }).length;
       if (ungraded) todo = line('Its review proposes ' + said + ': a reviewer confirms or changes each grade, below.') + todo;
+      // Each column of the table a card of its own, by its name (the owner's rule, 29 November 2026), its name the title.
+      var dimP = function (t) { return '<p class="sg-il-line"><span class="pg-dim">' + esc(t) + '</span></p>'; };
       var body = panelCard('What to do', todo)
+        + panelCard('Source', line(sourceOf(x)))
+        + panelCard('Product', x.product ? line(x.product) : dimP('None'))
+        + panelCard('System version', v ? line(v) : dimP('Not checked'))
+        + panelCard('Asked by', x.asked && x.asked.by ? line(x.asked.by) : dimP('Not known'))
+        + panelCard('Asked on', x.asked && x.asked.at ? line(dayShort(x.asked.at)) : dimP('Not known'))
         + panelCard('Made from', madeFrom)
         + panelCard('What was asked', asks.length ? kvList(asks) : '', { bare: true })
         + panelCard('What its last check found', found, { bare: true })
@@ -486,7 +505,7 @@
         + panelCard('Its handoff', handoff, { bare: true })
         + panelCard('What people wrote for it', notes, { bare: true })
         + panelCard('What people said', saidBy, { bare: true });
-      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Prototypes'].concat(x.product ? [x.product] : []), title: x.name, body: body });
+      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Prototypes'], title: x.name, body: body });
       var shots = m.querySelector('.sg-proto-screens');
       if (shots) {
         var pick = function (w) { Array.prototype.forEach.call(shots.querySelectorAll('[data-v]'), function (b) { sayChoice(b, b.getAttribute('data-v') === w); }); Array.prototype.forEach.call(shots.querySelectorAll('.sg-proto-screen'), function (f) { f.hidden = f.getAttribute('data-w') !== w; }); };
@@ -561,12 +580,12 @@
       var decided = x.decisionSaid ? line(capital(x.decisionSaid) + (x.why ? '. ' + x.why : '')) + (x.by || x.at ? line([x.by, x.at ? dayShort(x.at) : null].filter(Boolean).join(', ')) : '') + (x.lookAgain ? line('Look again on ' + dayShort(x.lookAgain)) : '') : '';
       var ticket = x.ticket ? '<p class="sg-il-line"><a href="' + esc(x.ticket) + '" target="_blank" rel="noopener">' + esc(x.ticket) + '</a></p>' : '';
       var status = '<p>' + dot(ST[x.status][0], ST[x.status][1]) + '</p>' + (x.status === 'closed' ? line((x.closedBy === 'declined' ? 'Declined' : 'Closed') + ' in the team\'s tracker' + (x.reason ? '. ' + x.reason : '')) : '') + (x.status === 'merged' ? line('A duplicate of ' + x.of) : '');
-      // Every panel's one order (panelCard, 00-start.js): what to do, what it changes and where, its status, the rest.
+      // What to do, then the table's columns in its order, each a card by its name (the owner's rule, 29 November 2026).
       var body = card('What to do', todo)
-        + card('Who asked', x.asked && x.asked.length ? '<p class="sg-il-line">' + namePills(x.asked) + '</p>' : line('No prototype asks for it now'))
+        + card('Asked by', x.asked && x.asked.length ? '<p class="sg-il-line">' + namePills(x.asked) + '</p>' : line('No prototype asks for it now'))
+        + card('Decision', decided)
         + card('Status', status)
         + card('Nearest in the system', x.closest ? '<p class="sg-il-line">' + namePills([x.closest]) + '</p>' : '')
-        + card('Decided', decided)
         + card('In the team\'s tracker', ticket)
         + card('Its key', '<p class="sg-il-line"><code>' + esc(x.key) + '</code></p>');
       m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Requests', KIND[x.kind] || capital(x.kind)], title: x.need, body: body });
@@ -848,7 +867,9 @@
         (d.review ? line('<span class="pg-par-val">' + esc(d.review) + '</span>') : '') +
         // A sign-off: who made the change and who reviewed it, never the same one.
         (d.author ? line(esc('Made by ' + d.author + ', reviewed by ' + (d.reviewer || d.by) + '.')) : '') +
-        line(quiet(esc(capital(d.said)))), [d.by], about, null, 'decisions:' + String(d.at || '').slice(0, 10) + ':' + (d.by || ''), null, [d.component || pageComp].filter(Boolean));
+        line(quiet(esc(capital(d.said)))) +
+        // Its card on the Decisions page, where it is read as an answer (a suggestion not yet accepted has none).
+        (d.reads && d.key ? line('<a class="sg-uses-link" href="#decisions?panel=' + esc(encodeURIComponent('dec:' + d.key)) + '">See the decision</a>') : ''), [d.by], about, null, 'decisions:' + String(d.at || '').slice(0, 10) + ':' + (d.by || ''), null, [d.component || pageComp].filter(Boolean));
     }); });
     // What changed in the contracts, a build at a time (contract-history.mjs): what an agent reads differently from then
     // on. One row a contract, the build's rows side by side; a change that breaks a product said so. Done by the person
@@ -1642,8 +1663,9 @@
       var own = !(p.tokens || p.absent || p.missingFor || p.recheckFor || p.noLayer) && Object.assign({}, p, { todo: (p.todo || []).filter(function (t) { return !REVIEW_LINE.test(t); }) });
       var todo = ilChanges(p, c.write, c.notes, own ? ilTodo(own, true) : c.todo, ilOpen(p)), task = own ? ilTodo(own) : c.todo;
       // Every panel's one order (panelCard, 00-start.js): what to do, where its new lines come from right under it (the
-      // owner's, 14 November 2026), what it is for, its status, then the rest.
-      var body = card('What to do', todo || task) + card('Where the new lines come from', ilDraftSources(p)) + card('For', c.forWhat) + card('Status', '<p>' + c.decision + '</p>') + card('Proposal', ilProposal(p)) + card('File', c.file) + card('What the agents read', c.reads) + card('Rules', ilRules(p)) + card('Why', c.why) + card('Where it goes', c.gets) + card('Last updated', c.updated ? '<p>' + c.updated + '</p>' : '');
+      // owner's, 14 November 2026), then the table's columns, each a card by its name (the owner's, 29 November 2026),
+      // then the rest.
+      var body = card('What to do', todo || task) + card('Where the new lines come from', ilDraftSources(p)) + card('For', c.forWhat) + card('Area', '<p class="sg-il-line">' + esc(ilArea(p)) + '</p>') + card('Sources', '<p class="sg-il-line">' + ilSources(p) + '</p>') + card('Status', '<p>' + c.decision + '</p>') + card('Proposal', ilProposal(p)) + card('File', c.file) + card('What the agents read', c.reads) + card('Rules', ilRules(p)) + card('Why', c.why) + card('Where it goes', c.gets) + card('Last updated', c.updated ? '<p>' + c.updated + '</p>' : '');
       // A group's Approve all, Change or Drop all copies its decision on what it proposes (not what it has no ground for), said
       // beside them once copied.
       var detail = m.querySelector('.sg-row-detail');
@@ -1716,6 +1738,119 @@
     };
   }
   if (!document.getElementById('documentation')) emptyPage('documentation', 'documentation', 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
+  // Decisions: what the team decided, read as answers rather than as dated rows of History (DATA.decisions, decisions.mjs).
+  // Each one is one of four kinds a person reads: a Choice (we do it this way), Ruled out (we don't do this), an
+  // Exception (it differs on purpose, or for now) or Confirmed (checked, still holds). A rule or a proposal found from
+  // repeated findings is a suggestion until a person says yes, so it stays in History and is not listed here. Every
+  // decision listed is in force: one a later decision replaced sits folded under the one that replaced it, and one whose
+  // component changed since says so under its title. A row opens one card: what was ruled out first, since it is
+  // what someone is about to ask for again, then what was chosen, why, who decided and where it is saved.
+  // DEC_PAGE: the same table and card for a component's Decisions area (33), filtered to that component.
+  var DEC_PAGE = null;
+  var DEC_KIND = { choice: 'Choice', ruledOut: 'Ruled out', exception: 'Exception', confirmed: 'Confirmed' };
+  var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
+  var decKey = function (d) { return 'dec:' + d.key; };
+  // The address of a decision's card, for History's row and every other place that names one.
+  var decHref = function (d) { return '#decisions?panel=' + encodeURIComponent(decKey(d)); };
+  var DEC_ALL = (DATA.decisions || []).filter(function (d) { return d.reads && DEC_KIND[d.reads] && d.key; });
+  // The component a decision is about: its own, or the component its page of the intent layer documents.
+  var decComp = function (d) { return d.component && COMPONENTS.some(function (c) { return c.name === d.component; }) ? d.component : !d.component && d.page && COMPONENTS.some(function (c) { return c.name === d.page; }) ? d.page : null; };
+  (function () {
+    hr(); navLink('decisions', 'decisions');
+    var sec = section('decisions', 'System', 'Decisions', '');
+    if (!DEC_ALL.length) { sec.insertAdjacentHTML('beforeend', pageNone('decisions', 'No decisions yet', 'What your team chose, ruled out, kept as an exception or confirmed, with who decided and why.', askHTML(ENGINE + ' record that the switch has no large size, we ruled out a large switch because no screen needs it', 'Copy the example'))); return; }
+    var byKey = {}; DEC_ALL.forEach(function (d) { byKey[d.key] = d; });
+    // Every decision listed is in force, newest first. One a later decision replaced follows the one that replaced it,
+    // folded under it, so the page never says the same thing twice as if both held.
+    var folded = function (d) { return d.status === 'replaced' && d.replacedBy && byKey[d.replacedBy]; };
+    var stamp = function (d) { var t = Date.parse(d.at || ''); return isNaN(t) ? 0 : t; };
+    var tops = DEC_ALL.filter(function (d) { return !folded(d); }).sort(function (a, b) { return (a.status === 'replaced') - (b.status === 'replaced') || stamp(b) - stamp(a); });
+    var rows = [];
+    var place = function (d) { rows.push(d); DEC_ALL.filter(function (x) { return folded(x) && x.replacedBy === d.key; }).sort(function (a, b) { return stamp(b) - stamp(a); }).forEach(place); };
+    tops.forEach(place);
+    // A decision's title says what was decided and never names the component again: Affects names it, beside it. Its
+    // words open with a capital, unless they open on a name of the system, written as the system names it.
+    var NAMES = {}; COMPONENTS.forEach(function (c) { NAMES[c.name] = 1; });
+    var reEsc = function (t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var cap = function (t) { var w = String(t || '').split(/[\s:]/)[0]; return NAMES[w] ? String(t) : capital(t); };
+    var titleOf = function (d) {
+      var t = String(d.title || d.what || ''), c = decComp(d);
+      if (c) t = t.replace(new RegExp('^' + reEsc(c) + '(?:\\s*:\\s*|\\s+)', 'i'), '').replace(new RegExp('\\s+(?:to|for|in|on|of)\\s+(?:the\\s+)?' + reEsc(c) + '\\.?$', 'i'), '');
+      return cap(t.trim());
+    };
+    var aboutOf = function (d) { return decComp(d) || d.page || d.component || 'The system'; };
+    // A component it is about opens its own page in the side panel, as the Status page's rows do, so a person sees which
+    // component it is before reading on.
+    var aboutHTML = function (d) { var c = decComp(d); return c ? '<a class="sg-uses-link" href="#' + esc(cid(c)) + '" data-dec-comp="' + esc(c) + '" title="' + esc('Open ' + c) + '">' + esc(c) + '</a>' : esc(aboutOf(d)); };
+    // The quiet line under a title: only what the title does not already say. Replaced by the decision above it, its
+    // component changed since, the day an exception is looked at again, or what was ruled out where the title does not
+    // say it.
+    var notesOf = function (d) {
+      if (folded(d)) return ['Replaced by a later decision'];   // never "above": every table on the page sorts by its heads
+      return [d.changed ? cap(d.changed) : '', d.until ? 'Look again on ' + dayShort(d.until) : '', !d.saysRuledOut && d.ruledOut && d.ruledOut.length ? 'Ruled out ' + d.ruledOut.join(' · ') : ''].filter(Boolean);
+    };
+    var rowHTML = function (d, i) {
+      return '<tr class="sg-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(DEC_KIND[d.reads]) + '" data-f-affects="' + esc(aboutOf(d)) + '">'
+        + '<td><strong>' + esc(titleOf(d)) + '</strong>' + notesOf(d).map(function (n) { return '<span class="pg-par-val">' + esc(n) + '</span>'; }).join('') + '</td>'
+        + '<td>' + aboutHTML(d) + '</td><td>' + esc(DEC_KIND[d.reads]) + '</td>'
+        // When, then who, each a column of its own, as History has them.
+        + '<td' + (d.at ? ' data-at="' + esc(d.at) + '"' : '') + '>' + (d.at ? esc(dayShort(d.at)) : '<span class="pg-dim">Not known</span>') + '</td>'   // sorts by its date, not its words
+        + '<td>' + (d.by ? esc(d.by) : '<span class="pg-dim">Not known</span>') + '</td>'
+        + '<td class="sg-row-go">' + USERS_ARROW + '</td></tr>';
+    };
+    var line = function (t) { return '<p class="sg-il-line">' + esc(t) + '</p>'; };
+    var panel = function (i, from) {
+      var d = rows[i]; if (!d) return;
+      var m = panelShell('sg-dec-panel', 'Decisions'); m._key = decKey(d);
+      var link = function (x) { return '<p class="sg-il-line"><a class="sg-uses-link" href="' + esc(decHref(x)) + '">' + esc(titleOf(x)) + '</a></p>'; };
+      var replaces = DEC_ALL.filter(function (x) { return x.replacedBy === d.key; });
+      // Saved in: the page of the intent layer it is written on, else what the engine keeps it in.
+      var saved = d.url ? '<p class="sg-il-line"><a class="sg-uses-link" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.page || d.file || d.url) + '</a></p>'
+        : d.file ? '<p class="sg-il-line"><code>' + esc(d.file) + '</code></p>' : d.from ? line(capital(d.from)) : '';
+      // The panel follows the table (the owner's rule, 29 November 2026): each column a card of its own, by the column's
+      // name and in its order, the title being the Decision column. Ruled out leads, since it is what someone is about
+      // to ask for again, and what the table does not show follows the columns.
+      var dim = function (t) { return '<p class="sg-il-line"><span class="pg-dim">' + esc(t) + '</span></p>'; };
+      var body = panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(capital(x)); }).join('') : '', { lead: true })
+        + panelCard('Affects', '<p class="sg-il-line">' + aboutHTML(d) + '</p>')
+        + panelCard('Kind', line(DEC_KIND[d.reads]))
+        + panelCard('Date', d.at ? line(dayShort(d.at)) : dim('Not known'))
+        + panelCard('Decided by', d.by ? line(d.by) : dim('Not known'))
+        + panelCard('Made by', d.author ? line(d.author) : '')
+        + panelCard('Why', d.why ? line(capital(d.why).replace(/\.?$/, '.')) : '')
+        + panelCard('What it became', d.became ? line(d.became) : '')
+        + panelCard('Look again on', d.until ? line(dayShort(d.until)) : '')
+        + panelCard('Changed since', d.changed ? line(cap(d.changed)) : '')
+        + panelCard('Replaced by', d.status === 'replaced' && byKey[d.replacedBy] ? link(byKey[d.replacedBy]) : d.status === 'replaced' ? line('A later decision') : '')
+        + panelCard('It replaces', replaces.map(link).join(''))
+        + panelCard('Saved in', saved);
+      m.querySelector('.sg-row-detail').innerHTML = sidePanelPage({ crumbs: ['Decisions'], title: titleOf(d), body: body });
+      panelShow(m, from);
+    };
+    // The table, for this page and a component's Decisions area alike: each row keeps its number in the page's list
+    // (data-dec-row), so it opens the same card wherever it is. No column sorts: a sort would tear a replaced decision
+    // from the one it folds under, so a replaced one says what replaced it in words, never by where it sits.
+    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table sg-issues sg-dec-table"><colgroup><col class="sg-dec-what"><col class="sg-dec-about"><col class="sg-dec-col"><col class="sg-dec-col"><col class="sg-dec-about"><col></colgroup><thead><tr><th>Decision</th><th>Affects</th><th>Kind</th><th>Date</th><th>Decided by</th><th class="sg-row-go"><span class="sg-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
+    var open = function (tr) { if (tr) panel(+tr.getAttribute('data-dec-row'), tr); };
+    // Two lists, in the columns' order, as the Rules page has Area and Source: what it affects (a component, a page or
+    // the system), named as History's column is, and its kind.
+    var wire = function (scope, list) {
+      scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-dec-row]')); });   // a component's name: below
+      scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
+      filterBar(scope, { total: list.length, said: 'decisions', cols: [{ key: 'affects', label: 'Affects', order: ['The system'] }, { key: 'kind', label: 'Kind', order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }) }] });   // in the columns' order: the system first, then each name A to Z
+    };
+    var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
+    sec.insertAdjacentHTML('beforeend', tableHTML(rows));
+    sec._openKey = openKey;
+    wire(sec, rows);
+    // A component's name, in a row or a card, opens its page in the side panel. Inside that panel's own page, the link
+    // simply goes to it, as it is the page shown.
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-dec-comp]'); if (!a || html.classList.contains('sg-embed') || e.metaKey || e.ctrlKey) return;
+      e.preventDefault(); openComponentPanel(a.getAttribute('data-dec-comp'), '#' + cid(a.getAttribute('data-dec-comp')), '', '', a);
+    });
+    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return decComp(d) === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
+  })();
   // Accessibility: every criterion of every component in one table, as Rules and Documentation gather theirs, each row the
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in
   // the menu, and filled once every component is tried in this browser (fillA11yPage, 30-its-accessibility.js).

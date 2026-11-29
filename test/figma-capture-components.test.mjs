@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, readdirSync
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { unpublished, publishedByNode, componentsScript, componentsCall, captureScript, readComponents, importComponents, captureWithFigmaCli, cyrb53, importLines, recipeFunctions,
+import { unpublished, publishedByNode, componentsScript, componentsCall, captureScript, readComponents, importComponents, captureWithFigmaCli, cyrb53, importLines, recipeFunctions, TIME, FIGMA_CLI_TIME,
   COMPONENT_FUNCTIONS, AUDIT_FUNCTIONS, STRUCTURE_KEYS, SCRIPT_MAX, ANSWER, varsScript, partsBack, unzip, withoutProse, spansLines } from '../lib/figma-capture.mjs';
 import * as standin from './figma-standin.mjs';
 import { examplesCaptureScript } from '../lib/figma-examples.mjs';
@@ -698,4 +698,18 @@ test('components: a page the answers do not name is kept from the file, and the 
   assert.equal(said.length, 1);
   assert.match(said[0], new RegExp(`^ℹ️  ${rest.length} components? with no Figma page in what was read, so (its spec names|their specs name) no page in metadata\\.source: ${rest[0]}`));
   assert.match(said[0], /--capture-script components sums new records each one's page\.$/);
+});
+
+// figma-cli's Safe Mode stops a script after 25 s whatever the caller asks, and a 20 s read of a 203-page file answered
+// in 26 s: each call through it reads for less, while Figma Console MCP, which waits as long as it is asked, keeps TIME.
+test('components: a call through figma-cli reads for less than Safe Mode stops it at; Figma Console MCP keeps the full time', async () => {
+  assert.ok(FIGMA_CLI_TIME + 6000 < 25000, 'the reading time, with what a call spends besides, within Safe Mode\'s 25 s');
+  const timeOf = (code) => Number(/TIME=(\d+)/.exec(code)[1]);
+  for (const [via, want] of [['figma-cli', FIGMA_CLI_TIME], ['Figma Console MCP', TIME]]) {
+    const f = makeFile(), root = project(), dir = join(root, 'cap'), times = [];
+    const r = await captureWithFigmaCli(root, cfg, { run: async (code) => { times.push(timeOf(code)); return JSON.stringify(await runIn(f)(code)); }, dir, kind: 'components', via });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.ok(times.length >= 2, `${via}: the checksums and a read`);
+    assert.deepEqual([...new Set(times)], [want], `${via}: every call reads for ${want} ms`);
+  }
 });
