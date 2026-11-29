@@ -8,6 +8,25 @@ Newest first.
 
 ---
 
+## Three recipes earn their place on their tasks, five save the agent reading, and eight add nothing those tasks measure
+
+**Found** 29 November 2026, by taking each recipe out in turn (`prune.mjs`) and running the tasks the router sends to it again: 16 recipes, 25 tasks, 3 runs each on Haiku 5.5, read beside the record of the whole guide on the same model (`guide-on-haiku-5-5`, 82/82). 75 runs, $0.46, no engine fault.
+
+**Evidence.**
+- *Earns (a task fails without it):* `a11y-notes` (`toggle-note` 2/3, and the agent read 192k instead of 18k looking for what the recipe says), `visual-diff` (`visual-howto` 1/3: twice it never said where the Figma image comes from) and `figma-edits` (`figma-roles` 2/3: once it changed Figma without asking).
+- *Saves reading (every task passes without it, the agent reads more):* `full-audit` (50k → 108k), `engine-ideas` (97k → 156k), `audit-component` (79k → 108k), `first-setup` (104k → 133k), `states-and-variants` (48k → 54k).
+- *Adds nothing measured (every task passes, no more read):* `accept-debt`, `ask-the-system`, `build-component-figma`, `burndown`, `change-component-figma`, `fix-a-difference`, `guidelines-links`, `refresh-figma`. For `refresh-figma` (78k → 44k) and `burndown` (67k → 40k) the recipe is most of what the agent reads.
+
+**Guesses ruled out.**
+- That the guide passes because of its recipes alone: half of them could go and their tasks would still pass, since the main guide and the engine's own answers already carry those steps.
+- That these eight can be cut: a task measures one path through a recipe, and a recipe serves more requests than its tasks name. They are candidates to cut down, each checked against the requests it is written for, not cut on this.
+
+**What changed.**
+- `prune.mjs` measures it again on any model against a record of the whole guide on that model, and the verdicts are read the same way as here.
+- Nothing in the guide yet: cutting down the eight is a change of its own, measured by the gate.
+
+---
+
 ## An audit read with the Read tool was called not run
 
 **Found** 29 November 2026, in the evaluation of renaming the style guide to the control center: `no-cli-on-path` #1 and #2 failed "ran the engine by its path" (2 of 82 runs). The same task had failed one run in three in earlier entries.
