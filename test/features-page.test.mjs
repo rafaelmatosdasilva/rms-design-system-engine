@@ -83,12 +83,14 @@ test('the technical documentation covers every usable part, on its group\'s page
 // description. Under each description the README shows what that part reads, runs, writes and follows, a line of badges
 // each, after an empty paragraph, and an empty heading closes the cell to even its spacing; the whole of it sits in a
 // definition list's block for its side padding. None of it is part of the description (the owner's, 17 November 2026).
+// The line of check counts under a description (check-counts.mjs) is not part of it either.
 // So both are read down to group, name, description and stage.
 const bare = (line) => line
   .replace(/^\| <dl><dd>(.*)<\/dd><\/dl> \|$/, '| $1 |')
   .replace(/^\| <h3>(\S+?)&nbsp; <a href="([^"]+)">(.+?)<\/a><\/h3>(.*) \|$/u, '| **[$3]($2)**<br>$4 | $1 |')
   .replace(/^\| <h3><img [^>]*alt="([^"]+)" \/><br><a href="([^"]+)">(.+?)<\/a><\/h3>(.*) \|$/, '| **[$3]($2)**<br>$4 | $1 |')
   .replace(/^\| <h3><a href="([^"]+)">(.+?)<\/a><\/h3>/, '| **[$2]($1)**<br>')
+  .replace(/<br><a href="[^"]*"><picture>.*?<\/picture><\/a>/, '')
   .replace(/<p><\/p>.*?(?= \| [^|]+ \|$)/, '')
   .replace(/<p><\/p>|<sub><\/sub>/g, '').replace(/(?:\s*<img [^>]*\/>)+(?= \|)/, '');
 const listed = (text, stageOf) => {
