@@ -1,0 +1,77 @@
+// What only a drawn page shows (render-faults.mjs), read in a real Chrome: each check finds its own planted fault, a
+// clean page has none, and a check that misses its planted fault is said as not proved, its findings left out.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { KINDS, PLANTED, prove, renderFaults, faultLines, faultLine } from '../lib/render-faults.mjs';
+import { findChrome, launchChrome, connectCDP } from '../lib/cdp.mjs';
+
+const chrome = findChrome({ playwright: true });
+const skip = !chrome || typeof WebSocket === 'undefined' ? 'no Chrome (set CHROME_PATH)' : false;
+
+async function withPage(html, fn) {
+  const browser = await launchChrome(chrome, { tmpPrefix: 'dse-faults-' });
+  const cdp = await connectCDP(browser.wsUrl);
+  try {
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    await cdp.send('Runtime.enable', {}, sessionId);
+    await cdp.send('Page.enable', {}, sessionId);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false }, sessionId);
+    const { frameTree } = await cdp.send('Page.getFrameTree', {}, sessionId);
+    await cdp.send('Page.setDocumentContent', { frameId: frameTree.frame.id, html }, sessionId);
+    return await fn(cdp.send, sessionId);
+  } finally { cdp.close(); browser.kill(); }
+}
+
+test('every check finds its own planted fault', { skip, timeout: 120000 }, async () => {
+  await withPage('<p>x</p>', async (send) => {
+    const { proved, missed } = await prove(send);
+    assert.deepEqual(missed, [], `missed: ${missed.join(', ')}`);
+    for (const k of KINDS) assert.ok(proved.has(k), k);
+  });
+});
+
+test('the planted page names each fault where it is', { skip, timeout: 120000 }, async () => {
+  await withPage(PLANTED, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], errors: ['TypeError: x is undefined'] });
+    const by = (k) => r.findings.filter((f) => f.kind === k);
+    assert.equal(by('clippedshadow')[0]?.where, '.lifted');
+    assert.equal(by('clippedring')[0]?.where, '.ringed');
+    assert.equal(by('cornerspill')[0]?.in, '.rounded');
+    assert.ok(by('textovertext').some((f) => /First|Second/.test(f.text)));
+    assert.equal(by('fallbackfont')[0]?.family, 'Dse Planted Absent Face');
+    assert.equal(by('scrolltrap')[0]?.where, '.list');
+    assert.equal(by('scrollsqueezed')[0]?.where, '.thin');
+    assert.equal(by('endhidden')[0]?.bar, '.bar');
+    assert.match(faultLines(r).join('\n'), /the page reported an error: TypeError/);
+  });
+});
+
+test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
+  const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);margin:24px;padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
+  await withPage(clean, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Phone', px: 360 }, { name: 'Desktop', px: 1024 }], schemes: ['light', 'dark'] });
+    assert.deepEqual(r.findings.map(faultLine), []);
+  });
+});
+
+test('a check that misses its planted fault is said, and what it found is left out', { skip, timeout: 120000 }, async () => {
+  await withPage(PLANTED, async (send, sessionId) => {
+    const proof = { proved: new Set(KINDS.filter((k) => k !== 'textovertext')), missed: ['textovertext'] };
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], proof });
+    assert.ok(!r.findings.some((f) => f.kind === 'textovertext'));
+    assert.match(faultLines(r).at(-1), /not proved on this run, so left out: textovertext/);
+  });
+});
+
+test("a product's health says whether its pages draw whole, from what the drawn pages showed", async () => {
+  const { productHealth } = await import('../lib/product-health.mjs');
+  const page = (file, findings, missed = []) => ({ file, normal: { requests: [], timings: {}, bytes: 0, drawn: { findings, missed } }, slow: { requests: [], timings: {}, bytes: 0 } });
+  const row = (measured) => productHealth({ product: { name: 'shop' }, measured }).find((r) => r.id === 'drawn');
+  assert.equal(row({ pages: [page('shop/index.html', [])] }).rating, 'good');
+  const mixed = row({ pages: [page('shop/index.html', []), page('shop/cart.html', [{ kind: 'scrolltrap', where: '.list' }], ['fallbackfont'])] });
+  assert.equal(mixed.rating, 'mixed');
+  assert.ok(mixed.evidence.some((e) => e === 'shop/cart.html: scrolltrap, .list'));
+  assert.ok(mixed.unseen.some((u) => /not proved on this run: fallbackfont/.test(u)));
+  assert.equal(row({ pages: [], why: 'no Chrome' }).rating, null);
+});
