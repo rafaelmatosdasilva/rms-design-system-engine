@@ -27,3 +27,40 @@ test('the build sheet writes a focus ring meanwhile and leaves the message\'s wo
   assert.match(lines[1], /never invent its words/);
   assert.deepEqual(designA11ySheetLines(designA11yFindings(props, structure), 'button'), []);
 });
+
+import { targetUnder, smallTextFindings, groupItemFocus, designA11yGaps } from '../lib/design-a11y.mjs';
+
+test('a target is measured on both sides, in every variant a person can use; a width that stretches is the parent\'s', () => {
+  assert.deepEqual(targetUnder({ h: 32, box: { width: 40 }, variants: { 'Size=S': { h: 20, w: 18 }, 'Size=M': { h: 32, w: 40 } } }), { at: 'Size=S', h: 20, w: 18 });
+  assert.deepEqual(targetUnder({ h: 32, box: { width: 16, sizing: { h: 'FIXED' } } }), { at: null, h: 32, w: 16 });
+  assert.equal(targetUnder({ h: 32, box: { width: 16, sizing: { h: 'FILL' } } }), null);
+  assert.equal(targetUnder({ h: 32, variants: { 'Disabled=True': { h: 12, w: 12 } } }), null);
+  const props = { iconButton: { annotations: [{ label: 'Role: button' }], properties: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Focus'] } } } };
+  const [f] = designA11yFindings(props, { iconButton: { h: 16, box: { width: 16 } } }).filter((x) => x.kind === 'small');
+  assert.equal(f.text, 'iconButton is 16×16px: under 24px a control is easy to miss (WCAG 2.5.8)');
+  assert.deepEqual([f.w, f.h], [16, 16]);
+  const [g] = designA11yFindings(props, { iconButton: { h: 32, box: { width: 20 } } }).filter((x) => x.kind === 'small');
+  assert.match(g.text, /is 20px wide:/);
+});
+
+test('text under the smallest size the system allows is advice, its smallest layer said; hidden and disabled text is left', () => {
+  const skeleton = { card: { trees: [{ t: 'FRAME', n: 'card', c: [{ t: 'TEXT', n: 'title' }, { t: 'TEXT', n: 'caption' }, { t: 'TEXT', n: 'legal', hidden: true }] }],
+    variants: [['Size=M', 0], ['Disabled=True', 0]], looks: { 'Size=M': { 0: { size: 16 }, 1: { size: 10 }, 2: { size: 8 } }, 'Disabled=True': { 1: { size: 6 } } } } };
+  const [f] = smallTextFindings(skeleton);
+  assert.equal(f.advice, true);
+  assert.deepEqual([f.component, f.layer, f.size, f.variant], ['card', 'caption', 10, 'Size=M']);
+  assert.equal(smallTextFindings(skeleton, { min: 10 }).length, 0);
+  assert.equal(designA11yGaps({ skeleton, cfg: { a11y: { minTextPx: 9 } } }).filter((x) => x.kind === 'smalltext').length, 0);
+});
+
+test('a group is focused on its items: an item with no focus state is found, a group whose items draw focus owes none', () => {
+  const v = (...o) => ({ properties: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', ...o] } } });
+  const tree = (of) => ({ t: 'FRAME', n: 'root', c: [{ t: 'INSTANCE', n: 'a', of }, { t: 'INSTANCE', n: 'b', of }, { t: 'INSTANCE', n: 'icon', of: 'icon' }] });
+  const props = { tabBar: { annotations: [{ label: 'Role: tablist' }], ...v('Hover') }, tabItem: v('Hover', 'Selected'), segmentedControl: { annotations: [{ label: 'Role: radiogroup' }], ...v('Hover') }, segment: v('Hover', 'Focus'), icon: {} };
+  const skeleton = { tabBar: { trees: [tree('tabItem')], variants: [['State=Default', 0]] }, segmentedControl: { trees: [tree('segment')], variants: [['State=Default', 0]] } };
+  const { add, drop } = groupItemFocus(props, skeleton);
+  assert.deepEqual(add.map((f) => [f.component, f.in]), [['tabItem', 'tabBar']]);
+  assert.deepEqual([...drop], ['segmentedControl']);
+  const gaps = designA11yGaps({ props, skeleton }).filter((f) => f.kind === 'nofocus').map((f) => f.component);
+  assert.ok(gaps.includes('tabItem') && !gaps.includes('segmentedControl'), gaps.join());
+});
