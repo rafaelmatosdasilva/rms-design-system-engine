@@ -3,10 +3,11 @@
 // repository is the failure this whole thing exists to prevent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PINNED, pinnedNow, newestOf, askAll, staleLines, issueBody, isNewer, monthsSince, ISSUE_TITLE } from '../lib/pinned-standards.mjs';
+import { PINNED, pinnedNow, newestOf, askAll, staleLines, issueBody, isNewer, monthsSince, ISSUE_TITLE, WATCHED_BY, UNPROVEN } from '../lib/pinned-standards.mjs';
+import { INTEGRATIONS } from '../lib/integrations.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -108,4 +109,32 @@ test('what it says: the ones behind first, then the ones nothing can ask about, 
   assert.match(body, /1 of the 3 outside standards this engine pins has moved/);
   assert.match(body, /a pull request that says what passed/);
   assert.ok(ISSUE_TITLE.length < 60, 'one issue, found again by its title');
+});
+
+// Figma Console MCP 2 came out and nothing said so: only the standards were watched, not the tools. Every
+// integration the README shows is watched now, and one added with no watch fails here.
+test('every integration the README shows is watched one way, and each way is real', () => {
+  const names = [...new Set(INTEGRATIONS.map((i) => i.name))];
+  const missing = names.filter((n) => !WATCHED_BY[n]);
+  assert.deepEqual(missing, [], `no watch says whether a new version of these came out - give each a pin, a folder or why not in WATCHED_BY (lib/pinned-standards.mjs): ${missing.join(', ')}`);
+  assert.deepEqual(Object.keys(WATCHED_BY).filter((n) => !names.includes(n)), [], 'a watch for an integration no longer listed');
+  const ids = new Set(PINNED.map((p) => p.id));
+  const dependabot = readFileSync(join(ENGINE, '.github', 'dependabot.yml'), 'utf8');
+  for (const [name, w] of Object.entries(WATCHED_BY)) {
+    assert.equal(Object.keys(w).length, 1, `${name}: one way, pin, folder or why`);
+    if (w.pin) assert.ok(ids.has(w.pin), `${name}: no pin ${w.pin} in PINNED`);
+    else if (w.folder) {
+      assert.ok(existsSync(join(ENGINE, w.folder, 'package.json')), `${name}: ${w.folder} has no package.json`);
+      assert.ok(dependabot.split('\n').some((l) => l.trim() === `directory: /${w.folder}`), `${name}: Dependabot does not move ${w.folder}`);
+    } else assert.ok(String(w.why ?? '').length > 20, `${name}: why nothing can ask, in words`);
+  }
+});
+
+test('a tool no real run has proven yet is behind while its source has any release, and says so', async () => {
+  const entry = { id: 'cli', what: 'a tool', file: 'lib/c.mjs', pinned: UNPROVEN, ask: { kind: 'github-tags', repo: 'acme/cli' } };
+  const r = await newestOf(entry, { fetchImpl: answering({ 'api.github.com': [{ name: 'v2.4.0' }] }) });
+  assert.deepEqual(r, { latest: '2.4.0', behind: true, why: null });
+  assert.match(staleLines([{ ...entry, ...r }]).join('\n'), /\*\*cli\*\* \(a tool\): no version proven by a real run yet, newest is `2\.4\.0`/);
+  const none = await newestOf({ ...entry, ask: { kind: 'npm', name: 'x' } }, { fetchImpl: answering({ 'registry.npmjs.org': {} }) });
+  assert.equal(none.behind, false, 'a source with no release has nothing to prove against');
 });

@@ -217,6 +217,16 @@ asked. See them all, with what their sources say now:
 node lib/pinned-standards.mjs
 ```
 
+The tools the engine runs are on the same list, pinned at the newest version a real run proved: Figma Console MCP
+(`CONSOLE_PROVEN` in `lib/figma-console.mjs`), figma-cli (`FIGMA_CLI_PROVEN` in `lib/figma-source.mjs`), Code Connect and
+the shadcn CLI. A tool no run has proven yet is pinned `'none'` and stays behind until one does, so the issue says what is
+left to prove. Moving one is a run on the new version, then the line: Figma Console MCP 2 came out in November 2026
+and nothing said so, because only the standards were asked about.
+
+Every integration the README shows (`lib/integrations.mjs`) is watched one way, written in `WATCHED_BY`: a pin on this
+list, a `test/.<x>-tools` folder Dependabot moves (with its majors asked by `lib/test-tool-majors.mjs`), or why nothing
+has a version to ask. An integration added with none fails `test/pinned-standards.test.mjs`.
+
 It exits 1 when one is behind. `.github/workflows/pinned-standards.yml` runs it every Monday and keeps **one** issue
 current while anything is behind, closing it when nothing is. A new issue each week for the same standard is how a
 watch gets muted.
