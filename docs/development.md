@@ -273,7 +273,7 @@ Every pull request carries exactly one, and it decides the version the release w
 | `release: minor` | a new capability |
 | `release: major` | people already using the engine have to do something to keep working, such as change a setting or a command. The owner decides it, and behaving differently alone is not one |
 
-A version is published once 15 merged changes are in no release yet, never on a date, and the biggest label in that group sets the step. So a label decides the step of the group a change lands in, not a release of its own, and a change can wait for the group to fill. People do not wait for it either way: an install follows the latest code once a day.
+A version is published once a week when something changed, and the biggest label in that week sets the step. A change with no label counts as a patch. So a label decides the step of the week a change lands in, not a release of its own, and a change can wait for the week to end. People do not wait for it either way: an install follows the latest code once a day.
 
 ## What a release asks of you
 
