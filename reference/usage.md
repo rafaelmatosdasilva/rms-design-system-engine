@@ -1873,7 +1873,12 @@ take; the format; and the prototypes already in `prototypes/`. For a request (`-
 **ASK FIRST**: which kind of page, when the request names none of the system's page templates or fits several alike (a
 template that lays a panel, a drawer or a dialog over a page is not a kind of page); what the page is for, when nothing
 in the request matches what any component is for; and each question the documentation leaves open on what it touches.
-Its NEXT line then says to ask the person and wait; `--answered`, with the answers added to `--for`, asks nothing.
+Its NEXT line then says to ask the person and wait; `--answered`, with the answers added to `--for`, asks nothing. A request
+none of whose words is in the system's documentation (one in five at most), in a system that documents its components
+at length, is most likely in another language than the documentation: the catalog says so under **IN THE SYSTEM'S
+WORDS**, lists the components and the words their documentation uses, and asks for the request again in them, never for
+what the page is for. `--reworded`, with the request put again in `--for`, names each word it still could not place.
+It knows no language and keeps no word list, so it holds for any two, in any script.
 
 **The rules come in tiers, and the more specific one wins.** Three kinds of rule reach an agent at once: the engine's
 own, true of any design system it checks; the design system's, written by the team that owns it; and a product's own

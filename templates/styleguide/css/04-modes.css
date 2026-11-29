@@ -80,5 +80,14 @@
 .sg-dd-option.is-active { background: var(--sg-hover-fill); }
 .sg-dd-option + .sg-dd-option { margin-top: var(--sg-space-xxs); }   /* each option a little apart, so two marked ones never touch */
 .sg-dd-option[aria-selected="true"] { background: var(--sg-seg-on); color: var(--sg-text); font-weight: var(--sg-heading-weight); }
+/* A menu button's list (menuButton): each action its icon, then its words. */
+.sg-menu-item { display: flex; align-items: center; gap: var(--sg-space-s); }
+.sg-menu-item > svg { flex: none; width: var(--sg-mark); height: var(--sg-mark); color: var(--sg-text-2); }
+.sg-menu-text { display: flex; flex-direction: column; align-items: flex-start; }   /* its name, and a quieter line under it (a table's status cell) */
+/* The Tokens page's downloads, at the right of its title: the button with a chip menu's sides (.sg-chip), and the list
+   opening to the left, under it. CSS's and SCSS's marks are drawn small inside their box, so they are one step larger. */
+.sg-tk-dl > .sg-btn { padding-left: calc(var(--sg-space-m) + var(--sg-space-xs) + var(--sg-space-xxs)); padding-right: calc(var(--sg-space-m) + var(--sg-space-xs) + var(--sg-space-xxs)); }
+.sg-tk-dl .sg-tk-menu { left: auto; right: 0; min-width: 13rem; width: max-content; }
+.sg-tk-menu > [data-key="css"] > svg, .sg-tk-menu > [data-key="scss"] > svg { width: calc(var(--sg-mark) + var(--sg-space-xxs)); height: calc(var(--sg-mark) + var(--sg-space-xxs)); }
 .sg-brand-ctl > .sg-mode-diff { position: absolute; top: 100%; margin-top: var(--sg-space-xxs); }
 

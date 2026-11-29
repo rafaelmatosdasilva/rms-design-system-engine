@@ -79,7 +79,7 @@ The skill updates itself. Once a day, before an audit, it pulls the latest versi
 - It only does this when the install is on `main` with no local changes, and never on CI.
 - `DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1` turns it off.
 - `rms-design-system-engine --update` updates it by hand, and `--version` tells you if you are behind.
-- A new version is published on GitHub every 15 merged changes, listing everything that went into it, so each version is a comparable piece of work rather than whatever happened to land in a given week. A security fix, or a fix for a problem that stops people, comes out at once. Your install does not wait for either: it follows the latest code once a day, so a change reaches you the day after it is merged. Watch the repository (**Watch → Custom → Releases**) to hear about each version.
+- A new version is published on GitHub once a week when something changed, listing everything that went into it. A security fix, or a fix for a problem that stops people, comes out at once. Your install does not wait for either: it follows the latest code once a day, so a change reaches you the day after it is merged. Watch the repository (**Watch → Custom → Releases**) to hear about each version.
 - `rms-design-system-engine --doctor` checks the install, axe-core included, and in a project says how many [layers of the agent harness](#which-layers-keep-an-agent-inside-your-system) are on. The install fetches axe-core, so the first accessibility check needs no network.
 
 Keep a single copy. Link anything that needs the skill's files to `~/.claude/skills/rms-design-system-engine`, the folder that updates itself, instead of keeping a clone of your own.
@@ -460,6 +460,8 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
 - On a refresh only the checksums are asked, and only the components that changed are read again.
 - No script switches Figma's page: switching it is saved with the file, so a capture that only reads would still change it.
 - With figma-cli connected, the engine runs the same scripts through it, so both ways of reading Figma give the same snapshots.
+  - In Safe Mode figma-cli stops every script after 25 s, so each component read through it takes 10 s of components, about 14 s in all.
+  - A busy Figma can make figma-cli lose its own daemon for a moment, after which the daemon refuses every call. The engine tries such a call again with longer pauses, and restarts the daemon once when it refuses figma-cli's token. Its plugin reconnects within seconds, with nothing to click.
 - With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) configured in the project, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
   - It starts the server your `.mcp.json` (or `.cursor/mcp.json`, `.vscode/mcp.json`) names, for that read only, and stops it after.
   - Its Desktop Bridge plugin, open in Figma Desktop, finds the server on its own within a few seconds, beside the one your Claude session runs.

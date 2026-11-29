@@ -1,4 +1,4 @@
-// release-due.mjs - a version covers a set number of commits, never a date, and releasing stops silently because it
+// release-due.mjs - a version covers a week of work, and releasing stops silently because it
 // runs on its own and every gate reports to nobody. This reads the state (work on main that no release covers, whether
 // version yet and how long it has been one) rather than listening for a failure event, so one question catches a red
 // run, a schedule that never fired, and a release nobody remembered.
@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { waiting, lastTag, issueBody, said, RELEASE_EVERY, OVERDUE_DAYS, ISSUE_TITLE } from '../lib/release-due.mjs';
+import { waiting, lastTag, issueBody, said, RELEASE_DAYS, OVERDUE_DAYS, ISSUE_TITLE } from '../lib/release-due.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENV = { GIT_AUTHOR_NAME: 'demo', GIT_AUTHOR_EMAIL: 'demo@example.com', GIT_COMMITTER_NAME: 'demo', GIT_COMMITTER_EMAIL: 'demo@example.com' };
@@ -37,35 +37,41 @@ const day = (n) => new Date(Date.UTC(2026, 10, n)).toISOString();
 const NOW = new Date(Date.UTC(2026, 10, 20));
 const many = (n, at) => Array.from({ length: n }, () => ({ at }));
 
-// A full group, gathered slowly: all but the last on day 2, the one that completes it on day 10.
-const complete = repoAt([{ at: day(1), tag: 'v1.0.0' }, ...many(RELEASE_EVERY - 1, day(2)), { at: day(10) }]);
-// One commit short, and old: the floor is a count, so no amount of waiting makes this a version.
-const short = repoAt([{ at: day(1), tag: 'v1.0.0' }, ...many(RELEASE_EVERY - 1, day(2))]);
+// The last version on day 1, work since day 2: a version is due on day 8, a week after the last.
+const weekly = repoAt([{ at: day(1), tag: 'v1.0.0' }, ...many(3, day(2))]);
+// A quiet week, then one change on day 12: due the day it lands, not five days before it existed.
+const quiet = repoAt([{ at: day(1), tag: 'v1.0.0' }, { at: day(12) }]);
 
-test('a group one commit short is no version, however long it has waited', () => {
-  const w = waiting(short, NOW);
+test('work inside the week is no version yet, and says when it will be', () => {
+  const w = waiting(weekly, new Date(Date.UTC(2026, 10, 5)));
   assert.equal(w.tag, 'v1.0.0');
-  assert.equal(w.commits, RELEASE_EVERY - 1);
-  assert.equal(w.days, 18, 'the oldest commit no release covers, not the newest');
-  assert.equal(w.due, false, `${RELEASE_EVERY - 1} commits is not a version`);
+  assert.equal(w.commits, 3);
+  assert.equal(w.days, 3, 'the oldest commit no release covers, not the newest');
+  assert.equal(w.due, false, `fewer than ${RELEASE_DAYS} days since the last version is not a version`);
   assert.equal(w.dueDays, 0);
   assert.equal(w.overdue, false, 'nobody is told about work that is not a version yet');
-  assert.match(said(w), /1 short of a version/);
+  assert.equal(w.inDays, 3);
+  assert.match(said(w), /a version is due in 3 days/);
 });
 
-test('the commit that completes the group makes it a version, and the wait starts there', () => {
-  // Forty-nine commits waited since day 2, but the version did not exist until the fiftieth landed on day 10.
-  const w = waiting(complete, new Date(Date.UTC(2026, 10, 11)));
-  assert.equal(w.commits, RELEASE_EVERY);
+test('a week after the last version, it is a version, whatever the count', () => {
+  const w = waiting(weekly, new Date(Date.UTC(2026, 10, 1 + RELEASE_DAYS)));
   assert.equal(w.due, true);
-  assert.equal(w.days, 9, 'the oldest commit is still nine days old');
-  assert.equal(w.dueDays, 1, 'but a version has only been due for one day');
+  assert.equal(w.dueDays, 0);
   assert.equal(w.overdue, false, 'the daily run has not had its day yet');
   assert.match(said(w), /a version is due/);
 });
 
+test('after a quiet week the change that ends it is due the day it lands', () => {
+  const w = waiting(quiet, new Date(Date.UTC(2026, 10, 13)));
+  assert.equal(w.due, true);
+  assert.equal(w.days, 1);
+  assert.equal(w.dueDays, 1, 'due since day 12, not since day 8 when nothing was waiting');
+  assert.equal(w.overdue, false);
+});
+
 test('the day the ceiling is crossed, and not the day before', () => {
-  const at = (n) => waiting(complete, new Date(Date.UTC(2026, 10, 10 + n)));
+  const at = (n) => waiting(weekly, new Date(Date.UTC(2026, 10, 1 + RELEASE_DAYS + n)));
   assert.equal(at(OVERDUE_DAYS - 1).overdue, false, `${OVERDUE_DAYS - 1} days due is still inside the ceiling`);
   assert.equal(at(OVERDUE_DAYS).overdue, true, `${OVERDUE_DAYS} days due is overdue`);
   assert.match(said(at(OVERDUE_DAYS)), /overdue, the ceiling is 2/);
@@ -73,7 +79,7 @@ test('the day the ceiling is crossed, and not the day before', () => {
 
 test('a release that just went out leaves nothing waiting', () => {
   const covered = repoAt([{ at: day(1) }, { at: day(19), tag: 'v1.1.0' }]);
-  assert.deepEqual(waiting(covered, NOW), { tag: 'v1.1.0', commits: 0, days: 0, due: false, dueDays: 0, overdue: false });
+  assert.deepEqual(waiting(covered, NOW), { tag: 'v1.1.0', commits: 0, days: 0, due: false, dueDays: 0, overdue: false, inDays: 0 });
   assert.match(said(waiting(covered, NOW)), /nothing waiting: v1\.1\.0 covers main/);
 });
 
@@ -84,23 +90,23 @@ test('the highest version, not the nearest tag by ancestry', () => {
   assert.equal(waiting(d, NOW).tag, 'v3.4.0');
 });
 
-test('a repository with no tag at all is every commit waiting', () => {
+test('a repository with no tag at all is every commit waiting, and its first version is due', () => {
   const d = repoAt([{ at: day(1) }, { at: day(2) }]);
   const w = waiting(d, NOW);
   assert.equal(w.tag, '');
   assert.equal(w.commits, 2);
-  assert.equal(w.due, false);
+  assert.equal(w.due, true);
 });
 
 test('the issue names what is waiting, the rule it is measured against, and the three things it can be', () => {
   const body = issueBody({ tag: 'v3.4.0', commits: 62, days: 9, dueDays: 4 }, 'acme/engine');
   assert.match(body, /62 commits on `main` are in no release, and the oldest has waited 9 days/);
-  assert.match(body, new RegExp(`A version covers ${RELEASE_EVERY} commits, so this one has been due for 4 days`));
+  assert.match(body, new RegExp(`A version goes out every ${RELEASE_DAYS} days, so this one has been due for 4 days`));
   assert.match(body, /`v3\.4\.0`/);
   assert.match(body, /A run went red/);
   assert.match(body, /The schedule did not fire/);
   assert.match(body, /Nothing is wrong and this is noise/, 'the number being wrong is an answer too');
-  assert.match(body, new RegExp(`${RELEASE_EVERY} commits a version is the wrong number`));
+  assert.match(body, new RegExp(`a version every ${RELEASE_DAYS} days is the wrong number`));
   assert.match(body, /acme\/engine\/actions\/workflows\/release\.yml/);
   assert.doesNotMatch(body, /\$\{|`\$/, 'the text is written here, never built in a shell');
 });
@@ -109,8 +115,10 @@ test('the gate the release workflow reads answers yes or no in its first word', 
   const node = process.execPath;
   const cli = fileURLToPath(new URL('../lib/release-due.mjs', import.meta.url));
   const out = (cwd) => execFileSync(node, [cli, 'due'], { cwd, encoding: 'utf8' }).trim();
-  assert.match(out(short), /^no /, 'a group short of a version releases nothing');
-  assert.match(out(complete), /^yes /, 'a complete group is a release');
+  // Read against the real clock: a tag written today is inside its week, one from 2026's start is long past it.
+  const fresh = repoAt([{ at: new Date(Date.now() - 86400000).toISOString(), tag: 'v1.0.0' }, { at: new Date().toISOString() }]);
+  assert.match(out(fresh), /^no /, 'work inside the week releases nothing');
+  assert.match(out(weekly), /^yes /, 'a week past the last version is a release');
 });
 
 test('the workflow reads the state on every push and daily, and writes only an issue', () => {

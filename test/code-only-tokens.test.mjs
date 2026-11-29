@@ -32,7 +32,7 @@ test("a system's own token file read as its tokens: every mode it sets, an alias
 });
 
 const READY = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome';
-test('its control center has the Tokens page and the three downloads, as a system with Figma has', { skip: READY, timeout: budget(400000) }, async () => {
+test('its control center has the Tokens page and its Export menu of every format, as a system with Figma has', { skip: READY, timeout: budget(400000) }, async () => {
   const dir = tempDir('code-only-tokens-');
   mkdirSync(join(dir, 'src', 'styles'), { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-ui', private: true }));
@@ -47,7 +47,9 @@ test('its control center has the Tokens page and the three downloads, as a syste
   assert.match(data.tokenFiles.dtcg.$description, /from the code's own token files/);
   assert.equal(data.tokenFiles.dtcg['acme-ink'].$value, '{acme-accent}', 'an alias is a DTCG reference');
   assert.equal(data.tokenFiles.dtcg['acme-surface'].$extensions['com.rms.design-system-engine'].modes.Dark.hex, '#10161b');
-  assert.ok(data.tokenFiles.tokensStudio && data.tokenFiles.wordpress, 'Tokens Studio and WordPress made from the same dictionary');
+  assert.ok(data.tokenFiles.tokensStudio && data.tokenFiles.wordpress && data.tokenFiles.styleDictionary, 'Tokens Studio, Style Dictionary and WordPress made from the same dictionary');
+  assert.match(data.tokenFiles.css, /--acme-ink: var\(--acme-accent\);/, 'the CSS keeps the alias as a reference');
+  assert.match(data.tokenFiles.scss, /\$acme-ink: \$acme-accent;/, 'so does the SCSS');
   const { launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const c = await launchChrome(CHROME);
   try {
@@ -56,10 +58,11 @@ test('its control center has the Tokens page and the three downloads, as a syste
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     let seen = null;
-    for (let i = 0; i < 100 && !seen; i++) { if (i) await new Promise((res) => setTimeout(res, 100)); seen = await inPage(`(() => { const s = document.getElementById('tokens'); return s && s.querySelector('[data-tk-file]') ? { files: [...s.querySelectorAll('[data-tk-file]')].map((b) => b.getAttribute('data-tk-file')), text: s.textContent } : null; })()`); }
+    for (let i = 0; i < 100 && !seen; i++) { if (i) await new Promise((res) => setTimeout(res, 100)); seen = await inPage(`(() => { const s = document.getElementById('tokens'); return s && s.querySelector('[data-menu-open]') ? { label: s.querySelector('[data-menu-open]').textContent.trim(), files: [...s.querySelectorAll('#sg-tk-files [role=menuitem]')].map((b) => b.getAttribute('data-key') + ' ' + b.querySelector('.pg-par-val').textContent), text: s.textContent } : null; })()`); }
     close();
-    assert.ok(seen, 'the Tokens page is there, with its downloads');
-    assert.deepEqual(seen.files, ['dtcg', 'studio', 'wordpress']);
+    assert.ok(seen, 'the Tokens page is there, with its Export menu');
+    assert.equal(seen.label, 'Export');
+    assert.deepEqual(seen.files, ['dtcg tokens.json', 'css tokens.css', 'scss _tokens.scss', 'sd style-dictionary.json', 'studio tokens-studio.json', 'wordpress theme.json'], 'every format the command writes, named as it names them');
     assert.match(seen.text, /acme-surface #ffffff #10161b/, 'it lists the code\'s own tokens, each mode a column');
   } finally { c.kill(); }
 });
