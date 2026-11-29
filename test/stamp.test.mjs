@@ -55,7 +55,7 @@ test('a run is older when an input is older and none is newer; inputs that canno
   assert.equal(cmp(at(two), at(git(d, 'rev-parse', 'HEAD'))).older, false);
 });
 
-test('an older run keeps the newer output and says why; --force replaces it; the style guide carries its stamp', () => {
+test('an older run keeps the newer output and says why; --force replaces it; the control center carries its stamp', () => {
   const { d, one, two } = repo();
   const file = join(d, 'out.json');
   writeFileSync(file, JSON.stringify({ _built: { code: two, figma: null, engine: null } }));

@@ -60,7 +60,7 @@ test('the steps by product, a patch for each token swap, and the list a person r
   assert.match(md, /## The token --line-old \(line\/old\)\n\nNothing replaces it yet/);
   assert.doesNotMatch(md, /--unused/);
   assert.match(md, /## Patches[\s\S]*- This system: handback\/migrations-0\.diff \(1 line\)\n- shop: handback\/migrations-1\.diff \(1 line\)/);
-  // The style guide: a swap is Claude's, a token nothing replaces is a decision; a component's rows go to its page.
+  // The control center: a swap is Claude's, a token nothing replaces is a decision; a component's rows go to its page.
   const view = migrationView(steps.filter((s) => s.count), { dir: 'out/handback' });
   assert.deepEqual(view.tokens.map((t) => [t.kind, t.who]), [['Retired', 'code'], ['Retired', 'both']]);
   assert.match(view.tokens[0].say, /^1 retired token is still used \(--surface-old for --surface-raised in 2 places\)\.$/);

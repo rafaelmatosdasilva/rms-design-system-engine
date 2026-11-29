@@ -94,7 +94,7 @@ test('the command lists the requests, writes them out and records a decision by 
   assert.match(run('--request', 'component|nothing', '--decide', 'system', '--by', 'x').stdout, /❌ No request component\|nothing/);
 });
 
-test('the style guide has a Requests page beside Status: a row a need, its panel with what to do, who asked and the decision', async () => {
+test('the control center has a Requests page beside Status: a row a need, its panel with what to do, who asked and the decision', async () => {
   const { templateText } = await import('../lib/styleguide-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /navLink\('requests', 'requests'\)/);

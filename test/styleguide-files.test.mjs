@@ -1,4 +1,4 @@
-// The style guide as a page and the files beside it (styleguide-files.mjs): its styles, code, fonts and data each in a
+// The control center as a page and the files beside it (styleguide-files.mjs): its styles, code, fonts and data each in a
 // file named by what it holds; read back as one text; copied for publishing without the rest of its folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,12 +15,12 @@ const json = JSON.stringify(DATA).replace(/</g, '\\u003c');
 const page = (data = json) => `<!doctype html><html><head>
 <style data-font-from="https://fonts.example/css?family=Mono">@font-face { font-family: Mono; src: url(data:font/woff2;base64,AAAA); }</style>
 <style data-system>.cardTile { color: var(--text); }</style>
-<!--sg-file:styleguide-->
+<!--sg-file:control-center-->
 <style>.sg-page { margin: 0; }</style>
 </head><body>
 <script type="application/json" id="sg-data">${data}</script>
 <script>/* wcag-page.js */</script>
-<!--sg-file:styleguide-->
+<!--sg-file:control-center-->
 <script>
 (function () { var DATA = JSON.parse(self.SG_DATA_JSON || document.getElementById('sg-data').textContent || '{}'); self.shown = DATA; })();
 </script>
@@ -30,7 +30,7 @@ test('a page splits into its files, each named by what it holds; the system\'s C
   const { html, files } = splitPage(page(), 'index');
   const names = [...files.keys()];
   assert.equal(names.length, 5);
-  for (const re of [/^assets\/fonts\.[0-9a-f]{10}\.css$/, /^assets\/styleguide\.[0-9a-f]{10}\.css$/, /^assets\/styleguide\.[0-9a-f]{10}\.js$/, /^assets\/index\.data\.[0-9a-f]{10}\.js$/, /^assets\/index\.part\.[0-9a-f]{10}\.js$/]) assert.ok(names.some((n) => re.test(n)), String(re));
+  for (const re of [/^assets\/fonts\.[0-9a-f]{10}\.css$/, /^assets\/control-center\.[0-9a-f]{10}\.css$/, /^assets\/control-center\.[0-9a-f]{10}\.js$/, /^assets\/index\.data\.[0-9a-f]{10}\.js$/, /^assets\/index\.part\.[0-9a-f]{10}\.js$/]) assert.ok(names.some((n) => re.test(n)), String(re));
   // The page links its files; the data names the component's part (its code), loaded when its page opens.
   for (const n of names) assert.ok(/\.part\./.test(n) ? files.get(names.find((x) => /\.data\./.test(x))).includes(`"${n}"`) : html.includes(`"${n}"`), `${n} linked`);
   assert.ok(names.every(isOwnFile));
@@ -93,7 +93,7 @@ test('published: the page and what it links, never the rest of its folder', () =
   const d = tempDir('sg-files-');
   const { files } = writeStyleguide(join(d, 'guide.html'), page());
   writeFileSync(join(d, 'notes.txt'), 'mine');
-  // The style guide store follows its links.
+  // The control center store follows its links.
   assert.deepEqual([...pageFiles(join(d, 'guide.html')).keys()].sort(), ['guide.html', ...files].sort());
   // The Pages job copies it into public/, the page as index.html.
   const pub = join(d, 'public');
@@ -183,7 +183,7 @@ test('what only a component\'s page reads goes into its part; the data keeps wha
   const d = tempDir('sg-files-');
   writeStyleguide(join(d, 'index.html'), pageWith(SYSTEM));
   assert.equal(JSON.stringify(pageData(join(d, 'index.html'))), JSON.stringify(SYSTEM));
-  assert.equal(readPage(join(d, 'index.html')), pageWith(SYSTEM).replace(/<!--sg-file:styleguide-->\n/g, ''), 'the page read back is the page as written, less its marks');
+  assert.equal(readPage(join(d, 'index.html')), pageWith(SYSTEM).replace(/<!--sg-file:control-center-->\n/g, ''), 'the page read back is the page as written, less its marks');
 });
 
 test('a component\'s changes stay whole without a release log (History lists them), and two components of one name keep theirs', () => {

@@ -1,4 +1,4 @@
-// Each prototype a page of its own in the style guide (prototype-pages.mjs), and the page that lists them.
+// Each prototype a page of its own in the control center (prototype-pages.mjs), and the page that lists them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -55,7 +55,7 @@ test('a prototype\'s page: its screens at each width, its last check, what the s
   assert.equal(home.asked.request, null);
 });
 
-test('the style guide has a Prototypes page: a grid or a table, filtered by status and product, each prototype\'s page in the side panel', async () => {
+test('the control center has a Prototypes page: a grid or a table, filtered by status and product, each prototype\'s page in the side panel', async () => {
   const { templateText } = await import('../lib/styleguide-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /navLink\('prototypes', 'prototypes'\)/);

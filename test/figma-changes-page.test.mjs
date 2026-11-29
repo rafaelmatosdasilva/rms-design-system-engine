@@ -1,4 +1,4 @@
-// The changes made to components in Figma, where people see them (component-change.mjs → changesView, the style guide's
+// The changes made to components in Figma, where people see them (component-change.mjs → changesView, the control center's
 // History page and each component's History area), and where a component is used in every team file (Figma's library
 // analytics, figma-analytics.mjs), or why those files were not seen.
 import { test } from 'node:test';

@@ -9,7 +9,7 @@ How the engine publishes the living control center and the playground. What each
 
 ## Publish a living control center
 
-[The control center](features.md#publish-a-living-control-center) is one page with every token and component, from what Figma and the code agree on, in `.design-system-engine-out/styleguide/index.html`.
+[The control center](features.md#publish-a-living-control-center) is one page with every token and component, from what Figma and the code agree on, in `.design-system-engine-out/control-center/index.html`.
 
 **[See an example](https://rafaelmatosdasilva.github.io/rms-ds-figma-plugins/)**, the RMS Design System's control center, built by this engine and published by that design system, so it shows what the engine makes today.
 
@@ -19,7 +19,7 @@ How the engine publishes the living control center and the playground. What each
   - On every push to the design system's default branch.
   - At once, when the intent layer's own repository says it changed. Publishing writes that repository's small job to `.design-system-engine-out/intent-layer-job.yml`, with the token to add once.
   - Every hour, when the intent layer, a store, the Figma file or the engine moved since the last build. An hour with nothing new stops in seconds. On GitLab, add the hourly schedule once (Build → Pipeline schedules).
-- **A guide published to your team's store** updates by itself too. Publishing to the store also writes a job for the store's own project (`.design-system-engine-out/style-guide-store-job.yml`), for teams whose code is in a repository they may only read, written for the store's own default branch, never one assumed to be `main`:
+- **A guide published to your team's store** updates by itself too. Publishing to the store also writes a job for the store's own project (`.design-system-engine-out/control-center-store-job.yml`), for teams whose code is in a repository they may only read, written for the store's own default branch, never one assumed to be `main`:
   - it builds from your company's profile, which says where the code, the intent layer, the stores and Figma are;
   - it runs every hour when something moved, and at once when the intent layer's job starts it;
   - it never runs on a push to the store, since the page it sends is one;
@@ -31,7 +31,7 @@ How the engine publishes the living control center and the playground. What each
   - Asked to build or publish a guide inside one of your stores (your intent layer's repository, your snapshots'), the engine stops. It says what that folder keeps and where the guide is built, and builds nothing there.
   - Only if you mean it, `--here` builds it in that folder anyway. A pipeline is never stopped.
   - The README of each store that does not keep the guide says where it is, so a person or an agent working there opens the real one instead of building a copy that has none of your setup.
-- **A job written before** builds only on a push to the system. Publishing says so when your intent layer lives elsewhere, and leaves your job as it is: take the new triggers from `--publish-styleguide --print`.
+- **A job written before** builds only on a push to the system. Publishing says so when your intent layer lives elsewhere, and leaves your job as it is: take the new triggers from `--publish-control-center --print`.
 - **Easy to host.** The page keeps its styles, code, fonts and data in an `assets` folder beside it, each file named by what it holds. To open it on your computer, download `index.html` and the `assets` folder. A host serves them once and a browser keeps them, so after a rebuild a visitor downloads only the page and its data, and the component panel opens from what is already there. It still opens from disk, double-clicked.
 - **Read by machines too.** Every build writes the page's twin in text beside it, from the same data the page is drawn from: an index and one file per component ([Read by machines too](#read-by-machines-too)).
 - **The first screen loads first.** What only a component's own page reads (its code, its whole changelog, its Code Connect, its Figma images) is a small file of its own in `assets`, loaded when that component opens. The Status page, the menu and the overview show without waiting for it.
@@ -42,7 +42,7 @@ How the engine publishes the living control center and the playground. What each
   - An address that shows one at once (a brand already chosen, `#prototypes`, `#documentation`) loads it with the page.
 - **A large guide is published in parts.** On GitLab, a guide too large for one commit goes as several: its pictures first, then its data, then the page that links them. The page never names a file that is not there yet. If someone else commits in between, the rest waits for the next round, and the run says how many parts landed.
 - **The component panel downloads nothing twice.** The panel is the page again, in a frame. It takes the data the page around it already holds, so a host that sends no cache header costs no second download.
-- **One template for every project.** Every project fills the same template (`templates/styleguide.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`styleguide.template` in `ds-config.json`).
+- **One template for every project.** Every project fills the same template (`templates/styleguide.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`controlCenter.template` in `ds-config.json`).
 - **The template comes in parts.** Its file is the page's frame; its styles and its script are parts of their own under `templates/styleguide/` (`css/` and `js/`, one area of the page each, such as the Overview, the Tokens page or the Status page), joined in order when the page is built. A change is reviewed and tested one area at a time, and the page they make is the same. A project's own template can be one file, or use parts the same way (a line `/*@part …*/` in its styles, `//@part …` in its script).
 
 ### Rebuilt when you ask
@@ -62,19 +62,19 @@ Some teams have no CI runner, so no pipeline ever rebuilds their guide. A round 
 - **It tells a CI your git host cannot reach.** A CI on a company network often polls the store, because the git host may not send webhooks into that network, so a published page waits for the next poll. Your computer is inside that network, so the engine can call the CI itself once the write has landed. Name the links under the part's store, in `ds-config.json` or your team's profile:
 
   ```json
-  "stores": { "styleguide": { "write": "https://gitlab.acme.test/design/site",
-                              "notify": { "url": "https://ci.acme.test/job/style-guide/build", "authEnv": "ACME_CI_AUTH" } } }
+  "stores": { "controlCenter": { "write": "https://gitlab.acme.test/design/site",
+                              "notify": { "url": "https://ci.acme.test/job/control-center/build", "authEnv": "ACME_CI_AUTH" } } }
   ```
 
   - `notify` is a link, `{ "url", "method", "authEnv" }` (`method` is `POST` unless you say `PUT` or `GET`), or a list of them. Any CI with a trigger link works: a remote build with a user's API token, a generic webhook. Every part's store takes one, not only the control center's.
   - **The credential stays in `.env`.** `authEnv` names its variable: `user:token` is sent as Basic, anything else as a Bearer token. Not set yet? The run says which variable to add and calls nothing.
   - **Only a write that landed.** A commit or a push on the branch, or a folder written. Never a merge request (nothing is on the branch until someone merges it), a store that already had the files, a refused write, or an `--offline` run.
   - **Never another token.** A variable the engine uses for something else (`GITLAB_TOKEN`, `GITLAB_WRITE_TOKEN`, `GITHUB_TOKEN`, `FIGMA_TOKEN`, a store's `tokenEnv`) is refused, so a profile can never send one of your tokens to a host it was not made for. Only `https` links are called (`http` only on `localhost`), and a link with a password in it is refused: put the password in `.env`.
-  - **One line per link:** `🔔 Control center: told ci.acme.test/job/style-guide/build (201)`. The line never shows the link's query or a credential. A CI that refuses, or does not answer in 10 seconds, gets a line of its own, and the write still counts.
+  - **One line per link:** `🔔 Control center: told ci.acme.test/job/control-center/build (201)`. The line never shows the link's query or a credential. A CI that refuses, or does not answer in 10 seconds, gets a line of its own, and the write still counts.
 - **Never from a branch of your own.** A checkout on another branch than its remote's default is built, never published.
 - **A failed step is never published.** The round says where it failed, and the next round tries it again.
 - **One round at a time.** A lock file stops a second round while one runs.
-- **A round never waits for ever.** A step still running after 90 minutes (`styleguide.stepMinutes`) is stopped with its browsers, and the log says so.
+- **A round never waits for ever.** A step still running after 90 minutes (`controlCenter.stepMinutes`) is stopped with its browsers, and the log says so.
 - **One line a round** in `.design-system-engine-out/watch.log`: what moved, what ran, how long, and whether it published.
 - **A scheduler of your own.** `--auto` is one round and an exit code, so a cron entry or a CI job of your own can call it on whatever rhythm you choose. The engine never writes one for you.
 - **Never two at once.** An audit, a build or a publish you start while a round runs waits for it to end first, so the two never write the same files or share the computer.
@@ -85,16 +85,16 @@ Some teams have no CI runner, so no pipeline ever rebuilds their guide. A round 
 
 A full build tries every component's accessibility in a browser, so it takes minutes on a large system. While you work, a quick build shows your change in seconds and keeps what the last full build found.
 
-- **`--styleguide --quick` builds the page for you to look at.** On a system of 174 components and 5 themes it took about 20 seconds, against 11 minutes for a full build.
+- **`--control-center --quick` builds the page for you to look at.** On a system of 174 components and 5 themes it took about 20 seconds, against 11 minutes for a full build.
 - **What it keeps.** The accessibility saved by the last full build, and the prototypes from Figma as it last measured them. A component changed since is tried by the browser that opens the page.
 - **What it leaves out.** No accessibility tried while building, no pictures of the guide's own pages, and nothing read from or sent to your team's stores.
 - **One component, faster still.** Add `--component` with its name for a page of that component and the ones it nests. Its audit is not run first, as it is for a full build.
-- **`--styleguide --watch` builds again on each save.** It follows your project, the control center's template and the engine, and builds a moment after you save. Several files saved together make one build. Ctrl+C stops it.
+- **`--control-center --watch` builds again on each save.** It follows your project, the control center's template and the engine, and builds a moment after you save. Several files saved together make one build. Ctrl+C stops it.
 - **Built again after each commit and each pull.** Once you have built the page here, your git builds it again quickly after a commit, a merge or a pull, and a rebase. Your copy stays as your git is, with no command of yours.
   - **Git never waits.** The build runs on its own and ends with the page. A commit goes ahead at once.
   - **Never unasked.** Nothing is built where no page was built yet, nothing on CI, and nothing with `"hooks": false`.
   - **One build at a time.** Several commits close together make one build, then one more for what came in meanwhile.
-  - **What it printed** is in `.design-system-engine-out/styleguide-rebuild.log`.
+  - **What it printed** is in `.design-system-engine-out/control-center-rebuild.log`.
   - **It comes by itself.** A project set up with the engine's hooks gets these on its next run ([A commit warns, a push refuses](audit.md#a-commit-warns-a-push-refuses)).
 - **Built again where there is no git too.** A project whose code the engine takes from GitLab, in a folder that is no git repository, has no commit to follow. There, the page is held to what it was built from: at the end of each Claude Code turn in the project, it is built again, quickly, when the engine updated or the code moved since.
   - **Once each.** The page says which engine and which code it was built from, so it is built again only when one of them changed.
@@ -105,8 +105,8 @@ A full build tries every component's accessibility in a browser, so it takes min
   - **Its own list.** The engine keeps the folders where it built a page in `~/.claude/.rms-design-system-engine-pages.json`, on this computer only. A folder that is gone leaves the list. Pages built in a temporary folder, by a test or on CI are never on it.
   - **The installed engine only.** The engine's own git hook does it, and it is written only into the copy Claude Code runs, on `main`. A clone you develop the engine in never builds your pages.
   - **Your own scripts too.** A page you build with a script of your own, and not with the engine, is never on its list. Put the script, executable, in `~/.config/rms-engine/after-update.d/`, and it runs each time as well, with `RMS_ENGINE` set to the engine that moved on. The folder stays on your computer.
-- **Never published.** A quick page carries a mark, and no store takes it. Build the full guide (`--styleguide`) before you publish.
-- **Its times are kept apart.** `--timing` says where the time went, and `timing.json` keeps them under `styleguide --quick`, so they never replace the full build's.
+- **Never published.** A quick page carries a mark, and no store takes it. Build the full guide (`--control-center`) before you publish.
+- **Its times are kept apart.** `--timing` says where the time went, and `timing.json` keeps them under `control-center --quick`, so they never replace the full build's.
 
 ### What's in it
 
@@ -120,7 +120,7 @@ A full build tries every component's accessibility in a browser, so it takes min
 
 What every page shares:
 
-- **The top of the menu.** Your logo, when `styleguide.logo` names one. With none named, the logo your team keeps in its store's `setup/` folder (`setup/logo.svg`), taken once and kept, so every person's guide and every quick rebuild shows it. With no logo anywhere, your system's own name, as `name` in `ds-config.json` gives it, over "Living control center". Never another system's name or mark. No version: a version read from the code says nothing about the Figma file the same guide shows.
+- **The top of the menu.** Your logo, when `controlCenter.logo` names one. With none named, the logo your team keeps in its store's `setup/` folder (`setup/logo.svg`), taken once and kept, so every person's guide and every quick rebuild shows it. With no logo anywhere, your system's own name, as `name` in `ds-config.json` gives it, over "Living control center". Never another system's name or mark. No version: a version read from the code says nothing about the Figma file the same guide shows.
 - **One count for the components.** The menu's Components number is the Code card's Built number. The menu lists every component the Status table counts as built, a part inside its component however deep it sits, and a component only the code has too.
 - **Every table sorts.** Click a column's name to sort by it, and again for the other way round.
 - **Filters in one order.** All first, then the filters (Who acts), then the statuses, all as far apart as each other.
@@ -174,7 +174,7 @@ Each prototype is a part of its own, with a page of its own. The Prototypes page
 - **The table.** Prototype, Product, System version, Asked by, Asked on and Status, each column sortable, what needs doing first by default.
 - **A folder per product.** Keep prototypes in `prototypes/<Product>/`: the folder names the product the page filters by. Everything about a prototype sits beside it: its check, comments, handoff notes and versions, and its screens (`<name>.screens/`).
 - **Who asked, and what.** The prompt a prototype was made from is kept with it, with who asked (the name Git has for them, never typed by hand) and when. A prototype with no recorded asker is named by the commit that added it.
-- **Checked at every build.** Each prototype is checked against the version its product builds on (its pin, else the latest). Only the ones whose page, pin or system moved are checked again. `styleguide.checkPrototypes: false` turns it off.
+- **Checked at every build.** Each prototype is checked against the version its product builds on (its pin, else the latest). Only the ones whose page, pin or system moved are checked again. `controlCenter.checkPrototypes: false` turns it off.
 - **Shared through a repository.** Name one once (`rms-design-system-engine --store prototypes=<GitLab or GitHub link>`) and every prototype travels whole through it, product folders included. Until then, each check says the prototypes are on this computer only and asks for one.
 
 - **Three sources.** A Source column and filter tell them apart: **Figma** (a screen the design team drew, written with the system's own components in your `showroom/` folder, or read with `--prototype --from-screens`), **Prompt** (asked of an agent in words) and **Page** (an existing page rebuilt from the system with `--prototype --from-page`). Each says where it came from in its own file, so nothing new is written for it.
@@ -222,7 +222,7 @@ Also on each component.
 - **Code.** Its head stays in view as you scroll, with Copy code as a plain underlined button. Exactly what the Playground shows, as a product writes it (`<Chip size="l" />`), or the HTML with only the classes your CSS styles.
 - **A token's panel.** Click any token to see its value in each mode, the components that use it, and a button to copy it.
 - **Not agreed yet.** A prop only one side has, a different default or a token that differs is left out and counted at the top, so you decide each one first.
-- **Only in the code.** A component only your code has keeps its own page and its place in the menu, marked Only in the code, with its file and its props. Its Status row says Figma is Missing, with what to do in an i: add it to Figma, or remove it from the code. Its Parity is N/A, so its page has no Parity area. `styleguide.showCodeOnly: false` leaves these off the pages, a task each.
+- **Only in the code.** A component only your code has keeps its own page and its place in the menu, marked Only in the code, with its file and its props. Its Status row says Figma is Missing, with what to do in an i: add it to Figma, or remove it from the code. Its Parity is N/A, so its page has no Parity area. `controlCenter.showCodeOnly: false` leaves these off the pages, a task each.
 - **Coverage.** How much of its file your tests cover, beside its Code Connect.
 - **Its stage is a task, not a label on its page.** Your team sets it as `status` in `contract.authored.json`, as `Status: beta` in its Figma description, or with `@deprecated` in its code. The Status page asks for it:
   - With no stage set, a Stage task says what the page measures, in the Status table's words: Stable when Parity is Match, Accessibility Met and Documentation Written (with at least 80% of its lines covered when your tests report coverage), Beta otherwise, with what is left.
@@ -334,7 +334,7 @@ Every table shows each mode as a column of its own, side by side, never a switch
 - **Colours, type, spacing and radii** have no page of their own: Identity draws them, and Tokens lists each one in every mode. An old link to one of those pages opens Tokens.
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
 - **Icons.** Grouped by size, shown at the size Figma gives them, with their stroke widths.
-  - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `styleguide.iconSource` names either one.
+  - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `controlCenter.iconSource` names either one.
 
 A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request to copy), else nothing to do but wait.
 
@@ -347,8 +347,8 @@ The template is only the layout. Every colour and weight on the page is one of y
 - The page's controls are its own, drawn with your tokens: a segmented control, buttons (solid, so nothing behind shows through), fields, a card, and one tooltip used everywhere (the Status page's i and a WCAG criterion's name alike). A chosen filter, an open dropdown and a field you type in share one look: the page's background, outlined.
 - The engine fails the page when anything on it is not from your system, or when its own text falls below 4.5:1 in any colour mode.
 - The status colours are green for done, yellow for to check and red for to fix. Your success, warning and error tokens are used when you have them. Without them the page uses its own green, yellow and red, never your accent, so a bar always reads as its status.
-- Page titles use your own heading style. `"title-scale"` in `styleguide.chrome` changes their size.
-- A colour you set in `styleguide.chrome` carries to the ones that follow it. A new `bg` is also the stage behind each component, unless you set `stage` too.
+- Page titles use your own heading style. `"title-scale"` in `controlCenter.chrome` changes their size.
+- A colour you set in `controlCenter.chrome` carries to the ones that follow it. A new `bg` is also the stage behind each component, unless you set `stage` too.
 
 ### The page is checked too
 
@@ -359,7 +359,7 @@ The control center is held to what a page owes the people who read it, as a prod
 - **Its own pages are compared between builds.** A build that opens the page in a browser takes a picture of each page in the menu: Status, the foundations and each component, 40 at most. It compares each one with the picture from the last build.
   - Only in a folder that keeps its builds: the first build there takes none, and a CI run, which throws its folder away, takes none either.
   - Words are hidden in the pictures, so a date or a count that changes every build is not a change.
-  - A page that changed is named, with how much of it changed, and a picture marking what changed is in `.design-system-engine-out/styleguide-shots/diff`.
+  - A page that changed is named, with how much of it changed, and a picture marking what changed is in `.design-system-engine-out/control-center-shots/diff`.
   - It never fails the build. A change you meant is fine; one nobody meant is a fault in the page.
 
 ### Modes
@@ -413,7 +413,7 @@ Early development. Each component's page opens on its Playground: the component 
 - **Live from your Storybook.** With a Storybook built to files, the Playground draws each component as its story does, its own script running: a disclosure opens, a menu drops down, a switch switches. The controls set the story's args through Storybook itself, so the story is never reloaded and nothing flickers. The Storybook is published beside the control center, in its `storybook/` folder.
 - **Or from where you host it.** With no build beside the code, `storybook.url` in `ds-config.json` names the address your Storybook is published at. The Playground draws each story from there, its controls still setting the story's args through Storybook's own channel. Inspect reads the control center's own copy of the component there, since a page at another address cannot be read.
 - **Inspect.** Outlines each part, padding and gap. Click one to see what it is and its value (`chip padding left · --padding-s · 8px`), and click inside to go one level deeper. A live story is inspected where it is drawn, with the styles only its own page has.
-- **Figma beside the code.** Off unless `styleguide.figmaCompare` is `true` in `ds-config.json`. Then a Figma button shows Figma's image of the variant you set, beside the component or over it with a slider. The images come from `.design-system-engine-refs/` or, with `FIGMA_TOKEN` in `.env`, straight from Figma.
+- **Figma beside the code.** Off unless `controlCenter.figmaCompare` is `true` in `ds-config.json`. Then a Figma button shows Figma's image of the variant you set, beside the component or over it with a slider. The images come from `.design-system-engine-refs/` or, with `FIGMA_TOKEN` in `.env`, straight from Figma.
 - **Width.** Shows the component at each breakpoint your Figma file gives (Phone 350, Desktop 1680), else at 375, 768 and 1280 pixels, with your media queries applied.
 - **It works as in your products.** Your system's own scripts run (`systemScripts` in `ds-config.json`), a selection moves when you click it, and an overlay opens with its own animation.
 - **Every framework's own motion.** A Vue component enters and leaves with its `<transition>`, an Angular one with the classes its `animate.enter` and `animate.leave` name, and a Lit component or a plain custom element with the animations on its `:host`. Hide, Show, Play entry and Play exit play each one.

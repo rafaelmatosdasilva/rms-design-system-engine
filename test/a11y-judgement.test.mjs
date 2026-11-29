@@ -58,7 +58,7 @@ test('the prompt asks about the words and nothing else, and the answer is held t
   assert.equal(parseJudged('', w), null);
 });
 
-test('what the style guide shows: only what is to look at, under its own criterion', () => {
+test('what the control center shows: only what is to look at, under its own criterion', () => {
   const result = { components: { card: { words: [
     { sc: '2.4.6', kind: 'heading', text: 'Details', where: '<h2>', verdict: 'likely', why: 'Says nothing about what follows' },
     { sc: '2.4.4', kind: 'link', text: 'click here', where: '<a>', verdict: 'likely', why: 'Does not say where it goes' },
@@ -98,7 +98,7 @@ test('it is asked once per wording: an answer is kept, and only a change asks ag
   run = await judgeA11y(dir, {}, [{ name: 'card', code: '<h2>Your details</h2>' }], { ask });
   assert.equal(run.asked, 1);
   assert.notEqual(judgementKey(wordsOf('<h2>Details</h2>')), judgementKey(wordsOf('<h2>Your details</h2>')));
-  // What it found is written where the style guide reads it.
+  // What it found is written where the control center reads it.
   const written = JSON.parse(readFileSync(join(dir, RESULT_FILE), 'utf8'));
   assert.ok(written.at && written.components.card);
   // A component with nothing to read is never asked about.

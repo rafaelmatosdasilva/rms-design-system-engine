@@ -1,6 +1,6 @@
 // a whole page is walked with Tab, and where each stop is on the page is read: a stop above the one before it in
 // the same column sends the reader back up the page, and a stop no one can see loses them. the products' own pages
-// are checked as whole pages beside the style guide, and what is found there says which product.
+// are checked as whole pages beside the control center, and what is found there says which product.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -60,7 +60,7 @@ test('in the browser: a whole page walked with Tab, its order and a stop no one 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('in the browser: beside the style guide, each product\'s page is checked whole and says which product', { timeout: budget(300000), skip: !HAS_CHROME && 'no Chrome' }, () => {
+test('in the browser: beside the control center, each product\'s page is checked whole and says which product', { timeout: budget(300000), skip: !HAS_CHROME && 'no Chrome' }, () => {
   const root = makeFixture({});
   const ds = join(root, 'ds'), shop = join(root, 'shop');
   try {

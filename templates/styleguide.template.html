@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The engine's style guide template: ONE template for every design system that uses the engine. This file is its
+<!-- The engine's control center template: ONE template for every design system that uses the engine. This file is its
      frame; its styles and its script are parts of their own under templates/styleguide/ (css/ and js/, one area of the
      page each), joined where each @part line stands (styleguide-template.mjs). Edit a part, or the frame, and
      every project gets the change on its next run. styleguide-gen.mjs fills the markers with each project's own data
@@ -13,13 +13,13 @@
 <!-- The code blocks' own monospace face, the one font the page brings itself (its words are the system's). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Living style guide</title>
+<title>Living control center</title>
 <style data-system>
 /*{{THEME_CSS}}*/
 /*{{COMPONENT_CSS}}*/
 </style>
 <!-- A block marked sg-file goes into a file of its own beside the page, named by what it holds (styleguide-files.mjs). -->
-<!--sg-file:styleguide-->
+<!--sg-file:control-center-->
 <style>
 /*@part styleguide/css/00-start.css*/
 /*@part styleguide/css/01-reset.css*/
@@ -56,7 +56,7 @@
       <div id="mode-controls"></div>
       <div id="sg-search" role="search"></div>
     </div>
-    <section id="index" class="sg-section"><div class="sg-hero"><div class="sg-section-badge">Living style guide</div><h1 id="sg-hero-title">Design system</h1></div></section>
+    <section id="index" class="sg-section"><div class="sg-hero"><div class="sg-section-badge">Living control center</div><h1 id="sg-hero-title">Design system</h1></div></section>
   </main>
 </div>
 <script type="application/json" id="sg-data">/*{{AGREED}}*/</script>
@@ -78,7 +78,7 @@
   }).catch(function () {});
 })();
 </script>
-<!--sg-file:styleguide-->
+<!--sg-file:control-center-->
 <script>
 //@part styleguide/js/00-start.js
 //@part styleguide/js/01-mode-engine.js

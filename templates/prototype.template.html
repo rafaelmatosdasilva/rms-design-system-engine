@@ -81,7 +81,7 @@ html, body { margin: 0; }
   function colour(name) { var t = (SCALES.colors || []).find(function (c) { return c.name === name; }); return t ? 'var(' + t.var + ')' : ''; }
   function space(name) { if (!name || name === 'none') return '0'; var t = SCALES.spacing.find(function (s) { return s.name === name; }); return t ? 'var(' + t.var + ', ' + t.value + ')' : '0'; }
 
-  // A system component, drawn as the style guide draws it: its own markup, then each option's own effect.
+  // A system component, drawn as the control center draws it: its own markup, then each option's own effect.
   // The words a markup has room for: each run of text it shows and each field.
   function slotsIn(e) {
     var n = 0, w = document.createTreeWalker(e, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT), x;
@@ -112,7 +112,7 @@ html, body { margin: 0; }
     if (e.tagName !== 'INPUT') e.textContent = c.name;
     return e;
   }
-  // As the style guide sets it: on the part the state is set on (a switch's checkbox), else the component itself; a class
+  // As the control center sets it: on the part the state is set on (a switch's checkbox), else the component itself; a class
   // that names one of its own parts is that part, not a state; the live state with the attribute; and the state a part
   // is heard in, set with the look (heardOn: the field disabled inside its wrapper).
   // Of the markups the code shows for a component that holds others, the one with a part for each of its slots (a panel's
@@ -496,7 +496,7 @@ html, body { margin: 0; }
   }
   // ── It works as in a product ──────────────────────────────────────────────────────────────────────────────────────
   // A part that says "opens": "<id>" opens the part of that id: an overlay the system's CSS shows over the window (a
-  // modal: its container, layers, open and closing classes, as the style guide plays it), else a popover under the part.
+  // modal: its container, layers, open and closing classes, as the control center plays it), else a popover under the part.
   // Closed by Escape, a click outside it, or a button or link inside it; the focus goes back to what opened it.
   var OPENED = {}, OVERLAYS = {};
   (function walk(n) { if (!n) return; if (n.props && n.props.opens) OPENED[n.props.opens] = true; (n.children || []).forEach(walk); })(D.tree);
@@ -637,7 +637,7 @@ html, body { margin: 0; }
   var asked = /(?:^|[#&])state=([^&]+)/.exec(location.hash);
   show(asked ? decodeURIComponent(asked[1]) : 'default');
 
-  // The system's own modes (colour and size), as in the style guide.
+  // The system's own modes (colour and size), as in the control center.
   (D.modes || []).forEach(function (axis) {
     var box = document.getElementById('pt-modes');
     // The mode the page is drawn in: the one set on the page, else the one the device's setting gives, else its rest.

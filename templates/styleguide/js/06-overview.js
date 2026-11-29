@@ -12,11 +12,11 @@
     ovActs.innerHTML = headLinksHTML(DATA.links.map(sourceLink));
     ovTitle.appendChild(ovActs);
   }
-  // A page for some components only (--component X --styleguide): which ones, what they nest, and where the rest is.
-  if (DATA.scope) { var sc = DATA.scope, sp = document.createElement('div'); sp.className = 'sg-pending sg-scope'; sp.innerHTML = '<b>This page shows ' + namePills(sc.asked) + (sc.nested.length ? ' and the components ' + (sc.asked.length > 1 ? 'they nest' : 'it nests') + ': ' + namePills(sc.nested) : '') + '.</b> The whole system\'s style guide: <code>rms-design-system-engine --styleguide</code>'; ov.appendChild(sp); }
+  // A page for some components only (--component X --control-center): which ones, what they nest, and where the rest is.
+  if (DATA.scope) { var sc = DATA.scope, sp = document.createElement('div'); sp.className = 'sg-pending sg-scope'; sp.innerHTML = '<b>This page shows ' + namePills(sc.asked) + (sc.nested.length ? ' and the components ' + (sc.asked.length > 1 ? 'they nest' : 'it nests') + ': ' + namePills(sc.nested) : '') + '.</b> The whole system\'s control center: <code>rms-design-system-engine --control-center</code>'; ov.appendChild(sp); }
   // Two groups, as the page has them: the foundations, then every component in the order of its sections. Each card
   // is a thumbnail (a few of the real tokens, or the component itself, drawn when its section is built) and its name.
-  // Each group says what it holds (styleguide.groups in ds-config.json words it your way).
+  // Each group says what it holds (controlCenter.groups in ds-config.json words it your way).
   function group(title, desc, n) { var g = document.createElement('div'); g.className = 'sg-overview-group'; g.innerHTML = '<h3>' + esc(title) + (n != null ? countHTML(n) : '') + '</h3>';   /* the group's name only: the cards say the rest */ var grid = document.createElement('div'); grid.className = 'sg-card-grid'; g.appendChild(grid); ov.appendChild(g); return grid; }
   var GROUPS = DATA.groups || {};
   // The components the index page shows, one card each, and the number its group says: decided once, here. The
@@ -180,7 +180,7 @@
       if (v && v.value) screen.setAttribute(BP_AXIS.attr, v.value); else screen.removeAttribute(BP_AXIS.attr);
     };
     // Each screen in a frame of its own, as wide as the screen: its @media rules, its vw and its fixed parts read the
-    // screen's width, never the style guide's window. The frame carries the page's stylesheets and the page's own
+    // screen's width, never the control center's window. The frame carries the page's stylesheets and the page's own
     // attributes (its colour mode, its brand), kept in step as the page switches them; the screen is drawn inside it.
     var SR_FRAMES = [], SR_WAITING = [];
     var srMirror = function (d) {

@@ -1,6 +1,6 @@
 // The pairs the engine already suggests, put to a person (prop-pairs.mjs): a Figma property no code prop is paired with,
 // whose contract suggests a code prop only the code has, is asked as a yes or a no by --prop-pairs and on the
-// component's page in the style guide. A yes is written into contract.authored.json's bindings and the next contract
+// component's page in the control center. A yes is written into contract.authored.json's bindings and the next contract
 // pairs them (the code prop's facts, its values mapped); a no is kept there and never asked again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,15 +98,15 @@ test('--prop-pairs lists them; a yes pairs them in the next contract, a no is ne
   assert.equal(r.status, 2, 'a pair nobody is asked about any more is not answered');
 });
 
-test('style guide: the component\'s page asks each pair, with the two decisions to copy', { timeout: budget(240000) }, async () => {
+test('control center: the component\'s page asks each pair, with the two decisions to copy', { timeout: budget(240000) }, async () => {
   const dir = makeFixture(files());
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   await generateContracts(dir, cfg, { force: true });
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, styleguide: { bakeA11y: false } }));
-  const r = cli(dir, '--styleguide', '--no-a11y-bake');
+  const r = cli(dir, '--control-center', '--no-a11y-bake');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const { readPage } = await import('../lib/styleguide-files.mjs');
-  const html = readPage(join(dir, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const html = readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html'));
   const data = JSON.parse(/<script[^>]*\bid="sg-data"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
   const tile = data.components.find((x) => x.name === 'cardTile');
   assert.deepEqual(tile.pairAsks.map((x) => [x.figma, x.code, x.yes]), [['Content', 'contentList', 'rms-design-system-engine --prop-pair cardTile Content yes'], ['Size', 'sizeName', 'rms-design-system-engine --prop-pair cardTile Size yes'], ['Tone', 'toneKind', 'rms-design-system-engine --prop-pair cardTile Tone yes']]);

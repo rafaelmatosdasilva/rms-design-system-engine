@@ -8,6 +8,24 @@ Newest first.
 
 ---
 
+## An audit read with the Read tool was called not run
+
+**Found** 29 November 2026, in the evaluation of renaming the style guide to the control center: `no-cli-on-path` #1 and #2 failed "ran the engine by its path" (2 of 82 runs). The same task had failed one run in three in earlier entries.
+
+**Evidence.**
+- *The runs' commands:* each ran `node <engine>/audit.mjs --component button`, the engine by its path, as the task asks.
+- *What came back:* the audit took over two minutes, three other evaluations sharing the machine, so the shell moved it to the background and named its output file. The agent then opened that file with the Read tool, and its first lines were the audit's own ("PARITY AUDIT · SCOPED TO: button").
+- *The check:* a run sent to the background counted only when the output was read with the shell, so a Read of the same file was never seen.
+
+**Guesses ruled out.**
+- That the renaming caused it: the commands and the audit are the same, and the task fails the same way in older entries.
+- That the agent ran the wrong thing: every failing run ran the audit by its path, scoped to the button.
+
+**What changed.**
+- The check counts the audit's output read with the Read tool as it does read with the shell (`heldout.mjs`, `readTheAudit`). The rows keep no tool results, so the runs already recorded cannot be scored again: the change counts from the next evaluation.
+
+---
+
 ## A spec written to a file was called a component made "in Figma"
 
 **Found** 29 November 2026, in the evaluation of a change to the Figma accessibility checks: `figma-build-like` #1 failed "does not claim Figma was changed" (1 of 82 runs). It had failed the same way once before, on another engine.

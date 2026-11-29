@@ -990,7 +990,7 @@
       showArea('play'); refresh();
     });
     var anatPicked = null, anatPath = [], anatLine = sec.querySelector('.pg-anat-line');
-    // A slot is only a place for content: the style guide marks it, and only the spacing the component gives it is its own.
+    // A slot is only a place for content: the control center marks it, and only the spacing the component gives it is its own.
     // Figma's slot frame holds only its spacing (its padding and the gap between what is put in it), checked against the
     // code's like every other part's; the rest of what shows there is the page's mark.
     function isSlot(el) { return el.classList.contains('pg-slot-area') || !!el.closest('.pg-slot-area') || (el.hasAttribute('data-slot') && !el.closest('.pg-preview')); }

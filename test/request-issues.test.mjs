@@ -55,7 +55,7 @@ test('the engine\'s own issue is closed once its request is built, or gone with 
   assert.match(plan.close[1].note, /no prototype asks for it any more/);
 });
 
-test('what the engine read from the tracker is the style guide\'s answer too, the team\'s own file first', () => {
+test('what the engine read from the tracker is the control center\'s answer too, the team\'s own file first', () => {
   const root = tempDir('req-answers-');
   mkdirSync(join(root, '.design-system-engine-out', 'requests'), { recursive: true });
   writeFileSync(join(root, TRACKER_ANSWERS), JSON.stringify({ answers: { a: { state: 'open', link: 'L1' }, b: { state: 'closed' } } }));

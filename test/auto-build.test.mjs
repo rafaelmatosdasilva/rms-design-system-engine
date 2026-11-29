@@ -26,8 +26,8 @@ test('each source feeds its steps, written as data in one place', () => {
   assert.deepEqual(stepsFor([{ what: 'intentLayer:specs' }, { what: 'themes' }]), ['outputs', 'build', 'publish']);
   for (const [what, steps] of Object.entries(FEEDS)) for (const s of steps) assert.ok(ids.includes(s), `${what} feeds a step there is (${s})`);
   assert.deepEqual(STEPS.find((s) => s.id === 'outputs').args, ['--outputs']);
-  assert.deepEqual(STEPS.find((s) => s.id === 'check').args, ['--styleguide-check']);
-  assert.ok(STEPS.filter((s) => s.args?.includes('--styleguide')).every((s) => s.args.includes('--no-publish')), 'a build step never publishes on its own');
+  assert.deepEqual(STEPS.find((s) => s.id === 'check').args, ['--control-center-check']);
+  assert.ok(STEPS.filter((s) => s.args?.includes('--control-center')).every((s) => s.args.includes('--no-publish')), 'a build step never publishes on its own');
 });
 
 test('what moved: a source that cannot be read is said, never built for; the record keeps what it last knew', () => {
@@ -110,7 +110,7 @@ test('one round now: differences the audit finds still build the page; a failed 
   assert.equal(r.result, 'failed');
   assert.equal(failing.pubs.length, 0, 'never published');
   assert.deepEqual(lastRecord(root).sources, BASE, 'not recorded');
-  assert.match(logLines(root).at(-1), /failed at the style guide \(exit 1\): not published, tried again next round$/);
+  assert.match(logLines(root).at(-1), /failed at the control center \(exit 1\): not published, tried again next round$/);
   const retry = harness(root, { sources: { now: { ...BASE, Figma: '101' } } });
   await autoRound(root, retry.deps);
   assert.deepEqual(retry.ran, ['page', 'audit', 'build'], 'the next round tries again');
@@ -208,7 +208,7 @@ test('a round runs only what the moved sources feed, and publishes only a page t
     readSources: async () => ({ ...BASE }),
     run: (step) => { ran.push(step.id); return { status: 0 }; },
     publish: () => publishIfChanged({ page: pageFingerprint(page()), there: published,
-      send: async () => { sent.push(body); published = pageFingerprint(page()); return { ok: true, line: '📤 Style guide: published' }; },
+      send: async () => { sent.push(body); published = pageFingerprint(page()); return { ok: true, line: '📤 Control center: published' }; },
       record: async () => { records.push(body); return { ok: true }; } }),
   });
 
@@ -233,7 +233,7 @@ test('a round runs only what the moved sources feed, and publishes only a page t
 });
 
 test('--guide-status says what this folder\'s last round did, and nothing about a watch', async () => {
-  // Nothing rebuilds a style guide by itself any more, so there is no watch to report on - only what was last done.
+  // Nothing rebuilds a control center by itself any more, so there is no watch to report on - only what was last done.
   const root = tempDir('acme-round-said-');
   assert.deepEqual(roundLines(root), [], 'a folder with no round behind it says nothing');
   mkdirSync(join(root, '.design-system-engine-out'), { recursive: true });
@@ -272,7 +272,7 @@ test('a step still running past its limit is stopped with all it started, and th
   assert.match(logLines(root).at(-1), /stopped at .+, still running after 90 min \(its browsers with it; the round's log says what it was on\): not published, tried again next round$/);
   // The watch's own runner: its limit from the setup, its process group stopped with it.
   const src = readFileSync(join(ENGINE, 'lib', 'audit.mjs'), 'utf8');
-  assert.match(src, /const limitMin = Number\(cfg\.styleguide\?\.stepMinutes\) \|\| 90;/);
+  assert.match(src, /const limitMin = Number\(controlCenterOf\(cfg\)\?\.stepMinutes\) \|\| 90;/);
   assert.match(src, /timeout: limitMin \* 60e3, killSignal: 'SIGKILL', detached: true \}\);\n    if \(r\.error\?\.code !== 'ETIMEDOUT'\) return r;\n    try \{ process\.kill\(-r\.pid, 'SIGKILL'\); \}/);
 });
 

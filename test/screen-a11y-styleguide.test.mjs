@@ -1,4 +1,4 @@
-// The designed screens, read for accessibility (--figma-a11y), reach the style guide: each problem a task for whoever
+// The designed screens, read for accessibility (--figma-a11y), reach the control center: each problem a task for whoever
 // keeps the Figma file, saying the screen, the layer and the criterion, and opening that layer in Figma from its panel,
 // as a component's Figma task opens its node. A task of the code never links to Figma.
 import { test } from 'node:test';
@@ -28,7 +28,7 @@ test('each problem on a designed screen is a task for whoever keeps the Figma fi
   assert.match(todos[0].found, /^"Pay now" \(2 times\) is 2\.96:1 \(#969696 on #ffffff\), and it needs 4\.5:1\.$/, 'what was measured is what the check found');
   assert.equal(todos[0].say, WCAG22.find((k) => k.sc === '1.4.3').says, 'why: what the criterion asks, in its plain words');
   assert.match(todos[1].todo, /^In Figma, make it at least 24×24/);
-  for (const t of todos) assert.ok(!/;/.test(t.say + t.todo + t.found), 'no ";" in the style guide\'s own words');
+  for (const t of todos) assert.ok(!/;/.test(t.say + t.todo + t.found), 'no ";" in the control center\'s own words');
   // With no file key there is no link, and the task still stands.
   assert.equal(screenA11yTodos(screenA11yFindings(SNAP))[0].figmaUrl, null);
   // A problem with no layer of its own (nothing drawn behind the screen) opens the screen.
@@ -42,9 +42,9 @@ test('in Chrome: the screen\'s task opens its layer in Figma, from the system\'s
   const cfgPath = join(dir, 'ds-config.json');
   writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(cfgPath, 'utf8')), figmaFileKey: 'AbCd1234' }, null, 2));
   writeFileSync(join(dir, 'figma', 'figma-screen-a11y.snapshot.json'), JSON.stringify(SNAP));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }

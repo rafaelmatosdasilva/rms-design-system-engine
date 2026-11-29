@@ -146,5 +146,5 @@ test('a colour token the code mixes at 0% never shows: read through a stylesheet
   const [row] = tokenTodos({ mixedAway: away });
   assert.equal(row.kind, 'Colour never shows');
   assert.equal(row.who, 'code');
-  assert.doesNotMatch(row.say + row.todo, /;/, 'no semicolon in the style guide\'s words');
+  assert.doesNotMatch(row.say + row.todo, /;/, 'no semicolon in the control center\'s words');
 });

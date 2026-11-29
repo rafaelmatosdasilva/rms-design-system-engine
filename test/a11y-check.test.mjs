@@ -91,8 +91,8 @@ const approx = (a, b, eps = 0.02) => Math.abs(a - b) <= eps;
 
 // ── styleguideTarget: the generated-styleguide render target ──
 test('[styleguide] returns the target when the file exists (default path)', () => {
-  const t = styleguideTarget({}, '/proj', (p) => at(p, '/proj/apps/styleguide/index.html'));
-  assert.equal(t.label, 'apps/styleguide/index.html');
+  const t = styleguideTarget({}, '/proj', (p) => at(p, '/proj/apps/control-center/index.html'));
+  assert.equal(t.label, 'apps/control-center/index.html');
   assert.equal(t.styleguide, true);
   assert.ok(t.url.startsWith('file://'));
 });
@@ -261,24 +261,24 @@ test('a project whose packages are not installed is told so, not "auto-discovery
   assert.match(r.stdout, /the project's packages are not installed \(no node_modules\)|Chrome not found/, r.stdout);
 });
 
-test('a style guide that draws no component is not the page checked: the project\'s own pages are', () => {
-  const sgPath = '/proj/.design-system-engine-out/styleguide/index.html';
+test('a control center that draws no component is not the page checked: the project\'s own pages are', () => {
+  const sgPath = '/proj/.design-system-engine-out/control-center/index.html';
   const page = (components) => `<script type="application/json" id="sg-data">${JSON.stringify({ components })}</script>`;
   assert.equal(styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => page([])), null);
   assert.equal(styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => page([{ name: 'chip' }])).styleguide, true);
   assert.equal(styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => '<html>a page of its own</html>').styleguide, true, 'a list it cannot read: taken as it is');
 });
 
-test('on the style guide, the rules that a landmark sit at the top of the page are the page\'s, never the component\'s', async () => {
+test('on the control center, the rules that a landmark sit at the top of the page are the page\'s, never the component\'s', async () => {
   const { axeRules, AXE_PAGE_LANDMARKS } = await import('../lib/a11y-check.mjs');
   assert.ok(AXE_PAGE_LANDMARKS.includes('landmark-complementary-is-top-level'));
   for (const id of AXE_PAGE_LANDMARKS) assert.deepEqual(axeRules(true)[id], { enabled: false }, id);
   for (const id of AXE_PAGE_LANDMARKS) assert.equal(axeRules(false)[id], undefined, 'any other page is held to them');
 });
 
-test('a style guide with many components is checked in parts of a few components each, every part drawing only its own', async () => {
+test('a control center with many components is checked in parts of a few components each, every part drawing only its own', async () => {
   const { styleguideShares, SHARE_COMPONENTS } = await import('../lib/a11y-check.mjs');
-  const sgPath = '/proj/.design-system-engine-out/styleguide/index.html';
+  const sgPath = '/proj/.design-system-engine-out/control-center/index.html';
   const names = Array.from({ length: SHARE_COMPONENTS * 2 + 1 }, (_, i) => `c${i}`).concat('table/row');
   const sg = styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => `<script type="application/json" id="sg-data">${JSON.stringify({ components: names.map((name) => ({ name })) })}</script>`);
   assert.deepEqual(sg.names, names);
@@ -296,7 +296,7 @@ test('a style guide with many components is checked in parts of a few components
   assert.equal(styleguideShares(sg, SHARE_COMPONENTS, ['nowhere']).length, 3, 'a name the page does not hold: the page as it is');
 });
 
-test('a part of the style guide lays out only its own components, never the guide\'s own screens', async () => {
+test('a part of the control center lays out only its own components, never the guide\'s own screens', async () => {
   // Status, History and Documentation hold a copy of every component: laid out in each part, a big guide's part
   // took minutes and its browser stopped answering.
   const { templateText } = await import('../lib/styleguide-template.mjs');

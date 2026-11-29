@@ -255,7 +255,7 @@ test('the router as a hook: a request made with the command arrives already rout
   assert.ok(spaced.includes('\nRUN: node "/Users/a/My Drive/engine/audit.mjs" --component chip\n'), spaced);
   assert.ok(refresh.length < MAX_RECIPE + 4000);
   assert.equal(ctx('audit the chip'), null);                           // not the command: no opinion
-  // The engine's name alone, as the style guide copies a request so it works in whichever agent it is pasted: routed the
+  // The engine's name alone, as the control center copies a request so it works in whichever agent it is pasted: routed the
   // same as Claude Code's /command and Codex's $skill. A sentence that only mentions the engine further on is not one.
   assert.equal(ctx('rms-design-system-engine audit the chip'), chip);
   assert.equal(ctx('$rms-design-system-engine audit the chip'), chip);
@@ -332,7 +332,7 @@ test('a check made by hand is the person\'s to record: --checked runs when they 
 });
 
 test('the engine\'s report is read whole: a run piped into head or tail is refused, one read in full is not', () => {
-  for (const c of ['rms-design-system-engine 2>&1 | head -300', 'rms-design-system-engine --recipe full-audit | tail -50', 'node lib/audit.mjs --styleguide | head'])
+  for (const c of ['rms-design-system-engine 2>&1 | head -300', 'rms-design-system-engine --recipe full-audit | tail -50', 'node lib/audit.mjs --control-center | head'])
     assert.match(judge(bash(c), { userText: 'audit everything' })?.reason ?? '', /read whole: its summary and the differences the browser measured/, c);
   for (const c of ['rms-design-system-engine', 'rms-design-system-engine 2>&1', 'ls | head -5', 'rms-design-system-engine --route "x"; git log | head -3'])
     assert.equal(judge(bash(c), { userText: 'audit everything' })?.decision === 'deny' && /read whole/.test(judge(bash(c), { userText: 'audit everything' }).reason), false, c);

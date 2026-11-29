@@ -1,6 +1,6 @@
 // intent-layer.mjs - the team's intent layer (DSDS pages on GitLab; other hosts and Markdown in intent-sources.test.mjs) read through the API into a snapshot, matched to
 // the system's components, folded into the design intent, the contracts, llms.txt, the prototype context and the
-// style guide, and a report of what of it reaches the agents. An invented system (Acme); network through an injected
+// control center, and a report of what of it reaches the agents. An invented system (Acme); network through an injected
 // fetch serving a tar.gz built here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -120,7 +120,7 @@ test('config: a bare link or an object; nothing set is null', () => {
   assert.deepEqual(intentLayerConfig({ intentLayer: { gitlab: LINK, entry: '/docs/system.dsds.json', out: 'x.json', contracts: '/specs/contracts/' } }), { host: 'gitlab', url: LINK, entry: 'docs/system.dsds.json', out: 'x.json', contracts: 'specs/contracts' });
 });
 
-test('kinds land in the layers of the design intent; titles map to the kinds the style guide shows', () => {
+test('kinds land in the layers of the design intent; titles map to the kinds the control center shows', () => {
   assert.equal(layerOf('component'), 'components');
   assert.equal(layerOf('product-page'), 'pages');
   assert.equal(layerOf('module'), 'flows');
@@ -499,14 +499,14 @@ test('the guidance rating reads a component\'s intent-layer page, so documenting
   const rated = rateGuidance(sectionsFrom({ sections: [], general: '' }, facts, words), facts).components.find((r) => r.name === 'buttonMain');
   assert.equal(rated.pieces.whenToUse, true);
   assert.equal(rated.pieces.whenNotToUse, true);
-  // What was left out of its page travels with it, for the style guide to show.
+  // What was left out of its page travels with it, for the control center to show.
   const it = componentIntent(matchComponents(COMPONENTS, snap.entities, CODE_FILES).get('buttonMain'), snap._source);
   assert.deepEqual(it.facts, ['Tokens Used']);
   assert.ok(it.repeated > 0);
 });
 
 // ── Another documentation source plugs in as an adapter ──────────────────────────────────────────────────────────
-test('a second documentation source is one adapter: its pages reach the design intent, the report and the style guide under its own name', async () => {
+test('a second documentation source is one adapter: its pages reach the design intent, the report and the control center under its own name', async () => {
   const { dir, cfg } = await project();
   const page = (name, extra = {}) => ({ kind: 'component', layer: 'components', name, id: null, status: null, file: `specs/${name}`, url: `https://specs.acme.test/${encodeURIComponent(name)}`, code: null, summary: null,
     purpose: [], whenToUse: [], whenNotToUse: [], mistakes: [], limitations: [], rules: [], sections: [], facts: [], repeated: 0, ...extra });

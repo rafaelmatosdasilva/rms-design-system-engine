@@ -10,7 +10,7 @@
   // sorts by it, again for the other way round. A row opens in the side panel: what is suggested, every component or
   // place it changes and the decision under them, in one card; each fix is copied for the person's agent (renames are made by the engine's script,
   // --figma-fix; a name to give, layout and bindings are a person's; the code's change is a patch handed back). No
-  // exceptions: a component follows it or is to fix. In the menu, unless the team leaves it out (styleguide.construction).
+  // exceptions: a component follows it or is to fix. In the menu, unless the team leaves it out (controlCenter.construction).
   // The page lives at #rules; #construction, the address it had, opens it still.
   // The kind of rule each is, by the page's Area filter: the Rules page and a component's Rules area say it alike.
   var RULE_AREA = {
@@ -322,7 +322,7 @@
         lib && lib.instances != null ? lib.instances + ' instance' + (lib.instances === 1 ? '' : 's') + ' in ' + lib.files + ' team file' + (lib.files === 1 ? '' : 's') + ' (Figma\'s library analytics)' : 'Team files the engine does not read are not counted' + (lib && lib.unseen ? ': ' + lib.unseen : '') + '.'].filter(Boolean)) : '';
       var after = x.status === 'waiting' ? '<p class="sg-il-line">Not made yet: once the script runs and Figma is read again, rms-design-system-engine --change-report ' + esc(x.component) + ' fills this in.</p>'
         : diffTable(x.real) + (x.mismatch.length ? '<p class="sg-il-line"><strong>' + esc('Not what the change said (' + x.mismatch.length + ')') + '</strong></p>' + lines(x.mismatch.map(function (y) { return capital(y.change) + ' ' + y.what + (y.from != null || y.to != null ? ': ' + [y.from, y.to].filter(function (z) { return z != null; }).join(' → ') : ''); })) : '<p class="sg-il-line">It is what the change said.</p>');
-      // What to do, from its status: a person makes the change in Figma (the style guide never writes there), then Figma
+      // What to do, from its status: a person makes the change in Figma (the control center never writes there), then Figma
       // is read again. Its See in Figma opens the component's node, as every Figma task's does. Made or taken back: nothing.
       var fcComp = HAS_PAGE[x.component], fcUrl = fcComp ? figmaUrlOf(fcComp) : null;
       var fcTodo = x.status === 'waiting' ? 'Make its steps in Figma, then read Figma again.'

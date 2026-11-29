@@ -93,8 +93,8 @@ test('with Figma\'s components a component only the code has is shown, marked so
 
 const chipVue = `<script setup lang="ts">\nwithDefaults(defineProps<{ tone?: 'quiet' | 'loud'; label?: string }>(), { tone: 'quiet', label: 'Filter' });\n</script>\n<template><button :class="['hb-chip', \`hb-chip--\${tone}\`]" type="button">{{ label }}</button></template>\n`;
 
-test('the style guide of a Vue system: Figma\'s components with Figma\'s data, the code\'s before it', { timeout: budget(300000) }, () => {
-  const run = (dir, ...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+test('the control center of a Vue system: Figma\'s components with Figma\'s data, the code\'s before it', { timeout: budget(300000) }, () => {
+  const run = (dir, ...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   // With Figma's data and styleguide.showCodeOnly: false: its three components; a chip only the code has is a task,
   // with its file.
   const withFigma = tempDir('sg-code-only-');
@@ -106,7 +106,7 @@ test('the style guide of a Vue system: Figma\'s components with Figma\'s data, t
   assert.equal(a.status, 0, a.stdout + a.stderr);
   assert.match(a.stdout, /\(3 components agreed, 1 in the code and not in Figma, on the Status page · the engine's template\)/);
   assert.match(a.stdout, /1 component the code has and Figma does not\. Each one is on the Status page/);
-  const page = readPage(join(withFigma, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const page = readPage(join(withFigma, '.design-system-engine-out', 'control-center', 'index.html'));
   assert.doesNotMatch(page, /"name":"HbChip","cls"/, 'not one of the page\'s components');
   assert.doesNotMatch(page, /"codeOnly":\{/);
   assert.match(page, /"notInFigma":\[\{"name":"HbChip","file":"components\/HbChip.vue","scope":\{"scope":"shared","reason":"Shared: HbChip is the system's: [^"]*"/, 'a task, with whether it is local or shared');
@@ -121,7 +121,7 @@ test('the style guide of a Vue system: Figma\'s components with Figma\'s data, t
   const s = run(shown);
   assert.equal(s.status, 0, s.stdout + s.stderr);
   assert.match(s.stdout, /\(3 components agreed, 1 only in the code · the engine's template\)/);
-  const shownPage = readPage(join(shown, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const shownPage = readPage(join(shown, '.design-system-engine-out', 'control-center', 'index.html'));
   assert.match(shownPage, /"name":"HbChip","cls":"hb-chip"[^}]*"markup":"\\u003cbutton class=\\"hb-chip\\" type=\\"button\\">Filter\\u003c\/button>","markupFrom":"vue"/);
   assert.match(shownPage, /"codeOnly":\{"file":"components\/HbChip.vue","props":\[\{"name":"tone","default":"quiet","options":\["quiet","loud"\]\},\{"name":"label","default":"Filter"\}\],"figma":true\}/);
   // Before Figma's data: the code's three components, said so.
@@ -142,13 +142,13 @@ test('in the browser: with Figma\'s data a component only the code has has its p
   const dir = tempDir('sg-code-only-tasks-');
   cpSync(HARBOR, dir, { recursive: true });
   writeFileSync(join(dir, 'components', 'HbChip.vue'), chipVue);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}#status`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     await waitForTrue(send, sessionId, `!!document.querySelector('#status .sg-matrix')`);
@@ -179,13 +179,13 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
   rmSync(join(dir, 'figma'), { recursive: true });
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')); delete cfg.componentFiles;
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(cfg, null, 2));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}#status`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     await waitForTrue(send, sessionId, `!!document.querySelector('#status .sg-matrix') && !!document.querySelector('#status .sg-health-tile')`);
@@ -213,14 +213,14 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
   } finally { c.kill(); }
 });
 
-test('with no Figma data and no component in the code, the style guide says there is nothing to compare, never that they agree', { timeout: budget(300000) }, () => {
+test('with no Figma data and no component in the code, the control center says there is nothing to compare, never that they agree', { timeout: budget(300000) }, () => {
   const dir = tempDir('sg-nothing-');
   cpSync(HARBOR, dir, { recursive: true });
   rmSync(join(dir, 'figma'), { recursive: true });
   rmSync(join(dir, 'components'), { recursive: true });
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')); delete cfg.componentFiles;
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(cfg, null, 2));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.match(r.stdout, /No Figma data yet, and no component found in the code: nothing to compare\./, r.stdout + r.stderr);
   assert.doesNotMatch(r.stdout, /Figma and the code agree on everything/);
 });
@@ -228,7 +228,7 @@ test('with no Figma data and no component in the code, the style guide says ther
 // A Lit, an Angular or a plain Web Component is drawn by the project's own build. When that build cannot run, the
 // pages used to show nothing at all for it, where a Vue or a React component falls back to the markup its own source
 // holds. The code's grammar had read a class component's template all along (templateOf, templateUrl included) and the
-// style guide never asked it for one. Plain Web Components had no test at the control center either, only at the reader.
+// control center never asked it for one. Plain Web Components had no test at the control center either, only at the reader.
 test('a Web Component whose build cannot run still shows the markup its own source holds, without its shadow styles', { timeout: budget(300000) }, () => {
   const dir = tempDir('sg-wc-');
   mkdirSync(join(dir, 'src', 'components'), { recursive: true });
@@ -245,11 +245,11 @@ class AcmeTag extends HTMLElement {
   render() { this.shadowRoot.innerHTML = \`<style>:host { display: inline-block } .acmeTag { outline: 2px solid red }</style><span class="acmeTag" data-tone="\${this.getAttribute('tone') ?? 'quiet'}"><slot></slot></span>\`; }
 }
 customElements.define('acme-tag', AcmeTag);`);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // The build says it could not draw them, which is the case the fallback is for.
   assert.match(r.stdout, /not drawn: the project has no Vite/, r.stdout);
-  const page = readPage(join(dir, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const page = readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html'));
   assert.match(page, /acme-tag/, 'the component is on the page');
   const markup = /"markup":"((?:[^"\\]|\\.)*)"/.exec(page)?.[1] ?? '';
   assert.match(markup, /span class=/, `its own markup is shown: ${markup.slice(0, 160)}`);

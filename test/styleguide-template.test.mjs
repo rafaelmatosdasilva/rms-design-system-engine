@@ -1,4 +1,4 @@
-// The engine's default style guide: only what Figma and the code agree on, controls labelled with Figma's names.
+// The engine's default control center: only what Figma and the code agree on, controls labelled with Figma's names.
 import { test } from 'node:test';
 import { templateText } from '../lib/styleguide-template.mjs';
 import assert from 'node:assert/strict';
@@ -52,16 +52,16 @@ test('a recorded value that moved on one side is not agreed; nothing left says s
   assert.equal(clean.notAgreed.line, 'Figma and the code agree on everything this page shows.');
 });
 
-test('--styleguide with no template of the project\'s own builds the engine\'s, from the components that are built', { timeout: budget(300000) }, () => {
+test('--control-center with no template of the project\'s own builds the engine\'s, from the components that are built', { timeout: budget(300000) }, () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-sg-');
   const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
   for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx', 'src/components/tag.css', 'src/components/Tag.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /Style guide → \.design-system-engine-out\/styleguide\/index\.html {2}\(2 components agreed · the engine's template\)/);
+  assert.match(r.stdout, /Control center → \.design-system-engine-out\/control-center\/index\.html {2}\(2 components agreed · the engine's template\)/);
   assert.match(r.stdout, /components the code does not have yet \(button, field, disclosure and stepper\)/);
   assert.equal(existsSync(join(dir, 'component-prop-result.json')), false, 'the project is left as it was');
-  const html = readPage(join(dir, '.design-system-engine-out/styleguide/index.html'));
+  const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
   assert.doesNotMatch(html, /\{\{[A-Z_]+\}\}/, 'every marker filled');
   assert.match(html, /\.chip\.chip--l/, 'the component\'s own stylesheet is on the page');
   assert.match(html, /--chip-background/, 'and the tokens');
@@ -74,7 +74,7 @@ test('--styleguide with no template of the project\'s own builds the engine\'s, 
   assert.deepEqual(data.tokens.radii.map((t) => t.var), ['--radii-button', '--radii-chip', '--radii-field']);
   // Its theme sets [data-theme] on the root: the blocks nest (attrModeCSS), so each preview can be in either mode.
   assert.deepEqual(data.modes, [{ label: 'Mode', colour: true, values: [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }], attr: 'data-theme', scoped: true }]);
-  assert.match(html, /Living style guide/);
+  assert.match(html, /Living control center/);
 });
 
 test('what an option adds comes from the contract\'s selector: a class, an attribute, or a live state', () => {
@@ -153,22 +153,22 @@ test('a token\'s description in Figma travels to the token panel; one with none 
   assert.match(tpl, /t\.figma && !t\.primitive \? '<div><dt>What it is for<\/dt><dd><p class="pg-missing">Not written yet\.<\/p>/);
 });
 
-test('--component with --styleguide: that component audited first, then its own page beside the whole one, its address printed', { timeout: budget(600000) }, () => {
+test('--component with --control-center: that component audited first, then its own page beside the whole one, its address printed', { timeout: budget(600000) }, () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'demo-sgc-');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--component', 'button', '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--component', 'button', '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const out = r.stdout + r.stderr;
-  assert.match(out, /Auditing button, then building the style guide\./);
+  assert.match(out, /Auditing button, then building the control center\./);
   assert.match(out, /scope|button/i, 'the scoped audit ran');
   assert.ok(existsSync(join(dir, '.design-system-engine-out', 'census.json')), 'the audit wrote its results');
-  assert.match(out, /button: \.design-system-engine-out\/styleguide\/button\.html#c-button/);
+  assert.match(out, /button: \.design-system-engine-out\/control-center\/button\.html#c-button/);
 });
 
 test('the demo design system: its real markup from its page, and props named differently stay out', { timeout: budget(300000) }, () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'demo-sg-');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const data = JSON.parse(readPage(join(dir, '.design-system-engine-out/styleguide/index.html')).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+  const data = JSON.parse(readPage(join(dir, '.design-system-engine-out/control-center/index.html')).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
   const button = data.components.find((c) => c.name === 'button');
   assert.equal(button.markupFrom, 'page');
   assert.equal(button.markup, '<button class="tp-button" type="button">Save</button>');
@@ -221,13 +221,13 @@ test('in the browser: no script error, a control changes the real component, the
   // it as with any other row (a row built in the wrong place once stopped the page's script, and its build with it).
   mkdirSync(join(dir, '.design-system-engine-out'), { recursive: true });
   writeFileSync(join(dir, '.design-system-engine-out', 'effects.json'), JSON.stringify({ findings: [{ component: 'chip', part: null, what: 'shadow offset', figma: 'draws a shadow 0 4', code: 'draws a shadow 0 2', at: 'src/components/chip.css:1', side: 'code', message: 'chip shadow offset' }] }));
-  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide'], { cwd: dir, encoding: 'utf8' });
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center'], { cwd: dir, encoding: 'utf8' });
   assert.doesNotMatch(built.stdout + built.stderr, /script stopped|The page threw/, 'the page runs with an Effect row');
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     // Each state read once it is reached, never after a fixed time: the page keeps trying variants while it changes, and
@@ -752,7 +752,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Served by a host that sends no cache header: the component panel (the page again, in a frame) takes the data the
     // page around it holds, and downloads it no second time; a component opened in it loads its part and draws.
     const { createServer } = await import('node:http');
-    const root = join(dir, '.design-system-engine-out/styleguide');
+    const root = join(dir, '.design-system-engine-out/control-center');
     const server = createServer((req, res) => {
       const p = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
       if (!p.startsWith(root) || !existsSync(p) || !/\.\w+$/.test(p)) { res.writeHead(404); res.end(); return; }
@@ -892,7 +892,7 @@ test('a text goes to the part whose own words they are; a shape part stays empty
   assert.match(tpl, /\.pg-updated \{ display: grid; gap: var\(--sg-space-l\);/);
 });
 
-test('a title in the style guide has no line under it', () => {
+test('a title in the control center has no line under it', () => {
   const tpl = templateText();
   const h3 = /\.sg-subsection > h3 \{[^}]*\}/.exec(tpl)[0];
   assert.doesNotMatch(h3, /border-bottom/);
@@ -1028,7 +1028,7 @@ test('To do: AAA advice is to check and to decide, never a must-fix; a component
   assert.match(tpl, /'The last audit could not try ' \+ c\.name \+ ': ' \+ plainWhy\(why\) \+ '\. Run it again once that is fixed\.'/, 'why it was not tried, in plain words');
   assert.match(tpl, /if \(\/cannot\|undefined\|not a function/, 'a script error is said plainly, its text kept for a developer in a tip');
   const { a11yView } = await import('../lib/styleguide-data.mjs');
-  assert.equal(a11yView({ name: 'overflow', result: { notRead: ['overflow (the code has no markup for it: the style guide draws a stand-in)'], issues: [] } }).checked.why, 'the code has no markup for it: the style guide draws a stand-in');
+  assert.equal(a11yView({ name: 'overflow', result: { notRead: ['overflow (the code has no markup for it: the control center draws a stand-in)'], issues: [] } }).checked.why, 'the code has no markup for it: the control center draws a stand-in');
 });
 
 test('a control with no name only where an on/off prop hides its words fails, with what the product does about it', () => {
@@ -1215,8 +1215,8 @@ test('a control the system lacks: the page draws its default (segmented control,
   assert.doesNotMatch(tpl, /DATA\.ui\.gaps\) \|\| \[\]\)\.forEach\(function \(g\) \{ TODO\.push/, 'a control the page draws itself is the template\'s, never a task for the system');
   // A control the page draws itself is no task and no note on the overview.
   assert.doesNotMatch(tpl, /Stand-ins on this page/);
-  assert.match(tpl, /area: t\.area \|\| \(comp \? 'Parity' : 'Style guide'\)/);
-  assert.match(tpl, /var TODO_KINDS = \[[^\]]*'Accessibility', 'Style guide'\];/);
+  assert.match(tpl, /area: t\.area \|\| \(comp \? 'Parity' : 'Control center'\)/);
+  assert.match(tpl, /var TODO_KINDS = \[[^\]]*'Accessibility', 'Control center'\];/);
 });
 
 test('usage on every component, from Figma, the code or the authored contract; the page\'s own contrast in every mode', async () => {
@@ -1425,12 +1425,12 @@ test('in the browser: with a width chosen, a link to another component opens it'
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-nav-');
   const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
   for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx', 'src/components/button.css', 'src/components/Button.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p))); }
-  spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8' });
+  spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8' });
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}#c-chip`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#c-chip`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     await new Promise((r) => setTimeout(r, 300));
@@ -1441,7 +1441,7 @@ test('in the browser: with a width chosen, a link to another component opens it'
     assert.match(await run(`location.hash`), /^#c-button(\?width=desktop)?$/, 'no test text leaks into the address');
     assert.equal(await run(`!!document.querySelector('#c-button .pg-frame iframe') && document.querySelector('#c-button .pg-frame iframe').contentDocument.querySelector('.pg-frame-stage') !== null`), true, 'drawn at the width chosen');
     // The accessibility check's part of the measuring page draws only the components it names.
-    const part = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}?all&only=chip`);
+    const part = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}?all&only=chip`);
     await waitForTrue(send, part.sessionId, FILE_PAGE_LOADED);
     await new Promise((r) => setTimeout(r, 300));
     assert.equal((await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('main > section.pg-card-section')].map((s) => s.id).join()`, returnByValue: true }, part.sessionId)).result.value, 'c-chip');
@@ -1488,7 +1488,7 @@ test('a foundation shows every mode at once: a column per mode, no switch, the c
   assert.doesNotMatch(tpl, /\.sg-token-scroll \{ overflow-x/, 'never a sideways scroll');
 });
 
-// A style guide rule: every component with variants has the Variants area, and on/off props count as variants (a
+// A control center rule: every component with variants has the Variants area, and on/off props count as variants (a
 // modal with Show Close Button and Show Actions has variants as much as a button with a Size).
 test('Variants: a component with a variant prop or an on/off prop has the area; text, slots and swaps alone do not', () => {
   const tpl = templateText();
@@ -1535,7 +1535,7 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
   assert.equal(standing(rows(2, 0, 5), 'Documentation'), 2 / 7, 'documentation counts each item');
   assert.equal(standing([], 'Motion'), null, 'nothing to measure');
   assert.match(tpl, /var w = DATA\.healthWeights && DATA\.healthWeights\[a\[0\]\]; return \[a\[0\], typeof w === 'number' && w >= 0 \? w : a\[1\]\];/);
-  assert.match(readFileSync(join(ENGINE, 'lib', 'styleguide-gen.mjs'), 'utf8'), /view\.healthWeights = cfg\.styleguide\.health\.weights;/);
+  assert.match(readFileSync(join(ENGINE, 'lib', 'styleguide-gen.mjs'), 'utf8'), /view\.healthWeights = controlCenterOf\(cfg\)\.health\.weights;/);
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
@@ -1544,13 +1544,13 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
   for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx', 'src/components/button.css', 'src/components/Button.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p))); }
   const cfgFile = join(dir, 'ds-config.json'), cfg = JSON.parse(readFileSync(cfgFile, 'utf8'));
   writeFileSync(cfgFile, JSON.stringify({ ...cfg, styleguide: { ...(cfg.styleguide ?? {}), health: { weights: { Motion: 0 } } } }, null, 2));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/styleguide/index.html')}#health`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#health`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     assert.equal(await run(`location.hash`), '#status', 'the old Health address opens Status');
@@ -1875,7 +1875,7 @@ test('the Status cards\' tips stay short and fixed: 25 words at most, nothing ma
 test('Figma beside the code is off unless the project asks for it (styleguide.figmaCompare)', async () => {
   const { readFileSync } = await import('node:fs');
   const gen = readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8');
-  assert.match(gen, /const variantImages = cfg\.styleguide\?\.figmaCompare === true \? await inTurn\(/, 'no variant image is read without it, so the page has no Figma button');
+  assert.match(gen, /const variantImages = controlCenterOf\(cfg\)\?\.figmaCompare === true \? await inTurn\(/, 'no variant image is read without it, so the page has no Figma button');
 });
 
 test('no tab carries a stage badge: the stage of a part is the features page\'s to say, not the guide\'s (the owner\'s, 11 November 2026)', () => {

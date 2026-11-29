@@ -1,4 +1,4 @@
-// The style guide is the system's own: its controls come from what the code realizes, its look from the system's
+// The control center is the system's own: its controls come from what the code realizes, its look from the system's
 // tokens and components, and the page is checked against the system it shows.
 import { test } from 'node:test';
 import { templateText } from '../lib/styleguide-template.mjs';
@@ -99,7 +99,7 @@ test('the page\'s switches and text fields are the system\'s own components, rea
   assert.deepEqual(field, { from: 'input', markup: '<div class="fieldWrap"><input type="text" aria-label="Value" class="fieldInput"></div>' });
 });
 
-test('the style guide check: only the system\'s tokens on the page; a role with no token is a warning; the page\'s own accessibility', () => {
+test('the control center check: only the system\'s tokens on the page; a role with no token is a warning; the page\'s own accessibility', () => {
   const page = (css, body = '<main><h1>System</h1></main>') => `<html lang="en"><head><style data-system>.x{color:#f00}</style><style>${css}</style></head><body>${body}</body></html>`;
   const clean = page(':root { --sg-bg: Canvas; } :root { --sg-bg: var(--bg); } .a { color: var(--sg-text); padding: var(--sg-space-s) 1px; font-size: var(--sg-s); }');
   assert.deepEqual(failures(checkStyleguidePage(clean)), [], 'the system\'s own CSS (data-system) is not the page\'s');
@@ -205,7 +205,7 @@ test('how a component moves, from the system\'s CSS: its entry, its exit, the ov
   assert.equal(motionUi('#tt', css), null);
 });
 
-test('the style guide check: a button or link the page draws itself fails; a font of its own fails; inherit passes', () => {
+test('the control center check: a button or link the page draws itself fails; a font of its own fails; inherit passes', () => {
   const page = (css, body) => `<html lang="en"><head><style>${css}</style></head><body><main><h1>S</h1>${body}</main></body></html>`;
   const body = '<a class="chip-link" href="#">A</a><script>var b = document.createElement(\'button\'); b.className = \'mine\';</script>';
   assert.deepEqual([...controlClasses(body)].sort(), ['chip-link', 'mine']);
@@ -236,7 +236,7 @@ test('the page\'s menu and close buttons are the system\'s icon-only button', ()
   assert.equal(iconButtonUi([{ name: 'x', role: 'button', markup: '<button class="bText"><span class="label"></span><svg></svg></button>' }], css), null, 'an empty label holder is a text button');
 });
 
-test('each difference in plain English for the style guide: a contract field, a measurement, a contrast, a raw token', () => {
+test('each difference in plain English for the control center: a contract field, a measurement, a contrast, a raw token', () => {
   assert.equal(plainDifference('modal.fontSizeVar: contract=null  Figma="l"'), "In Figma the text size is the l text style, but the code's contract (its written spec) says no text size is set.");
   assert.equal(plainDifference('modal.children.header.gapVar: contract="(uncontracted - add a children entry)"  Figma="gap/s"'), "In Figma the space between the items in its header part is gap/s, but the code's contract (its written spec) does not describe that part yet.");
   assert.equal(plainDifference('input.fillStructure: contract="before"  Figma="none"'), "In Figma it has no fill, but the code's contract (its written spec) says it has a fill on a layer behind its content.");

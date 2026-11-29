@@ -84,11 +84,11 @@ test('what changed since the run before: what got worse first, then what was fix
   assert.equal(runMessage({ failed: 0, checks: 3, since: null }), 'all 3 checks pass');
 });
 
-test('a style guide build in one line: built or not, what it holds, its page check, and whether it was published', async () => {
+test('a control center build in one line: built or not, what it holds, its page check, and whether it was published', async () => {
   const { buildMessage } = await import('../lib/chat-notify.mjs');
-  assert.equal(buildMessage({ project: 'Acme', components: '12 components agreed', published: true, url: 'https://ci.example.com/1' }), 'Acme: style guide built · 12 components agreed · published to the page the team opens · https://ci.example.com/1');
-  assert.equal(buildMessage({ components: '12 components agreed', published: false }), 'style guide built · 12 components agreed · not published: the team\'s page is behind it');
-  assert.equal(buildMessage({ components: '12 components agreed', problems: 2, published: false }), 'style guide built · 12 components agreed · its page check found 2 problems, so it was not published');
-  assert.equal(buildMessage({ components: '12 components agreed' }), 'style guide built · 12 components agreed', 'already the page the team opens: nothing to add');
-  assert.equal(buildMessage({ built: false, why: 'its script stopped' }), 'the style guide was not built: its script stopped');
+  assert.equal(buildMessage({ project: 'Acme', components: '12 components agreed', published: true, url: 'https://ci.example.com/1' }), 'Acme: control center built · 12 components agreed · published to the page the team opens · https://ci.example.com/1');
+  assert.equal(buildMessage({ components: '12 components agreed', published: false }), 'control center built · 12 components agreed · not published: the team\'s page is behind it');
+  assert.equal(buildMessage({ components: '12 components agreed', problems: 2, published: false }), 'control center built · 12 components agreed · its page check found 2 problems, so it was not published');
+  assert.equal(buildMessage({ components: '12 components agreed' }), 'control center built · 12 components agreed', 'already the page the team opens: nothing to add');
+  assert.equal(buildMessage({ built: false, why: 'its script stopped' }), 'the control center was not built: its script stopped');
 });

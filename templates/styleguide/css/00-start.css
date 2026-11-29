@@ -1,8 +1,8 @@
-/* ── Style guide chrome: the template is the layout only. Every colour, font, text size, radius, space and shadow
+/* ── Control center chrome: the template is the layout only. Every colour, font, text size, radius, space and shadow
    is a role variable the engine fills with the design system's own tokens (CHROME below); what the system has no
    token for falls back to the template's defaults: the browser's own colours (Canvas, CanvasText; near black and near
    white in a dark mode, never pure) and font, and a small
-   type scale of its own (12, 13, 14 and 15px); the style guide check lists it. ──────────────────────────────────── */
+   type scale of its own (12, 13, 14 and 15px); the control center check lists it. ──────────────────────────────────── */
 :root {
   color-scheme: light dark;
   --sg-stick-gap: var(--sg-card-gap);   /* every page: the room between its stuck bars and a card's or table's stuck head, painted with the page so what scrolls under it is hidden (one value, set here) */

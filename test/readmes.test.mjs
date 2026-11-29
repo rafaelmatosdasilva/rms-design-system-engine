@@ -136,15 +136,15 @@ test('a store whose pipeline skips the build while a variable is unset says the 
   assert.match(t, /interval `0 \* \* \* \*`/, 'the steps are still listed');
 });
 
-test('a store with no pipeline says the style guide is updated by whoever runs the engine', () => {
+test('a store with no pipeline says the control center is updated by whoever runs the engine', () => {
   const r = storeRepos(cfg);
   const ps = projects()['design/acme-guide'].files;
   const tree = Object.keys(ps).filter((f) => f !== '.gitlab-ci.yml');
   const t = storeSection(r[0], { name: 'Acme DS', tree, ci: null, others: r, prof: profileRepo(cfg), project: cfg.project });
-  assert.match(t, /\*\*How it is updated:\*\* nothing here builds it on its own; whoever runs the engine does\. `--styleguide` builds it; `--publish-styleguide` sends it at any time\./);
+  assert.match(t, /\*\*How it is updated:\*\* nothing here builds it on its own; whoever runs the engine does\. `--control-center` builds it; `--publish-control-center` sends it at any time\./);
   assert.doesNotMatch(t, /### The pipeline/);
   const auto = storeSection(r[0], { name: 'Acme DS', tree, ci: null, others: r, prof: profileRepo(cfg), project: cfg.project, publish: 'auto' });
-  assert.match(auto, /`--styleguide` builds it and sends it here when it is behind what it is built from; `--publish-styleguide`/);
+  assert.match(auto, /`--control-center` builds it and sends it here when it is behind what it is built from; `--publish-control-center`/);
   const piped = storeSection(r[0], { name: 'Acme DS', tree: Object.keys(ps), ci: ps['.gitlab-ci.yml'], others: r, prof: profileRepo(cfg), project: cfg.project, publish: 'auto' });
   assert.doesNotMatch(piped, /How it is updated/, 'a pipeline here says how it runs instead');
 });
@@ -216,17 +216,17 @@ test('a later run where only a store moved keeps the code\'s line, read from the
   assert.equal(g.commits().length, commits);
 });
 
-// A store that does not keep the style guide says where it is, so neither a person nor an agent builds or copies one
+// A store that does not keep the control center says where it is, so neither a person nor an agent builds or copies one
 // there (the owner's, 16 November 2026).
-test('a store without the style guide says where it is, built from where, and never here', () => {
+test('a store without the control center says where it is, built from where, and never here', () => {
   const r = storeRepos(cfg);
   const layer = r.find((e) => e.repo.path === 'design/acme-layer'), guide = r.find((e) => e.repo.path === 'design/acme-guide');
   const t = storeSection(layer, { name: 'Acme DS', tree: [], ci: null, others: r, prof: profileRepo(cfg), project: cfg.project });
-  assert.match(t, /### The style guide is not here/);
+  assert.match(t, /### The control center is not here/);
   assert.match(t, /`index\.html` in `design\/acme-guide`: open it there\./);
-  assert.match(t, /built from the design system's own project \(`web\/acme-ui`\) and sent there with `--publish-styleguide`/);
+  assert.match(t, /built from the design system's own project \(`web\/acme-ui`\) and sent there with `--publish-control-center`/);
   assert.match(t, /Never build it or copy it into this repository, by hand or by an agent\./);
-  assert.ok(!/;/.test(t.split('### The style guide is not here')[1].split('###')[0]), 'two sentences, never a ";"');
+  assert.ok(!/;/.test(t.split('### The control center is not here')[1].split('###')[0]), 'two sentences, never a ";"');
   const g = storeSection(guide, { name: 'Acme DS', tree: [], ci: null, others: r, prof: profileRepo(cfg), project: cfg.project });
   assert.doesNotMatch(g, /is not here/, 'the store that keeps it says how to open it, not where it is not');
 });

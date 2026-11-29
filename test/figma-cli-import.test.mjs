@@ -66,7 +66,7 @@ test('the command writes the snapshots ds-config names, and the audit reads them
   assert.match(a.stdout, /TO BUILD {2}17 tokens/);
 });
 
-test('each collection\'s modes in Figma\'s own order, by snapshot key, for the style guide to list them so', () => {
+test('each collection\'s modes in Figma\'s own order, by snapshot key, for the control center to list them so', () => {
   const design = tidepoolDesign();
   const col = (design.variables ?? []).find((c) => (c.modes ?? []).length > 1);
   col.modes = [...col.modes].reverse();

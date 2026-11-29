@@ -561,8 +561,8 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !fromCheck(e)) closeToken(true); });
   window.addEventListener('hashchange', function () { closeToken(false); });
   function linkVars(text) { return esc(text).replace(/(^|[^\w-])(--[\w-]+)/g, function (m, pre, v) { return pre + usesLink(v); }); }
-  if (DATA.title) { document.getElementById('sg-title').textContent = DATA.title; document.title = DATA.title + ' · Living style guide'; }
-  // The top of the menu: the project's own logo (styleguide.logo), when it gives one, in place of the system's name,
+  if (DATA.title) { document.getElementById('sg-title').textContent = DATA.title; document.title = DATA.title + ' · Living control center'; }
+  // The top of the menu: the project's own logo (controlCenter.logo), when it gives one, in place of the system's name,
   // which is then said to a screen reader only; it follows the page's light and dark.
   //
   // With no logo of its own, the system's own name takes its place, in the style of the Status page's own numbers, over
