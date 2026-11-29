@@ -16,15 +16,24 @@ const HERE = new URL('./', import.meta.url);
 // Every test file, in the order the shell lists test/*.test.mjs.
 export const testFiles = () => readdirSync(HERE).filter((f) => f.endsWith('.test.mjs')).sort();
 
-export const readWeights = () => {
-  try { return JSON.parse(readFileSync(new URL('shard-weights.json', HERE), 'utf8')); } catch { return {}; }
+// A system can keep a table of its own (Windows runs some files several times slower than Ubuntu, and others not at
+// all, so Ubuntu's seconds split Windows' work 8, 12, 13 and 17 minutes): `name` is read when it is there, the shared
+// table while it is not yet.
+export const readWeights = (name = 'shard-weights.json') => {
+  for (const n of [name, 'shard-weights.json']) {
+    try { return JSON.parse(readFileSync(new URL(n, HERE), 'utf8')); } catch { /* the next */ }
+  }
+  return {};
 };
 
 // The files of quarter `index` (1-based) of `total`, each file in exactly one quarter.
+export const START = 1;
 export function shardOf(files, weights, index, total) {
   const known = files.map((f) => weights[f]).filter((s) => typeof s === 'number').sort((a, b) => a - b);
   const typical = known.length ? known[known.length >> 1] : 1;
-  const secs = (f) => (typeof weights[f] === 'number' ? weights[f] : typical);
+  // Every file also costs its start (a process of its own, its imports), which the table's seconds leave out: 225
+  // files read 0 s there, and with nothing to weigh them one machine was dealt all of them, 308 files to the others' 84.
+  const secs = (f) => START + (typeof weights[f] === 'number' ? weights[f] : typical);
   // Slowest first, ties by name, so every machine works the same split out without talking to the others.
   const order = [...files].sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1));
   const load = Array(total).fill(0), mine = [];
@@ -51,10 +60,11 @@ export default async function* measure(source) {
 }
 
 if (process.argv[1] && basename(process.argv[1]) === 'shard.mjs') {
-  const [index, total] = process.argv.slice(2).map(Number);
-  if (!(total >= 1 && index >= 1 && index <= total)) {
-    console.error('Usage: node test/shard.mjs <index> <total>   (e.g. 2 4 for the second of four)');
+  const [index, total] = process.argv.slice(2, 4).map(Number);
+  const table = process.argv[4];
+  if (!(total >= 1 && index >= 1 && index <= total) || (table && !/^[\w.-]+\.json$/.test(table))) {
+    console.error('Usage: node test/shard.mjs <index> <total> [table.json]   (e.g. 2 4 for the second of four; the table in test/, shard-weights.json when none is named)');
     process.exit(2);
   }
-  console.log(shardOf(testFiles(), readWeights(), index, total).map((f) => `test/${f}`).join('\n'));
+  console.log(shardOf(testFiles(), readWeights(table), index, total).map((f) => `test/${f}`).join('\n'));
 }

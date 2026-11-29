@@ -48,6 +48,10 @@ On a pull request, CI runs the suite on four machines at once, each a quarter of
 node --test --test-reporter=./test/shard.mjs test/*.test.mjs > test/shard-weights.json
 ```
 
+Every file also counts one second for its start, which the measured seconds leave out, so the many quick files are dealt out evenly too.
+
+Windows runs the suite on six machines, split by its own seconds in `test/shard-weights-windows.json`: some files take several times longer there than on Ubuntu. Every Windows run measures them again and keeps each machine's as `weights-<n>.json` in its `windows-count-<n>` artifact. To refresh the table, download a green run's artifacts and merge the six files into `test/shard-weights-windows.json`.
+
 `sync-docs.mjs --check` exits non-zero if the gate counts or gate labels in `README.md`, the pages in `docs/` or the guide no longer match `lib/audit.mjs`. Run it without `--check` to patch them.
 
 ## What a change needs
