@@ -208,6 +208,8 @@
   // shared by every component. Drawn with lines in the text's colour, never one of the system's icons.
   var NAV_MARK = {
     'identity': '<path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.3-.8.8-1.5-.5-.8 0-1.7 1-1.7h1.5a3 3 0 0 0 3-3c0-3.4-2.8-6.2-6.3-6.2z"/><circle cx="4.8" cy="7.2" r=".7"/><circle cx="7.6" cy="4.6" r=".7"/><circle cx="10.8" cy="6.2" r=".7"/>',   // a painter's palette
+    // A signpost: which way the team went, and the way it did not.
+    decisions: '<path d="M8 1.5v13"/><path d="M3.5 3h7l2 2-2 2h-7z"/><path d="M12.5 9h-7l-2 1.75 2 1.75h7z"/>',
     tokens: '<path d="M8 2 14 5 8 8 2 5Z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/>',
     index: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
     health: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',   // a pulse in a square: the system's health
