@@ -1,1 +1,20 @@
-{ "private": true, "description": "The react-scripts a React system built as a Create React App app has, for test/react-apps.test.mjs: its components drawn by the webpack config react-scripts makes for it.", "dependencies": { "react": "18", "react-dom": "18", "react-scripts": "5.0.1" } }
+{
+  "private": true,
+  "description": "The react-scripts a React system built as a Create React App app has, for test/react-apps.test.mjs: its components drawn by the webpack config react-scripts makes for it. Create React App is no longer maintained: the overrides give its packages their patched versions (the dev server is never started; the harness runs webpack itself).",
+  "dependencies": {
+    "react": "18",
+    "react-dom": "18",
+    "react-scripts": "5.0.1"
+  },
+  "overrides": {
+    "@tootallnate/once": "^2.0.1",
+    "nth-check": "^2.0.1",
+    "postcss": "^8.5.32",
+    "serialize-javascript": "^7.1.4",
+    "svgo": "^2.8.4",
+    "underscore": "^1.13.8",
+    "uuid": "^11.1.1",
+    "webpack-dev-middleware": "^8.6.0",
+    "webpack-dev-server": "^6.1.0"
+  }
+}

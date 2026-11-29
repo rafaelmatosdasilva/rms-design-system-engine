@@ -1,1 +1,12 @@
-{ "private": true, "description": "The Next.js a React system built as a Next.js app has, for test/react-apps.test.mjs: its components drawn by the webpack config Next makes for it.", "dependencies": { "next": "15", "react": "19", "react-dom": "19" } }
+{
+  "private": true,
+  "description": "The Next.js a React system built as a Next.js app has, for test/react-apps.test.mjs: its components drawn by the webpack config Next makes for it. The override gives Next's pinned PostCSS its patched version.",
+  "dependencies": {
+    "next": "15",
+    "react": "19",
+    "react-dom": "19"
+  },
+  "overrides": {
+    "postcss": "^8.5.32"
+  }
+}
