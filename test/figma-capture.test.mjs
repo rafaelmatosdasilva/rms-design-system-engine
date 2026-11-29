@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue } from '../lib/figma-capture.mjs';
+import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue } from '../lib/figma-capture.mjs';
 import { snapshotsFromDesign } from '../lib/figma-cli-import.mjs';
 import { largeVarsFile, asFigma as asLargeFigma } from './figma-standin.mjs';
 import { tempDir } from './helpers.mjs';
@@ -305,14 +305,64 @@ test('figma-cli: a call that fails is tried once more after a pause; two failure
   const paused = [];
   const pause = async (ms) => { paused.push(ms); };
   let f = answers([{ status: 1, stdout: '', stderr: '' }, { status: 0, stdout: '{"ok":1}\n', stderr: '' }]);
-  assert.equal(await figmaCliEval(root, { spawn: f.spawn, pause, retryMs: 7 })('return 1'), '{"ok":1}\n');
+  assert.equal(await figmaCliEval(root, { spawn: f.spawn, pause, retryMs: 7, stale: async () => false })('return 1'), '{"ok":1}\n');
   assert.deepEqual(f.asked, [['figma-cli', 'eval'], ['figma-cli', 'eval']]);
   assert.deepEqual(paused, [7]);
   f = answers([{ status: 1, stdout: 'x\n✗ Not connected to Figma\n\n', stderr: '' }, { status: 1, stdout: '✗ Execution timeout (90s).\n', stderr: '' }]);
-  await assert.rejects(figmaCliEval(root, { spawn: f.spawn, pause })('return 1'), /did not finish, twice: ✗ Execution timeout \(90s\)\.$/);
+  await assert.rejects(figmaCliEval(root, { spawn: f.spawn, pause, stale: async () => false })('return 1'), /did not finish, twice: ✗ Execution timeout \(90s\)\.$/);
   f = answers([{ status: 0, stdout: '1\n' }]);
   assert.equal(await figmaCliEval(root, { spawn: f.spawn, pause })('return 1'), '1\n');
   assert.equal(f.asked.length, 1, 'a call that works is made once');
+});
+
+// figma-cli calls its daemon gone when a health check takes over 1 s, which a busy Figma can cause mid-read: the call
+// then prints how to connect. That is tried four times in all, each pause longer; a script that failed is not.
+test('figma-cli: a call where figma-cli lost Figma is tried four times, the pauses longer each time', async () => {
+  const root = tempDir('figma-cli-eval-');
+  const lost = { status: 1, stdout: '  Make sure Figma is running:\n  figma-ds-cli connect --safe (Safe Mode)\n', stderr: '' };
+  const answers = (list) => { const left = [...list], asked = []; return { asked, spawn: (cmd, args) => { if (args[0] !== 'eval') return { status: 0 }; asked.push(1); return left.shift(); } }; };
+  let paused = [];
+  const pause = async (ms) => { paused.push(ms); };
+  let f = answers([lost, lost, lost, { status: 0, stdout: '{"ok":1}\n' }]);
+  assert.equal(await figmaCliEval(root, { spawn: f.spawn, pause, retryMs: 10, stale: async () => false })('return 1'), '{"ok":1}\n', 'the fourth try is taken');
+  assert.deepEqual(paused, [10, 30, 60]);
+  paused = [];
+  f = answers([lost, lost, lost, lost, { status: 0, stdout: 'never asked' }]);
+  await assert.rejects(figmaCliEval(root, { spawn: f.spawn, pause, stale: async () => false })('return 1'), /did not finish, 4 times: figma-ds-cli connect --safe \(Safe Mode\)$/);
+  assert.equal(f.asked.length, 4);
+  f = answers([lost, { status: 1, stdout: '✗ Error: x is not defined\n' }, { status: 0, stdout: 'never asked' }]);
+  await assert.rejects(figmaCliEval(root, { spawn: f.spawn, pause, stale: async () => false })('return 1'), /did not finish, twice: ✗ Error: x is not defined$/, 'a script that fails is not run again and again');
+  assert.ok(LOST_FIGMA.test('✗ Not connected to Figma') && !LOST_FIGMA.test('✗ Execution timeout (90s).'), 'Figma not answering in time is not a lost Figma: the script may still be running');
+});
+
+// The second daemon figma-cli starts writes a new token and dies, and the first refuses every call after: only a
+// restart ends it. It is restarted once, only when it refuses the token figma-cli holds, and never for a script error.
+test('figma-cli: a daemon that refuses figma-cli\'s own token is restarted once, and the call goes on', async () => {
+  const root = tempDir('figma-cli-eval-');
+  const lost = { status: 1, stdout: '  Make sure Figma is running:\n  figma-ds-cli connect --safe (Safe Mode)\n', stderr: '' };
+  const calls = [];
+  const left = [lost, lost, { status: 0, stdout: '1\n' }];
+  const spawn = (cmd, args) => { calls.push(args.slice(0, 2).join(' ')); return args[0] === 'eval' ? left.shift() : { status: 0 }; };
+  let asked = 0;
+  assert.equal(await figmaCliEval(root, { spawn, pause: async () => {}, stale: async () => { asked++; return true; } })('return 1'), '1\n');
+  assert.deepEqual(calls, ['eval --file', 'daemon restart', 'eval --file', 'eval --file'], 'restarted once, before the second try');
+  assert.equal(asked, 1, 'asked once: a restart is never repeated');
+  calls.length = 0;
+  const fine = [lost, { status: 0, stdout: '1\n' }];
+  await figmaCliEval(root, { spawn: (cmd, args) => { calls.push(args[0]); return args[0] === 'eval' ? fine.shift() : { status: 0 }; }, pause: async () => {}, stale: async () => false })('return 1');
+  assert.deepEqual(calls, ['eval', 'eval'], 'a daemon that takes the token is never restarted');
+});
+
+test('figma-cli: the daemon refuses its token only on a 403 for the token in figma-cli\'s file', async () => {
+  const home = tempDir('figma-home-');
+  assert.equal(await daemonTokenStale({ home, fetchImpl: async () => ({ status: 403 }) }), false, 'no token file: nothing to say');
+  mkdirSync(join(home, '.figma-ds-cli'), { recursive: true });
+  writeFileSync(join(home, '.figma-ds-cli', '.daemon-token'), 'abc\n');
+  const seen = [];
+  assert.equal(await daemonTokenStale({ home, env: { DAEMON_PORT: '3457' }, fetchImpl: async (url, o) => { seen.push([url, o.headers['X-Daemon-Token']]); return { status: 403 }; } }), true);
+  assert.deepEqual(seen, [['http://127.0.0.1:3457/health', 'abc']]);
+  assert.equal(await daemonTokenStale({ home, fetchImpl: async () => ({ status: 200 }) }), false);
+  assert.equal(await daemonTokenStale({ home, fetchImpl: async () => { throw new Error('ECONNREFUSED'); } }), false, 'no daemon at all is not a refused token');
 });
 
 test('figma-cli: a long read is given its own timeout and room for a large answer', async () => {
