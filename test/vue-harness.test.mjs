@@ -221,6 +221,26 @@ test('a text with no default takes the value the project\'s own pages pass it mo
   assert.equal(s.class, undefined); assert.equal(s.title, undefined, 'a bound value is never taken');
 });
 
+// A page that writes the text null (to show what a missing value draws) gives no sample: taken as one, every variant of
+// the component drew with the text "null" as its address, and the browser asked the host for /null.
+test('a page that writes the text null or undefined gives the prop no sample', () => {
+  const dir = tempDir('vue-samples-null-'); mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src', 'A.vue'), '<template><Card card-image-url="null" label="undefined" /><Card card-image-url="null" size="l" /></template>');
+  const s = propSamples(dir);
+  assert.equal(s.cardImageUrl, undefined); assert.equal(s.label, undefined); assert.equal(s.size, 'l');
+});
+
+// An item's picture address no page gives (an option's imageURL) is left out: its own name and number was an address the
+// browser asked the host for and never found, while a word field still reads as its name.
+test('a list item\'s picture address no page gives is left out, never its own name as an address', async () => {
+  const { sampleValue } = await import('../lib/vue-harness.mjs');
+  for (const f of ['imageURL', 'src', 'thumbnailImage', 'avatarUrl', 'imgSrc']) assert.equal(sampleValue(f, 0), undefined, f);
+  assert.equal(sampleValue('path', 0), 'Path 1', 'a route is only followed when clicked');
+  assert.equal(sampleValue('text', 0), 'Text 1');
+  assert.equal(sampleValue('linkLabel', 1), 'LinkLabel 2', 'a word about a link is still words');
+  assert.equal(sampleValue('imageURL', 0, { imageURL: 'https://example.com/a.png' }), 'https://example.com/a.png', 'one the project gives is used');
+});
+
 test('a part loaded by a name it is given gets the name of a file it can load, the one the code uses most first', async () => {
   const { asyncChoices, keyedNames, withChoices, withCaseChoices } = await import('../lib/vue-harness.mjs');
   const dir = tempDir('vue-parts-'); mkdirSync(join(dir, 'src', 'tiles'), { recursive: true }); mkdirSync(join(dir, 'src', 'panel'));
