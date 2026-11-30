@@ -423,6 +423,21 @@
       requestAnimationFrame(go);
     })();
   }
+  // The browser's own jump to the address's section can come after the router's scroll to the top, measured against a
+  // page still settling (on macOS, two pixels down, where every page opens at its top). It lands with the navigation, in
+  // the first frames: a scroll there is undone, and nothing later is, so a person's scroll or a script's is never taken
+  // back. A key, a wheel, a touch or a press in those frames ends it at once.
+  function holdTop(at) {
+    var moved = false, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    var stop = function () { moved = true; };
+    var jump = function () { if (!moved && (location.hash || '#') === at && window.scrollY !== 0) window.scrollTo(0, 0); };
+    kinds.forEach(function (k) { window.addEventListener(k, stop, { passive: true }); });
+    window.addEventListener('scroll', jump, { passive: true });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      kinds.forEach(function (k) { window.removeEventListener(k, stop, { passive: true }); });
+      window.removeEventListener('scroll', jump, { passive: true });
+    }); });
+  }
   window.addEventListener('popstate', function () {
     var at = location.hash || '#', y = SCROLL[at];
     if (!(y > 0)) return;
@@ -495,7 +510,7 @@
       var page = target.id + (target._screen ? '/' + (target._title ? at.slug : '') : ''), fresh = route.at !== page; route.at = page;
       // Every page opens at its top, the browser's own jump to the address's section undone - except on Back or
       // Forward to an address this visit already showed, which lands where the person left it.
-      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); }
+      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); else holdTop(location.hash || '#'); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
       if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
