@@ -33,14 +33,23 @@ The guide Claude reads is `rms-design-system-engine.md`, with `cookbook/` and `r
 
 ## Run the tests
 
-The full suite needs Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools and fetch the DSDS releases once (the pinned one and each older one the view is written in), then run the suite and the docs check:
+The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools and fetch the DSDS releases once (the pinned one and each older one the view is written in), then run the tests your change reaches and the docs check:
 
 ```bash
-for d in .ci-tools .lint-tools .vue-tools .vue-cli-tools .nuxt-tools .react-tools .next-tools .cra-tools .lit-tools .svelte-tools .angular-tools .storybook-tools .wordpress-tools; do npm ci --prefix test/$d; done
+node test/tools.mjs
 node lib/dsds-release.mjs fetch
-node --test test/*.test.mjs
+node --test $(node test/affected.mjs)
 node lib/sync-docs.mjs --check
 ```
+
+- **`test/tools.mjs`** installs the thirteen test tool folders from their lockfiles once per computer, in `~/.cache/rms-design-system-engine/test-tools` (or `RMS_TEST_TOOLS_CACHE`), and copies them into each checkout. A lockfile that moves is a new install.
+- **`test/affected.mjs`** prints the test files your change needs, against `origin/main`: the ones it touches, imports or names, every quick file and the lint. `--why` says why each was picked. When the change reaches most of the suite, it prints all of it.
+- **The whole suite** (`node --test test/*.test.mjs`, about seventy minutes of test time) runs on every pull request, and nothing merges until it is green. Run it here to reproduce what a pull request's run found.
+
+GitHub runs twenty jobs at a time for this repository, and a pull request starts about seventeen, so what slows a merge is more often the wait for a machine than the run itself. Two things keep that wait short without leaving anything out:
+
+- **A newer commit cancels its pull request's older run** of the suite, Windows and CodeQL: only the newest commit can merge. A run of `main` is never cancelled.
+- **The DSDS releases are kept between runs** (`actions/cache`), keyed by the releases fetched and by `lib/dsds-release.mjs`. A pull request reads what `main` kept and never writes where another run reads.
 
 On a pull request, CI runs the suite on four machines at once, each a quarter of the files. `test/shard.mjs` splits them so each machine gets about a quarter of the time, by how long each file took when last measured. When the quarters drift apart, measure again:
 
@@ -59,14 +68,13 @@ Windows runs the suite on six machines, split by its own seconds in `test/shard-
 - **A test for new behaviour,** one that fails without the change. A new check is tested with a mistake planted on purpose, so it is known to catch what it claims.
 - **A test for a fixed bug,** one that reproduces it.
 - **Every test passing,** none skipped for want of Chrome or the test tools. The browser tests need the tool folders
-  installed (`npm ci --prefix test/.vue-tools`, and the same for `.react-tools`, `.next-tools`, `.cra-tools`, `.lit-tools`, `.svelte-tools`, `.angular-tools`, `.storybook-tools`, `.wordpress-tools`, `.vue-cli-tools`, `.nuxt-tools`,
-  `.ci-tools`, `.lint-tools`) — each skips rather than fails without them, so a run can read as clean while missing
+  installed (`node test/tools.mjs`) — each skips rather than fails without them, so a run can read as clean while missing
   whole groups.
 - **No new npm dependency.** The engine has none, and that is part of what it promises.
 - **Nothing private.** No client, product, person, host or token name, in code, tests, examples or messages. Examples use invented names (Acme, cardTile). The required Privacy check refuses anything else.
 - **Docs that match.** A change people can see updates the README, `docs/` or the guide files in the same change.
 
-A change to the guide files (`rms-design-system-engine.md`, `cookbook/`, `reference/`) also needs a fresh skill evaluation, recorded in `test/skill-evals/RESULTS.md`. The evaluation (`node test/skill-evals/continuous.mjs`) runs on your Claude plan's login, billed against its usage limits. With `ANTHROPIC_API_KEY` set, it runs through the Agent SDK instead (`npm ci --prefix test/.eval-tools` first), billed to that key's API credits, which include the monthly credits a Max or Team plan comes with. Those credits don't cover Claude Code.
+A change to the guide files (`rms-design-system-engine.md`, `cookbook/`, `reference/`) also needs a fresh skill evaluation, recorded in `test/skill-evals/RESULTS.md`. The evaluation (`node test/skill-evals/continuous.mjs`, with `--changed` to run only the tasks a changed recipe serves) runs on your Claude plan's login, billed against its usage limits. With `ANTHROPIC_API_KEY` set, it runs through the Agent SDK instead (`npm ci --prefix test/.eval-tools` first), billed to that key's API credits, which include the monthly credits a Max or Team plan comes with. Those credits don't cover Claude Code.
 
 
 Each run also says what following the guide cost it before it did anything (`test/skill-evals/procedure.mjs`), and `report.mjs` prints it per model beside the pass rates, never as part of the rule:
@@ -113,7 +121,7 @@ The issue names each failing job with the number of the streak's runs it appeare
 
 Actions are pinned by commit, so they are updated on purpose rather than by drift. Dependabot watches them and opens one grouped pull request a week when any has moved (`.github/dependabot.yml`); it arrives labelled `release: patch` and goes through the same gate as any other change.
 
-The test tools under `test/` are watched the same way, with one grouped pull request a day for each folder: every folder with a lockfile has its entry, and `test/test-tool-majors.test.mjs` fails when one has none.
+The test tools under `test/` are watched the same way, in three grouped pull requests a day, an hour apart: the frameworks and tools the suite proves the engine against (their majors left out), the TypeScript tools, and the rest. Fifteen pull requests at the same minute, one a folder, held every other pull request in GitHub's queue for up to twenty minutes. Every folder with a lockfile is in one of them, and `test/test-tool-majors.test.mjs` fails when one is not. A security fix still comes at once, on its own.
 
 Their majors are left out of those bumps. Each framework's folder is the app the suite proves the engine against (Vue, Nuxt, React, Next.js, Create React App, Angular, Lit, Storybook), and a new major is another app to prove, beside the one before, since teams move on at their own pace. So it is a pull request of its own, never a bump. The same holds for a new major of ESLint, which changes the rules the engine's code is held to, and of TypeScript, whose 7 has no JavaScript API for the engine to read JSX and Props with.
 
