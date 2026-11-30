@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { WCAG22, WCAG_PAGE_SOURCE, WCAG_KIND } from '../lib/wcag21.mjs';
 import { A11Y_GUIDE, severityOf } from '../lib/a11y-check.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
@@ -59,7 +59,7 @@ test('the whole run on a page that plays something: both findings reported with 
   try {
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'media.html')).href, '--json', '--no-axe', '--no-states'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     assert.ok((d.ran ?? []).includes('media'), `the media checks ran: ${JSON.stringify(d.ran)}`);
     const of = (k) => (d.issues ?? []).filter((i) => i.issue === k);
     assert.equal(of('captions').length, 1, JSON.stringify((d.issues ?? []).map((i) => i.issue)));

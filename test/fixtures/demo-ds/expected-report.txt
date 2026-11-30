@@ -311,6 +311,7 @@ Verdict: 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA
    next up: chip. Run with --component chip, fix, run again.
 
 📋 Differences between Figma and the code: 11 open, in one list → .design-system-engine-out/differences.md
+❓ Which one is right when Figma, the code and the docs disagree? Until your team says, Figma is assumed. Say "Figma is right", "the code is right", "split" (Figma for names and structure, the code for values and behaviour) or "the docs are right", and every difference says who changes it (rms-design-system-engine --truth figma|code|split|docs).
 
 ─── SUMMARY (relay this in the chat as is; also in .design-system-engine-out/summary.md) ───
 

@@ -855,6 +855,24 @@ what failed, what changed since the run before, what is open, where to read the 
   same as a hosted one.
 - With the variable unset, the run says what to set and posts nothing.
 
+### Which one is right
+
+When Figma, the code and the docs disagree, one of them has to be right, or every difference becomes a debate. Your team says which, once:
+
+| Choice | What it means |
+|---|---|
+| `figma` | Figma is right. The code changes to match. |
+| `code` | The code is right. Figma changes to match. |
+| `split` | Figma is right about names and structure (components, props, variants, layers, slots). The code is right about values and behaviour (sizes, spacing, colours, type, effects, motion, states). |
+| `docs` | The documentation is right. Figma and the code change to match it. |
+
+- **Say it in your own words**, such as "the code is right" or "split". It is saved as `truth` in `ds-config.json` (`--truth <choice>` in the terminal, and `--truth` alone says the current one).
+- **Nothing is asked up front.** Until your team chooses, the engine works as it always has: Figma leads, unless its record shows the code changed since they last agreed. Every report with a difference says this is assumed, and asks once which one is right.
+- **Once chosen, each difference goes to the side that is wrong**, whatever moved. The differences list, the hand-back files and the control center's tasks all follow it.
+- **It is never guessed.** The engine sees what changed between two of its reads, never in what order people worked, so it does not infer your workflow.
+- **Two things still decide on their own.** A difference you keep on purpose with `--truth figma|code` keeps its own answer. And WCAG 2.2 at level AA is the floor whichever side is right: a colour pair short of contrast is fixed where it fails.
+- **No clear owner** (a fact that keeps switching sides) says what your choice decided, instead of asking you to decide.
+
 ### Differences you keep on purpose
 
 Some differences are decisions, not mistakes. When your team decides to keep one, [tell Claude](features.md#measure-figma-code-parity) and give the reason.
@@ -901,6 +919,7 @@ Each finding in `findings.json` says its `layer`, and what its check did with it
 - A check that had nothing to read shows **Not run** with the reason, never Pass.
 - What a check cannot see is listed as not comparable, with the reason, not as a difference.
 - Every check is tested with a mistake planted on purpose, in every feature: the four that count their checks, and every other feature's own checks too, each held to a planted fault it must find and a clean case it must pass. `node lib/feature-checks.mjs` lists them by feature.
+- Every patch the engine hands back is tried first, with `git apply`, on a copy of the files it touches. A patch that no longer applies, or applies and leaves its finding in place, is not offered: the run says why, and its findings stay to fix by hand.
 - Every check that can be written another way is tested with legal work written that way too: a colour as `rgb()`, a hover guarded with `:not(:disabled)`, a transition in its longhands, a time in seconds, a shadow without its zeros. It must say the same as it does of the usual way. A check that refuses legal work is fixed, never the work.
 
 ### When a check is wrong

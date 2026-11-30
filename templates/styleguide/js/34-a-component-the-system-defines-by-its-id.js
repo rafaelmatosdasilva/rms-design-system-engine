@@ -402,6 +402,27 @@
   // Where each address was left, so Back lands where the person was reading and not at the top of the page. Taken as
   // the address changes, which is the one moment the page has not scrolled itself yet, and kept for this visit only.
   var SCROLL = {}, backTo = null;
+  // Putting a scroll back needs the page to be tall enough to take it, and this page grows while it draws (Status
+  // fills as each component is tried). One frame after the page is shown was a guess at when that is done, and on a
+  // machine drawing slowly the scroll was clamped to the top and never tried again, so Back landed at the top, the
+  // one thing this exists to stop. It is tried until it sticks, or until the page has stopped growing and plainly
+  // cannot take it. Only from where the page asked for is already the one shown: tried earlier it lands on the page
+  // being left, reads as done, and the router scrolls to the top after it.
+  function putBack(y, at) {
+    var tries = 0, lastH = -1, still = 0;
+    (function go() {
+      if ((location.hash || '#') !== at) return;
+      window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) <= 2) return;
+      var h = document.documentElement.scrollHeight;
+      still = h === lastH ? still + 1 : 0;
+      lastH = h;
+      // Gives up when the page stops growing, never on a clock: a page still drawing is worth another frame, one
+      // that has finished and is still too short never will be.
+      if (++tries > 600 || still > 20) return;
+      requestAnimationFrame(go);
+    })();
+  }
   window.addEventListener('popstate', function () {
     var at = location.hash || '#', y = SCROLL[at];
     if (!(y > 0)) return;
@@ -474,7 +495,7 @@
       var page = target.id + (target._screen ? '/' + (target._title ? at.slug : '') : ''), fresh = route.at !== page; route.at = page;
       // Every page opens at its top, the browser's own jump to the address's section undone - except on Back or
       // Forward to an address this visit already showed, which lands where the person left it.
-      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); requestAnimationFrame(function () { window.scrollTo(0, y); }); }
+      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
       if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }

@@ -39,11 +39,13 @@ The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the 
 node test/tools.mjs
 node lib/dsds-release.mjs fetch
 node lib/wp-schema.mjs fetch
-node --test $(node test/affected.mjs)
+node --test $(node test/affected.mjs) 2>&1 | tee test.log
+node test/skips.mjs test.log
 node lib/sync-docs.mjs --check
 ```
 
 - **`test/tools.mjs`** installs the thirteen test tool folders from their lockfiles once per computer, in `~/.cache/rms-design-system-engine/test-tools` (or `RMS_TEST_TOOLS_CACHE`), and copies them into each checkout. A lockfile that moves is a new install.
+- **`test/skips.mjs`** reads the run and says what did not run, the two kinds apart: what is waiting on something to install, each with the command, and what this machine cannot run at all, each with the machine that can. The gate is met when the first list is empty; the second is met on CI, which has those machines. One count for both is how a run short of a tool came to look exactly like a run on the wrong machine. It is also a reporter (`--test-reporter=./test/skips.mjs`), for a run you are watching rather than saving.
 - **`test/affected.mjs`** prints the test files your change needs, against `origin/main`: the ones it touches, imports or names, every quick file and the lint. `--why` says why each was picked. When the change reaches most of the suite, it prints all of it.
 - **The whole suite** (`node --test test/*.test.mjs`, about seventy minutes of test time) runs on every pull request, and nothing merges until it is green. Run it here to reproduce what a pull request's run found.
 
@@ -131,6 +133,20 @@ Left out, a major would never be seen again. So `lib/test-tool-majors.mjs` asks 
 Dependabot fixes an advisory by moving the package that brings it in, so one under a parent with no release to move to stays open: Create React App is no longer maintained, and Next 15 pins PostCSS exactly. `lib/override-fix.mjs` writes the npm override for those, every day after Dependabot's run (`.github/workflows/overrides.yml`). Only for a package that is not a folder's own dependency and whose advisory no `osv-scanner.toml` has answered, and only to a version npm audit then finds clean: the newest of the major already installed first, then each newer major's. The lockfile is resolved again with `--ignore-scripts`, so none of the new code runs there. Its pull request starts the three checks `main` requires (a pull request a workflow opens starts none) and merges itself once they are green. A package no release fixes yet is left for the advisories watch. Run it by hand with `node lib/override-fix.mjs fix`, which edits the folders in place.
 
 Dependabot's pull requests quote each package's release notes, changelog and commits, which name people, and a squash merge writes a description into the commit message. So the auto-merge workflow keeps only Dependabot's own lines (what it bumps, from which version to which) before turning auto-merge on (`lib/dependabot-body.mjs`), and the privacy check reads that. A package quoted at its version (`pinia@4.1.0`) is not an address to that check either, since a domain ends in letters and a version in a number. An address beside one is still found.
+
+### When someone is waiting on an answer
+
+The repository makes hundreds of pull requests and thousands of workflow runs a month, nearly all its own, so a person's one comment arrives among them with a bot's weight. A person once offered to help on a sister project and waited five weeks, because the notification was one of thousands.
+
+`.github/workflows/waiting-answer.yml` and `lib/waiting-answer.mjs` watch for that the way main-red does: by the state, never the event. The question is **which issues, pull requests and discussions end with a post from someone who is not the maintainer**.
+
+- It runs whenever a person writes, and daily at 08:23, so a missed run is caught the next morning.
+- While anything is waiting it keeps one issue open, titled *Someone is waiting on an answer*. The issue names the maintainer, so GitHub tells them, and lists each item with how long it has waited, the longest first.
+- A new item joining the list gets a comment, so it is said again. The list being brought up to date is not.
+- A reply from the maintainer takes an item off. Bots neither wait nor answer, and two posts in a row are one wait, counted from the first.
+- Only the maintainer can open a pull request (the repository's setting), and workflows from any fork wait for approval. Should one from outside still arrive, it is closed when it is opened, with a note pointing to issues. Nothing of it is checked out or run.
+
+`node lib/waiting-answer.mjs report` asks the same and writes nothing.
 
 ### When a job never got a machine
 

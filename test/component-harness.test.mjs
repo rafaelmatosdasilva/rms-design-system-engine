@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { harnessCases, propsOf, pageColours, loadTypeScript } from '../lib/component-harness.mjs';
 import { findChrome } from '../lib/cdp.mjs';
-import { budget, tempDir } from './helpers.mjs';
+import { budget, tempDir, jsonFrom } from './helpers.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIDEPOOL = join(ENGINE, 'test', 'fixtures', 'tidepool-figma');
@@ -51,7 +51,7 @@ const tidepool = (stepper = null) => {
 const check = (dir) => {
   let out = '';
   try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(200000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = e.stdout ?? ''; }
-  return JSON.parse(out.slice(out.indexOf('{')));
+  return jsonFrom(out, 'the check');
 };
 const ready = CHROME && loadTypeScript(ENGINE) ? false : 'no Chrome or no TypeScript available';
 

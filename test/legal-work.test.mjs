@@ -26,6 +26,14 @@ const commit = (dir) => { execFileSync('git', ['add', '-A'], { cwd: dir }); exec
 const audit = (dir) => {
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs')], { cwd: dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', FORCE_COLOR: '0', CI: '1' }, timeout: budget(300000) });
   const out = normalise((r.stdout ?? '') + (r.stderr ?? ''), dir);
+  // A run stopped partway simply has no later gates in what it printed, and the case below then reads as the check
+  // having changed its verdict on work it should pass - which sends the reader to the check, where nothing is wrong.
+  // The audit ends non-zero whenever it finds a difference, so a status is never the sign: being killed, or never
+  // starting, is. Seen once on a Windows runner carrying four shards, where gate 22 was simply not there.
+  if (r.error || r.signal || r.status === null) {
+    const why = r.error ? `it could not start (${r.error.message})` : `it was stopped by ${r.signal ?? 'the system'}, which on a busy machine means it ran out of time or memory`;
+    throw new Error(`the audit did not finish: ${why}\nwhat it printed last:\n${out.trim().split('\n').slice(-8).join('\n') || '(nothing)'}`);
+  }
   return { out, gates: gates(out) };
 };
 function rewrite({ setup = null, legal }) {
@@ -68,6 +76,9 @@ for (const [n, c] of Object.entries(CASES)) {
   test(`[${g}] passes ${c.what}`, { timeout: budget(120000) }, () => {
     const { before, after } = rewrite(c);
     assert.ok(before.gates[g], `the check ran:\n${before.out.slice(0, 600)}`);
+    // A gate missing from the second run is not the same thing as a gate that changed its mind, and the section is
+    // empty for both, so the two read alike. Said apart here.
+    assert.ok(after.gates[g] !== undefined, `the check did not run the second time: no [${g}] line in what the audit printed.\nIt ended ${after.gates ? `having said ${Object.keys(after.gates).length} gate(s)` : 'saying nothing'}, last lines:\n${after.out.trim().split('\n').slice(-8).join('\n')}`);
     assert.equal(after.gates[g], before.gates[g], `the same verdict on legal work written another way:\n${section(after.out, g)}`);
     // What the check named before (the demo's own differences) it may name again; never something new for the rewrite.
     const had = (section(before.out, g).match(new RegExp(c.names.source, 'gi')) ?? []).length;

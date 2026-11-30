@@ -11,6 +11,34 @@ import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/styleguide-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+
+// Waiting until the page is ready, for every test here that drives it in a browser. One implementation: each test
+// had grown its own, and only this one had learned what the wait is really for.
+const untilWith = (run, errors) => async (expr, ok, what = 'the page') => {
+    let v, last;
+    // It gives up when the page stops changing, not when a clock runs out. The ceiling was raised three times -
+    // ninety seconds at 1659 tests, a hundred and eighty at 1742, three hundred and sixty after that - and each
+    // time the suite grew past it again, because some of what this page writes it measures live in the browser
+    // (the keyboard rows) and the full run starves that. A number picked on a quiet machine is a number that lies
+    // on a busy one.
+    //
+    // What the wait is actually for is a hang, and a hang looks different from slowness: a slow page keeps
+    // changing what it says, a hung one says the same thing for ever. So the window resets every time the read
+    // changes, and only an unchanging page runs it out. A test that passes leaves the moment it is ready, and one
+    // that hangs still fails - now with the thing the page got stuck on.
+    const began = Date.now();
+    let moved = Date.now();
+    while (Date.now() - moved < budget(60000)) {
+      v = await run(expr);
+      if (ok(v)) return v;
+      if (String(v) !== String(last)) { last = v; moved = Date.now(); }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    // A page stuck mid-test is most often one a script error stopped (the router, before it shows the page asked for),
+    // and the errors are otherwise only said at the test's end, which a hang never reaches: said here, with the address.
+    const at = await run('location.hash').catch(() => '?');
+    assert.fail(`${what} stopped changing ${Math.round((Date.now() - moved) / 1000)}s ago (${Math.round((Date.now() - began) / 1000)}s in all) without becoming ready; last read: ${String(v).slice(0, 300)}; the address: ${at}; script errors: ${errors.length ? errors.map((e) => String(e).split('\n').slice(0, 3).join(' ')).join(' | ').slice(0, 1500) : 'none'}`);
+  };
 // A row of a component's table read whole: what the table shows and what only its side panel holds (what was found,
 // what to do), the panel closed again after. In the page, as a script expression.
 // Closed the way the page closes it (_shut), which also takes the panel out of the address - setting the flags by hand
@@ -237,31 +265,7 @@ test('in the browser: no script error, a control changes the real component, the
     // half-drawn page handed back makes the assertion after it read as wrong content when the page was never ready.
     // Thirty, not six: the accessibility table settles last, and six times this machine's scale still missed it
     // under a full run. A longer wait costs nothing until something is actually wrong.
-    const until = async (expr, ok, what = 'the page') => {
-      let v, last;
-      // It gives up when the page stops changing, not when a clock runs out. The ceiling was raised three times -
-      // ninety seconds at 1659 tests, a hundred and eighty at 1742, three hundred and sixty after that - and each
-      // time the suite grew past it again, because some of what this page writes it measures live in the browser
-      // (the keyboard rows) and the full run starves that. A number picked on a quiet machine is a number that lies
-      // on a busy one.
-      //
-      // What the wait is actually for is a hang, and a hang looks different from slowness: a slow page keeps
-      // changing what it says, a hung one says the same thing for ever. So the window resets every time the read
-      // changes, and only an unchanging page runs it out. A test that passes leaves the moment it is ready, and one
-      // that hangs still fails - now with the thing the page got stuck on.
-      const began = Date.now();
-      let moved = Date.now();
-      while (Date.now() - moved < budget(60000)) {
-        v = await run(expr);
-        if (ok(v)) return v;
-        if (String(v) !== String(last)) { last = v; moved = Date.now(); }
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      // A page stuck mid-test is most often one a script error stopped (the router, before it shows the page asked for),
-      // and the errors are otherwise only said at the test's end, which a hang never reaches: said here, with the address.
-      const at = await run('location.hash').catch(() => '?');
-      assert.fail(`${what} stopped changing ${Math.round((Date.now() - moved) / 1000)}s ago (${Math.round((Date.now() - began) / 1000)}s in all) without becoming ready; last read: ${String(v).slice(0, 300)}; the address: ${at}; script errors: ${errors.length ? errors.map((e) => String(e).split('\n').slice(0, 3).join(' ')).join(' | ').slice(0, 1500) : 'none'}`);
-    };
+    const until = untilWith(run, errors);
     const shownIs = (id) => until(`[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`, (v) => v === id);
     // One view at a time: the page opens on Status (the index stays built, off the menu, each component's thumbnail in
     // it), and a component is drawn when it is opened.
@@ -1622,19 +1626,23 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     assert.equal(await run(`(() => { const q = document.querySelector('#sg-search input'); q.focus(); const before = document.activeElement; document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === before && q.value === ''; })()`), true, 'a "/" typed in a field stays a "/"');
     await run(`(() => { document.querySelector('#sg-search input').value = ''; document.querySelector('#sg-search input').blur(); })()`);
     // Back lands where the person was reading, never at the top of a page they had scrolled down.
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    await run(`location.hash = '#status'`); await wait(400);
-    await run(`window.scrollTo(0, 400)`); await wait(200);
-    const left = await run(`window.scrollY`);
-    if (left > 0) {
-      await run(`location.hash = '#tokens'`); await wait(600);
-      const top = await run(`window.scrollY`);
-      await run(`history.back()`); await wait(900);
-      assert.equal(await run(`location.hash`), '#status', 'Back goes back to the page it came from');
-      assert.equal(top, 0, 'the page it went to opened at its top');
-      const came = await run(`window.scrollY`);
-      assert.ok(Math.abs(came - left) <= 2, `Back kept where it was left: left at ${left}, came back to ${came}`);
-    }
+    // Waited on by what each step is actually for, never by a count of milliseconds: a page given 900ms to put the
+    // scroll back had it on a quiet machine and not on a runner carrying six suites, where the same work takes longer
+    // and nothing was wrong. The counts were 400, 200, 600 and 900.
+    const until = untilWith(run, errors);
+    await run(`location.hash = '#status'`);
+    await until(`location.hash`, (v) => v === '#status', 'Status opens');
+    await until(`document.documentElement.scrollHeight - window.innerHeight`, (v) => v >= 400, 'Status grows tall enough to scroll down 400');
+    await run(`window.scrollTo(0, 400)`);
+    const left = await until(`window.scrollY`, (v) => v > 0, 'the page scrolls');
+    await run(`location.hash = '#tokens'`);
+    await until(`location.hash`, (v) => v === '#tokens', 'Tokens opens');
+    const top = await until(`window.scrollY`, (v) => v === 0, 'the page it went to opens at its top');
+    await run(`history.back()`);
+    assert.equal(await until(`location.hash`, (v) => v === '#status', 'Back goes back to the page it came from'), '#status');
+    assert.equal(top, 0, 'the page it went to opened at its top');
+    const came = await until(`window.scrollY`, (v) => Math.abs(v - left) <= 2, `Back keeps where it was left (left at ${left})`);
+    assert.ok(Math.abs(came - left) <= 2, `Back kept where it was left: left at ${left}, came back to ${came}`);
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

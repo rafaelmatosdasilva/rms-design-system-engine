@@ -109,8 +109,12 @@ async function callIn(send, sessionId, fn, ...args) {
 }
 // How a scheme is set on the page: data-theme, a class, or the media query alone (Emulation, set beside it).
 const SET_SCHEME = `function (dm) { const h = document.documentElement; if (dm === 'data') h.setAttribute('data-theme', 'dark'); else h.removeAttribute('data-theme'); h.classList.toggle('dark', dm === 'class'); h.classList.toggle('theme-dark', dm === 'class'); }`;
-const walk = (dir, out = []) => {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
+// By name, every entry, so the page below links the project's stylesheets in one order on every machine. Read in the
+// order the file system hands them back, two runs of the same project could cascade differently, and which declaration
+// won would be the disk's to decide - the kind of difference that shows up as a value wrong now and then and never
+// twice the same way.
+export const walk = (dir, out = []) => {
+  for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
     if (/^(node_modules|\.git|\.design-system-engine-out|\.claude|contracts|figma-mcp)$/.test(e.name)) continue;
     const p = join(dir, e.name);
     if (e.isDirectory()) walk(p, out); else out.push(p);
@@ -289,6 +293,13 @@ export async function cssVariables(dir, names, expectDark = null) {
     const light = await read(null);
     let dark = null;
     for (const dm of ['data', 'class', 'media']) { dark = await read(dm); if (!expectDark || expectDark(dark)) break; }
+    // A page that applied no stylesheet answers every name with an empty string, and read as values that is a system
+    // whose every token is wrong - which is what it was reported as, down to "no other token moved" failing because
+    // everything looked moved. The two are not the same thing and must not read the same: a page that measured nothing
+    // is said here, so the next one names its own cause instead of blaming the work being scored.
+    for (const [mode, got] of [['light', light], ['dark', dark]]) {
+      if (names.length && names.every((n) => !got?.[n])) throw new Error(`the page applied no CSS: ${mode} answered nothing for any of its ${names.length} variables, so nothing was measured`);
+    }
     return { light, dark };
   } finally { close(); chrome.kill(); server.close(); }
 }
