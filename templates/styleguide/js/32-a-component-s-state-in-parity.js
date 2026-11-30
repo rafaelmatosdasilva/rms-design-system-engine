@@ -129,11 +129,19 @@
     if (!tiles || tiles._fit) return;
     tiles._fit = true;
     var n = Number(tiles.style.getPropertyValue('--sg-tiles')) || tiles.children.length;
+    // A card too narrow: anything drawn into its padding or past it (its title's i, the number's word, the count at its
+    // foot), or its number's line or its foot's broken onto a second line (they wrap only so a single card never spills).
+    var oneLine = function (row) {   // every item beside the tallest: each overlaps its height (a dot centred, a word on the baseline)
+      var rs = row ? [].filter.call(row.children, function (k) { return k.getClientRects().length; }).map(function (k) { return k.getBoundingClientRect(); }) : [];
+      var tall = rs.reduce(function (m, r) { return r.height > m.height ? r : m; }, rs[0]);
+      return rs.every(function (r) { return r.top < tall.bottom - 1 && r.bottom > tall.top + 1; });
+    };
     var spills = function () {
       return [].some.call(tiles.children, function (c) {
-        var edge = c.getBoundingClientRect().right;
+        var cs = getComputedStyle(c), edge = c.getBoundingClientRect().right - parseFloat(cs.paddingRight);
         var num = c.querySelector('.sg-health-num');
-        if (num && [].some.call(num.children, function (k) { return k.getBoundingClientRect().right > edge + 0.5; })) return true;
+        if ([].some.call(c.querySelectorAll('.sg-health-top > *, .sg-health-num > *, .sg-health-legend > *, .sg-health-go > *'), function (k) { return k.getBoundingClientRect().right > edge + 0.5; })) return true;
+        if ((num && num.querySelector('.sg-health-dot') && !oneLine(num)) || !oneLine(c.querySelector('.sg-health-go'))) return true;
         return [].some.call(c.querySelectorAll('[data-go-area]'), function (b) { var lh = parseFloat(getComputedStyle(b).lineHeight) || parseFloat(getComputedStyle(b).fontSize) * 1.4; return b.getClientRects().length > 0 && b.getBoundingClientRect().height > lh * 1.5; });
       });
     };

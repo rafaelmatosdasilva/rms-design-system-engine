@@ -1524,7 +1524,11 @@ test('a page title is the template\'s size, whatever heading the system has', as
   assert.equal(chromeRoles({ tokens: type([12, 14, 16, 28]) }).roles.title, undefined, 'a large heading of its own: still the template\'s size');
   const tpl = templateText();
   assert.match(tpl, /--sg-title: calc\(var\(--sg-h1\) \* var\(--sg-title-scale\) \* var\(--sg-size-step\)\)/);
-  assert.match(tpl, /\.sg-section > h2, \.pg-head > h2 \{ font-size: calc\(var\(--sg-title\) \+ var\(--sg-space-xxs\) \* 3\.5\);/);
+  assert.match(tpl, /\.sg-section > h2, \.pg-head > h2 \{ font-size: var\(--sg-display-m\);/, 'a section\'s title the page\'s title size, a dialog\'s the same');
+  assert.match(tpl, /--sg-display-m: var\(--sg-title\);/);
+  // The page's type scale: four text sizes the same on every screen, three display sizes scaled by the screen's step.
+  assert.match(tpl, /--sg-xs: 0\.75rem; --sg-s: 0\.875rem;[^\n]*--sg-m: var\(--sg-s\);[^\n]*--sg-l: 1rem;[^\n]*--sg-xl: 1\.25rem;/, '12, 14, 16 and 20px');
+  assert.match(tpl, /--sg-display-s: calc\(var\(--sg-h1\) \* 1\.875 \* var\(--sg-size-step\)\);[^\n]*--sg-display-l: calc\(var\(--sg-h1\) \* 3\.75 \* var\(--sg-size-step\)\);/, '30 and 60px on a laptop, scaled on smaller screens');
 });
 
 test('Status: four cards at the top (Parity, Implementation, Accessibility, Documentation), each a count of components with its next step, the tasks under them, second in the side panel; #health and #tasks open it', { timeout: budget(300000) }, async (t) => {
@@ -1981,11 +1985,13 @@ test('a smaller screen: its rules only ever under a max-width, the menu a panel 
   const pg = part('css/09-component-playground.css');
   const at = (q) => pg.slice(pg.indexOf(q), pg.indexOf('\n}', pg.indexOf(q)));
   assert.match(at('@media (max-width: 1100px) {\n  .sg-layout'), /\.sg-sidebar \{ position: fixed;[^}]*transform: translateX\(-100%\)/, 'the menu a panel up to 1100px');
-  assert.match(at('@media (max-width: 1100px) {\n  .sg-layout'), /table\.sg-fit \{ table-layout: auto/, 'a fitted table as wide as its box');
+  assert.match(pg, /\n\/\* A table its box is too narrow for, on any screen[^\n]*\n[^\n]*\n\s*table\.sg-fit \{ table-layout: auto/, 'a fitted table as wide as its box, on any screen');
+  assert.doesNotMatch(at('@media (max-width: 1100px) {\n  .sg-layout'), /table\.sg-fit \{/, 'never only below 1100px: a laptop beside the menu is narrow too');
   assert.match(at('@media (max-width: 1100px) {\n  .sg-layout'), /#sg-menu \{ display: inline-flex;[^}]*order: -1/, 'the menu first in the page\'s top bar');
   assert.match(part('css/11-small-screens.css'), /@media \(max-width: 1100px\) \{ :root \{ --sg-size-step: 0\.8; \} \}[\s\S]*@media \(max-width: 720px\) \{ :root \{ --sg-size-step: 0\.6;/, 'a tablet a size step down, a phone two');
   assert.match(part('css/00-start.css'), /--sg-size-step: 1;/, 'a laptop and a desktop at the template\'s own sizes');
   const js = part('js/35-every-table-sorts.js');
-  assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'tables fitted only on a smaller screen');
+  assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'every table fitted on a smaller screen');
+  assert.match(js, /if \(wide\) \{ unfit\(t\); if \(!fitSpills\(t\)\) \{/, 'on a wide one, only a table whose cells spill over: one that fits keeps its look');
   for (const sel of ['.sg-cx-table', '.sg-il', '.sg-dec-table', '.sg-proto-table', '.sg-req-table', '.sg-matrix', '.sg-a11y-table', '.sg-log', '.sg-issues']) assert.ok(js.includes(`sel: '${sel}'`), `${sel} says its important columns`);
 });
