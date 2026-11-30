@@ -342,7 +342,9 @@ test('--spec and --figma-build: asked, held for sign-off, then the script the gu
   const keysFile = join(root, 'keys.json');
   writeFileSync(keysFile, JSON.stringify({ 'Background/Brand/Default': 'abc123' }));
   cli('--figma-build', 'tag', '--keys', keysFile);
-  assert.match(readFileSync(join(root, '.design-system-engine-out/handback/figma-apply.js'), 'utf8'), /"Background\/Brand\/Default": "abc123"/);
+  // Every value goes into the script through figma-undo's lit, which writes a slash as an escape, so a name read from
+  // Figma can never close the script it sits in (as figma-edits.mjs has always written them).
+  assert.match(readFileSync(join(root, '.design-system-engine-out/handback/figma-apply.js'), 'utf8'), /"Background\\u002fBrand\\u002fDefault": "abc123"/);
   writeFileSync(keysFile, '{ not json');
   assert.match(cli('--figma-build', 'tag', '--keys', keysFile), /❌ --keys /);
   const spec = JSON.parse(readFileSync(join(root, '.design-system-engine-out/specs/tag.spec.json'), 'utf8'));
