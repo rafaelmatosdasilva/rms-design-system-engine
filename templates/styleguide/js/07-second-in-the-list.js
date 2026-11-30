@@ -436,6 +436,23 @@
   // what to do, who asked, what it uses meanwhile, the team's decision and the tracker's ticket. The decision is the
   // team's, made with the command the panel names, never a button here.
   var REQ = DATA.requests || [], REQ_PAGE = null;
+  // A decision that already ruled out what a prototype lacks or a request asks for (decisions.mjs): agents are told it
+  // before they build, and now a person sees it too, first in the panel, with its why. Found by the words the need and
+  // the decision share (two, or every word of a need that has fewer), on the same component when both name one.
+  var RULED_STOP = /^(the|and|for|with|that|this|from|into|its|not|system|component|asking|stays|out|add|dont|don|declined|keep|kept|use)$/;
+  var ruledWords = function (t) { return (String(t || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(function (w) { return !RULED_STOP.test(w); }).map(function (w) { return w.replace(/(?<=[a-z]{3})s$/, ''); }); };
+  var ruledBefore = function (needs, component, skip) {
+    return DEC_ALL.filter(function (d) {
+      if (d.reads !== 'ruledOut' || !decHolds(d) || (skip && skip(d))) return false;
+      if (component && d.component && d.component !== component) return false;
+      var dw = ruledWords([d.title, d.what].concat(d.ruledOut || []).join(' '));
+      return needs.some(function (n) { var nw = ruledWords(n); return nw.length && nw.filter(function (w) { return dw.indexOf(w) >= 0; }).length >= Math.min(2, nw.length); });
+    });
+  };
+  // The card that says it: each decision by its title, as the mark that opens its card (DEC_MARK), with why and who.
+  var ruledCard = function (list) {
+    return list.length ? kvList(list.map(function (d) { return [['Decision', DEC_MARK.html([d], titleOf(d))], ['Why', d.why ? esc(d.why) : '<span class="pg-dim">Not given</span>'], ['Decided', esc([d.by, d.at ? dayShort(d.at) : null].filter(Boolean).join(', '))]]; })) : '';
+  };
   var reqKey = function (x) { return 'req:' + x.key; };
   // Prototypes: each one a part of its own (prototype-pages.mjs), as the owner designed the page (22 November 2026). One
   // list, seen as a grid of cards (each its screen in small) or as a table, switched beside the title. The same filters
@@ -553,7 +570,10 @@
       if (ungraded) todo = line('Its review proposes ' + said + ': a reviewer confirms or changes each grade, below.') + todo;
       // Each column of the table a card of its own, by its name (the owner's rule, 29 November 2026), its name the title.
       var dimP = function (t) { return '<p class="sg-il-line"><span class="pg-dim">' + esc(t) + '</span></p>'; };
+      // What the system lacks for it that a decision already ruled out comes right after What to do.
+      var ruled = ruledBefore(x.lacked.map(function (g) { return g.need; }), null);
       var body = panelCard('What to do', todo)
+        + panelCard('Ruled out before', ruledCard(ruled), { bare: true })
         + panelCard('Source', line(sourceOf(x)))
         + panelCard('Product', x.product ? line(x.product) : dimP('None'))
         + panelCard('System version', v ? line(v) : dimP('Not checked'))
@@ -646,7 +666,10 @@
       var ticket = x.ticket ? '<p class="sg-il-line"><a href="' + esc(x.ticket) + '" target="_blank" rel="noopener">' + esc(x.ticket) + '</a></p>' : '';
       var status = '<p>' + dot(ST[x.status][0], ST[x.status][1]) + '</p>' + (x.status === 'closed' ? line((x.closedBy === 'declined' ? 'Declined' : 'Closed') + ' in the team\'s tracker' + (x.reason ? '. ' + x.reason : '')) : '') + (x.status === 'merged' ? line('A duplicate of ' + x.of) : '');
       // What to do, then the table's columns in its order, each a card by its name (the owner's rule, 29 November 2026).
+      // A decision already made that rules this need out comes right after What to do: never the request's own.
+      var ruled = ruledBefore([x.need], null, function (d) { return d.from === 'the requests' && (d.title || '').indexOf(x.need) === 0; });
       var body = card('What to do', todo)
+        + card('Ruled out before', ruledCard(ruled), { bare: true })
         + card('Asked by', x.asked && x.asked.length ? '<p class="sg-il-line">' + namePills(x.asked) + '</p>' : line('No prototype asks for it now'))
         + card('Decision', decided)
         + card('Status', status)
