@@ -653,19 +653,20 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 
 ### What it checks
 
-Each of these is a finding with the decision it is about, and gives the same answer every time:
+Each of these is a finding with the decision it is about, gives the same answer every time, and is tested with a mistake planted on purpose:
 
-- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
-- **A decision to look at again.** An answered proposal whose component changed since it was decided.
-- **An option already ruled out.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
-- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code.
+- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code ([Ruled out, and back again](#ruled-out-and-back-again)).
+- **A ruled-out option written back in an edit.** A value or token a decision ruled out, added by an edit, said as it is made.
 - **A decision about something gone.** A decision that still stands for a component the system no longer has.
+- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
 - **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
 - **A component replaced by itself.** A replacement that points back at the component it replaces.
 - **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
 - **A retirement with no why.** A component deprecated with neither a replacement nor a reason, so nobody can tell what won.
 - **Guidance that sends people to a retired component.** A page that says to use a component that is deprecated.
 - **A component built on a retired one.** A component that still composes one that is deprecated.
+
+It also shows a decision whose component changed since, to look at again, and the decision that ruled an option out when a prototype lacks it or a request asks for it. Those are shown, not findings.
 
 ### What the team already decided
 

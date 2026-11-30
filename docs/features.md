@@ -298,7 +298,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
 
-[11 deterministic checks](documentation.md#what-it-checks)
+[10 deterministic checks](documentation.md#what-it-checks)
 
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
