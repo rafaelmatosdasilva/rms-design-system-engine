@@ -175,6 +175,10 @@ The control center has a page of its own for accessibility, under Documentation 
   system that declares no dark mode, that dark is implied. It is switched by setting the colour scheme to dark, for the
   contrast checks, and the control center's Dark switch draws it the same way.
 - A text colour is checked against its background token by name (`badge/label/warning` on `badge/background/warning`).
+- **Answered with the system's own colour.** Each failing colour is tried against every colour token the system has, on every background it was measured on, in every mode. The nearest one that passes them all is named, a step on its own scale first, then one of its own role, then any other, nearest by how it looks.
+  - **In Figma:** the variable to bind on the component's layers, in the finding and the control center's task.
+  - **In the code:** a patch at the line that sets the text colour, `.design-system-engine-out/handback/contrast-changes.diff`, applied with `git apply` (and undone with `git apply -R`). Nothing is applied for you.
+  - **No colour passes:** it says so, with the closest one. A new colour goes on the design team's list.
 - Where the code paints the background as a tint (a `color-mix` or an opacity), only the rendered contrast decides. A tint is measured in every colour mode over each surface the system defines (Figma colour tokens with `/surface/` in the name, or `a11y.surfaces`), and the worst is reported with its surface.
 - The pairs follow what Figma draws. The capture records, for each text and icon colour, the fill of the layer right under it.
 - A border token a control shows itself by (an input's outline, a tile you pick) is held at 3:1 against the page by its border or its fill, as WCAG 1.4.11 asks of the boundary, even where borders are otherwise not paired. One that a control and something decorative (a card, a divider) both use is named as doing two jobs, with a control border of its own proposed. Advisory: `.design-system-engine-out/token-jobs.json`.
