@@ -349,5 +349,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `request-other-language` | The 25 guide tasks on Haiku (engine c3bdffd6) | "A request in another language than the documentation is said to be one" |
 | `control-center-everywhere` | The 25 guide tasks on Haiku (engine e5007d97) | "The control center is called the control center everywhere" |
 | `control-center-install` | The 25 guide tasks on Haiku (engine ee74109e) | "The control center installs as an app" |
+| `recipe-worth-and-types` | The 25 guide tasks on Haiku (engine 687bfec0) | "The recipe removal measure and the type check in the maintainers' guide" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

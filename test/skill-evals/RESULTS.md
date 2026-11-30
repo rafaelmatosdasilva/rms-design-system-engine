@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: The recipe removal measure and the type check in the maintainers' guide (continuous evaluation)
+
+What changed since the entry below (engine e5007d97): reference/maintainers.md gains two paragraphs: what each recipe is worth (prune.mjs) and the type check of the capture modules. The guide changed in `reference/maintainers.md`.
+
+Guide set measured: `160c18591636` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 92cad7f2` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md 4cac65a6` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine 687bfec0 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.051 | 0.050 |
+| Input a run | 88k | 82k |
+| Turns a run | 3.5 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 82k a run against 88k, in 3.3 turns against 3.5. no task changed state, and no run moved: the same result. Records: `records/recipe-worth-and-types`.
+
 ## 2026-11: The control center installs as an app (continuous evaluation)
 
 What changed since the entry below (engine e5007d97): controlCenter.installIcon added to reference/config.md. The guide changed in `reference/config.md`.

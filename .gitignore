@@ -52,6 +52,7 @@ test/skill-evals/results/prototype/transcripts/
 test/skill-evals/results/prototype-figma/*.jsonl
 test/skill-evals/results/prototype-figma/transcripts/
 test/skill-evals/results/route/
+test/skill-evals/results/prune/
 # The tools CI installs from their lockfiles (npm ci --prefix test/.ci-tools, test/.vue-tools, test/.vue-cli-tools,
 # test/.nuxt-tools, test/.react-tools, test/.next-tools, test/.cra-tools, test/.lit-tools, test/.svelte-tools, test/.angular-tools, test/.storybook-tools, test/.reader-tools, test/.lint-tools and test/.claude-cli-tools): each folder's package.json and package-lock.json are
 # kept, what they install is not.
