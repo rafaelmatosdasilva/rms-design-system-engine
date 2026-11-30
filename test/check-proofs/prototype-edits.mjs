@@ -214,7 +214,7 @@ export const proofs = {
     clean: () => proposalsFor('Use Tile only to group related content.'),
   },
   'sign-off.mjs:token': {
-    planted: () => additionsOf({ file: 'src/theme.css', before: THEME, after: THEME.replace('}', '  --acme-surface-xl: #dddddd;\n}'), cfg, root: project() }),
+    planted: () => additionsOf({ file: 'src/theme.css', before: THEME, after: THEME.replace(/\}\n$/, '  --acme-surface-xl: #dddddd;\n}\n'), cfg, root: project() }),
     clean: () => additionsOf({ file: 'src/theme.css', before: THEME, after: THEME, cfg, root: project() }),
   },
   'sign-off.mjs:option': {
