@@ -18,10 +18,10 @@ const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // A small invented system: three chips and an icon, built one way.
 const chip = (n, more) => ({
-  nodeId: `1:${n.length}`, description: `The ${n}.`,
+  nodeId: `1:${n.length}`, description: `Narrows a list to the items a person picks; use it above results.`,
   properties: { size: { type: 'VARIANT', variantOptions: ['s', 'l'], defaultValue: 's' }, 'showIcon#1:2': { type: 'BOOLEAN', defaultValue: true }, [`${more}#1:4`]: { type: 'BOOLEAN', defaultValue: false }, 'labelContent#1:3': { type: 'TEXT', defaultValue: 'Label' } },
 });
-const props = { chipFilter: chip('chipFilter', 'showCount'), chipChoice: chip('chipChoice', 'showCheck'), chipInput: chip('chipInput', 'showClose'), icon: { nodeId: '9:1', description: 'An icon.', properties: {} } };
+const props = { chipFilter: chip('chipFilter', 'showCount'), chipChoice: chip('chipChoice', 'showCheck'), chipInput: chip('chipInput', 'showClose'), icon: { nodeId: '9:1', description: 'A symbol beside a label, never alone as a button.', properties: {} } };
 const tree = { layout: { dir: 'HORIZONTAL' }, c: [{ t: 'FRAME', n: 'Content', layout: { dir: 'HORIZONTAL' }, c: [{ t: 'INSTANCE', n: 'icon', of: { name: 'icon' }, wired: { visible: 'showIcon' } }, { t: 'TEXT', n: 'Label', wired: { characters: 'labelContent' }, styles: { text: 'label/m' } }] }] };
 const skel = () => ({ trees: [tree], variants: [['size=s', 0], ['size=l', 0]], page: 'Chips', section: 'Chips' });
 const skeleton = { chipFilter: skel(), chipChoice: skel(), chipInput: skel() };

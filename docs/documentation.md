@@ -433,6 +433,19 @@ Each build of the control center compares the contracts with the ones the last b
 - **Only real changes.** A build that writes the same contracts again adds nothing, and the first build only records what it read.
 - **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule. A scheduled build names the schedule.
 
+### What the specs are checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A Code Connect mapping that points at a Figma node no contract has.
+- A Code Connect mapping that reads a Figma property its contract does not have.
+- A Code Connect enum option that is not one of the options its contract lists.
+- A token export that breaks its format, such as a DTCG colour written as text or a theme.json preset with no slug.
+- A token export that refers to something it does not hold, such as var(--x) that no rule declares.
+- A token of the system that a token export does not carry.
+- A token a token export carries with another value than the system has.
+- A value in another mode that a token export able to hold modes does not carry.
+
 ## Maintain usage guidelines
 
 The intent layer says why each component exists, when to use it and when not, and what was decided. It gathers from three places: your own pages wherever they live, Figma's descriptions and notes, and the comments your engineers wrote in the code. The engine writes what it is sure of; what needs judgement is a draft, and a person reviews and approves it.
@@ -660,6 +673,42 @@ A DSDS page can say how it was written (`metadata.origin`: by a person, with hel
 - **Agents weigh it.** A page a tool or model wrote that no person has reviewed reaches agents with a note: where Figma, the code or a page a person wrote says otherwise, follow them.
 - **Your approvals are kept.** When you approve or rewrite drafts on a DSDS page (`--review-drafts`), the page says it was written with help and records your review: who (`human:<your git name>`, or `--by`) and the day. A page a tool wrote stays marked generated, reviewed. A dropped draft is no review.
 - **The engine's own view says it too.** Every entry of the DSDS view under `contracts/dsds/` says the engine wrote it from Figma, the code and your pages, and a component's says which of its guidelines are your own words.
+
+### What the guidelines are checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A team rule too vague for a reviewer to check, with a checkable rewrite drafted from the page.
+- A name a page writes as code that no component, prop, token or file of the system has.
+- A page that sets a prop to a value it does not take, or says what the code or the accessibility check contradicts.
+- A page whose component changed after the page was last edited or confirmed.
+- Two components whose pages say the same, so an agent cannot tell when to use which.
+- A DSDS link to a page or a part of one that was renamed or deleted.
+- A link on a page to a page of the layer, or to a heading on one, that is no longer there.
+- An example on a page that gives another system component a prop or value it does not take.
+- A list of props, components or tokens copied into the layer that will go out of date.
+- Copy that uses a word the content guidance says to avoid.
+- A button whose label does not start with a verb where the guidance asks for one.
+- An error message that blames the person where the guidance rules it out.
+- Copy in title case where the guidance asks for sentence case, or the other way round.
+- A destructive action built against its kind: no confirmation when permanent, or no undo when undoable.
+- A component with no page in the intent layer.
+- A component page that does not say what the component is for.
+- A component page that shows no example of it in use.
+- A prop that no code comment and no page line describes.
+- A list or object prop whose items no comment describes.
+- A field the product gives a prop that no comment lists.
+- A prop with several values where nothing says which one to choose.
+- A component page that never says what the keyboard does in it.
+- A component that holds content where nothing says what it does when it does not fit.
+- A component with two actions where nothing says what it shows with one only.
+- An event nothing says when it is sent or what it carries.
+- A named slot nothing says what goes in.
+- Two components with names alike whose pages say nothing that tells them apart.
+- Two rules of the same authority that say opposite things about the same component.
+- One rule written twice in different words in two places.
+- A rule that names nothing the system has and that no check can read.
+- A common mistake written without why it fails or what to use instead.
 
 ## Record design decisions
 

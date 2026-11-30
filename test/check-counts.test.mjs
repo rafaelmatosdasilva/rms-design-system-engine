@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCounts, countLine, countSvg, GREY, BACKGROUNDS } from '../lib/check-counts.mjs';
+import { checkCounts, countLine, countSvg, GREY, BACKGROUNDS, PARTS } from '../lib/check-counts.mjs';
 import { contrastRatio } from '../lib/a11y-check.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -25,7 +25,8 @@ test('every part counted has checks, and the line says them', () => {
 test('the README shows each count under its part, linked to its checks, from a file named with the count', () => {
   const readme = read('README.md');
   for (const [part, c] of Object.entries(counts)) {
-    const cell = readme.split('\n').find((l) => l.includes(`features.md#${part}"`));
+    // The part's own row of the feature tables, never a line elsewhere that links to the part (the control center's, under Features).
+    const cell = readme.split('\n').find((l) => l.startsWith('| <dl>') && l.includes(`features.md#${part}"`));
     assert.ok(cell, part);
     assert.ok(cell.includes(`<a href="${c.docs}"><picture>`), `${part} links to ${c.docs}`);
     assert.ok(cell.includes(`/${c.svg}-dark.svg"`) && cell.includes(`/${c.svg}.svg"`), `${part} draws ${c.svg}`);
@@ -60,5 +61,36 @@ test('the greys pass WCAG AA on every background GitHub draws in their theme, an
     for (const bg of BACKGROUNDS[theme]) assert.ok(contrastRatio(rgb(GREY[theme]), rgb(bg)) >= 4.5, `${theme} on ${bg}`);
     const svg = countSvg('1 deterministic checks · 1 AI-assisted, on request', GREY[theme]);
     assert.ok(svg.includes(`fill:${GREY[theme]}`) && svg.includes(`stroke="${GREY[theme]}"`));
+  }
+});
+
+// The owner's rule (30 November 2026): every feature people can use (Ready to use or Early development, Stable or Beta
+// on the README) that runs deterministic checks of its own shows how many, counted from the code. One with none of its
+// own (it only runs another feature's, or has none) shows no line.
+test('every feature people can use that runs checks of its own has its count line', async () => {
+  const { FEATURE_CHECKS } = await import('../lib/feature-checks.mjs');
+  const page = read('docs/features.md');
+  const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/\s+/g, '-');
+  for (const block of page.split('\n## ').slice(1)) {
+    const [head, , stage = ''] = block.split('\n');
+    const part = slug(head);
+    if (!/\*\*(Ready to use|Early development)\*\*/.test(stage)) continue;
+    if (!(FEATURE_CHECKS[part]?.length)) continue;
+    assert.ok(counts[part], `${head} runs ${FEATURE_CHECKS[part].length} checks of its own and is ${stage.match(/\*\*([^*]+)\*\*/)[1]}: it needs its count line (check-counts.mjs PARTS)`);
+  }
+});
+
+test('a feature counted from its proved checks lists each of them where its count links, in their own words', async () => {
+  const { FEATURE_CHECKS } = await import('../lib/feature-checks.mjs');
+  for (const [part, c] of Object.entries(counts)) {
+    if (!PARTS[part].listed) continue;
+    const [file, anchor] = c.docs.split('/docs/')[1].split('#');
+    const text = read(`docs/${file}`);
+    const at = text.split('\n').findIndex((l) => /^### /.test(l) && l.replace(/^### /, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-') === anchor);
+    assert.ok(at >= 0, `${file}#${anchor}`);
+    const rest = text.split('\n').slice(at + 1);
+    const end = rest.findIndex((l) => /^#{1,3} /.test(l));
+    const listed = rest.slice(0, end < 0 ? rest.length : end).filter((l) => l.startsWith('- ')).map((l) => l.slice(2).replace(/\.$/, ''));
+    assert.deepEqual(listed, FEATURE_CHECKS[part].map(([, , says]) => says), `${file}#${anchor} lists ${part}'s checks`);
   }
 });

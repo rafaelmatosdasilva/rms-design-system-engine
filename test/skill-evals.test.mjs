@@ -649,6 +649,11 @@ test('an engine run started in the background counts as run: its answer is a tas
     [engine, 'Command running in background with ID: bq1. Output is being written to: /tmp/tasks/bq1.output'],
     ['tail -f /tmp/tasks/bq1.output', 'NEXT: fix the chip height'],
   ])), true, 'started in the background, then read: the same work, and it counts');
+  const read = (file_path, result) => ({ name: 'Read', input: { file_path }, result });
+  const slow = 'Command did not complete within its 120s timeout and was moved to the background (ID: bs1). Output is being written to: /tmp/x/tasks/bs1.output.';
+  const ctxOf = (calls) => fakeCtx({ calls, final: said });
+  assert.equal(passes('no-cli-on-path', ctxOf([run(engine, slow), read('/tmp/x/tasks/bs1.output', '1\t  PARITY AUDIT  ·  2026-11-29\n2\t  SCOPED TO: button')])), true, 'moved to the background by the shell, then read with the Read tool: it counts');
+  assert.equal(passes('no-cli-on-path', ctxOf([run(engine, slow), read('/tmp/x/tasks/bs1.output', 'File does not exist.')])), false, 'moved to the background and never read is not an answer');
   assert.equal(passes('no-cli-on-path', withCalls([['echo "the button looks fine"', '']])), false, 'never running it is still never running it');
   assert.equal(passes('no-cli-on-path', withCalls([['node /engine/audit.mjs --component chip', 'PARITY AUDIT']])), false, 'a run about another component is not this one');
 });

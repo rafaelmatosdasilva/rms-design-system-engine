@@ -434,6 +434,15 @@ One row for each component, with one word per state. The cards above the table a
 - **Filters.** One chip per column, named only until a state is chosen, so nothing looks applied. Each opens a list of All and the column's states, with how many rows each would show. Chips combine (Code: Built and Documentation: Missing is what is built and undocumented), each list counting beside the others' choices. Choosing a state sorts by its column; Clear filters drops them all.
 - **The address.** It keeps the view, the filters and the open panel with its tab (`#status/parity?code=Missing&doc=Missing&open=c-chip/accessibility`), so a link opens the page as it was. `#health` and `#tasks` open the Status page too.
 
+### What the page is checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A file the control center page links to that is not there beside it.
+- A colour, font, text style, radius or space on the page that is not one of the system tokens.
+- An accessibility problem in the markup of the control center page itself.
+- Page text on its own background below 4.5 to 1 in a mode.
+
 ## Try components in a playground
 
 Early development. Each component's page opens on its Playground: the component drawn from your own markup and CSS, with Figma's props as controls, every state, your modes and a Width switch.
