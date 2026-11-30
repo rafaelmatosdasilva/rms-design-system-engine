@@ -38,6 +38,21 @@ test('a change runs the tests that import it, however deep, and the ones that na
   assert.equal(run(['test/slow.test.mjs']).why['slow.test.mjs'], 'changed');
 });
 
+test('a name every project has counts only where the test names it itself', () => {
+  files['lib/agent-files.mjs'] = "writeFileSync(join(dir, 'CLAUDE.md'), rules);\n";
+  files['test/a.test.mjs'] = "import { x } from '../lib/a.mjs';\nimport { w } from '../lib/agent-files.mjs';\n";
+  files['test/c.test.mjs'] = "import { y } from '../lib/c.mjs';\nconst rules = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');\n";
+  try {
+    const r = run(['CLAUDE.md']);
+    assert.equal(r.why['a.test.mjs'], undefined);
+    assert.equal(r.why['c.test.mjs'], 'names CLAUDE.md');
+  } finally {
+    delete files['lib/agent-files.mjs'];
+    files['test/a.test.mjs'] = "import { x } from '../lib/a.mjs';\n";
+    files['test/c.test.mjs'] = "import { y } from '../lib/c.mjs';\n";
+  }
+});
+
 test('the quick files and the always ones run whatever changed', () => {
   const r = run(['lib/nothing-imports-this.mjs'], { ...weights, 'b.test.mjs': QUICK });
   assert.equal(r.why['b.test.mjs'], 'quick');

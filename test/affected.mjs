@@ -65,6 +65,9 @@ export function names(text, file) {
   return !CODE_DIRS.has(dir) && (text.includes(`'${dir}'`) || text.includes(`"${dir}"`));
 }
 
+// File names every project has, which the engine's code names for the team's own copy.
+export const COMMON = new Set(['README.md', 'CLAUDE.md', 'AGENTS.md', 'package.json', 'package-lock.json', 'index.html', 'LICENSE', '.gitignore']);
+
 // The choice itself, from what changed. → { files, full, why: { file: reason } }
 export function affected({ changed, tests, weights, closures, texts }) {
   const secs = (f) => (typeof weights[f] === 'number' ? weights[f] : QUICK + 1);
@@ -75,7 +78,9 @@ export function affected({ changed, tests, weights, closures, texts }) {
     const hit = changed.find((c) => reach.has(c));
     if (hit) { why[t] = hit === path ? 'changed' : `imports ${hit}`; continue; }
     const text = [...reach].filter((f) => /\.m?js$/.test(f)).map(texts).join('\n');
-    const named = changed.find((c) => names(text, c));
+    // A name every project has (README.md, CLAUDE.md) is in the engine's code because it reads and writes a team's
+    // own: only a test that names it itself is reading this repository's.
+    const named = changed.find((c) => (COMMON.has(basename(c)) ? names(texts(path), c) : names(text, c)));
     if (named) { why[t] = `names ${named}`; continue; }
     if (ALWAYS.includes(t)) why[t] = 'always';
     else if (secs(t) <= QUICK) why[t] = 'quick';
