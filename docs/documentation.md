@@ -155,7 +155,7 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 |---|---|---|
 | `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
 | `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
-| `json` | `tokens.json` | The DTCG dictionary above. |
+| `json` | `tokens.json` | The DTCG dictionary above. A Figma boolean, which DTCG 2025.10 has no type for, is kept under `$extensions` with its value in each mode, so a strict DTCG tool still reads the file. |
 | `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. |
 | `tokens-studio` | `tokens-studio.json` | A set per collection and a theme per mode. |
 | `wordpress` | `wordpress/theme.json`, `wordpress/styles/<mode>.json` | Your tokens as presets, and a style variation per other mode. Your components' styles come from your code, so they are left out here: `--wordpress` in a project adds them. |
@@ -164,6 +164,13 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 - **Aliases stay aliases.** A variable that points at another is `var(--color-neutral-900)` in CSS and `$color-neutral-900` in SCSS, never the value copied in.
 - **Each file says which Figma it is from.** The Figma file's name and key, and, with a `FIGMA_TOKEN`, its version and the day that version was saved: in the header of `tokens.css` and `_tokens.scss`, under `$extensions` in `tokens.json`, and under `$metadata` in the Style Dictionary and Tokens Studio files. `theme.json` has no place for it. The date of the export is never written, so exporting tokens that did not change gives the same files, byte for byte, and no change in your history. The control center's Export menu says the same, from the version its last capture recorded.
 - **Figma read as it is now.** It is read the way every other command reads it: through figma-cli, else Figma Console MCP, else the Figma tool of your agent's session. In that last case, the command writes read-only scripts for the agent to run and says to run it again. Each later export reads again only the part of the file that changed.
+- **Each file checked before it is handed over.** Every file is held to its own format's rules and read back into the dictionary it was written from:
+  - a file that breaks its format: a DTCG token with no type it can be read as, or a colour in a shape DTCG 2025.10 has no place for; a Style Dictionary leaf with no `value`; a `theme.json` preset with no slug, or a custom value that is neither text nor a number;
+  - a reference to something the file does not hold: `var(--x)` no rule declares, an SCSS variable used before it is set, `{a.b}` that names no token;
+  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold.
+
+  Each is said under the files written, with its file and its token. The files are still written. What a format has no place for (Style Dictionary's second mode) is said as it always was, never as a fault.
+- **`theme.json` as WordPress reads it.** It names the schema of WordPress's latest release, never the one still being written, and the engine's tests check every `theme.json` it writes against that schema.
 - **Your files are never written over.** A file in the folder that no export wrote, or one changed by hand since, stops the run, and nothing is written. Export to another folder with `--out <folder>`.
 - **Already captured.** `--from <snapshot.json>` exports a variables snapshot the engine saved before, without reading Figma.
 

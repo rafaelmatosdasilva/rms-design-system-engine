@@ -238,6 +238,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Writes the whole system in the DSDS format for teams that document their system that way: components, tokens and themes, the patterns and foundations of your pages, and the rules they share, in the DSDS version your pages use.
 - Writes the contracts in the open component specs format too: each component's parts, props, slots and the tokens each part uses.
 - Exports your tokens straight from a Figma file, with no project, as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or a WordPress `theme.json`: every mode, and aliases kept as references.
+- Checks each export against its own format's rules, then reads it back into your tokens, and names any token it lost, changed or dropped a mode of.
 - Writes your system as a WordPress theme, only what `theme.json` can say: your tokens as presets the editor offers, your button, link, headings, caption, citation, divider, quote, table and disclosure as its styles, a style variation for each other look, and a patch that brings your theme in line, or applied to it when you choose.
 - Records each breaking change as a release of the system, so products know what moved.
 - Shows on a merge request or pull request what it changes in each contract, what breaks and which products use the component.

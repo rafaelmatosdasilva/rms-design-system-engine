@@ -141,7 +141,7 @@ test('Tokens Studio from Figma\'s variables: a set per collection, a theme per m
 test('WordPress theme.json: the presets it has, the rest under custom, the code\'s names as slugs, values resolved', () => {
   const { tokens } = fromVariables(VARS);
   const { theme, modes, fluid } = wordpressTheme(tokens, { name: 'Acme DS' });
-  assert.equal(theme.$schema, 'https://schemas.wp.org/trunk/theme.json');
+  assert.equal(theme.$schema, 'https://schemas.wp.org/wp/7.1/theme.json');
   assert.equal(theme.version, 3);
   assert.equal(theme.title, 'Acme DS');
   const palette = theme.settings.color.palette;
@@ -183,7 +183,7 @@ test('WordPress: each other mode a site switches to is a style variation, holdin
   assert.equal(palette.find((p) => p.slug === 'brand-fill').color, '#88a9ff', 'its reference read in that mode');
   assert.equal(palette.find((p) => p.slug === 'blue-500').color, '#2b5cff', 'a token with one value keeps it');
   assert.equal(dark.settings.spacing, undefined, 'what does not differ is not there');
-  assert.deepEqual(dark.settings.custom, { card: { shadow: { display: false } } }, 'custom holds only what differs, since it is merged key by key');
+  assert.deepEqual(dark.settings.custom, { card: { shadow: { display: 'false' } } }, 'custom holds only what differs, since it is merged key by key, a boolean as its word (WordPress takes text or a number)');
   assert.equal(variations[1].theme.settings.color.palette.find((p) => p.slug === 'brand-line').color, '#ff0000');
   assert.deepEqual([fluid, left], [1, 0]);
 });
@@ -215,7 +215,7 @@ test('WordPress: a theme\'s own theme.json takes the system\'s presets and keeps
   assert.ok(m.added.includes('radiusSizes corner-radius-m'));
   assert.deepEqual(m.onlyTheirs, ['palette only-ours', 'fontSizes huge']);
   const fresh = mergeTheme(null, { ...ours, title: 'Acme DS' });
-  assert.deepEqual([fresh.theme.$schema, fresh.theme.version, fresh.theme.title], ['https://schemas.wp.org/trunk/theme.json', 3, 'Acme DS'], 'no theme.json yet: the system\'s whole');
+  assert.deepEqual([fresh.theme.$schema, fresh.theme.version, fresh.theme.title], ['https://schemas.wp.org/wp/7.1/theme.json', 3, 'Acme DS'], 'no theme.json yet: the system\'s whole');
 });
 
 test('WordPress: a key that would reach a prototype, from Figma or from the theme, is never written', () => {
