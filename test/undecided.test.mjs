@@ -20,6 +20,6 @@ test('the guard refusal says when nobody is named to decide, and the Status page
   assert.match(guard, /nobody is named to decide for it \(ds-config\.json owners covers it with no entry\), so name one there/);
   assert.match(guard, /ds-config\.json owners names nobody yet/);
   // The Status page never lists it (the owner's, 15 November 2026): the guard says it where a change is stopped.
-  const page = readFileSync(new URL('../templates/styleguide/js/32-a-component-s-state-in-parity.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../templates/control-center/js/32-a-component-s-state-in-parity.js', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /Nobody is named to decide|DATA\.undecided/);
 });

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const src = readFileSync(join(dirname(dirname(fileURLToPath(import.meta.url))), 'templates', 'styleguide', 'js', '22-one-table-for-every-issue.js'), 'utf8');
+const src = readFileSync(join(dirname(dirname(fileURLToPath(import.meta.url))), 'templates', 'control-center', 'js', '22-one-table-for-every-issue.js'), 'utf8');
 const fn = (name) => { const i = src.indexOf(`  function ${name}(`); return src.slice(i, src.indexOf('\n  }\n', i) + 4); };
 const docSrcNames = new Function(fn('srcNames') + src.slice(src.indexOf('  var DOC_SOURCES'), src.indexOf('\n', src.indexOf('  var DOC_SOURCES'))) + fn('docSrcNames') + 'return docSrcNames;')();
 

@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget, tempDir } from './helpers.mjs';
 import {
-  stableJson, engineFiles, checkSignature, runSignature, styleguideSignatures, projectSignature,
+  stableJson, engineFiles, checkSignature, runSignature, controlCenterSignatures, projectSignature,
   keptMark, keptDelta, keptApply, keptWhole, keptToWrite, readKept, KEPT_FILE, whyChecked, whyCheckedLine, cssRuleList, sharedOnly,
 } from '../lib/a11y-check.mjs';
 import { OUT_DIR } from '../lib/names.mjs';
@@ -28,8 +28,8 @@ test('stableJson signs the same object the same, whatever the order of its keys'
 test('the check is signed by the engine files its results rest on: never the template, the browser\'s plumbing or the report', () => {
   const files = engineFiles(join(ENGINE, 'lib', 'a11y-check.mjs')).map((f) => f.slice(join(ENGINE, 'lib').length + 1));
   for (const f of ['a11y-check.mjs', 'cdp.mjs', 'mode-resolver.mjs', 'vue-harness.mjs']) assert.ok(files.includes(f), f);
-  for (const f of ['figma-link.mjs', 'styleguide-gen.mjs', 'readmes.mjs']) assert.ok(!files.includes(f), f);
-  const fake = { '/e/a11y-check.mjs': "import './x.mjs'; await import('./figma-link.mjs');", '/e/x.mjs': '1', '/e/templates/styleguide.template.html': 't', '/e/wcag-page.js': 'w' };
+  for (const f of ['figma-link.mjs', 'control-center-gen.mjs', 'readmes.mjs']) assert.ok(!files.includes(f), f);
+  const fake = { '/e/a11y-check.mjs': "import './x.mjs'; await import('./figma-link.mjs');", '/e/x.mjs': '1', '/e/templates/control-center.template.html': 't', '/e/wcag-page.js': 'w' };
   // A file as the engine asks for it: resolved (C:\\e on Windows), keyed here with forward slashes.
   const read = (f) => { const k = slashed(f).replace(/^[A-Za-z]:/, ''); if (!(k in fake)) throw new Error('none'); return fake[k]; };
   const before = checkSignature({ dir: '/e', read });
@@ -37,8 +37,8 @@ test('the check is signed by the engine files its results rest on: never the tem
   assert.notEqual(checkSignature({ dir: '/e', read }), before, 'a module the check imports changed');
   fake['/e/x.mjs'] = '1';
   assert.equal(checkSignature({ dir: '/e', read }), before);
-  // The template is not part of it: each control center part is signed by what its components draw (styleguideSignatures).
-  fake['/e/templates/styleguide.template.html'] = 't2';
+  // The template is not part of it: each control center part is signed by what its components draw (controlCenterSignatures).
+  fake['/e/templates/control-center.template.html'] = 't2';
   assert.equal(checkSignature({ dir: '/e', read }), before, 'a new page in the control center measures nothing differently');
   // The browser's plumbing neither; what renders the components from their code only for the pages rendered so.
   fake['/e/a11y-check.mjs'] = "import './x.mjs'; import './cdp.mjs'; import './vue-harness.mjs';";
@@ -75,22 +75,22 @@ test('a run is signed by what it was asked, never by where its report goes or wh
 });
 
 test('a control center part is signed by its components as the page data gives them and the system CSS in any order', () => {
-  const page = (comps, css = 'main{color:red}body{color:blue}') => `<style data-system>${css}</style><script type="application/json" id="sg-data">${JSON.stringify({ components: comps, audit: { at: Date.now() } })}</script>`;
+  const page = (comps, css = 'main{color:red}body{color:blue}') => `<style data-system>${css}</style><script type="application/json" id="cc-data">${JSON.stringify({ components: comps, audit: { at: Date.now() } })}</script>`;
   const cardTile = { name: 'cardTile', cls: 'cardTile', markup: '<div class="cardTile" data-v-1a2b3c4d>x</div>', a11y: { role: 'group', checked: 'today' }, renders: [{ style: 'top: 120px; width: 10px' }] };
   const chip = { name: 'chip', cls: 'chip', markup: '<span class="chip">y</span>' };
-  const one = styleguideSignatures(page([cardTile, chip]));
+  const one = controlCenterSignatures(page([cardTile, chip]));
   // Where a render sat, when it was checked, a Vue scoped id and the order of the CSS rules are not the component.
-  const same = styleguideSignatures(page([{ ...cardTile, markup: cardTile.markup.replace('1a2b3c4d', '9f9f9f9f'), a11y: { role: 'group', checked: 'later' }, renders: [{ style: 'top: 900px; width: 10px' }] }, chip], 'body{color:blue}main{color:red}'));
+  const same = controlCenterSignatures(page([{ ...cardTile, markup: cardTile.markup.replace('1a2b3c4d', '9f9f9f9f'), a11y: { role: 'group', checked: 'later' }, renders: [{ style: 'top: 900px; width: 10px' }] }, chip], 'body{color:blue}main{color:red}'));
   assert.deepEqual(same, one);
-  const changed = styleguideSignatures(page([{ ...cardTile, markup: '<div class="cardTile">z</div>' }, chip]));
+  const changed = controlCenterSignatures(page([{ ...cardTile, markup: '<div class="cardTile">z</div>' }, chip]));
   assert.notEqual(changed.comp.cardTile, one.comp.cardTile);
   assert.equal(changed.comp.chip, one.comp.chip, 'only the component that changed');
   assert.equal(changed.base, one.base);
-  assert.notEqual(styleguideSignatures(page([cardTile, chip], 'main{color:green}body{color:blue}')).base, one.base, 'the CSS every component shares changed');
-  assert.equal(styleguideSignatures('<script id="sg-data">{not json</script>'), null);
+  assert.notEqual(controlCenterSignatures(page([cardTile, chip], 'main{color:green}body{color:blue}')).base, one.base, 'the CSS every component shares changed');
+  assert.equal(controlCenterSignatures('<script id="cc-data">{not json</script>'), null);
   // A comment or the spacing of the CSS is not the CSS: an engine change that rewords the page's comments keeps every part.
-  assert.equal(styleguideSignatures(page([cardTile, chip], '/* the page */ main { color: red }\n\nbody{ color:blue } /* why */')).base, one.base);
-  assert.notEqual(styleguideSignatures(page([cardTile, chip], 'main :hover{color:red}body{color:blue}')).base, styleguideSignatures(page([cardTile, chip], 'main:hover{color:red}body{color:blue}')).base, 'a space that is a combinator still counts');
+  assert.equal(controlCenterSignatures(page([cardTile, chip], '/* the page */ main { color: red }\n\nbody{ color:blue } /* why */')).base, one.base);
+  assert.notEqual(controlCenterSignatures(page([cardTile, chip], 'main :hover{color:red}body{color:blue}')).base, controlCenterSignatures(page([cardTile, chip], 'main:hover{color:red}body{color:blue}')).base, 'a space that is a combinator still counts');
 });
 
 // A token that changes in Figma tries again only the components that resolve it: each is signed with the rules that
@@ -105,34 +105,34 @@ test('one token change re-signs only the components that resolve it, through var
     .badge { color: var(--colour-ink) }
     .appShell .header { box-shadow: 0 1px var(--colour-accent) }
     .badge:not(.ghost) { font-weight: 600 }`;
-  const page = (c, brands = { list: [{ key: 'acme', name: 'Acme' }], read: '2026-01-01' }) => `<style data-system>${c}</style><script type="application/json" id="sg-data">${JSON.stringify({ brands, components: [
+  const page = (c, brands = { list: [{ key: 'acme', name: 'Acme' }], read: '2026-01-01' }) => `<style data-system>${c}</style><script type="application/json" id="cc-data">${JSON.stringify({ brands, components: [
     { name: 'chip', cls: 'chip', markup: '<span class="chip">y</span>' },
     { name: 'cardTile', cls: 'cardTile', markup: '<div class="cardTile">x</div>' },
     { name: 'badge', cls: 'badge', markup: '<span class="badge" style="border-color: var(--colour-line)">1</span>' },
   ] })}</script>`;
-  const one = styleguideSignatures(page(css));
+  const one = controlCenterSignatures(page(css));
   assert.deepEqual(one.uses.chip, ['--chip-bg', '--colour-accent', '--space-s'], 'its own rules, followed through var()');
   assert.deepEqual(one.uses.badge, ['--colour-line'], 'what the shared CSS resolves is the base\'s, and a style in its markup counts');
   const changed = (a, b) => Object.keys(a.comp).filter((n) => a.comp[n] !== b.comp[n]);
   // The accent, in one brand only: the chip resolves it through --chip-bg; the card and the badge do not.
-  const acme = styleguideSignatures(page(css.replace('#00aa55', '#ff0000')));
+  const acme = controlCenterSignatures(page(css.replace('#00aa55', '#ff0000')));
   assert.equal(acme.base, one.base);
   assert.deepEqual(changed(one, acme), ['chip']);
   // A token only the card uses.
-  const space = styleguideSignatures(page(css.replace('--space-s: 8px', '--space-s: 12px')));
+  const space = controlCenterSignatures(page(css.replace('--space-s: 8px', '--space-s: 12px')));
   assert.deepEqual(changed(one, space).sort(), ['cardTile', 'chip']);
   // A token the shared CSS resolves (the body's text) is every component's: the base changes.
-  const ink = styleguideSignatures(page(css.replace('#1a1a1a', '#000')));
+  const ink = controlCenterSignatures(page(css.replace('#1a1a1a', '#000')));
   assert.notEqual(ink.base, one.base);
   // A rule of the app no component carries (its shell) styles nothing here, so a token only it uses keeps everything.
-  assert.deepEqual(styleguideSignatures(page(css.replace('0 1px var(--colour-accent)', '0 2px red'))), one);
+  assert.deepEqual(controlCenterSignatures(page(css.replace('0 1px var(--colour-accent)', '0 2px red'))), one);
   // A class only inside :not() is not needed: that rule is the badge's.
-  assert.notDeepEqual(styleguideSignatures(page(css.replace('font-weight: 600', 'font-weight: 700'))).comp.badge, one.comp.badge);
+  assert.notDeepEqual(controlCenterSignatures(page(css.replace('font-weight: 600', 'font-weight: 700'))).comp.badge, one.comp.badge);
   // When the brands were read, and the tokens they name that the system lacks, measure nothing.
-  assert.deepEqual(styleguideSignatures(page(css, { list: [{ key: 'acme', name: 'Acme' }], read: '2026-02-02', unknown: ['x'] })), one);
+  assert.deepEqual(controlCenterSignatures(page(css, { list: [{ key: 'acme', name: 'Acme' }], read: '2026-02-02', unknown: ['x'] })), one);
   // A brand's own stylesheet is read the same way.
-  const brandCss = (v) => ({ list: [{ key: 'acme', name: 'Acme' }], css: `[data-brand="acme"] :is(.sg-layout) { --space-s: ${v} }` });
-  const b1 = styleguideSignatures(page(css, brandCss('10px'))), b2 = styleguideSignatures(page(css, brandCss('14px')));
+  const brandCss = (v) => ({ list: [{ key: 'acme', name: 'Acme' }], css: `[data-brand="acme"] :is(.cc-layout) { --space-s: ${v} }` });
+  const b1 = controlCenterSignatures(page(css, brandCss('10px'))), b2 = controlCenterSignatures(page(css, brandCss('14px')));
   assert.equal(b2.base, b1.base);
   assert.deepEqual(changed(b1, b2).sort(), ['cardTile', 'chip']);
   // The run says which components were checked again, and the token that moved them.
@@ -311,24 +311,24 @@ test('pages shared out among copies of the check report what one run reports, an
 // stage, so it must not send every component to be checked again. What reaches the stages is signed apart (reachBase),
 // from the classes read on the page around and inside them.
 const guidePage = (guideCss = '', systemCss = '.chip { padding: 8px }') => `<!doctype html><html lang="en"><head><title>Guide</title><style data-system>${systemCss}</style>
-<style>body { margin: 0 } .sg-page { padding: 16px } .sg-panel { color: #555 } ${guideCss}</style></head><body><main class="sg-page"><h1>Guide</h1>
-<section id="c-chip" class="sg-comp"><div class="pg-preview"><button class="chip">Go</button></div></section><aside class="sg-panel">Panel</aside>
-<script type="application/json" id="sg-data">${JSON.stringify({ components: [{ name: 'chip', cls: 'chip', markup: '<button class="chip">Go</button>' }] })}</script></main></body></html>`;
-const REACH = ['chip', 'pg-preview', 'sg-comp', 'sg-page'];
+<style>body { margin: 0 } .cc-page { padding: 16px } .cc-panel { color: #555 } ${guideCss}</style></head><body><main class="cc-page"><h1>Guide</h1>
+<section id="c-chip" class="cc-comp"><div class="pg-preview"><button class="chip">Go</button></div></section><aside class="cc-panel">Panel</aside>
+<script type="application/json" id="cc-data">${JSON.stringify({ components: [{ name: 'chip', cls: 'chip', markup: '<button class="chip">Go</button>' }] })}</script></main></body></html>`;
+const REACH = ['chip', 'pg-preview', 'cc-comp', 'cc-page'];
 
 test('what of the shared CSS reaches the stages is signed apart: the guide\'s own screens never move it', () => {
-  const one = styleguideSignatures(guidePage(), { reach: REACH });
+  const one = controlCenterSignatures(guidePage(), { reach: REACH });
   assert.ok(one.reachBase);
-  assert.equal(styleguideSignatures(guidePage()).reachBase, undefined, 'only with what the page showed');
+  assert.equal(controlCenterSignatures(guidePage()).reachBase, undefined, 'only with what the page showed');
   // The guide's side panel, its own buttons, a custom property only the panel sets: the base moves, what reaches does not.
-  const panel = styleguideSignatures(guidePage('.sg-panel .sg-il-choice[aria-pressed="true"] .sg-mark { color: red } .sg-panel { --sg-hue: red }'), { reach: REACH });
+  const panel = controlCenterSignatures(guidePage('.cc-panel .cc-il-choice[aria-pressed="true"] .cc-mark { color: red } .cc-panel { --cc-hue: red }'), { reach: REACH });
   assert.notEqual(panel.base, one.base);
   assert.equal(panel.reachBase, one.reachBase);
   assert.equal(panel.comp.chip, one.comp.chip);
   // Around a stage, before one (a + or ~ reaches from there), with no class at all, or the system's own: it reaches.
-  for (const css of ['.sg-comp { background: #000 }', 'main > section { color: red }', '.sg-page .pg-preview { outline: 1px solid }'])
-    assert.notEqual(styleguideSignatures(guidePage(css), { reach: REACH }).reachBase, one.reachBase, css);
-  assert.notEqual(styleguideSignatures(guidePage('', '.chip { padding: 8px } .sg-panel { color: red }'), { reach: REACH }).reachBase, one.reachBase, 'the system\'s CSS always counts');
+  for (const css of ['.cc-comp { background: #000 }', 'main > section { color: red }', '.cc-page .pg-preview { outline: 1px solid }'])
+    assert.notEqual(controlCenterSignatures(guidePage(css), { reach: REACH }).reachBase, one.reachBase, css);
+  assert.notEqual(controlCenterSignatures(guidePage('', '.chip { padding: 8px } .cc-panel { color: red }'), { reach: REACH }).reachBase, one.reachBase, 'the system\'s CSS always counts');
 });
 
 test('a part takes the results of the one checked before only when its components and its check are the same, and only the shared CSS moved', () => {
@@ -352,12 +352,12 @@ test('the control center\'s own CSS changed outside every stage: its parts are p
   };
   const first = go();
   assert.ok(Object.values(readKept(join(dir, OUT_DIR, KEPT_FILE))).every((k) => k.parts?.reachBase), 'what reaches its stages is kept with it');
-  writeFileSync(page, guidePage('.sg-panel .sg-il-choice { border: 1px solid red }'));
+  writeFileSync(page, guidePage('.cc-panel .cc-il-choice { border: 1px solid red }'));
   const panel = go();
   assert.match(panel.out, /1 of them only after a look: the control center's own CSS changed, and none of what changed reaches a component's stage/);
   assert.deepEqual(panel.json.issues, first.json.issues);
   assert.match(go({ CHROME_PATH: '/nonexistent/chrome' }).out, /1 of 1 page unchanged since it was last checked/, 'and from then on, no browser');
-  writeFileSync(page, guidePage('.sg-panel .sg-il-choice { border: 1px solid red } .sg-comp { background: #000 }'));
+  writeFileSync(page, guidePage('.cc-panel .cc-il-choice { border: 1px solid red } .cc-comp { background: #000 }'));
   assert.match(go().out, /1 part checked again: the CSS every component shares changed/, 'a change around a stage is checked');
 });
 

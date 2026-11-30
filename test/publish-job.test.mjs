@@ -30,8 +30,8 @@ test('the host is read from the git remote, else from the CI folder the project 
 });
 
 test('each job builds, audits, checks and publishes public/; the products are checked out beside the system', () => {
-  const gh = githubJob({ out: 'apps/style-guide/index.html', products: ['acme/app-a'] });
-  for (const want of [`git clone --depth 1 ${ENGINE_REPO} ../engine`, 'git clone --depth 1 "https://github.com/acme/app-a.git" ../app-a', 'node ../engine/audit.mjs --control-center --no-a11y-bake', 'node ../engine/audit.mjs --control-center ', 'node ../engine/audit.mjs || true', 'node ../engine/audit.mjs --control-center-check apps/style-guide/index.html', 'node ../engine/control-center-files.mjs apps/style-guide/index.html public', 'actions/upload-pages-artifact@v3', 'actions/deploy-pages@v4', 'pages: write']) assert.ok(gh.includes(want), want);
+  const gh = githubJob({ out: 'apps/control-center/index.html', products: ['acme/app-a'] });
+  for (const want of [`git clone --depth 1 ${ENGINE_REPO} ../engine`, 'git clone --depth 1 "https://github.com/acme/app-a.git" ../app-a', 'node ../engine/audit.mjs --control-center --no-a11y-bake', 'node ../engine/audit.mjs --control-center ', 'node ../engine/audit.mjs || true', 'node ../engine/audit.mjs --control-center-check apps/control-center/index.html', 'node ../engine/control-center-files.mjs apps/control-center/index.html public', 'actions/upload-pages-artifact@v3', 'actions/deploy-pages@v4', 'pages: write']) assert.ok(gh.includes(want), want);
   assert.ok(gh.indexOf('--control-center-check') < gh.indexOf('upload-pages-artifact'), 'a page that fails its check is never uploaded');
   const gl = gitlabJob({ out: '.design-system-engine-out/control-center/index.html', products: [] });
   for (const want of ['pages:', 'image: node:24-bookworm', '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH', 'apt-get install -y -qq chromium', 'CHROME_PATH: /usr/bin/chromium', '      - public', 'Only project members']) assert.ok(gl.includes(want), want);
@@ -39,7 +39,7 @@ test('each job builds, audits, checks and publishes public/; the products are ch
 
 test('the job is written for the host, never over one that is there; on GitLab beside a pipeline it already has', () => {
   const gh = project('https://github.com/acme/ds.git', { 'products.json': { products: [{ repo: 'acme/app-a' }] } });
-  const r = writePublishJob(gh, { styleguide: { out: 'apps/style-guide/index.html' } });
+  const r = writePublishJob(gh, { controlCenter: { out: 'apps/control-center/index.html' } });
   assert.deepEqual([r.host, r.file, r.wrote], ['github', '.github/workflows/control-center.yml', true]);
   assert.match(r.lines.join('\n'), /Settings → Pages → Source: GitHub Actions[\s\S]*public, even from a private repository[\s\S]*1 product beside the system/);
   writeFileSync(join(gh, '.github/workflows/control-center.yml'), 'name: mine\n');

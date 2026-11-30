@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget } from './helpers.mjs';
 import { WCAG22, BEYOND_AA, BEYOND_KIND, WCAG_KIND } from '../lib/wcag21.mjs';
 import { A11Y_GUIDE, A11Y_ORDER, severityOf, a11yFindingRecord } from '../lib/a11y-check.mjs';
-import { A11Y_WCAG, wcagLabel, a11yView } from '../lib/styleguide-data.mjs';
+import { A11Y_WCAG, wcagLabel, a11yView } from '../lib/control-center-data.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -75,10 +75,10 @@ test('the control center names the row in words, never as a criterion', () => {
 test('the control center gives each row its own line, as the audit made it', () => {
   // The page is given the catalogue, and its rows go through the audit branch: until an audit has run, a row says to
   // run it rather than reading Done.
-  const src = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');
+  const src = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');
   assert.match(src, /WCAG\.beyond\.forEach/, 'the rows are listed from the catalogue');
   assert.match(src, /k\.extra && !k\.beyond/, 'a row beyond A and AA is not Done out of hand: the audit answers for it');
-  const area = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '30-its-accessibility.js'), 'utf8');
+  const area = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '30-its-accessibility.js'), 'utf8');
   assert.match(area, /beyond WCAG 2\\\.2 at A and AA/, 'a finding of such a row finds its way to it');
   assert.match(area, /'Forced colours': 'forcedstate', 'Reduced motion': 'motion'/, 'each row names the check that says it ran');
 });

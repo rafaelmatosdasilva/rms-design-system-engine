@@ -23,7 +23,7 @@ const SENTENCE = /(^|[A-Za-z0-9)\]'"’])\s*; [a-z]/;
 const NOT_WORDS = /px;|var\(--|^\s*[a-z-]+: [^;]+;|\{|=>|\bfunction\b|\breturn\b|\bif \(|\s=\s|\.className\b/;
 
 test('no sentence the control center template writes has a ";" in it', () => {
-  const dir = join(ROOT, 'templates', 'styleguide', 'js'), found = [];
+  const dir = join(ROOT, 'templates', 'control-center', 'js'), found = [];
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
     const lines = readFileSync(join(dir, f), 'utf8').split('\n');
     for (const s of strings(join(dir, f))) {

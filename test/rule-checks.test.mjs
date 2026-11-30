@@ -3,7 +3,7 @@
 // one rewritten as a sentence a reviewer can check. The same rules written in English and in Portuguese are read alike.
 // An invented system (Acme): Tile, Button, Card.
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -301,7 +301,7 @@ test('the must and must-not rules nothing checks are named, and a checked one or
 });
 
 test('the Documentation page\'s Rules card names a must or must-not rule with no check behind it, in its count and on the rule', async () => {
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /var ilPromise = function \(x\) \{ return \/\^must\(-not\)\?\$\/\.test\(x\.level \|\| ''\) && x\.status !== 'checked'; \};/);
   assert.match(tpl, /' must or must-not with no check behind ' \+ \(open === 1 \? 'it' : 'them'\)/);

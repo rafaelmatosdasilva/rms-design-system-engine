@@ -1,8 +1,8 @@
-// The Documentation page (templates/styleguide.template.html): each proposal with every answer it could take and their
+// The Documentation page (templates/control-center.template.html): each proposal with every answer it could take and their
 // evidence, who it waits on and who answered it; a page whose component changed reviewed as that; rows counted by who
 // they wait on. An invented system (Acme).
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -22,8 +22,8 @@ test('a proposal shows each answer it could take, the proposed one first, each w
       { answer: 'no', says: 'It gets a page of its own.', evidence: [{ from: 'Products', says: 'Acme shop uses it in 3 files, on its own.', strength: 'some' }] },
     ] }] });
   assert.match(html, /The evidence is split: a person decides\./);
-  assert.match(html, /<p class="sg-il-head">Proposed · Document it in List Main's page\.<\/p><p class="sg-il-item">Its Figma name puts it inside listMain\.<span class="pg-par-val">Figma · Strong<\/span>/);
-  assert.match(html, /<p class="sg-il-head">It gets a page of its own\.<\/p><p class="sg-il-item">Acme shop uses it in 3 files, on its own\.<span class="pg-par-val">Products · Some<\/span>/);
+  assert.match(html, /<p class="cc-il-head">Proposed · Document it in List Main's page\.<\/p><p class="cc-il-item">Its Figma name puts it inside listMain\.<span class="pg-par-val">Figma · Strong<\/span>/);
+  assert.match(html, /<p class="cc-il-head">It gets a page of its own\.<\/p><p class="cc-il-item">Acme shop uses it in 3 files, on its own\.<span class="pg-par-val">Products · Some<\/span>/);
   assert.match(html, /Waits on Tiles team\./);
 });
 

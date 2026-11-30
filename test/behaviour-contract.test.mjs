@@ -114,7 +114,7 @@ test('states: Current is aria-current; an error on a message is announced, on a 
 // check counts what the part says.
 test('states: an option heard on a part (heardOn) sets the part\'s state and counts as heard', async () => {
   const { stateFindings } = await import('../lib/behaviour-contract.mjs');
-  const { heardEffect, addHeard } = await import('../lib/styleguide-data.mjs');
+  const { heardEffect, addHeard } = await import('../lib/control-center-data.mjs');
   assert.deepEqual(heardEffect('.field__input:disabled'), { target: '.field__input', attrs: { disabled: '' } });
   assert.deepEqual(heardEffect('.field__input[aria-invalid="true"]'), { target: '.field__input', attrs: { 'aria-invalid': 'true' } });
   const controls = [

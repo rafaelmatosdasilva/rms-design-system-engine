@@ -37,10 +37,10 @@ test('built again only where a page was built before: never unasked, never on CI
   assert.equal(ok({ event: 'push' }).ok, false);
   // The page where the project keeps it, as the build writes it.
   const own = makeFixture({});
-  assert.equal(pageOf(own, { styleguide: { out: 'site/guide/index.html' } }), join(own, 'site/guide/index.html'));
-  assert.equal(shouldRebuild(own, { event: 'commit', cfg: { styleguide: { out: 'site/guide/index.html' } }, env: {} }).ok, false);
+  assert.equal(pageOf(own, { controlCenter: { out: 'site/guide/index.html' } }), join(own, 'site/guide/index.html'));
+  assert.equal(shouldRebuild(own, { event: 'commit', cfg: { controlCenter: { out: 'site/guide/index.html' } }, env: {} }).ok, false);
   page(own, 'site/guide/index.html');
-  assert.equal(shouldRebuild(own, { event: 'commit', cfg: { styleguide: { out: 'site/guide/index.html' } }, env: {} }).ok, true);
+  assert.equal(shouldRebuild(own, { event: 'commit', cfg: { controlCenter: { out: 'site/guide/index.html' } }, env: {} }).ok, true);
 });
 
 test('the build carries none of the places git sets inside a hook, and git never waits on it', () => {

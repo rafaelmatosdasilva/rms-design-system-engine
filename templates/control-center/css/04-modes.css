@@ -1,0 +1,93 @@
+/* ── Modes ───────────────────────────────────────────────────────────────── */
+.cc-modes { display: flex; flex-direction: column; gap: var(--cc-space-l); }
+.cc-mode-ctl { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }
+.cc-sidebar .cc-mode-ctl { align-items: stretch; }   /* the page's own switch fills the sidebar; a section's is as wide as its options */
+.cc-mode-label { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); }
+/* A page's own switch (a foundation's sizes, its colour modes) as wide as its words, the same padding around each as
+   anywhere on the page, never stretched across it. */
+.cc-size-switch { margin-bottom: calc(var(--cc-card-gap) - var(--cc-space-s) * 2); position: sticky; top: 0; z-index: 15; background: var(--cc-bg); padding: var(--cc-space-s) 0; }   /* a foundation's size switch, well apart from what it changes, kept in view as the page scrolls */
+.cc-size-switch .cc-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* named for a screen reader only */
+.pg-footer { display: flex; flex-direction: column; gap: var(--cc-space-m); margin-top: var(--cc-space-xl); }
+/* No title under the areas' tabs: the chosen tab names the area. Its content one card gap under them, the stuck bar's
+   own 16px counted. */
+.pg-area { padding-top: var(--cc-space-s); }   /* the tabs bar 24px over it, 8px more: one card gap */
+.pg-area > :first-child, .pg-area > [hidden] + * { margin-top: 0; }
+.pg-updated { display: grid; gap: var(--cc-space-l); margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }   /* each section of the documentation clearly apart */
+.pg-updated > div { display: grid; grid-template-columns: 140px 1fr; gap: var(--cc-space-s); }
+.pg-updated dt { font-weight: var(--cc-heading-weight); color: var(--cc-text-2); }
+.pg-updated dd { margin: 0; }
+.pg-updated dd > p { margin: 0 0 var(--cc-space-xxs); }
+.pg-doc > h3 { margin: 0 0 var(--cc-space-xs); color: var(--cc-text); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }   /* the size of every other card heading, never the browser's */
+/* One font on the page, the system's: names of props, variables and classes are set in it too, never the browser's monospace. */
+/* Bold words in the heading weight, never a third one (the browser's bolder would give 900). */
+:where(.cc-main, .cc-sidebar, .cc-token-pop) :where(b, strong):not(.pg-preview *, .pg-frame *, .cc-thumb *) { font-weight: var(--cc-heading-weight); }
+:where(.cc-main, .cc-sidebar, .cc-token-pop) :where(code, pre, kbd, samp):not(.pg-preview *, .pg-frame *, .pg-variants .pg-preview *) { font-family: inherit; font-size: inherit; }
+.cc-mode-diff { font-size: var(--cc-s); color: var(--cc-text-2); line-height: var(--cc-lh); margin: 0; }
+/* The page's top bar: what applies to every preview (the brand, the mode) and the search, sticky above the pinned
+   titles and areas, which sit under it (--cc-sticky-top). */
+.cc-controlbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: var(--cc-space-s); margin: calc(-1 * var(--cc-space-xxl)) calc(-1 * var(--cc-main-pad, var(--cc-space-xxl))) var(--cc-space-xxl); padding: var(--cc-space-s) var(--cc-main-pad, var(--cc-space-xxl)); background: var(--cc-bg); border-bottom: var(--cc-line); }
+@media (min-width: 1280px) { .cc-controlbar { padding-top: calc(var(--cc-space-s) * 2); padding-bottom: calc(var(--cc-space-s) * 2); } }   /* a large window: 8px more above and below its switches */
+.cc-controlbar-label { flex: none; font-size: var(--cc-s); color: var(--cc-muted); margin-right: var(--cc-space-xs); }   /* 12px to its switch, as the Brand label to its select */
+#mode-controls { display: flex; align-items: center; gap: var(--cc-space-xl); }   /* 24px between the mode switch and the brand dropdown */
+.cc-controlbar .cc-mode-ctl { flex-direction: row; align-items: center; }
+.cc-controlbar .cc-mode-diff { display: none; }
+/* The page's own select: as tall as its fields, its chevron drawn by the page with room on its right. */
+.cc-select { position: relative; display: block; }
+.cc-select > select { -webkit-appearance: none; appearance: none; cursor: pointer; box-sizing: border-box; min-height: var(--cc-control-h); padding-inline-start: calc(var(--cc-space-m) + var(--cc-space-xs)); padding-inline-end: calc(var(--cc-space-m) * 2 + var(--cc-mark) + var(--cc-space-xs)); }   /* every select alike: its words 4px further in than a field's, room for the chevron */
+.cc-select::after { content: ""; position: absolute; right: calc(var(--cc-space-m) + var(--cc-space-xs)); top: 50%; width: var(--cc-mark); height: var(--cc-mark); transform: translateY(-50%); background: var(--cc-muted); -webkit-mask: var(--cc-chevron-mark) center / contain no-repeat; mask: var(--cc-chevron-mark) center / contain no-repeat; pointer-events: none; }
+.cc-brand-ctl { display: flex; align-items: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); }   /* the brand the previews are in, beside the page's mode */
+.cc-brand-ctl .cc-select, .cc-brand-ctl .cc-dd { width: 220px; }
+/* The page's own dropdown: a field-like button with the choice and a list mark, the list under it on the page's surface. */
+.cc-dd { position: relative; display: block; }
+.cc-select-native { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cc-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); width: 100%; min-height: var(--cc-control-h); box-sizing: border-box; margin: 0; padding: 0 calc(var(--cc-space-m) + var(--cc-space-xs)); border: var(--cc-line); border-radius: var(--cc-control-radius); background: transparent; color: var(--cc-text); font: inherit; font-size: var(--cc-s); font-weight: var(--cc-text-weight); text-align: left; cursor: pointer; transition: background-color var(--cc-fast), border-color var(--cc-fast); }
+.cc-select-trigger:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }
+/* Chosen, open or typed in: the page's own background, outlined in the text's colour, as a chosen filter chip is. */
+.cc-select-trigger[aria-expanded="true"], .cc-select-trigger[aria-expanded="true"]:hover { background-color: var(--cc-bg); border-color: var(--cc-text); }
+.cc-select-trigger:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-dd-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-dd-label { flex: none; color: var(--cc-muted); }   /* the dropdown's name inside it, quieter than its choice */
+.cc-dd-label + .cc-dd-value { margin-right: auto; }
+.cc-select-trigger[aria-expanded="true"] > .cc-dd-label { display: none; }   /* named at rest; open, only the choice */
+.cc-mode-label.cc-dd-named { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* said for a screen reader; seen inside the dropdown */
+.cc-dd-mark { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); }
+.cc-select-list { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; right: 0; z-index: 30; box-sizing: border-box; max-height: 60vh; overflow: auto; padding: var(--cc-space-xs); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); outline: none; }
+.cc-select-list[hidden] { display: none; }
+/* A button's tone, on the system's own button (its shape, size and padding kept): primary inverts it, danger is the
+   page's own red, whatever the system or a theme makes of its colours. */
+[data-tone="primary"] { background: var(--cc-text) !important; border-color: var(--cc-text) !important; color: var(--cc-bg) !important; }
+/* A small square button (an icon alone in a list's row): the system's button, as tall as a line of the list. */
+[data-size="s"] { width: calc(var(--cc-control-h) * 0.7) !important; height: calc(var(--cc-control-h) * 0.7) !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 0 !important; }
+[data-size="s"] svg { width: calc(var(--cc-control-h) * 0.35); height: calc(var(--cc-control-h) * 0.35); }
+[data-tone="danger"] { background: var(--cc-danger) !important; border-color: var(--cc-danger) !important; color: var(--cc-on-danger) !important; }
+/* A modal (a confirmation): the page's card, its title and words at the page's sizes, entering with a short ease. */
+.cc-dialog { font-weight: var(--cc-text-weight); line-height: var(--cc-lh); width: min(30rem, calc(100vw - 2 * var(--cc-space-l))); margin: auto; padding: var(--cc-space-xl); border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-bg); color: var(--cc-text); box-shadow: var(--cc-shadow-lift); }
+.cc-dialog::backdrop { background: color-mix(in srgb, var(--cc-bg) 55%, transparent); backdrop-filter: blur(2px); }
+.cc-dialog[open] { animation: cc-dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-dialog[open]::backdrop { animation: cc-fade-in 0.24s ease-out; }
+.cc-dialog.is-closing { animation: cc-dialog-out 0.16s ease-in forwards; }
+.cc-dialog.is-closing::backdrop { animation: cc-fade-out 0.16s ease-in forwards; }
+@keyframes cc-dialog-in { from { opacity: 0; transform: translateY(var(--cc-space-s)) scale(0.97); } }
+@keyframes cc-dialog-out { to { opacity: 0; transform: translateY(var(--cc-space-xs)) scale(0.98); } }
+@keyframes cc-fade-in { from { opacity: 0; } }
+@keyframes cc-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-dialog[open], .cc-dialog[open]::backdrop, .cc-dialog.is-closing, .cc-dialog.is-closing::backdrop { animation: none; } }
+.cc-dialog-title { margin: 0 0 var(--cc-space-s); font-size: var(--cc-title); font-weight: var(--cc-heading-weight); line-height: normal; color: var(--cc-text); }
+.cc-dialog-title.is-danger { color: var(--cc-danger); }
+.cc-dialog-text { margin: 0 0 var(--cc-space-xl); font-size: var(--cc-m); line-height: var(--cc-lh); color: var(--cc-text-2); }
+.cc-dialog-acts { display: flex; justify-content: flex-end; gap: var(--cc-space-s); }
+.cc-dd-option { padding: var(--cc-space-s) var(--cc-space-m); border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); font-size: var(--cc-s); color: var(--cc-text); cursor: pointer; }
+.cc-dd-option.is-active { background: var(--cc-hover-fill); }
+.cc-dd-option + .cc-dd-option { margin-top: var(--cc-space-xxs); }   /* each option a little apart, so two marked ones never touch */
+.cc-dd-option[aria-selected="true"] { background: var(--cc-seg-on); color: var(--cc-text); font-weight: var(--cc-heading-weight); }
+/* A menu button's list (menuButton): each action its icon, then its words. */
+.cc-menu-item { display: flex; align-items: center; gap: var(--cc-space-s); }
+.cc-menu-item > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-text-2); }
+.cc-menu-text { display: flex; flex-direction: column; align-items: flex-start; }   /* its name, and a quieter line under it (a table's status cell) */
+/* The Tokens page's downloads, at the right of its title: the button with a chip menu's sides (.cc-chip), and the list
+   opening to the left, under it. CSS's and SCSS's marks are drawn small inside their box, so they are one step larger. */
+.cc-tk-dl > .cc-btn { padding-left: calc(var(--cc-space-m) + var(--cc-space-xs) + var(--cc-space-xxs)); padding-right: calc(var(--cc-space-m) + var(--cc-space-xs) + var(--cc-space-xxs)); }
+.cc-tk-dl .cc-tk-menu { left: auto; right: 0; min-width: 13rem; width: max-content; }
+.cc-tk-menu > [data-key="css"] > svg, .cc-tk-menu > [data-key="scss"] > svg { width: calc(var(--cc-mark) + var(--cc-space-xxs)); height: calc(var(--cc-mark) + var(--cc-space-xxs)); }
+.cc-brand-ctl > .cc-mode-diff { position: absolute; top: 100%; margin-top: var(--cc-space-xxs); }
+

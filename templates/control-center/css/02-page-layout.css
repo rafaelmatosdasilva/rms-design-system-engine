@@ -1,0 +1,32 @@
+/* ── Page layout ─────────────────────────────────────────────────────────── */
+.cc-layout { display: flex; min-height: 100vh; --cc-bg-page: var(--cc-bg); }
+.cc-main { --cc-bg: color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%); background: var(--cc-bg); }
+[data-cc-scheme="dark"] .cc-main { --cc-bg: var(--cc-bg-page); }   /* in light, the page a step lighter than its menu (towards the cards' colour), so the two read apart */
+.cc-sidebar { width: 280px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; border-right: var(--cc-line); background: var(--cc-bg-2); display: flex; flex-direction: column; scrollbar-gutter: stable; }
+.cc-sidebar-header { padding: calc(var(--cc-space-l) + var(--cc-space-s)) calc(var(--cc-space-l) + var(--cc-space-s)) var(--cc-space-m); }
+.cc-sidebar-header.cc-sticky-edge, .cc-nav-label.cc-sticky-edge { box-shadow: 0 1px 0 0 var(--cc-line-soft); }
+.cc-nav-label.cc-sticky-edge { padding-bottom: calc(var(--cc-space-xs) + var(--cc-space-xs)); }   /* stuck, 4px more between its name and its line */
+.cc-nav { padding-bottom: var(--cc-space-s); }   /* room under the menu's last item */   /* once the menu scrolls, the line under what stays at its top, as on the page */
+.cc-sidebar-header .cc-title { font-size: var(--cc-h2); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: var(--cc-lh); }   /* the system's name in the h2 style */
+.cc-sidebar-header > p { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); margin-top: var(--cc-space-xxs); }
+.cc-logo { display: inline-flex; color: var(--cc-text); text-decoration: none; }   /* the system's logo, in the page's text colour */
+.cc-logo > svg { display: block; width: 145px; max-width: 100%; height: auto; }
+.cc-logo:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+/* The default in place of a logo: the system's name in short, in the style of the Status page's own numbers
+   (.cc-health-num) and 24px under their size (the owner's, 11 November 2026), on one line — the page measures it and
+   drops the size to the width the menu gives it. */
+.cc-sidebar-header .cc-title.cc-wordmark { font-size: calc((var(--cc-h1) * 4 - var(--cc-space-l) - var(--cc-space-s)) * var(--cc-wordmark-fit, 1)); line-height: normal; white-space: nowrap; overflow: hidden; }   /* its own line height, as the big numbers have (.cc-health-num): a system whose line height is a length would cut it */
+.cc-sidebar-header:has(> .cc-wordmark) > p:last-child { margin-top: calc(var(--cc-space-xxs) - var(--cc-space-xs)); font-size: var(--cc-xs); }   /* what the guide is, a step smaller and 4px closer under the wordmark than under a name (the owner's, 11 November 2026) */
+.cc-nav { padding: var(--cc-space-s) 0; flex: 1; }
+.cc-nav a { display: flex; align-items: center; gap: var(--cc-space-s); padding: var(--cc-space-s) calc(var(--cc-space-l) + var(--cc-space-s)); font-size: var(--cc-m); font-weight: var(--cc-heading-weight);   /* the system's m text size, a step under l, in its strong weight as the tabs are */ color: var(--cc-text-2); text-decoration: none; transition: background var(--cc-fast), color var(--cc-fast); line-height: var(--cc-lh); }
+.cc-nav a:hover { color: var(--cc-text); background: var(--cc-nav-hover); }   /* the item under the pointer, a step under the chosen one */
+/* Each item inset from the menu's sides with rounded corners, as a dropdown's options are; its words where they were. */
+.cc-nav a { margin: 0 var(--cc-space-s); padding-left: var(--cc-space-l); padding-right: var(--cc-space-l); border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); }
+.cc-nav a + a { margin-top: 0; }   /* the items' own height makes the room between them: the chosen one 8px taller, the list as long */
+.cc-nav a.active { color: var(--cc-text); background: var(--cc-nav-on); }   /* the page shown by its fill alone, never a stripe at its side */
+.cc-nav-mark { width: var(--cc-mark); height: var(--cc-mark); flex: none; color: var(--cc-muted); opacity: 0.4; }   /* well behind the words beside it: there to scan by, never to read first */
+.cc-nav-label { font-size: var(--cc-xs); color: var(--cc-muted); padding: var(--cc-space-m) calc(var(--cc-space-l) + var(--cc-space-s)) var(--cc-space-xs); margin-top: var(--cc-space-xl); position: sticky; top: var(--cc-sidebar-head-h, 0px); z-index: 2; background: var(--cc-bg-2); }   /* each group's name stays at the top while its list scrolls under it */   /* each group of the menu 24px apart from the one before */
+.cc-nav-label:first-child { margin-top: 0; }   /* the first group starts at the menu's top */
+.cc-main { flex: 1; min-width: 0; --cc-main-pad: calc(var(--cc-space-xxl) + var(--cc-space-s)); padding: var(--cc-space-xxl) var(--cc-main-pad); }   /* the page's side margins: 8px more than its top on a mid window */
+@media (min-width: 1280px) { .cc-main { --cc-main-pad: calc(var(--cc-space-xxl) + var(--cc-space-l)); } }   /* 16px more on a large one */   /* the whole width a screen gives */
+

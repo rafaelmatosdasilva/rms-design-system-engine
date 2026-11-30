@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { codeHolds, figmaHolds, holdsDiffer, holdsWords } from '../lib/prop-holds.mjs';
 import { codeHalf } from '../lib/contract-code.mjs';
 import { textComponentApi } from '../lib/component-source.mjs';
-import { parityRows } from '../lib/styleguide-data.mjs';
+import { parityRows } from '../lib/control-center-data.mjs';
 
 test('the code\'s type says what a prop may hold', () => {
   assert.deepEqual(codeHolds('string'), { kind: 'words' });

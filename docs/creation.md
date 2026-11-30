@@ -14,7 +14,7 @@ How the engine makes new themes of your system, and builds prototypes with your 
 
 ## Design themes over your system
 
-The theme editor is built into every control center the engine builds, and needs no extra install. While it is Coming soon on the [features page](features.md#design-themes-over-your-system), a built page does not show it: its New theme button and Create new theme… stay hidden. A page built for showing it turns it on in the page's own data (`enabled: true` in the `sg-theme-editor-data` block).
+The theme editor is built into every control center the engine builds, and needs no extra install. While it is Coming soon on the [features page](features.md#design-themes-over-your-system), a built page does not show it: its New theme button and Create new theme… stay hidden. A page built for showing it turns it on in the page's own data (`enabled: true` in the `cc-theme-editor-data` block).
 
 ### Where it opens
 

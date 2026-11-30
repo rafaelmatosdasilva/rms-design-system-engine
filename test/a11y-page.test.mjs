@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { budget, tempDir } from './helpers.mjs';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
@@ -26,11 +26,11 @@ test('the page is made of the rows a component\'s own area shows, and the try fi
   assert.match(tpl, /href="#accessibility\?show=differs"/, 'the Status page counts what differs by browser and opens the page on it');
   // The component panel loaded ahead and parked out of sight is no person reading: counted as one, it held the try
   // forever after the second component, and the table never filled.
-  assert.match(tpl, /\.sg-comp-panel:not\(\[hidden\]\):not\(\.is-parked\)'\)\); \};/);
+  assert.match(tpl, /\.cc-comp-panel:not\(\[hidden\]\):not\(\.is-parked\)'\)\); \};/);
 });
 
 test('in Chrome: one table for every component, filtered as Rules is, each row opening its panel', { timeout: budget(300000) }, async (t) => {
-  const dir = tempDir('sg-a11y-page-');
+  const dir = tempDir('cc-a11y-page-');
   cpSync(HARBOR, dir, { recursive: true });
   const cfgPath = join(dir, 'ds-config.json');
   writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(cfgPath, 'utf8')), figmaFileKey: 'AbCd1234' }, null, 2));
@@ -49,62 +49,62 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     assert.equal(await run(`!!document.querySelector('nav a[href="#accessibility"]')`), true, 'in the menu');
     // Drawn at once, before every component is tried: the rows still being tried say so, and each ends in place.
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#accessibility .sg-a11y-table tbody tr')`, { attempts: 40 }), true, 'the table shows at once');
-    const order0 = await run(`[...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')].map((tr) => tr.dataset.rowDetail ? tr.cells[1].textContent + tr.cells[2].textContent.split(' ')[0] : '').join('|')`);
-    assert.equal(await waitForTrue(send, sessionId, `(() => { const t = [...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')]; return t.length > 0 && !t.some((tr) => tr.dataset.status === 'pending'); })()`, { attempts: 600 }), true, 'every row ends with its result');
-    const order1 = await run(`[...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')].map((tr) => tr.cells[1].textContent + tr.cells[2].textContent.split(' ')[0]).join('|')`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#accessibility .cc-a11y-table tbody tr')`, { attempts: 40 }), true, 'the table shows at once');
+    const order0 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.dataset.rowDetail ? tr.cells[1].textContent + tr.cells[2].textContent.split(' ')[0] : '').join('|')`);
+    assert.equal(await waitForTrue(send, sessionId, `(() => { const t = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')]; return t.length > 0 && !t.some((tr) => tr.dataset.status === 'pending'); })()`, { attempts: 600 }), true, 'every row ends with its result');
+    const order1 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.cells[1].textContent + tr.cells[2].textContent.split(' ')[0]).join('|')`);
     assert.ok(order0.split('|').filter((x) => order1.split('|').includes(x)).join('|') === order1.split('|').filter((x) => order0.split('|').includes(x)).join('|'), 'no row moved while the tries ended');
     const seen = await run(`(() => {
-      const sec = document.getElementById('accessibility'), trs = [...sec.querySelectorAll('.sg-a11y-table tbody tr')];
+      const sec = document.getElementById('accessibility'), trs = [...sec.querySelectorAll('.cc-a11y-table tbody tr')];
       return { rows: trs.length, comps: [...new Set(trs.map((tr) => tr.cells[1].textContent.trim()))].length,
-        heads: [...sec.querySelectorAll('.sg-a11y-table thead th[data-sort]')].map((th) => th.textContent.trim()).filter(Boolean),
-        filters: [...sec.querySelectorAll('.sg-todo-head .sg-chip-menu .sg-chip-label')].map((x) => x.textContent),
-        chips: [...sec.querySelectorAll('.sg-todo-head .sg-chip[data-chip]')].map((x) => x.getAttribute('data-chip')),
-        cards: [...sec.querySelectorAll('.sg-cx-score .sg-health-label')].map((x) => x.textContent),
+        heads: [...sec.querySelectorAll('.cc-a11y-table thead th[data-sort]')].map((th) => th.textContent.trim()).filter(Boolean),
+        filters: [...sec.querySelectorAll('.cc-todo-head .cc-chip-menu .cc-chip-label')].map((x) => x.textContent),
+        chips: [...sec.querySelectorAll('.cc-todo-head .cc-chip[data-chip]')].map((x) => x.getAttribute('data-chip')),
+        cards: [...sec.querySelectorAll('.cc-cx-score .cc-health-label')].map((x) => x.textContent),
         statuses: [...new Set(trs.map((tr) => tr.dataset.status))].sort(),
-        comp: (() => { const a = trs[0].querySelector('a.sg-uses-link'); return a && a.getAttribute('href'); })() };
+        comp: (() => { const a = trs[0].querySelector('a.cc-uses-link'); return a && a.getAttribute('href'); })() };
     })()`);
     assert.ok(seen.rows > 10 && seen.comps > 1, JSON.stringify(seen));
     assert.deepEqual(seen.heads, ['Task nr', 'Component', 'WCAG', 'Level', 'Who acts', 'Status', 'Last checked']);
     assert.deepEqual(seen.filters, ['Level', 'Who acts'], 'the level and who acts, nothing else: the component, the principle and what it depends on are in each row and its panel');
-    assert.deepEqual(await run(`[...new Set([...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')].map((t) => t.dataset.fLevel))].sort()`), ['A', 'AA'], 'only the criteria AA asks for')
+    assert.deepEqual(await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fLevel))].sort()`), ['A', 'AA'], 'only the criteria AA asks for')
     assert.ok(seen.chips.includes('todo') || seen.chips.includes('check'), seen.chips.join());
     assert.deepEqual(seen.cards, ['Level A', 'Level AA'], 'a card a level')
-    assert.equal(await run(`[...document.querySelectorAll('#accessibility .sg-cx-score')].every((c) => c.querySelector('.sg-health-top .sg-tip'))`), true, 'its tip says how it is counted, as the Status page\'s cards do')
+    assert.equal(await run(`[...document.querySelectorAll('#accessibility .cc-cx-score')].every((c) => c.querySelector('.cc-health-top .cc-tip'))`), true, 'its tip says how it is counted, as the Status page\'s cards do')
     // Each card counts criteria across the system, never rows: a criterion is met only when no component fails it and
     // none waits on a review. Levels build on each other: Level AA is A and AA together, the Status page's number.
     const counted = await run(`(() => {
-      const trs = [...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')], rank = { done: 0, check: 1, todo: 2 }, all = {};
+      const trs = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')], rank = { done: 0, check: 1, todo: 2 }, all = {};
       const out = ['A', 'AA'].map((lv) => {
         const by = {};
         trs.filter((t) => (lv === 'AA' ? /^(A|AA)$/ : /^A$/).test(t.dataset.fLevel || '') && t.dataset.fPrinciple).forEach((t) => { const sc = t.cells[2].textContent.trim().split(' ')[0]; by[sc] = Math.max(by[sc] ?? 0, rank[t.dataset.status]); all[sc] = by[sc]; });
-        const v = Object.values(by), card = [...document.querySelectorAll('#accessibility .sg-cx-score')].find((c) => c.querySelector('.sg-health-label').textContent === 'Level ' + lv);
-        return { want: v.filter((x) => x === 0).length + ' of ' + v.length, got: card.querySelector('.sg-cx-ring-text .sg-health-sub').textContent };
+        const v = Object.values(by), card = [...document.querySelectorAll('#accessibility .cc-cx-score')].find((c) => c.querySelector('.cc-health-label').textContent === 'Level ' + lv);
+        return { want: v.filter((x) => x === 0).length + ' of ' + v.length, got: card.querySelector('.cc-cx-ring-text .cc-health-sub').textContent };
       });
       const v = Object.values(all);
       return { levels: out, both: Math.floor(v.filter((x) => x === 0).length / v.length * 100) };
     })()`);
     for (const c of counted.levels) assert.equal(c.got, c.want);
-    const statusN = await run(`(() => { const t = [...document.querySelectorAll('#status .sg-health-tile')].find((x) => /^Accessibility$/.test(x.querySelector('.sg-health-label').textContent)); return t ? t.querySelector('.sg-health-pct').textContent.replace(/\\D/g, '') : null; })()`);
+    const statusN = await run(`(() => { const t = [...document.querySelectorAll('#status .cc-health-tile')].find((x) => /^Accessibility$/.test(x.querySelector('.cc-health-label').textContent)); return t ? t.querySelector('.cc-health-pct').textContent.replace(/\\D/g, '') : null; })()`);
     assert.equal(statusN, String(counted.both), 'the Status page says both levels together');
-    const aaN = await run(`[...document.querySelectorAll('#accessibility .sg-cx-score')].find((c) => c.querySelector('.sg-health-label').textContent === 'Level AA').querySelector('.sg-health-num').textContent.replace(/\\D/g, '')`);
+    const aaN = await run(`[...document.querySelectorAll('#accessibility .cc-cx-score')].find((c) => c.querySelector('.cc-health-label').textContent === 'Level AA').querySelector('.cc-health-num').textContent.replace(/\\D/g, '')`);
     assert.equal(aaN, statusN, 'Level AA here is the Status page\'s number');
     // Every task names a person by role (a designer, a developer, a person checking by hand, whoever writes the words,
     // whoever owns the flow): never the older "You decide" or "You in Figma", which said a place or a doubt.
-    const who = await run(`[...new Set([...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')].map((t) => t.dataset.fWho).filter(Boolean))]`);
+    const who = await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fWho).filter(Boolean))]`);
     for (const w of who) assert.match(w, /^(A designer, in Figma|A developer, in the code|A person checks it by hand|Whoever writes the words|Whoever owns the flow)/, w);
     assert.match(seen.comp, /^#c-/, 'a row names its component, a link to its page');
     // The rows are the component's own: the same criteria its Accessibility area lists.
     // Read and counted in the page, so nothing read from it is written back into the code that runs there.
-    const here = await run(`(() => { const rows = [...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')]; const name = rows[0].cells[1].textContent.trim(); return rows.filter((tr) => tr.cells[1].textContent.trim() === name).length; })()`);
+    const here = await run(`(() => { const rows = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')]; const name = rows[0].cells[1].textContent.trim(); return rows.filter((tr) => tr.cells[1].textContent.trim() === name).length; })()`);
     assert.ok(here > 0);
     // A status chip leaves only its rows; Clear filters brings them all back.
     const chip = seen.chips.includes('todo') ? 'todo' : 'check';
-    const filtered = await run(`(() => { const sec = document.getElementById('accessibility'); sec.querySelector('.sg-chip[data-chip="${chip}"]').click(); const vis = [...sec.querySelectorAll('.sg-a11y-table tbody tr')].filter((tr) => !tr.hidden); const ok = vis.length > 0 && vis.every((tr) => tr.dataset.status === '${chip}'); sec.querySelector('[data-f-clear]').click(); return { ok, back: [...sec.querySelectorAll('.sg-a11y-table tbody tr')].filter((tr) => !tr.hidden).length }; })()`);
+    const filtered = await run(`(() => { const sec = document.getElementById('accessibility'); sec.querySelector('.cc-chip[data-chip="${chip}"]').click(); const vis = [...sec.querySelectorAll('.cc-a11y-table tbody tr')].filter((tr) => !tr.hidden); const ok = vis.length > 0 && vis.every((tr) => tr.dataset.status === '${chip}'); sec.querySelector('[data-f-clear]').click(); return { ok, back: [...sec.querySelectorAll('.cc-a11y-table tbody tr')].filter((tr) => !tr.hidden).length }; })()`);
     assert.equal(filtered.ok, true);
     assert.equal(filtered.back, seen.rows);
     // A row opens its panel, the one the component's own row opens: What to do first when there is something to do.
-    const panel = await run(`(async () => { const tr = [...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')].find((x) => x.dataset.status === '${chip}'); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400)); const m = document.querySelector('#sg-row-panel:not([hidden])'); return m ? [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent) : null; })()`);
+    const panel = await run(`(async () => { const tr = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].find((x) => x.dataset.status === '${chip}'); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400)); const m = document.querySelector('#cc-row-panel:not([hidden])'); return m ? [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent) : null; })()`);
     assert.ok(panel && panel.length, 'the panel opened');
     assert.ok(panel.includes('What to do'), panel.join());
     assert.ok(panel.includes('Level') && panel.includes('Principle'), 'the panel says the level, the table\'s column, and the principle, each a card of its own');
@@ -115,12 +115,12 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     const figma = await run(`(async () => {
       const out = {};
       for (const who of ['A designer, in Figma', 'A developer, in the code']) {
-        const tr = [...document.querySelectorAll('#accessibility .sg-a11y-table tbody tr')].find((x) => (x.dataset.fWho || '').startsWith(who) && x.dataset.status !== 'done');
+        const tr = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].find((x) => (x.dataset.fWho || '').startsWith(who) && x.dataset.status !== 'done');
         if (!tr) continue;
         tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
-        const first = document.querySelector('#sg-row-panel .pg-inspect');
-        const a = first && first.querySelector('a[data-see="sg-cx-figma"]');
-        out[who] = a ? [a.getAttribute('target'), !!a.querySelector('svg'), /figma\\.com/.test(a.href), a.textContent.trim(), a.className.includes('sg-uses-link')] : null;
+        const first = document.querySelector('#cc-row-panel .pg-inspect');
+        const a = first && first.querySelector('a[data-see="cc-cx-figma"]');
+        out[who] = a ? [a.getAttribute('target'), !!a.querySelector('svg'), /figma\\.com/.test(a.href), a.textContent.trim(), a.className.includes('cc-uses-link')] : null;
       }
       return out;
     })()`);

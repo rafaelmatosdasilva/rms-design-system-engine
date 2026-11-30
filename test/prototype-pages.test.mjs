@@ -56,7 +56,7 @@ test('a prototype\'s page: its screens at each width, its last check, what the s
 });
 
 test('the control center has a Prototypes page: a grid or a table, filtered by status and product, each prototype\'s page in the side panel', async () => {
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /navLink\('prototypes', 'prototypes'\)/);
   assert.match(tpl, /section\('prototypes', 'Prototypes', 'Prototypes'/);
@@ -68,7 +68,7 @@ test('the control center has a Prototypes page: a grid or a table, filtered by s
   assert.ok(tpl.indexOf("navLink('prototypes', 'prototypes')") < tpl.indexOf("navLink('requests', 'requests')"), 'Prototypes, then Requests');
   assert.doesNotMatch(tpl, /if \(REQ\.length\) \(function/, 'Requests is never left out of the menu');
   // Deciding a request from its panel is coming soon too: the label, never its command written out.
-  assert.match(tpl, /var soon = '<p class="sg-il-line">' \+ soonLabel\(\) \+ '<\/p>';/);
+  assert.match(tpl, /var soon = '<p class="cc-il-line">' \+ soonLabel\(\) \+ '<\/p>';/);
   assert.doesNotMatch(tpl, /--request "' \+ x\.key \+ '" --decide/);
   assert.match(tpl, /pageNone\('requests', 'No requests yet', 'What prototypes need and the system doesn\\'t have, the most asked first, for your team to decide\.', soonLabel\(\)\)/);
   // A grid or a table, switched beside the title, the grid following the table's filters and order.
@@ -87,7 +87,7 @@ test('the control center has a Prototypes page: a grid or a table, filtered by s
   assert.match(tpl, /#prototypes\?panel=' \+ esc\(encodeURIComponent\('proto:' \+ p\.name\)\)/, 'a component\'s page links each prototype to its own');
   assert.match(tpl, /: !!\(target\._openKey && target\._openKey\(panelWant\)\)/, 'a link opens any page\'s own panel by its key');
   assert.match(tpl, /NAV_MARK\.prototypes = /);
-  assert.match(readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8'), /view\.prototypes = pp/);
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /view\.prototypes = pp/);
 });
 
 test('a request counts only the prototypes the project still has, never one a draw remembers after it was deleted', async () => {
@@ -219,7 +219,7 @@ test('each prototype says where it came from: a screen read from Figma, a page r
 });
 
 test('the Showroom\'s screens are prototypes from Figma, in the same list, each opening its own page', async () => {
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
   // Each screen joins the list as a prototype whose source is Figma, its status read from what its screen found.
   assert.match(tpl, /var SOURCE = \{ figma: 'Figma', prompt: 'Prompt', page: 'Page' \};/);
@@ -245,7 +245,7 @@ test('a prototype\'s page shows its UX grades: each problem at the reviewer\'s g
   const review = prototypePages(root).find((x) => x.name === 'Orders').check.review;
   assert.deepEqual(review.map((p) => [p.id, p.grade?.grade ?? null, p.grade?.by ?? null]), [['aaaa1111', 'Minor', 'Reviewer'], ['bbbb2222', null, null]]);
   assert.equal(review[1].proposed.grade, 'Blocker');
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
   // Its own card under what the check found, worst first, with who graded it, and confirming one is coming soon.
   assert.match(tpl, /\+ panelCard\('What its last check found', found, \{ bare: true \}\)\s*\+ panelCard\(gradesTitle, grades, \{ bare: true \}\)/);

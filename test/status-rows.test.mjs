@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
 // A page of this data alone: the template with its data filled in and every other fill left empty, so the test says
@@ -48,15 +48,15 @@ test('the Status table gives each component one row: a part counts inside it how
     const { sessionId } = await openPage(send, `file://${file}#status`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    await waitForTrue(send, sessionId, `document.querySelectorAll('#status .sg-matrix tr.sg-mx-row').length > 0`);
-    const names = await run(`[...document.querySelectorAll('#status .sg-matrix tr.sg-mx-row')].map((tr) => tr.dataset.name)`);
+    await waitForTrue(send, sessionId, `document.querySelectorAll('#status .cc-matrix tr.cc-mx-row').length > 0`);
+    const names = await run(`[...document.querySelectorAll('#status .cc-matrix tr.cc-mx-row')].map((tr) => tr.dataset.name)`);
     assert.deepEqual(names.slice().sort(), ['Base', 'chip', 'nav', 'table'], 'one row a component: no row for a part, and the family once');
     // The cards count the rows the table shows, so a part counted in its component's row is never counted twice.
-    const done = await run(`[...document.querySelectorAll('#status .sg-health-done')].map((p) => p.textContent.replace(/\\s+/g, ' ').trim())`);
+    const done = await run(`[...document.querySelectorAll('#status .cc-health-done')].map((p) => p.textContent.replace(/\\s+/g, ' ').trim())`);
     for (const line of done) assert.match(line, /of 4 complete$/, 'every card counts the rows the table has');
     // The menu lists what the Code card counts as built: the same number on both, the same components in both.
-    const menu = await run(`(() => { const lab = document.querySelector('.sg-nav-label[data-group="Components"]'); const out = []; for (let n = lab.nextElementSibling; n && !n.classList.contains('sg-nav-label'); n = n.nextElementSibling) for (const a of n.matches('a') ? [n] : n.querySelectorAll('a')) out.push(a.textContent.trim()); return { label: lab.textContent.replace(/\\s+/g, ' ').trim(), names: out }; })()`);
-    const built = await run(`[...document.querySelectorAll('#status .sg-matrix tr.sg-mx-row')].filter((tr) => tr.dataset.stCode === 'Built').map((tr) => tr.dataset.name)`);
+    const menu = await run(`(() => { const lab = document.querySelector('.cc-nav-label[data-group="Components"]'); const out = []; for (let n = lab.nextElementSibling; n && !n.classList.contains('cc-nav-label'); n = n.nextElementSibling) for (const a of n.matches('a') ? [n] : n.querySelectorAll('a')) out.push(a.textContent.trim()); return { label: lab.textContent.replace(/\\s+/g, ' ').trim(), names: out }; })()`);
+    const built = await run(`[...document.querySelectorAll('#status .cc-matrix tr.cc-mx-row')].filter((tr) => tr.dataset.stCode === 'Built').map((tr) => tr.dataset.name)`);
     assert.deepEqual(menu.names.slice().sort(), built.slice().sort(), 'the menu lists every component the Code card counts as built, and nothing else');
     assert.match(menu.label, new RegExp('\\b' + built.length + '\\b'), 'the menu says the number the Code card says');
     assert.ok(done.some((line) => line.startsWith(built.length + ' of ')), 'the Code card says that many built');

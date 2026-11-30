@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget } from './helpers.mjs';
 import { modalEscape, A11Y_GUIDE, severityOf, cvdVariantFindings, colourDistance, changeLine } from '../lib/a11y-check.mjs';
-import { A11Y_WCAG } from '../lib/styleguide-data.mjs';
+import { A11Y_WCAG } from '../lib/control-center-data.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));

@@ -1,16 +1,16 @@
 // The Documentation page's rows a system with no intent layer can clear: its Do and don't written in Figma, the code or
 // the contract; its properties in the engine's own contract; a text style's description.
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { guidanceView, tokenDescriptions, staticRole } from '../lib/styleguide-data.mjs';
+import { guidanceView, tokenDescriptions, staticRole } from '../lib/control-center-data.mjs';
 import { contextFrom } from '../lib/prototype-context.mjs';
 import { varsFromItems } from '../lib/figma-capture.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 import { bareEnv, budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -85,7 +85,7 @@ test('with no intent layer, a component\'s Do and don\'t and its properties in t
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', CI: '1' }, timeout: budget(250000) });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
-  const data = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(readPage(file))[1]);
+  const data = JSON.parse(/<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/.exec(readPage(file))[1]);
   assert.equal(data.components.find((c) => c.name === 'button').guidance.doDont.from, 'contract.authored.json');
   const c = await launchChrome(chromePath);
   const { send, close } = await connectCDP(c.wsUrl);
@@ -98,10 +98,10 @@ test('with no intent layer, a component\'s Do and don\'t and its properties in t
     const read = (id) => run(`(async () => {
       const tr = document.querySelector('#${id} .pg-knowledge tbody tr[data-il-row]'); if (!tr) return null;
       tr.cells[0].click(); await new Promise((r) => setTimeout(r, 400));
-      const m = document.querySelector('#sg-il-panel'), card = (h) => [...m.querySelectorAll('.pg-inspect')].find((x) => x.querySelector('.pg-inspect-head').textContent === h);
+      const m = document.querySelector('#cc-il-panel'), card = (h) => [...m.querySelectorAll('.pg-inspect')].find((x) => x.querySelector('.pg-inspect-head').textContent === h);
       const done = {}, reads = card('What the agents read');
       let src = '';
-      if (reads) for (const n of reads.querySelector('.sg-row-detail-body').children) { if (n.matches('p.sg-il-line')) src = n.querySelector('strong').textContent; else if (n.matches('.sg-il-group')) done[n.querySelector('.sg-il-head').textContent] = src; }
+      if (reads) for (const n of reads.querySelector('.cc-row-detail-body').children) { if (n.matches('p.cc-il-line')) src = n.querySelector('strong').textContent; else if (n.matches('.cc-il-group')) done[n.querySelector('.cc-il-head').textContent] = src; }
       const todo = card('What to do') ? card('What to do').textContent : '';
       m.querySelector('[data-panel-close]').click();
       return JSON.stringify({ done, todo });

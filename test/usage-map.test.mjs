@@ -32,7 +32,7 @@ test('where each component lives: its products, the system\'s own pages, what it
     'components/Btn.html': '<button class="btn">its own definition</button>',
   });
   try {
-    const cfg = { paths: { plugins: ['shop', 'admin'] }, styleguide: { plugins: [{ key: 'S', match: 'shop', name: 'The Shop' }] } };
+    const cfg = { paths: { plugins: ['shop', 'admin'] }, controlCenter: { plugins: [{ key: 'S', match: 'shop', name: 'The Shop' }] } };
     const files = productFiles(dir, cfg);
     assert.deepEqual(files.map((f) => f.file).sort(), ['apps/admin/index.html', 'apps/shop/ui.src.html', 'components/Btn.html', 'docs/demo.html'], 'a page built from a source beside it is not counted again');
     const u = usageMap(['btn', 'panel', 'toast'], {

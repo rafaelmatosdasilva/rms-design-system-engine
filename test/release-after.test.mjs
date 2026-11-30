@@ -13,7 +13,7 @@ const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 test('a pull request says what to do once, as a label beside its release label', () => {
   assert.equal(afterOf(['release: minor', AFTER_LABELS.figma]).key, 'figma');
-  assert.equal(afterOf([AFTER_LABELS.styleguide]).key, 'styleguide');
+  assert.equal(afterOf([AFTER_LABELS.controlCenter]).key, 'controlCenter');
   // Almost every pull request asks nothing: that is the default, and the one that wants something says so.
   assert.equal(afterOf([]).key, 'nothing');
   assert.equal(afterOf(['release: patch']).key, 'nothing');
@@ -26,8 +26,8 @@ test('a pull request says what to do once, as a label beside its release label',
 });
 
 test('one entry a thing to do, naming every pull request that asks it', () => {
-  const want = afterFor([pr(7, AFTER_LABELS.figma), pr(9), pr(11, AFTER_LABELS.figma), pr(4, AFTER_LABELS.styleguide)]);
-  assert.deepEqual(want.map((w) => [w.key, w.prs]), [['figma', [7, 11]], ['styleguide', [4]]]);
+  const want = afterFor([pr(7, AFTER_LABELS.figma), pr(9), pr(11, AFTER_LABELS.figma), pr(4, AFTER_LABELS.controlCenter)]);
+  assert.deepEqual(want.map((w) => [w.key, w.prs]), [['figma', [7, 11]], ['controlCenter', [4]]]);
   assert.match(want[0].line, /Refresh Figma/);
   // Nothing to do is the absence of a thing to do, never a row saying so.
   assert.deepEqual(afterFor([pr(1), pr(2, 'release: patch')]), []);

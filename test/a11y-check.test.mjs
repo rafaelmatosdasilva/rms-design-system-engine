@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   parseColor, over, effectiveBg, relLuminance, contrastRatio,
   isLargeText, aaThreshold, contrastFindings, INTERACTIVE_ROLES,
-  styleguideTarget, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
+  controlCenterTarget, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
   iconContrastFindings, namedByTitleOnly, SETTLE_TRANSITIONS, STATE_CLASSES, stateHeard,
 } from '../lib/a11y-check.mjs';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -89,22 +89,22 @@ test('[json] a11yFindingRecord carries the exact facts + the fix for a machine',
 
 const approx = (a, b, eps = 0.02) => Math.abs(a - b) <= eps;
 
-// ── styleguideTarget: the generated-styleguide render target ──
-test('[styleguide] returns the target when the file exists (default path)', () => {
-  const t = styleguideTarget({}, '/proj', (p) => at(p, '/proj/apps/control-center/index.html'));
+// ── controlCenterTarget: the generated-controlCenter render target ──
+test('[controlCenter] returns the target when the file exists (default path)', () => {
+  const t = controlCenterTarget({}, '/proj', (p) => at(p, '/proj/apps/control-center/index.html'));
   assert.equal(t.label, 'apps/control-center/index.html');
-  assert.equal(t.styleguide, true);
+  assert.equal(t.controlCenter, true);
   assert.ok(t.url.startsWith('file://'));
 });
-test('[styleguide] null when the file is absent', () => {
-  assert.equal(styleguideTarget({}, '/proj', () => false), null);
+test('[controlCenter] null when the file is absent', () => {
+  assert.equal(controlCenterTarget({}, '/proj', () => false), null);
 });
-test('[styleguide] honours a custom styleguide.out', () => {
-  const t = styleguideTarget({ styleguide: { out: 'dist/sg.html' } }, '/proj', (p) => at(p, '/proj/dist/sg.html'));
-  assert.equal(t.label, 'dist/sg.html');
+test('[controlCenter] honours a custom controlCenter.out', () => {
+  const t = controlCenterTarget({ controlCenter: { out: 'dist/cc.html' } }, '/proj', (p) => at(p, '/proj/dist/cc.html'));
+  assert.equal(t.label, 'dist/cc.html');
 });
-test('[styleguide] opt-out via a11y.styleguide:false', () => {
-  assert.equal(styleguideTarget({ a11y: { styleguide: false } }, '/proj', () => true), null);
+test('[controlCenter] opt-out via controlCenterOf(a11y):false', () => {
+  assert.equal(controlCenterTarget({ a11y: { controlCenter: false } }, '/proj', () => true), null);
 });
 
 test('contrastRatio: black on white is 21, white on white is 1', () => {
@@ -262,11 +262,11 @@ test('a project whose packages are not installed is told so, not "auto-discovery
 });
 
 test('a control center that draws no component is not the page checked: the project\'s own pages are', () => {
-  const sgPath = '/proj/.design-system-engine-out/control-center/index.html';
-  const page = (components) => `<script type="application/json" id="sg-data">${JSON.stringify({ components })}</script>`;
-  assert.equal(styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => page([])), null);
-  assert.equal(styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => page([{ name: 'chip' }])).styleguide, true);
-  assert.equal(styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => '<html>a page of its own</html>').styleguide, true, 'a list it cannot read: taken as it is');
+  const ccPath = '/proj/.design-system-engine-out/control-center/index.html';
+  const page = (components) => `<script type="application/json" id="cc-data">${JSON.stringify({ components })}</script>`;
+  assert.equal(controlCenterTarget({}, '/proj', (p) => at(p, ccPath), () => page([])), null);
+  assert.equal(controlCenterTarget({}, '/proj', (p) => at(p, ccPath), () => page([{ name: 'chip' }])).controlCenter, true);
+  assert.equal(controlCenterTarget({}, '/proj', (p) => at(p, ccPath), () => '<html>a page of its own</html>').controlCenter, true, 'a list it cannot read: taken as it is');
 });
 
 test('on the control center, the rules that a landmark sit at the top of the page are the page\'s, never the component\'s', async () => {
@@ -277,33 +277,33 @@ test('on the control center, the rules that a landmark sit at the top of the pag
 });
 
 test('a control center with many components is checked in parts of a few components each, every part drawing only its own', async () => {
-  const { styleguideShares, SHARE_COMPONENTS } = await import('../lib/a11y-check.mjs');
-  const sgPath = '/proj/.design-system-engine-out/control-center/index.html';
+  const { controlCenterShares, SHARE_COMPONENTS } = await import('../lib/a11y-check.mjs');
+  const ccPath = '/proj/.design-system-engine-out/control-center/index.html';
   const names = Array.from({ length: SHARE_COMPONENTS * 2 + 1 }, (_, i) => `c${i}`).concat('table/row');
-  const sg = styleguideTarget({}, '/proj', (p) => at(p, sgPath), () => `<script type="application/json" id="sg-data">${JSON.stringify({ components: names.map((name) => ({ name })) })}</script>`);
-  assert.deepEqual(sg.names, names);
-  const parts = styleguideShares(sg);
+  const cc = controlCenterTarget({}, '/proj', (p) => at(p, ccPath), () => `<script type="application/json" id="cc-data">${JSON.stringify({ components: names.map((name) => ({ name })) })}</script>`);
+  assert.deepEqual(cc.names, names);
+  const parts = controlCenterShares(cc);
   assert.equal(parts.length, 3);
   assert.deepEqual(parts.flatMap((p) => p.only), names, 'every component in one part, once');
-  assert.ok(parts.every((p) => p.label === sg.label && p.styleguide), 'a finding reads the same whichever part found it');
-  assert.equal(parts[2].url, `${sg.url}&only=c${SHARE_COMPONENTS * 2}%2Ctable%2Frow`);
+  assert.ok(parts.every((p) => p.label === cc.label && p.controlCenter), 'a finding reads the same whichever part found it');
+  assert.equal(parts[2].url, `${cc.url}&only=c${SHARE_COMPONENTS * 2}%2Ctable%2Frow`);
   assert.equal(parts[0].part, '1 of 3');
-  assert.deepEqual(styleguideShares({ ...sg, names: names.slice(0, 2) }), [{ ...sg, names: names.slice(0, 2) }], 'a small one stays one page');
-  assert.equal(styleguideShares({ label: 'x', url: 'file:///x?all', styleguide: true }).length, 1, 'a list it cannot read: one page');  // A check of some components opens only what draws them, and only them.
-  const asked = styleguideShares(sg, SHARE_COMPONENTS, ['c1', 'table/row', 'nowhere']);
+  assert.deepEqual(controlCenterShares({ ...cc, names: names.slice(0, 2) }), [{ ...cc, names: names.slice(0, 2) }], 'a small one stays one page');
+  assert.equal(controlCenterShares({ label: 'x', url: 'file:///x?all', controlCenter: true }).length, 1, 'a list it cannot read: one page');  // A check of some components opens only what draws them, and only them.
+  const asked = controlCenterShares(cc, SHARE_COMPONENTS, ['c1', 'table/row', 'nowhere']);
   assert.deepEqual(asked.map((p) => p.only), [['c1', 'table/row']]);
-  assert.equal(asked[0].url, `${sg.url}&only=c1%2Ctable%2Frow`);
-  assert.equal(styleguideShares(sg, SHARE_COMPONENTS, ['nowhere']).length, 3, 'a name the page does not hold: the page as it is');
+  assert.equal(asked[0].url, `${cc.url}&only=c1%2Ctable%2Frow`);
+  assert.equal(controlCenterShares(cc, SHARE_COMPONENTS, ['nowhere']).length, 3, 'a name the page does not hold: the page as it is');
 });
 
 test('a part of the control center lays out only its own components, never the guide\'s own screens', async () => {
   // Status, History and Documentation hold a copy of every component: laid out in each part, a big guide's part
   // took minutes and its browser stopped answering.
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const page = templateText();
-  assert.match(page, /if \(ONLY\) cardEl\.classList\.add\('sg-only-keep'\);/);
-  assert.match(page, /if \(ALL && ONLY\) \{ document\.body\.classList\.add\('sg-only'\);/);
-  assert.match(page, /body\.sg-only main > :not\(\.sg-only-keep\) \{ display: none !important; \}/);
+  assert.match(page, /if \(ONLY\) cardEl\.classList\.add\('cc-only-keep'\);/);
+  assert.match(page, /if \(ALL && ONLY\) \{ document\.body\.classList\.add\('cc-only'\);/);
+  assert.match(page, /body\.cc-only main > :not\(\.cc-only-keep\) \{ display: none !important; \}/);
 });
 
 test('a dev server that prints its address in colour (Vite\'s bold port) is read without the colour codes', { timeout: budget(30000) }, async () => {

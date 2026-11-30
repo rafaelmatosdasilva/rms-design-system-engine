@@ -64,10 +64,10 @@ test('in the browser: beside the control center, each product\'s page is checked
   const root = makeFixture({});
   const ds = join(root, 'ds'), shop = join(root, 'shop');
   try {
-    mkdirSync(join(ds, 'sg'), { recursive: true }); mkdirSync(shop, { recursive: true });
+    mkdirSync(join(ds, 'cc'), { recursive: true }); mkdirSync(shop, { recursive: true });
     writeFileSync(join(ds, 'theme.css'), '.chip { display: inline-block; padding: 4px 8px; color: #111; background: #eee; }\n');
-    writeFileSync(join(ds, 'ds-config.json'), JSON.stringify({ paths: { themeCSS: 'theme.css', plugins: ['shop'], pluginCSS: ['../shop/ui.src.html'] }, componentSelectors: { chip: '.chip' }, styleguide: { out: 'sg/index.html' } }));
-    writeFileSync(join(ds, 'sg', 'index.html'), '<!doctype html><html lang="en"><head><title>Guide</title><link rel="stylesheet" href="../theme.css"></head><body><main><h1>Guide</h1><span class="chip">Chip</span></main></body></html>');
+    writeFileSync(join(ds, 'ds-config.json'), JSON.stringify({ paths: { themeCSS: 'theme.css', plugins: ['shop'], pluginCSS: ['../shop/ui.src.html'] }, componentSelectors: { chip: '.chip' }, controlCenter: { out: 'cc/index.html' } }));
+    writeFileSync(join(ds, 'cc', 'index.html'), '<!doctype html><html lang="en"><head><title>Guide</title><link rel="stylesheet" href="../theme.css"></head><body><main><h1>Guide</h1><span class="chip">Chip</span></main></body></html>');
     // The shop's page: the chip is fine, the page's own text is too pale to read.
     writeFileSync(join(shop, 'ui.src.html'), 'source');
     writeFileSync(join(shop, 'ui.html'), '<!doctype html><html lang="en"><head><title>Shop</title><style>.chip { display: inline-block; padding: 4px 8px; color: #111; background: #eee; } .note { color: #ccc; background: #fff; }</style></head><body><main><h1>Shop</h1><span class="chip">Chip</span><p class="note">Delivery in two days</p></main></body></html>');

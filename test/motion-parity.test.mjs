@@ -8,9 +8,9 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { figmaEasing, transitionsOf, codeMotion, motionFindings, motionSnapshot, MOTION_CAPTURE_JS, motionCaptureScript, prototypeTransitions } from '../lib/motion-parity.mjs';
-import { motionTokens, motionTodos } from '../lib/styleguide-data.mjs';
+import { motionTokens, motionTodos } from '../lib/control-center-data.mjs';
 import { fixtureProject, budget } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -106,7 +106,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
     assert.equal(saved.findings[0].component, 'button');
     run('--control-center', '--no-a11y-bake');
     const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
-    const data = JSON.parse(html.match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+    const data = JSON.parse(html.match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
     const button = (data.allComponents ?? data.components).find((c) => c.name === 'button');
     assert.equal(button.motionDiffs?.[0]?.trigger, 'hover');
     const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
@@ -138,13 +138,13 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
       assert.ok(page.rows.some((r) => /--motion-quick.*Nothing yetNothing.*No component uses it/.test(r)), JSON.stringify(page.rows));
       assert.equal(await run2(`!!document.querySelector('#motion > p')`), false, 'no line under the page title');
       assert.ok(page.card, 'a card on the overview');
-      const at = `[...document.querySelectorAll('#motion .sg-motion-dot')].map((d) => Math.round(d.getBoundingClientRect().left - d.parentNode.getBoundingClientRect().left))`;
+      const at = `[...document.querySelectorAll('#motion .cc-motion-dot')].map((d) => Math.round(d.getBoundingClientRect().left - d.parentNode.getBoundingClientRect().left))`;
       assert.ok((await run2(at)).every((x) => x === 0), 'nothing moves until Play');
       await run2(`document.querySelector('#motion [data-motion-play]').click()`);
       // Measured once each dot's animation has finished (a busy machine draws its frames late), never after a fixed wait.
       await send('Runtime.evaluate', { expression: `Promise.race([Promise.all(document.getAnimations().map((a) => a.finished)), new Promise((r) => setTimeout(r, 10000))]).then(() => true)`, awaitPromise: true, returnByValue: true }, sessionId);
       const moved = await run2(at);
-      assert.ok(moved.every((x) => x > 20), `each dot crossed its track: ${JSON.stringify(moved)} ${await run2(`JSON.stringify([getComputedStyle(document.getElementById('motion')).display, [...document.querySelectorAll('#motion .sg-motion-track')].map((t) => t.clientWidth)])`)}`);
+      assert.ok(moved.every((x) => x > 20), `each dot crossed its track: ${JSON.stringify(moved)} ${await run2(`JSON.stringify([getComputedStyle(document.getElementById('motion')).display, [...document.querySelectorAll('#motion .cc-motion-track')].map((t) => t.clientWidth)])`)}`);
       close();
     } finally { c.kill(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }

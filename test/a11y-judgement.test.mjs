@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tempDir } from './helpers.mjs';
 import { wordsOf, judgePrompt, parseJudged, judgementOf, judgeA11y, judgementLine, judgementKey, JUDGED, RESULT_FILE } from '../lib/a11y-judgement.mjs';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import { WCAG22 } from '../lib/wcag21.mjs';
 
 const CARD = `<template>

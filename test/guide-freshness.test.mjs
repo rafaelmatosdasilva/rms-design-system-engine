@@ -10,7 +10,7 @@ import { tempDir } from './helpers.mjs';
 const HOST = 'gitlab.acme.test';
 const env = { GITLAB_TOKEN: 'read-token', GITLAB_HOST: HOST };
 const GUIDE = `https://${HOST}/design/acme-guide`;
-const cfg = { stores: { styleguide: { write: { gitlab: GUIDE } }, snapshots: { read: { gitlab: GUIDE, path: 'snapshots' } } } };
+const cfg = { stores: { controlCenter: { write: { gitlab: GUIDE } }, snapshots: { read: { gitlab: GUIDE, path: 'snapshots' } } } };
 
 function fakeGitlab({ record = null, heads = { snapshots: 'a'.repeat(40) }, pipelines = null, publishes = [] } = {}) {
   const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, arrayBuffer: async () => { const b = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } });

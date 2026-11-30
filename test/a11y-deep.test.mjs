@@ -592,10 +592,10 @@ test('annotations on the control center: read in the component\'s own section; p
     <section id="c-act"><div class="pg-preview"><div class="act"><button>Go</button></div></div></section>
     <section id="c-veil"><div class="pg-preview"><div class="veil" role="presentation"></div></div></section>
     <section id="c-scrim"><div class="pg-preview"><div class="scrim"></div></div></section>
-    <section id="c-ghost"><div class="pg-preview"><span class="ghost" data-sg-standin="">Ghost</span></div></section>
+    <section id="c-ghost"><div class="pg-preview"><span class="ghost" data-cc-standin="">Ghost</span></div></section>
   </main></body></html>`;
   const dir = makeFixture({
-    'sg/index.html': page,
+    'cc/index.html': page,
     'figma-component-props.snapshot.json': {
       tile: { nodeId: '1:1', annotations: [{ label: 'Role: article' }] },
       act: { nodeId: '1:2', annotations: [{ label: 'Role: button' }] },
@@ -603,13 +603,13 @@ test('annotations on the control center: read in the component\'s own section; p
       scrim: { nodeId: '1:4', annotations: [{ label: 'Role: presentation' }] },
       ghost: { nodeId: '1:5', annotations: [{ label: 'Role: group' }] },
     },
-    'ds-config.json': { styleguide: { out: 'sg/index.html' }, componentSelectors: { tile: '.tile', act: '.act', veil: '.veil', scrim: '.scrim', ghost: '.ghost' } },
+    'ds-config.json': { controlCenter: { out: 'cc/index.html' }, componentSelectors: { tile: '.tile', act: '.act', veil: '.veil', scrim: '.scrim', ghost: '.ghost' } },
   });
   let out = '';
   try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(120000), env: { ...process.env, CHROME_PATH: CHROME } }); }
   catch (e) { out = e.stdout ?? ''; }
   const d = pageResult(out);
-  assert.equal(d.usedStyleguide, true, out);
+  assert.equal(d.usedControlCenter, true, out);
   // A plain element with no role (generic) holds no meaning, as presentation asks; a component the code has no markup
   // for is drawn as a stand-in, and it is said not checked, never read on the stand-in nor counted as a mismatch.
   assert.deepEqual(d.issues.filter((i) => i.issue === 'annotation').map((i) => i.selector), [], out);
@@ -640,7 +640,7 @@ test('keyboard: an option a composite reaches by its arrow keys is reachable; a 
 test('control center: the checks that act (arrow keys, Enter, an opener) act only on components drawn in a preview', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
   const { deepSweepExpression } = await import('../lib/a11y-check.mjs');
   const { launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
-  const dir = makeFixture({ 'sg.html': `<!doctype html><html lang="en"><body><main><h1>Guide</h1>
+  const dir = makeFixture({ 'cc.html': `<!doctype html><html lang="en"><body><main><h1>Guide</h1>
     <section id="c-seg"><div class="pg-ctl"><div class="seg" role="radiogroup" aria-label="Show label" id="own"><span role="radio" aria-checked="true" tabindex="0">On</span><span role="radio" aria-checked="false" tabindex="-1">Off</span></div>
       <span class="seg" role="button" tabindex="0" aria-haspopup="menu" id="ownOpener">More</span></div>
     <div class="pg-preview"><div class="seg" role="radiogroup" aria-label="View" id="drawn"><span role="radio" aria-checked="true" tabindex="0">List</span><span role="radio" aria-checked="false" tabindex="-1">Grid</span></div>
@@ -649,7 +649,7 @@ test('control center: the checks that act (arrow keys, Enter, an opener) act onl
   const c = await launchChrome(CHROME);
   try {
     const { send, close } = await connectCDP(c.wsUrl);
-    const { sessionId } = await openPage(send, pathToFileURL(join(dir, 'sg.html')).href);
+    const { sessionId } = await openPage(send, pathToFileURL(join(dir, 'cc.html')).href);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (what, stage) => (await send('Runtime.evaluate', { expression: deepSweepExpression(['.seg'], what, stage), returnByValue: true }, sessionId)).result.value;
     const ids = async (attr) => (await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('[${attr}]')].map((e) => e.id || e.parentElement.id)`, returnByValue: true }, sessionId)).result.value;
@@ -670,10 +670,10 @@ test('control center: the checks that act (arrow keys, Enter, an opener) act onl
 // each variant) was given one page's share, so a check of a large system, and even of one component, stopped halfway.
 test('a page is given time for each component it draws, the build\'s page as a control center part is', () => {
   const one = pageShare({ url: 'x' }, { modes: 2 });
-  assert.equal(pageShare({ styleguide: true, components: 1 }, { modes: 2 }), one);
+  assert.equal(pageShare({ controlCenter: true, components: 1 }, { modes: 2 }), one);
   assert.equal(pageShare({ harness: true, components: 1 }, { modes: 2 }), one);
   assert.equal(pageShare({ harness: true, components: 40 }, { modes: 2 }), one + 39 * 2 * PER_COMPONENT_SEC);
-  assert.equal(pageShare({ harness: true, components: 40 }, { modes: 2 }), pageShare({ styleguide: true, components: 40 }, { modes: 2 }));
+  assert.equal(pageShare({ harness: true, components: 40 }, { modes: 2 }), pageShare({ controlCenter: true, components: 40 }, { modes: 2 }));
   assert.equal(pageShare({ harness: true, components: 40, kept: {} }), 0);
   // A product page is checked whole: one page's share, whatever it shows.
   assert.equal(pageShare({ url: 'x', components: 40 }, { modes: 2 }), one);

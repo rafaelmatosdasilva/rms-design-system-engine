@@ -12,7 +12,7 @@ import { makeFixture, budget } from './helpers.mjs';
 import { WCAG21, WCAG21_GUIDE, WCAG21_KIND, WCAG_PAGE_SOURCE } from '../lib/wcag21.mjs';
 import { A11Y_GUIDE, a11yFindingRecord } from '../lib/a11y-check.mjs';
 import { scriptFindings, scriptOnly } from '../lib/a11y-static.mjs';
-import { wcagStatics, A11Y_WCAG, wcagLabel } from '../lib/styleguide-data.mjs';
+import { wcagStatics, A11Y_WCAG, wcagLabel } from '../lib/control-center-data.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));

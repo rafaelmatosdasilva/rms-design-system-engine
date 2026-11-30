@@ -13,9 +13,9 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { listLoops, listSamples } from '../lib/vue-harness.mjs';
-import { angularEnterLeave, hostMotion, importOf } from '../lib/styleguide-data.mjs';
+import { angularEnterLeave, hostMotion, importOf } from '../lib/control-center-data.mjs';
 import { callName } from '../lib/component-api.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
@@ -133,7 +133,7 @@ const system = (fixture, tools, files, prefix) => {
 const build = (dir) => {
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(400000) });
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
-  return { r, file, data: existsSync(file) ? JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]) : null };
+  return { r, file, data: existsSync(file) ? JSON.parse(readPage(file).match(/id="cc-data">([\s\S]*?)<\/script>/)[1]) : null };
 };
 // The page opened at one component, and asked things in it.
 const opened = async (file, name, ask) => {

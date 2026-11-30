@@ -426,10 +426,10 @@ test('a long "when not to use" rules a component out only for the use it names, 
 
 test('reading the parts for a prototype never commits to the intent layer', async () => {
   const { readFileSync } = await import('node:fs');
-  const gen = readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8');
+  const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /if \(hasLayer && !opts\.offline && !opts\.partsOnly && !roundRead\) \{ try \{ const fixed = await \(await import\('\.\/intent-changes\.mjs'\)\)\.autoFix/);
   const proto = readFileSync(new URL('../lib/prototype.mjs', import.meta.url), 'utf8');
-  assert.match(proto, /generateStyleguide\(ROOT, cfg, \{ partsOnly: true, offline: process\.argv\.includes\('--offline'\)/, 'and --offline reads nothing from GitLab');
+  assert.match(proto, /generateControlCenter\(ROOT, cfg, \{ partsOnly: true, offline: process\.argv\.includes\('--offline'\)/, 'and --offline reads nothing from GitLab');
 });
 
 test('a component the request names by its own name comes first, a family shows one of its own, and none is ever left out of the index', () => {
