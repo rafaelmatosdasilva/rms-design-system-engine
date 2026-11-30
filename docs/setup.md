@@ -529,6 +529,22 @@ A project that says never gets the list of Figma changes and no script to run. A
 
 Put tokens in a `.env` in the folder you run the engine from.
 
+### A first look, with nothing written
+
+To see what the engine says about your system before you set anything up, ask:
+
+```text
+/rms-design-system-engine look at my system without changing anything
+```
+
+In the terminal it is `rms-design-system-engine --look`.
+
+- **Nothing is written in your project.** Not its setup, not a report, not a snapshot. The engine copies the project to a folder of its own outside it (a copy-on-write clone where the disk supports one, so it is quick and takes no room) and runs there.
+- **No questions.** The copy is set up from what the project holds. Add `--figma-url=<link>` to compare Figma too, and `--documentation=<link or folder>` for your docs.
+- **What you get.** Where Figma, the code and the docs already disagree, grouped and ranked, what to fix first, and who would change each one. A source it could not read is named, and the rest is still reported.
+- **Proved, not promised.** Every file of the project is checked before and after. The run ends by saying all of them are as they were, or names any that changed.
+- **The copy stays outside the project** (`~/.cache/rms-design-system-engine/look/`, or `DESIGN_SYSTEM_ENGINE_LOOK_DIR`), with the full list in `first-look.md`. A second look copies only what changed and reuses what it read of Figma.
+
 ### Looking without leaving anything behind
 
 Deciding whether to use the engine means running it on your own system to see what it says. That read used to put three files in your project's root before printing a word — the prop check's result, the parity check's result, the GitLab history — and clear two of them first. On a folder with no git behind it there is nothing to undo that with.
