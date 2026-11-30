@@ -19,7 +19,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Write component specs](#write-component-specs) | One contract per component, its props, states, tokens and decisions, that developers and AI agents build from without guessing. | Ready to use |
 | [Maintain usage guidelines](#maintain-usage-guidelines) | The intent layer, why each component exists and when to use it, kept current where your docs live, with drafts for the gaps. | Ready to use |
-| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Coming soon |
+| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Early development |
 
 ### Collaboration
 
@@ -238,6 +238,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Writes the whole system in the DSDS format for teams that document their system that way: components, tokens and themes, the patterns and foundations of your pages, and the rules they share, in the DSDS version your pages use.
 - Writes the contracts in the open component specs format too: each component's parts, props, slots and the tokens each part uses.
 - Exports your tokens straight from a Figma file, with no project, as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or a WordPress `theme.json`: every mode, and aliases kept as references.
+- Checks each export against its own format's rules, then reads it back into your tokens, and names any token it lost, changed or dropped a mode of.
 - Writes your system as a WordPress theme, only what `theme.json` can say: your tokens as presets the editor offers, your button, link, headings, caption, citation, divider, quote, table and disclosure as its styles, a style variation for each other look, and a patch that brings your theme in line, or applied to it when you choose.
 - Records each breaking change as a release of the system, so products know what moved.
 - Shows on a merge request or pull request what it changes in each contract, what breaks and which products use the component.
@@ -296,7 +297,9 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 ## Record design decisions
 
-**Coming soon** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+**Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+
+[9 deterministic checks](documentation.md#what-it-checks)
 
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.

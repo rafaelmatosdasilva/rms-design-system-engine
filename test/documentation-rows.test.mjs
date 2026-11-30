@@ -69,6 +69,12 @@ test('a text style\'s description is kept from the capture and read as its token
   assert.equal(said('text style label'), '');
   assert.equal(said('gap/m'), 'Space between items.');
   assert.equal(tokenDescriptions({ tokenMeta: { 'brand/color': { description: 'Brand.' } } })('brand'), 'Brand.', 'a colour by its name without /color');
+  // A team that names its text styles with capitals: the typography snapshot keys them in lower case and the
+  // descriptions keep Figma's own, so both sides are matched lower-cased, full name and short name alike.
+  const caps = tokenDescriptions({ textStyleMeta: { 'XL/Regular': { description: 'Page titles.' } } });
+  assert.equal(caps('text style XL/Regular'), 'Page titles.', 'the name as Figma writes it');
+  assert.equal(caps('text style xl/regular'), 'Page titles.', 'the same style as the typography snapshot keys it');
+  assert.equal(caps('text style regular'), 'Page titles.', 'by its short name, whatever the case');
 });
 
 test('with no intent layer, a component\'s Do and don\'t and its properties in the engine\'s contract are written, never to do', { timeout: budget(300000) }, async (t) => {

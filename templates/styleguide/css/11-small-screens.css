@@ -38,7 +38,7 @@
   /* The small marching row of the identity page kept to the screen: it is there to move, not to be read in full. */
   .sg-bk-tick-row { overflow: hidden; max-width: 100%; }
   /* Buttons small on a wide screen big enough to tap: their look the same, their reach 40px tall. */
-  :is(.sg-mx-sort, .sg-chip, .sg-tip-btn) { position: relative; }
-  :is(.sg-mx-sort, .sg-chip, .sg-tip-btn)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+  :is(.sg-mx-sort, .sg-chip, .sg-btn--info) { position: relative; }
+  :is(.sg-mx-sort, .sg-chip, .sg-btn--info)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .sg-health-tiles.sg-swipe { scroll-behavior: auto; } .sg-swipe-dot { transition: none; } }

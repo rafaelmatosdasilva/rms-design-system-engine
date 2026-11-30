@@ -33,11 +33,12 @@ The guide Claude reads is `rms-design-system-engine.md`, with `cookbook/` and `r
 
 ## Run the tests
 
-The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools and fetch the DSDS releases once (the pinned one and each older one the view is written in), then run the tests your change reaches and the docs check:
+The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools, fetch the DSDS releases once (the pinned one and each older one the view is written in) and WordPress's `theme.json` schema, then run the tests your change reaches and the docs check:
 
 ```bash
 node test/tools.mjs
 node lib/dsds-release.mjs fetch
+node lib/wp-schema.mjs fetch
 node --test $(node test/affected.mjs)
 node lib/sync-docs.mjs --check
 ```
@@ -65,7 +66,7 @@ Windows runs the suite on six machines, split by its own seconds in `test/shard-
 
 ## What a change needs
 
-- **A test for new behaviour,** one that fails without the change. A new check is tested with a mistake planted on purpose, so it is known to catch what it claims.
+- **A test for new behaviour,** one that fails without the change. A new check is tested with a mistake planted on purpose, so it is known to catch what it claims. A check of a feature beyond the four that count theirs is named in `lib/feature-checks.mjs`, with its proof in `test/check-proofs/`: a planted fault it must find and a clean case it must pass. `test/every-check-proved.test.mjs` fails on a check with no proof, and on a kind of finding its module gives that nothing names.
 - **A test for a fixed bug,** one that reproduces it.
 - **Every test passing,** none skipped for want of Chrome or the test tools. The browser tests need the tool folders
   installed (`node test/tools.mjs`) — each skips rather than fails without them, so a run can read as clean while missing

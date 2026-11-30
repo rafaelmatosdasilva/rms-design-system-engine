@@ -20,6 +20,17 @@ test('a record is read for its status, its sections, what it supersedes and the 
   assert.equal(parseRecord('# A\n\n## Status\n\nSuperseded by [0003](0003-x.md)\n', 'a.md').status, 'superseded');
 });
 
+test('a record in MADR\'s shape gives its decision, context and consequences too', () => {
+  const t = '---\nstatus: accepted\ndate: 2026-11-01\n---\n# Use one chip radius\n\n## Context and Problem Statement\n\nTwo radii are in use.\n\n'
+    + '## Considered Options\n\n* 6px\n* 8px\n\n## Decision Outcome\n\nChosen option: "8px", because the code uses it.\n\n### Consequences\n\n* Good, because one value is left.\n';
+  const r = parseRecord(t, 'docs/decisions/0001-use-one-chip-radius.md');
+  assert.equal(r.status, 'accepted');
+  assert.equal(r.date, '2026-11-01');
+  assert.equal(r.context, 'Two radii are in use.');
+  assert.equal(r.decision, 'Chosen option: "8px", because the code uses it.');
+  assert.equal(r.consequences, '* Good, because one value is left.');
+});
+
 test('the chain is read from either side, once each, and only between records that exist', () => {
   const a = { id: '0001', supersededBy: ['0002'], supersedes: [] }, b = { id: '0002', supersededBy: [], supersedes: ['0001', '0009'] };
   assert.deepEqual(recordChains([a, b]), [{ from: '0001', to: '0002' }]);

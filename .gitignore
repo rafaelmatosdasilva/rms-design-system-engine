@@ -18,6 +18,9 @@ node_modules
 # DSDS's published schema, suite and examples, fetched for the DSDS tests (node lib/dsds-release.mjs fetch), never
 # kept here: its licence and comments name people and companies, and this repository names none.
 test/.dsds/
+# WordPress's own theme.json schema, fetched for the export tests (node lib/wp-schema.mjs fetch), never kept here:
+# it is WordPress's code, under WordPress's licence.
+test/.wp-schema/
 # The W3C's ACT Rules test cases, fetched for the ACT run (node lib/act-rules.mjs fetch), never kept here.
 test/.act/
 
