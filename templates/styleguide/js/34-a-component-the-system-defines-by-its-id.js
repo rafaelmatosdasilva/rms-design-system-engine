@@ -532,15 +532,15 @@
   function pillLinks(root) {
     // Where a Changelog row's commits changed things besides a component (sg-where-pill) is a pill too, in or out of the
     // guide, so the cell reads as one row of pills.
-    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.sg-link-pill):not(.sg-card):not(.sg-mx-go), table a.sg-where-pill:not(.sg-link-pill)'), function (a) {
-      if (a.closest(PILL_SKIP) || a.closest('.sg-link-pill')) return;
-      a.classList.add('sg-link-pill', 'sg-link-pill--table');
+    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.sg-btn--s):not(.sg-card):not(.sg-mx-go), table a.sg-where-pill:not(.sg-btn--s)'), function (a) {
+      if (a.closest(PILL_SKIP) || a.closest('.sg-btn--s')) return;
+      a.classList.add('sg-btn', 'sg-btn--s', 'sg-btn--table');
       if (!a.title) a.title = a.textContent.trim();   // its whole name on hover, when the pill cuts it short
       if (!a.querySelector(':scope > .sg-link-words')) { var w = document.createElement('span'); w.className = 'sg-link-words'; while (a.firstChild) w.appendChild(a.firstChild); a.appendChild(w); }
       a.insertAdjacentHTML('beforeend', LINK_GO);
       // The comma between two pills goes: the pills stand apart by themselves.
       var prev = a.previousSibling;
-      if (prev && prev.nodeType === 3 && /^\s*,\s*$/.test(prev.nodeValue) && prev.previousSibling && prev.previousSibling.classList && prev.previousSibling.classList.contains('sg-link-pill--table')) prev.nodeValue = ' ';
+      if (prev && prev.nodeType === 3 && /^\s*,\s*$/.test(prev.nodeValue) && prev.previousSibling && prev.previousSibling.classList && prev.previousSibling.classList.contains('sg-btn--table')) prev.nodeValue = ' ';
       var next = a.nextSibling;
       if (next && next.nodeType === 3 && /^\s*,\s*$/.test(next.nodeValue) && next.nextSibling && next.nextSibling.nodeName === 'A' && /^#/.test(next.nextSibling.getAttribute('href') || '')) next.nodeValue = ' ';
     });

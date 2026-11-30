@@ -58,7 +58,7 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
       const sec = document.getElementById('accessibility'), trs = [...sec.querySelectorAll('.sg-a11y-table tbody tr')];
       return { rows: trs.length, comps: [...new Set(trs.map((tr) => tr.cells[1].textContent.trim()))].length,
         heads: [...sec.querySelectorAll('.sg-a11y-table thead th[data-sort]')].map((th) => th.textContent.trim()).filter(Boolean),
-        filters: [...sec.querySelectorAll('.sg-todo-head .sg-chip-menu .sg-chip-label')].map((x) => x.textContent),
+        filters: [...sec.querySelectorAll('.sg-todo-head .sg-chip--menu .sg-chip-label')].map((x) => x.textContent),
         chips: [...sec.querySelectorAll('.sg-todo-head .sg-chip[data-chip]')].map((x) => x.getAttribute('data-chip')),
         cards: [...sec.querySelectorAll('.sg-cx-score .sg-health-label')].map((x) => x.textContent),
         statuses: [...new Set(trs.map((tr) => tr.dataset.status))].sort(),

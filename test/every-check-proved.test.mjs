@@ -30,7 +30,9 @@ const kindsOf = (r) => (Array.isArray(r) ? r : r?.findings ?? []).map((x) => (ty
 test('every feature on the features page says what checks it has', () => {
   const page = readFileSync(join(ENGINE, 'docs', 'features.md'), 'utf8');
   const features = [...page.matchAll(/^## (.+)$/gm)].map((m) => slug(m[1]))
-    .filter((f) => !PARTS[f] && !['set-up', 'works-with-your-tools', 'what-you-can-count-on'].includes(f));
+    // A part counted on its own line (PARTS) is still a feature here when its checks are also registered with their proofs
+    // (Record design decisions: its count line and its checks landed in two pull requests, #807 and #806).
+    .filter((f) => (!PARTS[f] || FEATURE_CHECKS[f]) && !['set-up', 'works-with-your-tools', 'what-you-can-count-on'].includes(f));
   assert.ok(features.length >= 10, `features read: ${features.join(', ')}`);
   for (const f of features) {
     assert.ok(FEATURE_CHECKS[f] || USES[f] || NO_CHECKS[f], `${f}: its own checks in FEATURE_CHECKS, the checks it runs in USES, or why it has none in NO_CHECKS`);
