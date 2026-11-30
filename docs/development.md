@@ -46,6 +46,11 @@ node lib/sync-docs.mjs --check
 - **`test/affected.mjs`** prints the test files your change needs, against `origin/main`: the ones it touches, imports or names, every quick file and the lint. `--why` says why each was picked. When the change reaches most of the suite, it prints all of it.
 - **The whole suite** (`node --test test/*.test.mjs`, about seventy minutes of test time) runs on every pull request, and nothing merges until it is green. Run it here to reproduce what a pull request's run found.
 
+GitHub runs twenty jobs at a time for this repository, and a pull request starts about seventeen, so what slows a merge is more often the wait for a machine than the run itself. Two things keep that wait short without leaving anything out:
+
+- **A newer commit cancels its pull request's older run** of the suite, Windows and CodeQL: only the newest commit can merge. A run of `main` is never cancelled.
+- **The DSDS releases are kept between runs** (`actions/cache`), keyed by the releases fetched and by `lib/dsds-release.mjs`. A pull request reads what `main` kept and never writes where another run reads.
+
 On a pull request, CI runs the suite on four machines at once, each a quarter of the files. `test/shard.mjs` splits them so each machine gets about a quarter of the time, by how long each file took when last measured. When the quarters drift apart, measure again:
 
 ```bash
@@ -116,7 +121,7 @@ The issue names each failing job with the number of the streak's runs it appeare
 
 Actions are pinned by commit, so they are updated on purpose rather than by drift. Dependabot watches them and opens one grouped pull request a week when any has moved (`.github/dependabot.yml`); it arrives labelled `release: patch` and goes through the same gate as any other change.
 
-The test tools under `test/` are watched the same way, with one grouped pull request a day for each folder: every folder with a lockfile has its entry, and `test/test-tool-majors.test.mjs` fails when one has none.
+The test tools under `test/` are watched the same way, in three grouped pull requests a day, an hour apart: the frameworks and tools the suite proves the engine against (their majors left out), the TypeScript tools, and the rest. Fifteen pull requests at the same minute, one a folder, held every other pull request in GitHub's queue for up to twenty minutes. Every folder with a lockfile is in one of them, and `test/test-tool-majors.test.mjs` fails when one is not. A security fix still comes at once, on its own.
 
 Their majors are left out of those bumps. Each framework's folder is the app the suite proves the engine against (Vue, Nuxt, React, Next.js, Create React App, Angular, Lit, Storybook), and a new major is another app to prove, beside the one before, since teams move on at their own pace. So it is a pull request of its own, never a bump. The same holds for a new major of ESLint, which changes the rules the engine's code is held to, and of TypeScript, whose 7 has no JavaScript API for the engine to read JSX and Props with.
 
