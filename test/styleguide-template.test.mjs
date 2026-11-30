@@ -1613,10 +1613,11 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     assert.equal(await run(`document.querySelector('#status .sg-health-box').compareDocumentPosition(document.querySelector('#status .sg-matrix')) === Node.DOCUMENT_POSITION_FOLLOWING`), true, 'the cards above the table');
     // The guide's own keyboard: a key opens the search from any page, and never while somebody is typing in a field
     // of their own. Nothing on the field says the key (the owner's, 30 November 2026).
-    const press = (key, opts = {}) => run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true, cancelable: true, ${Object.entries(opts).map(([k, v]) => `${k}: ${v}`).join(', ')} })); return document.activeElement === document.querySelector('#sg-search input'); })()`);
-    assert.equal(await press('/'), true, '"/" opens the search from the page');
+    // Each press is written out, never built from a value: a test that assembles the script it sends is a test that
+    // can be made to send something else (CodeQL, on this file).
+    assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#sg-search input'); })()`), true, '"/" opens the search from the page');
     assert.equal(await run(`(() => { document.querySelector('#sg-search input').blur(); return document.activeElement === document.querySelector('#sg-search input'); })()`), false);
-    assert.equal(await press('k', { ctrlKey: true }), true, 'Ctrl K opens it too');
+    assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#sg-search input'); })()`), true, 'Ctrl K opens it too');
     assert.equal(await run(`!!document.querySelector('#sg-search .sg-search-key, #sg-search kbd')`), false, 'the key is not written on the field: the owner\'s, 30 November 2026');
     assert.equal(await run(`(() => { const q = document.querySelector('#sg-search input'); q.focus(); const before = document.activeElement; document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === before && q.value === ''; })()`), true, 'a "/" typed in a field stays a "/"');
     await run(`(() => { document.querySelector('#sg-search input').value = ''; document.querySelector('#sg-search input').blur(); })()`);
