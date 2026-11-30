@@ -38,6 +38,10 @@ Every issue gets a first answer within a week. Each form asks which part of the 
 | `priority: medium` | It moves a part forward, or delivers what the features page already promises. |
 | `priority: low` | Later. |
 
+Nobody waits unseen. Whenever someone other than the maintainer writes in an issue, a pull request or a discussion, and once a day, [waiting-answer.mjs](../lib/waiting-answer.mjs) asks which ones end with their post. While any do, one issue stays open that names the maintainer and lists each with how long it has waited. A reply takes an item off the list, and the issue closes itself when nobody is left.
+
+A pull request from outside is closed when it is opened, with a note that points to issues, since the engine takes no code ([Contributing](../.github/CONTRIBUTING.md#pull-requests-and-forks)).
+
 ## Continuity
 
 The project is built so that it does not depend on any one secret:

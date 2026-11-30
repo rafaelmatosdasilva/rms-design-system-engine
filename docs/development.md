@@ -132,6 +132,20 @@ Dependabot fixes an advisory by moving the package that brings it in, so one und
 
 Dependabot's pull requests quote each package's release notes, changelog and commits, which name people, and a squash merge writes a description into the commit message. So the auto-merge workflow keeps only Dependabot's own lines (what it bumps, from which version to which) before turning auto-merge on (`lib/dependabot-body.mjs`), and the privacy check reads that. A package quoted at its version (`pinia@4.1.0`) is not an address to that check either, since a domain ends in letters and a version in a number. An address beside one is still found.
 
+### When someone is waiting on an answer
+
+The repository makes hundreds of pull requests and thousands of workflow runs a month, nearly all its own, so a person's one comment arrives among them with a bot's weight. A person once offered to help on a sister project and waited five weeks, because the notification was one of thousands.
+
+`.github/workflows/waiting-answer.yml` and `lib/waiting-answer.mjs` watch for that the way main-red does: by the state, never the event. The question is **which issues, pull requests and discussions end with a post from someone who is not the maintainer**.
+
+- It runs whenever a person writes, and daily at 08:23, so a missed run is caught the next morning.
+- While anything is waiting it keeps one issue open, titled *Someone is waiting on an answer*. The issue names the maintainer, so GitHub tells them, and lists each item with how long it has waited, the longest first.
+- A new item joining the list gets a comment, so it is said again. The list being brought up to date is not.
+- A reply from the maintainer takes an item off. Bots neither wait nor answer, and two posts in a row are one wait, counted from the first.
+- A pull request from outside is closed when it is opened, with a note pointing to issues, as CONTRIBUTING.md says. Nothing of it is checked out or run.
+
+`node lib/waiting-answer.mjs report` asks the same and writes nothing.
+
 ### When a job never got a machine
 
 A run can go red with every test passing: a job waits for a GitHub machine that never comes and is cancelled before

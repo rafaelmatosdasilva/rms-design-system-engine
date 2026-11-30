@@ -1,0 +1,75 @@
+# Somebody wrote here and nobody has answered (lib/waiting-answer.mjs says how one went five weeks unseen). This asks,
+# whenever a person writes and once a day, which issues, pull requests and discussions end with a post from someone
+# who is not the maintainer, and keeps one issue open naming them until each has had a reply.
+#
+# A pull request from outside is closed at once with a pointer to issues, as CONTRIBUTING.md says: the engine has one
+# maintainer and takes no code, and closing it with a reason is an answer, where leaving it open is silence. Nothing of
+# the pull request is checked out or run: the job only comments and closes, so pull_request_target is safe here.
+name: waiting on an answer
+
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+  discussion:
+    types: [created]
+  discussion_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened]
+  schedule:
+    # Off the hour, for the reason the other schedules here carry: a run on the hour waits longest and is dropped most.
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: waiting-answer
+  cancel-in-progress: false
+
+jobs:
+  outside-pull-request:
+    if: >-
+      github.event_name == 'pull_request_target'
+      && github.event.pull_request.user.type != 'Bot'
+      && !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Thank them, point to issues, and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr close "$NUMBER" --repo "$REPO" --comment "Thank you for this. The engine has one maintainer, so pull requests are not accepted, a typo fix included (CONTRIBUTING.md, Pull requests and forks). Please open an issue that says what you found or need: every issue is read and answered within a week. You are also free to fork it under its MIT license."
+
+  waiting:
+    # Not for a pull request: the maintainer's own open many a day, and one from outside is answered by its closing.
+    # Not for a bot's comment either, which neither waits nor answers.
+    if: >-
+      github.event_name != 'pull_request_target'
+      && (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      discussions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Who is waiting on an answer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: node lib/waiting-answer.mjs check
