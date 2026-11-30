@@ -332,3 +332,16 @@ test('a token renamed with the system\'s word: the whole name it takes', () => {
     { what: null, from: 'acme/link/text/pressed/color', to: 'acme/link/text/press/color', say: 'Rename it to acme/link/text/press/color' });
   assert.equal(fixOf(r, { where: 'acme/bg/pressed', value: 'bg, where the system says background; pressed, where the system says press' }).to, 'acme/background/press');
 });
+
+test('a component drawn again inside another, by its name or by its layers, is a copy to replace with an instance', () => {
+  const t = (n, c) => ({ t: 'COMPONENT', n: 'Default', c });
+  const cardKids = [{ t: 'RECTANGLE', n: 'background' }, { t: 'TEXT', n: 'title' }, { t: 'TEXT', n: 'body' }];
+  const skeleton = {
+    cardTile: { trees: [t('Default', cardKids)], variants: [['Default', 0]] },
+    listRow: { trees: [t('Default', [{ t: 'FRAME', n: 'Card Tile', c: [] }])], variants: [['Default', 0]] },
+    promoBox: { trees: [t('Default', [{ t: 'FRAME', n: 'Frame 9', c: cardKids }])], variants: [['Default', 0]] },
+    tagChip: { trees: [t('Default', [{ t: 'INSTANCE', n: 'cardTile', of: { name: 'cardTile' } }])], variants: [['Default', 0]] },
+  };
+  const g = grammarOf({ props: Object.fromEntries(Object.keys(skeleton).map((n) => [n, { properties: {} }])), skeleton });
+  assert.deepEqual(rule(g, 'no-copies').toFix, [{ component: 'listRow', value: 'Card Tile (a copy of cardTile)' }, { component: 'promoBox', value: 'Frame 9 (a copy of cardTile)' }]);
+});
