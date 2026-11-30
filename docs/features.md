@@ -19,7 +19,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Write component specs](#write-component-specs) | One contract per component, its props, states, tokens and decisions, that developers and AI agents build from without guessing. | Ready to use |
 | [Maintain usage guidelines](#maintain-usage-guidelines) | The intent layer, why each component exists and when to use it, kept current where your docs live, with drafts for the gaps. | Ready to use |
-| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Coming soon |
+| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Early development |
 
 ### Collaboration
 
@@ -296,7 +296,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 ## Record design decisions
 
-**Coming soon** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+**Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
 
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
