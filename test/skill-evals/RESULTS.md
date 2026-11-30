@@ -37,6 +37,41 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Rule violations | 0 | 0 |
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 95k a run against 83k, in 3.9 turns against 3.3. no task changed state, and no run moved: the same result. Input moved but input a turn held (25k to 25k): the turns moved, 3.3 to 3.9, and nothing a run reads grew - most in `fix-first` 2.0 to 6.3, `disabled-hover` 2.0 to 5.0, `accept-radius-pt` 2.0 to 5.0. Records: `records/figma-variable-offers`.
+## 2026-11: The recipe removal measure and the type check in the maintainers' guide (continuous evaluation)
+
+What changed since the entry below (engine e5007d97): reference/maintainers.md gains two paragraphs: what each recipe is worth (prune.mjs) and the type check of the capture modules. The guide changed in `reference/maintainers.md`.
+
+Guide set measured: `160c18591636` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 92cad7f2` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md 4cac65a6` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine 687bfec0 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.051 | 0.050 |
+| Input a run | 88k | 82k |
+| Turns a run | 3.5 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 82k a run against 88k, in 3.3 turns against 3.5. no task changed state, and no run moved: the same result. Records: `records/recipe-worth-and-types`.
+
+## 2026-11: The control center installs as an app (continuous evaluation)
+
+What changed since the entry below (engine e5007d97): controlCenter.installIcon added to reference/config.md. The guide changed in `reference/config.md`.
+
+Guide set measured: `31e541161384` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md d049818c` `reference/gates.md a8e75b2a` `reference/maintainers.md 9684a903` `reference/personality.md 851bd4e2` `reference/usage.md 4cac65a6` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine ee74109e | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 81/82 |
+| Mean cost a run | 0.051 | 0.062 |
+| Input a run | 88k | 104k |
+| Turns a run | 3.5 | 4.0 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 1 of 82 runs failed, fewer passes than the entry below. Failed: no-cli-on-path #1: names the disabled hover. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Input moved but input a turn held (25k to 26k): the turns moved, 3.5 to 4.0, and nothing a run reads grew - most in `fix-chip-height` 5.0 to 16.7, `accept-radius-pt` 2.7 to 7.0, `pasted-steps` 5.0 to 2.0. Records: `records/control-center-install`.
 
 ## 2026-11: The control center is called the control center everywhere (continuous evaluation)
 

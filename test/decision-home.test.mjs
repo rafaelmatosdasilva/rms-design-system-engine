@@ -24,7 +24,7 @@ test('the records go where the team keeps them: the folder it named, one that ha
   const b = project(); mkdirSync(join(b, 'docs', 'adr'), { recursive: true });
   assert.equal(recordsHome(b), 'docs/adr');
   const c = project({ intentLayer: 'guidance' }); mkdirSync(join(c, 'guidance'), { recursive: true });
-  assert.equal(recordsHome(c), join('guidance', 'decisions'));
+  assert.equal(recordsHome(c), 'guidance/decisions', 'with forward slashes on every system, as it is committed');
   assert.equal(recordsHome(project({ intentLayer: 'https://gitlab.example.com/acme/guidance' })), 'docs/decisions', 'an intent layer kept elsewhere is never written from here');
   for (const d of [a, b, c]) rmSync(d, { recursive: true, force: true });
 });

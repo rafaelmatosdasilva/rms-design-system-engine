@@ -230,3 +230,12 @@ test('a store without the control center says where it is, built from where, and
   const g = storeSection(guide, { name: 'Acme DS', tree: [], ci: null, others: r, prof: profileRepo(cfg), project: cfg.project });
   assert.doesNotMatch(g, /is not here/, 'the store that keeps it says how to open it, not where it is not');
 });
+
+// A build that promises to send nothing (--no-publish, a quick build) once committed the READMEs of the team's repositories
+// all the same: the README is sent too, so those runs leave it alone (found 29 November 2026).
+test('a run that sends nothing (--no-publish, --quick) commits no README', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(join(import.meta.dirname, '..', 'lib', 'audit.mjs'), 'utf8');
+  assert.match(src, /const sendsNothing = \['--no-publish', '--quick'\]\.some\(\(f\) => process\.argv\.includes\(f\)\);/);
+  assert.match(src, /if \(scfg && !sendsNothing && !process\.argv\.includes\('--readmes'\)\) for \(const l of await \(await import\('\.\/readmes\.mjs'\)\)\.syncReadmes\(/);
+});

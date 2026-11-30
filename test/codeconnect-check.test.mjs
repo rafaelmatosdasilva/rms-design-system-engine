@@ -63,3 +63,28 @@ test('codeConnectFindings: a fully-correct mapping produces no findings', () => 
   assert.deepEqual(r.findings, []);
   assert.equal(r.matched, 1);
 });
+
+// Code Connect 2 reads only template files, and refuses figma.connect: a project on it has no other kind, so the
+// check reads those too, as Code Connect 2.1.1 parses them (a draft it accepted, 29 November 2026).
+test('a Code Connect 2 template file is read into the same entries, and a stale option in it is found', () => {
+  const text = [
+    '// url=https://www.figma.com/design/FILE_KEY/chip?node-id=20-1',
+    '// source=src/components/Chip.jsx',
+    '// component=Chip',
+    "import figma from 'figma'",
+    '',
+    "const size = figma.selectedInstance.getEnum('Size', { M: 'M', XL: 'L' })",
+    "const label = figma.selectedInstance.getString('Label')",
+    '',
+    'export default {',
+    '  example: figma.code`<Chip size="${size}" label="${label}" />`,',
+    "  id: 'Chip',",
+    '}',
+  ].join('\n');
+  const entries = parseCodeConnect(text);
+  assert.deepEqual(entries, [{ component: 'Chip', nodeId: '20:1', props: [{ figmaProp: 'Size', kind: 'enum', options: ['M', 'XL'] }, { figmaProp: 'Label', kind: 'string' }] }]);
+  const contract = { id: 'acme.Chip', figmaNodeId: '20:1', props: [{ name: 'Size', bindings: { figma: { property: 'Size' } }, options: ['M', 'L'] }, { name: 'Label', bindings: { figma: { property: 'Label' } } }] };
+  const { findings } = codeConnectFindings(entries, [contract]);
+  assert.deepEqual(findings.map((f) => f.kind), ['unknown-option'], JSON.stringify(findings));
+  assert.match(JSON.stringify(findings[0]), /XL/);
+});

@@ -314,3 +314,48 @@ test('a later file loads with the page when its address shows it at once: a bran
   assert.deepEqual(at({ kept: { 'sg-brand': 'night' } }), [data, name('fonts')], 'a brand kept from the last visit');
   assert.deepEqual(at({ search: '?all' }), [data, name('fonts'), name('showroom'), name('intentLayer')]);
 });
+
+// Installed as an app, the page is named as the system's control center, never "style guide" nor the tab's passing
+// title: its manifest is a file of its own, opens the page it came from, and goes wherever the page is published.
+test('an installed control center has its system\'s name: the manifest beside the page, published with it', () => {
+  const html = '<html><head><title>Acme · Living control center</title><!--sg-manifest:{"name":"Acme · Living control center","short_name":"Acme","display":"standalone"}--><!--sg-file:styleguide--><style>a{}</style></head><body></body></html>';
+  const { html: out, files } = splitPage(html, 'index');
+  const link = /<link rel="manifest" href="(assets\/index\.app\.[0-9a-f]{10}\.webmanifest)">/.exec(out);
+  assert.ok(link, 'the page links its manifest');
+  assert.ok(isOwnFile(link[1]), 'the manifest is one of the page\'s own files');
+  const m = JSON.parse(files.get(link[1]));
+  assert.deepEqual([m.name, m.short_name, m.start_url, m.scope], ['Acme · Living control center', 'Acme', '../', '../']);
+  assert.doesNotMatch(out, /sg-manifest|style guide/i);
+  const dir = tempDir('sg-app-'), pub = tempDir('sg-app-pub-');
+  writeStyleguide(join(dir, 'index.html'), html);
+  assert.ok(copyPage(join(dir, 'index.html'), pub).includes(link[1]), 'published with the page');
+  assert.ok(existsSync(join(pub, link[1])));
+});
+
+// Its icon, without which Chrome offers no Install: a picture file of its own beside the page's others, named from the
+// manifest, and published with the page.
+test('an installed control center\'s icon is a file beside its manifest, published with the page', () => {
+  const icon = Buffer.alloc(4096, 7).toString('base64');
+  const html = `<html><head><!--sg-manifest:{"name":"Acme · Living control center","short_name":"Acme","display":"standalone","icons":[{"src":"data:image/png;base64,${icon}","sizes":"512x512","type":"image/png"}]}--><!--sg-file:control-center--><style>a{}</style></head><body></body></html>`;
+  const { html: out, files } = splitPage(html, 'index');
+  const manifest = /<link rel="manifest" href="([^"]+)">/.exec(out)[1];
+  const [i] = JSON.parse(files.get(manifest)).icons;
+  assert.match(i.src, /^img\/[0-9a-f]{10}\.png$/, 'named from the manifest, in the assets folder');
+  assert.deepEqual([i.sizes, i.type], ['512x512', 'image/png']);
+  assert.ok(isOwnFile(`assets/${i.src}`));
+  assert.deepEqual(files.get(`assets/${i.src}`), Buffer.from(icon, 'base64'));
+  const dir = tempDir('cc-icon-'), pub = tempDir('cc-icon-pub-');
+  writeStyleguide(join(dir, 'index.html'), html);
+  assert.ok(existsSync(join(dir, 'assets', i.src)), 'kept by the build: the manifest names it');
+  assert.ok(copyPage(join(dir, 'index.html'), pub).includes(`assets/${i.src}`), 'published with the page');
+  assert.ok(existsSync(join(pub, 'assets', i.src)));
+});
+
+test('the control center\'s own icon, an SVG, is a file beside its manifest too', () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512"/></svg>').toString('base64');
+  const { html: out, files } = splitPage(`<html><head><!--sg-manifest:{"name":"Acme","icons":[{"src":"data:image/svg+xml;base64,${svg}","sizes":"any","type":"image/svg+xml"}]}--><!--sg-file:control-center--><style>a{}</style></head><body></body></html>`, 'index');
+  const [i] = JSON.parse(files.get(/<link rel="manifest" href="([^"]+)">/.exec(out)[1])).icons;
+  assert.match(i.src, /^img\/[0-9a-f]{10}\.svg$/);
+  assert.ok(isOwnFile(`assets/${i.src}`));
+  assert.match(String(files.get(`assets/${i.src}`)), /^<svg /);
+});

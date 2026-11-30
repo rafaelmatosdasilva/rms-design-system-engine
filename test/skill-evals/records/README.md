@@ -348,6 +348,8 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `guide-on-haiku-5-5` | The 25 guide tasks on Haiku (engine d333a6d3) | "The guide tasks on Haiku 5.5, beside Haiku 4.5" |
 | `request-other-language` | The 25 guide tasks on Haiku (engine c3bdffd6) | "A request in another language than the documentation is said to be one" |
 | `control-center-everywhere` | The 25 guide tasks on Haiku (engine e5007d97) | "The control center is called the control center everywhere" |
+| `control-center-install` | The 25 guide tasks on Haiku (engine ee74109e) | "The control center installs as an app" |
+| `recipe-worth-and-types` | The 25 guide tasks on Haiku (engine 687bfec0) | "The recipe removal measure and the type check in the maintainers' guide" |
 | `figma-variable-offers` | The 25 guide tasks on Haiku (engine 7aca2df6) | "Figma variables offered by where they may be used, padding per side, one bind script for several components" |
 | `figma-variable-offers-on-main` | The 25 guide tasks on Haiku (engine ce5ae176) | "Figma variables offered by where they may be used, measured again on main's guide" |
 
