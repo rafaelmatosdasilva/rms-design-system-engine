@@ -351,5 +351,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `control-center-install` | The 25 guide tasks on Haiku (engine ee74109e) | "The control center installs as an app" |
 | `recipe-worth-and-types` | The 25 guide tasks on Haiku (engine 687bfec0) | "The recipe removal measure and the type check in the maintainers' guide" |
 | `figma-copies-measured` | The 25 guide tasks on Haiku (engine b6c9b9f6) | "Figma copies that are not instances, and the pass nearest to failing said with its value" |
+| `figma-copies-measured-on-main` | The 25 guide tasks on Haiku (engine 299298ad) | "Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
