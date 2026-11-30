@@ -156,7 +156,7 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 | `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
 | `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
 | `json` | `tokens.json` | The DTCG dictionary above. A Figma boolean, which DTCG 2025.10 has no type for, is kept under `$extensions` with its value in each mode, so a strict DTCG tool still reads the file. |
-| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. |
+| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. The engine's tests build it with Style Dictionary itself. |
 | `tokens-studio` | `tokens-studio.json` | A set per collection and a theme per mode. |
 | `wordpress` | `wordpress/theme.json`, `wordpress/styles/<mode>.json` | Your tokens as presets, and a style variation per other mode. Your components' styles come from your code, so they are left out here: `--wordpress` in a project adds them. |
 
