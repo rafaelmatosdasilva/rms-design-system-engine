@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: The engine's own files, the page's names and its code say control center too (continuous evaluation)
+
+What changed since the entry below (engine 826a784a): Every integration on one list, the capture modules type-checked, and what each recipe is worth measured (#798); A ruled-out decision shown first on the Prototypes and Requests panels (#799); A page's title is the template's size, never the system's heading (#800); A lighter gate before a push: the tests a change reaches, one cache of test tools, and only the recipes that moved (#801); Less waiting for CI: three Dependabot pull requests a day, a newer commit cancels its older run, the DSDS releases cached (#802); What only a drawn page shows, and contrast answered with the system's own colour (#784); The engine's own files, the page's names and its code say control center too. The guide changed in `cookbook/engine-ideas.md`, `reference/maintainers.md`, `reference/personality.md`, `reference/usage.md`, `rms-design-system-engine.md`.
+
+Guide set measured: `b47fe60dab1b` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md d049818c` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 5a8ae330` `rms-design-system-engine.md c6e8d2dd`
+
+| Haiku, engine 8a0334bc | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.050 | 0.049 |
+| Input a run | 88k | 87k |
+| Turns a run | 3.5 | 3.5 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 87k a run against 88k, in 3.5 turns against 3.5. no task changed state, and no run moved: the same result. Records: `records/2026-11-30-the-engine-s-own-files-2`.
+
 ## 2026-11: What only a drawn page shows, scroll traps found by scrolling, and a contrast failure answered with the system's own colour (continuous evaluation)
 
 What changed since the entry below (engine ee74109e): Nine faults read from the drawn page, each proved on a planted page; a failing colour answered with the system's own passing token, in Figma and as a code patch. The guide changed in `reference/usage.md`.
