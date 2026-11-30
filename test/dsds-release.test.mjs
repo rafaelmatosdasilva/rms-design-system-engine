@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tempDir } from './helpers.mjs';
-import { fetchRelease, newestTag, mayBreak, compareVersions, check, movePin, goldenReports, exampleName, emit, SAMPLE, SAMPLE_SYSTEM, fixtureDir } from '../lib/dsds-release.mjs';
+import { fetchRelease, newestTag, mayBreak, compareVersions, check, movePin, goldenReports, exampleName, emit, yamlToJson, SAMPLE, SAMPLE_SYSTEM, fixtureDir } from '../lib/dsds-release.mjs';
 import { DSDS_VERSION } from '../lib/contract-dsds.mjs';
 
 test('the newest plain release among the tags, never a candidate', () => {
@@ -106,4 +106,14 @@ test('a release is fetched beside the copy there is: one that fails half way lea
   await assert.rejects(fetchRelease('0.23.1', { fetchImpl: answer(true), into }), /answered 503/);
   assert.deepEqual(readdirSync(join(into, 'v0.23.1', 'examples')), ['examples_entries_button.json'], 'the copy it had is whole');
   assert.deepEqual(readdirSync(into), ['v0.23.1'], 'nothing half fetched left beside it');
+});
+
+test('a Ruby a busy machine never let answer is tried once more, and twice is said as no answer, not as bad YAML', () => {
+  const timedOut = { status: null, signal: 'SIGTERM', stdout: '', stderr: '', error: Object.assign(new Error('spawnSync ruby ETIMEDOUT'), { code: 'ETIMEDOUT' }) };
+  let goes = 0;
+  const once = () => (++goes === 1 ? timedOut : { status: 0, signal: null, stdout: '{"a":1}\n', stderr: '' });
+  assert.deepEqual(yamlToJson('a: 1', { run: once }), { a: 1 });
+  assert.equal(goes, 2);
+  assert.throws(() => yamlToJson('a: 1', { run: () => timedOut }), /no answer within 20 seconds, twice/);
+  assert.throws(() => yamlToJson('a: [', { run: () => ({ status: 1, signal: null, stdout: '', stderr: 'did not find expected node content\n' }) }), /a YAML example could not be read: did not find expected node content/);
 });
