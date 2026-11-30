@@ -159,3 +159,13 @@ test('each decision is one of four kinds a person reads, with one plain title, a
   assert.equal(now.status, 'holds');
   assert.equal(new Set(all.map((d) => d.key)).size, all.length, 'every decision has a key of its own');
 });
+
+test('an answer about the documentation itself is not listed as a decision, and still reaches History and agents', () => {
+  const all = decisionsFrom({ answered: {
+    'add:tile': { proposal: 'Write its page.', answer: 'yes', at: '2026-11-20' },
+    'move:Tile Row': { proposal: 'Keep its page: it documents an internal part.', answer: 'yes', at: '2026-11-20' },
+    'chip:size-large': { proposal: 'Add a Large size to chip', answer: 'no', at: '2026-11-18' },
+  } });
+  assert.deepEqual(all.filter((d) => d.reads).map((d) => d.title), ["Don't add a Large size to chip"], 'only the decision about the system');
+  assert.equal(all.length, 3, 'the others are kept, for History and for agents');
+});
