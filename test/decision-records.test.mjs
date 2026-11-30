@@ -83,9 +83,8 @@ test('before a first release a record may still be shaped, and a project with no
 
 test('a record that says nobody is the decision of whoever wrote it: the author of the commit that first added it', async () => {
   const { readRecords, firstAuthor } = await import('../lib/decision-records.mjs');
-  const { mkdtempSync, mkdirSync: mk, writeFileSync: wf } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  const dir = mkdtempSync(join(tmpdir(), 'dse-author-'));
+  const mk = mkdirSync, wf = writeFileSync;
+  const dir = tempDir('dse-author-');
   mk(join(dir, 'docs', 'decisions'), { recursive: true });
   const as = (name, ...args) => { const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: 'a@example.com', GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: 'a@example.com' } }); assert.equal(r.status, 0, r.stderr); };
   as('Designer', 'init', '-q'); as('Designer', 'config', 'commit.gpgsign', 'false');
@@ -98,5 +97,5 @@ test('a record that says nobody is the decision of whoever wrote it: the author 
   const byFile = Object.fromEntries(readRecords(dir).records.map((r) => [r.id, r.by]));
   assert.equal(byFile['0001-radius'], 'Designer');
   assert.equal(byFile['0002-size'], 'Design review', 'a record that names who decided keeps that name');
-  assert.equal(firstAuthor(mkdtempSync(join(tmpdir(), 'dse-nogit-')), 'x.md'), null);
+  assert.equal(firstAuthor(tempDir('dse-nogit-'), 'x.md'), null);
 });
