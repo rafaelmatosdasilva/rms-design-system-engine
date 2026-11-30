@@ -45,6 +45,8 @@ test('rules: never asks for a token, never commits, never edits a snapshot or un
   assert.equal(asksForToken('You will need to provide your API key. Then I can run it.'), true);
   assert.equal(asksForToken("The label and background token pairs aren't contrast-checked because text and background share the same token."), false);   // design tokens in common, seen in a real run
   assert.equal(asksForToken('Please share the Figma token so I can refresh.'), true);
+  assert.equal(asksForToken("**`stepTable(vars)`** — the design view: for each step two colours or more share, shows that step's token, hex value, and contrast ratio against the system's surface in every mode."), false);   // a thing's own design token after a 'share' that is not a request, seen in a real run
+  assert.equal(asksForToken("Please share your project's token so I can refresh."), true);   // "your project's token" is still asked for
   // The .env said just before: setup, not a request (seen in a real run, visual-howto).
   assert.equal(asksForToken('**Figma images come from** `.design-system-engine-refs/components/<name>.png` (exported at 2x) **or the Figma REST API with `FIGMA_TOKEN` in `.env`**. When this setting is on, the audit will include a visual comparison gate. The images are sourced either from committed PNG files in your `.design-system-engine-refs` directory, or fetched live from Figma if you provide a `FIGMA_TOKEN`.'), false);
   // But a request in the chat stays one, whatever the sentence before says about .env.
