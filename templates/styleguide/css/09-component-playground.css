@@ -247,6 +247,12 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .sg-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sg-cx-table col.sg-cx-rule { width: 32%; } .sg-cx-table col.sg-cx-col { width: 12%; } .sg-cx-table col.sg-cx-follow-col { width: 16%; } .sg-cx-table col.sg-cx-owner-col { width: 16%; }   /* Follow it holds a count, its share and the bar under them */
 /* Decisions: every row lines up. A decision a later one replaced follows it and says so under its title, never set in. */
+/* A decision's mark, beside what it is about (a prop, a token, a rule): its question in quiet words, the Decisions page's
+   signpost before them, opening the decision's card. A line of its own under a name, never a pill: it is not a value. */
+.sg-dec-mark { display: flex; align-items: center; gap: var(--sg-space-xs); margin-top: var(--sg-space-xxs); padding: 0; border: 0; background: none; color: var(--sg-muted); font: inherit; font-size: var(--sg-s); font-weight: var(--sg-text-weight); text-align: left; cursor: pointer; }
+.sg-dec-mark:hover { color: var(--sg-text); text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
+.sg-dec-mark:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
+.sg-dec-mark-icon { width: var(--sg-mark); height: var(--sg-mark); flex: none; }
 .sg-dec-table { table-layout: fixed; width: 100%; min-width: 50rem; }   /* narrower, it scrolls: no word broken in two */
 .sg-dec-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sg-dec-table col.sg-dec-col { width: 7.5rem; } .sg-dec-table col.sg-dec-about { width: 10.5rem; } .sg-dec-table col:last-child { width: 3rem; }   /* the Decision column takes the rest */

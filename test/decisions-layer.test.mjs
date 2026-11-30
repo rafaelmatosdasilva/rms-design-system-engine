@@ -65,3 +65,20 @@ test('History: one table of the code\'s changes, Figma\'s, the intent layer\'s a
   assert.match(tpl, /\[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['decisions', 'Decisions'\]\]/);
   assert.doesNotMatch(tpl, /box\.innerHTML = order\.map/, 'one table, never a card per release');
 });
+
+test('a decision shows where it applies: a mark beside the prop, the token and the rule it names, opening its card', () => {
+  const tpl = templateText();
+  // One set of marks for every place, each opening the decision's card on the Decisions page.
+  assert.match(tpl, /var DEC_MARK = \{/);
+  assert.match(tpl, /forProp: function \(comp, p\)/);
+  assert.match(tpl, /forToken: function \(t\)/);
+  assert.match(tpl, /forRule: function \(r\)/);
+  assert.match(tpl, /data-dec-open="' \+ esc\(decKey\(d\)\)/);
+  assert.match(tpl, /if \(DEC_PAGE\) DEC_PAGE\.open\(m\.getAttribute\('data-dec-open'\)\)/);
+  // Beside a prop in the Playground, in the decision's own words; on a rule's and a token's row, a question of its own.
+  assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forProp\(c\.name, p\)\)/);
+  assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forRule\(r\), 'Why this rule\?'\)/);
+  assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forToken\(r\.t\), 'Why this value\?'\)/);
+  // A replaced decision marks nothing.
+  assert.match(tpl, /var decHolds = function \(d\) \{ return d\.status !== 'replaced'; \};/);
+});
