@@ -187,12 +187,12 @@
       // with no share: none of it is counted yet.
       var items = o.rest.map(function (x) { return '<span class="pg-par-status pg-par--' + (x.cls === 'fix' ? 'differs' : 'figma') + '"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(share(x.pct) + ' ' + x.word) + '</span>'; }).join('') +
         (o.untested ? '<span class="pg-par-status pg-par--none is-untested"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(o.untested + ' Untested') + '</span>' : '') +
-        (o.byBrowser ? '<a class="sg-link-pill sg-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>' : '');
+        (o.byBrowser ? '<a class="sg-btn sg-btn--s sg-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>' : '');
       var legend = items ? '<p class="sg-health-legend">' + items + '</p>' : '';
       // At its foot, on one line: how many of everything in the system are done in full here (complete, never the big
       // number's word, which counts the work), and the link down to the table with that filter on (its arrow points down).
       var done = '<p class="sg-health-done"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8.2l1.7 1.7 3.3-3.4"/></svg><b>' + o.doneN + '</b> of ' + o.total + ' complete</p>';
-      var next = o.next && o.next.area ? '<button type="button" class="sg-health-anchor" data-go-area="' + esc(o.next.area) + '">' + esc(o.next.say) +
+      var next = o.next && o.next.area ? '<button type="button" class="sg-btn sg-btn--text" data-go-area="' + esc(o.next.area) + '">' + esc(o.next.say) +
         '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button>' : '';
       // The share done, big, after a green dot that ties it to the green of the bar, and its word beside it (51% Match).
       var count = '<div class="sg-health-count"><p class="sg-health-num">' + (o.pct == null ? '–' : '<span class="sg-health-dot" aria-hidden="true"></span><span class="sg-health-pct">' + o.pct + '%</span><span class="sg-health-out">' + esc(o.pctWord) + '</span>') + '</p></div>';
@@ -338,7 +338,7 @@
       btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp)$/.test(e.key)) { e.preventDefault(); mxMenu(btn, true); } });
     }
     if (open) {
-      Array.prototype.forEach.call(document.querySelectorAll('.sg-chip-menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
+      Array.prototype.forEach.call(document.querySelectorAll('.sg-chip--menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
       list.hidden = false; btn.setAttribute('aria-expanded', 'true');
       var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); list.focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
@@ -473,7 +473,7 @@
       body.appendChild(r); r.hidden = !passes(r);
     });
     tableNone(body.parentNode, 'components');
-    Array.prototype.forEach.call(box.querySelectorAll('.sg-chip-menu'), function (b) {
+    Array.prototype.forEach.call(box.querySelectorAll('.sg-chip--menu'), function (b) {
       var g = b.dataset.mxg, w = F[g] || '', list = document.getElementById(b.getAttribute('aria-controls'));
       b.querySelector('.sg-chip-word').textContent = w || 'All';
       b.setAttribute('aria-pressed', w ? 'true' : 'false');

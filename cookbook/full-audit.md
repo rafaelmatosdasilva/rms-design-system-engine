@@ -433,9 +433,13 @@ function hygieneOf(root, description, budget = { n: Infinity }, names = {}) {
   const walk = (n, at, inner = false) => {
     if (!n || typeof n !== 'object' || budget.n <= 0) return;
     budget.n--;
+    // A layer the team keeps out of the system (its name starts with _ or ., as Figma leaves such a component
+    // unpublished), with all it holds: a logo or an illustration nobody meant to bind.
+    if (inner && /^[._]/.test(n.name || '')) return;
     here = n;
     paths[at] = (paths[at] || 0) + 1;
-    if (n.type === 'INSTANCE') {   // an instance, overrides included, reads as its own component's values
+    // An instance, overrides included, reads as its own component's values.
+    if (n.type === 'INSTANCE') {
       const main = mainName(n);
       if (main && n.name !== main && key(n.name) === key(main)) { out.renamed = out.renamed || []; out.renamed.push({ at, layer: n.name, component: main }); }
       return;

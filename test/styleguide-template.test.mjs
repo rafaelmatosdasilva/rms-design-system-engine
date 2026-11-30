@@ -396,7 +396,7 @@ test('in the browser: no script error, a control changes the real component, the
     // ?. after find: the row is written by a measurement the page makes live, and a run where that has not finished
     // has no 2.1.1 row at all. Without this the expression throws, the wait reports "undefined", and the failure
     // reads as the tooltip being wrong rather than as the row never arriving.
-    const tip = `[...document.querySelectorAll('#c-chip .pg-a11y .sg-mx-why')].find((w) => /^2\.1\.1/.test(w.textContent))?.querySelector('.sg-tip-btn')`;
+    const tip = `[...document.querySelectorAll('#c-chip .pg-a11y .sg-mx-why')].find((w) => /^2\.1\.1/.test(w.textContent))?.querySelector('.sg-btn--info')`;
     // The tip is wired to its text as the table settles: waited for, not read before it is there.
     assert.match(await until(`document.getElementById(${tip}?.getAttribute('aria-describedby'))?.textContent ?? ''`, (v) => /How it is checked/.test(v ?? '')), /^WCAG 2\.1\.1 Keyboard \(A\)What it means.*How it is checked/);
     assert.equal(await run(`!document.querySelector('.sg-token-pop') || document.querySelector('.sg-token-pop').hidden`), true, 'no second kind of tip');
@@ -587,7 +587,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-knowledge thead th')].map((d) => d.textContent).join('|')`), await run(`[...document.querySelectorAll('#documentation table.sg-il thead th')].map((d) => d.textContent).join('|')`), 'the Documentation page\'s own columns, and the arrow that opens the row');
     // A link in a table to another page of the guide is a link pill, its words then its arrow (a template rule); one out of
     // the guide stays an underlined link.
-    assert.equal(await run(`[...document.querySelectorAll('.sg-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .sg-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .sg-showroom, .sg-thumb') && !a.classList.contains('sg-mx-go') && !(a.classList.contains('sg-link-pill') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
+    assert.equal(await run(`[...document.querySelectorAll('.sg-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .sg-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .sg-showroom, .sg-thumb') && !a.classList.contains('sg-mx-go') && !(a.classList.contains('sg-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
     // What it is, when to use it, Do and don't, its role, an example and its stage (a task when the team has set none):
     // what is still to write, and how, in the row's panel.
     assert.match(docPanel, /What to do[\s\S]*Stage/);
@@ -637,7 +637,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.match(await run(`[...document.querySelectorAll('#status .sg-matrix td .pg-par-status')].map((e) => e.textContent).join('|')`), /^Found\|Built\|(Match|Partial|Differs|N\/A)\|/);
     // The filters: one chip a column, named only until a state is chosen (no number on it: nothing looks applied); its
     // list has All and the column's states with their counts; no Clear filters while nothing is chosen.
-    assert.match(await run(`[...document.querySelectorAll('#status .sg-chip-menu')].map((b) => b.innerText.replace(/\\s+/g, ' ').trim()).join('|')`), /^(Figma|Code|Parity|Accessibility|Documentation) All(\|(Figma|Code|Parity|Accessibility|Documentation) All)*$/, 'each says All until a state is chosen');
+    assert.match(await run(`[...document.querySelectorAll('#status .sg-chip--menu')].map((b) => b.innerText.replace(/\\s+/g, ' ').trim()).join('|')`), /^(Figma|Code|Parity|Accessibility|Documentation) All(\|(Figma|Code|Parity|Accessibility|Documentation) All)*$/, 'each says All until a state is chosen');
     assert.equal(await run(`document.querySelector('#status [data-mx-clear-all]').hidden`), true);
     // The worst first, by everything left; a column head sorts by its area (an arrow on it) and the address says so.
     assert.equal(await run(`document.querySelector('#status .sg-matrix th[data-sort="Parity"]').getAttribute('aria-sort')`), 'descending', 'sorted by Parity at first, its arrow showing');
@@ -658,7 +658,7 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`document.querySelector('#status .sg-matrix th[data-sort="Documentation"] button').click()`);
     // A column's chip shows only the rows in that state, and sorts the table by that column.
     // A group with several states is one chip that opens them as a list; one state is a plain chip.
-    const docChip = await run(`(() => { const m = document.querySelector('#status .sg-chip-menu[data-mxg="doc"]'); if (!m) return null; m.click(); const b = [...document.querySelectorAll('#status .sg-dd-option[data-mx^="doc:"]')].find((o) => o.dataset.mx !== 'doc:' && !o.hidden); if (!b) return null; b.click(); return b.dataset.mx.slice(4); })()`);
+    const docChip = await run(`(() => { const m = document.querySelector('#status .sg-chip--menu[data-mxg="doc"]'); if (!m) return null; m.click(); const b = [...document.querySelectorAll('#status .sg-dd-option[data-mx^="doc:"]')].find((o) => o.dataset.mx !== 'doc:' && !o.hidden); if (!b) return null; b.click(); return b.dataset.mx.slice(4); })()`);
     if (docChip) {
       assert.equal(await run(`[...document.querySelectorAll('#status .sg-matrix tbody tr.sg-mx-row')].filter((tr) => !tr.hidden).every((tr) => tr.cells[5].textContent.trim() === ${JSON.stringify('X')}.replace('X', '${docChip}'))`), true);
       assert.equal(await run(`document.querySelector('#status .sg-matrix th[data-sort="Documentation"]').getAttribute('aria-sort')`), 'descending');
@@ -1197,9 +1197,9 @@ test('a control the system lacks: the page draws its default (segmented control,
   const doc = { addEventListener() {}, querySelectorAll: () => [] };
   const run = (ui) => new Function('DATA', 'esc', 'nudge', 'document', src + 'return { segHTML: segHTML, segSelect: segSelect, tipHTML: tipHTML };')({ ui }, esc, () => {}, doc);
   const d = run({});
-  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="sg-seg sg-seg-default" role="group"><button type="button" data-v="a">A</button></div>');
-  assert.match(tpl, /\.sg-seg-default > button\[aria-pressed="true"\], \.sg-seg-default > button\.selected \{ background: var\(--sg-seg-on\);/);
-  assert.match(tpl, /\.sg-seg-default > button \{[^}]*min-height: 1\.5rem;/, 'each option at least 24px tall (WCAG 2.5.8)');
+  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="sg-switch sg-switch--default" role="group"><button type="button" data-v="a">A</button></div>');
+  assert.match(tpl, /\.sg-switch--default > button\[aria-pressed="true"\], \.sg-switch--default > button\.selected \{ background: var\(--sg-switch-on\);/);
+  assert.match(tpl, /\.sg-switch--default > button \{[^}]*min-height: 1\.5rem;/, 'each option at least 24px tall (WCAG 2.5.8)');
   assert.doesNotMatch(tpl, /segHTML\((?:[^;]*?)\)\s*\+\s*'<\/div>'\s*:\s*''|segHTML\(\[\{ v: '', label: 'Not in the code yet'[^;]*\]\);/, 'every switch on the page is named');
   const cls = new Set(), attrs = {};
   const el = { classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, getAttribute: (a) => attrs[a] ?? null, setAttribute: (a, v) => { attrs[a] = v; }, removeAttribute: (a) => { delete attrs[a]; }, querySelector: () => null, dataset: {} };
@@ -1216,7 +1216,7 @@ test('a control the system lacks: the page draws its default (segmented control,
   const s = run({ segmented: segmentedUi([seg]) });
   assert.match(s.segHTML([{ v: 'a', label: 'A' }], 'Mode'), /^<div aria-label="Mode" class="seg"><button type="button" data-v="a">A<\/button><\/div>$/);
   // The tip: the system's own trigger, else the page's default one, its words in a bubble the trigger describes.
-  assert.equal(d.tipHTML('Counted so', 'How X is counted'), '<span class="sg-tip"><button type="button" class="sg-tip-btn" aria-label="How X is counted" aria-describedby="sg-tip-1">i</button><span class="sg-tip-bubble" role="tooltip" id="sg-tip-1">Counted so</span></span>');
+  assert.equal(d.tipHTML('Counted so', 'How X is counted'), '<span class="sg-tip"><button type="button" class="sg-btn sg-btn--info" aria-label="How X is counted" aria-describedby="sg-tip-1">i</button><span class="sg-tip-bubble" role="tooltip" id="sg-tip-1">Counted so</span></span>');
   assert.equal(run({ tip: { markup: '<button class="info" data-tip="{tip}" aria-label="{name}"></button>' } }).tipHTML('A & B', 'N'), '<button class="info" data-tip="A &amp; B" aria-label="N"></button>');
   assert.match(tpl, /\.sg-tip:hover > \.sg-tip-bubble, \.sg-tip:focus-within > \.sg-tip-bubble \{ visibility: visible; \}/);
   assert.match(tpl, /if \(e\.key === 'Escape'\)[^\n]*is-dismissed/, 'Escape closes it (WCAG 1.4.13)');
@@ -1478,7 +1478,7 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
   assert.ok(tpl.includes("'#rules' + location.hash.replace(/^#construction/, '')"), '#construction opens Rules, as #brand-kit opens Identity');
   assert.match(tpl, /var bkCss = function \(t, unit\) \{[^\n]*var nm = t\.var \|\| [^\n]*'var\(' \+ nm/, 'a value drawn through its variable, Figma\'s value behind it');
   assert.match(tpl, /prefers-reduced-motion: reduce\) \{ \.sg-bk-bento \*/, 'still when the person asks for less motion');
-  assert.match(tpl, /class="sg-link-pill sg-tk-alias" data-alias="/, 'an alias as Figma shows it, opening the token it points at');
+  assert.match(tpl, /class="sg-btn sg-btn--s sg-tk-alias" data-alias="/, 'an alias as Figma shows it, opening the token it points at');
   // The tokens in the formats people's tools read, made at the build (token-exports.mjs) and only saved by the page, in one
   // Export menu: every format --export-tokens writes, each file named as the command names it, never a file of the engine's own.
   assert.match(tpl, /var TF = DATA\.tokenFiles;/);
@@ -1595,7 +1595,7 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     }
     if (tiles[2][2]) assert.match(tiles[2][2], /^(<?\d+% (Review|Missing))+$/, 'the Documentation card\'s words for what is left, the Documentation page\'s: Review, Missing');
     // How each card's number is counted: a tip at its top right, its words in a bubble the trigger describes.
-    const how = await run(`[...document.querySelectorAll('#status .sg-health-tile')].map((t) => { const b = t.querySelector('.sg-health-top .sg-tip-btn'); return [!!b && b.getAttribute('aria-describedby') === (t.querySelector('.sg-tip-bubble') || {}).id, (t.querySelector('.sg-tip-bubble') || {}).textContent || '']; })`);
+    const how = await run(`[...document.querySelectorAll('#status .sg-health-tile')].map((t) => { const b = t.querySelector('.sg-health-top .sg-btn--info'); return [!!b && b.getAttribute('aria-describedby') === (t.querySelector('.sg-tip-bubble') || {}).id, (t.querySelector('.sg-tip-bubble') || {}).textContent || '']; })`);
     for (const [hasTip] of how) assert.equal(hasTip, true);
     assert.match(how[0][1], /^How closely the code matches Figma, in every property, token and value\./, 'said simply, in a sentence or two');
     // Under that sentence, in the same bubble: what the number was counted from, when that side was last read and what
@@ -1725,8 +1725,8 @@ test('a Showroom screen is liquid: it fills the room it has (no breakpoint switc
 
 test('the page\'s switches hug their choices (a component\'s properties keep the panel\'s width); bars stick as they are', () => {
   const tpl = templateText();
-  assert.match(tpl, /\.sg-seg \{ display: inline-flex; flex-wrap: nowrap; width: auto;/);
-  assert.match(tpl, /\.pg-ctl \.sg-seg \{ display: flex; flex-wrap: wrap; width: 100%; \}/);
+  assert.match(tpl, /\.sg-switch \{ display: inline-flex; flex-wrap: nowrap; width: auto;/);
+  assert.match(tpl, /\.pg-ctl \.sg-switch \{ display: flex; flex-wrap: wrap; width: 100%; \}/);
   // A component's title row sticks with its links, the areas under it; nothing is revealed (no bar grows) on scroll.
   assert.match(tpl, /\.pg-header > \.pg-head \{ position: sticky;/);
   assert.match(tpl, /\.pg-areas \{[^}]*top: calc\(var\(--sg-sticky-top, 0px\) \+ var\(--pg-head-h, 0px\)\)/);
@@ -1859,8 +1859,8 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   assert.match(text(fns.dateCell('2026-10-20T08:00:00Z')), /^2026-10-2[01] \d\d:\d\d$/, 'a moment: its day and its time, as the reader\'s clock says it');
   const many = fns.pillsHTML(Array.from({ length: 14 }, (_, i) => 'c' + i));
   assert.equal((many.match(/ hidden>/g) ?? []).length, 9, 'the first five shown');
-  assert.match(many, /<button type="button" class="sg-link-pill sg-link-pill--table sg-pills-more" data-pills-more><svg [^>]*><path d="m4 6 4 4 4-4"\/><\/svg>9 more<\/button>$/, 'the rest one click away, a pill as the ones beside it, a chevron before its count');
-  assert.match(tpl, /\.sg-link-pill\[hidden\] \{ display: none; \}/, 'a pill kept back stays hidden, its pill style never showing it');
+  assert.match(many, /<button type="button" class="sg-btn sg-btn--s sg-btn--table sg-pills-more" data-pills-more><svg [^>]*><path d="m4 6 4 4 4-4"\/><\/svg>9 more<\/button>$/, 'the rest one click away, a pill as the ones beside it, a chevron before its count');
+  assert.match(tpl, /\.sg-btn--s\[hidden\] \{ display: none; \}/, 'a pill kept back stays hidden, its pill style never showing it');
 });
 
 test('History: Done by names each person once, by the name they sign with, wherever on the page they used another', () => {
@@ -1901,9 +1901,9 @@ test('a component named with a note in brackets gives no part to draw, and the p
 test('the Status matrix: only an area\'s pill opens that area; hovering a row lights its arrow, never while a pill is the one hovered', () => {
   const tpl = templateText();
   assert.doesNotMatch(tpl, /sg-mx-cell-go/, 'no cell of its own answers: the rest of it is the row\'s');
-  assert.match(tpl, /\.sg-matrix \.sg-mx-row\.is-link:hover:not\(:has\(\.sg-link-pill:hover, \.sg-tip:hover\)\) \.sg-mx-go \{ background: var\(--sg-hover-fill\); color: var\(--sg-text\); \}/);
-  assert.match(tpl, /\.sg-matrix \.sg-mx-row \.sg-link-pill \{ cursor: pointer; \}/);
-  assert.match(tpl, /\.sg-link-pill:focus-visible \{ outline: 2px solid var\(--sg-accent\)/, 'the pill keeps its focus ring');
+  assert.match(tpl, /\.sg-matrix \.sg-mx-row\.is-link:hover:not\(:has\(\.sg-btn--s:hover, \.sg-tip:hover\)\) \.sg-mx-go \{ background: var\(--sg-hover-fill\); color: var\(--sg-text\); \}/);
+  assert.match(tpl, /\.sg-matrix \.sg-mx-row \.sg-btn--s \{ cursor: pointer; \}/);
+  assert.match(tpl, /\.sg-btn--s:focus-visible \{ outline: 2px solid var\(--sg-accent\)/, 'the pill keeps its focus ring');
 });
 
 test('the Status cards\' tips stay short and fixed: 25 words at most, nothing made from data', () => {

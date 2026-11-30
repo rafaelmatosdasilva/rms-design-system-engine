@@ -39,11 +39,11 @@
      colour so it keeps its contrast on a light page (styleguide-data.mjs writes it when the system has one); the page's
      own yellow is dark enough already. In dark, the yellow itself. */
   --sg-warning-ink: var(--sg-warning-ink-system, var(--sg-warning));
-  --sg-seg-on: var(--sg-a3);
+  --sg-switch-on: var(--sg-a3);
   /* One hover for every control (a button, a field, a select, a switch's option, a card): its line a step brighter and
      one step of fill, the text's colour a little, see-through. */
   --sg-hover-fill: var(--sg-a2);
-  --sg-seg-hover: var(--sg-hover-fill);   /* a switch's option under the pointer, a step under the chosen one */   /* a switch's choice: the text's colour a little, over whatever background the brand gives */
+  --sg-switch-hover: var(--sg-hover-fill);   /* a switch's option under the pointer, a step under the chosen one */   /* a switch's choice: the text's colour a little, over whatever background the brand gives */
   --sg-border-hover: var(--sg-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
   /* The default type: its text a step above the browser's (500), its headings 800, its lines 1.4 apart. The page has
      two weights only: the text weight (--sg-m-weight) for every word, the heading weight for titles, tabs and names. */
@@ -75,7 +75,12 @@
   --sg-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
   --sg-card-gap: calc(var(--sg-space-xl) + var(--sg-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */
   --sg-control-h: calc(var(--sg-space-xxl) + var(--sg-space-s));   /* every capsule control's height: a switch, a select, a search, a button (40px on an 8px system) */   /* every table row at least this tall, from the system's spacing */
-  --sg-icon-btn: calc(var(--sg-control-h) - 2 * var(--sg-space-xxs) - 2 * var(--sg-line-width, 1px));   /* the page's icon button: square, as tall as a control leaves inside its 4px inset */
+  --sg-control-text: var(--sg-s); --sg-control-weight: 600;   /* every control's words: one size and one weight, whatever control it is, tabs too (13px, 600: the owner's, 30 November 2026) */
+  --sg-control-fill: color-mix(in srgb, var(--sg-text) 4%, var(--sg-bg));   /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
+  --sg-control-h-xs: calc(var(--sg-control-h) - 2 * var(--sg-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
+  --sg-control-h-s: calc(var(--sg-control-h) - var(--sg-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
+  --sg-control-h-l: calc(var(--sg-control-h) + var(--sg-space-s));   /* the large control: a tab, a large button (48px on an 8px system). The three heights the owner set, 30 November 2026 */
+  --sg-icon-btn: var(--sg-control-h-s);   /* the page's icon button: square, the small control's height, which fits inside a control's 4px inset */
   --sg-radius-s: 12px; --sg-radius: 16px; --sg-radius-l: 20px; --sg-radius-pill: 999px;   /* the template's own corners, whatever the system's */
   /* A control's corners (a button, a chip, a field), and a count's inside one: the control's less the room around it,
      so the two curves run side by side. Every count is drawn so, in a chip or not. */

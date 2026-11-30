@@ -29,18 +29,17 @@ const kindsOf = (r) => (Array.isArray(r) ? r : r?.findings ?? []).map((x) => (ty
 
 test('every feature on the features page says what checks it has', () => {
   const page = readFileSync(join(ENGINE, 'docs', 'features.md'), 'utf8');
-  const onThePage = [...page.matchAll(/^## (.+)$/gm)].map((m) => slug(m[1]));
-  // A part whose checks are counted on the README (check-counts.mjs) is not asked to register them here as well: its
-  // number is read from its own documentation. It may still register them, and one does - counted and proved are two
-  // different things, read by different code, and a part is free to be both.
-  const features = onThePage.filter((f) => !PARTS[f] && !['set-up', 'works-with-your-tools', 'what-you-can-count-on'].includes(f));
+  const features = [...page.matchAll(/^## (.+)$/gm)].map((m) => slug(m[1]))
+    // A part counted on its own line (PARTS) is still a feature here when its checks are also registered with their proofs
+    // (Record design decisions: its count line and its checks landed in two pull requests, #807 and #806).
+    .filter((f) => (!PARTS[f] || FEATURE_CHECKS[f]) && !['set-up', 'works-with-your-tools', 'what-you-can-count-on'].includes(f));
   assert.ok(features.length >= 10, `features read: ${features.join(', ')}`);
   for (const f of features) {
     assert.ok(FEATURE_CHECKS[f] || USES[f] || NO_CHECKS[f], `${f}: its own checks in FEATURE_CHECKS, the checks it runs in USES, or why it has none in NO_CHECKS`);
     assert.ok(!(NO_CHECKS[f] && (FEATURE_CHECKS[f] || USES[f])), `${f}: has no checks, or has some, never both`);
   }
   for (const f of [...Object.keys(FEATURE_CHECKS), ...Object.keys(USES), ...Object.keys(NO_CHECKS)]) {
-    assert.ok(onThePage.includes(f), `${f} is a feature on the features page`);
+    assert.ok(features.includes(f), `${f} is a feature on the features page`);
   }
   for (const [f, uses] of Object.entries(USES)) for (const u of uses) assert.ok(PARTS[u] || FEATURE_CHECKS[u], `${f} uses ${u}, which has checks`);
 });
