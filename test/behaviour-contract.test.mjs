@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { partRoleOf, partRolesOf, partsFromNames, partsInMarkup, behavioursFor, annotatedBehaviours, behaviourSheetLines, partSheetLines, buildSheetParts, partBuildLines, partWiringNotYet } from '../lib/behaviour-contract.mjs';
 import { annotationFacts } from '../lib/a11y-check.mjs';
@@ -69,7 +69,7 @@ test('page: each part does what its role says, and each component does what its 
   let out = '';
   try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(120000), env: { ...process.env, CHROME_PATH: CHROME } }); }
   catch (e) { out = e.stdout ?? ''; }
-  const d = JSON.parse(out.slice(out.indexOf('{')));
+  const d = jsonFrom(out, 'the check');
   const of = (k) => d.issues.filter((i) => i.issue === k).map((i) => i.selector).sort();
   assert.deepEqual(of('partrole'), [
     'loose: its "Error" part (errormessage) shows but is not linked to its control (aria-describedby or aria-errormessage)',

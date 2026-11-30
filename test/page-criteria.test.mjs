@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { pageCriteria, pageCriteriaTodos, fieldKey, orderBreak, groupsOf, LEGAL } from '../lib/page-criteria.mjs';
 import { WCAG22, WCAG_KIND } from '../lib/wcag21.mjs';
 import { A11Y_GUIDE, productA11yTodos } from '../lib/a11y-check.mjs';
@@ -238,7 +238,7 @@ test('in the browser: an orientation lock read from the page\'s own styles, and 
     const urls = ['home.html', 'cards.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--json', '--no-axe', '--no-states'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const c = d.pages?.criteria ?? {};
     const label = (f) => pathToFileURL(join(dir, f)).href;
     // The rule that hides the page is the fail; the page that only asks is listed with it, as its own finding.
@@ -266,7 +266,7 @@ test('in the browser: three pages of one product, a flow through two, each crite
     const urls = ['home.html', 'details.html', 'pay.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--json', '--no-axe', '--no-states'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const c = d.pages?.criteria ?? {};
     const label = (f) => pathToFileURL(join(dir, f)).href;
     assert.equal(c['2.4.2']?.st, 'done', JSON.stringify(c));

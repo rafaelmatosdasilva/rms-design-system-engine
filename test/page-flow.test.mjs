@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { focusFlow, a11yFindingRecord, A11Y_GUIDE, severityOf } from '../lib/a11y-check.mjs';
 import { WCAG_KIND } from '../lib/wcag21.mjs';
 import { findChrome } from '../lib/cdp.mjs';
@@ -52,7 +52,7 @@ test('in the browser: a whole page walked with Tab, its order and a stop no one 
   try {
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json', '--no-axe', '--no-states'], { cwd: dir, encoding: 'utf8', timeout: budget(150000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const of = (k) => d.issues.filter((i) => i.issue === k).map((i) => i.selector);
     assert.deepEqual(of('pageorder'), ['Tab goes from button.second "Three" back up to button.third "Two", above it']);
     assert.deepEqual(of('focushidden'), ['a.skip "Skip to the end"']);
@@ -73,7 +73,7 @@ test('in the browser: beside the control center, each product\'s page is checked
     writeFileSync(join(shop, 'ui.html'), '<!doctype html><html lang="en"><head><title>Shop</title><style>.chip { display: inline-block; padding: 4px 8px; color: #111; background: #eee; } .note { color: #ccc; background: #fff; }</style></head><body><main><h1>Shop</h1><span class="chip">Chip</span><p class="note">Delivery in two days</p></main></body></html>');
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json', '--no-axe', '--no-states'], { cwd: ds, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const shopIssues = d.issues.filter((i) => i.product === 'shop');
     assert.ok(shopIssues.some((i) => i.issue === 'contrast' && /p\.note/.test(i.selector)), JSON.stringify(d.issues.map((i) => [i.issue, i.selector, i.product])));
     assert.ok(!d.issues.some((i) => !i.product && /p\.note/.test(i.selector)), 'the product\'s own text is said on the product');
