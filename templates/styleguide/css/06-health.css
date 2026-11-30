@@ -9,13 +9,13 @@
 /* The page's default tooltip, where the system has none (or none read yet): a round trigger and its words in a bubble,
    shown on hover and focus, kept while the pointer is on it and closed with Escape (WCAG 1.4.13). */
 .sg-tip { position: relative; display: inline-flex; }
-.sg-tip-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; margin: 0; padding: 0; border: var(--sg-line); border-radius: var(--sg-control-radius); background: transparent; transition: background-color var(--sg-fast), border-color var(--sg-fast); color: var(--sg-text-2); font: inherit; font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); line-height: normal; cursor: help; }
-.sg-tip-btn:hover, .sg-tip-btn:focus-visible { color: var(--sg-text); }
-.sg-tip-btn:hover { background-color: var(--sg-hover-fill); border-color: var(--sg-border-hover); }   /* the shared hover */
-.sg-tip-btn:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
+.sg-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--sg-control-h-xs); height: var(--sg-control-h-xs); min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--sg-line); border-radius: var(--sg-control-radius); background: var(--sg-control-fill); transition: background-color var(--sg-fast), border-color var(--sg-fast); color: var(--sg-text-2); font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); line-height: normal; cursor: help; }
+.sg-btn--info:hover, .sg-btn--info:focus-visible { color: var(--sg-text); }
+.sg-btn--info:hover { background-color: var(--sg-hover-fill); border-color: var(--sg-border-hover); }   /* the shared hover */
+.sg-btn--info:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
 .sg-tip-bubble { position: absolute; top: calc(100% + var(--sg-space-xs)); right: 0; z-index: 20; width: max-content; max-width: min(18rem, 70vw); padding: var(--sg-space-s) var(--sg-space-m); border-radius: calc(var(--sg-radius-s) - var(--sg-space-xs)); background: var(--sg-text); color: var(--sg-bg); font-size: var(--sg-s); font-weight: var(--sg-text-weight); line-height: var(--sg-lh); text-align: left; box-shadow: var(--sg-shadow-lift); visibility: hidden; }
 .sg-mx-why { display: inline-flex; align-items: center; gap: var(--sg-space-s); }   /* a word and the ? that says why */
-.sg-mx-why .sg-tip-btn { width: calc(var(--sg-space-l) + var(--sg-space-xxs)); height: calc(var(--sg-space-l) + var(--sg-space-xxs)); font-size: var(--sg-xs); }
+.sg-mx-why .sg-btn--info { width: calc(var(--sg-space-l) + var(--sg-space-xxs)); height: calc(var(--sg-space-l) + var(--sg-space-xxs)); font-size: var(--sg-xs); }
 :is(.sg-mx-why, td) .sg-tip-bubble { position: fixed; right: auto; white-space: normal; }   /* placed by script over the table, never cut by its scroll */
 .sg-tip-bubble > .sg-tip-title, .sg-tip-bubble > .sg-tip-part { display: block; }
 .sg-tip-bubble > .sg-tip-part { margin-top: var(--sg-space-s); }
@@ -87,11 +87,11 @@ th[aria-sort="ascending"] .sg-mx-tri { transform: rotate(180deg); }
 .sg-health-done > svg { flex: none; width: var(--sg-mark); height: var(--sg-mark); }
 .sg-health-done > b { font-weight: var(--sg-heading-weight); color: var(--sg-text); }
 .sg-health-go { margin-top: auto; padding-top: var(--sg-cell-x); border-top: var(--sg-line); }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
-.sg-health-anchor { display: inline-flex; align-items: center; gap: var(--sg-space-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--sg-text); font: inherit; font-size: var(--sg-m); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
-.sg-health-anchor > svg { width: var(--sg-mark); height: var(--sg-mark); transition: transform var(--sg-fast); }
-.sg-health-anchor:hover { text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
-.sg-health-anchor:hover > svg { transform: translateY(var(--sg-space-xxs)); }
-.sg-health-anchor:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
+.sg-btn--text { display: inline-flex; align-items: center; gap: var(--sg-space-xs); box-sizing: border-box; min-height: var(--sg-control-h-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--sg-text); font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
+.sg-btn--text > svg { width: var(--sg-mark); height: var(--sg-mark); transition: transform var(--sg-fast); }
+.sg-btn--text:hover { text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
+.sg-btn--text:hover > svg { transform: translateY(var(--sg-space-xxs)); }
+.sg-btn--text:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
 .sg-health-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-xs) var(--sg-space-m); font-size: var(--sg-s); color: var(--sg-text-2); }   /* what is left, side by side on one line */
 .sg-health-legend .pg-par-status { gap: calc(var(--sg-space-xxs) * 2.5); white-space: nowrap; }   /* the dot, its words and the count of components 5px apart */
 .sg-health-bar + .sg-health-legend { margin-top: calc(-1 * var(--sg-space-s)); }   /* the legend 8px closer to its bar */

@@ -212,8 +212,8 @@ test('the control center check: a button or link the page draws itself fails; a 
   const bad = failures(checkStyleguidePage(page('.chip-link { background: var(--sg-bg-2); border-radius: var(--sg-radius); } .mine { border: var(--sg-line); } .sg-nav a.active { box-shadow: inset 2px 0 0 var(--sg-text); background: var(--sg-bg); } .sg-nav a { background: var(--sg-bg); } .x { font-family: var(--font); } .y { font-family: inherit; }', body)));
   assert.deepEqual(bad.map((f) => `${f.selector} ${f.property}`), ['.chip-link background', '.chip-link border-radius', '.mine border', '.x font-family'], 'the menu\'s own links (sg-nav) are the page\'s chrome, not buttons; every other link with a background is');
   // The page's default controls (for one the system lacks) are drawn with its roles only; a value of their own fails.
-  const defaults = failures(checkStyleguidePage(page(':where(.sg-card) { border: var(--sg-line); border-radius: var(--sg-radius); } .sg-tip-btn { border-radius: 50%; background: var(--sg-bg); } .sg-seg-default > button { border-radius: calc(var(--sg-radius) - var(--sg-space-xxs)); box-shadow: 0 0 0 var(--sg-line-width, 1px) var(--sg-border); } .sg-tip-btn { background: #fff; }', '<a class="sg-card" href="#">A</a><button class="sg-tip-btn">?</button>')));
-  assert.deepEqual(defaults.map((f) => `${f.selector} ${f.property}`), ['.sg-tip-btn background'], 'only the colour of its own');
+  const defaults = failures(checkStyleguidePage(page(':where(.sg-card) { border: var(--sg-line); border-radius: var(--sg-radius); } .sg-btn--info { border-radius: 50%; background: var(--sg-bg); } .sg-switch--default > button { border-radius: calc(var(--sg-radius) - var(--sg-space-xxs)); box-shadow: 0 0 0 var(--sg-line-width, 1px) var(--sg-border); } .sg-btn--info { background: #fff; }', '<a class="sg-card" href="#">A</a><button class="sg-btn sg-btn--info">?</button>')));
+  assert.deepEqual(defaults.map((f) => `${f.selector} ${f.property}`), ['.sg-btn--info background'], 'only the colour of its own');
 });
 
 test('the colour modes in Figma\'s own order (Dark before Light), and the page resting on the root mode when the device is not dark', () => {
