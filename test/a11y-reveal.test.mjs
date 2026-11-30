@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { revealWords } from '../lib/a11y-check.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 
@@ -17,7 +17,7 @@ const run = (dir, component) => {
   try { return execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--component', component, '--url', pathToFileURL(join(dir, 'page.html')).href, '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(120000), env: { ...process.env, CHROME_PATH: CHROME } }); }
   catch (e) { return e.stdout ?? ''; }
 };
-const result = (out) => JSON.parse(out.slice(out.indexOf('{\n')));
+const result = (out) => jsonFrom(out, 'the check');
 
 test('the words a component\'s name gives, to find what opens it', () => {
   assert.deepEqual(revealWords(['confirmModal', 'date-picker', 'toast']), [['confirm', 'modal'], ['date', 'picker'], ['toast']]);

@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { walkValue, mayFill, maySend, stepForm, walkFlows, WALK_FILL, WALK_SEND } from '../lib/flow-walk.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 
@@ -124,7 +124,7 @@ test('in the browser: two real pages walked, the email asked again after it was 
     const urls = ['one.html', 'two.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--json', '--no-axe', '--no-states'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const c = d.pages?.criteria ?? {};
     // Walked, so the criterion is decided: the second step asks for the email again, with nothing filled in.
     assert.equal(c['3.3.7']?.st, 'todo', JSON.stringify(c['3.3.7']));
@@ -148,7 +148,7 @@ test('in the browser: nothing is walked unless the project asks for it', { timeo
     const urls = ['one.html', 'two.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--json', '--no-axe', '--no-states'], { cwd: dir, encoding: 'utf8', timeout: budget(280000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const c = d.pages?.criteria ?? {};
     // The pages were opened, never filled in: a person confirms, and the words say which reading it is.
     assert.equal(c['3.3.7']?.st, 'check', JSON.stringify(c['3.3.7']));

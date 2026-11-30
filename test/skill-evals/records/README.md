@@ -355,9 +355,11 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `figma-variable-offers` | The 25 guide tasks on Haiku (engine 7aca2df6) | "Figma variables offered by where they may be used, padding per side, one bind script for several components" |
 | `figma-variable-offers-on-main` | The 25 guide tasks on Haiku (engine ce5ae176) | "Figma variables offered by where they may be used, measured again on main's guide" |
 | `figma-variable-offers-b-1` | The 25 guide tasks on Haiku (engine bf937208) | "Figma variables offered by where they may be used, measured again on main's guide" |
+| `2026-11-30-a-first-look-that-writes` | The 25 guide tasks on Haiku (engine 4b2e9489) | "Which one is right, and a first look" |
 | `figma-copies-measured` | The 25 guide tasks on Haiku (engine b6c9b9f6) | "Figma copies that are not instances, and the pass nearest to failing said with its value" |
 | `figma-copies-measured-on-main` | The 25 guide tasks on Haiku (engine 299298ad) | "Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide" |
 | `2026-11-30-skill-evaluation-figma-copies-that` | The 25 guide tasks on Haiku (engine e8790a8a) | "Skill evaluation: Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide" |
+| `2026-11-30-skill-evaluation-which-one-is` | The 25 guide tasks on Haiku (engine 2f5329ec) | "Which one is right, and a first look, on main's guide" |
 | `2026-11-30-control-center-one-type-scale` | The 25 guide tasks on Haiku (engine dd2da006) | "Control center: one type scale, tables that fit at every width, one overlay" |
 | `2026-11-30-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine d84183ff) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 

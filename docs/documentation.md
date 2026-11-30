@@ -552,7 +552,7 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **The engine notices.** It keeps each component's props, the values they take and its tokens from run to run. It also reads the code's history and the history of your Figma snapshots, from the snapshots store or from the commits of your own repository. Each commit is read once and kept, so a run reads only the new ones. It never asks Figma or GitLab again for this. The first read of Figma is not a change.
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
 - **A removed name is said.** When the page still names a prop or token the component no longer has, the page says which.
-- **Its examples are checked too.** Each call of the component in the page's code blocks may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **Its examples are checked too.** Each call of a system component in the page's code blocks, the page's own or any other, may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
 - **A person settles it.** Edit the page, or say it still holds. The answer is kept with who gave it and when. The page is not marked again until the component changes again.
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
@@ -645,6 +645,13 @@ A DSDS page can link to another entry inside its text: `[focus visible](dsds:sha
 
 - **Written as words.** Agents and the control center read the link's own words, or the name of what it points at for `<dsds:…>`. Nothing reaches them as a link that leads nowhere outside the layer.
 - **Checked like any other reference.** A link to an entry the layer no longer has, or to a part it no longer has (an item, a trait or one of its values), is a finding with its page and where it is: Links to nothing. A rename never leaves your guidance pointing at nothing without anyone noticing. `--check-intent` lists it, and the control center shows it on the page.
+
+A Markdown page's own links are checked the same way:
+
+- **A link to another page of the layer** (`./badge.md`) that no page is any more, because it was renamed, moved or deleted.
+- **A link to a heading** (`./badge.md#sizes`, or `#sizes` on the same page) that the page no longer has.
+
+A web address, a link outside the layer's folder or a Figma link is not judged: the layer alone cannot say it is gone.
 
 ### Where each page came from
 
@@ -757,3 +764,12 @@ A decision only shown on a page is overruled by the next edit that never opened 
 - **Precise before complete.** A name counts only as whole words of what was ruled out, and a word as common as `on` or `none` never on its own. A replaced decision rules nothing out.
 
 The audit says them under the log of decisions, and `rms-design-system-engine --decisions` after the list. Nothing is taken out or retired for you.
+
+### Who decided
+
+Each decision says who made it, and that is the person who decided, not only whoever ran the command:
+
+- **Named with `--by`.** Every decision command takes `--by "<name>"` (or `"<name> and <name>"`), for a decision agreed in a meeting and recorded by someone else.
+- **Asked when it is somebody else.** When your message to Claude Code says somebody else decided (the team agreed in the review, a person named, "decided by"), the command waits until Claude asks you who and names them.
+- **Said when nobody is named.** A decision recorded with no `--by` takes the name your git uses, and the command says so, with how to name who decided instead.
+- **Read from a record's history.** A decision record that does not say who decided is the decision of whoever wrote it: the author of the commit that first added it, never whoever edited it since.

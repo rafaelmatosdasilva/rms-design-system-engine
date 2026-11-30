@@ -366,3 +366,18 @@ test('a hook\'s feedback and a reminder in the transcript are never read as the 
   ].join('\n') + '\n');
   assert.equal(lastUserText(t), 'prototype our sign-up');
 });
+
+test('who decided is the person\'s to say: a decision their message says somebody else made is recorded with --by naming them', async () => {
+  const { OTHERS_DECIDED } = await import('../lib/guard.mjs');
+  const j = (c, userText) => judge({ tool_name: 'Bash', tool_input: { command: c } }, { cfg, userText })?.decision ?? 'pass';
+  const keep = 'rms-design-system-engine --keep tile radius --why "the code is right"';
+  assert.equal(j(keep, 'keep the radius, the team agreed in the review'), 'ask');
+  assert.equal(j(`${keep} --by "Reviewer"`, 'keep the radius, the team agreed in the review'), 'pass');
+  assert.equal(j('rms-design-system-engine --decision tile "No large size"', 'Reviewer decided there is no large size'), 'ask');
+  assert.equal(j('rms-design-system-engine --request "component|Rating stars" --decide out', 'decidido na reunião: fica fora'), 'ask');
+  // The person deciding for themself names nobody else, and is asked nothing more.
+  for (const t of ["I've decided to keep it", 'Finally decided: no large size', 'we agreed, keep it on purpose', 'I checked the badge']) assert.equal(OTHERS_DECIDED.test(t), false, t);
+  for (const t of ['They decided it', 'agreed with the leads', 'the product team approved it', 'Reviewer chose the 8px radius']) assert.equal(OTHERS_DECIDED.test(t), true, t);
+  // A command that records no decision is never asked.
+  assert.equal(j('rms-design-system-engine --decisions', 'the team agreed in the review'), 'pass');
+});

@@ -39,11 +39,13 @@ The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the 
 node test/tools.mjs
 node lib/dsds-release.mjs fetch
 node lib/wp-schema.mjs fetch
-node --test $(node test/affected.mjs)
+node --test $(node test/affected.mjs) 2>&1 | tee test.log
+node test/skips.mjs test.log
 node lib/sync-docs.mjs --check
 ```
 
 - **`test/tools.mjs`** installs the thirteen test tool folders from their lockfiles once per computer, in `~/.cache/rms-design-system-engine/test-tools` (or `RMS_TEST_TOOLS_CACHE`), and copies them into each checkout. A lockfile that moves is a new install.
+- **`test/skips.mjs`** reads the run and says what did not run, the two kinds apart: what is waiting on something to install, each with the command, and what this machine cannot run at all, each with the machine that can. The gate is met when the first list is empty; the second is met on CI, which has those machines. One count for both is how a run short of a tool came to look exactly like a run on the wrong machine. It is also a reporter (`--test-reporter=./test/skips.mjs`), for a run you are watching rather than saving.
 - **`test/affected.mjs`** prints the test files your change needs, against `origin/main`: the ones it touches, imports or names, every quick file and the lint. `--why` says why each was picked. When the change reaches most of the suite, it prints all of it.
 - **The whole suite** (`node --test test/*.test.mjs`, about seventy minutes of test time) runs on every pull request, and nothing merges until it is green. Run it here to reproduce what a pull request's run found.
 

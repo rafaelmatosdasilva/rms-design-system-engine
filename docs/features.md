@@ -169,6 +169,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Checks that a brand changes only values, never which parts a component draws or how they are laid out.
 - Warns when a Figma frame changed since the version you approved.
 - Puts every difference in one list, with who fixes it: the designer in Figma or a developer in the code.
+- Lets your team say once which one is right when Figma, the code and the docs disagree: Figma, the code, the docs, or split (Figma for names and structure, the code for values and behaviour). Until you say, Figma is assumed, and the report says so.
+- Looks at a system as it is, untidy or never set up, and says where Figma, the code and the docs already disagree, with nothing written in your project.
 - Runs 25 checks, called gates, each listed in the [technical documentation](audit.md#the-gates).
 - Compares how components move and what they draw beyond their colours, such as shadows and blurs.
 - Checks each product page against its Figma screen: which components, their order, spacing and alignment. *(Coming soon)*
@@ -185,6 +187,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine what did the last audit find?` | The last run's summary again, with nothing run anew |
 | `/rms-design-system-engine accept the chip radius as known debt` | One known difference accepted, the rest still checked |
 | `/rms-design-system-engine keep the chip height on purpose because the product needs a larger tap target` | One difference kept with your reason, never failing a check |
+| `/rms-design-system-engine look at my system without changing anything` | Where Figma, the code and the docs already disagree, what to fix first and who would change it, with nothing written in your project, not even its setup |
+| `/rms-design-system-engine the code is right` | Your team's answer to which one is right, saved once: every difference then says which side changes |
 
 ## Test accessibility
 
