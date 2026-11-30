@@ -248,7 +248,7 @@
     els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) edgeRO.observe(el); edgeMarks(el); });
   }
   function chipListsPlace() {
-    Array.prototype.forEach.call(document.querySelectorAll('.sg-chip-dd > .sg-chip-menu'), function (btn) {
+    Array.prototype.forEach.call(document.querySelectorAll('.sg-chip-dd > .sg-chip--menu'), function (btn) {
       var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
       var row = btn.closest(EDGE_SEL), open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
       if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1) {

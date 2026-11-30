@@ -155,7 +155,7 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 |---|---|---|
 | `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
 | `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
-| `json` | `tokens.json` | The DTCG dictionary above. |
+| `json` | `tokens.json` | The DTCG dictionary above. A Figma boolean, which DTCG 2025.10 has no type for, is kept under `$extensions` with its value in each mode, so a strict DTCG tool still reads the file. |
 | `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. |
 | `tokens-studio` | `tokens-studio.json` | A set per collection and a theme per mode. |
 | `wordpress` | `wordpress/theme.json`, `wordpress/styles/<mode>.json` | Your tokens as presets, and a style variation per other mode. Your components' styles come from your code, so they are left out here: `--wordpress` in a project adds them. |
@@ -164,6 +164,13 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 - **Aliases stay aliases.** A variable that points at another is `var(--color-neutral-900)` in CSS and `$color-neutral-900` in SCSS, never the value copied in.
 - **Each file says which Figma it is from.** The Figma file's name and key, and, with a `FIGMA_TOKEN`, its version and the day that version was saved: in the header of `tokens.css` and `_tokens.scss`, under `$extensions` in `tokens.json`, and under `$metadata` in the Style Dictionary and Tokens Studio files. `theme.json` has no place for it. The date of the export is never written, so exporting tokens that did not change gives the same files, byte for byte, and no change in your history. The control center's Export menu says the same, from the version its last capture recorded.
 - **Figma read as it is now.** It is read the way every other command reads it: through figma-cli, else Figma Console MCP, else the Figma tool of your agent's session. In that last case, the command writes read-only scripts for the agent to run and says to run it again. Each later export reads again only the part of the file that changed.
+- **Each file checked before it is handed over.** Every file is held to its own format's rules and read back into the dictionary it was written from:
+  - a file that breaks its format: a DTCG token with no type it can be read as, or a colour in a shape DTCG 2025.10 has no place for; a Style Dictionary leaf with no `value`; a `theme.json` preset with no slug, or a custom value that is neither text nor a number;
+  - a reference to something the file does not hold: `var(--x)` no rule declares, an SCSS variable used before it is set, `{a.b}` that names no token;
+  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold.
+
+  Each is said under the files written, with its file and its token. The files are still written. What a format has no place for (Style Dictionary's second mode) is said as it always was, never as a fault.
+- **`theme.json` as WordPress reads it.** It names the schema of WordPress's latest release, never the one still being written, and the engine's tests check every `theme.json` it writes against that schema.
 - **Your files are never written over.** A file in the folder that no export wrote, or one changed by hand since, stops the run, and nothing is written. Export to another folder with `--out <folder>`.
 - **Already captured.** `--from <snapshot.json>` exports a variables snapshot the engine saved before, without reading Figma.
 
@@ -545,7 +552,7 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **The engine notices.** It keeps each component's props, the values they take and its tokens from run to run. It also reads the code's history and the history of your Figma snapshots, from the snapshots store or from the commits of your own repository. Each commit is read once and kept, so a run reads only the new ones. It never asks Figma or GitLab again for this. The first read of Figma is not a change.
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
 - **A removed name is said.** When the page still names a prop or token the component no longer has, the page says which.
-- **Its examples are checked too.** Each call of the component in the page's code blocks may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **Its examples are checked too.** Each call of a system component in the page's code blocks, the page's own or any other, may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
 - **A person settles it.** Edit the page, or say it still holds. The answer is kept with who gave it and when. The page is not marked again until the component changes again.
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
@@ -639,6 +646,13 @@ A DSDS page can link to another entry inside its text: `[focus visible](dsds:sha
 - **Written as words.** Agents and the control center read the link's own words, or the name of what it points at for `<dsds:…>`. Nothing reaches them as a link that leads nowhere outside the layer.
 - **Checked like any other reference.** A link to an entry the layer no longer has, or to a part it no longer has (an item, a trait or one of its values), is a finding with its page and where it is: Links to nothing. A rename never leaves your guidance pointing at nothing without anyone noticing. `--check-intent` lists it, and the control center shows it on the page.
 
+A Markdown page's own links are checked the same way:
+
+- **A link to another page of the layer** (`./badge.md`) that no page is any more, because it was renamed, moved or deleted.
+- **A link to a heading** (`./badge.md#sizes`, or `#sizes` on the same page) that the page no longer has.
+
+A web address, a link outside the layer's folder or a Figma link is not judged: the layer alone cannot say it is gone.
+
 ### Where each page came from
 
 A DSDS page can say how it was written (`metadata.origin`: by a person, with help, or generated) and who reviewed it and when (`metadata.reviewed`).
@@ -653,11 +667,14 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 
 ### What it checks
 
-Each of these is a finding with the decision it is about, and gives the same answer every time:
+Each of these is a finding with the decision it is about, gives the same answer every time, and is tested with a mistake planted on purpose:
 
-- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
+- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code ([Ruled out, and back again](#ruled-out-and-back-again)).
+- **A ruled-out option written back in an edit.** A value or token a decision ruled out, added by an edit, said as it is made.
+- **A decision about something gone.** A decision that still stands for a component the system no longer has.
 - **A decision to look at again.** An answered proposal whose component changed since it was decided.
-- **An option already ruled out.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
+- **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
+- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
 - **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
 - **A component replaced by itself.** A replacement that points back at the component it replaces.
 - **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
@@ -736,3 +753,23 @@ The control center shows them in **History** (it was the Changelog): one table, 
   - **A name only**, never an address: the guide is shared with the whole team.
 
 The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
+
+### Ruled out, and back again
+
+A decision only shown on a page is overruled by the next edit that never opened the page. So every decision that rules an option out, and still holds, is read against the system as it is now:
+
+- **Back in the system.** An option of its component (a Large size), a prop of it named alone (a badge prop), another component named alone, or a token named with a separator, there again in Figma or the code. Each is a finding that quotes the decision, when and who, and asks for a new decision that replaces it, or for the option to go back out.
+- **Back in an edit.** The [edit check](setup.md#every-ui-edit-is-checked-as-it-is-made) says it as it is made: a ruled-out value written into its component's own file, or a ruled-out token declared again. The AI asks you before writing it.
+- **About something gone.** A decision that still stands for a component the system no longer has is said too, so it is retired or moved on to what replaced it.
+- **Precise before complete.** A name counts only as whole words of what was ruled out, and a word as common as `on` or `none` never on its own. A replaced decision rules nothing out.
+
+The audit says them under the log of decisions, and `rms-design-system-engine --decisions` after the list. Nothing is taken out or retired for you.
+
+### Who decided
+
+Each decision says who made it, and that is the person who decided, not only whoever ran the command:
+
+- **Named with `--by`.** Every decision command takes `--by "<name>"` (or `"<name> and <name>"`), for a decision agreed in a meeting and recorded by someone else.
+- **Asked when it is somebody else.** When your message to Claude Code says somebody else decided (the team agreed in the review, a person named, "decided by"), the command waits until Claude asks you who and names them.
+- **Said when nobody is named.** A decision recorded with no `--by` takes the name your git uses, and the command says so, with how to name who decided instead.
+- **Read from a record's history.** A decision record that does not say who decided is the decision of whoever wrote it: the author of the commit that first added it, never whoever edited it since.

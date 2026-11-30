@@ -58,3 +58,40 @@ test('the capture keeps a value\'s node only where its path is shared by another
   const fills = h.raw.filter((r) => r.field === 'fill');
   assert.deepEqual(fills.map((r) => [r.at, r.node ?? null]), [['chip/Dot', '1:2'], ['chip/Dot', '1:3'], ['chip/Ring', null]]);
 });
+
+import { scopeFit, bindGroups } from '../lib/token-match.mjs';
+import { opsScript } from '../lib/figma-ops.mjs';
+import { writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tempDir } from './helpers.mjs';
+import { spawnSync } from 'node:child_process';
+
+test('a value is offered only a variable its field may take: a padding a gap variable, never a width one; one scoped to nothing never', () => {
+  const vars = { sizing: { 'size/16': 16, 'space/16': 16, 'stroke/1': 1, 'radius/8': 8, 'core/8': 8 },
+    variableScopes: { a: { name: 'size/16', scopes: ['WIDTH_HEIGHT'] }, b: { name: 'space/16', scopes: ['GAP'] }, c: { name: 'stroke/1', scopes: ['STROKE_FLOAT'] }, d: { name: 'radius/8', scopes: ['CORNER_RADIUS'] }, e: { name: 'core/8', scopes: [] } } };
+  const values = { card: { hygiene: { raw: [{ at: 'Size=M', field: 'padding', value: 'top 16, left 16' }, { at: 'Size=M', field: 'border', value: 1 }, { at: 'Size=M', field: 'radius', value: 8 }] } } };
+  const m = figmaMatches(values, vars);
+  assert.deepEqual(m.map((x) => [x.field, x.side ?? null, x.match?.name]), [['padding', 'top', 'space/16'], ['padding', 'left', 'space/16'], ['border', null, 'stroke/1'], ['radius', null, 'radius/8']]);
+  const ops = bindOps(m).card;
+  assert.deepEqual(ops.map((o) => o.field), ['paddingTop', 'paddingLeft', 'strokeWeight', 'radius']);
+  const fit = scopeFit(vars);
+  assert.equal(fit('size/16', 'padding'), false);
+  assert.equal(fit('unknown/var', 'padding'), true);
+});
+
+test('every component\'s bindings in one run: one list, each component by its node, the script changing each in turn', () => {
+  const ops = { card: [{ op: 'bind', layer: '', field: 'fill', variable: 'surface/raised' }], badge: [{ op: 'bind', layer: 'Label', field: 'fill', variable: 'text/strong' }], ghost: [{ op: 'bind', layer: '', field: 'gap', variable: 'space/8' }] };
+  const { groups, left } = bindGroups(ops, { card: { nodeId: '1:2' }, badge: { nodeId: '3:4' } });
+  assert.deepEqual(groups.map((g) => [g.component, g.target]), [['badge', '3:4'], ['card', '1:2']]);
+  assert.deepEqual(left, ['ghost']);
+  const script = opsScript([], { groups, what: 'figma-binds' });
+  assert.match(script, /--figma-binds/);
+  assert.match(script, /for \(const g of groups\)/);
+  // Parsed by Node itself from a file, never built into a function here: the script is the one the person runs.
+  const dir = tempDir('figma-binds-');
+  const file = join(dir, 'figma-apply.mjs');
+  writeFileSync(file, `export default async (figma) => {\n${script}\n};\n`);
+  const parsed = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(parsed.status, 0, parsed.stderr);
+});
