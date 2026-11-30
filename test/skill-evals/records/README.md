@@ -351,5 +351,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `control-center-install` | The 25 guide tasks on Haiku (engine ee74109e) | "The control center installs as an app" |
 | `recipe-worth-and-types` | The 25 guide tasks on Haiku (engine 687bfec0) | "The recipe removal measure and the type check in the maintainers' guide" |
 | `2026-11-30-a-lighter-gate-before-a` | The 1 guide tasks on Haiku (engine 85f49e4b) | "A lighter gate before a push: the tests a change reaches, the test tools from one cache, and an evaluation of only the recipes that moved" |
+| `what-only-a-drawn-page` | The 25 guide tasks on Haiku (engine 826a784a) | "What only a drawn page shows, scroll traps found by scrolling, and a contrast failure answered with the system's own colour" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
