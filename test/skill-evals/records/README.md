@@ -354,5 +354,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `what-only-a-drawn-page` | The 25 guide tasks on Haiku (engine 826a784a) | "What only a drawn page shows, scroll traps found by scrolling, and a contrast failure answered with the system's own colour" |
 | `figma-variable-offers` | The 25 guide tasks on Haiku (engine 7aca2df6) | "Figma variables offered by where they may be used, padding per side, one bind script for several components" |
 | `figma-variable-offers-on-main` | The 25 guide tasks on Haiku (engine ce5ae176) | "Figma variables offered by where they may be used, measured again on main's guide" |
+| `figma-variable-offers-b-1` | The 25 guide tasks on Haiku (engine bf937208) | "Figma variables offered by where they may be used, measured again on main's guide" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
