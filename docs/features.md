@@ -298,14 +298,14 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
 
-[9 deterministic checks](documentation.md#what-it-checks)
+[11 deterministic checks](documentation.md#what-it-checks)
 
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
 - Saved in your own docs as decision records, one file each, replaced by a newer one and never edited.
 - A Decisions page, and a Decisions area on each component: each decision in one plain sentence, what it affects, its kind, when and who, with what was ruled out leading its card.
 - The reason shown beside the prop, token or rule it is about.
-- An option already ruled out shows its decision before anyone asks for it again.
+- An option already ruled out shows its decision before anyone asks for it again, and is found the moment it comes back in Figma or the code.
 - Agents read every decision before they build.
 
 ### What to ask

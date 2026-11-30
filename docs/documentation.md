@@ -658,6 +658,8 @@ Each of these is a finding with the decision it is about, and gives the same ans
 - **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
 - **A decision to look at again.** An answered proposal whose component changed since it was decided.
 - **An option already ruled out.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
+- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code.
+- **A decision about something gone.** A decision that still stands for a component the system no longer has.
 - **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
 - **A component replaced by itself.** A replacement that points back at the component it replaces.
 - **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
@@ -736,3 +738,14 @@ The control center shows them in **History** (it was the Changelog): one table, 
   - **A name only**, never an address: the guide is shared with the whole team.
 
 The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
+
+### Ruled out, and back again
+
+A decision only shown on a page is overruled by the next edit that never opened the page. So every decision that rules an option out, and still holds, is read against the system as it is now:
+
+- **Back in the system.** An option of its component (a Large size), a prop of it named alone (a badge prop), another component named alone, or a token named with a separator, there again in Figma or the code. Each is a finding that quotes the decision, when and who, and asks for a new decision that replaces it, or for the option to go back out.
+- **Back in an edit.** The [edit check](setup.md#every-ui-edit-is-checked-as-it-is-made) says it as it is made: a ruled-out value written into its component's own file, or a ruled-out token declared again. The AI asks you before writing it.
+- **About something gone.** A decision that still stands for a component the system no longer has is said too, so it is retired or moved on to what replaced it.
+- **Precise before complete.** A name counts only as whole words of what was ruled out, and a word as common as `on` or `none` never on its own. A replaced decision rules nothing out.
+
+The audit says them under the log of decisions, and `rms-design-system-engine --decisions` after the list. Nothing is taken out or retired for you.
