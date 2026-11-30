@@ -12,6 +12,13 @@ on:
   # branch.
   workflow_dispatch:
 
+# A pull request's run is cancelled when a newer commit of it starts one: only the newest commit can merge, and the old
+# run held machines the newer one, and every other pull request, then waited for (GitHub runs twenty jobs at a time).
+# A run of main, or one started by hand, is its own group, so nothing ever cancels it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

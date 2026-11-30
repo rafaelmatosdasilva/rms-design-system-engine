@@ -46,6 +46,9 @@ test('a name every project has counts only where the test names it itself', () =
     const r = run(['CLAUDE.md']);
     assert.equal(r.why['a.test.mjs'], undefined);
     assert.equal(r.why['c.test.mjs'], 'names CLAUDE.md');
+    // A file of the repository's own .github or docs folder, likewise.
+    files['lib/agent-files.mjs'] = "writeFileSync(join(dir, '.github', 'dependabot.yml'), yml);\n";
+    assert.equal(run(['.github/dependabot.yml']).why['a.test.mjs'], undefined);
   } finally {
     delete files['lib/agent-files.mjs'];
     files['test/a.test.mjs'] = "import { x } from '../lib/a.mjs';\n";
