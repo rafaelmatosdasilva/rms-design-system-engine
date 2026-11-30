@@ -442,16 +442,16 @@
   var RULED_STOP = /^(the|and|for|with|that|this|from|into|its|not|system|component|asking|stays|out|add|dont|don|declined|keep|kept|use)$/;
   var ruledWords = function (t) { return (String(t || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(function (w) { return !RULED_STOP.test(w); }).map(function (w) { return w.replace(/(?<=[a-z]{3})s$/, ''); }); };
   var ruledBefore = function (needs, component, skip) {
-    return (DATA.decisions || []).filter(function (d) {
-      if (d.reads !== 'ruledOut' || !d.key || d.status === 'replaced' || (skip && skip(d))) return false;
+    return DEC_ALL.filter(function (d) {
+      if (d.reads !== 'ruledOut' || !decHolds(d) || (skip && skip(d))) return false;
       if (component && d.component && d.component !== component) return false;
       var dw = ruledWords([d.title, d.what].concat(d.ruledOut || []).join(' '));
       return needs.some(function (n) { var nw = ruledWords(n); return nw.length && nw.filter(function (w) { return dw.indexOf(w) >= 0; }).length >= Math.min(2, nw.length); });
     });
   };
-  // The card that says it: each decision by its title, opening its card on the Decisions page, with why and who.
+  // The card that says it: each decision by its title, as the mark that opens its card (DEC_MARK), with why and who.
   var ruledCard = function (list) {
-    return list.length ? kvList(list.map(function (d) { return [['Decision', '<a href="#decisions?panel=dec:' + encodeURIComponent(d.key) + '">' + esc(d.title || d.what) + '</a>'], ['Why', d.why ? esc(d.why) : '<span class="pg-dim">Not given</span>'], ['Decided', esc([d.by, d.at ? dayShort(d.at) : null].filter(Boolean).join(', '))]]; })) : '';
+    return list.length ? kvList(list.map(function (d) { return [['Decision', DEC_MARK.html([d], titleOf(d))], ['Why', d.why ? esc(d.why) : '<span class="pg-dim">Not given</span>'], ['Decided', esc([d.by, d.at ? dayShort(d.at) : null].filter(Boolean).join(', '))]]; })) : '';
   };
   var reqKey = function (x) { return 'req:' + x.key; };
   // Prototypes: each one a part of its own (prototype-pages.mjs), as the owner designed the page (22 November 2026). One

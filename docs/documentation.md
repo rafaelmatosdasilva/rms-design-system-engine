@@ -528,6 +528,12 @@ rms-design-system-engine --decision-records
   release is a new decision, not an edit.
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
+**Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a
+decision already ruled it out, its side panel on the Prototypes or Requests page shows that decision first, right after
+What to do: the decision, why, and who decided it and when. The decision opens its card on the Decisions page. Agents
+were already told it before they build, and now people see it too. A decision counts when it shares two words with the
+need (or every word of a shorter one), on the same component when both name one.
+
 **Every decision made through the engine is saved as a record too.** A difference kept on purpose, a proposal answered,
 a request decided, a change signed off and a criterion checked by hand each get a record of their own, so your team
 keeps its decisions with its docs and can move them with them.
