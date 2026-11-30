@@ -610,8 +610,8 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   track, the chosen one raised), a tooltip (a round trigger and a bubble, on the Status page's cards) and a card (the
   tables' border, corners and shadow); a text field gets its search field as a stand-in, else a plain input. These
   are the template's own controls, not the system's work: never a task on the Status page (`ui.gaps` lists them for
-  whoever reads the data). Each text size takes the system's text style nearest to the
-  template's default for it (12, 13, 14 and 15px) when one is within 2px, else the default stays; a colour role the
+  whoever reads the data). Each text size is the template's own (12, 14, 16 and 20px) and
+  takes the weight of the system's text style nearest to it when one is within 2px, else the default weight stays; a colour role the
   system has no token for is left to the browser's own and listed.
 - **Foundations**: colours, typography, spacing, radii and other sizes, each the CSS variable itself, shown only
   when the token check (`parity-check.mjs --json` → `passVars`) finds it equal to Figma in every mode; a size that
