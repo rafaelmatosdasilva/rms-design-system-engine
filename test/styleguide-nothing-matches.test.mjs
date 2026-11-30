@@ -62,10 +62,10 @@ test('a table filtered to nothing: the head goes with the rows, and one line say
     // A column value and a chip that share no row: the one combination the filter bar cannot talk you out of, since a
     // chip shows its count rather than hiding itself. Which source leaves a status empty is the demo's business and
     // changes whenever a rule is added, so each source is tried until one does, rather than naming one here.
-    const groups = await run(`[...document.querySelectorAll('#rules .sg-chip-menu[data-fg]')].map((m) => m.getAttribute('data-fg'))`);
+    const groups = await run(`[...document.querySelectorAll('#rules .sg-chip--menu[data-fg]')].map((m) => m.getAttribute('data-fg'))`);
     let zero = null, tried = [];
     for (const g of groups) {
-      await run(`(() => { const m = document.querySelector('#rules .sg-chip-menu[data-fg="${g}"]'); if (m) m.click(); })()`);
+      await run(`(() => { const m = document.querySelector('#rules .sg-chip--menu[data-fg="${g}"]'); if (m) m.click(); })()`);
       const values = await run(`[...document.querySelectorAll('#sg-f-rules-${g} [data-f^="${g}:"]')].map((b) => b.getAttribute('data-f')).filter((f) => f !== '${g}:')`);
       for (const v of values) {
         tried.push(v);

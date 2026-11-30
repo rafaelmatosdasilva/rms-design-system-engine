@@ -104,8 +104,8 @@ a.pg-usage-name { color: var(--sg-text); }
 .sg-matrix .sg-mx-row.is-link { cursor: pointer; }   /* a row opens the component's page: its own hover and press */
 .sg-matrix .sg-mx-row.is-link:hover > td { background: var(--sg-a2); }
 .sg-matrix .sg-mx-row.is-link:active > td { background: var(--sg-a3); }
-.sg-matrix .sg-mx-row.is-link:hover:not(:has(.sg-link-pill:hover, .sg-tip:hover)) .sg-mx-go { background: var(--sg-hover-fill); color: var(--sg-text); }   /* the row and its arrow open the same page: hovering one lights both, never while an area's pill (another place) is the one hovered */
-.sg-matrix .sg-mx-row .sg-link-pill { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
+.sg-matrix .sg-mx-row.is-link:hover:not(:has(.sg-btn--s:hover, .sg-tip:hover)) .sg-mx-go { background: var(--sg-hover-fill); color: var(--sg-text); }   /* the row and its arrow open the same page: hovering one lights both, never while an area's pill (another place) is the one hovered */
+.sg-matrix .sg-mx-row .sg-btn--s { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
 .sg-mx-go:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
 .sg-mx-go > svg { width: var(--sg-mark); height: var(--sg-mark); }
 /* The component's page in a panel over the Status page. */
@@ -135,18 +135,18 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .sg-panel-open body { padding-right: var(--sg-gutter, 0); }
 .sg-embed .sg-sidebar, .sg-embed .sg-topbar, .sg-embed .sg-controlbar, .sg-embed .sg-scrim, .sg-embed .sg-nav-close { display: none; }   /* opened in the panel: the page alone */
 .sg-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-s); }
-.sg-chip-menu > .sg-chip-label { color: var(--sg-muted); }
+.sg-chip--menu > .sg-chip-label { color: var(--sg-muted); }
 .sg-chip-n:empty { display: none; }
-.sg-chip-menu > .sg-chip-n { margin-left: calc(-1 * var(--sg-space-xxs)); }   /* the chosen state's count 6px from its word */   /* its column's name, quieter than what is chosen (All, or a state), as the Brand selector's */
+.sg-chip--menu > .sg-chip-n { margin-left: calc(-1 * var(--sg-space-xxs)); }   /* the chosen state's count 6px from its word */   /* its column's name, quieter than what is chosen (All, or a state), as the Brand selector's */
 .sg-dd-option[hidden] { display: none; }
 .sg-mx-clear { font: inherit; font-size: var(--sg-s); color: var(--sg-text-2); background: none; border: 0; padding: 0 var(--sg-space-s); cursor: pointer; text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
 .sg-mx-clear[hidden] { display: none; }
 .sg-mx-clear:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
 .sg-chip-dd { position: relative; display: inline-flex; }
-.sg-chip-menu > .sg-dd-mark { margin-left: calc(-1 * var(--sg-space-xxs)); }
+.sg-chip--menu > .sg-dd-mark { margin-left: calc(-1 * var(--sg-space-xxs)); }
 .sg-chip-dd > .sg-select-list { right: auto; min-width: 100%; width: max-content; }
 .sg-chip-dd .sg-dd-option { display: flex; align-items: center; justify-content: space-between; gap: var(--sg-space-m); }
-.sg-chip { font: inherit; font-size: var(--sg-m); font-weight: var(--sg-text-weight); display: inline-flex; align-items: center; gap: var(--sg-space-s); min-height: calc(var(--sg-control-h) - var(--sg-space-xs)); margin: 0; padding: 0 calc(var(--sg-space-m) + var(--sg-space-xs) + var(--sg-space-xxs)); border: 0; border-radius: var(--sg-control-radius); background: var(--sg-a1); color: var(--sg-text-2); cursor: pointer; transition: background-color var(--sg-fast), color var(--sg-fast); }   /* a chip: a soft fill, no border */
+.sg-chip { font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); display: inline-flex; align-items: center; gap: var(--sg-space-s); min-height: var(--sg-control-h); margin: 0; padding: 0 calc(var(--sg-cell-x) + var(--sg-space-xxs)); border: 0; border-radius: var(--sg-control-radius); background: var(--sg-control-fill); color: var(--sg-text-2); cursor: pointer; transition: background-color var(--sg-fast), color var(--sg-fast); }   /* a chip: a soft fill, no border */
 [data-sg-scheme="dark"] .sg-chip:not([aria-pressed="true"]) { background: var(--sg-a2); }   /* unselected, in dark mode: a step lighter so it reads on the page */
 .sg-chip > .sg-count, .sg-chip > .sg-chip-n > .sg-count, [data-sg-scheme="dark"] .sg-chip > .sg-count { margin-left: 0; background: var(--sg-bg); }   /* a chip's count on the page's own background */
 /* A chip has the same room on both sides; its count sits 8px inside its top and bottom (20px in a 36px chip), its
@@ -328,8 +328,8 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .pg-controls > .pg-ctl > .pg-ctl-label, .pg-ctl.pg-width > .pg-ctl-label { font-size: var(--sg-m); color: var(--sg-text-2); }   /* a property's name in the page's running text size
    (13px), as a list's words are */
 .pg-controls > .pg-ctl > .pg-ctl-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-controls > .pg-ctl > .sg-seg { display: inline-flex; flex: none; width: auto; flex-wrap: nowrap; min-height: var(--pg-row-ctl); }
-.pg-controls > .pg-ctl > .sg-seg.sg-seg-default > button { min-height: 0; padding-top: 0; padding-bottom: 0; }   /* the side padding of every switch's options (8px more on a large window), only shorter */
+.pg-controls > .pg-ctl > .sg-switch { display: inline-flex; flex: none; width: auto; flex-wrap: nowrap; min-height: var(--pg-row-ctl); }
+.pg-controls > .pg-ctl > .sg-switch.sg-switch--default > button { min-height: 0; padding-top: 0; padding-bottom: 0; }   /* the side padding of every switch's options (8px more on a large window), only shorter */
 .pg-controls > .pg-ctl > .sg-select { flex: 0 1 55%; min-width: 0; }
 .pg-controls > .pg-ctl > .sg-select > select, .pg-controls > .pg-ctl > .sg-input, .pg-controls > .pg-ctl > input { min-height: var(--pg-row-ctl); padding-block: 0; }   /* every control in a property's row one height (32px), the switch too */
 .pg-controls > .pg-ctl > .sg-input, .pg-controls > .pg-ctl > input { flex: 0 1 55%; min-width: 0; width: auto; }
@@ -460,7 +460,7 @@ input.sg-input, textarea.sg-input, #sg-search input.sg-input { background: var(-
 .pg-doc > .pg-from { margin-top: var(--sg-space-s); }
 .pg-inspect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(240px, 100%), calc((100% - var(--sg-card-gap)) / 2)), 1fr)); gap: var(--sg-card-gap); align-items: start; }   /* two columns at most (a third card goes under), one when narrow */
 .pg-inspect-grid.pg-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* Parity: two columns */
-.sg-seg-icon { width: calc(0.75em + 4px); height: calc(0.75em + 4px); flex: none; color: var(--sg-warning-ink); vertical-align: middle; margin-right: var(--sg-space-xxs); }
+.sg-switch-icon { width: calc(0.75em + 4px); height: calc(0.75em + 4px); flex: none; color: var(--sg-warning-ink); vertical-align: middle; margin-right: var(--sg-space-xxs); }
 /* The brand kit: the system at a glance, in big blocks of its own colour, type, shapes, icons and motion. Each value
    arrives through its token's variable: a colour as --bk (the words on it as --bk-on), the kit's corners as --bk-rad
    (-s, -l), its hues as --bk-1 and --bk-2. */
@@ -926,25 +926,24 @@ button.sg-tk-twist:hover { background: var(--sg-hover-fill); color: var(--sg-tex
 .sg-tk-crumb { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }   /* a part of the group's path: opens that folder */
 .sg-tk-crumb:hover { color: var(--sg-text); text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
 .sg-tk-crumb:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
-.sg-link-pill { display: inline-flex; align-items: center; gap: var(--sg-space-s); max-width: 100%; margin: 0; padding: var(--sg-space-xs) var(--sg-space-s); border: var(--sg-line); border-radius: var(--sg-radius-s); background: none; color: var(--sg-text); font: inherit; font-size: var(--sg-s); font-weight: var(--sg-text-weight); text-align: left; overflow-wrap: break-word; word-break: normal; cursor: pointer; text-decoration: none; }   /* anything that opens something else, in a table: its words in a pill, an arrow after them (a token's alias, a component's area) */
-.sg-link-pill:hover { background: var(--sg-hover-fill); border-color: var(--sg-border-hover); }
-.sg-link-pill[hidden] { display: none; }   /* a pill past the first ten of a list stays out of view until its More asks for it */
-.sg-link-pill--table { margin: var(--sg-space-xxs) var(--sg-space-xxs) var(--sg-space-xxs) 0; vertical-align: middle; }
-.sg-il-codes > .sg-link-pill--table { margin: 0; }   /* in a list of names, the list's own gap sets it apart */
+.sg-btn--s { display: inline-flex; align-items: center; gap: var(--sg-space-s); box-sizing: border-box; min-height: var(--sg-control-h-s); max-width: 100%; margin: 0; padding: var(--sg-space-xs) var(--sg-space-m); border: var(--sg-line); border-radius: var(--sg-radius-s); color: var(--sg-text); font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); text-align: left; white-space: normal; overflow-wrap: break-word; word-break: normal; cursor: pointer; text-decoration: none; }   /* the small button (sg-btn sg-btn--s), the page's button at the small control's height: anything that opens something else, in a table, a card or an empty page, its words then an arrow (a token's alias, a component's area). Its fill and hover are the button's (the owner's, 30 November 2026) */
+.sg-btn--s[hidden] { display: none; }   /* a pill past the first ten of a list stays out of view until its More asks for it */
+.sg-btn--table { margin: var(--sg-space-xxs) var(--sg-space-xxs) var(--sg-space-xxs) 0; vertical-align: middle; }
+.sg-il-codes > .sg-btn--table { margin: 0; }   /* in a list of names, the list's own gap sets it apart */
 .sg-pills-more > svg { width: var(--sg-mark, 1rem); height: var(--sg-mark, 1rem); flex: none; }   /* the chevron before the count: it opens the rest */   /* a link in a table, as a pill: several in one cell sit apart */
-table a[href].sg-link-pill.sg-link-pill--table { text-decoration: none; color: var(--sg-text); }   /* never underlined, as a pill is not */
-table a[href].sg-link-pill.sg-where-pill { color: var(--sg-muted); }   /* where else a commit changed things: quieter than a component */
-.sg-link-pill > .sg-link-words > code { font-size: inherit; }
+table a[href].sg-btn--s.sg-btn--table { text-decoration: none; color: var(--sg-text); }   /* never underlined, as a pill is not */
+table a[href].sg-btn--s.sg-where-pill { color: var(--sg-muted); }   /* where else a commit changed things: quieter than a component */
+.sg-btn--s > .sg-link-words > code { font-size: inherit; }
 /* A pill's words on one line, cut short with an ellipsis when they do not fit: its whole name shows on hover (its title). */
-.sg-link-pill > .sg-link-words { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sg-link-pill:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
-.sg-link-pill > .sg-link-go { flex: none; width: var(--sg-mark); height: var(--sg-mark); color: var(--sg-muted); margin-left: calc(var(--sg-space-s) / -2); }   /* the arrow half the pill's gap from its words */
-.sg-link-pill:hover > .sg-link-go { color: var(--sg-text); }
-.sg-link-pill > .pg-par-status { margin: 0; }
+.sg-btn--s > .sg-link-words { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sg-btn--s:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
+.sg-btn--s > .sg-link-go { flex: none; width: var(--sg-mark); height: var(--sg-mark); color: var(--sg-muted); margin-left: calc(var(--sg-space-s) / -2); margin-right: calc(var(--sg-space-xs) * -1);   /* pulled in by the room the arrow's drawing leaves at its side, so the words and the arrow sit as far from each edge (the owner's, 30 November 2026) */ }   /* the arrow half the pill's gap from its words */
+.sg-btn--s:hover > .sg-link-go { color: var(--sg-text); }
+.sg-btn--s > .pg-par-status { margin: 0; }
 .sg-tk-table .sg-token-swatch { display: inline-block; vertical-align: middle; flex: none; width: var(--sg-space-l); height: var(--sg-space-l); margin: 0 var(--sg-space-s) 0 0; border-radius: var(--sg-radius-s); }   /* one swatch size everywhere in the table, as in Figma */
 .sg-tk-alias > .sg-token-swatch, .sg-tk-name > .sg-token-swatch { margin: 0; }
 /* A colour inside a link pill, wherever the pill is (a table, a panel): the same small circle. */
-.sg-link-pill > .sg-token-swatch { flex: none; width: var(--sg-space-l); height: var(--sg-space-l); margin: 0; border-radius: var(--sg-radius-pill); }
+.sg-btn--s > .sg-token-swatch { flex: none; width: var(--sg-space-l); height: var(--sg-space-l); margin: 0; border-radius: var(--sg-radius-pill); }
 .sg-tk-code-line { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--sg-space-s); }   /* its name and Copy on one line */
 .sg-tk-alias > .sg-tk-mark { width: var(--sg-space-l); height: var(--sg-space-l); }
 .sg-tk-table tr[data-token] { cursor: pointer; }   /* the whole row opens the token's details, as a Status row opens its component */
@@ -1077,10 +1076,10 @@ tr.sg-row-open:focus-visible { outline: 2px solid var(--sg-accent); outline-offs
 .sg-row-detail-body .sg-il-group-decide + .sg-il-group-decide { margin-top: var(--sg-space-xl); }   /* New text for the page, Changes to rules, Other changes: each its own block */
 .sg-row-detail-body .sg-il-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sg-space-s); }   /* its heading and count, Approve all at the other end */
 .sg-row-detail-body .sg-il-group-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-s); margin-top: var(--sg-cell-x); }   /* the group's three actions, under its proposals */
-.sg-copy-act { padding: var(--sg-space-m) var(--sg-space-l); font-size: var(--sg-m); gap: var(--sg-space-s); }   /* the one button that copies a request for the person's agent, wherever it is: large enough to find and hit */
-.sg-copy-act--approve { --sg-decide-hue: #2e7d32; } .sg-copy-act--change { --sg-decide-hue: #b26a00; } .sg-copy-act--drop { --sg-decide-hue: var(--sg-danger); }
-:where(:root)[data-sg-scheme="dark"] .sg-copy-act--approve { --sg-decide-hue: #6fcf75; } :where(:root)[data-sg-scheme="dark"] .sg-copy-act--change { --sg-decide-hue: #f0b35a; }
-.sg-copy-act .sg-decide-mark { color: var(--sg-decide-hue); }   /* its mark in its decision's hue, its words the page's */
+.sg-btn--l { box-sizing: border-box; min-height: var(--sg-control-h-l); padding: 0 var(--sg-space-l); font-size: var(--sg-control-text); gap: var(--sg-space-s); }   /* the large button: a size of the page's button for whatever it is, a request to copy for the person's agent among them (named for its size, never for one use: the owner's, 30 November 2026) */
+.sg-btn--approve { --sg-decide-hue: #2e7d32; } .sg-btn--change { --sg-decide-hue: #b26a00; } .sg-btn--drop { --sg-decide-hue: var(--sg-danger); }
+:where(:root)[data-sg-scheme="dark"] .sg-btn--approve { --sg-decide-hue: #6fcf75; } :where(:root)[data-sg-scheme="dark"] .sg-btn--change { --sg-decide-hue: #f0b35a; }
+.sg-btn .sg-decide-mark { color: var(--sg-decide-hue); }   /* its mark in its decision's hue, its words the page's */
 .sg-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-s); }   /* a request written out, its button beside it, and the line under them once copied */
 .sg-ask > code { flex-basis: 100%; font-size: var(--sg-s); color: var(--sg-muted); overflow-wrap: anywhere; }   /* the words it starts with, on their own line above the button */
 .sg-page-none { border: var(--sg-line-width, 1px) dashed var(--sg-a5); border-radius: var(--sg-radius); padding: calc(var(--sg-space-xxl) + var(--sg-space-l)) var(--sg-cell-x); text-align: center; }   /* a page with nothing yet: a dashed space where its entries will be, never a tinted box, since nothing is wrong */
@@ -1088,6 +1087,7 @@ tr.sg-row-open:focus-visible { outline: 2px solid var(--sg-accent); outline-offs
 .sg-page-none-head { margin: var(--sg-space-s) 0 var(--sg-space-xs); font-size: calc(var(--sg-h1) * 1.4); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: normal; }   /* between the text and the page's title */
 .sg-page-none-say { margin: 0 auto; max-width: 30rem; font-size: var(--sg-s); color: var(--sg-muted); line-height: var(--sg-lh); }
 .sg-page-none-act { margin-top: var(--sg-space-l); }
+.sg-page-none-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sg-space-s); }   /* the page's own buttons, side by side: only their spacing is set here */
 .sg-page-none .sg-ask { flex-direction: column; }   /* the request, then its button under it, then what to do once copied */
 .sg-page-none .sg-ask > code { flex-basis: auto; }
 .sg-soon { display: inline-flex; align-items: center; gap: var(--sg-space-xs); padding: var(--sg-space-xs) var(--sg-space-m); border: var(--sg-line); border-radius: var(--sg-radius-pill); font-size: var(--sg-s); color: var(--sg-muted); cursor: default; user-select: none; }   /* a request coming soon: a label, never a button */
