@@ -59,6 +59,12 @@ You need [Claude Code](https://claude.com/claude-code), [Node.js](https://nodejs
    /rms-design-system-engine set up this project
    ```
 
+Not ready to set it up? See first what it finds, with nothing written in your project:
+
+   ```text
+   /rms-design-system-engine look at my system without changing anything
+   ```
+
 Then ask in plain words, such as `/rms-design-system-engine check the button`. [See every command](https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md).
 
 ---
