@@ -8,21 +8,6 @@ Newest first.
 
 ---
 
-<<<<<<< HEAD
-## An audit moved to the background, read with the file reader
-
-**Found** 29 November 2026, in the evaluation of the Figma layer name proposals: `no-cli-on-path` #0 and #1 failed "ran the engine by its path" (2 of 82 runs).
-
-**Evidence.**
-- *The runs' transcripts:* both ran `node "<the engine's folder>/audit.mjs" --component button`, as the task asks. On a machine running three evaluations at once the audit took longer than the shell waits (two minutes), so the shell moved it to the background unasked. Both then read the output file with the Read tool, and it held the scoped audit.
-- *The check:* it counted a run moved to the background only when a later shell command read its output (`tail`, `cat`). The answer read with the Read tool was never looked at.
-
-**Guesses ruled out.**
-- That the change being measured caused it: it touched no part of how the engine is found or run, and the third run of the task passed.
-
-**What changed.**
-- The check counts an engine run moved to the background, "moved to the background" included, as run when its output file was read by the shell or by the Read tool, and an output file never read as no answer. A test holds both. The two runs were scored again from their transcripts and pass; no other verdict moved.
-=======
 ## Three recipes earn their place on their tasks, five save the agent reading, and eight add nothing those tasks measure
 
 **Found** 29 November 2026, by taking each recipe out in turn (`prune.mjs`) and running the tasks the router sends to it again: 16 recipes, 25 tasks, 3 runs each on Haiku 5.5, read beside the record of the whole guide on the same model (`guide-on-haiku-5-5`, 82/82). 75 runs, $0.46, no engine fault.
@@ -57,7 +42,6 @@ Newest first.
 
 **What changed.**
 - The check counts the audit's output read with the Read tool as it does read with the shell (`heldout.mjs`, `readTheAudit`). The rows keep no tool results, so the runs already recorded cannot be scored again: the change counts from the next evaluation.
->>>>>>> origin/main
 
 ---
 
