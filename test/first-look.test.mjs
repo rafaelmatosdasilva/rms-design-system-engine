@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, lstatSync, rmSync, existsSync, writeFileSync } from 'node:fs';
-import { join, dirname, relative, sep } from 'node:path';
+import { join, dirname, basename, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixtureProject, bareEnv, tempDir, budget } from './helpers.mjs';
@@ -28,10 +28,15 @@ test('a fingerprint says which files changed, came or went', () => {
   assert.deepEqual(changedFiles(before, before), []);
 });
 
+// Named as the engine names them (path.join), never with forward slashes written in: lookDir returns a path the engine
+// opens rather than one it prints, so on Windows it is `\tmp\looks\acme-...` and a pattern of slashes never matched it.
 test("the look's folder is outside the project, one per project", () => {
-  const env = { DESIGN_SYSTEM_ENGINE_LOOK_DIR: '/tmp/looks' };
-  assert.match(lookDir('/work/acme', env), /^\/tmp\/looks\/acme-[0-9a-f]{8}$/);
-  assert.notEqual(lookDir('/work/acme', env), lookDir('/other/acme', env));
+  const looks = join(sep, 'tmp', 'looks');
+  const env = { DESIGN_SYSTEM_ENGINE_LOOK_DIR: looks };
+  const mine = lookDir(join(sep, 'work', 'acme'), env);
+  assert.equal(dirname(mine), looks, 'under the folder it was given, and so outside the project');
+  assert.match(basename(mine), /^acme-[0-9a-f]{8}$/, 'the project folder, with a fingerprint of where it is');
+  assert.notEqual(mine, lookDir(join(sep, 'other', 'acme'), env), 'two projects of the same name are two folders');
 });
 
 test('the report counts the disagreements by source and says who changes, Figma assumed until the team chooses', () => {
