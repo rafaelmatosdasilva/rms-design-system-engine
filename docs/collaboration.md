@@ -137,6 +137,7 @@ What every page shares:
 One page for how the system stands and what is left. It is second in the list, under the index.
 
 - **Four cards at the top.** Parity, Code, Documentation and Accessibility: how many components are done in each, and what is left. A card with nothing to count is left out, and so is a column of the table that is empty in every row, with its filter. Built from the code alone, with no Figma yet, that leaves Code and Accessibility.
+- **Each number says how it was measured.** The (i) beside a card's name opens how it is counted, in a sentence, and under it three facts: what it was counted from, when that side was last read, and what the number could not see. A number with no method behind it is trusted blindly or not at all.
 - **One table of the components.** A row for each component, with its state in Figma, Code, Parity, Accessibility and Documentation, and when it was last checked. A row opens the component's page in a side panel. Filters narrow the table by state, and a link keeps what you chose. How the table works is in [The Status table](#the-status-table).
 - **Not tied to one component.** Under the table, the system's own tasks: token descriptions, components whose file is still to confirm, controls the page stands in for.
 
@@ -304,7 +305,7 @@ With no intent layer, every row can still be finished.
 
 - **Do and don't.** Write lines that start with `Do:` or `Don't:` in its Figma description, in the comment above its CSS rule, or in `contract.authored.json` under `guidance.doDont`. Agents get them with its pictures.
 - **Properties.** The contract the engine writes from Figma and the code is the one agents read, so there is nothing to publish.
-- **Text styles.** A text style's description in Figma counts as its token's, like a variable's.
+- **Text styles.** A text style's description in Figma counts as its token's, like a variable's. It shows whatever case you name your styles in: `XL/Regular` and `xl/regular` are one style.
 - **Role.** A component whose root is a plain element (a `span`, a `div`) with nothing to press, type in or go to has no role, read from its code: nobody has to decide it.
 
 ### Guidance for agents
@@ -365,6 +366,15 @@ The control center is held to what a page owes the people who read it, as a prod
 ### Modes
 
 Each component and foundation has its own switch for each mode collection, and the page has one for colour. By default everything follows your device (Dark when it is set to dark, Phone sizes in a narrow window) until you pick a mode. A mode your code has no CSS for yet is shown as such, never drawn with Figma's values.
+
+### The keyboard
+
+The whole control center is reachable without a pointer, and a change of view never leaves you nowhere.
+
+- **A key opens the search, from any page.** `/`, or Ctrl K (Cmd K on a Mac). A `/` typed in a field of your own stays a `/`.
+- **A new page takes the focus to its title.** Open a page and you are at its title, which is where a screen reader starts reading it.
+- **A side panel takes it to the panel, and gives it back.** Close the panel and the focus is on the row or the button you opened it from.
+- **Back lands where you were reading.** Each address keeps how far down it was, so going back to a long table returns to the row you left, while a page opened afresh still opens at its top.
 
 ### It works on a phone and a tablet
 

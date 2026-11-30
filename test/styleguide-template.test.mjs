@@ -1594,6 +1594,14 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     const how = await run(`[...document.querySelectorAll('#status .sg-health-tile')].map((t) => { const b = t.querySelector('.sg-health-top .sg-tip-btn'); return [!!b && b.getAttribute('aria-describedby') === (t.querySelector('.sg-tip-bubble') || {}).id, (t.querySelector('.sg-tip-bubble') || {}).textContent || '']; })`);
     for (const [hasTip] of how) assert.equal(hasTip, true);
     assert.match(how[0][1], /^How closely the code matches Figma, in every property, token and value\./, 'said simply, in a sentence or two');
+    // Under that sentence, in the same bubble: what the number was counted from, when that side was last read and what
+    // it could not see, each a labelled part. A number with no method behind it is trusted blindly or not at all.
+    const parts = await run(`[...document.querySelectorAll('#status .sg-health-tile')].map((t) => [...t.querySelectorAll('.sg-tip-bubble .sg-tip-part > b')].map((b) => b.textContent))`);
+    for (const [i, labels] of parts.entries()) {
+      assert.equal(labels[0], 'Counted from', `${tiles[i][0]}: its tip says what it was counted from, first`);
+      assert.ok(labels.some((l) => /last (read|tried)$/i.test(l)), `${tiles[i][0]}: its tip says when that side was last read`);
+    }
+    assert.ok(parts.some((labels) => labels.includes('Not counted')), 'what a number could not see is said where there is any');
     // A next step opens the table sorted by its area, only the components with something left.
     const next = await run(`(() => { const b = document.querySelector('#status .sg-health-go [data-go-area]'); if (!b) return null; b.click(); const th = document.querySelector('#status .sg-matrix th[aria-sort="descending"]'); const on = [...document.querySelectorAll('#status .sg-dd-option[aria-selected="true"]')].filter((o) => !/:$/.test(o.dataset.mx)).map((o) => o.dataset.mx); return [b.getAttribute('data-go-area'), th && th.dataset.sort, on]; })()`);
     if (next && next[0] === 'Parity') assert.deepEqual(next, ['Parity', 'Parity', ['figma:Found', 'code:Built', 'par:Differs']], 'it sets the chips its count is made of, sorted by its column');
@@ -1603,6 +1611,30 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     // Only the cards: no charts or lists of their own; the tasks follow, with their tabs.
     assert.equal(await run(`document.querySelectorAll('#status .sg-health-card, #status .sg-health-comps, #status .sg-health-list').length`), 0);
     assert.equal(await run(`document.querySelector('#status .sg-health-box').compareDocumentPosition(document.querySelector('#status .sg-matrix')) === Node.DOCUMENT_POSITION_FOLLOWING`), true, 'the cards above the table');
+    // The guide's own keyboard: a key opens the search from any page, and never while somebody is typing in a field
+    // of their own. Nothing on the field says the key (the owner's, 30 November 2026).
+    // Each press is written out, never built from a value: a test that assembles the script it sends is a test that
+    // can be made to send something else (CodeQL, on this file).
+    assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#sg-search input'); })()`), true, '"/" opens the search from the page');
+    assert.equal(await run(`(() => { document.querySelector('#sg-search input').blur(); return document.activeElement === document.querySelector('#sg-search input'); })()`), false);
+    assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#sg-search input'); })()`), true, 'Ctrl K opens it too');
+    assert.equal(await run(`!!document.querySelector('#sg-search .sg-search-key, #sg-search kbd')`), false, 'the key is not written on the field: the owner\'s, 30 November 2026');
+    assert.equal(await run(`(() => { const q = document.querySelector('#sg-search input'); q.focus(); const before = document.activeElement; document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === before && q.value === ''; })()`), true, 'a "/" typed in a field stays a "/"');
+    await run(`(() => { document.querySelector('#sg-search input').value = ''; document.querySelector('#sg-search input').blur(); })()`);
+    // Back lands where the person was reading, never at the top of a page they had scrolled down.
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await run(`location.hash = '#status'`); await wait(400);
+    await run(`window.scrollTo(0, 400)`); await wait(200);
+    const left = await run(`window.scrollY`);
+    if (left > 0) {
+      await run(`location.hash = '#tokens'`); await wait(600);
+      const top = await run(`window.scrollY`);
+      await run(`history.back()`); await wait(900);
+      assert.equal(await run(`location.hash`), '#status', 'Back goes back to the page it came from');
+      assert.equal(top, 0, 'the page it went to opened at its top');
+      const came = await run(`window.scrollY`);
+      assert.ok(Math.abs(came - left) <= 2, `Back kept where it was left: left at ${left}, came back to ${came}`);
+    }
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

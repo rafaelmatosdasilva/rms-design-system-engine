@@ -238,6 +238,24 @@
     aT.how = 'WCAG 2.2 AA: level A and AA criteria met ÷ all of them, rounded down. Met only when no component fails it.';
     // The criteria that belong to a page are not counted on the card: each one left is a row of the table below.
     dT.how = 'How much of each component\'s documentation is written. The line under it counts what is written in full.';
+    // Under the sentence, in the same bubble: what the number was counted from, when that side was last read, and what
+    // it could not see. A number with no method behind it is trusted blindly or not at all, and the three facts are
+    // the ones somebody checking a figure asks for. The sentence above stays fixed words (the tips test holds it);
+    // these are data, so they live here, and a part with nothing to say is left out by tipHTML.
+    var B = DATA.built || {};
+    var readAt = function (iso) { return iso ? dayShort(iso) : ''; };
+    var figmaRead = readAt(B.figmaRead), buildRead = readAt(B.at || DATA.builtAt);
+    var naOf = function (parts) { return countOf(parts, 'N/A'); };
+    var plural = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
+    pT.howParts = [['Counted from', 'Figma and the code, property by property'], ['Figma last read', figmaRead],
+      ['Not counted', naOf(parP) ? plural(naOf(parP), 'component') + ' with only one side to read' : '']];
+    iT.howParts = [['Counted from', 'The code, against every component Figma has'], ['Code last read', buildRead]];
+    // Documentation has four sources and no other (Figma, the code, the contract, the intent layer); what the engine
+    // writes itself is not counted, because it is not what a team wrote.
+    dT.howParts = [['Counted from', 'Figma, the code, the contract and the intent layer'], ['Last read', buildRead],
+      ['Not counted', 'What the engine writes itself: that a page exists, and its properties']];
+    aT.howParts = [['Counted from', 'Each component tried in this browser, against WCAG 2.2 AA'], ['Last tried', buildRead],
+      ['Not counted', aT.untested ? plural(aT.untested, 'component') + ' this browser has not tried yet' : '']];
     // In the menu's order: Documentation before Accessibility, as their pages are (the owner's, 15 November 2026).
     // A card with nothing counted (built from the code alone: no Figma to compare, no documentation to count) is left
     // out, never a dash over 0 of everything: the page shows what it knows. Accessibility stays while a browser has

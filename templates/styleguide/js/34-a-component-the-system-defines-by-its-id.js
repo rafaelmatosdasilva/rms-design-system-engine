@@ -171,6 +171,20 @@
       if (e.key === 'Escape') { q.value = ''; search(); qClearShow(); }
       if (e.key === 'Enter' && found.length) { e.preventDefault(); go(found[0]); }
     });
+    // A key opens the search from any page: "/" as documentation sites have it, and Ctrl+K (Cmd+K on a Mac) as
+    // applications do. Somebody looking for a component should not have to find the field with the pointer first.
+    // Never while a field is being typed in, so a "/" in a search of its own stays a "/", and never over a browser
+    // shortcut of its own (Alt, or Shift with anything).
+    var typing = function (el) { return !!el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName)); };
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.shiftKey || e.defaultPrevented) return;
+      var meta = e.metaKey || e.ctrlKey;
+      if (!((e.key === '/' && !meta) || (meta && (e.key === 'k' || e.key === 'K')))) return;
+      if (typing(document.activeElement)) return;
+      e.preventDefault();
+      q.focus(); q.select();
+      if (q.value.trim()) search();
+    });
   }
 
   // Global mode controls: every axis on <html>; a change re-reads every card and re-syncs the per-card controls.
@@ -385,7 +399,20 @@
     Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .sg-hr')) k.hidden = k !== s; });
     pageTop();
   }
+  // Where each address was left, so Back lands where the person was reading and not at the top of the page. Taken as
+  // the address changes, which is the one moment the page has not scrolled itself yet, and kept for this visit only.
+  var SCROLL = {}, backTo = null;
+  window.addEventListener('popstate', function () {
+    var at = location.hash || '#', y = SCROLL[at];
+    if (!(y > 0)) return;
+    backTo = y;
+    // Browsers differ on whether popstate or hashchange comes first, so the scroll is put back from here too, once
+    // the page the address asks for is the one shown.
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if ((location.hash || '#') === at && backTo === y) { backTo = null; window.scrollTo(0, y); } }); });
+  });
   function route() {
+    if (route.hash && route.hash !== (location.hash || '#')) SCROLL[route.hash] = window.scrollY;
+    route.hash = location.hash || '#';
     if (!location.hash || /^#(index|overview)$/.test(location.hash)) { if (homeId() !== 'index') history.replaceState(null, '', location.search + '#' + homeId()); }
     else if (/^#(documentation|coverage|intent-layer|for-agents)$/.test(location.hash)) history.replaceState(null, '', location.search + (document.getElementById('documentation') ? '#documentation' : '#status/documentation'));   // the address says where it lives now: the Documentation page, else (no intent layer) the Status page's
     else if (/^#(changelog|whats-new|changes-in-Figma)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#history' + location.hash.replace(/^#(changelog|whats-new|changes-in-Figma)/, ''));   // History was once the Changelog, and held the changes made in Figma from 23 November 2026
@@ -445,7 +472,9 @@
       // Only a page opened (another one than the last): drawn again in place (the Status page filling as components are
       // tried), it keeps where the person is, their scroll and their focus.
       var page = target.id + (target._screen ? '/' + (target._title ? at.slug : '') : ''), fresh = route.at !== page; route.at = page;
-      if (fresh) { window.scrollTo(0, 0); requestAnimationFrame(function () { window.scrollTo(0, 0); }); }   // every page opens at its top, the browser's own jump to the address's section undone
+      // Every page opens at its top, the browser's own jump to the address's section undone - except on Back or
+      // Forward to an address this visit already showed, which lands where the person left it.
+      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); requestAnimationFrame(function () { window.scrollTo(0, y); }); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
       if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
