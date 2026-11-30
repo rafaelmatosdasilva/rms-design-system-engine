@@ -1,4 +1,4 @@
-// A Tailwind system's compiled CSS on its style guide page, its reset kept to the drawings (tailwind-page.mjs).
+// A Tailwind system's compiled CSS on its control center page, its reset kept to the drawings (tailwind-page.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isTailwindEntry, tailwindForPage, DRAWN } from '../lib/tailwind-page.mjs';

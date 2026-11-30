@@ -73,3 +73,29 @@ test('each quarter gets about a quarter of the time, and the table names the fil
     assert.ok(secs <= total / 4 * 1.1, `quarter ${i}: ${Math.round(secs)}s of ${Math.round(total)}s`);
   }
 });
+
+// Windows runs the suite on six machines, split by its own seconds: in four, by Ubuntu's, a machine ran up to 17
+// minutes with dozens of files at once, and tests that pass every time alone failed now and then there.
+test('Windows runs in six that cover every file, split by its own table, and measures it on every run', () => {
+  const win = readFileSync(new URL('../.github/workflows/windows.yml', import.meta.url), 'utf8');
+  const shards = win.match(/shard: \[([\d, ]+)\]/)?.[1].split(',').map(Number);
+  assert.deepEqual(shards, [1, 2, 3, 4, 5, 6]);
+  const run = /\$\(node test\/shard\.mjs \$\{\{ matrix\.shard \}\} (\d+) ([\w.-]+\.json)\)/.exec(win);
+  assert.ok(run, 'each machine runs its sixth, by the table it names');
+  assert.equal(Number(run[1]), shards.length, 'as many sixths as machines, so no file is left out');
+  const all = shards.flatMap((i) => shardOf(testFiles(), readWeights(run[2]), i, shards.length));
+  assert.deepEqual([...all].sort(), testFiles(), 'each file on exactly one machine');
+  assert.match(win, /--test-reporter=tap --test-reporter-destination=stdout --test-reporter=\.\/test\/shard\.mjs --test-reporter-destination=weights-\$\{\{ matrix\.shard \}\}\.json/, 'the TAP the steps read, and each file\'s seconds on Windows');
+  assert.match(win, /weights-\$\{\{ matrix\.shard \}\}\.json\n {10}retention-days: 7/, 'kept, to refresh the table from');
+});
+
+// A file the table reads as 0 s still starts a process and loads its imports: weighed at nothing, every such file went
+// to one machine (308 files to the others' 84).
+test('every file weighs at least its start, so no machine is dealt every quick file', () => {
+  const files = testFiles(), w = readWeights();
+  for (const total of [4, 6]) {
+    const counts = Array.from({ length: total }, (_, i) => shardOf(files, w, i + 1, total).length);
+    assert.ok(Math.max(...counts) <= Math.min(...counts) * 1.5, `${total}: ${counts.join(', ')} files`);
+  }
+  assert.deepEqual(readWeights('no-such-table.json'), w, 'a table not written yet is the shared one');
+});

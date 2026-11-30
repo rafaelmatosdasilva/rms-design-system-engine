@@ -1,6 +1,6 @@
 // The criteria that only apply where something plays (WCAG 1.2.1 to 1.2.5 and 1.4.2): nothing the engine tested had
 // video or sound, so the whole branch had never run - neither the checks that find a missing captions track or sound
-// that starts by itself, nor what the style guide says for the criteria a person judges once a component does play
+// that starts by itself, nor what the control center says for the criteria a person judges once a component does play
 // something. A fixture that plays something runs it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

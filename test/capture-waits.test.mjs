@@ -49,9 +49,9 @@ test('in Chrome: the Rules page says which checks wait, with the request to copy
   const skel = join(dir, componentFiles(cfg).skeleton);
   mkdirSync(dirname(skel), { recursive: true });
   writeFileSync(skel, JSON.stringify({ _updated: '2026-11-01T00:00:00.000Z', button: comp(), badge: comp(), iconButton: comp() }));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }

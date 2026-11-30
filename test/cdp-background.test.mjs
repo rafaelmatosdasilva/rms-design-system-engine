@@ -1,4 +1,4 @@
-// cdp.mjs: every page the engine opens keeps working at full speed, the one in front or not (the style guide's build
+// cdp.mjs: every page the engine opens keeps working at full speed, the one in front or not (the control center's build
 // tries components in several tabs at once; Chrome would otherwise wake a background tab once a second, then a minute).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

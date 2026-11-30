@@ -74,7 +74,7 @@ test('every way a Lit library writes a component is drawn by its own Lit: decora
   } finally { browser.kill(); await h.close(); }
 });
 
-test('the style guide gets each case as Lit drew it: a declarative shadow root with its styles inside', { skip: READY, timeout: budget(300000) }, async () => {
+test('the control center gets each case as Lit drew it: a declarative shadow root with its styles inside', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = acme('lit-rendered-');
   const r = await renderedLit(dir, CFG, ['acme-button', 'acme-chip'], { locate: locate(dir), max: 4 });
   assert.equal(r.why, undefined, r.why);
@@ -86,7 +86,7 @@ test('the style guide gets each case as Lit drew it: a declarative shadow root w
   assert.ok((r.cases['acme-button'] ?? []).length >= 2, 'each case is kept');
 });
 
-test('the style guide attaches a declarative shadow root wherever it puts one, which innerHTML alone leaves inert', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
+test('the control center attaches a declarative shadow root wherever it puts one, which innerHTML alone leaves inert', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
   const { readFileSync } = await import('node:fs');
   const start = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '00-start.js'), 'utf8');
   const fn = /function attachShadows\(root\) \{[\s\S]*?\n {2}\}\n/.exec(start)?.[0];
@@ -174,7 +174,7 @@ class AcmeTag extends HTMLElement {
   connectedCallback() { this.shadowRoot.innerHTML = \`<span class="acmeTag"><acme-icon></acme-icon><slot></slot></span>\`; }
 }
 customElements.define('acme-tag', AcmeTag);`);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake', '--component', 'acme-tag'],
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake', '--component', 'acme-tag'],
     { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(540000) });
   const out = `${r.stdout}${r.stderr}`;
   assert.match(out, /2 of 2 Lit components drawn with the project's own Lit/, `the page draws the component and what it nests: ${out.slice(-700)}`);

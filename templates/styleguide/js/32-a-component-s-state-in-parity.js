@@ -254,10 +254,10 @@
   }
   // Only the kind chosen, its own tables, and its own count of what is to fix and to check; the numbers stay as they are.
   // Accessibility last: what a browser still has to try is numbered after the rest, so no other number moves.
-  // What the page itself stands in for (a control the system lacks) comes last, as the Style guide's own.
-  var TODO_KINDS = ['Parity', 'Rules', 'Motion', 'Documentation', 'Migration', 'Products', 'System', 'Accessibility', 'Style guide'];
+  // What the page itself stands in for (a control the system lacks) comes last, as the Control center's own.
+  var TODO_KINDS = ['Parity', 'Rules', 'Motion', 'Documentation', 'Migration', 'Products', 'System', 'Accessibility', 'Control center'];
   // The tabs in the cards' order (Parity, Accessibility, Documentation), then the rest; the numbering keeps its own.
-  var TAB_ORDER = ['Parity', 'Accessibility', 'Documentation', 'Motion', 'Migration', 'Products', 'System', 'Style guide'];
+  var TAB_ORDER = ['Parity', 'Accessibility', 'Documentation', 'Motion', 'Migration', 'Products', 'System', 'Control center'];
   // The Status page's table: which area it is sorted by (#status/parity), and which chip is chosen.
   var todoArea = 'Parity';
   // The column the table is sorted by and which way (1 up, -1 down), the sort's arrow, and the table's columns.
@@ -472,14 +472,14 @@
     Array.prototype.forEach.call(box.querySelectorAll('.sg-matrix th[data-sort]'), function (th) { th.setAttribute('aria-sort', th.dataset.sort === todoKey ? (todoDir > 0 ? 'ascending' : 'descending') : 'none'); });
     todoHeadHeight();
   }
-  // What the browser found on each component. Tried once while the page was built (--styleguide opens it in a browser
+  // What the browser found on each component. Tried once while the page was built (--control-center opens it in a browser
   // and keeps the results in it, sg-a11y-baked): the Status page and every Accessibility area show those results at
   // once, the final ones, with nothing running in the viewer's browser. A component the build could not try is tried in
   // the viewer's browser and kept there, so it is never tried again until it changes. Each component's own signature
   // (what is drawn and what its accessibility check reads) and the page's (its styles and scripts) say whether what was
   // kept still holds; what the data says (the audit, the code) is read again on every visit.
   function sigOf(text) { var h = 5381; for (var i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-  // The build's own run: the page opened by --styleguide to try a share of the components (#status?bake=1/4).
+  // The build's own run: the page opened by --control-center to try a share of the components (#status?bake=1/4).
   var BAKING = !ALL && /(^|[?&])bake=\d+\/\d+/.test(location.hash);
   var BAKED = null;
   try { BAKED = JSON.parse((document.getElementById('sg-a11y-baked') || {}).textContent || 'null'); } catch (e) { BAKED = null; }

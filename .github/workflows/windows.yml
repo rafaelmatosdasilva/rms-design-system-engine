@@ -9,18 +9,29 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A pull request's run is cancelled when a newer commit of it starts one: only the newest commit can merge, and the old
+# run held machines the newer one, and every other pull request, then waited for (GitHub runs twenty jobs at a time).
+# A run of main, or one started by hand, is its own group, so nothing ever cancels it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
   suite:
-    name: windows ${{ matrix.shard }}/4
+    name: windows ${{ matrix.shard }}/6
     runs-on: windows-latest
     strategy:
-      # A failing quarter does not stop the others: the run then names every failing test, not just the first ones.
+      # A failing sixth does not stop the others: the run then names every failing test, not just the first ones.
       fail-fast: false
+      # Six machines, not four: in four, a shard ran up to 17 minutes with dozens of files at once, and a test that
+      # passes every time on its own (12 runs of the ones that failed, 1,116 tests, none failing) failed now and then,
+      # a different one each time: a browser check stopped at its time limit, an answer cut short. A sixth of the
+      # suite is a third less on each machine.
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -84,7 +95,22 @@ jobs:
       # DSDS's published schema, suite and examples for the pinned version, and for each older one the engine writes its
       # view in, which the DSDS tests check against. Fetched, never committed (lib/dsds-release.mjs says why); the
       # runner's Ruby turns DSDS's YAML examples into JSON.
+      # Kept between runs, keyed by the releases fetched and the code that turns them into the folder: the same releases
+      # every run, so each machine fetched the same files again (51 seconds on Ubuntu, 91 on Windows, ten machines a
+      # pull request). A pull request reads what main kept and writes only for itself, so no branch can change what
+      # another run reads. A new pin, or a change to how they are turned, is a new key and a fresh fetch.
+      - name: Name the DSDS releases the engine writes
+        id: dsds
+        shell: bash
+        run: echo "versions=$(node -e "import('./lib/contract-dsds.mjs').then((m) => console.log(m.DSDS_TRIED.join('-')))")" >> "$GITHUB_OUTPUT"
+      - name: Restore the DSDS releases fetched before
+        id: dsds-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: test/.dsds
+          key: dsds-${{ runner.os }}-${{ steps.dsds.outputs.versions }}-${{ hashFiles('lib/dsds-release.mjs') }}
       - name: Fetch the DSDS releases the engine writes
+        if: steps.dsds-cache.outputs.cache-hit != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node lib/dsds-release.mjs fetch
@@ -108,7 +134,9 @@ jobs:
           # own CRLF files are read as git stores them (system-copy.mjs) and tested on their own.
           git config --global core.autocrlf false
           code=0
-          node --test --test-timeout=900000 $(node test/shard.mjs ${{ matrix.shard }} 4) 2>&1 | tee test.log || code=$?
+          # Split by Windows' own seconds (test/shard-weights-windows.json), which this run also measures: each file's
+          # time on Windows goes to weights-<shard>.json beside the TAP the steps below read.
+          node --test --test-timeout=900000 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./test/shard.mjs --test-reporter-destination=weights-${{ matrix.shard }}.json $(node test/shard.mjs ${{ matrix.shard }} 6 shard-weights-windows.json) 2>&1 | tee test.log || code=$?
           if [ "$code" != 0 ]; then
             grep -n '^not ok' test.log | while IFS= read -r line; do
               n=${line%%:*}
@@ -133,14 +161,17 @@ jobs:
           count=$(grep -m1 '^# tests ' test.log | awk '{print $3}')
           echo "${count:-0}" > windows-count-${{ matrix.shard }}.txt
           exit $code
-      # What this quarter counted, for the test job below to add up. Kept even when the quarter failed.
+      # What this sixth counted, and each file's seconds on Windows (merged into test/shard-weights-windows.json to
+      # keep the sixths even). Kept even when the sixth failed.
       - name: Keep the count
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-count-${{ matrix.shard }}
-          path: windows-count-${{ matrix.shard }}.txt
-          retention-days: 1
+          path: |
+            windows-count-${{ matrix.shard }}.txt
+            weights-${{ matrix.shard }}.json
+          retention-days: 7
 
   # The install a person on Windows does, from PowerShell, of this very commit: install.ps1 clones it, writes the
   # terminal command and puts it on the PATH. Then each way in is started the Windows way: the command found on that

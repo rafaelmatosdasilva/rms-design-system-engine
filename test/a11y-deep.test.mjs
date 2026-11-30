@@ -582,11 +582,11 @@ test('page: a control edge too faint only in the dark mode is found, with its mo
   assert.deepEqual(edges[0].modes, ['Dark'], out);
 });
 
-// On the style guide, a component's role is read on the component drawn in its own section, never on the page's own
+// On the control center, a component's role is read on the component drawn in its own section, never on the page's own
 // chrome that shares its class (a navigation card, a hidden menu button). A role Figma names "presentation" is the
 // role the browser calls "none".
-test('annotations on the style guide: read in the component\'s own section; presentation is none', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
-  const page = `<!doctype html><html lang="en"><body><main><h1>Style guide</h1>
+test('annotations on the control center: read in the component\'s own section; presentation is none', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
+  const page = `<!doctype html><html lang="en"><body><main><h1>Control center</h1>
     <nav><a class="tile" href="#c-tile">tile</a><button class="act" hidden>Menu</button></nav>
     <section id="c-tile"><div class="pg-preview"><div class="tile" role="article"><p>Story</p></div></div></section>
     <section id="c-act"><div class="pg-preview"><div class="act"><button>Go</button></div></div></section>
@@ -613,7 +613,7 @@ test('annotations on the style guide: read in the component\'s own section; pres
   // A plain element with no role (generic) holds no meaning, as presentation asks; a component the code has no markup
   // for is drawn as a stand-in, and it is said not checked, never read on the stand-in nor counted as a mismatch.
   assert.deepEqual(d.issues.filter((i) => i.issue === 'annotation').map((i) => i.selector), [], out);
-  assert.ok((d.notRead ?? []).includes('ghost (the code has no markup for it: the style guide draws a stand-in)'), out);
+  assert.ok((d.notRead ?? []).includes('ghost (the code has no markup for it: the control center draws a stand-in)'), out);
 });
 
 // A composite widget has one Tab stop and the arrow keys for the rest (a radio group, a tab list, a menu): an option
@@ -633,11 +633,11 @@ test('keyboard: an option a composite reaches by its arrow keys is reachable; a 
   assert.deepEqual(d.issues.filter((i) => i.issue === 'keyboard').map((i) => i.selector).sort(), ['span[role=button]', 'span[role=radio]', 'span[role=radio]'], out);   // each option of the group with no stop
 });
 
-// On the style guide the page's own controls are built from the system's components (a Playground switch is the
+// On the control center the page's own controls are built from the system's components (a Playground switch is the
 // system's segmented control). The checks that press keys or click act only on a component drawn in a preview: an arrow
 // key on the page's own switch would change the component it shows (its words turned off), and every check after it,
 // axe-core's last, would judge that changed one.
-test('style guide: the checks that act (arrow keys, Enter, an opener) act only on components drawn in a preview', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
+test('control center: the checks that act (arrow keys, Enter, an opener) act only on components drawn in a preview', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
   const { deepSweepExpression } = await import('../lib/a11y-check.mjs');
   const { launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const dir = makeFixture({ 'sg.html': `<!doctype html><html lang="en"><body><main><h1>Guide</h1>
@@ -668,7 +668,7 @@ test('style guide: the checks that act (arrow keys, Enter, an opener) act only o
 
 // A page that draws many components is given time for each: the page a system's own build draws (every component in
 // each variant) was given one page's share, so a check of a large system, and even of one component, stopped halfway.
-test('a page is given time for each component it draws, the build\'s page as a style guide part is', () => {
+test('a page is given time for each component it draws, the build\'s page as a control center part is', () => {
   const one = pageShare({ url: 'x' }, { modes: 2 });
   assert.equal(pageShare({ styleguide: true, components: 1 }, { modes: 2 }), one);
   assert.equal(pageShare({ harness: true, components: 1 }, { modes: 2 }), one);

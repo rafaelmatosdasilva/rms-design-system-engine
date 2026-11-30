@@ -65,7 +65,7 @@ test('in the browser: the theme with every combination on, read as the browser r
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the style guide\'s To do: one row for the values, one for the pairs, both Claude\'s in the code', async () => {
+test('the control center\'s To do: one row for the values, one for the pairs, both Claude\'s in the code', async () => {
   const { comboTodos } = await import('../lib/mode-combos.mjs');
   const rows = comboTodos({ findings: [{ token: 'text/body', cssVar: '--text-body', combo: 'Dark with Phone', got: '#111111', want: '#eeeeee' }], contrast: [{ name: '--text-body on --surface-base', combo: 'Dark with Phone', ratio: 1.19, need: 4.5 }] });
   assert.deepEqual(rows.map((r) => [r.kind, r.who]), [['Modes together', 'code'], ['Modes together', 'code']]);

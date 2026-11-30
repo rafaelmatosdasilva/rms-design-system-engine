@@ -29,7 +29,7 @@ test('the history keeps one score a day and says the last other day\'s', () => {
 
 test('a component the code builds that no product uses, when the catalog knows the products', () => {
   const props = { button: { properties: {} }, chip: { properties: {} }, tag: { properties: {} } };
-  const used = { products: [{ name: 'Banking app' }] }, own = { products: [{ name: 'Style guide', own: true }] };
+  const used = { products: [{ name: 'Banking app' }] }, own = { products: [{ name: 'Control center', own: true }] };
   const r = needRules({ props, usage: { button: used, chip: used, tag: own } }).find((x) => x.id === 'component-in-products');
   assert.deepEqual(r.items.filter((i) => !i.fits).map((i) => [i.component, i.value]), [['tag', 'no product\'s code uses it']], 'the system\'s own pages are not a product');
   assert.equal(needRules({ props, usage: { button: used } }).some((x) => x.id === 'component-in-products'), false, 'too little known');
@@ -40,7 +40,7 @@ test('in Chrome: the Rules page opens with a card a source: a ring of every stat
   const { cpSync } = await import('node:fs'), { spawnSync } = await import('node:child_process'), { dirname } = await import('node:path'), { fileURLToPath } = await import('node:url');
   const ENGINE = dirname(dirname(fileURLToPath(import.meta.url))), dir = tempDir('sg-score-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
@@ -49,7 +49,7 @@ test('in Chrome: the Rules page opens with a card a source: a ring of every stat
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out', 'styleguide', 'index.html')}#rules`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out', 'control-center', 'index.html')}#rules`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .sg-cx-score')`, { attempts: 200 }), true, 'the cards are on the Rules page');
     const run = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true }, sessionId)).result.value;

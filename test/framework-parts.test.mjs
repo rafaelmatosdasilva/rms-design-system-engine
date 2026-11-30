@@ -55,8 +55,8 @@ const run = (dir, ...args) => {
 function threeRuns(dir) {
   const check = run(dir);
   assert.match(check, /📐 Contracts → contracts/, check.slice(-2000));
-  const built = run(dir, '--styleguide', '--no-a11y-bake');
-  assert.ok(existsSync(join(dir, '.design-system-engine-out', 'styleguide', 'index.html')), built.slice(-2000));
+  const built = run(dir, '--control-center', '--no-a11y-bake');
+  assert.ok(existsSync(join(dir, '.design-system-engine-out', 'control-center', 'index.html')), built.slice(-2000));
   const answers = join(dir, '.design-system-engine-out', 'no-answers.json');
   writeFileSync(answers, '{}\n');
   const drafted = run(dir, '--intent-changes', '--offline', '--drafts-from', answers);
@@ -64,7 +64,7 @@ function threeRuns(dir) {
   return { built, drafted, changes: existsSync(changes) ? readFileSync(changes, 'utf8') : drafted };
 }
 const contract = (dir, name) => JSON.parse(readFileSync(join(dir, 'contracts', `${name}.contract.json`), 'utf8'));
-const page = (dir, name) => readFileSync(join(dir, '.design-system-engine-out', 'styleguide', 'c', `${name}.md`), 'utf8');
+const page = (dir, name) => readFileSync(join(dir, '.design-system-engine-out', 'control-center', 'c', `${name}.md`), 'utf8');
 const codeOf = (c) => ({ ...c.source?.code, element: c.semantics?.element, props: [...c.props, ...(c.codeOnly ?? [])].map((p) => p.name).sort(), events: (c.events ?? []).map((e) => e.name) });
 
 // ── Lit, and a plain Web Component beside it ──────────────────────────────────────────────────────────────────────────
@@ -123,7 +123,7 @@ test('a Lit system and a plain Web Component: their contracts, their pages and t
   assert.doesNotMatch(changes, /alerts|toggleAlerts|Saved a moment|dismiss/, "none of a product's own data");
 
   // Try components in a playground: the plain element drawn in its own shadow root, its attribute written as one.
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const seen = await opened(file, 'acme-note', (inPage) => inPage(`(() => { const el = document.querySelector('#c-acme-note .pg-preview acme-note');
     return { drawn: !!el?.shadowRoot?.querySelector('p.acmeNote'), code: document.querySelector('#c-acme-note .pg-code code')?.textContent ?? '' }; })()`));
   assert.equal(seen.drawn, true, 'drawn by its own code, inside its shadow root');

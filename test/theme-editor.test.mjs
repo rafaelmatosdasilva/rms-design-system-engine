@@ -1,4 +1,4 @@
-// The theme editor: the style guide's own editor for a new theme of the system (templates/styleguide/js/36-theme-editor.js),
+// The theme editor: the control center's own editor for a new theme of the system (templates/styleguide/js/36-theme-editor.js),
 // with the themes it starts from read by the build (lib/theme-editor.mjs): the team's store first, then the person's own
 // themes folder (styleguide.themes: <folder>/<system>/), never the system's project.
 import { test } from 'node:test';
@@ -73,9 +73,9 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
   mkdirSync(join(themes, sys), { recursive: true });
   writeFileSync(join(themes, sys, 'harbour.theme.json'), JSON.stringify({ id: 'tsharbour', v: 6, name: 'Harbour', base: '', brief: { primary: '#0f766e' }, css: 'html[data-ts-theme="tsharbour"][data-ts-theme] .sg-layout { --editor-test: 1; }', changed: '2026-11-01T00:00:00.000Z' }));
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg0, styleguide: { ...(cfg0.styleguide ?? {}), themes } }));
-  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(built.status, 0, built.stdout + built.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   // Coming soon: off on every page the engine builds, its New theme button nowhere; the demo turns it on in the data.
   const built0 = readFileSync(page, 'utf8');
   assert.match(built0, /<script type="application\/json" id="sg-theme-editor-data">\{"enabled":false,/, 'off as built');

@@ -95,7 +95,7 @@ rms-design-system-engine --contract-changes [--record] [--base <folder>] [--fail
 rms-design-system-engine --proposals                     # the same override or detach in two or more products, drafted as a proposal with where it was seen and what it would reach (handback/proposals.md)
 rms-design-system-engine --proposal <id> --accept|--reject "<why>"|--research --by "<who>"   # a person's decision on one, kept in design-system-engine-proposals.json
 rms-design-system-engine --health                        # how healthy the system is: fourteen questions under Facts, Contracts, Intent and Evaluation, each good, mixed or poor with its evidence, what it did not see, the command to answer it and what only the team can tell, and what changed since the last report (system-health.md; --inspection is its earlier name)
-rms-design-system-engine --health --product <name>        # the product's own health: eight questions in the same four layers (built from the system, pages in order, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence; its built pages opened in Chrome for the hosts they reach and their load times, on a normal and a slow network (--no-browser: the files only); writes product-health-<name>.md
+rms-design-system-engine --health --product <name>        # the product's own health: nine questions in the same four layers (built from the system, pages in order, pages drawn whole, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence; its built pages opened in Chrome for the hosts they reach and their load times, on a normal and a slow network, and drawn at each width, light and dark, for what only a browser shows (cut shadows and rings, spilled corners, text over text, a stand-in font, scroll traps, the end under a fixed bar) (--no-browser: the files only); writes product-health-<name>.md
 rms-design-system-engine --product-screens <product>      # the product's built pages drawn from the system's components, each region's parts marked the system's, the product's own or a stand-in; written to workshop/<product>/, and the screens that drifted since the last run
 rms-design-system-engine --adoption-plan [<product>]     # what it takes to bring a product onto the system: each value typed by hand, copy or own version of a component and the version it runs, answered use the system's, ask the system, keep with a reason or move up a version, with who acts, a size, and steps that each end on the check that says done (handback/adoption-<product>.md)
 rms-design-system-engine --mistakes                      # for each component, the mistakes its kind is known for that its page does not say, and each written one without why or what instead
@@ -107,12 +107,12 @@ rms-design-system-engine --from-figma-cli [design.json]  # read figma-cli's desi
 rms-design-system-engine --capture-script vars <n|sums>  # write the read-only script for chunk n of Figma's variables, text styles and effect styles (sums: the checksums alone), to run unchanged with use_figma; save its answer as it came. Each answer is compact (a short record per variable, colours in hex, numbers in their shortest exact form) and near 19,000 bytes, so about 1,900 variables take about ten
 rms-design-system-engine --capture-script components <sums|sums new|next>  # the same for the components, kept by component id: sums gives each component's checksum, a page at a time (the next page when one is left, 'sums new' starts over), next reads as many of the components no answer holds yet as fit in one answer, compressed (one read at a time; a number reads the same as next); each runs the recipes' Step 1c functions, state walk and raw-value sweep in Figma, and none switches Figma's page
 rms-design-system-engine --capture-import [vars|components]  # check every saved answer against the checksum Figma computed, name the chunks to read again (answers saved in the form before still read, or are named to read again), and once all are there write the vars snapshot, or the structure and props snapshots with component-values.snapshot.json, component-state-tokens.json and component-state-bindings.json (keeping what a chunk did not read, naming the components no longer in Figma)
-rms-design-system-engine --styleguide                    # the control center of what Figma and the code agree on, only
-rms-design-system-engine --component modal --styleguide  # audit that component (Figma and accessibility in a browser), then a page of it and the components it nests (styleguide/modal.html), its address printed
-rms-design-system-engine --styleguide --no-a11y-bake     # the page without its accessibility tried while it is built (a page only measured, as a CI's first build is)
+rms-design-system-engine --control-center                    # the control center of what Figma and the code agree on, only
+rms-design-system-engine --component modal --control-center  # audit that component (Figma and accessibility in a browser), then a page of it and the components it nests (control-center/modal.html), its address printed
+rms-design-system-engine --control-center --no-a11y-bake     # the page without its accessibility tried while it is built (a page only measured, as a CI's first build is)
 rms-design-system-engine --guide-status                  # is the control center the team opens (its store) behind what it is built from, and is its pipeline running
-rms-design-system-engine --publish-styleguide            # write the CI job that publishes the control center on every push (GitHub Pages or GitLab Pages, from the git remote; --host github|gitlab, --print to only show it)
-rms-design-system-engine --docs                          # ALSO build the styleguide HTML this run (design-intent itself is already automatic)
+rms-design-system-engine --publish-control-center            # write the CI job that publishes the control center on every push (GitHub Pages or GitLab Pages, from the git remote; --host github|gitlab, --print to only show it)
+rms-design-system-engine --docs                          # ALSO build the control center HTML this run (design-intent itself is already automatic)
 rms-design-system-engine --no-contracts                  # skip the standard contract + DTCG tokens this run (emitted by default; local, gitignored)
 rms-design-system-engine --contracts-out <dir>          # publish the contracts (one per code file, schema, README) into a shared repository's folder; never pushes
 rms-design-system-engine --auto                         # one round now, then exit: what moved since the last build, only the steps those sources feed, the publish when the page changed; one line a round in .design-system-engine-out/watch.log; exit 1 when a step failed. A round never starts by itself - it happens when someone asks (the git hooks build only the local quick page, never a round)
@@ -165,7 +165,7 @@ rms-design-system-engine --figma-brands                  # read the system's bra
 rms-design-system-engine --figma-brands <answers.json…>   # keep the saved answers as the brands snapshot (paths.snapshotBrands, figma-brands.snapshot.json beside the variables snapshot); the control center's Brand switch puts each brand on every preview and the Showroom, never on the page around them
 rms-design-system-engine --brands-css <a.css b.css | addresses…>  # the same brands snapshot from the brands' own stylesheets (one file a brand, named by the file; /* extends: <brand> */ puts it under another; each block's variables in the mode its selector names, a block with none in the base mode), or the files ds-config.json lists in brands.css: the brands can live in the code's repository instead of Figma
 # the control center's Showroom: each showroom/<Screen>.vue (a screen from Figma written with the system's own components; what the code lacks a stand-in in showroom/stand-ins/) drawn by the project's build, at Figma's size and breakpoint, in the brand and mode chosen, each in a frame of its own as wide as the screen, so its @media rules, its vw and its fixed parts read the screen's width, never the control center's window. The Showroom page lists the screens as a grid of cards (each its screen in small); a card opens the screen's own page (#showroom/<Screen>), the screen alone until Differences is pressed: then each note of its <Screen>.json (missing, and differs: fixedHere or not) is numbered, pinned over its part of the screen (the note's at, a selector, else the part named data-figma or data-stand-in) and listed beside it in a line (its say; the whole of it, what, under it), filtered by kind; a pin clicked shows its note on the screen. A screen is liquid: laid out to its breakpoint's width (Auto, the room there is, Desktop from 1440px; Desktop, 1440px; Laptop, Figma's own), and Full browser shows it alone over the whole browser window. The screens are drawn and measured at Laptop, Figma's size. Corrections several screens share can sit in one stylesheet (showroom/shared/), each still listed in every screen's own list
-rms-design-system-engine --showroom-compare [--refresh] [--tolerance=N]  # each Showroom screen measured against the Figma screen it was written from (its link in <Screen>.json): Figma's box for every text and component (showroom/<Screen>.figma-layout.json, read through figma-cli when missing, else the script for the Figma tool), the built page measured in Chrome, every text matched by its words and every part named with data-figma, each one more than N px (2) off listed, furthest first. Every --styleguide build runs it too, says it in its summary and shows it beside each screen
+rms-design-system-engine --showroom-compare [--refresh] [--tolerance=N]  # each Showroom screen measured against the Figma screen it was written from (its link in <Screen>.json): Figma's box for every text and component (showroom/<Screen>.figma-layout.json, read through figma-cli when missing, else the script for the Figma tool), the built page measured in Chrome, every text matched by its words and every part named with data-figma, each one more than N px (2) off listed, furthest first. Every --control-center build runs it too, says it in its summary and shows it beside each screen
 rms-design-system-engine --figma-effects                 # write the read-only script that reads each component's shadows and blurs, gradient and image fills, Clip content, blend mode and opacity, on it and its layers two levels deep, to run with use_figma
 rms-design-system-engine --figma-effects <answer.json>   # keep its answer as the effects snapshot (paths.snapshotEffects) and say each one the code draws otherwise (effects-parity.mjs)
 rms-design-system-engine --figma-screens                 # write the read-only script that reads the screens ds-config.json names (frames and screens), to run with use_figma
@@ -294,12 +294,12 @@ project** instead of forcing a private file on everyone: it **auto-generates onc
 has ADOPTED it** — an existing `design-intent.json`, a `docs.out` path, or `docs.auto: true` in
 `ds-config.json` — or when the run passes `--docs`/`--intent`. A **zero-signal project gets no
 surprise file**. Once adopted it stays fresh **every run** (like the contracts), so an AI agent
-(and the styleguide) always read a **current** DS rather than a stale one. Force it off with
+(and the control center) always read a **current** DS rather than a stale one. Force it off with
 **`--no-docs`** or `ds-config.json → docs.auto: false`. To guarantee it on a fresh clone (the
 file is gitignored, so absent after checkout), set `docs.auto: true`. It is deliberately NOT a
 gate: a gate answers "does the code match Figma?", and generating documentation is neither a
-check nor something that decides the verdict. The heavier **styleguide HTML stays opt-in** — it
-builds with `--styleguide`, an explicit `--docs` (alias `--intent`) or `ds-config.json → styleguide.auto:
+check nor something that decides the verdict. The heavier **control center HTML stays opt-in** — it
+builds with `--control-center`, an explicit `--docs` (alias `--intent`) or `ds-config.json → controlCenter.auto:
 true`, from the engine's template unless the project names its own.
 
 It writes **one** merge-aware file, `<theme-css dir>/design-intent.json` (override with
@@ -315,7 +315,7 @@ It writes **one** merge-aware file, `<theme-css dir>/design-intent.json` (overri
 - **External guidelines** ← your own doc(s) listed in `ds-config.json → guidelines: { sources: [...] }`
   (Markdown or JSON, committed to the repo). A section whose heading matches a component name attaches
   to that component (`components[name].guidelines`); the rest becomes a global `guidelines` block. This
-  is how prose from an external source (a Notion export, a house styleguide) reaches agents without
+  is how prose from an external source (a Notion export, a house control center) reaches agents without
   being invented or duplicated. The generator hashes the file(s) so a change is detectable, and it only
   reads the **committed** file, never the live network. A live Notion/URL fetch, when you configure one,
   is a separate capture step (Phase 1) that writes that file first, then the generator folds it in. It
@@ -580,17 +580,17 @@ and regeneration never destroys your prose. Author higher-layer/system intent di
 is 100% derived from **your** Figma + code, on your machine. Keep the output **gitignored** (add
 `design-intent.json` to `.gitignore`) and back it up privately alongside the snapshots — never
 commit it to a public repo, since it carries your Figma's internal annotations and DS rationale.
-Any consumer (an optional styleguide) reads this **one** JSON — single source, no
+Any consumer (an optional control center) reads this **one** JSON — single source, no
 re-derivation.
 
-#### The living styleguide (opt-in: `--styleguide`, or `--docs`)
+#### The living control center (opt-in: `--control-center`, or `--docs`)
 
-`--styleguide` builds the styleguide HTML on its own; `--docs` builds it right after the design-intent. It is a
+`--control-center` builds the control center HTML on its own; `--docs` builds it right after the design-intent. It is a
 **generated view** of what Figma and the code agree on, never hand-maintained. Every project fills **one
 template, the engine's** (`templates/styleguide.template.html`, the page's frame, with its styles and script in parts
 under `templates/styleguide/`, joined where each `@part` line stands), so an improvement made there reaches every design
-system on its next run; `ds-config.json → styleguide.template` points a project at a template of its own instead.
-The output goes to `styleguide.out`, else `.design-system-engine-out/styleguide/index.html`. With `--component <name>`
+system on its next run; `ds-config.json → controlCenter.template` points a project at a template of its own instead.
+The output goes to `controlCenter.out`, else `.design-system-engine-out/control-center/index.html`. With `--component <name>`
 the page holds that component and the components it nests only (found in its markup's classes and in its own file's
 tags and imports, each nested one followed in turn), is written beside the whole page as `<name>.html`, and says so on
 its overview; a name that is no component of the system is said, and left out.
@@ -600,7 +600,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
 - **Its look is the system's.** The template is the layout only. Every colour, text size and weight, corner radius,
   space and the icon size on the page is a role the engine fills with one of the system's own tokens: the
   background and text colour the system's own page uses (its `html`/`body` rule), a shared token before one a
-  component owns, its text styles, radii and spacing scale, its icons' Figma size (`styleguide.chrome` names a role
+  component owns, its text styles, radii and spacing scale, its icons' Figma size (`controlCenter.chrome` names a role
   by hand: `{ "accent": "--brand" }`). Every box (the Playground, its tables, the code, each section of the documentation)
   has the look of the system's own card (`cardLook`: its border colour and width, its radius and shadow), as the
   overview's cards are that card. The page's text is the system's body rule, which the components inherit as in
@@ -651,16 +651,16 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   default words, else the element its Figma role asks for) with its own CSS. A Vue component is rendered in each of its
   variants, and the Playground draws the one its props pick as it renders, so an option that adds or removes an
   element (an icon only Large has) shows it, not only its class; a combination never rendered starts from the nearest
-  one. A page for one component (`--component X --styleguide`) renders only it and what it nests. The summary says how
+  one. A page for one component (`--component X --control-center`) renders only it and what it nests. The summary says how
   many Vue components were drawn as their build renders them, naming it, and why not when none was (no packages
   installed, no build tool). Once Figma's components are captured,
   a component only the code has (each file whose first element carries a class of its own, in its `components` folder
   when it has one, that no Figma component is paired with) keeps its own page and its place in the menu, marked
   **Only in the code**, with its file and the props its code declares; its Status row says Figma is Missing, with a tip:
   add it to Figma, or remove it from the code. The run counts them apart (`1 only in the code`).
-  `styleguide.showCodeOnly: false` in `ds-config.json` leaves them off the pages and the menu instead, a task each on
+  `controlCenter.showCodeOnly: false` in `ds-config.json` leaves them off the pages and the menu instead, a task each on
   the Status page with its file (`1 in the code and not in Figma, on the Status page`), and a page for one of them
-  (`--component X --styleguide`) says so. Before Figma's data is captured, every component is the
+  (`--component X --control-center`) says so. Before Figma's data is captured, every component is the
   code's: shown with its file and the props its code declares, marked **Only in the code** and compared with nothing
   in Figma, and the run says so (`3 only in the code`) instead of counting them agreed. The class and the `components`
   folder are how a file is paired with a Figma component, so with no capture neither narrows the list: the whole
@@ -684,12 +684,12 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   and never taller than the tokens. There is no table of every token it has: that is Parity, where each variable's name
   opens its value per mode and what uses it. Where two tokens share a value, the tables name the one the component's
   rules use, then one that names the part. Above it, its documentation, the products it is **used in** (each by
-  its full name, linked when `styleguide.plugins` gives its page), and **what differs from Figma**, from the
+  its full name, linked when `controlCenter.plugins` gives its page), and **what differs from Figma**, from the
   differences list the last full audit wrote.
 - **A component's page in areas**: Playground (with its specs), Variants, Documentation, Accessibility, Parity and Used in, one at a time on
   the system's segmented control (every one at once on the measuring page, `?all`). Above them, its import line
   (`styleguide-data.mjs` `importOf`: the file's package and path, else `@/` and its path under `src/`, or
-  `styleguide.importFrom` with `{path}` and `{name}`) and its file to download. The area switch stays at the top as the
+  `controlCenter.importFrom` with `{path}` and `{name}`) and its file to download. The area switch stays at the top as the
   page scrolls, the component's name beside it once its heading has scrolled away (a foundation's title stays at the
   top too), and every table's head under them on every page: the card's head, then the table's own head row
   (`stickHeight` measures how far the bars reach, `--pg-areas-h`, and a card's head, `--pg-card-head-h`); Parity carries the system's alert icon (an icon named warning or alert) before its label while its table
@@ -769,14 +769,14 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   Desktop (1280px), a frame of that width written with the page's own stylesheets, its icon sheet, the component as
   drawn now and the system's own scripts (`systemScripts`), so its media queries apply and it works there (a click
   moves a selection, as in the live preview), scaled down to fit the room.
-- **Figma beside the code**, off unless `styleguide.figmaCompare` is `true` (no variant image is read without it), in the Playground (a Figma button, only for a component with a Figma image; none on the
+- **Figma beside the code**, off unless `controlCenter.figmaCompare` is `true` (no variant image is read without it), in the Playground (a Figma button, only for a component with a Figma image; none on the
   measuring page): the Figma image of the variant set (its variant props equal to the Playground's; the default image
   only while every variant prop is at its default) beside a still, inert copy of the component as drawn, or over it,
   clipped by a slider; a small one drawn up to 4 times larger, both alike. A variant with no image says so. Images
   (`figmaVariantImages`, `visual-diff.mjs`): `<visualRefs>/components/<name>/<Prop=Value, Prop=Value>.png` and
   `<visualRefs>/components/<name>.png` for its default, else the Figma REST API with `FIGMA_TOKEN` (every variant of
   its component set in one images call, cached under `visual/figma-variants/` until `_figmaVersion` changes). They go
-  in the page, up to `styleguide.figmaImagesMB` (8) in all; `styleguide.figmaImages: false` for none. It returns the
+  in the page, up to `controlCenter.figmaImagesMB` (8) in all; `controlCenter.figmaImages: false` for none. It returns the
   width to Fit, and a width chosen turns it off.
 - **Do and Don't** (`exampleImages`, `visual-diff.mjs`), in its Documentation card: the pictures in
   `<visualRefs>/components/<name>/do/` and `dont/` (each file named for its caption; a leading number orders them),
@@ -837,10 +837,10 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   no Figma variable, only in code) and per Figma variable named after it with no CSS variable; per value the agreed
   record has seen (the same since both sides agreed, or differs since it last moved). Each open difference is in its row, with who acts and what to do.
 - **Links** (`component-changelog.mjs`): on the overview, the Figma file (`figmaFileKey`), the code repository
-  (`package.json` repository, else the origin remote) and `styleguide.links` (`[{ "label", "url" }]`); on each
+  (`package.json` repository, else the origin remote) and `controlCenter.links` (`[{ "label", "url" }]`); on each
   component, its Figma node, its code (its own file, else the line of its rule in the theme stylesheet, on
-  `styleguide.branch` or the origin's default branch), its page in the intent layer, its contract (a copy written
-  beside the guide, `contracts/<name>.contract.json`, so the button opens the file), `styleguide.componentDocs`
+  `controlCenter.branch` or the origin's default branch), its page in the intent layer, its contract (a copy written
+  beside the guide, `contracts/<name>.contract.json`, so the button opens the file), `controlCenter.componentDocs`
   (`"https://wiki/…/{name}"`), `contract.authored.json` → `components.<name>.links`, as buttons at the top right of
   its header.
 - **At a glance** (`factsOf`), under its name, on one line: its class (`.modal-card`), Version (the release its last
@@ -853,8 +853,8 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
 - **Status and coverage** (`statusView`, `coverageOf`): under its name and on its overview card, stable, beta or
   deprecated from `contract.authored.json` → `components.<name>.status`, a `Status:` (or `Maturity:`) line in Figma's
   description or annotations, or `@deprecated` / `@beta` / `@status x` in its code; never guessed. Coverage is its own
-  file's line coverage from Istanbul's json-summary (`styleguide.coverage`, else `coverage/coverage-summary.json`).
-  The overview counts each status and says what each group holds (`styleguide.groups: { foundations, components }`).
+  file's line coverage from Istanbul's json-summary (`controlCenter.coverage`, else `coverage/coverage-summary.json`).
+  The overview counts each status and says what each group holds (`controlCenter.groups: { foundations, components }`).
 - **History**, an area of its own (`#c-chip/history`; an old `/changelog` link opens it): what the team decided about it first, then when Figma was last read for it, then each commit that changed it (its own file,
   or a line of the shared stylesheet holding its class; the project's own files only), grouped by the release tag
   (`v*`) that holds it, each linked to its commit and its pull request.
@@ -867,13 +867,13 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   root), its page says whose part it is, its Documentation is its root's Parts section, and the Documentation page asks
   no page of its own for it (a page it has is to move into the root's Parts). Contracts and `llms.txt` list it under
   its root, from `.design-system-engine-out/parts.json`, which the control center's build writes.
-- **Used in**: a card per product that uses it: the product's own picture (`styleguide.plugins[].image`, else
+- **Used in**: a card per product that uses it: the product's own picture (`controlCenter.plugins[].image`, else
   `docs/preview.png`, `docs/screenshot.png`, `preview.png` … beside its page), else its page pictured in Chrome as it
   opens with the component's places marked (`product-shots.mjs`, window size from its `showUI` call), and how many
   times its class appears in the product's source page. A use is the class put on an element (`class-use.mjs`: a class
   attribute, `className`, `classList`), never a word in a comment or a CSS rule. A product whose screens use it in Figma
   (`figma-screen-components.snapshot.json`) while its code never does is listed too, said to build it by hand there.
-  `styleguide.productShots: false` turns the pictures off.
+  `controlCenter.productShots: false` turns the pictures off.
 - **Code**: the code for what the playground shows, with the system's button to copy it. With a framework file
   (`component-api.mjs` `callName`): the component's tag with the props set, in its syntax (jsx, vue, svelte, a custom
   element), each value as the code spells it, a default left out, every prop the code requires written (`={…}`).
@@ -949,12 +949,12 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
 A project's own template is filled through markers:
 
 - `{{AGREED}}` ← the agreed view above, as JSON.
-- `{{ICON_SHEET}}` ← the DS icon `<symbol>` set, lifted from a built plugin `ui.html` (`styleguide.iconSource`), or built from a folder of SVG files, one icon each (`styleguide.iconSource` naming a folder, else the folder named `icon` or `icons` the code keeps five or more in, the one under `src/` first: `icon-folder.mjs`). Each icon is named by its path in the folder (`m/alert-m.svg` → `m-alert-m`), and the ids inside each file are kept apart from the other files'. An icon of that sheet that paints itself white is listed by the control center check, never a failure of the page.
+- `{{ICON_SHEET}}` ← the DS icon `<symbol>` set, lifted from a built plugin `ui.html` (`controlCenter.iconSource`), or built from a folder of SVG files, one icon each (`controlCenter.iconSource` naming a folder, else the folder named `icon` or `icons` the code keeps five or more in, the one under `src/` first: `icon-folder.mjs`). Each icon is named by its path in the folder (`m/alert-m.svg` → `m-alert-m`), and the ids inside each file are kept apart from the other files'. An icon of that sheet that paints itself white is listed by the control center check, never a failure of the page.
 - `{{USAGE}}` ← which plugins reference each component's class (scanned from plugin source).
 - `{{DOCS}}` / `{{DOCS_CODE}}` ← Figma descriptions and code notes, from the design-intent JSON (hardcoded pixel dimensions are stripped — docs describe with tokens).
 - `{{THEME_CSS}}` ← the token CSS inlined verbatim, with its `@media (prefers-color-scheme: dark)` guarded to `:root:not([data-color])` so the manual light/dark toggle wins; `{{COMPONENT_CSS}}` ← the component stylesheets outside the theme.
 
-**Its accessibility is tried while it is built.** After writing the page, `--styleguide` opens it in Chrome
+**Its accessibility is tried while it is built.** After writing the page, `--control-center` opens it in Chrome
 (`styleguide-bake.mjs`, four pages at once, each trying a share of the components, `#status?bake=1/4`) and has it try
 every variant of every component as its Accessibility area does, then keeps what each found in the page
 (`<script id="sg-a11y-baked">`, with when it ran and each component's signature). Whoever opens the page reads those
@@ -963,7 +963,7 @@ browser; a component's area never tries again on its own. A component the build 
 signature changed) is tried in the viewer's browser and kept there (`localStorage`). Until every component is tried,
 only Accessibility waits: every other kind is listed at once with its final numbers (Accessibility is numbered last,
 so no other number moves), the Accessibility card shows only how far the try has got and the table
-says Not checked for what is not tried yet, and the menu shows no count; then Accessibility's list is drawn once, final. `--no-a11y-bake` (or `styleguide.bakeA11y: false`) builds the page
+says Not checked for what is not tried yet, and the menu shows no count; then Accessibility's list is drawn once, final. `--no-a11y-bake` (or `controlCenter.bakeA11y: false`) builds the page
 without it; without Chrome it is skipped and said, and a script error the page throws while trying is printed
 under the count.
 
@@ -992,33 +992,33 @@ page's own address to open it alone and, for a text file, a button to copy it in
 (`--keep`), a check made by hand (`--checked`). The name is `--by "<name>"`, else the one git uses (`git config
 user.name`); the Documentation page says who declined a proposal and when.
 
-**The page is checked against the system it shows.** After building it, `--styleguide` checks the page's own CSS
+**The page is checked against the system it shows.** After building it, `--control-center` checks the page's own CSS
 (every `<style>` but the system's, which the template marks `data-system`): a colour, font, text size, weight, line
 height, corner radius or space that is not one of the system's tokens fails it, and so does what the static
-accessibility check finds in its markup; the run exits 1. `--styleguide-check [page]` runs the same check on a page
+accessibility check finds in its markup; the run exits 1. `--control-center-check [page]` runs the same check on a page
 already built, after a project added its own links to it.
 
-**Published for the team.** A local `--styleguide` is a preview. `--publish-styleguide` writes the CI job that makes
+**Published for the team.** A local `--control-center` is a preview. `--publish-control-center` writes the CI job that makes
 it one link everyone opens, rebuilt from what is merged on every push to the default branch: for GitHub Pages
-(`.github/workflows/style-guide.yml`) or GitLab Pages (a `pages` job, in `.gitlab-ci.yml` or, beside a pipeline the
-project has, `.gitlab/style-guide.gitlab-ci.yml` to include), as the git remote says. The job checks out the engine and
+(`.github/workflows/control-center.yml`) or GitLab Pages (a `pages` job, in `.gitlab-ci.yml` or, beside a pipeline the
+project has, `.gitlab/control-center.gitlab-ci.yml` to include), as the git remote says. The job checks out the engine and
 the products in `products.json` beside the system, builds the page, runs the audit (a failing audit still publishes:
 the page shows the differences), builds the page again, checks it (a page that fails is not published) and publishes
 `public/`. A job already there is never overwritten, and nothing is committed. A GitHub Pages site is public even from
 a private repository (only GitHub Enterprise Cloud keeps it private); GitLab Pages can be kept to project members.
 
-**Is the published page behind?** With a control center store (`stores.styleguide`), each publish writes beside the page
+**Is the published page behind?** With a control center store (`stores.controlCenter`), each publish writes beside the page
 what it was built from (`built-from.json`: the engine's commit and each source's latest commit, as `--ci-changed` reads
 them: the code, each store read from GitLab, the profile, the Figma file). A run compares it with the sources now, at
 most every six hours, and says in one line what moved since and when the page was published; where the token may read
 the store's pipelines (GitLab's Pipeline: Read), also a pipeline that has waited for a runner or failed. A control center
-build always asks, and says how to publish when the page is behind; with `"styleguide": { "publish": "auto" }` it
+build always asks, and says how to publish when the page is behind; with `"controlCenter": { "publish": "auto" }` it
 publishes itself, where GitLab lets the person write the store, so a pipeline that cannot run never leaves the team on
 an old page; `--no-publish` builds a preview that is never published. `--guide-status` asks now, and says what
 this folder's last round did. The page records what it was built from (the code's commit, Figma's version, the engine's commit) in its head, never on the page itself.
 
 Config: `styleguide: { template?, out?, iconSource?, plugins?, chrome?, publish? }` (`publish: "auto"`: a build publishes to the control center store when the published page is behind). `plugins` is `[{ key, match, name?, href? }]`, a short usage label per app, a fragment of its source path, its full name and its page; without it each app in `paths.plugins` gets a short label made from its name (the initials of a name with two or more words, `order-history` → `OH`, the name itself for one word, and full names if two apps would share a label). Because it renders **only** what the
-DS actually contains and agrees on, the styleguide can never invent or drift — the same guarantee Gate 20
+DS actually contains and agrees on, the control center can never invent or drift — the same guarantee Gate 20
 (docs-truth) checks on the output.
 
 #### The standard contract layer (emitted automatically each run)
@@ -1122,7 +1122,7 @@ a DS list copied by hand into an agent-instruction file, skill, or doc drifts in
 (and a stale list is what makes an agent hallucinate). Flags a declared hand-maintained surface that restates
 a cluster of DS component/token names (and calls out the same list duplicated across two or more surfaces),
 so it can reference the generated `llms.txt`/contracts instead of keeping a copy; totals each run, names with
-`--duplication`. Generated surfaces (the styleguide) are not listed here — showing every component is their job.
+`--duplication`. Generated surfaces (the control center) are not listed here — showing every component is their job.
 It also **validates Figma Code Connect** when present (auto-detected from committed `*.figma.tsx`/`*.figma.ts`,
 or `ds-config.json → codeConnect.files`): Code Connect is a downstream artifact that can go stale, so the
 audit diffs each mapping against the emitted contract — joined by Figma **node id** — and flags a mapping
@@ -1158,7 +1158,7 @@ proposals, accepted debt, checks made by hand), each in a GitLab project (a fold
 names the place of each; the configuration reference has the format. Each run reads the snapshots, the kept
 differences and the decisions from their stores when the store's commit moved. A file changed on this computer since it
 was last read is replaced only by a copy built from newer inputs (its stamp); otherwise it is kept, and said. The contracts (`--contracts-out` with no folder), the control center
-(`--publish-styleguide`), the kept differences (after `--keep`), the decisions (after `--intent-decide`, `--checked`),
+(`--publish-control-center`), the kept differences (after `--keep`), the decisions (after `--intent-decide`, `--checked`),
 the snapshots
 (`--refresh-snapshots`) and the intent layer (`--intent-changes --commit`, `--review-drafts --commit`, the fixes made on
 each run) are written to theirs. A store brings into the project only its own kind of file (a snapshots store only
@@ -1200,7 +1200,7 @@ change. `--profile-new` asks one thing a part, where it lives (a GitLab link wit
 folder, or nowhere; in a terminal, else it takes `--store <part>=<place>`), never who may read or write it, and writes
 it from this setup; `--profile-export` writes it as it is. Neither ever writes a token or a personal key (`intentLayer.autoFix`,
 `intentLayer.draftModel`, `codeRoots`, `pluginDirs`, `codeReading.hookBrowser`, `webhook`, `hooks`,
-`styleguide.modules`), and nothing named like a secret. `--profile <link or file>` writes it into this folder's
+`controlCenter.modules`), and nothing named like a secret. `--profile <link or file>` writes it into this folder's
 `ds-config.json`: its shared keys and stores win, what the person set for themself stays, keys it does not name stay,
 and `profile` remembers where it came from. Each later run reads it again (with the person's own `GITLAB_TOKEN`) and
 takes a new version when its maintainers changed it; `--offline` keeps the one there. Setup by a profile asks nothing:
@@ -1293,7 +1293,7 @@ capture with the browser.
   of HTML, file and line kept, and each mode resolved by the actual cascade (importance, specificity,
   source order), so a later `:root` that silently overrides a dark block is seen as the browser sees it.
 - **Components measured where they render.** Each component (found through `component-locator.mjs`) is
-  measured in the generated styleguide or the built pages: a plain instance first, one that carries text
+  measured in the generated control center or the built pages: a plain instance first, one that carries text
   next; a usage with extra classes or an id is copied into a neutral host without them (and the removed
   extras are recorded); a hidden one is measured as a copy; else a probe from `structure-contract.mjs`; else,
   for a React component, the markup its own JSX returns (`jsx-markup.mjs`: the element types, the classes
@@ -1635,7 +1635,7 @@ A row opens in the side panel: its status, who fixes it, and one card holding wh
 or place it changes with its fix (labelled values: the components on the left, the changes they take on the right, one a
 line, components taking the same changes in one entry; never a table or a box drawn as one), and the decision under them, to copy into Claude Code (Fix it, Another name, Name a
 layer; Fix all for a rule's renames). The code's change is asked for as a patch handed back, never written over the code
-people wrote. `styleguide.construction: "unlisted"` keeps
+people wrote. `controlCenter.construction: "unlisted"` keeps
 the page out of the menu and the search, opened only by its link (`#rules`; `#construction`, the address it had, opens it still); `"off"` leaves it out.
 
 A rule the team decided is checked on every run, beside the gates (a gate compares Figma with the code; this is Figma
@@ -1663,7 +1663,7 @@ file the team's own review surface reads, inventing nothing.
   job's `artifacts.reports.codequality` and each finding shows in the merge request's widget and on the line.
 - **`--notify`** posts one line to the team's chat saying what failed, which checks got worse or were fixed since the
   run before (from the parity history), what is open, where the whole of it is and which job said so. With
-  `--styleguide` it posts when the build ends: built or not, what the page holds, its page check, and whether it was
+  `--control-center` it posts when the build ends: built or not, what the page holds, its page check, and whether it was
   published to the page the team opens. The address is read from `DSE_CHAT_WEBHOOK` in the run's environment and from nowhere else: never
   `ds-config.json`, never a file, never printed, so a public repository cannot carry it. It must be `https`, or nothing
   is sent and the run says why. What it posts is one field of JSON, `{ "text": "…" }`, which is what most services
@@ -2501,7 +2501,7 @@ Findings come from measured pixels and the a11y tree, no assumed DS shape (No-im
 wrong, why it matters to a real person, and what to do about it. Three audiences, one set of findings:
 the default is the plain human summary; **`--a11y`** adds the exact elements (still plain); **`--json`** emits
 the same findings as a machine-readable record (selector, contrast ratio, theme, role, and the fix) for an
-agent or CI. When it runs against anything other than the styleguide it ends with a one-line tip on how to
+agent or CI. When it runs against anything other than the control center it ends with a one-line tip on how to
 get the deepest, per-state result. **Each finding says how sure the check is of it**: a **blocker** is measured
 on the rendered page against a WCAG 2.2 A or AA criterion (a contrast, the name the accessibility tree gives, a key
 pressed and nothing happening); a **warning** is read from the code, the contract or a Figma note, or is a pattern
@@ -2522,8 +2522,8 @@ a render target.
 whatever surface the project serves, in this order:
 1. **Configured / built** — `--url <route>` (repeatable/comma; runs with **no `ds-config.json`** at all),
    or `ds-config.json → a11y.urls`.
-2. **The generated styleguide** (the preferred default when it exists) — `ds-config.json → styleguide.out`
-   (else `apps/styleguide/index.html`, else the engine template's `.design-system-engine-out/styleguide/index.html`),
+2. **The generated control center** (the preferred default when it exists) — `ds-config.json → controlCenter.out`
+   (else `apps/control-center/index.html`, else the engine template's `.design-system-engine-out/control-center/index.html`),
    opened via `file://`. It renders **every component × every
    state on one static page**, so the sweep is deterministic, complete and needs **no dev server**, and —
    because each state is its own instance in the resting DOM — the existing checks get **per-state coverage
@@ -2533,7 +2533,7 @@ whatever surface the project serves, in this order:
    (Status, History, Documentation hold a copy of every component, and laying them out made a big guide's part stop
    answering), each finding named as the guide's; `--component` opens only the parts that draw those components:
    on one page with every component its whole-page checks (the Tab walk, text spacing, reflow, zoom) outlasted any
-   time limit, and nothing it found was kept. `a11y.styleguide:false` opts out;
+   time limit, and nothing it found was kept. `a11y.controlCenter:false` opts out;
    `a11y.regenerateStyleguide:true` rebuilds it first (via `styleguide-gen.mjs`) so a11y never audits a
    stale one. Falls through to the built plugin UIs (`apps/*/ui.html`) when there is no styleguide.
    **Each product's own page** comes after the guide (a run on the whole guide, no `--component`): the built page
@@ -2674,7 +2674,7 @@ there, never a failure.
 - **Keyboard walk** — a real Tab walk, then the same with Shift+Tab: a focus trap (one control three presses running,
   or Tab going round two to six controls while the page has more; a round inside a modal dialog is its own and is
   left alone), any positive `tabindex` (visits out of order), and a focused control completely covered by other
-  content such as a sticky header (2.4.11; on real pages, not on the styleguide, whose sticky header is its own chrome).
+  content such as a sticky header (2.4.11; on real pages, not on the control center, whose sticky header is its own chrome).
 - **Focus order and lost focus, on a whole page** (a product's page, a page named with `--url`) — the first round of
   the Tab walk is followed on the page: a stop drawn above the one before it in the same column sends the reader back
   up the page (`pageorder`, 2.4.3; a bar fixed or sticky on screen is left alone), and a stop the focus lands on with
@@ -2707,7 +2707,7 @@ there, never a failure.
 - **A modal keeps the focus** — each modal dialog that opens (one shown with `showModal()`, or one with
   `aria-modal="true"` lying over the page) is walked with Tab past its last control and Shift+Tab past its first: the focus must stay inside it
   (`modalescape`, 2.4.3). A non-modal dialog may let the focus go.
-- **One main heading** — an app page (a `--url` page or a route found on its own, not the styleguide or a
+- **One main heading** — an app page (a `--url` page or a route found on its own, not the control center or a
   story) has one `h1`, which a screen reader jumps to. The code part flags a page file with text and no `h1`,
   or several.
 - **Zoom to 200% (1.4.4)** — text that becomes cut off when the page is shown at twice its size.
@@ -2906,8 +2906,8 @@ Example of one note: `Role: button. aria-label: Close dialog`.
   over every surface the system defines in that mode, worst first.
   Border, outline and focus-ring tokens are paired at 3:1 with `a11y.nonTextPairs: true` (opt-in: a border is
   often decorative); dividers never are.
-- **On the styleguide, only the design system's components are checked** (their selectors), not the page's
-  own navigation and notes. The styleguide pins its own `data-color` mode; the check (and the code capture)
+- **On the control center, only the design system's components are checked** (their selectors), not the page's
+  own navigation and notes. The control center pins its own `data-color` mode; the check (and the code capture)
   sets it to each mode it measures, so dark is really measured in dark.
 - **One element failing the same way in many places is one finding**, with the number of places and a few
   of its texts, and each element names the design-system component it sits in.

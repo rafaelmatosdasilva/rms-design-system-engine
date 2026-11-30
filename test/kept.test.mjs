@@ -1,5 +1,5 @@
 // Kept on purpose: a difference between Figma and the code the team decided to keep is recorded with its reason, who
-// decided and when; it never fails a run, the differences list and the style guide show it as kept, and when either
+// decided and when; it never fails a run, the differences list and the control center show it as kept, and when either
 // side's value changes it is open again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ test('recorded with its reason, who, when, which side is right and when to look 
   const root = dir();
   assert.throws(() => recordKept(root, [{ check: 'Structure', what: 'x', component: 'chip' }], { reason: ' ' }), /there is no reason/);
   const [d] = recordKept(root, [{ check: 'Structure', what: 'chip height: Figma 32px, rendered 36px', component: 'chip' }], { reason: 'The product needs a larger tap target', by: 'QA', at: '2026-10-13T10:00:00Z', truth: 'code', review: '2027-01-31' });
-  assert.deepEqual(d, { key: 'Structure :: chip height: Figma 32px, rendered 36px', check: 'Structure', what: 'chip height: Figma 32px, rendered 36px', component: 'chip', reason: 'The product needs a larger tap target', by: 'QA', owner: 'QA', at: '2026-10-13T10:00:00Z', truth: 'code', review: '2027-01-31' });
+  assert.deepEqual(d, { key: 'Structure :: chip height: Figma 32px, rendered 36px', check: 'Structure', what: 'chip height: Figma 32px, rendered 36px', component: 'chip', reason: 'The product needs a larger tap target', by: 'QA', owner: 'QA', at: '2026-10-13T10:00:00Z', truth: 'code', review: '2027-01-31', record: 'docs/decisions/0001-chip-keeps-the-code-s-chip-height-figma-32px-rendered-36px.md' }, 'saved in the intent layer as a decision record, pointed at from here');
   assert.throws(() => recordKept(root, [{ check: 'Token values', what: '[sizing/-] radii/tag → --radii-tag', component: 'tag' }], { reason: 'Brand asked for it', by: 'Dev' }), /too short to say why/, 'a reason that says nothing is refused');
   recordKept(root, [{ check: 'Token values', what: '[sizing/-] radii/tag → --radii-tag', component: 'tag' }], { reason: 'The tag keeps its own radius for the marketing pages', by: 'Dev', owner: 'Brand lead' });
   assert.equal(readKept(root).find((x) => x.component === 'tag').owner, 'Brand lead', 'the owner named, not the person who ran it');
@@ -153,9 +153,9 @@ test('on the demo system: a kept difference no longer fails its gate and leaves 
   assert.equal(after.kept[0].reason, 'The chip keeps the smaller radius of the product');
   assert.match(readFileSync(join(root, '.design-system-engine-out', 'differences.md'), 'utf8'), /## Kept on purpose \(1\)/);
   assert.ok(existsSync(join(root, 'design-system-engine-kept.json')));
-  // The style guide carries it on the component's page, with its reason.
-  r = run('--styleguide');
-  const page = readPage(join(root, '.design-system-engine-out', 'styleguide', 'index.html'));
+  // The control center carries it on the component's page, with its reason.
+  r = run('--control-center');
+  const page = readPage(join(root, '.design-system-engine-out', 'control-center', 'index.html'));
   const data = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(page)[1]);
   const kept = (data.components ?? []).flatMap((c) => c.kept ?? []);
   assert.equal(kept.length, 1, 'one kept difference on the pages');
@@ -170,8 +170,8 @@ test('on the demo system: a kept difference no longer fails its gate and leaves 
   const first = dd.groups.find((g) => g.items.length).items[0];
   first.cause = { cause: 'code', who: 'the code', why: 'Figma changed since they last agreed, and the code has not followed' };
   writeFileSync(dj, JSON.stringify(dd));
-  r = run('--styleguide');
-  const data2 = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(readPage(join(root, '.design-system-engine-out', 'styleguide', 'index.html')))[1]);
+  r = run('--control-center');
+  const data2 = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(readPage(join(root, '.design-system-engine-out', 'control-center', 'index.html')))[1]);
   const routed = (data2.components ?? []).flatMap((c) => c.differences ?? []).find((d) => d.what === first.what);
   assert.deepEqual([routed.cause, routed.who], ['code', 'code'], 'a developer acts');
   assert.equal(routed.causeSays, 'The code got it wrong. Figma changed since they last agreed, and the code has not followed.');

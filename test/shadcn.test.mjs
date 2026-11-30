@@ -65,6 +65,10 @@ test('a state Radix sets from a prop the component passes on, and its classes st
   assert.deepEqual(Object.keys(radixStateProps(root('@radix-ui/react-toggle', 'Root', 'data-[state=on]:bg-accent data-[disabled]:opacity-50'))).sort(), ['disabled', 'pressed']);
   assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-[state=open]:rotate-180'))), ['open']);
   assert.equal(radixStateProps(root('@radix-ui/react-switch', 'Root', 'data-[state=checked]:bg-primary')).checked.default, 'false');
+  // shadcn 4.23.1 writes the state as Tailwind's short data variant: its checkbox and switch, as it ships them.
+  assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-checked:border-primary data-checked:bg-primary aria-invalid:border-destructive'))), ['checked']);
+  assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-checked:bg-primary data-unchecked:bg-input data-disabled:opacity-50'))).sort(), ['checked', 'disabled']);
+  assert.deepEqual(Object.keys(radixStateProps(root('radix-ui', 'Root', 'data-slot:block data-foo:hidden'))), [], 'a data variant that is no Radix state is no prop');
   // A part (not a Root) whose state its Root keeps, a file that passes nothing on, and one with no Radix are left.
   assert.deepEqual(radixStateProps(root('@radix-ui/react-dialog', 'Content', 'data-[state=open]:animate-in')), {});
   assert.deepEqual(radixStateProps(root('@radix-ui/react-switch', 'Root', 'data-[state=checked]:bg-primary').replace('{...props}', '')), {});
@@ -220,11 +224,11 @@ test('setup reads a shadcn/ui project from its components.json: its tokens are t
   assert.equal(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')).paths.themeCSS, 'src/index.css');
 });
 
-// Found building a shadcn/ui system's style guide: the page carried its theme file as written (@import "tailwindcss",
+// Found building a shadcn/ui system's control center: the page carried its theme file as written (@import "tailwindcss",
 // @theme), so none of its utilities applied and its switch was drawn 16px by 6px and grey, and a component Figma has
 // was not drawn at all, its markup carrying no class of its name. The compiled Tailwind comes from the build, its reset
 // kept to the drawings, and data-slot says which component a drawing is.
-test('its style guide page draws it with its compiled Tailwind, checked and not, the guide around it untouched', { skip: READY, timeout: budget(600000) }, async () => {
+test('its control center page draws it with its compiled Tailwind, checked and not, the guide around it untouched', { skip: READY, timeout: budget(600000) }, async () => {
   const { spawnSync } = await import('node:child_process');
   const { writeFileSync } = await import('node:fs');
   const dir = tempDir('shadcn-page-');
@@ -234,9 +238,9 @@ test('its style guide page draws it with its compiled Tailwind, checked and not,
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   cfg.paths.compPropsSnapshot = 'src/figma-component-props.snapshot.json';
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(cfg));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--here', '--no-publish', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CI: '1', NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--here', '--no-publish', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CI: '1', NO_COLOR: '1', CHROME_PATH: CHROME } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.match(readFileSync(page, 'utf8'), /@layer base \{\n@scope \(\.pg-preview, /, 'Tailwind\'s reset kept to the drawings');
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-shadcn-page-' });
   try {

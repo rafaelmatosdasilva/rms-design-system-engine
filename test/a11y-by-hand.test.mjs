@@ -37,7 +37,7 @@ test('a check records what it was made with, when the person says, and leaves it
   const checks = readChecked(root);
   assert.equal(checks.find((c) => c.sc === '1.4.5').using, 'Chrome 141 · VoiceOver');
   assert.equal('using' in checks.find((c) => c.sc === '1.3.3'), false, 'nothing is invented when they do not say');
-  // As the style guide reads them: current while the component is as it was, with what it was checked with.
+  // As the control center reads them: current while the component is as it was, with what it was checked with.
   const now = checksFor(checks, 'cardTile', 'a1b2c3');
   assert.equal(now['1.4.5'].using, 'Chrome 141 · VoiceOver');
   assert.equal(now['1.4.5'].current, true);
@@ -46,7 +46,7 @@ test('a check records what it was made with, when the person says, and leaves it
   assert.match(readFileSync(join(root, 'design-system-engine-checked.json'), 'utf8'), /commit it/);
 });
 
-test('the style guide shows the steps, the command that records them, and what it was checked with', () => {
+test('the control center shows the steps, the command that records them, and what it was checked with', () => {
   const page = templateText();
   assert.match(page, /r\.k\.steps && r\.k\.steps\.length && r\.st === 'check'/, 'the steps show while it is still to check');
   assert.match(page, /<ol class="pg-a11y-steps">/);
@@ -82,5 +82,5 @@ test('what the person says they checked it with reaches the command, and nothing
   // The person writes in their own language, and their words are kept as they wrote them.
   assert.equal(first('verifiquei o badge 1.3.3 com o VoiceOver'), 'rms-design-system-engine --checked badge 1.3.3 --with "VoiceOver"');
   // The page is rebuilt after, as it always was.
-  assert.equal((route('badge 1.3.3 is checked with NVDA', ctx).run ?? []).at(-1), 'rms-design-system-engine --styleguide');
+  assert.equal((route('badge 1.3.3 is checked with NVDA', ctx).run ?? []).at(-1), 'rms-design-system-engine --control-center');
 });

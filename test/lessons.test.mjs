@@ -243,7 +243,7 @@ test('lessons show where decisions show, and an agent is told what a correction 
   assert.equal(decided.byComponent.cardTile[0].kind, 'lesson');
   assert.match(decided.byComponent.cardTile[0].became, /^Proposed as a check/);
   assert.deepEqual(ruledOutLines(decided, 'cardTile'), ['decided against: Put a buttonClock inside a cardTile - a tile holds one action (learned from a correction, QA, 2026-10-01)']);
-  // Read from the project as every reader takes it (the style guide, DECISIONS.md, the contracts).
+  // Read from the project as every reader takes it (the control center, DECISIONS.md, the contracts).
   assert.ok(gatherDecisions(d).all.some((x) => x.kind === 'lesson' && x.component === 'cardTile'));
   assert.equal(lessonsLine(lessonsView(dir(), {})), null, 'nothing to say with no lessons');
 });

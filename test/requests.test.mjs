@@ -33,7 +33,7 @@ test('a decision is a person\'s, with its reason when it keeps a need out and it
   assert.throws(() => decideRequest(dir, key, 'out', { by: 'QA' }), /needs its reason/);
   assert.throws(() => decideRequest(dir, key, 'for-now', { by: 'QA' }), /day to look again/);
   decideRequest(dir, key, 'out', { why: 'status colours come from the brand team', by: 'Design lead', need: 'a success colour', kind: 'token', at: '2026-11-22T10:00:00Z' });
-  assert.deepEqual(readDecisions(dir)[key], { decision: 'out', why: 'status colours come from the brand team', by: 'Design lead', at: '2026-11-22', need: 'a success colour', kind: 'token' });
+  assert.deepEqual(readDecisions(dir)[key], { decision: 'out', why: 'status colours come from the brand team', by: 'Design lead', at: '2026-11-22', need: 'a success colour', kind: 'token', record: 'docs/decisions/0001-a-success-colour-stays-out-of-the-system.md' });
   // Told to agents as a decision that rules the need out, so nobody asks again.
   const told = decisionsFrom({ requests: readDecisions(dir) });
   assert.equal(told.length, 1);
@@ -94,7 +94,7 @@ test('the command lists the requests, writes them out and records a decision by 
   assert.match(run('--request', 'component|nothing', '--decide', 'system', '--by', 'x').stdout, /❌ No request component\|nothing/);
 });
 
-test('the style guide has a Requests page beside Status: a row a need, its panel with what to do, who asked and the decision', async () => {
+test('the control center has a Requests page beside Status: a row a need, its panel with what to do, who asked and the decision', async () => {
   const { templateText } = await import('../lib/styleguide-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /navLink\('requests', 'requests'\)/);

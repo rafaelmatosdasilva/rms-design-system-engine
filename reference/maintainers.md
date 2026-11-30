@@ -239,6 +239,18 @@ lists the guidance that stopped working, gathered by the recipe the router hands
 fails, what started working, and what following the guide cost each model before its first write. It exits 1 when
 any guidance stopped working.
 
+**What each recipe is worth.** `node test/skill-evals/prune.mjs --against <record> [--model <id>]` takes each recipe
+out in turn, on a throwaway copy of the engine at HEAD with that recipe cut to its title, runs the tasks the router
+sends to it, and reads them beside the record of the whole guide on the same model: a recipe *earns* its place when a
+task fails without it, *saves reading* when the same tasks pass but read more without it, and *adds nothing measured*
+when they pass the same reading no more. The last is a candidate to cut down, never cut on that alone: a task follows
+one path through a recipe, and the recipe serves more requests than the tasks name.
+
+**Types.** The modules marked `// @ts-check` (the ones that read and write the captures, to start) are checked by
+TypeScript as the JavaScript they are, with no build step: `test/types-checked.test.mjs` runs the check with the
+suite's own TypeScript and Node types (`test/.ci-tools`), strict mode off, since what it is for is a field read
+under a name its shape does not have. A shape such a module passes around is said once in a JSDoc `@typedef`.
+
 A fuller comparison (Sonnet, a baseline guide, the adoption rule):
 
 ```bash

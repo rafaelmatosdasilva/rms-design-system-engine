@@ -1,5 +1,5 @@
 // Each change read from the intent layer is kept (the snapshot's changes, newest first, the last 50) and shown on the
-// style guide's History as an Intent layer card: the pages it changed, the commit that made it, and the components those
+// control center's History as an Intent layer card: the pages it changed, the commit that made it, and the components those
 // pages document; each component's own History lists the changes to its page.
 import { test } from 'node:test';
 import { templateText } from '../lib/styleguide-template.mjs';
@@ -23,7 +23,7 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   cfg.intentLayer = 'docs';
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(cfg, null, 2));
-  const build = () => spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const build = () => spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   let r = build();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // Two changes read before (newest first), as a layer read where it lives keeps them.
@@ -36,7 +36,7 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
   writeFileSync(snapFile, JSON.stringify(snap, null, 2));
   r = build();
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const data = JSON.parse(readPage(page).match(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(data.intentChanges.map((x) => [x.to, x.pages, x.components, x.files]), [['c2d4e6f8a0b1', ['button', 'Saving'], ['button'], 2], ['b0b1b2b3b4b5', [], [], 1]]);
   // Who did each, beside who answers a decision: a change whose commit names nobody says nothing rather than guessing.
@@ -95,9 +95,9 @@ test('the code on History: a row each commit, the issues it names, how many comm
   git('x', 'tag', 'v1.0.0');
   writeFileSync(join(dir, 'notes.md'), 'one\n'); git('ACME\\wombat', 'add', '-A'); git('ACME\\wombat', 'commit', '-qm', '#11 - the tile, second', '--date', '2026-10-16T14:47:00Z');
   writeFileSync(join(dir, 'notes.md'), 'two\n'); git('quokka.da.wombat', 'add', '-A'); git('quokka.da.wombat', 'commit', '-qm', '[#11 #12 - REV-1] Code review', '--date', '2026-10-17T10:06:00Z');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }

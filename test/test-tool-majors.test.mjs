@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WATCHED, NOT_ASKED, majorOf, pinsOf, majorsLeftOut, newestMajor, askAll, lines, issueBody, ISSUE_TITLE } from '../lib/test-tool-majors.mjs';
+import { WATCHED, NOT_ASKED, majorOf, pinsOf, majorsLeftOut, dependabotEntries, newestMajor, askAll, lines, issueBody, ISSUE_TITLE } from '../lib/test-tool-majors.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -18,7 +18,7 @@ const registry = (versions) => async (url) => {
 
 test('every test tool folder with a lockfile is one Dependabot keeps up to date', () => {
   const folders = readdirSync(join(ENGINE, 'test')).filter((d) => /^\.[\w-]+-tools$/.test(d) && existsSync(join(ENGINE, 'test', d, 'package-lock.json')));
-  const watched = [...DEPENDABOT.matchAll(/^    directory: (\S+)$/gm)].map((m) => m[1]);
+  const watched = dependabotEntries(DEPENDABOT).flatMap((e) => e.dirs);
   const missing = folders.filter((d) => !watched.includes(`/test/${d}`));
   assert.deepEqual(missing, [], `no Dependabot entry for ${missing.join(', ')}: its fixes never come`);
 });
@@ -102,4 +102,10 @@ test('the weekly job asks it, apart from the pinned standards, so one behind nev
   assert.match(wf, /node lib\/test-tool-majors\.mjs check/);
   const jobs = wf.split(/\n  (?=[\w-]+:\n    runs-on)/).filter((j) => /runs-on/.test(j));
   assert.equal(jobs.length, 2, 'two jobs, since each exits 1 when something is behind');
+});
+
+test('a grouped entry moves every folder it lists, with the majors it leaves out', () => {
+  const yml = `version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n  - package-ecosystem: npm\n    directories:\n      - /test/.a-tools\n      - /test/.b-tools\n    ignore:\n      - dependency-name: '*'\n        update-types:\n          - version-update:semver-major\n  - package-ecosystem: npm\n    directory: /test/.c-tools\n`;
+  assert.deepEqual(dependabotEntries(yml).map((e) => [e.ecosystem, e.dirs]), [['github-actions', ['/']], ['npm', ['/test/.a-tools', '/test/.b-tools']], ['npm', ['/test/.c-tools']]]);
+  assert.deepEqual(majorsLeftOut(yml), { '/test/.a-tools': '*', '/test/.b-tools': '*' });
 });

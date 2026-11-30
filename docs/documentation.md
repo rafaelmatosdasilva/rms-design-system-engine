@@ -161,6 +161,7 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 
 - **One dictionary, every format.** Each file is a view of the same DTCG dictionary, so a token has one name and one value everywhere. Its name is its Figma path in kebab case (`color/text/primary` becomes `--color-text-primary` and `$color-text-primary`).
 - **Aliases stay aliases.** A variable that points at another is `var(--color-neutral-900)` in CSS and `$color-neutral-900` in SCSS, never the value copied in.
+- **Each file says which Figma it is from.** The Figma file's name and key, and, with a `FIGMA_TOKEN`, its version and the day that version was saved: in the header of `tokens.css` and `_tokens.scss`, under `$extensions` in `tokens.json`, and under `$metadata` in the Style Dictionary and Tokens Studio files. `theme.json` has no place for it. The date of the export is never written, so exporting tokens that did not change gives the same files, byte for byte, and no change in your history. The control center's Export menu says the same, from the version its last capture recorded.
 - **Figma read as it is now.** It is read the way every other command reads it: through figma-cli, else Figma Console MCP, else the Figma tool of your agent's session. In that last case, the command writes read-only scripts for the agent to run and says to run it again. Each later export reads again only the part of the file that changed.
 - **Your files are never written over.** A file in the folder that no export wrote, or one changed by hand since, stops the run, and nothing is written. Export to another folder with `--out <folder>`.
 - **Already captured.** `--from <snapshot.json>` exports a variables snapshot the engine saved before, without reading Figma.
@@ -527,16 +528,40 @@ rms-design-system-engine --decision-records
   release is a new decision, not an edit.
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
+**Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a
+decision already ruled it out, its side panel on the Prototypes or Requests page shows that decision first, right after
+What to do: the decision, why, and who decided it and when. The decision opens its card on the Decisions page. Agents
+were already told it before they build, and now people see it too. A decision counts when it shares two words with the
+need (or every word of a shorter one), on the same component when both name one.
+
+**Every decision made through the engine is saved as a record too.** A difference kept on purpose, a proposal answered,
+a request decided, a change signed off and a criterion checked by hand each get a record of their own, so your team
+keeps its decisions with its docs and can move them with them.
+
+- **Where.** The folder your team keeps its records in, else a `decisions` folder in an intent layer kept in this
+  project, else `docs/decisions`. Each file is numbered after the last one there, yours included.
+- **What it says.** A title, its status, the day, who decided, its kind (Choice, Ruled out, Exception or Confirmed),
+  what it is about, the decision, what was ruled out and why, and a last line saying the engine saved it and from what.
+- **Changed, never edited.** When the same decision changes (a difference kept for another reason, a request decided
+  again), a new record supersedes the last one. One taken back (a kept difference dropped, a check removed) is a record
+  that says "Taken back", with the status deprecated.
+- **Read once.** The engine's own entry keeps a pointer to its record, and the log reads each decision from the entry
+  while that file is there, saying where it is saved. If that file is gone, the records are the decisions.
+- **Yours to commit.** Nothing is committed for you: the records are part of your docs, as every page of your intent
+  layer is.
+
 A decision a person makes on purpose lives in your intent layer, on the page it is about: a component's, a pattern's, a template's, a flow's, a foundation's or the system's own. It sits under a Decisions heading, one line each: what was decided, what was ruled out, why, who and when. [Tell Claude](features.md#maintain-usage-guidelines) and it writes the line for you to read first, and sends it to the layer only when you ask.
 
 The control center shows them as answers on its **Decisions** page, in the System group, and in a **Decisions** area on each component (the same table, filtered to it):
 
-- **Four kinds a person reads.** A Choice (we do it this way), Ruled out (we don't do this), an Exception (it differs on purpose, or for now) and Confirmed (checked, and it still holds). A rule or a proposal found from repeated findings is a suggestion until someone says yes, so it stays in History.
+- **Four kinds a person reads.** A Choice (we do it this way), Ruled out (we don't do this), an Exception (it differs on purpose, or for now) and Confirmed (checked, and it still holds). A rule or a proposal found from repeated findings is a suggestion until someone says yes, so it stays in History. So does an answer about the documentation itself (whether a component gets a page of its own, or is documented in another's): it is the Documentation page's.
 - **One plain title each**, in the same shape whatever file it came from: "Don't add a Large size", "Keeps the code's corner radius", "Rating stars stays out of the system". The component is never repeated in it: the Affects column names it.
 - **The columns:** Decision, Affects, Kind, Date and Decided by. Filter by Affects (a component, a page or the system) and by Kind.
 - **Only what the title does not say, under it:** what was ruled out, the day an exception is looked at again, or that its component changed since it was decided.
 - **A replaced decision stays,** right after the one that replaced it, saying "Replaced by a later decision", so nobody brings it back.
 - **A row opens one card,** a card for each column: what was ruled out first, then what it affects, its kind, date and who decided, then why and where it is saved. A component's name opens its page.
+- **The same card from History.** A decision's row in History opens its card, as a row of the Decisions page does.
+- **Shown where it applies, too.** A decision that names one of a component's props or options gets a mark beside it in the Playground, asking in the decision's own words ("Why no Large size?"). One that names a token gets "Why this value?" on its row of the Tokens page, and one that repeats a rule's words "Why this rule?" on its row of the Rules page. Each mark opens the decision's card. A replaced decision marks nothing.
 
 The control center shows them in **History** (it was the Changelog): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's History area lists the changes to that component.
 

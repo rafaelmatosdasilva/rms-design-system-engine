@@ -123,7 +123,7 @@ test('a system that builds its tokens from Figma is never stopped for the file t
   assert.deepEqual(t, { lines: [], stop: false }, 'the gate for that file lists the tokens to write into it');
 });
 
-test('the style guide is never built without the tokens it bakes into the page', async () => {
+test('the control center is never built without the tokens it bakes into the page', async () => {
   // What happened to a real team: the stylesheet that declares the tokens was gone, and the build read it as an empty
   // string. The page came out with no font, no spacing and no colour of the system - broken-looking, and silent.
   const d = project({});

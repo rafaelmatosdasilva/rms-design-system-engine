@@ -77,7 +77,7 @@ jobs:
           for ds in demo-ds harbor-ds; do
             dir="$RUNNER_TEMP/$ds"
             cp -R "test/fixtures/$ds" "$dir"
-            (cd "$dir" && node "$GITHUB_WORKSPACE/audit.mjs" --styleguide --no-a11y-bake > /dev/null)
+            (cd "$dir" && node "$GITHUB_WORKSPACE/audit.mjs" --control-center --no-a11y-bake > /dev/null)
           done
       - name: Hear every component with ${{ matrix.label }}
         shell: bash

@@ -2,7 +2,7 @@
 // needs (a bar's tabs), read from the framework's own loops and written in its code as that framework binds them, and
 // the way each framework enters and leaves (Angular's animate.enter and animate.leave, a custom element's :host).
 //
-// The real tests build the style guide of an invented Lit and an invented Angular system with each one's own build,
+// The real tests build the control center of an invented Lit and an invented Angular system with each one's own build,
 // laid in gitignored folders as CI does:
 //   npm ci --prefix test/.lit-tools
 //   npm ci --prefix test/.angular-tools
@@ -68,7 +68,7 @@ test('a class component with no tag of its own is never given its class name as 
   assert.deepEqual(callName('acme card', '/x/AcmeCard.jsx', jsx), { tag: 'AcmeCard', syntax: 'jsx' });
 });
 
-// ── The real thing: each system's style guide built with its own build, and its Playground opened in Chrome ──
+// ── The real thing: each system's control center built with its own build, and its Playground opened in Chrome ──
 const TABS_LIT = `import { LitElement, html, css } from 'lit';
 
 export class AcmeTabs extends LitElement {
@@ -131,8 +131,8 @@ const system = (fixture, tools, files, prefix) => {
   return dir;
 };
 const build = (dir) => {
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(400000) });
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(400000) });
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   return { r, file, data: existsSync(file) ? JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]) : null };
 };
 // The page opened at one component, and asked things in it.

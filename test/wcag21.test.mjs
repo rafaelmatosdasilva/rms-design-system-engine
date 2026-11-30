@@ -65,7 +65,7 @@ test('code: a single-key shortcut on the page, a short timer that closes somethi
   assert.equal(scriptFindings(scriptOnly(vue))[0].line, 5);
 });
 
-test('style guide: a finding in the code goes to the component its file or its code names', () => {
+test('control center: a finding in the code goes to the component its file or its code names', () => {
   const comps = [{ name: 'toast', cls: 'toast' }, { name: 'searchBox', cls: 'searchBox' }];
   const out = wcagStatics([
     { kind: 'timing', file: 'src/toast.js', line: 3, desc: 'a', fix: 'f' },
@@ -108,7 +108,7 @@ test('page: a tip that fades out slowly once Escape is pressed is closed, not on
   });
 });
 
-// Found on a style guide built of a real system: while a control was hovered, the guide drew its own health card again
+// Found on a control center built of a real system: while a control was hovered, the guide drew its own health card again
 // as results came in, and the card was taken for the component's popup that Escape does not close (1.4.13).
 test('page: what the host page redraws of its own while a control is hovered is not the component\'s popup', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(120000) }, async () => {
   await inPage(async (ev) => {
@@ -215,7 +215,7 @@ test('audit: the browser check runs the WCAG 2.1 checks and says which ran, each
   for (const i of d.issues.filter((x) => WCAG21_GUIDE[x.issue])) assert.equal(i.wcag, WCAG21_KIND[i.issue], i.issue);
 });
 
-test('style guide: each Figma annotation says what it feeds, and one no check reads says so', async () => {
+test('control center: each Figma annotation says what it feeds, and one no check reads says so', async () => {
   const { annotationUses } = await import('../lib/a11y-check.mjs');
   const uses = annotationUses({
     annotations: [{ label: 'Role: button' }, { label: 'Escape closes the dialog' }, { label: 'Sizing: fill' }, { label: 'Heading level 2' }, { label: 'Alt: Company logo' }],

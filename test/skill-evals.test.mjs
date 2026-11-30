@@ -11,6 +11,7 @@ import { context, decisionPoints, afterPass, makeHome, cleanup, findClaude, agen
 import { globalChecks, asksForToken, handEdits } from './skill-evals/rules.mjs';
 import { DEV, COMBO, chipFixed, radiusAccepted, burndownTop, figmaRolesScore } from './skill-evals/tasks.mjs';
 import { HELDOUT } from './skill-evals/heldout.mjs';
+import { measuredFiles, resultsEntry } from './skill-evals/record.mjs';
 import { makeFixture, tempDir } from './helpers.mjs';
 
 const CSS_BAD = '.tp-chip.tp-chip--l.tp-chip--icon { height: 36px; }\n.tp-field {\n  height: 36px; box-sizing: border-box;\n}\n';
@@ -238,7 +239,7 @@ test('no CLI on PATH: a run by path that ends "not in parity" (exit 1) still cou
 export function guideMeasured(results, now, files) {
   const sets = [...results.matchAll(/Guide set measured: `([0-9a-f]{12})`/g)].map((m) => m[1]);
   if (sets.includes(now)) return { ok: true, sets };
-  const seen = new Set([...results.matchAll(/^Guide files measured: (.+)$/gm)].flatMap((m) => [...m[1].matchAll(/`([^`]+) ([0-9a-f]{8})`/g)].map((x) => `${x[1]} ${x[2]}`)));
+  const seen = measuredFiles(results);
   const unmeasured = Object.entries(files).filter(([f, h]) => !seen.has(`${f} ${h}`)).map(([f]) => f);
   return { ok: !!seen.size && !unmeasured.length, sets, unmeasured };
 }
@@ -264,6 +265,19 @@ test('a guide set is measured whole or file by file; a file two branches both ch
   assert.deepEqual([both.ok, both.unmeasured], [false, ['reference/u.md']]);
   // An entry from before files were recorded holds only its set.
   assert.equal(guideMeasured('Guide set measured: `aaaaaaaaaaaa` · Project measured: `p`\n', 'zzzzzzzzzzzz', { 'main.md': '1' }).ok, false);
+});
+
+test('a run of one recipe\'s tasks names that recipe alone, and with the entries before it measures the set', () => {
+  const stats = { engine: 'abc1234', tasks: 1, runs: 3, pass: 3, more: [], cost: 0.05, input: 40000, turns: 0, violations: 0, limits: 0, fell: 0, failed: [], project: 'pppppppppppp' };
+  const before = `Guide set measured: \`aaaaaaaaaaaa\` · Project measured: \`pppppppppppp\`\n\nGuide files measured: \`main.md 11111111\` \`cookbook/a.md 22222222\` \`cookbook/b.md 33333333\`\n`;
+  const partial = resultsEntry({ title: 't', what: 'w', guideSet: null, fileHashes: { 'cookbook/a.md': '44444444' }, now: { 'claude-haiku-5-5': stats }, name: 'n' });
+  assert.match(partial, /Guide set measured: only `cookbook\/a\.md` · Project measured: `pppppppppppp`/);
+  assert.match(partial, /^Guide files measured: `cookbook\/a\.md 44444444`$/m);
+  const results = partial + before;
+  assert.deepEqual([...measuredFiles(results)].sort(), ['cookbook/a.md 22222222', 'cookbook/a.md 44444444', 'cookbook/b.md 33333333', 'main.md 11111111']);
+  assert.equal(guideMeasured(results, 'zzzzzzzzzzzz', { 'main.md': '11111111', 'cookbook/a.md': '44444444', 'cookbook/b.md': '33333333' }).ok, true);
+  // The recipe the run left out, changed too, is still unmeasured.
+  assert.deepEqual(guideMeasured(results, 'zzzzzzzzzzzz', { 'main.md': '11111111', 'cookbook/a.md': '44444444', 'cookbook/b.md': '55555555' }).unmeasured, ['cookbook/b.md']);
 });
 
 // The project every run works on is part of the measurement: a change to the demo design system changes every

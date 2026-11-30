@@ -1,6 +1,6 @@
 // Every variant of a component checked, every time, and a Vue design system's components drawn and tried from their
 // code: the project's own Vite renders each .vue file in each of its variants (Figma's, else its own props'), for
-// the browser accessibility check and for the style guide, its SCSS compiled.
+// the browser accessibility check and for the control center, its SCSS compiled.
 //
 // The Vue tests use the build tools a Vue project has installed, laid in a gitignored folder as CI does:
 //   npm ci --prefix test/.vue-tools
@@ -80,28 +80,28 @@ test('the browser check tries every variant of a Vue component, rendered by the 
   assert.equal(d.notRead, undefined, out);
 });
 
-test('the style guide draws a Vue component as the project\'s own Vite renders it, its SCSS compiled', { skip: READY, timeout: budget(300000) }, () => {
+test('the control center draws a Vue component as the project\'s own Vite renders it, its SCSS compiled', { skip: READY, timeout: budget(300000) }, () => {
   const dir = harbor('vue-sg-');
   // Figma has the chip too here, so its page is drawn (a component only the code has is a task, not a page).
   const edit = (f, fn) => { const p = join(dir, f); const j = JSON.parse(readFileSync(p, 'utf8')); fn(j.components ?? j); writeFileSync(p, JSON.stringify(j)); };
   edit('figma/structure.snapshot.json', (c) => { c.chip = { h: 24, defaultVariant: 'Tone=Quiet', variants: { 'Tone=Quiet': { h: 24 } } }; });
   edit('figma/props.snapshot.json', (c) => { c.chip = { nodeId: '9:1', properties: { Tone: { type: 'VARIANT', defaultValue: 'Quiet', variantOptions: ['Quiet', 'Loud'] }, 'label#9:0': { type: 'TEXT', defaultValue: 'Filter' } }, annotations: [] }; });
   edit('ds-config.json', (c) => { c.componentFiles.chip = 'components/HbChip.vue'; });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /4 of 4 Vue components drawn as the project's own Vite renders them\./);
-  const page = readPage(join(dir, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const page = readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html'));
   // What it renders, its bound classes included (a template read cannot know hb-chip--quiet), from its own build.
   assert.match(page, /"name":"chip","cls":"hb-chip"[^}]*"markup":"\\u003cbutton data-v-[a-f0-9]+=\\"\\" class=\\"hb-chip hb-chip--quiet\\" type=\\"button\\" aria-pressed=\\"false\\">Filter\\u003c\/button>"/);
   assert.match(page, /\.hb-chip\[data-v-[a-f0-9]+\] \{\n {2}padding: 4px 8px;\n\}/, 'its scoped SCSS, compiled');
   // Without the packages, its template is read as before, and the summary says why.
   const bare = tempDir('vue-sg-bare-');
   cpSync(HARBOR, bare, { recursive: true });
-  const b = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: bare, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const b = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: bare, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
   assert.match(b.stdout, /Vue components drawn from their templates: the project has no vue package installed\./);
 });
 
-test('the style guide draws each Vue variant as it renders; a page for one component renders only it and what it nests', { skip: READY, timeout: budget(300000) }, async () => {
+test('the control center draws each Vue variant as it renders; a page for one component renders only it and what it nests', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = harbor('vue-sg-variants-');
   // Large adds an element, not only a class; the button nests the badge (its tag, as its file names it).
   writeFileSync(join(dir, 'components', 'HbButton.vue'), `<script setup lang="ts">
@@ -110,11 +110,11 @@ withDefaults(defineProps<{ variant?: 'Primary' | 'Secondary'; size?: 'Small' | '
 </script>
 <template><button :class="['hb-button', { 'hb-button--secondary': variant === 'Secondary' }]" type="button"><span v-if="size === 'Large'" class="hb-button-icon" aria-hidden="true">→</span>{{ label }}<HbBadge /></button></template>
 `);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--component', 'button', '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--component', 'button', '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // The button and the badge it nests: the icon button and the chip are not rendered for this page.
   assert.match(r.stdout, /2 of 2 Vue components drawn as the project's own Vite renders them\./, r.stdout);
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'button.html');
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'button.html');
   const data = JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
   const button = data.components.find((c) => c.name === 'button');
   assert.ok(button.renders?.some((x) => x.props.size === 'Large' && /hb-button-icon/.test(x.markup)), JSON.stringify(button.renders));
@@ -219,6 +219,26 @@ test('a text with no default takes the value the project\'s own pages pass it mo
   const s = propSamples(dir);
   assert.equal(s.icon, 'm/home-m'); assert.equal(s.label, 'Save'); assert.equal(s.buttonSize, 'l');
   assert.equal(s.class, undefined); assert.equal(s.title, undefined, 'a bound value is never taken');
+});
+
+// A page that writes the text null (to show what a missing value draws) gives no sample: taken as one, every variant of
+// the component drew with the text "null" as its address, and the browser asked the host for /null.
+test('a page that writes the text null or undefined gives the prop no sample', () => {
+  const dir = tempDir('vue-samples-null-'); mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src', 'A.vue'), '<template><Card card-image-url="null" label="undefined" /><Card card-image-url="null" size="l" /></template>');
+  const s = propSamples(dir);
+  assert.equal(s.cardImageUrl, undefined); assert.equal(s.label, undefined); assert.equal(s.size, 'l');
+});
+
+// An item's picture address no page gives (an option's imageURL) is left out: its own name and number was an address the
+// browser asked the host for and never found, while a word field still reads as its name.
+test('a list item\'s picture address no page gives is left out, never its own name as an address', async () => {
+  const { sampleValue } = await import('../lib/vue-harness.mjs');
+  for (const f of ['imageURL', 'src', 'thumbnailImage', 'avatarUrl', 'imgSrc']) assert.equal(sampleValue(f, 0), undefined, f);
+  assert.equal(sampleValue('path', 0), 'Path 1', 'a route is only followed when clicked');
+  assert.equal(sampleValue('text', 0), 'Text 1');
+  assert.equal(sampleValue('linkLabel', 1), 'LinkLabel 2', 'a word about a link is still words');
+  assert.equal(sampleValue('imageURL', 0, { imageURL: 'https://example.com/a.png' }), 'https://example.com/a.png', 'one the project gives is used');
 });
 
 test('a part loaded by a name it is given gets the name of a file it can load, the one the code uses most first', async () => {

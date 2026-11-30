@@ -151,7 +151,7 @@ How your system is built, on both sides, is one page in the control center's men
 - **In the code.** [How your code builds a component](#how-your-system-builds-a-component-in-the-code), and what [Lint your codebase](#lint-your-codebase-rules) finds: values written by hand, aliases to deleted tokens, invented variables, hand-built components and near copies in your products.
 - **The code is never changed for you.** A code fix is handed back as a patch to apply.
 
-To keep it out of the menu, set `styleguide.construction` to `"unlisted"` ([all options](../reference/config.md)).
+To keep it out of the menu, set `controlCenter.construction` to `"unlisted"` ([all options](../reference/config.md)).
 
 ### Taking a change in Figma back
 
@@ -344,14 +344,32 @@ Ask how healthy your design system is and the engine answers from what it alread
 
 Ask how a product is doing and the engine answers for that product, beside the system's report (`rms-design-system-engine --health --product <name>`). It reads the product's folder and its built pages, and never runs or changes them.
 
-- Eight questions, in the same four layers:
-  - **Facts**: is it built from the system rather than beside it, do its pages read in order (one main heading, no level skipped), and which other hosts does its code load from or send to.
+- Nine questions, in the same four layers:
+  - **Facts**: is it built from the system rather than beside it, do its pages read in order (one main heading, no level skipped), do its pages draw whole (below), and which other hosts does its code load from or send to.
   - **Contracts**: do its pages work for everyone (from an accessibility run on its pages), and does it test itself.
   - **Intent**: is it on the system's latest release.
   - **Evaluation**: how much a page of it loads from its own folder, and whether it measures how it is used.
 - **Its pages opened in a browser.** With Chrome on the computer, each built page is opened in it too: every request to another host, and the time to the first thing drawn and to everything loaded, once on a normal network and once on a slow one (400 ms, 400 kbit/s). `--no-browser` reads the files only.
 - Each answer has its evidence, what the engine did not see (what a page sends once a person signs in, how it opens in Firefox or Safari), the command that answers it, and what only the product's team can tell.
 - It is written to `.design-system-engine-out/product-health-<name>.md`, and kept, so the next report says what got better or worse.
+
+#### What only a drawn page shows
+
+Every token and code check can pass while the page a person opens is broken in ways only a browser shows. The engine draws each prototype page (`--prototype`) and each product's built pages (`--health --product <name>`) at a phone's, a tablet's and a desktop's width, in light and in dark, and reads:
+
+- **A shadow or a focus ring cut by an ancestor** that clips (`overflow: hidden`), with the side it is cut on. Each control is focused as the keyboard would, so its real ring is the one measured.
+- **Content past a rounded corner**: a square image or fill in the corner of a box that is rounded but does not clip.
+- **One text drawn over another**, from two different elements.
+- **A font the browser stood in for**: the family a page names, against the font Chrome says it really drew with.
+- **The errors the page reports** as it draws.
+
+It also scrolls each page with Chrome's own wheel, never a script:
+
+- **A scroll trap**: a list that keeps the wheel once it reaches its end, so the page below it cannot be reached from there.
+- **A scroller too small to use**: less than two of its own lines shown, with more inside it.
+- **The page's end under a fixed bar**: its last words still hidden by a bar fixed to the bottom, however far it is scrolled.
+
+**Each check proves itself first.** Before a page is read, every check is tried on a page planted with exactly its fault. A check that misses its own fault is said as not proved on that run, and what it found is left out rather than shown as a pass.
 
 #### A product's screens, drawn from the system
 
@@ -562,15 +580,15 @@ check, the control center, the playground, Code Connect drafts, contracts and st
 - **Proven on real code.** A public Lit library of 58 components and a public Angular library of 77 were read this way: 42 and 67 of them with their class (the rest draw no element of their own), with their options, defaults, descriptions, events and slots.
 - **The codebase rules proven too.** On the same Lit library, 54 of its 58 components are read with their parts and states (42 before, with none of their states), and on Angular Material's buttons, chips, checkbox and slide toggle, 8 of 11 have their states (none before). On a public set of seven plain Web Components, written without a library, 6 have their root and states (`:host([checked])`, `:host([disabled])`, none before), and the seventh is said to have no styles of its own.
 - **Lit drawn as it ships.** With Lit and Vite installed, each Lit component is drawn by your own Vite in a real browser, in each of its cases, each value set as a property as Lit reads it. Its tag is the one it defines, or the one a file beside it registers. The accessibility check and the browser measurements read through its shadow root.
-- **On the control center too.** Each case is kept as a declarative shadow root, with the styles Lit adopted inside it, so the page shows it as Lit drew it without running Lit. `styleguide.renderLit: false` leaves them undrawn.
+- **On the control center too.** Each case is kept as a declarative shadow root, with the styles Lit adopted inside it, so the page shows it as Lit drew it without running Lit. `controlCenter.renderLit: false` leaves them undrawn.
 - **Your own build only.** A Lit library built without Vite (with Rollup or the web dev server alone) is said so, and its components get the checks that read code.
 - **Angular compiled by your own compiler.** With Angular installed, its compiler (`@angular/compiler-cli`, the one `ng build` runs) compiles each Angular component ahead of time, with your own tsconfig, its template and its stylesheets inside it. A stylesheet in Sass is compiled by your own Sass, as your builder does. What the compiler refuses (a template naming what the component lacks) is said with its own error.
 - **Angular drawn as it ships.** Your own Vite (yours, or the one `@angular/build` installs) serves the compiled components, and your own Angular draws each in each of its cases, on the element its selector names. Each value is set as an input by the name a template uses (an alias among them), what a person puts in it is projected into its `<ng-content>`, and a library that ships partly compiled (Angular Material) is finished by your own `@angular/compiler`. No zone.js is needed from Angular 18 on, and before that your own zone.js runs. The accessibility check and the browser measurements read it drawn.
-- **On the control center too.** Each case is kept as Angular drew it, with the styles Angular scoped to it and a library's own styles beside it. `styleguide.renderAngular: false` leaves them undrawn.
+- **On the control center too.** Each case is kept as Angular drew it, with the styles Angular scoped to it and a library's own styles beside it. `controlCenter.renderAngular: false` leaves them undrawn.
 - **Proven on a real app.** An app the Angular CLI made (Angular 22, SCSS, no zone.js) with Angular Material had all three of its components drawn in all ten of their cases: Material's buttons and slide toggle among them, its theme and its styles kept.
 - **Svelte drawn as it ships.** With Svelte, its plugin for Vite (`@sveltejs/vite-plugin-svelte`) and Vite installed, each Svelte component is built by your own Svelte and drawn in a real browser, in each of its cases. Svelte 5 mounts it and Svelte 3 and 4 make it, as each of them does, and what a person puts in it goes in as its content. Your `svelte.config.js` is read by your own plugin, as it always is. A SvelteKit app's own Vite config starts its router, so it is left out, and `$lib` points at `src/lib`. The accessibility check and the browser measurements read it drawn.
 - **Svelte 5's props.** What `$props()` is taken apart into is its props, with their defaults (`let { size = 'm' } = $props()`), and the content it renders (`{@render children()}`, a named snippet) is what it holds. Svelte 3 and 4's `export let` are read as before. A Svelte file's props are read from its script only, so a selector in its styles (`[aria-pressed='true']`) is never a default.
-- **On the control center too.** Each case is kept as Svelte drew it, with the styles Svelte scoped to it. `styleguide.renderSvelte: false` leaves them undrawn.
+- **On the control center too.** Each case is kept as Svelte drew it, with the styles Svelte scoped to it. `controlCenter.renderSvelte: false` leaves them undrawn.
 - **Every case can draw.** A prop a component requires (`input.required()`) is given in every case, never only in its own, since without it the component refuses to draw. This holds for every framework.
 
 #### Values written by hand
@@ -822,7 +840,7 @@ what failed, what changed since the run before, what is open, where to read the 
 - **What changed since the last run** comes first after the count: the checks that fail now and passed before
   ("worse since the last run"), then the ones fixed, read from the project's parity history. An old failure is said
   as old ("no check changed since the last run"), so a new one stands out.
-- **A style guide build** with `--notify` (`--styleguide --notify`) says when it ends: built or not, what the page
+- **A control center build** with `--notify` (`--control-center --notify`) says when it ends: built or not, what the page
   holds, whether its own check found a problem, and whether it went to the page your team opens.
 
 - Put the address in your CI's secrets as `DSE_CHAT_WEBHOOK`. It must be `https`.

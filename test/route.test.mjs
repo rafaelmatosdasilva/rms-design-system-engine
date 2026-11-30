@@ -169,13 +169,17 @@ test('a request to build from Figma goes to the build recipe; new UI in a built 
   assert.deepEqual(r('how do I build components from figma?', build).run, []);
 });
 
-// The style guide asked for is built (for the component named, when there is one); never a plain audit in its place.
-test('a request for the style guide builds it, scoped to the component it names', () => {
+// The control center asked for is built (for the component named, when there is one); never a plain audit in its place.
+test('a request for the control center builds it, scoped to the component it names', () => {
   const comps = ['buttonPrimary', 'modal'];
-  assert.deepEqual(route('build the style guide', { components: comps }).run, ['rms-design-system-engine --styleguide']);
-  assert.deepEqual(route('build the style guide for buttonprimary', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --styleguide']);
-  assert.deepEqual(route('show the accessibility of buttonPrimary in the styleguide', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --styleguide'], 'a request that names the style guide gets it');
+  assert.deepEqual(route('build the control center', { components: comps }).run, ['rms-design-system-engine --control-center']);
+  assert.deepEqual(route('build the style guide', { components: comps }).run, ['rms-design-system-engine --control-center']);
+  assert.deepEqual(route('build the control center for buttonprimary', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --control-center']);
+  assert.deepEqual(route('build the style guide for buttonprimary', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --control-center']);
+  assert.deepEqual(route('show the accessibility of buttonPrimary in the styleguide', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --control-center'], 'a request that names the control center gets it');
+  assert.deepEqual(route('show the accessibility of buttonPrimary in the styleguide', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --control-center'], 'a request that names the style guide gets it');
   assert.deepEqual(route('check the accessibility of buttonPrimary', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --only accessibility'], 'accessibility alone stays in the chat');
+  assert.equal(route('fix the focus ring in the control center', { components: comps }).recipe, 'fix-a-difference');
   assert.equal(route('fix the focus ring in the style guide', { components: comps }).recipe, 'fix-a-difference');
 });
 
@@ -183,12 +187,14 @@ test('a request for the style guide builds it, scoped to the component it names'
 // git link) and its Figma file are asked for at once, and the request runs there; this folder's system never stands in.
 test('another design system than the one set up here: its code and Figma link are asked for, then it runs there', () => {
   const names = ['Harbor Design System', '@harbor/ui', 'harbor-ds'];
-  const ask = route('build the style guide for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] });
-  assert.equal(ask.run[0], "rms-design-system-engine --project='<Northwind's folder or repository link>' --component buttonPrimary --styleguide", 'its component, named as one, is scoped there too');
+  const ask = route('build the control center for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] });
+  assert.deepEqual(route('build the style guide for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] }).run, route('build the control center for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] }).run, 'the old words reach the same answer');
+  assert.equal(ask.run[0], "rms-design-system-engine --project='<Northwind's folder or repository link>' --component buttonPrimary --control-center", 'its component, named as one, is scoped there too');
   assert.match(ask.ask, /^where Northwind's code is \(this folder, another folder on this computer, or a link to its repository on GitHub or GitLab\), and the link to Northwind's Figma file/);
   assert.match(ask.notes[0], /never run this folder's system in its place/);
-  const given = route("build the style guide for northwind DS: the code is in '/Users/me/Work/northwind ds', Figma https://www.figma.com/design/AbC123/Northwind", { names });
-  assert.deepEqual(given.run, ["rms-design-system-engine --project='/Users/me/Work/northwind ds' --figma-url='https://www.figma.com/design/AbC123/Northwind' --styleguide"]);
+  const given = route("build the control center for northwind DS: the code is in '/Users/me/Work/northwind ds', Figma https://www.figma.com/design/AbC123/Northwind", { names });
+  assert.deepEqual(route("build the style guide for northwind DS: the code is in '/Users/me/Work/northwind ds', Figma https://www.figma.com/design/AbC123/Northwind", { names }).run, route("build the control center for northwind DS: the code is in '/Users/me/Work/northwind ds', Figma https://www.figma.com/design/AbC123/Northwind", { names }).run, 'the old words reach the same answer');
+  assert.deepEqual(given.run, ["rms-design-system-engine --project='/Users/me/Work/northwind ds' --figma-url='https://www.figma.com/design/AbC123/Northwind' --control-center"]);
   assert.equal(given.ask, undefined);
   assert.match(routeText(given, ''), /NEXT: run the command above/);
   // In a cloud session a folder on the person's computer cannot be read: the git link is asked for, and how to work on
@@ -198,13 +204,13 @@ test('another design system than the one set up here: its code and Figma link ar
   // This folder's own system, however it is named, and words that are no name, are not another system.
   assert.equal(otherSystem('build the tag from our Figma design system as a React component', names), null, 'Figma is a tool, not a system');
   assert.equal(otherSystem('check the React DS components', names), null);
-  for (const t of ['build the Harbor DS style guide', 'check our design system', 'audit the whole DS', 'check the harbor design system', 'check DS', 'write ds-config.json by hand']) assert.ok(!route(t, { names }).ask, t);
+  for (const t of ['build the Harbor DS control center', 'check our design system', 'audit the whole DS', 'check the harbor design system', 'check DS', 'write ds-config.json by hand']) assert.ok(!route(t, { names }).ask, t);
 });
 
 test('a person who says they checked a criterion has it recorded as theirs', () => {
   const x = r('field 1.3.3 is checked');
   assert.equal(x.recipe, 'a11y-notes');
-  assert.deepEqual(x.run, ['rms-design-system-engine --checked field 1.3.3', 'rms-design-system-engine --styleguide']);
+  assert.deepEqual(x.run, ['rms-design-system-engine --checked field 1.3.3', 'rms-design-system-engine --control-center']);
   assert.deepEqual(r('I checked 1.4.5 and 2.4.6 on the chip').run.slice(0, 2), ['rms-design-system-engine --checked chip 1.4.5', 'rms-design-system-engine --checked chip 2.4.6']);
   assert.deepEqual(r('1.3.3 is checked').run, []);                 // no component named: ask which
   assert.ok(!r('check the accessibility of the chip').run.some((c) => /--checked/.test(c)));
@@ -394,20 +400,20 @@ test('Code Connect files drafted from the contracts, for the components that hav
   assert.notDeepEqual(r('how do I write a Code Connect file?').run, ['rms-design-system-engine --code-connect-draft']);
 });
 
-test('asked to keep the style guide up to date by itself: a round now, since nothing does it by itself', () => {
-  // Nothing rebuilds a style guide on its own - no job on anyone's computer, nothing on a schedule - so the answer to
+test('asked to keep the control center up to date by itself: a round now, since nothing does it by itself', () => {
+  // Nothing rebuilds a control center on its own - no job on anyone's computer, nothing on a schedule - so the answer to
   // "turn it on" and to "turn it off" is the same: a round is asked for, and builds only what the change reached.
-  for (const t of ['update the style guide automatically every time there is a change', 'keep the style guide up to date by itself', 'stop updating the style guide automatically']) {
-    assert.deepEqual([r(t).recipe, r(t).run], ['publish-styleguide', ['rms-design-system-engine --auto']], t);
-    assert.match(r(t).notes.join(' '), /Nothing rebuilds the style guide by itself/, t);
+  for (const t of ['update the control center automatically every time there is a change', 'keep the control center up to date by itself', 'stop updating the control center automatically']) {
+    assert.deepEqual([r(t).recipe, r(t).run], ['publish-control-center', ['rms-design-system-engine --auto']], t);
+    assert.match(r(t).notes.join(' '), /Nothing rebuilds the control center by itself/, t);
   }
-  assert.deepEqual(r('publish the style guide for the team').run, ['rms-design-system-engine --publish-styleguide']);
-  assert.deepEqual(r('build the style guide').run, ['rms-design-system-engine --styleguide']);
+  assert.deepEqual(r('publish the control center for the team').run, ['rms-design-system-engine --publish-control-center']);
+  assert.deepEqual(r('build the control center').run, ['rms-design-system-engine --control-center']);
 });
 
 test('a routed command an MCP tool runs is said as that tool too, for an agent with no shell; one no tool runs is not', async () => {
   const { routeText } = await import('../lib/route.mjs');
-  const t = routeText({ recipe: 'ask-the-system', run: ['rms-design-system-engine --query radius', 'rms-design-system-engine --summary', 'rms-design-system-engine --styleguide'], notes: [] }, '');
+  const t = routeText({ recipe: 'ask-the-system', run: ['rms-design-system-engine --query radius', 'rms-design-system-engine --summary', 'rms-design-system-engine --control-center'], notes: [] }, '');
   assert.match(t, /^RUN: rms-design-system-engine --query radius$/m, 'the shell first, where there is one');
   assert.match(t, /^RUN \(no shell\): the query tool \(terms: radius\)$/m);
   assert.match(t, /^RUN \(no shell\): the summary tool$/m);

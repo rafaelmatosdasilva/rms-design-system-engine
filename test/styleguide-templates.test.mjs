@@ -1,4 +1,4 @@
-// The style guide's Templates page: each page frame Figma composes of the system's components (templates[] and its
+// The control center's Templates page: each page frame Figma composes of the system's components (templates[] and its
 // snapshot), what it is made of in Figma's order, whether its code uses each one, and the frame it comes from. The
 // template composition gate reads the same answer (template-composition.mjs), so the page and the gate agree.
 import { test } from 'node:test';
@@ -60,11 +60,11 @@ test('a template\'s parts: used, not in the code, kept out on purpose, in progre
   assert.deepEqual([wip.inProgress, wip.file, wip.parts.map((p) => p.state)], [true, null, ['in-progress', 'in-progress', 'in-progress']]);
 });
 
-test('the style guide carries each template with its parts, its Figma link and its picture, and draws the Templates page', { timeout: budget(300000) }, async (t) => {
+test('the control center carries each template with its parts, its Figma link and its picture, and draws the Templates page', { timeout: budget(300000) }, async (t) => {
   const { dir } = project();
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FIGMA_TOKEN: '' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FIGMA_TOKEN: '' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const page = readPage(file);
   const data = JSON.parse(page.match(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/)[1]);
   const settings = data.templates.find((x) => x.name === 'Settings');

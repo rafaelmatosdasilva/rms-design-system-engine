@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 // test/skill-evals/continuous.mjs - the evaluation a guide change needs, run and recorded in one command.
 //
-//   node test/skill-evals/continuous.mjs [--model claude-haiku-4-5-20251001] [--name <record>] [--title "…"] [--what "…"]
+//   node test/skill-evals/continuous.mjs [--model claude-haiku-4-5-20251001] [--name <record>] [--title "…"] [--what "…"] [--changed]
+//
+// --changed measures only what the change can move: when every guide file no entry has measured yet is a recipe, and
+// the router hands each of them to at least one task, only those tasks run (new-ui-saved still at 10 when it is one),
+// and the entry records those recipes alone (Guide files measured), which with the entries before it covers the set.
+// A change to the main file or the reference, which every task reads, or to a recipe no task follows, runs every task
+// as before.
 //
 // Runs the guide tasks with the skill on the committed engine (3 runs each, new-ui-saved at 10), waits out a usage
 // limit and carries on where it stopped, then records the runs (record.mjs --entry): the RESULTS.md entry, the records
@@ -48,6 +54,25 @@ if (existsSync(file)) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// --changed: the guide files no entry has measured, and the tasks that follow them, when only recipes moved and each
+// has a task. → { files, tasks } or null (measure every task).
+async function changedOnly() {
+  const { guideFileHashes } = await import(pathToFileURL(join(ENGINE, 'lib', 'skill-files.mjs')).href);
+  const { measuredFiles } = await import('./record.mjs');
+  const seen = measuredFiles(readFileSync(join(HERE, 'RESULTS.md'), 'utf8'));
+  const files = Object.entries(guideFileHashes(ENGINE)).filter(([f, h]) => !seen.has(`${f} ${h}`)).map(([f]) => f);
+  if (!files.length) { console.log('Every guide file is measured already: nothing to run'); process.exit(0); }
+  const recipes = files.map((f) => /^cookbook\/(.+)\.md$/.exec(f)?.[1] ?? null);
+  if (recipes.includes(null)) { console.log(`--changed: ${files.filter((f, i) => recipes[i] === null).join(', ')} is read by every task, so every task runs`); return null; }
+  const { recipesOf } = await import('./model-change.mjs');
+  const { DEV } = await import('./tasks.mjs');
+  const { HELDOUT } = await import('./heldout.mjs');
+  const routed = await recipesOf([...DEV, ...HELDOUT]);
+  const lonely = recipes.filter((r) => !Object.values(routed).includes(r));
+  if (lonely.length) { console.log(`--changed: no task is routed to ${lonely.join(', ')}, so every task runs`); return null; }
+  return { files, tasks: Object.keys(routed).filter((t) => recipes.includes(routed[t])) };
+}
+
 async function step(args) {
   let retried = false;
   for (let attempt = 1; attempt <= 60; attempt++) {
@@ -61,8 +86,16 @@ async function step(args) {
   }
   console.log('✗ still paused after 60 tries'); process.exit(3);
 }
-await step(['--runs', '3', '--set', 'all', '--jobs', '3']);
-await step(['--runs', '10', '--only', 'new-ui-saved', '--jobs', '3']);
+const plan = argv.includes('--changed') ? await changedOnly() : null;
+if (plan) {
+  console.log(`Measuring only ${plan.files.join(', ')}: the tasks routed to it, ${plan.tasks.join(', ')}`);
+  const three = plan.tasks.filter((t) => t !== 'new-ui-saved');
+  if (three.length) await step(['--runs', '3', '--set', 'all', '--only', three.join(','), '--jobs', '3']);
+  if (plan.tasks.includes('new-ui-saved')) await step(['--runs', '10', '--only', 'new-ui-saved', '--jobs', '3']);
+} else {
+  await step(['--runs', '3', '--set', 'all', '--jobs', '3']);
+  await step(['--runs', '10', '--only', 'new-ui-saved', '--jobs', '3']);
+}
 
 const slug = git('log', '-1', '--format=%s').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim().split(/\s+/).slice(0, 5).join('-');
 // Never over an earlier record: a day's runs from commits worded alike get -2, -3.
@@ -70,5 +103,6 @@ const base = `${new Date().toISOString().slice(0, 10)}-${slug}`;
 let free = base; for (let n = 2; existsSync(join(HERE, 'records', free)); n++) free = `${base}-${n}`;
 const name = opt('name', free);
 const rec = spawnSync(process.execPath, [join(HERE, 'record.mjs'), name, file, '--entry',
-  ...(opt('title') ? ['--title', opt('title')] : []), ...(opt('what') ? ['--what', opt('what')] : [])], { cwd: ENGINE, stdio: 'inherit' });
+  ...(opt('title') ? ['--title', opt('title')] : []), ...(opt('what') ? ['--what', opt('what')] : []),
+  ...(plan ? ['--files', plan.files.join(',')] : [])], { cwd: ENGINE, stdio: 'inherit' });
 process.exit(rec.status ?? 2);

@@ -29,7 +29,7 @@ test('what a row says about where it was tried, by what the criterion depends on
   assert.match(triedIn({ browser: 'same' }), /^Same in every browser/);
   assert.match(triedIn({ browser: 'chrome' }), /^Chrome only: the other engines expose nothing/);
   assert.match(triedIn({ browser: 'each' }), /^Tried in Chrome alone\. This is one a browser decides, so Firefox and WebKit can differ, and the pass in them does not try it yet\.$/);
-  assert.match(triedIn({ browser: 'each', pass: true }), /^Tried in Chrome\. This is one a browser decides: Firefox and WebKit try it on the style guide's components/);
+  assert.match(triedIn({ browser: 'each', pass: true }), /^Tried in Chrome\. This is one a browser decides: Firefox and WebKit try it on the control center's components/);
   // A criterion with nothing said about it is read as the same everywhere, never as tried in all of them.
   assert.match(triedIn({}), /^Same in every browser/);
   // What is installed changes nothing a run answered, so it changes nothing the row says: one page built here and one
@@ -38,7 +38,7 @@ test('what a row says about where it was tried, by what the criterion depends on
 });
 
 test('what a run says about the browsers is the same on every machine, with no path in it', () => {
-  assert.match(BROWSER_RUN_LINE, /answered for Chrome alone this run\. Firefox and WebKit try them on the style guide's components/);
+  assert.match(BROWSER_RUN_LINE, /answered for Chrome alone this run\. Firefox and WebKit try them on the control center's components/);
   assert.doesNotMatch(BROWSER_RUN_LINE, /\/|installed|\bhere\b/, 'nothing about this machine: a report is pasted and compared');
 });
 
@@ -59,12 +59,12 @@ test('a browser that is not here is named as missing, never passed over', () => 
   // Turned off by name, as Chrome can be.
   assert.equal(findFirefox({ env: { DESIGN_SYSTEM_ENGINE_FIREFOX: 'none' } }), null);
   assert.equal(findWebKit({ env: { DESIGN_SYSTEM_ENGINE_WEBKIT: 'none' } }), null);
-  // What the run records is names, never paths: the style guide is published.
+  // What the run records is names, never paths: the control center is published.
   const here = browsersHere();
   for (const v of Object.values(here)) assert.ok(v === null || typeof v === 'string');
 });
 
-test('the style guide says where each criterion was tried, worked out once', () => {
+test('the control center says where each criterion was tried, worked out once', () => {
   const page = templateText();
   assert.match(page, /WCAG\.tried\[r\.k\.browser === 'each' && \(WCAG\.passSc \|\| \[\]\)\.indexOf\(r\.k\.sc\) >= 0 \? 'pass' : \(r\.k\.browser \|\| 'same'\)\]/, 'the row reads the line for its kind');
   assert.match(page, /'Tried in ' \+ bbRow\.line/, 'a row the other browsers tried says each browser\'s result');

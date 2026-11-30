@@ -1,4 +1,4 @@
-// git-rebuild: the person's own style guide built again after each commit and each change pulled in, by the project's
+// git-rebuild: the person's own control center built again after each commit and each change pulled in, by the project's
 // git hooks. Only where a page was built before, never on CI or with "hooks": false, an amend never twice; git goes on
 // at once and two events close together are one build and then one more.
 import { test } from 'node:test';
@@ -15,7 +15,7 @@ import { makeFixture, budget } from './helpers.mjs';
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ENV = { ...process.env, CI: '', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'QA', GIT_AUTHOR_EMAIL: 'qa@example.com', GIT_COMMITTER_NAME: 'QA', GIT_COMMITTER_EMAIL: 'qa@example.com' };
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, env: ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-const page = (dir, at = '.design-system-engine-out/styleguide/index.html') => { mkdirSync(dirname(join(dir, at)), { recursive: true }); writeFileSync(join(dir, at), '<html></html>'); };
+const page = (dir, at = '.design-system-engine-out/control-center/index.html') => { mkdirSync(dirname(join(dir, at)), { recursive: true }); writeFileSync(join(dir, at), '<html></html>'); };
 // Waits for a build started on its own to let go of its lock, so no test leaves one running.
 async function settled(dir, ms = budget(60000)) {
   const end = Date.now() + ms;
@@ -55,7 +55,7 @@ test('the build carries none of the places git sets inside a hook, and git never
   assert.equal(seen.opts.cwd, '/repo');
   assert.deepEqual(seen.opts.env, { PATH: '/bin' });
   assert.equal(unref, true);
-  assert.match(startedText(), /your local style guide is being built again/);
+  assert.match(startedText(), /your local control center is being built again/);
 });
 
 test('events close together are one build and then one more; one that finds a build running only leaves its mark', async () => {
@@ -92,7 +92,7 @@ test('one quick build: the engine\'s own, what it printed kept as the last build
   let seen = null;
   const code = quickBuild(dir, { script: '/engine/lib/audit.mjs', env: { PATH: '/bin', GIT_INDEX_FILE: '/x' }, run: (cmd, args, opts) => { seen = { args, opts }; return { status: 0 }; } });
   assert.equal(code, 0);
-  assert.deepEqual(seen.args, ['/engine/lib/audit.mjs', '--styleguide', '--quick'], 'the page for the person, never the team\'s: nothing sent, nothing published');
+  assert.deepEqual(seen.args, ['/engine/lib/audit.mjs', '--control-center', '--quick'], 'the page for the person, never the team\'s: nothing sent, nothing published');
   assert.deepEqual(seen.opts.env, { PATH: '/bin' });
   assert.ok(existsSync(join(dir, LOG)));
 });
@@ -134,7 +134,7 @@ test('a commit builds the page again on its own and goes ahead at once; with no 
   git(dir, 'add', '-A');
   const first = spawnSync('git', ['commit', '-q', '-m', 'one'], { cwd: dir, env: ENV, encoding: 'utf8' });
   assert.equal(first.status, 0, first.stderr);
-  assert.doesNotMatch(first.stderr, /style guide/);
+  assert.doesNotMatch(first.stderr, /control center/);
   assert.equal(existsSync(join(dir, LOG)), false);
   // A page built once: each commit after builds it again, and the commit is not held for it.
   page(dir);
@@ -142,10 +142,10 @@ test('a commit builds the page again on its own and goes ahead at once; with no 
   git(dir, 'add', '-A');
   const second = spawnSync('git', ['commit', '-q', '-m', 'two'], { cwd: dir, env: ENV, encoding: 'utf8' });
   assert.equal(second.status, 0, second.stderr);
-  assert.match(second.stderr, /your local style guide is being built again/);
+  assert.match(second.stderr, /your local control center is being built again/);
   assert.ok(await settled(dir), 'the build ends on its own and lets go of its lock');
   assert.match(readFileSync(join(dir, LOG), 'utf8'), /A quick build/, 'the quick build ran: nothing sent, nothing published');
-  assert.match(readFileSync(join(dir, '.design-system-engine-out/styleguide/index.html'), 'utf8'), /design-system-engine-build" content="quick"/, 'the page is the one the build wrote, marked as quick');
+  assert.match(readFileSync(join(dir, '.design-system-engine-out/control-center/index.html'), 'utf8'), /design-system-engine-build" content="quick"/, 'the page is the one the build wrote, marked as quick');
 });
 
 test('the command: an event outside a project passes, a wrong one says how it is used', () => {
@@ -192,7 +192,7 @@ test('a behind page is built again only where one was built, never on CI, with h
   const spawn = () => { spawned++; return { pid: 1, unref() {} }; };
   const run = (o = {}) => rebuildIfBehind(dir, { cfg: {}, env: {}, script: '/engine/lib/audit.mjs', engineDir: e.dir, spawn, ...o });
   assert.equal(run().started, false, 'no page built here yet');
-  page(dir); writeFileSync(join(dir, '.design-system-engine-out/styleguide/index.html'), `<html><head>${stampMeta({ engine: e.first, code: 'code-old' })}</head></html>`);
+  page(dir); writeFileSync(join(dir, '.design-system-engine-out/control-center/index.html'), `<html><head>${stampMeta({ engine: e.first, code: 'code-old' })}</head></html>`);
   assert.equal(run({ env: { CI: 'true' } }).started, false);
   assert.equal(run({ cfg: { hooks: false } }).started, false);
   writeFileSync(join(dir, LOCK), '{}');
@@ -205,10 +205,10 @@ test('a behind page is built again only where one was built, never on CI, with h
 
 test('at the end of a turn in a project that is no git repository, a page built from other code is built again', { timeout: budget(120000) }, async () => {
   const dir = gitlabProject('code-new');
-  page(dir); writeFileSync(join(dir, '.design-system-engine-out/styleguide/index.html'), `<html><head>${stampMeta({ engine: null, code: 'code-old' })}</head></html>`);
+  page(dir); writeFileSync(join(dir, '.design-system-engine-out/control-center/index.html'), `<html><head>${stampMeta({ engine: null, code: 'code-old' })}</head></html>`);
   const r = spawnSync(process.execPath, [join(ENGINE, 'guard.mjs')], { input: JSON.stringify({ hook_event_name: 'Stop', cwd: dir, session_id: 's' }), encoding: 'utf8', env: ENV });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(await settled(dir), 'the build ends on its own');
-  const now = readFileSync(join(dir, '.design-system-engine-out/styleguide/index.html'), 'utf8');
+  const now = readFileSync(join(dir, '.design-system-engine-out/control-center/index.html'), 'utf8');
   assert.match(now, /code&quot;:&quot;code-new&quot;/, 'the page now says the code it was built from');
 });

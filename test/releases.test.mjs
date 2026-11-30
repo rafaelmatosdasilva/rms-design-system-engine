@@ -76,7 +76,7 @@ test('a product still on an older version past a release\'s day is a task on the
   assert.equal(kiosk.todo, 'Move kiosk to 2.0.0.');
 });
 
-test('the style guide\'s Tasks list names a late product, with its team after who acts', async () => {
+test('the control center\'s Tasks list names a late product, with its team after who acts', async () => {
   const { generateStyleguide } = await import('../lib/styleguide-gen.mjs');
   const sys = tempDir('releases-guide-'), app = join(sys, 'apps', 'shop');
   mkdirSync(join(app, 'src'), { recursive: true }); mkdirSync(join(sys, 'src'), { recursive: true });
@@ -85,7 +85,7 @@ test('the style guide\'s Tasks list names a late product, with its team after wh
   writeFileSync(join(app, 'package.json'), JSON.stringify({ dependencies: { '@acme/kit': '^1.2.0' } }));
   writeFileSync(join(app, 'README.md'), 'Use `<tile-card size="xl">`.');
   writeFileSync(join(sys, RELEASES_FILE), JSON.stringify({ version: 1, releases: [{ version: '2.0.0', at: '2026-01-01T00:00:00Z', moveBy: '2026-04-01', changes: [{ kind: 'component', name: 'tileCard', says: 'tileCard: prop "size" removed option(s) xl' }] }] }));
-  const out = '.design-system-engine-out/styleguide.html';
+  const out = '.design-system-engine-out/control-center.html';
   await generateStyleguide(sys, { paths: { themeCSS: 'src/theme.css' }, pluginDirs: { shop: 'apps/shop' }, owners: { shop: 'Shop team' } }, { out });
   const html = readFileSync(join(sys, out), 'utf8');
   assert.match(html, /shop is still on 1\.2\.0: 2\.0\.0 was to be taken by 2026-04-01/);

@@ -1,8 +1,8 @@
-// The theme editor: the style guide's editor for new themes of the system. Create new theme… in the Theme choice (or a
+// The theme editor: the control center's editor for new themes of the system. Create new theme… in the Theme choice (or a
 // button beside it, for a system with no brands) opens a panel: the form on the left (from scratch today; from a Figma
 // file, a file of tokens or pictures next), a Showroom screen on the right that takes the theme live while it is set,
 // and a component clicked in it shows its own tokens to change. A theme is kept in this browser and as a file in the
-// person's themes folder (styleguide.themes: <folder>/<system>/), which the next build puts into the page; the team's
+// person's themes folder (controlCenter.themes: <folder>/<system>/), which the next build puts into the page; the team's
 // themes store adds the ones others made. It changes no code: a theme is tokens over the system, never the system.
 // Its own script, after the page's (which it builds on: window.SG); its themes are in #sg-theme-editor-data.
 (function () {
@@ -12,7 +12,7 @@
   function linkIn(a, mode) { return typeof a === 'string' ? a : a ? a[mode === 'dark' ? 'dark' : 'light'] : undefined; }
   function linkSet(a, mode, to) { if (!mode) return to; var both = typeof a === 'string' ? { light: a, dark: a } : Object.assign({}, a || {}); both[mode] = to; return both; }
   var DATA_EL = document.getElementById('sg-theme-editor-data'), EDITOR = (function () { try { return JSON.parse((DATA_EL && DATA_EL.textContent) || '{}') || {}; } catch (e) { return {}; } })();
-  // What this browser keeps is kept per system: every style guide opened from disk shares one storage, so a theme made
+  // What this browser keeps is kept per system: every control center opened from disk shares one storage, so a theme made
   // on one guide never shows on another's Theme list. (What the keys held before, for every system at once, is left as
   // it was and read by none.)
   if (EDITOR.enabled !== true) return;   // Coming soon: on only where the page's data turns it on (the demo)
@@ -1454,7 +1454,7 @@
   // file each in its <system>/ subfolder, which the build puts into the page. This browser keeps a working copy: a file newer than it
   // replaces it, and a theme deleted here is not brought back by its file.
   var GONE_KEY = 'sg-ts-deleted' + PER, FILES = (EDITOR.files || []).filter(function (t) { return t && t.id && t.name; });
-  var SYS = EDITOR.system || 'system', HOME = EDITOR.folder || '';   // the themes folder, as the setup writes it (styleguide.themes)
+  var SYS = EDITOR.system || 'system', HOME = EDITOR.folder || '';   // the themes folder, as the setup writes it (controlCenter.themes)
   var gone = function () { try { return JSON.parse(localStorage.getItem(GONE_KEY) || '[]'); } catch (e) { return []; } };
   (function () {
     var list = savedThemes(), off = gone(), moved = false;
@@ -1480,7 +1480,7 @@
   var askFolder = function () {
     return new Promise(function (ok) {
       var d = document.createElement('dialog'); d.className = 'sg-dialog'; d.setAttribute('aria-labelledby', 'sg-ts-folder-title');
-      d.innerHTML = '<h2 class="sg-dialog-title" id="sg-ts-folder-title">Where are themes kept?</h2><p class="sg-dialog-text">Choose the <b>' + esc(HOME ? HOME.replace(/\/+$/, '') + '/' + SYS : SYS) + '</b> folder (make it first if it is not there). Each theme is saved there as a file, and the next build puts it into the style guide. (In the folder picker, Cmd+Shift+. shows hidden folders.)</p>' +
+      d.innerHTML = '<h2 class="sg-dialog-title" id="sg-ts-folder-title">Where are themes kept?</h2><p class="sg-dialog-text">Choose the <b>' + esc(HOME ? HOME.replace(/\/+$/, '') + '/' + SYS : SYS) + '</b> folder (make it first if it is not there). Each theme is saved there as a file, and the next build puts it into the control center. (In the folder picker, Cmd+Shift+. shows hidden folders.)</p>' +
         '<div class="sg-dialog-acts">' + SG.sysButton('button', 'Download instead', ' data-no') + SG.sysButton('button', 'Choose folder', ' data-yes data-tone="primary"') + '</div>';
       (document.querySelector('.sg-layout') || document.body).appendChild(d);
       var done = function (h) { d.close(); d.remove(); ok(h); };

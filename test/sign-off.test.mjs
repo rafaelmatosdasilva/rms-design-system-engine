@@ -229,5 +229,5 @@ test('a token value changed before any build saw what uses it is held, and says 
   const root = makeFixture({ 'ds-config.json': { paths: { themeCSS: 'src/theme.css' } }, 'src/theme.css': ':root {\n  --space-m: 16px;\n}\n' });
   const r = judge({ tool_name: 'Edit', cwd: root, tool_input: { file_path: join(root, 'src/theme.css'), old_string: '16px', new_string: '20px' } }, { cfg, userText: 'more space' });
   assert.equal(r.decision, 'deny');
-  assert.match(r.reason, /The engine has not seen which components use it \(no style guide build yet\), so it cannot say this stays in one of them\./);
+  assert.match(r.reason, /The engine has not seen which components use it \(no control center build yet\), so it cannot say this stays in one of them\./);
 });

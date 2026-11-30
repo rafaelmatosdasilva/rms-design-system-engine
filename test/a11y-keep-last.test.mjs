@@ -1,4 +1,4 @@
-// A browser accessibility check that could not run never throws away the last good result: the style guide would say
+// A browser accessibility check that could not run never throws away the last good result: the control center would say
 // "the audit has not run in a browser yet" on every component (a11y-check.mjs → keepA11yResult, audit.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
