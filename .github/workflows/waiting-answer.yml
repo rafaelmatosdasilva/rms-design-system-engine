@@ -2,7 +2,8 @@
 # whenever a person writes and once a day, which issues, pull requests and discussions end with a post from someone
 # who is not the maintainer, and keeps one issue open naming them until each has had a reply.
 #
-# A pull request from outside is closed at once with a pointer to issues, as CONTRIBUTING.md says: the engine has one
+# Only the maintainer can open a pull request (the repository's setting). Should one from outside still arrive, it is
+# closed at once with a pointer to issues, as CONTRIBUTING.md says: the engine has one
 # maintainer and takes no code, and closing it with a reason is an answer, where leaving it open is silence. Nothing of
 # the pull request is checked out or run: the job only comments and closes, so pull_request_target is safe here.
 name: waiting on an answer

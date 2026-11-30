@@ -27,6 +27,6 @@ The way to take part is to **open an issue**: what broke, what you need, or wher
 
 ## Pull requests and forks
 
-The engine has one maintainer, so pull requests are not accepted, a typo fix included: open an issue instead. A pull request is closed when it is opened, with a note saying so.
+The engine has one maintainer, so pull requests are not accepted, a typo fix included: open an issue instead. Only the maintainer can open a pull request here.
 
 You are free to fork it under its [MIT license](../LICENSE). [docs/development.md](../docs/development.md) explains how the repository is laid out and tested.

@@ -142,7 +142,7 @@ The repository makes hundreds of pull requests and thousands of workflow runs a 
 - While anything is waiting it keeps one issue open, titled *Someone is waiting on an answer*. The issue names the maintainer, so GitHub tells them, and lists each item with how long it has waited, the longest first.
 - A new item joining the list gets a comment, so it is said again. The list being brought up to date is not.
 - A reply from the maintainer takes an item off. Bots neither wait nor answer, and two posts in a row are one wait, counted from the first.
-- A pull request from outside is closed when it is opened, with a note pointing to issues, as CONTRIBUTING.md says. Nothing of it is checked out or run.
+- Only the maintainer can open a pull request (the repository's setting), and workflows from any fork wait for approval. Should one from outside still arrive, it is closed when it is opened, with a note pointing to issues. Nothing of it is checked out or run.
 
 `node lib/waiting-answer.mjs report` asks the same and writes nothing.
 
