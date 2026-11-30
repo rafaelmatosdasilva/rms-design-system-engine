@@ -61,6 +61,10 @@ test('the capture keeps a value\'s node only where its path is shared by another
 
 import { scopeFit, bindGroups } from '../lib/token-match.mjs';
 import { opsScript } from '../lib/figma-ops.mjs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 
 test('a value is offered only a variable its field may take: a padding a gap variable, never a width one; one scoped to nothing never', () => {
   const vars = { sizing: { 'size/16': 16, 'space/16': 16, 'stroke/1': 1, 'radius/8': 8, 'core/8': 8 },
@@ -83,5 +87,11 @@ test('every component\'s bindings in one run: one list, each component by its no
   const script = opsScript([], { groups, what: 'figma-binds' });
   assert.match(script, /--figma-binds/);
   assert.match(script, /for \(const g of groups\)/);
-  assert.doesNotThrow(() => new Function('figma', `return (async () => {${script}})`));
+  // Parsed by Node itself from a file, never built into a function here: the script is the one the person runs.
+  const dir = mkdtempSync(join(tmpdir(), 'figma-binds-'));
+  const file = join(dir, 'figma-apply.mjs');
+  writeFileSync(file, `export default async (figma) => {\n${script}\n};\n`);
+  const parsed = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(parsed.status, 0, parsed.stderr);
 });
