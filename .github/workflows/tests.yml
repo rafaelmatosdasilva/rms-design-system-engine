@@ -11,6 +11,13 @@ on:
   # its branch.
   workflow_dispatch:
 
+# A pull request's run is cancelled when a newer commit of it starts one: only the newest commit can merge, and the old
+# run held machines the newer one, and every other pull request, then waited for (GitHub runs twenty jobs at a time).
+# A run of main, or one started by hand, is its own group, so nothing ever cancels it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -85,10 +92,27 @@ jobs:
       # DSDS's published schema, suite and examples for the pinned version, and for each older one the engine writes its
       # view in, which the DSDS tests check against. Fetched, never committed (lib/dsds-release.mjs says why); the
       # runner's Ruby turns DSDS's YAML examples into JSON.
+      # Kept between runs, keyed by the releases fetched and the code that turns them into the folder: the same releases
+      # every run, so each machine fetched the same files again (51 seconds on Ubuntu, 91 on Windows, ten machines a
+      # pull request). A pull request reads what main kept and writes only for itself, so no branch can change what
+      # another run reads. A new pin, or a change to how they are turned, is a new key and a fresh fetch.
+      - name: Name the DSDS releases the engine writes
+        id: dsds
+        shell: bash
+        run: echo "versions=$(node -e "import('./lib/contract-dsds.mjs').then((m) => console.log(m.DSDS_TRIED.join('-')))")" >> "$GITHUB_OUTPUT"
+      - name: Restore the DSDS releases fetched before
+        id: dsds-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: test/.dsds
+          key: dsds-${{ runner.os }}-${{ steps.dsds.outputs.versions }}-${{ hashFiles('lib/dsds-release.mjs') }}
       - name: Fetch the DSDS releases the engine writes
+        if: steps.dsds-cache.outputs.cache-hit != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node lib/dsds-release.mjs fetch
+      - name: Fetch WordPress's theme.json schema the exports are checked against
+        run: node lib/wp-schema.mjs fetch
       # The browser tests use the runner's Chrome (found on PATH); one that skips without it fails the run.
       # Each failing test is also written as an annotation, so its name and first error lines show on the check.
       - name: Run the test suite

@@ -11,7 +11,7 @@ test('a table opens on its first rows, and its button shows all the rest', () =>
   assert.match(tpl, /var ROWS_SHOWN = 100;/, 'the first rows, the same on every table');
   assert.match(tpl, /if \(e\.target\.closest\('\[data-rows-more\]'\) && sec\.contains\(e\.target\)\) \{ shown = Infinity; draw\(\); \}/, 'one click shows every row left');
   assert.doesNotMatch(tpl, /shown \+= ROWS_SHOWN/, 'never another batch');
-  assert.match(tpl, /if \(!e\.target\.closest\('\.sg-chip-menu'\)\) shown = ROWS_SHOWN;/, 'a new filter starts from the first rows again');
+  assert.match(tpl, /if \(!e\.target\.closest\('\.sg-chip--menu'\)\) shown = ROWS_SHOWN;/, 'a new filter starts from the first rows again');
 });
 
 test('History opens on its first changes, a moment\'s rows together, and one button shows the rest', () => {

@@ -145,13 +145,19 @@ export function scrubPaths(text, { engine = ENGINE, home = homedir() } = {}) {
 // one by chance: a folder this deep is already past "/Users/<name>".
 export const PART_ROOT = 24;
 
+// Every guide file an entry measured, as "<file> <hash>" (its Guide files measured line).
+export function measuredFiles(results) {
+  return new Set([...String(results).matchAll(/^Guide files measured: (.+)$/gm)].flatMap((m) => [...m[1].matchAll(/`([^`]+) ([0-9a-f]{8})`/g)].map((x) => `${x[1]} ${x[2]}`)));
+}
+
 // The RESULTS.md entry for one recorded evaluation. `now` and `before` are { model: runStats } (before may be empty).
 export function resultsEntry({ title, what, guideFiles = [], prevEngine = '', guideSet, fileHashes = null, now, before = {}, name, cli = '', date = new Date().toISOString().slice(0, 7) }) {
   const k = (x) => `${Math.round(x / 1000)}k`, usd = (x) => `${x.toFixed(3)}`, t = (x) => (x ? x.toFixed(1) : '-');   // turns: an entry recorded before turns were kept has none
   const out = [`## ${date}: ${title} (continuous evaluation)`, ''];
   out.push(`What changed since the entry below${prevEngine ? ` (engine ${prevEngine})` : ''}: ${what}${/[.!?]$/.test(what) ? '' : '.'}${guideFiles.length ? ` The guide changed in ${guideFiles.map((f) => `\`${f}\``).join(', ')}.` : ''}`, '');
   const project = Object.values(now)[0]?.project ?? '';
-  out.push(`Guide set measured: \`${guideSet}\` · Project measured: \`${project}\``, '');
+  // A run of some recipes' tasks measured those recipes, never the whole set: it names no set, only its files.
+  out.push(`${guideSet ? `Guide set measured: \`${guideSet}\`` : `Guide set measured: only ${Object.keys(fileHashes ?? {}).map((f) => `\`${f}\``).join(', ')}`} · Project measured: \`${project}\``, '');
   // Each file's own hash too: a later set whose every file one entry or another measured is measured (two branches
   // that changed different guide files, merged, need no evaluation of their crossing).
   if (fileHashes) out.push(`Guide files measured: ${Object.entries(fileHashes).map(([f, h]) => `\`${f} ${h}\``).join(' ')}`, '');
@@ -202,7 +208,7 @@ if (process.argv[1] && process.argv[1].endsWith('record.mjs')) {
   const argv = process.argv.slice(2);
   const opt = (k) => { const i = argv.indexOf(`--${k}`); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; };
   const ENTRY = argv.includes('--entry');
-  const [name, ...from] = argv.filter((a, i) => !a.startsWith('--') && !['--title', '--what'].includes(argv[i - 1]));
+  const [name, ...from] = argv.filter((a, i) => !a.startsWith('--') && !['--title', '--what', '--files'].includes(argv[i - 1]));
   if (!name || !from.length || !from.every(existsSync)) { console.log('Usage: node test/skill-evals/record.mjs <name> <results folder or file>…'); process.exit(2); }
   for (const src of from.flatMap(sources)) {
     const rows = readFileSync(src.path, 'utf8').split('\n').filter(Boolean).map((l) => pruneRow(JSON.parse(l))).filter(Boolean);
@@ -214,8 +220,12 @@ if (process.argv[1] && process.argv[1].endsWith('record.mjs')) {
   if (ENTRY) {
     const { readFolder } = await import('./summarize.mjs');
     const { guideSetHash, guideFileHashes } = await import('../../lib/skill-files.mjs');
-    const sidesOf = (dir) => Object.fromEntries(readFolder(dir).filter((x) => x.set === 'guide').map((x) => [x.model, runStats(x.rows)]));
+    // --files a,b: the run measured those recipes' tasks only (continuous.mjs --changed). The entry names those files
+    // alone, and the entry before is read for the same tasks, so the two columns count the same thing.
+    const only = opt('files') ? opt('files').split(',') : null;
+    const sidesOf = (dir, keep = null) => Object.fromEntries(readFolder(dir).filter((x) => x.set === 'guide').map((x) => [x.model, runStats(keep ? x.rows.filter((r) => keep.has(r.task)) : x.rows)]).filter(([, s]) => s.runs));
     const now = sidesOf(join(HERE, 'records', name));
+    const tasksNow = only ? new Set(readFolder(join(HERE, 'records', name)).flatMap((x) => x.rows.map((r) => r.task))) : null;
     const engines = [...new Set(Object.values(now).flatMap((x) => x.engine.split(', ')))];
     if (engines.length !== 1 || /dirty/.test(engines[0])) { console.log(`✗ the runs come from ${engines.join(', ')}: one committed engine only`); process.exit(2); }
     // The guide measured must be the guide here: no guide file changed between the measured engine and this checkout.
@@ -224,7 +234,7 @@ if (process.argv[1] && process.argv[1].endsWith('record.mjs')) {
     const results = readFileSync(join(HERE, 'RESULTS.md'), 'utf8');
     const agentNow = recordRows(name)[0]?.agent ?? 'claude';
     const prevName = lastRecordFor(results, agentNow, (n) => recordRows(n));
-    const before = prevName && existsSync(join(HERE, 'records', prevName)) ? sidesOf(join(HERE, 'records', prevName)) : {};
+    const before = prevName && existsSync(join(HERE, 'records', prevName)) ? sidesOf(join(HERE, 'records', prevName), tasksNow) : {};
     const prevEngine = [...new Set(Object.values(before).map((x) => x.engine))][0] ?? '';
     // The entry before may name a commit that is not here (a squashed or rebased branch, a fresh clone). Say so and
     // read from the measured commit's own parent, rather than letting an invalid range answer nothing.
@@ -242,7 +252,7 @@ if (process.argv[1] && process.argv[1].endsWith('record.mjs')) {
     const { cliChange, cliLine } = await import('./lib.mjs');
     const rowsOf = (dir) => (dir && existsSync(dir) ? readFolder(dir).filter((x) => x.set === 'guide').flatMap((x) => x.rows) : []);
     const cli = cliLine(cliChange(rowsOf(join(HERE, 'records', name)), rowsOf(prevName && join(HERE, 'records', prevName))));
-    const entry = resultsEntry({ title, what, guideFiles, prevEngine, guideSet: guideSetHash(ENGINE), fileHashes: guideFileHashes(ENGINE), now, before, name, cli });
+    const entry = resultsEntry({ title, what, guideFiles, prevEngine, guideSet: only ? null : guideSetHash(ENGINE), fileHashes: only ? Object.fromEntries(Object.entries(guideFileHashes(ENGINE)).filter(([f]) => only.includes(f))) : guideFileHashes(ENGINE), now, before, name, cli });
     const at = results.indexOf('\n## ');
     writeFileSync(join(HERE, 'RESULTS.md'), at < 0 ? `${results.trimEnd()}\n\n${entry}` : `${results.slice(0, at + 1)}${entry}\n${results.slice(at + 1)}`);
     const readmePath = join(HERE, 'records', 'README.md');

@@ -9,7 +9,7 @@
     var body = (o.label ? '<b class="sg-tip-title">' + esc(words) + '</b>' : esc(words)) + (o.parts || []).filter(function (x) { return x[1]; }).map(function (x) { return '<span class="sg-tip-part"><b>' + esc(x[0]) + '</b>' + esc(x[1]) + '</span>'; }).join('');
     var tip;
     if (TIP && !o.label && !o.parts) tip = TIP.markup.replace('{tip}', function () { return esc(words); }).replace('{name}', function () { return esc(name); });
-    else { var id = 'sg-tip-' + (++TIP_NO); tip = '<span class="sg-tip' + (o.parts ? ' sg-tip--wide' : '') + '"><button type="button" class="sg-tip-btn" aria-label="' + esc(name || ('What ' + (o.label || words) + ' means')) + '" aria-describedby="' + id + '">i</button><span class="sg-tip-bubble" role="tooltip" id="' + id + '">' + body + '</span></span>'; }
+    else { var id = 'sg-tip-' + (++TIP_NO); tip = '<span class="sg-tip' + (o.parts ? ' sg-tip--wide' : '') + '"><button type="button" class="sg-btn sg-btn--info" aria-label="' + esc(name || ('What ' + (o.label || words) + ' means')) + '" aria-describedby="' + id + '">i</button><span class="sg-tip-bubble" role="tooltip" id="' + id + '">' + body + '</span></span>'; }
     return o.label ? '<span class="sg-mx-why">' + esc(o.label) + tip + '</span>' : tip;
   }
   // A tip inside a table opens over it, under its mark (above it when the window has no room below), never cut by the
@@ -45,14 +45,14 @@
   var EXTERNAL_SVG = '<svg class="sg-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2H14v4.5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"/></svg>';
   var DOWNLOAD_SVG = '<svg class="sg-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13h11"/></svg>';
   var CODE_SVG = '<svg class="sg-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4 1.5 8l4 4m5-8 4 4-4 4M9.5 2.5l-3 11"/></svg>';
-  var WARN_SVG = '<svg class="sg-seg-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8.5M8 11.25h.01"/></svg>';
+  var WARN_SVG = '<svg class="sg-switch-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8.5M8 11.25h.01"/></svg>';
   // name: what the switch chooses. The group says it (WCAG 1.3.1, 4.1.2): the page's own row is a named group, and the
   // system's control carries the name itself, so the role its script gives it (a radio group) has its name.
   // A number beside a name (how many a filter holds), in its own small badge so it never reads as part of the name.
   function countHTML(n) { return '<span class="sg-count"><span class="sg-hidden-text"> (</span>' + esc(String(n)) + '<span class="sg-hidden-text">)</span></span>'; }
   function segHTML(items, name) {
     var tag = SEG ? SEG.item.tag : 'button', cls = SEG ? SEG.item.classes.join(' ') : '', group = 'sg-r' + (++RADIO_NO);
-    var open = SEG ? SEG.open : '<div class="sg-seg sg-seg-default" role="group">';
+    var open = SEG ? SEG.open : '<div class="sg-switch sg-switch--default" role="group">';
     if (name && !/\saria-label(ledby)?=/.test(open.slice(0, open.indexOf('>')))) open = open.replace(/^<([\w-]+)/, '<$1 aria-label="' + esc(name) + '"');
     return open + items.map(function (o) {
       var text = SEG && SEG.item.label ? '<span class="' + esc(SEG.item.label) + '">' + esc(o.label) + '</span>' : esc(o.label);

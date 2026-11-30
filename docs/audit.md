@@ -340,14 +340,32 @@ Ask how healthy your design system is and the engine answers from what it alread
 
 Ask how a product is doing and the engine answers for that product, beside the system's report (`rms-design-system-engine --health --product <name>`). It reads the product's folder and its built pages, and never runs or changes them.
 
-- Eight questions, in the same four layers:
-  - **Facts**: is it built from the system rather than beside it, do its pages read in order (one main heading, no level skipped), and which other hosts does its code load from or send to.
+- Nine questions, in the same four layers:
+  - **Facts**: is it built from the system rather than beside it, do its pages read in order (one main heading, no level skipped), do its pages draw whole (below), and which other hosts does its code load from or send to.
   - **Contracts**: do its pages work for everyone (from an accessibility run on its pages), and does it test itself.
   - **Intent**: is it on the system's latest release.
   - **Evaluation**: how much a page of it loads from its own folder, and whether it measures how it is used.
 - **Its pages opened in a browser.** With Chrome on the computer, each built page is opened in it too: every request to another host, and the time to the first thing drawn and to everything loaded, once on a normal network and once on a slow one (400 ms, 400 kbit/s). `--no-browser` reads the files only.
 - Each answer has its evidence, what the engine did not see (what a page sends once a person signs in, how it opens in Firefox or Safari), the command that answers it, and what only the product's team can tell.
 - It is written to `.design-system-engine-out/product-health-<name>.md`, and kept, so the next report says what got better or worse.
+
+#### What only a drawn page shows
+
+Every token and code check can pass while the page a person opens is broken in ways only a browser shows. The engine draws each prototype page (`--prototype`) and each product's built pages (`--health --product <name>`) at a phone's, a tablet's and a desktop's width, in light and in dark, and reads:
+
+- **A shadow or a focus ring cut by an ancestor** that clips (`overflow: hidden`), with the side it is cut on. Each control is focused as the keyboard would, so its real ring is the one measured.
+- **Content past a rounded corner**: a square image or fill in the corner of a box that is rounded but does not clip.
+- **One text drawn over another**, from two different elements.
+- **A font the browser stood in for**: the family a page names, against the font Chrome says it really drew with.
+- **The errors the page reports** as it draws.
+
+It also scrolls each page with Chrome's own wheel, never a script:
+
+- **A scroll trap**: a list that keeps the wheel once it reaches its end, so the page below it cannot be reached from there.
+- **A scroller too small to use**: less than two of its own lines shown, with more inside it.
+- **The page's end under a fixed bar**: its last words still hidden by a bar fixed to the bottom, however far it is scrolled.
+
+**Each check proves itself first.** Before a page is read, every check is tried on a page planted with exactly its fault. A check that misses its own fault is said as not proved on that run, and what it found is left out rather than shown as a pass.
 
 #### A product's screens, drawn from the system
 
@@ -575,7 +593,9 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 
 - **The token for each one.** A colour no token holds is named with the nearest colour token by how it looks, with how far it is. Past a small difference, the system has no colour near it, and it says so. A semantic token is named before a primitive that holds the same value.
 - **A fix, when you ask.** `rms-design-system-engine --census --fix` writes a patch that puts each exact token where its value was. You apply it, and the engine changes nothing itself. A nearest one is named and left for you to choose.
-- **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap and border that has none, and writes the bindings for the exact ones. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
+- **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap, padding side and border that has none, and writes the bindings for the exact ones. Only a variable whose Figma scopes allow that field is offered, so a padding is never offered a width variable. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
+- **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
+- **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
 
 #### A commit warns, a push refuses
@@ -874,7 +894,7 @@ Each finding in `findings.json` says its `layer`, and what its check did with it
 
 - A check that had nothing to read shows **Not run** with the reason, never Pass.
 - What a check cannot see is listed as not comparable, with the reason, not as a difference.
-- Every check is tested with a mistake planted on purpose.
+- Every check is tested with a mistake planted on purpose, in every feature: the four that count their checks, and every other feature's own checks too, each held to a planted fault it must find and a clean case it must pass. `node lib/feature-checks.mjs` lists them by feature.
 - Every check that can be written another way is tested with legal work written that way too: a colour as `rgb()`, a hover guarded with `:not(:disabled)`, a transition in its longhands, a time in seconds, a shadow without its zeros. It must say the same as it does of the usual way. A check that refuses legal work is fixed, never the work.
 
 ### When a check is wrong

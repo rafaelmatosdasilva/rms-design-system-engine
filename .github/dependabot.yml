@@ -7,8 +7,12 @@ version: 2
 #
 # The engine has no runtime dependencies and `package.json` declares none. The test tools install from their own
 # committed lockfiles under `test/`, and those are watched too: a security advisory against one of them counts against
-# the repository's OpenSSF Scorecard (Vulnerabilities) as much as one in the engine would. Each folder gets at most one grouped
-# pull request a day; a security fix is opened at once, whatever the schedule. Every Dependabot pull request turns on auto-merge (dependabot-auto-merge.yml), so it merges
+# the repository's OpenSSF Scorecard (Vulnerabilities) as much as one in the engine would. A security fix is opened at
+# once, whatever the schedule, and on its own. The daily version updates are three grouped pull requests, one for each
+# kind of folder below, an hour apart: one pull request a folder, all at 07:00, was up to fifteen at once, each starting
+# some seventeen jobs against the twenty GitHub runs at a time, and every pull request opened that morning waited ten to
+# twenty minutes for a machine (30 November 2026). Each still runs every check; a group that fails is read for the
+# package that broke it, as a batch is. Every Dependabot pull request turns on auto-merge (dependabot-auto-merge.yml), so it merges
 # itself once the full suite is green, as any other pull request here does.
 updates:
   - package-ecosystem: github-actions
@@ -30,18 +34,56 @@ updates:
       - 'after: nothing'
     commit-message:
       prefix: actions
+  # The frameworks and tools the suite proves the engine against. A new major of any of them is another app to prove,
+  # beside the one before, so it is a pull request of its own, never a bump, found every week by
+  # lib/test-tool-majors.mjs: Next 16 failed test/react-apps.test.mjs on 25 November 2026, and React 19 came to Create
+  # React App with a lock file npm ci refused. A new ESLint major changes which rules are recommended, and the engine's
+  # code is held to them: the owner's call, with the fixes it asks for (ESLint 10 was). Svelte is parked (the owner's
+  # decision, 20 November 2026): its folder keeps its fixes, and nothing asks about its majors.
   - package-ecosystem: npm
-    directory: /test/.ci-tools
+    directories:
+      - /test/.lint-tools
+      - /test/.nuxt-tools
+      - /test/.vue-tools
+      - /test/.vue-cli-tools
+      - /test/.react-tools
+      - /test/.next-tools
+      - /test/.cra-tools
+      - /test/.storybook-tools
+      - /test/.angular-tools
+      - /test/.lit-tools
+      - /test/.svelte-tools
     schedule:
       interval: daily
       time: '07:00'
       timezone: Etc/UTC
     groups:
+      framework-tools:
+        patterns:
+          - '*'
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+    open-pull-requests-limit: 5
+    labels:
+      - 'release: patch'
+      - 'after: nothing'
+    commit-message:
+      prefix: test-tools
+  # TypeScript 7 is a rewrite that exposes no JS API (no transpileModule, no createSourceFile), and the engine reads
+  # JSX and Props through it, so a new TypeScript major waits for a person to check it rather than arriving here.
+  - package-ecosystem: npm
+    directories:
+      - /test/.ci-tools
+    schedule:
+      interval: daily
+      time: '08:00'
+      timezone: Etc/UTC
+    groups:
       ci-tools:
         patterns:
           - '*'
-    # TypeScript 7 is a rewrite that exposes no JS API (no transpileModule, no createSourceFile), and the engine reads
-    # JSX and Props through it, so a new TypeScript major waits for a person to check it rather than arriving here.
     ignore:
       - dependency-name: typescript
         update-types:
@@ -52,306 +94,20 @@ updates:
       - 'after: nothing'
     commit-message:
       prefix: test-tools
+  # The tools that move whole, majors included: the evaluation's agent and SDK, the screen readers' driver and
+  # WordPress Playground.
   - package-ecosystem: npm
-    directory: /test/.eval-tools
+    directories:
+      - /test/.eval-tools
+      - /test/.reader-tools
+      - /test/.claude-cli-tools
+      - /test/.wordpress-tools
     schedule:
       interval: daily
-      time: '07:00'
+      time: '09:00'
       timezone: Etc/UTC
     groups:
-      eval-tools:
-        patterns:
-          - '*'
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.lint-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      lint-tools:
-        patterns:
-          - '*'
-    # A major version of ESLint changes which rules are recommended, and the engine's code is held to them: it is the
-    # owner's call, made in a pull request of its own with the fixes it asks for (ESLint 10 was).
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.nuxt-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      nuxt-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.vue-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      vue-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.vue-cli-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      vue-cli-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.react-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      react-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.next-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      next-tools:
-        patterns:
-          - '*'
-    # These tools are the Next.js app the suite proves the engine against (Next 15 with React 19, held by
-    # test/react-apps.test.mjs). A new major is another app to prove, so it is a pull request of its own, never a bump:
-    # Next 16 failed that test on 25 November 2026.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.cra-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      cra-tools:
-        patterns:
-          - '*'
-    # These tools are the Create React App app the suite proves the engine against (react-scripts 5 with React 18, as
-    # it ships). A new React major is another app to prove, so it is a pull request of its own, never a bump: React 19
-    # came with a lock file npm ci refused on 25 November 2026.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.storybook-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      storybook-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.angular-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      angular-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.lit-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      lit-tools:
-        patterns:
-          - '*'
-    # A framework's new major is another app to prove, beside the one before: a pull request of its own, found every
-    # week by lib/test-tool-majors.mjs, never a bump.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.svelte-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      svelte-tools:
-        patterns:
-          - '*'
-    # Svelte is parked (the owner's decision, 20 November 2026): its folder keeps its fixes, and nothing asks about
-    # its majors.
-    ignore:
-      - dependency-name: '*'
-        update-types:
-          - version-update:semver-major
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.reader-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      reader-tools:
-        patterns:
-          - '*'
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.claude-cli-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      claude-cli-tools:
-        patterns:
-          - '*'
-    open-pull-requests-limit: 5
-    labels:
-      - 'release: patch'
-      - 'after: nothing'
-    commit-message:
-      prefix: test-tools
-  - package-ecosystem: npm
-    directory: /test/.wordpress-tools
-    schedule:
-      interval: daily
-      time: '07:00'
-      timezone: Etc/UTC
-    groups:
-      wordpress-tools:
+      other-tools:
         patterns:
           - '*'
     open-pull-requests-limit: 5

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { PINNED, pinnedNow, newestOf, askAll, staleLines, issueBody, isNewer, monthsSince, ISSUE_TITLE, WATCHED_BY, UNPROVEN } from '../lib/pinned-standards.mjs';
 import { INTEGRATIONS } from '../lib/integrations.mjs';
 import { tempDir } from './helpers.mjs';
+import { dependabotEntries } from '../lib/test-tool-majors.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const answering = (by) => async (url) => { const hit = Object.entries(by).find(([k]) => url.includes(k)); return hit ? { ok: true, json: async () => hit[1] } : { ok: false, status: 404 }; };
@@ -125,7 +126,7 @@ test('every integration the README shows is watched one way, and each way is rea
     if (w.pin) assert.ok(ids.has(w.pin), `${name}: no pin ${w.pin} in PINNED`);
     else if (w.folder) {
       assert.ok(existsSync(join(ENGINE, w.folder, 'package.json')), `${name}: ${w.folder} has no package.json`);
-      assert.ok(dependabot.split('\n').some((l) => l.trim() === `directory: /${w.folder}`), `${name}: Dependabot does not move ${w.folder}`);
+      assert.ok(dependabotEntries(dependabot).some((e) => e.dirs.includes(`/${w.folder}`)), `${name}: Dependabot does not move ${w.folder}`);
     } else assert.ok(String(w.why ?? '').length > 20, `${name}: why nothing can ask, in words`);
   }
 });

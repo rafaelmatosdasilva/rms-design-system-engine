@@ -15,7 +15,7 @@ What a security review asks, in one place.
 
 For whoever approves tools for a team: each line links to its detail below.
 
-- **No telemetry.** The engine sends nothing about you, your project or how you use it to its author or anyone else. There is no analytics, no crash report and no usage ping.
+- **No telemetry.** The engine sends nothing about you, your project or how you use it to its author or anyone else. There is no analytics, no crash report and no usage ping. When a run stops on an error it did not expect, it says where to report it, and nothing is sent for you.
 - **No server and no account.** It runs on your computer or your CI runner, as plain Node scripts ([what runs where](#what-runs-where)).
 - **No npm dependencies.** No third-party package to trust. Each release comes with a software bill of materials (CycloneDX) and signed provenance.
 - **A fixed list of hosts.** It talks only to the services you use (Figma, your code host, Notion) and the few downloads listed in [what goes over the network](#what-goes-over-the-network). [Allow it through a firewall](#allow-it-through-a-firewall) lists them by name.

@@ -19,7 +19,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Write component specs](#write-component-specs) | One contract per component, its props, states, tokens and decisions, that developers and AI agents build from without guessing. | Ready to use |
 | [Maintain usage guidelines](#maintain-usage-guidelines) | The intent layer, why each component exists and when to use it, kept current where your docs live, with drafts for the gaps. | Ready to use |
-| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Coming soon |
+| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Early development |
 
 ### Collaboration
 
@@ -83,7 +83,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[33 deterministic checks](audit.md#lint-your-codebase-rules)
+[35 deterministic checks](audit.md#lint-your-codebase-rules)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -109,6 +109,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
+- Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
+- Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
@@ -143,7 +145,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine write the generated UI to ui.json and check it against the design system` | Each component, prop or value the generated UI uses that your system does not have |
 | `/rms-design-system-engine what do our products keep working around?` | Each override or detach that repeats in two or more products, drafted as a proposal with where it was seen and what it would reach, for a person to accept, reject or send to research |
 | `/rms-design-system-engine how healthy is our design system?` | An answer to each of fourteen questions (is the data current, do Figma and the code agree, is each component explained, do agents build with it well and more), with its evidence, the command for any it could not answer, and what changed since the last report |
-| `/rms-design-system-engine how is shop doing?` | The shop product's own health: eight questions (built from the system, pages in order, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence and what was not seen |
+| `/rms-design-system-engine how is shop doing?` | The shop product's own health: nine questions (built from the system, pages in order, pages drawn whole, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence and what was not seen |
 | `/rms-design-system-engine draw shop's screens from the system` | Each of shop's built pages drawn from the system's components, each region's parts marked the system's, the product's own or a stand-in, and the screens that drifted since last time |
 | `/rms-design-system-engine make an adoption plan for shop` | What it takes to bring that product onto the system, in steps, each item with who acts, its size and its places, and the check that says each step is done |
 | `/rms-design-system-engine how does our code build a component?` | Its construction rules in the code (files, props, states, class names, tokens, shadows and corners), each with how many components follow it and which do not |
@@ -194,6 +196,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 - Tries every component in a real browser, in every state and colour mode.
 - Measures contrast against what is really painted behind the text.
+- Answers each contrast failure with the system's own colour that passes in every mode, its own scale first: the variable to bind in Figma, and a patch at the line in the code. When no colour passes, it says so, as a gap for the design team.
 - Follows the Tab key through each page to find traps, lost focus and controls a keyboard never reaches.
 - Measures touch targets, on the page and again on a small 320 pixel screen.
 - Checks reading needs: text spacing, zoom, high-contrast mode and colour blindness.
@@ -235,6 +238,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Writes the whole system in the DSDS format for teams that document their system that way: components, tokens and themes, the patterns and foundations of your pages, and the rules they share, in the DSDS version your pages use.
 - Writes the contracts in the open component specs format too: each component's parts, props, slots and the tokens each part uses.
 - Exports your tokens straight from a Figma file, with no project, as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or a WordPress `theme.json`: every mode, and aliases kept as references.
+- Checks each export against its own format's rules, then reads it back into your tokens, and names any token it lost, changed or dropped a mode of.
 - Writes your system as a WordPress theme, only what `theme.json` can say: your tokens as presets the editor offers, your button, link, headings, caption, citation, divider, quote, table and disclosure as its styles, a style variation for each other look, and a patch that brings your theme in line, or applied to it when you choose.
 - Records each breaking change as a release of the system, so products know what moved.
 - Shows on a merge request or pull request what it changes in each contract, what breaks and which products use the component.
@@ -293,7 +297,9 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 ## Record design decisions
 
-**Coming soon** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+**Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+
+[9 deterministic checks](documentation.md#what-it-checks)
 
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.

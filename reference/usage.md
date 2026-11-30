@@ -95,7 +95,7 @@ rms-design-system-engine --contract-changes [--record] [--base <folder>] [--fail
 rms-design-system-engine --proposals                     # the same override or detach in two or more products, drafted as a proposal with where it was seen and what it would reach (handback/proposals.md)
 rms-design-system-engine --proposal <id> --accept|--reject "<why>"|--research --by "<who>"   # a person's decision on one, kept in design-system-engine-proposals.json
 rms-design-system-engine --health                        # how healthy the system is: fourteen questions under Facts, Contracts, Intent and Evaluation, each good, mixed or poor with its evidence, what it did not see, the command to answer it and what only the team can tell, and what changed since the last report (system-health.md; --inspection is its earlier name)
-rms-design-system-engine --health --product <name>        # the product's own health: eight questions in the same four layers (built from the system, pages in order, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence; its built pages opened in Chrome for the hosts they reach and their load times, on a normal and a slow network (--no-browser: the files only); writes product-health-<name>.md
+rms-design-system-engine --health --product <name>        # the product's own health: nine questions in the same four layers (built from the system, pages in order, pages drawn whole, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence; its built pages opened in Chrome for the hosts they reach and their load times, on a normal and a slow network, and drawn at each width, light and dark, for what only a browser shows (cut shadows and rings, spilled corners, text over text, a stand-in font, scroll traps, the end under a fixed bar) (--no-browser: the files only); writes product-health-<name>.md
 rms-design-system-engine --product-screens <product>      # the product's built pages drawn from the system's components, each region's parts marked the system's, the product's own or a stand-in; written to workshop/<product>/, and the screens that drifted since the last run
 rms-design-system-engine --adoption-plan [<product>]     # what it takes to bring a product onto the system: each value typed by hand, copy or own version of a component and the version it runs, answered use the system's, ask the system, keep with a reason or move up a version, with who acts, a size, and steps that each end on the check that says done (handback/adoption-<product>.md)
 rms-design-system-engine --mistakes                      # for each component, the mistakes its kind is known for that its page does not say, and each written one without why or what instead
@@ -2454,9 +2454,12 @@ A colour no token holds is named with the nearest colour token by how it looks (
 value, the semantic one is named. `--census --fix` writes `handback/hand-written-values.diff`, which puts `var(--token)`
 where each value a token holds exactly was written; a nearest one is left for the person to choose, and the engine
 applies nothing. The edit check names the same nearest colour when an edit writes one. In Figma, the hygiene report
-names the variable for each fill, stroke, radius, gap and border with none (the one that holds it, else the nearest),
+names the variable for each fill, stroke, radius, gap, padding side and border with none (the one that holds it, else the nearest), offering only a variable whose Figma scopes let that field take it (a padding a gap variable, never a width one; a variable scoped to nothing never),
 and writes the bindings for the exact ones per component to `handback/figma-binds/<component>.ops.json`, each with the node it was read on (`node`, once Figma is refreshed) where two layers of a variant share its path, so the other is never bound in its place, which
-`--figma-change <component> "<change>" --ops <file>` takes, behind the sign-off every change in Figma has.
+`--figma-change <component> "<change>" --ops <file>` takes, behind the sign-off every change in Figma has. `--figma-binds [<component>…]` takes every component's exact bindings at once: one list shown, one yes, one script
+(`handback/figma-apply.js`) that binds each component in turn, its way back written from what the run reports. Only
+exact matches go in, so nothing changes how it looks. A layer named with a leading `_` or `.` is left out of the check,
+with all it holds.
 
 The first run writes the count as the baseline (`design-system-engine-census.json`, committed with the change); a run
 with fewer errors lowers it; a run where a file has more errors than the baseline names the file and exits 1, so the
