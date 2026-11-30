@@ -284,6 +284,24 @@ test('a library\'s variable is imported by its key; with no key and a library th
   assert.deepEqual([own.missing, imported], [[], []]);
 });
 
+test('a name read from Figma can never become code in the script that changes it', () => {
+  // Every name in an operation comes from the team's own Figma file, and the script is run in Figma: a layer named
+  // with a line separator or a closing script tag would otherwise end the string it sits in.
+  const hostile = '</script><script>figma.root.children[0].remove()</script>\u2028</SCRIPT><SCRIPT>x</SCRIPT>';
+  const ops = [{ op: 'rename', what: 'layer', from: hostile, to: hostile }, { op: 'bind', layer: hostile, field: 'fill', variable: hostile }];
+  for (const script of [
+    opsScript(ops, { target: hostile, what: 'figma-change', nodes: { [hostile]: hostile }, keys: { [hostile]: hostile } }),
+    opsScript([], { what: 'figma-binds', groups: [{ component: hostile, target: hostile, ops }] }),
+  ]) {
+    assert.doesNotMatch(script, /\u2028/, 'a line separator is escaped too: it ends a line inside a string');
+    // Case-insensitive on purpose: a name could carry </SCRIPT> as well, and the escaping has to cover both.
+    assert.doesNotMatch(script, /<\/script>/i, 'the characters that could end the script are written as escapes');
+    assert.doesNotMatch(script, /<script>/i);
+    assert.ok(script.includes('\\u003c'), 'written as an escape instead');
+    assert.doesNotThrow(() => new Function('figma', `return (async () => {${script}})`), 'and the script still parses');
+  }
+});
+
 test('a change script names what it could not find, and changes nothing else', async () => {
   const { figma, set } = fakeFigma();
   const out = await run(opsScript([{ op: 'rename', what: 'layer', from: 'Content/Nope', to: 'Text' }, { op: 'removeOption', axis: 'size', option: 's' }], { target: set.id, what: 'figma-change' }), figma);
