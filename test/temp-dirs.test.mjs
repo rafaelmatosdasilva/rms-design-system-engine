@@ -42,3 +42,15 @@ test('no test writes in the system temp folder itself, only through tempDir', ()
     .filter((f) => /\btmpdir\(\)/.test(readFileSync(join(TEST_DIR, f), 'utf8')));
   assert.deepEqual(offenders, [], 'use tempDir() from helpers.mjs, so what a test writes is deleted when it ends');
 });
+
+// A run that printed no JSON is said as that. Read by JSON.parse alone it came back as "Unexpected end of JSON input",
+// which names the parser and never the process that was killed at its time limit or never started - the shape of
+// several Windows failures, where six suites share a machine and the browser is starved first.
+test('the JSON a run printed, and what is said when it printed none', async () => {
+  const { jsonFrom } = await import('./helpers.mjs');
+  assert.deepEqual(jsonFrom('some noise first\n{"ran":["a"]}\n'), { ran: ['a'] }, 'the JSON, after whatever came before it');
+  assert.deepEqual(jsonFrom('{"a":1}'), { a: 1 });
+  assert.throws(() => jsonFrom('', 'the accessibility check'), /the accessibility check printed no JSON, and nothing else - it was stopped before it could print/);
+  assert.throws(() => jsonFrom('Chrome did not start within 30s\n', 'the check'), /the check printed no JSON: Chrome did not start within 30s/, 'what it did say instead');
+  assert.throws(() => jsonFrom('{"a": ', 'the check'), /the check printed JSON that does not parse/, 'output cut off mid-write is its own thing again');
+});

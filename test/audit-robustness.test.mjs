@@ -29,6 +29,17 @@ test('parser: each line once, fail details added, a failure without any line sti
   assert.equal(silent.pass, false);
   assert.match(silent.lines.join('\n'), /TypeError: boom/);
   assert.deepEqual(parseGateOutput({ status: null, stdout: '', stderr: '' }, /x/), { pass: true, lines: ['⏭ script not found - skipped'] });
+  // A gate that printed nothing at all is the process, not the design system. Read as "failed without printing a
+  // reason" it sent whoever saw it looking at their components, when the gate had been starved on a machine running
+  // six suites at once (a Windows run of 30 November 2026, where it was the only thing said about the failure).
+  const killed = parseGateOutput({ status: null, signal: 'SIGKILL', stdout: '', stderr: '' }, /FAIL/);
+  assert.equal(killed.pass, true, 'no status at all is still the missing-script case');
+  const starved = parseGateOutput({ status: 1, signal: 'SIGKILL', stdout: '', stderr: '' }, /FAIL/);
+  assert.deepEqual(starved.lines, ['  ❌ the gate printed no reason: it was stopped by SIGKILL, which on a busy machine means it ran out of time or memory']);
+  const never = parseGateOutput({ status: 1, error: new Error('spawn ENOENT'), stdout: '', stderr: '' }, /FAIL/);
+  assert.match(never.lines.join('\n'), /it could not start \(spawn ENOENT\)/);
+  const quiet = parseGateOutput({ status: 1, stdout: '', stderr: '' }, /FAIL/);
+  assert.deepEqual(quiet.lines, ['  ❌ the gate printed no reason: it ended with status 1 and printed nothing at all']);
 });
 
 test('parser: the mode gate shows its OK and FAIL lines, not only the skip count', () => {
