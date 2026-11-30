@@ -1517,11 +1517,11 @@ test('Width: the modes Figma gives a viewport width, narrowest first; none, none
   assert.deepEqual(viewportWidths({ modeVariants: { Sizing: { modes: [], vars: { 'padding/m': {} } } } }), []);
 });
 
-test('a page title: the system\'s own heading when it has a large one, else its largest style scaled up', async () => {
+test('a page title is the template\'s size, whatever heading the system has', async () => {
   const { chromeRoles } = await import('../lib/styleguide-data.mjs');
   const type = (sizes) => ({ typography: sizes.map((px, i) => ({ scale: ['s', 'm', 'l', 'xl'][i], size: { var: `--t${i}`, value: `${px}px` } })) });
-  assert.equal(chromeRoles({ tokens: type([10, 11, 13]) }).roles.title, undefined, 'no large heading: the template scales the largest');
-  assert.equal(chromeRoles({ tokens: type([12, 14, 16, 28]) }).roles.title, 'var(--t3)', 'its own heading, as it is');
+  assert.equal(chromeRoles({ tokens: type([10, 11, 13]) }).roles.title, undefined, 'no large heading: the template\'s size');
+  assert.equal(chromeRoles({ tokens: type([12, 14, 16, 28]) }).roles.title, undefined, 'a large heading of its own: still the template\'s size');
   const tpl = templateText();
   assert.match(tpl, /--sg-title: calc\(var\(--sg-h1\) \* var\(--sg-title-scale\) \* var\(--sg-size-step\)\)/);
   assert.match(tpl, /\.sg-section > h2, \.pg-head > h2 \{ font-size: calc\(var\(--sg-title\) \+ var\(--sg-space-xxs\) \* 3\.5\);/);
