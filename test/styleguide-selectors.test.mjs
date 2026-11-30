@@ -1,4 +1,4 @@
-// The style guide builds selectors from the system's own class names: a name with a bracket, a space or a date in it
+// The control center builds selectors from the system's own class names: a name with a bracket, a space or a date in it
 // (an invented "card (2026)") must never become an invalid selector that stops the page's accessibility pass.
 import { test } from 'node:test';
 import { templateText } from '../lib/styleguide-template.mjs';

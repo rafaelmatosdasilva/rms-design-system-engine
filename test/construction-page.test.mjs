@@ -116,5 +116,5 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.match(page, /var body = card\('What to do', lead\) \+ placesCard \+ \(r\.status === 'rule' \? '' : card\(\(byComponent\(r\) \? 'Components it changes \(' : 'Places it changes \('\) \+ n \+ '\)', list\)\)\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, then every component it changes, then each column of the table');
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
   const gen = readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8');
-  assert.match(gen, /const constructionShow = cfg\.styleguide\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');
+  assert.match(gen, /const constructionShow = controlCenterOf\(cfg\)\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');
 });

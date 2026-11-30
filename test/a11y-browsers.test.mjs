@@ -183,7 +183,7 @@ test('in each browser here: what a component does when used, said only where it 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// On a large style guide the pass reloads the page for each component in each browser, more than a run's time holds:
+// On a large control center the pass reloads the page for each component in each browser, more than a run's time holds:
 // it starts no component past its time, keeps what an earlier run found for those, and tries them first next time.
 test('a pass out of time keeps the earlier results for what it did not reach, and reaches those first next time', async () => {
   const seen = [];

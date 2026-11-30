@@ -166,21 +166,21 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
   /* On a phone each row of a table of several columns is a block of its own: its first cell as its title, every other
      value under the name of its column (data-label, from the head row, kept for screen readers), nothing squeezed or
      cut, a word broken only where it has to be. */
-  .pg-par-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .pg-par-table, .pg-par-table tbody, .pg-par-table tr, .pg-par-table td { display: block; width: auto; }
-  .pg-par-table tr { padding: var(--sg-space-m); border-bottom: var(--sg-line); min-height: var(--sg-row-h); }
-  .pg-par-table td { height: auto; }
-  .pg-par-card .pg-par-table tr:last-child, .pg-par-card .pg-par-table tbody tr:not([hidden]):not(:has(~ tr:not([hidden]))) { border-bottom: none; }
-  .pg-par-table td, .pg-par-table .pg-par-type, .pg-par-table .pg-par-at { border-bottom: none; padding: var(--sg-space-xs) 0; white-space: normal; overflow-wrap: break-word; min-width: 0; }
-  .pg-par-table td:first-child { font-weight: var(--sg-heading-weight); color: var(--sg-text); padding-bottom: var(--sg-space-xs); }
-  .pg-par-table td:not(:first-child)[data-label]::before { content: attr(data-label); display: block; font-size: var(--sg-s); font-weight: var(--sg-text-weight); color: var(--sg-muted); }
+  .pg-par-table:not(.sg-fit) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pg-par-table:not(.sg-fit), .pg-par-table:not(.sg-fit) tbody, .pg-par-table:not(.sg-fit) tr, .pg-par-table:not(.sg-fit) td { display: block; width: auto; }
+  .pg-par-table:not(.sg-fit) tr { padding: var(--sg-space-m); border-bottom: var(--sg-line); min-height: var(--sg-row-h); }
+  .pg-par-table:not(.sg-fit) td { height: auto; }
+  .pg-par-card .pg-par-table:not(.sg-fit) tr:last-child, .pg-par-card .pg-par-table:not(.sg-fit) tbody tr:not([hidden]):not(:has(~ tr:not([hidden]))) { border-bottom: none; }
+  .pg-par-table:not(.sg-fit) td, .pg-par-table:not(.sg-fit) .pg-par-type, .pg-par-table:not(.sg-fit) .pg-par-at { border-bottom: none; padding: var(--sg-space-xs) 0; white-space: normal; overflow-wrap: break-word; min-width: 0; }
+  .pg-par-table:not(.sg-fit) td:first-child { font-weight: var(--sg-heading-weight); color: var(--sg-text); padding-bottom: var(--sg-space-xs); }
+  .pg-par-table:not(.sg-fit) td:not(:first-child)[data-label]::before { content: attr(data-label); display: block; font-size: var(--sg-s); font-weight: var(--sg-text-weight); color: var(--sg-muted); }
   /* The column that only holds the arrow opening a row keeps, from the table above, a width measured for a column
      of its own. Stacked, that width leaves its content nothing and the card's side padding fills it, so the name
      over it wraps a letter a line. It gives the width up and is a block like every other cell here, its arrow
      under its name where every other value sits. */
-  .sg-matrix :is(td, th).sg-mx-open-cell, .sg-issues :is(td, th).sg-row-go { width: auto; text-align: left; }
-  .sg-matrix td.sg-mx-open-cell .sg-mx-go { justify-content: flex-start; }
-  .pg-par-table td:empty { display: none; }
+  .sg-matrix:not(.sg-fit) :is(td, th).sg-mx-open-cell, .sg-issues:not(.sg-fit) :is(td, th).sg-row-go { width: auto; text-align: left; }
+  .sg-matrix:not(.sg-fit) td.sg-mx-open-cell .sg-mx-go { justify-content: flex-start; }
+  .pg-par-table:not(.sg-fit) td:empty { display: none; }
   .pg-a11y .pg-par-type { min-width: 0; }
 }
 /* Where it is used: each product's own page pictured, the component marked on it. */
@@ -247,6 +247,12 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .sg-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sg-cx-table col.sg-cx-rule { width: 32%; } .sg-cx-table col.sg-cx-col { width: 12%; } .sg-cx-table col.sg-cx-follow-col { width: 16%; } .sg-cx-table col.sg-cx-owner-col { width: 16%; }   /* Follow it holds a count, its share and the bar under them */
 /* Decisions: every row lines up. A decision a later one replaced follows it and says so under its title, never set in. */
+/* A decision's mark, beside what it is about (a prop, a token, a rule): its question in quiet words, the Decisions page's
+   signpost before them, opening the decision's card. A line of its own under a name, never a pill: it is not a value. */
+.sg-dec-mark { display: flex; align-items: center; gap: var(--sg-space-xs); margin-top: var(--sg-space-xxs); padding: 0; border: 0; background: none; color: var(--sg-muted); font: inherit; font-size: var(--sg-s); font-weight: var(--sg-text-weight); text-align: left; cursor: pointer; }
+.sg-dec-mark:hover { color: var(--sg-text); text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
+.sg-dec-mark:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
+.sg-dec-mark-icon { width: var(--sg-mark); height: var(--sg-mark); flex: none; }
 .sg-dec-table { table-layout: fixed; width: 100%; min-width: 50rem; }   /* narrower, it scrolls: no word broken in two */
 .sg-dec-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sg-dec-table col.sg-dec-col { width: 7.5rem; } .sg-dec-table col.sg-dec-about { width: 10.5rem; } .sg-dec-table col:last-child { width: 3rem; }   /* the Decision column takes the rest */
@@ -1188,27 +1194,57 @@ tr.sg-row-open:focus-visible { outline: 2px solid var(--sg-accent); outline-offs
 .pg-example-stage { display: flex; align-items: center; justify-content: center; padding: var(--sg-space-l); border: var(--sg-line); border-radius: var(--sg-radius); background: var(--sg-stage, var(--sg-bg)); overflow: auto; }
 .pg-example-stage > img { max-width: 100%; height: auto; }
 .pg-example > .pg-example-caption { margin: 0; font-size: var(--sg-s); color: var(--sg-muted); }
-.sg-topbar, .sg-nav-close, .sg-scrim { display: none; }
+.sg-topbar, .sg-nav-close, .sg-scrim, #sg-menu { display: none; }
 .sg-sidebar-header { position: sticky; top: 0; z-index: 3; background: var(--sg-bg-2); }   /* the system's name stays at the menu's top as it scrolls */
-@media (max-width: 720px) {
-  .pg-inspect.sg-token-card .sg-token-sample { width: calc(var(--sg-space-xxl) * 2); }   /* a narrower sample column on a phone */
-  /* A phone: a bar at the top with the menu button; the sidebar is a panel that slides in over the page. */
+/* A tablet or a small laptop, as a phone: a bar at the top with the menu button; the sidebar is a panel that slides in
+   over the page, so the page keeps the whole width. Wider than 1100px, the menu is always there, as it was. */
+@media (max-width: 1100px) {
   .sg-layout { flex-direction: column; }
-  .sg-topbar { display: flex; align-items: center; gap: var(--sg-space-s); position: sticky; top: 0; z-index: 20; padding: var(--sg-space-s) var(--sg-space-l); background: var(--sg-bg); border-bottom: var(--sg-line); }
-  .sg-topbar .sg-title { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: 0; }
+  #sg-menu { display: inline-flex; align-items: center; justify-content: center; order: -1; flex: none; width: var(--sg-control-h); height: var(--sg-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; }   /* the menu's three lines, first in the page's top bar: a square as tall as the search */
+  #sg-menu > svg, #sg-menu .sg-menu-mark { width: var(--sg-mark-l, 1.25rem); height: var(--sg-mark-l, 1.25rem); }
   .sg-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 85vw); height: 100vh; transform: translateX(-100%); transition: transform var(--sg-move); visibility: hidden; }
   body.sg-nav-open .sg-sidebar { transform: none; visibility: visible; }
-  .sg-nav-close { display: inline-flex; position: absolute; top: var(--sg-space-s); right: var(--sg-space-s); }
-  .sg-sidebar-header { position: relative; }
+  .sg-nav-close { display: inline-flex; align-items: center; justify-content: center; position: absolute; top: var(--sg-space-m); right: var(--sg-space-m); width: var(--sg-control-h); height: var(--sg-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; }   /* a square with a cross, as small as the menu's own button */
+  .sg-nav-close .sg-menu-mark { width: var(--sg-mark-l, 1.25rem); height: var(--sg-mark-l, 1.25rem); }
+  .sg-sidebar-header { position: relative; padding-right: calc(var(--sg-control-h) + var(--sg-space-l) + var(--sg-space-s)); }   /* the system's name never under the cross */
   body.sg-nav-open .sg-scrim { display: block; position: fixed; inset: 0; z-index: 30; }
   .sg-scrim:not([class*=" "]) { background: var(--sg-a5); }
-  .sg-main { padding: var(--sg-space-l); width: 100%; box-sizing: border-box; --sg-main-pad: var(--sg-space-l); }
+  .sg-main { width: 100%; box-sizing: border-box; }
+  /* The page's top bar, on one row at the window's top: the menu's three lines, the search taking the room left, the
+     mode beside it. The system's name is in the menu, never repeated over the page. */
+  #sg-search { order: 1; flex: 1 1 0; min-width: 0; width: auto; margin-left: 0; }
+  #sg-search .sg-input, #sg-search input { width: 100%; min-width: 0; }
+  #mode-controls { order: 2; }
+  /* A table its box is too narrow for (sg-fit, 35-every-table-sorts.js): as wide as its box, never a width set for a
+     wide window; the columns it dropped gone (in the row's panel), its rows still rows, each opening in full. */
+  table.sg-fit { table-layout: auto !important; min-width: 0 !important; width: 100% !important; }
+  table.sg-fit > colgroup > col { width: auto !important; }
+  table.sg-fit > thead th { white-space: nowrap; }
+  table.sg-fit .sg-fit-title { min-width: min(9rem, 40vw); }
+  table.sg-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word; }   /* what a cell says wraps before the table outgrows its box */
+  table.sg-fit .sg-one-line { white-space: normal; }
+  table.sg-fit-tight .sg-fit-title { min-width: 0; }
+  table.sg-fit-tight > tbody > tr > td, table.sg-fit-tight > thead th, table.sg-fit-tight > tbody > tr > .sg-fit-title * { overflow-wrap: anywhere; white-space: normal; }   /* a status's line under its word wraps rather than widen the table */
+  table.sg-fit .sg-col-off { display: none !important; }
+  table.sg-fit-cut > tbody > tr { cursor: pointer; }
+  /* The last column shown ends the row as the table's own last one does: its corner rounded, the card's padding after
+     it, and, in a table with no arrow column of its own, the arrow saying the row opens, always the row's last item. */
+  .pg-par-card table.sg-fit tr:first-child > th.sg-fit-last { border-top-right-radius: calc(var(--sg-radius) - var(--sg-line-width, 1px)); }
+  table.sg-fit :is(th, td).sg-fit-last { padding-right: var(--sg-cell-x); }
+  table.sg-fit-cut:is(:not(.sg-fit-has-go), .sg-fit-go-off) > tbody > tr > td.sg-fit-last { position: relative; padding-right: calc(var(--sg-cell-x) + var(--sg-space-l)); }
+  table.sg-fit-cut:is(:not(.sg-fit-has-go), .sg-fit-go-off) > tbody > tr > td.sg-fit-last::after { content: "\203A"; position: absolute; right: var(--sg-cell-x); top: 50%; transform: translateY(-50%); color: var(--sg-muted); font-weight: var(--sg-text-weight); }
+  table.sg-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: -2px; }
+}
+@media (max-width: 720px) {
+  .pg-inspect.sg-token-card .sg-token-sample { width: calc(var(--sg-space-xxl) * 2); }   /* a narrower sample column on a phone */
+  .sg-main { padding: var(--sg-space-m); width: 100%; box-sizing: border-box; --sg-main-pad: var(--sg-space-m); }
   /* On a phone the page's top bar scrolls with the page under the menu bar, its controls wrapping, the search the
      whole width. */
-  .sg-controlbar { position: static; flex-wrap: wrap; gap: var(--sg-space-s) var(--sg-space-m); margin: calc(-1 * var(--sg-space-l)) calc(-1 * var(--sg-space-l)) var(--sg-space-l); padding: var(--sg-space-s) var(--sg-space-l); }
-  .sg-controlbar-label { width: 100%; }
-  #mode-controls { flex-wrap: wrap; gap: var(--sg-space-s); }
-  #sg-search { margin-left: 0; width: 100%; }
+  .sg-controlbar { flex-wrap: nowrap; gap: var(--sg-space-s); margin: calc(-1 * var(--sg-space-m)) calc(-1 * var(--sg-space-m)) var(--sg-space-l); padding: var(--sg-space-s) var(--sg-space-m); }
+  .sg-controlbar-label { display: none; }
+  #mode-controls { gap: var(--sg-space-s); }
+  #mode-controls { flex: none; }
+  .sg-controlbar:has(.sg-brand-ctl) { flex-wrap: wrap; } #mode-controls:has(.sg-brand-ctl) { flex-wrap: wrap; } #mode-controls .sg-brand-ctl { flex-basis: 100%; }   /* a brand's dropdown, when the system has brands, on a row of its own under the bar */
   .sg-brand-ctl .sg-select, .sg-brand-ctl .sg-dd { width: 100%; }
   .sg-section { scroll-margin-top: var(--sg-page-top, var(--sg-space-l)); }
   /* On a phone the stage gives the component room of its own below the mode switches, never squeezed under them. */

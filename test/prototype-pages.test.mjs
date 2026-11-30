@@ -1,4 +1,4 @@
-// Each prototype a page of its own in the style guide (prototype-pages.mjs), and the page that lists them.
+// Each prototype a page of its own in the control center (prototype-pages.mjs), and the page that lists them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -55,7 +55,7 @@ test('a prototype\'s page: its screens at each width, its last check, what the s
   assert.equal(home.asked.request, null);
 });
 
-test('the style guide has a Prototypes page: a grid or a table, filtered by status and product, each prototype\'s page in the side panel', async () => {
+test('the control center has a Prototypes page: a grid or a table, filtered by status and product, each prototype\'s page in the side panel', async () => {
   const { templateText } = await import('../lib/styleguide-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /navLink\('prototypes', 'prototypes'\)/);
@@ -227,8 +227,8 @@ test('the Showroom\'s screens are prototypes from Figma, in the same list, each 
   assert.match(tpl, /SCREEN_STATE = function \(s\)/);
   // A Figma prototype's row and card go to its page, the others open the side panel with Made from in it.
   assert.match(tpl, /if \(x\.screen\) \{ location\.hash = screenHref\(x\); return; \}/);
-  // What to do, then each of the table's columns a card by its name (the owner's rule, 29 November 2026), then where it was made from.
-  assert.match(tpl, /panelCard\('What to do', todo\)\s*\+ panelCard\('Source'[^\n]*\n\s*\+ panelCard\('Product'[^\n]*\n\s*\+ panelCard\('System version'[^\n]*\n\s*\+ panelCard\('Asked by'[^\n]*\n\s*\+ panelCard\('Asked on'[^\n]*\n\s*\+ panelCard\('Made from', madeFrom\)/);
+  // What to do, a decision that already ruled out what it lacks (when one did), then each of the table's columns a card by its name (the owner's rule, 29 November 2026), then where it was made from.
+  assert.match(tpl, /panelCard\('What to do', todo\)\s*\+ panelCard\('Ruled out before'[^\n]*\n\s*\+ panelCard\('Source'[^\n]*\n\s*\+ panelCard\('Product'[^\n]*\n\s*\+ panelCard\('System version'[^\n]*\n\s*\+ panelCard\('Asked by'[^\n]*\n\s*\+ panelCard\('Asked on'[^\n]*\n\s*\+ panelCard\('Made from', madeFrom\)/);
   assert.match(tpl, /data-f-source="' \+ esc\(sourceOf\(x\)\)/);
 });
 

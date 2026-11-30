@@ -115,7 +115,7 @@ test('the readers the engine already has read GitLab in a mirror (changelog, rea
     assert.equal(defaultBranch(dir), 'main');
     // The reason a line changed, as a finding gives it.
     assert.equal(reasonLine(codeReason(dir, 'src/theme.css:4')), 'last changed 2026-02-01 by QA: "Card radius from Figma" (bbbbbbb)');
-    // The style guide's changelog, from GitLab.
+    // The control center's changelog, from GitLab.
     const logs = changelogs(dir, [{ name: 'card', files: ['src/theme.css'], pattern: '\\.card[^a-zA-Z0-9_-]' }, { name: 'button', files: ['src/Button.vue'] }]);
     assert.deepEqual(logs.card.map((r) => [r.short, r.release, r.pr, r.changed]), [[B.slice(0, 7), 'v1.2.0', '12', ['border-radius 4px → --radius-m']]]);
     assert.deepEqual(logs.button.map((r) => r.subject), ['Button']);

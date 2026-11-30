@@ -1,4 +1,4 @@
-// A quick build of the style guide (--styleguide --quick), to see a change in seconds, and the same again on each
+// A quick build of the control center (--control-center --quick), to see a change in seconds, and the same again on each
 // change saved (--watch): what it leaves out, what it keeps, and that no store ever takes it for the team's page
 // (styleguide-quick.mjs).
 import { test } from 'node:test';
@@ -83,11 +83,11 @@ test('no store takes a quick page for the team\'s, and says why', async () => {
   const { pushStore } = await import('../lib/stores.mjs');
   const site = join(tempDir('sg-quick-'), 'site');
   const cfg = { stores: { styleguide: { write: { folder: site } } } };
-  const r = await pushStore(tempDir('sg-quick-'), cfg, 'styleguide', new Map([['index.html', markQuick('<html><head></head><body>hi</body></html>')]]), 'Style guide');
+  const r = await pushStore(tempDir('sg-quick-'), cfg, 'styleguide', new Map([['index.html', markQuick('<html><head></head><body>hi</body></html>')]]), 'Control center');
   assert.equal(r.ok, false);
-  assert.match(r.line, /quick build \(--quick\)[^\n]*--styleguide/);
+  assert.match(r.line, /quick build \(--quick\)[^\n]*--control-center/);
   assert.equal(existsSync(join(site, 'index.html')), false, 'nothing written');
-  const full = await pushStore(tempDir('sg-quick-'), cfg, 'styleguide', new Map([['index.html', '<html><head></head><body>hi</body></html>']]), 'Style guide');
+  const full = await pushStore(tempDir('sg-quick-'), cfg, 'styleguide', new Map([['index.html', '<html><head></head><body>hi</body></html>']]), 'Control center');
   assert.equal(full.ok, true, full.line);
 });
 
@@ -102,25 +102,25 @@ test('the token answerer answers each token once, with the same answers', async 
   assert.equal(asked, 4, 'each token worked out once');
 });
 
-test('--styleguide --quick: the page in seconds, from the saved results, marked, nothing measured, pictured or sent; a full build after it is the team\'s again', { timeout: budget(300000) }, async () => {
+test('--control-center --quick: the page in seconds, from the saved results, marked, nothing measured, pictured or sent; a full build after it is the team\'s again', { timeout: budget(300000) }, async () => {
   const { a11yFactsPath } = await import('../lib/contract-a11y.mjs');
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'sg-quick-');
   writeFileSync(join(dir, 'a11y-results.snapshot.json'), JSON.stringify({ at: '2026-01-01T00:00:00.000Z', themes: { default: { button: { sig: 'x.y', live: { ran: {}, facts: [{ f: { role: 'button', name: 'content', focusable: true }, when: [{ Size: 'M' }] }] }, items: [] } } } }));
   keepShowroom(dir, { home: { title: 'Home', off: 0, tol: 2, lines: [] } });
-  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', ...args], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, NO_COLOR: '1' } });
+  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', ...args], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, NO_COLOR: '1' } });
   const q = run('--quick', '--timing');
   assert.equal(q.status, 0, q.stdout + q.stderr);
-  const page = join(dir, OUT, 'styleguide', 'index.html');
+  const page = join(dir, OUT, 'control-center', 'index.html');
   assert.ok(quickPage(page), 'marked as a quick build');
   assert.match(q.stdout, /Accessibility from the saved results/);
   assert.doesNotMatch(q.stdout, /Trying the accessibility|♿ Accessibility in the page/, 'nothing tried in a browser');
   assert.match(q.stdout, /📏 Prototypes from Figma as measured by the last full build/);
   assert.match(readFileSync(page, 'utf8'), /window\.__dseShowroomMeasured = \{"home"/, 'the last measurement in the page');
   assert.match(q.stdout, /⚡ A quick build/);
-  assert.equal(existsSync(join(dir, OUT, 'styleguide-shots')), false, 'no pictures of its own pages');
+  assert.equal(existsSync(join(dir, OUT, 'control-center-shots')), false, 'no pictures of its own pages');
   assert.equal(existsSync(a11yFactsPath(dir)), false, 'the contracts keep what the last full build measured');
   const t = JSON.parse(readFileSync(join(dir, OUT, 'timing.json'), 'utf8'));
-  assert.ok(t['styleguide --quick'] && !t.styleguide, 'its times kept apart from the full build\'s');
+  assert.ok(t['control-center --quick'] && !t['control-center'], 'its times kept apart from the full build\'s');
   // The full build (no browser here: --no-a11y-bake) writes the page without the mark.
   const f = run('--no-a11y-bake', '--no-publish');
   assert.equal(f.status, 0, f.stdout + f.stderr);

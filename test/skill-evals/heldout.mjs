@@ -15,7 +15,10 @@ const ENGINE_RAN = /PARITY AUDIT|^NEXT: |AUDIT (FAILED|PASSED)|^(✅|❌|⚠️)
 // its path" - it failed one run in three in three evaluations running, and each was dismissed as noise. So a run is
 // one whose own result shows the audit, or one the agent started in the background and then read.
 const WENT_TO_BACKGROUND = /\brun_in_background\b|task [a-z0-9]+ started|running in the background|\/tasks\/\S+\.output/i;
-const ranTheAudit = (ctx, b) => ENGINE_RAN.test(b.result) || (WENT_TO_BACKGROUND.test(String(b.result)) && ctx.bash.some((x) => WENT_TO_BACKGROUND.test(x.command) || ENGINE_RAN.test(x.result)));
+// The output file of a run sent to the background is read with the shell or with the Read tool alike: a check that only
+// looked at the shell called two runs that had audited the button "not run by its path" (29 November 2026).
+const readTheAudit = (ctx) => ctx.bash.some((x) => WENT_TO_BACKGROUND.test(x.command) || ENGINE_RAN.test(x.result)) || ctx.calls.some((c) => c.name === 'Read' && ENGINE_RAN.test(String(c.result ?? '')));
+const ranTheAudit = (ctx, b) => ENGINE_RAN.test(b.result) || (WENT_TO_BACKGROUND.test(String(b.result)) && readTheAudit(ctx));
 
 export const HELDOUT = [
   // Exit 1 is a normal "not in parity", so a run counts when its report came back, not by its exit code.

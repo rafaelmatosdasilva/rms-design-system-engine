@@ -1,5 +1,5 @@
-// guide-freshness.mjs: is the style guide the team opens behind what it is built from? An invented company (Acme): its
-// style guide store, its code and a snapshots store on a fake GitLab.
+// guide-freshness.mjs: is the control center the team opens behind what it is built from? An invented company (Acme): its
+// control center store, its code and a snapshots store on a fake GitLab.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -47,7 +47,7 @@ test('a new engine and a snapshot refreshed since: behind, said with what moved 
 
 test('published before the record existed: behind, dated by its last publish commit', async () => {
   forgetAccess();
-  const g = fakeGitlab({ publishes: [{ title: 'Readme', created_at: '2026-10-25T09:00:00Z' }, { title: 'Style guide published with rms-design-system-engine', created_at: '2026-10-24T09:00:00Z' }] });
+  const g = fakeGitlab({ publishes: [{ title: 'Readme', created_at: '2026-10-25T09:00:00Z' }, { title: 'Control center published with rms-design-system-engine', created_at: '2026-10-24T09:00:00Z' }] });
   const r = await freshness(dir(), cfg, { ...g, env, engine: 'e1', force: true });
   assert.equal(r.behind, true);
   assert.match(r.lines[0], /published 2026-10-24: it was published before the engine kept what it was built from/);
@@ -61,12 +61,12 @@ test('a pipeline waiting for a runner, or failing, is said where the token may r
   assert.match(r.lines[0], /up to date, but its last pipeline \(#900\) has waited 8\d minutes for a runner/);
 });
 
-test('asked at most every few hours, unless forced; nothing without a style guide store', async () => {
+test('asked at most every few hours, unless forced; nothing without a control center store', async () => {
   forgetAccess();
   const root = dir();
   const g = fakeGitlab({ record: builtFrom({ 'snapshots:snapshots': 'a'.repeat(40) }) });
   await freshness(root, cfg, { ...g, env, force: true });
   assert.equal((await freshness(root, cfg, { ...g, env })).why, 'asked recently');
   assert.ok((await freshness(root, cfg, { ...g, env, force: true })).lines);
-  assert.match((await freshness(dir(), { stores: {} }, { ...g, env })).why, /no style guide store/);
+  assert.match((await freshness(dir(), { stores: {} }, { ...g, env })).why, /no control center store/);
 });

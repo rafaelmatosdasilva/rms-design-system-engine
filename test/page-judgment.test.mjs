@@ -146,24 +146,24 @@ test('--judge-pages: each screen judged once, kept by its screenshot and rubric,
   assert.equal(third.costKnown, false);
   assert.match(judgmentLine(third), /2 screens asked \(the command did not say what it cost\), 1 screen from the cache, nothing paid/);
 
-  // The style guide reads the last judgment beside each screen's page review; nothing is asked there.
+  // The control center reads the last judgment beside each screen's page review; nothing is asked there.
   const rv = await showroomReviews(root, cfg);
   assert.ok(rv.Checkout.review.score <= 10 && Array.isArray(rv.Checkout.review.findings));
   assert.equal(rv.Checkout.judged.findings[0].verdict, 'holds');
   assert.equal(rv.Orders.judged.findings.length, 4);
 });
 
-test('a screen with no picture and no built style guide is not judged, and the run says to build it; a failed answer is not kept', async () => {
+test('a screen with no picture and no built control center is not judged, and the run says to build it; a failed answer is not kept', async () => {
   const root = demoWith({ Checkout: {}, Done: {} }, { pictures: false });
   writeFileSync(join(root, 'showroom', 'Done.png'), Buffer.from('picture of Done'));
   let n = 0;
   const run = await judgePages(root, cfgOf(root), { ask: async () => { n += 1; return { ok: true, out: 'Looks fine to me.' }; } });
   assert.equal(n, 1, 'only the screen with a picture is asked');
   assert.deepEqual(run.failed.map((f) => f.screen), ['Checkout', 'Done']);
-  assert.match(run.failed[0].why, /no built style guide at \.design-system-engine-out\/styleguide\/index\.html/);
+  assert.match(run.failed[0].why, /no built control center at \.design-system-engine-out\/control-center\/index\.html/);
   assert.equal(run.failed[1].why, 'the answer was not the JSON asked for');
   assert.deepEqual(JSON.parse(readFileSync(join(root, CACHE_FILE), 'utf8')), {}, 'nothing kept: asked again next time');
-  assert.match(judgmentLine(run), /^⚖️ {2}Pages not judged by a model: 2 screens could not be \(no built style guide at [^;]+; …\)\. Cost 1 screen asked \(the command did not say what it cost\)\.$/);
+  assert.match(judgmentLine(run), /^⚖️ {2}Pages not judged by a model: 2 screens could not be \(no built control center at [^;]+; …\)\. Cost 1 screen asked \(the command did not say what it cost\)\.$/);
   // The command that could not run: said, with why.
   const down = await judgePages(root, cfgOf(root), { ask: async () => ({ ok: false, why: 'claude: command not found' }) });
   assert.equal(down.failed.find((f) => f.screen === 'Done').why, 'claude: command not found');
@@ -190,7 +190,7 @@ test('asked in Claude Code, judging the screens routes to --judge-pages; a proto
   assert.match(readFileSync(join(ENGINE, 'docs', 'features.md'), 'utf8'), /`\/rms-design-system-engine judge the screens from Figma with a model`/);
 });
 
-test('in the style guide: the page review under each screen, then the model\'s judgment, said to be one', () => {
+test('in the control center: the page review under each screen, then the model\'s judgment, said to be one', () => {
   const tpl = templateText();
   assert.match(tpl, /'<h3>Page review<\/h3><p class="sg-showroom-kind">Read from its code: '/);
   assert.match(tpl, /'<h3>Judged by a model<\/h3><p class="sg-showroom-kind">A model read its screenshot and its code against '/);
@@ -200,17 +200,17 @@ test('in the style guide: the page review under each screen, then the model\'s j
   assert.match(readFileSync(join(ENGINE, 'lib', 'styleguide-gen.mjs'), 'utf8'), /showroomReviews\(ROOT, cfg\)/);
 });
 
-test('in the browser: a screen of the built style guide is shot at its size, and its page shows the review and the judgment', { timeout: budget(300000) }, async (t) => {
+test('in the browser: a screen of the built control center is shot at its size, and its page shows the review and the judgment', { timeout: budget(300000) }, async (t) => {
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'pj-sg-');
   const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
   for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
-  const b = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const b = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(b.status, 0, b.stdout + b.stderr);
   // A Showroom screen in the page's data, as a build that drew one writes it, with its review and a judgment.
-  const file = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const html = readPage(file);
   const tag = /<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/;
   const data = JSON.parse(tag.exec(html)[1]);

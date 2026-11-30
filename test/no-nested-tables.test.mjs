@@ -1,4 +1,4 @@
-// No table inside a table, anywhere in the style guide (the owner's rule): a panel that opens from a table's row says
+// No table inside a table, anywhere in the control center (the owner's rule): a panel that opens from a table's row says
 // what a table would as labelled values (kvOne, kvList), never as another table.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,9 +32,9 @@ test('what each panel opened from a row draws holds no table', () => {
 test('in Chrome: a token\'s panel and an issue\'s panel hold labelled values and no table', { timeout: budget(300000) }, async (t) => {
   const dir = tempDir('sg-no-nested-');
   cpSync(HARBOR, dir, { recursive: true });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }

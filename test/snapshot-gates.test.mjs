@@ -143,11 +143,11 @@ test('structure gate: tokens, icons and nesting as the capture read them, agains
   assert.equal(strict.code, 1);
 });
 
-test('docs truth: a documentation surface that is not there is not a pass, and a moved style guide is named', () => {
-  const cfg = { paths: { themeCSS: 'theme.css' }, docs: { surfaces: ['apps/styleguide/index.html'] }, styleguide: { out: 'apps/style-guide/index.html' } };
+test('docs truth: a documentation surface that is not there is not a pass, and a moved control center is named', () => {
+  const cfg = { paths: { themeCSS: 'theme.css' }, docs: { surfaces: ['apps/control-center/index.html'] }, styleguide: { out: 'apps/style-guide/index.html' } };
   const r = runGate('docs-truth-check.mjs', { 'ds-config.json': cfg, 'theme.css': ':root { --a: 1px; }', 'apps/style-guide/index.html': '<p>doc</p>' });
   assert.equal(r.code, 2, r.out);
-  assert.match(r.out, /the style guide is now apps\/style-guide\/index\.html/);
+  assert.match(r.out, /the control center is now apps\/style-guide\/index\.html/);
   assert.doesNotMatch(r.out, /every DS reference resolves/);
   const ok = runGate('docs-truth-check.mjs', { 'ds-config.json': { ...cfg, docs: { surfaces: ['apps/style-guide/index.html'] } }, 'theme.css': ':root { --a: 1px; }', 'apps/style-guide/index.html': '<p style="color: var(--a)">doc</p>' });
   assert.equal(ok.code, 0, ok.out);

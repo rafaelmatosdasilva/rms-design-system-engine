@@ -136,7 +136,7 @@ test('a flow: what an earlier step asked, asked again empty, is a person\'s to c
   assert.ok(LEGAL.test('Place order') && LEGAL.test('Delete my account') && !LEGAL.test('Continue') && !LEGAL.test('Search') && !LEGAL.test('Sign in') && !LEGAL.test('Apply filters'));
 });
 
-test('the style guide\'s rows: one per criterion left, the code\'s to fix or a person\'s to check, with the pages', () => {
+test('the control center\'s rows: one per criterion left, the code\'s to fix or a person\'s to check, with the pages', () => {
   const r = pageCriteria([page('home', { title: '' }), page('cards')]);
   const rows = pageCriteriaTodos(r, Object.fromEntries(WCAG22.map((k) => [k.sc, k.name])));
   const t = rows.find((x) => x.type === 'Pages, 2.4.2 Page Titled');

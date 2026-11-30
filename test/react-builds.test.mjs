@@ -1,5 +1,5 @@
 // A React design system drawn as Vue's is (vue-builds.test.mjs): by the project's own build whichever it is, and checked in every variant
-// beside its style guide, not only when it has none.
+// beside its control center, not only when it has none.
 //
 // The React tests use the builds a React project has installed, laid in a gitignored folder as CI does:
 //   npm ci --prefix test/.react-tools
@@ -90,7 +90,7 @@ test('state, context and a portal all run when webpack builds the components', {
   } finally { browser.kill(); await h.close?.(); }
 });
 
-test('the style guide is given what webpack drew: each variant\'s markup and the CSS the build added', { skip: READY, timeout: budget(300000) }, async () => {
+test('the control center is given what webpack drew: each variant\'s markup and the CSS the build added', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = beaconWebpack('react-wp-render-');
   const r = await renderedReact(dir, CFG, NAMES, { locate: locate(dir), chromePath: CHROME, max: 4 });
   assert.equal(r.why, undefined, r.why);
@@ -102,11 +102,11 @@ test('the style guide is given what webpack drew: each variant\'s markup and the
   assert.doesNotMatch(r.css, /font:14px system-ui/, 'never the harness page\'s own style');
 });
 
-// A Vue system's components were checked in every variant beside its style guide; a React one's only when it had no
-// style guide at all, so a React team with a style guide had its components checked only as the guide drew them.
-test('a React system with a style guide has its components checked in every variant beside it, as Vue\'s are', { skip: READY, timeout: budget(300000) }, async () => {
+// A Vue system's components were checked in every variant beside its control center; a React one's only when it had no
+// control center at all, so a React team with a control center had its components checked only as the guide drew them.
+test('a React system with a control center has its components checked in every variant beside it, as Vue\'s are', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = beacon('react-a11y-beside-');
-  const sg = join(dir, '.design-system-engine-out', 'styleguide');
+  const sg = join(dir, '.design-system-engine-out', 'control-center');
   mkdirSync(sg, { recursive: true });
   writeFileSync(join(sg, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Beacon</title></head><body><main><h1>Beacon</h1></main><script id="sg-data" type="application/json">${JSON.stringify({ components: NAMES.map((name) => ({ name })) })}</script></body></html>`);
   const { spawnSync } = await import('node:child_process');
@@ -116,7 +116,7 @@ test('a React system with a style guide has its components checked in every vari
   const said = `${r.stdout}\n${r.stderr}`;
   assert.match(said, /target: 4 React component\(s\) rendered with the project's own Vite in each variant/, said.slice(0, 1500));
   assert.match(said, /Disclosure: \d+ from Figma/, 'its variants are Figma\'s, where Figma has them');
-  assert.doesNotMatch(said, /drawn by the stand-in/, 'only the project\'s own React draws beside a style guide');
+  assert.doesNotMatch(said, /drawn by the stand-in/, 'only the project\'s own React draws beside a control center');
 });
 
 // With no component written yet, the code a system is written in comes from what it installs: a React project's new

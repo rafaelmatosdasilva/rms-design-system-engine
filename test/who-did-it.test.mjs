@@ -1,4 +1,4 @@
-// who-did-it.mjs: who did a piece of work on the style guide's History, beside who answered a decision. Each row
+// who-did-it.mjs: who did a piece of work on the control center's History, beside who answered a decision. Each row
 // that rests on a commit names its author, and who brought it in when that is somebody else; a run with nobody
 // behind it is said as what started it, never as whoever owns the schedule.
 import { test } from 'node:test';

@@ -99,10 +99,10 @@ test('the Playground draws React components with the project\'s own React, each 
   const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
   writeFileSync(cfgPath, JSON.stringify({ ...cfg, componentFiles: { ...cfg.componentFiles, badge: 'src/components/Badge.jsx' }, componentSelectors: { ...cfg.componentSelectors, badge: '.bc-badge' } }, null, 2));
 
-  const r = run(sg, 'audit.mjs', ['--styleguide', '--no-a11y-bake']);
+  const r = run(sg, 'audit.mjs', ['--control-center', '--no-a11y-bake']);
   assert.equal(r.status === 0 || r.status === 1, true, `${r.stdout}\n${r.stderr}`.slice(-2000));
   assert.match(r.stdout, /5 of 5 React components drawn with the project's own React\./, r.stdout.slice(0, 2000));
-  const file = join(sg, '.design-system-engine-out', 'styleguide', 'index.html');
+  const file = join(sg, '.design-system-engine-out', 'control-center', 'index.html');
   const data = JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
   const badge = data.components.find((c) => c.name === 'badge');
   assert.ok(badge.renders?.some((x) => x.props.tone === 'Danger' && /bc-badge__icon/.test(x.markup)), JSON.stringify(badge.renders));

@@ -103,7 +103,7 @@ test('every issue table gives each column its share by what it holds, and the co
   assert.match(page, /return read\.length \? read : has\('figma'\) && has\('code'\) \? \['figma', 'code'\] : \['kind'\];/);
 });
 
-test('the style guide shows the task, its criterion, the person in a column, and filters by them', () => {
+test('the control center shows the task, its criterion, the person in a column, and filters by them', () => {
   const page = templateText();
   // The table: the task, its criterion, then who does it (the owner's order, 11 November 2026).
   assert.match(page, /Accessibility: \[\['Task nr', 'no'\], \['WCAG', 'kind'\], \['Who acts', 'whoCell'\], \['What to do', 'todo'\]/);

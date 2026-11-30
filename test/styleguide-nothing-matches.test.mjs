@@ -38,9 +38,9 @@ test('every filter that hides rows says so when it hides them all', () => {
 test('a table filtered to nothing: the head goes with the rows, and one line says why', { timeout: budget(300000) }, async (t) => {
   const dir = tempDir('sg-nothing-matches-');
   cpSync(HARBOR, dir, { recursive: true });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = join(dir, '.design-system-engine-out', 'styleguide', 'index.html');
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
@@ -95,9 +95,9 @@ test('a table filtered to nothing: the head goes with the rows, and one line say
 test('a table that never had a row says what fills it, not that a filter hid it', { timeout: budget(300000) }, async (t) => {
   const dir = tempDir('sg-nothing-yet-');
   cpSync(HARBOR, dir, { recursive: true });
-  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const out = join(dir, '.design-system-engine-out', 'styleguide');
+  const out = join(dir, '.design-system-engine-out', 'control-center');
   // The library read for its rules, and none mined: the page is built all the same, its table with no row of its own.
   const assets = join(out, 'assets');
   const file = join(assets, readdirSync(assets).find((n) => n.startsWith('index.data.')));

@@ -76,7 +76,8 @@ test('the log a person reads: one section per component, then the system as a wh
 test('gathered from where each decision is kept, and a project with none says so', () => {
   const dir = makeFixture('decisions');
   assert.equal(gatherDecisions(dir).total, 0);
-  writeFileSync(join(dir, 'design-system-engine-kept.json'), JSON.stringify(sources().kept));
+  // As kept.mjs writes it: the list under `decisions` (a bare list here once hid that the log never read the real file).
+  writeFileSync(join(dir, 'design-system-engine-kept.json'), JSON.stringify({ version: 1, decisions: sources().kept }));
   writeFileSync(join(dir, 'design-system-engine-intent-decisions.json'), JSON.stringify(sources().answered));
   writeFileSync(join(dir, 'DECISIONS.md'), '## chip: one size only\n\nRuled out: a small chip\n');
   const view = gatherDecisions(dir);
@@ -157,4 +158,14 @@ test('each decision is one of four kinds a person reads, with one plain title, a
   assert.equal(old.replacedBy, now.key, 'the record that overruled it');
   assert.equal(now.status, 'holds');
   assert.equal(new Set(all.map((d) => d.key)).size, all.length, 'every decision has a key of its own');
+});
+
+test('an answer about the documentation itself is not listed as a decision, and still reaches History and agents', () => {
+  const all = decisionsFrom({ answered: {
+    'add:tile': { proposal: 'Write its page.', answer: 'yes', at: '2026-11-20' },
+    'move:Tile Row': { proposal: 'Keep its page: it documents an internal part.', answer: 'yes', at: '2026-11-20' },
+    'chip:size-large': { proposal: 'Add a Large size to chip', answer: 'no', at: '2026-11-18' },
+  } });
+  assert.deepEqual(all.filter((d) => d.reads).map((d) => d.title), ["Don't add a Large size to chip"], 'only the decision about the system');
+  assert.equal(all.length, 3, 'the others are kept, for History and for agents');
 });

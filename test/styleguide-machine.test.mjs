@@ -1,4 +1,4 @@
-// The style guide written for machines too (styleguide-machine.mjs): an index with a line per component and one file
+// The control center written for machines too (styleguide-machine.mjs): an index with a line per component and one file
 // per component, from the page's own data, so an agent handed only the page's address gets the system's own answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

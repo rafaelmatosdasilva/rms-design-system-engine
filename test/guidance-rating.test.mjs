@@ -1,6 +1,6 @@
 // The team's guidance rated for what an agent can take from it, component by component and as a whole, with
 // what to add; an extraction test that asks a model only when the person asks; the guidelines as a level of the
-// guidance evaluation; and each component's rating in its Documentation area of the style guide.
+// guidance evaluation; and each component's rating in its Documentation area of the control center.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -142,9 +142,9 @@ test('each component\'s Documentation area says what an agent can take from its 
   // Its contract, as the engine writes it: its properties are read there, never asked for again.
   mkdirSync(join(dir, 'contracts'), { recursive: true });
   writeFileSync(join(dir, 'contracts', 'button.contract.json'), JSON.stringify({ id: 'button', props: [{ name: 'variant' }, { name: 'size' }, { name: 'label' }] }));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--styleguide', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', CI: '1' }, timeout: budget(250000) });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', CI: '1' }, timeout: budget(250000) });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const page = readPage(join(dir, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const page = readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html'));
   const data = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(page)[1]);
   const of = (n) => (data.components ?? []).find((c) => c.name === n);
   // Only the engine's local contract: named, as a task to publish it; no copy beside the guide and no button, since the
@@ -152,7 +152,7 @@ test('each component\'s Documentation area says what an agent can take from its 
   assert.deepEqual(of('button').contract, { file: 'contracts/button.contract.json', props: ['variant', 'size', 'label'] });
   assert.match(page, /'props', 'Properties'/, 'its Properties row, the contract file named');
   assert.equal(of('button').links.find((l) => l.label === 'Contract'), undefined);
-  assert.ok(!existsSync(join(dir, '.design-system-engine-out', 'styleguide', 'contracts')));
+  assert.ok(!existsSync(join(dir, '.design-system-engine-out', 'control-center', 'contracts')));
   assert.equal(of('button').agentRating.cls, 'ready');
   assert.equal(of('badge').agentRating.cls, 'partial');
   assert.deepEqual(of('badge').agentRating.from, ['guidelines.md', 'Figma']);   // every place it was read from

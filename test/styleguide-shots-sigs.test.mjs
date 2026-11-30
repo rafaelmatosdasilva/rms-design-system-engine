@@ -5,7 +5,7 @@ import { pageSignatures } from '../lib/styleguide-shots.mjs';
 // A component's page is pictured again only when what it is drawn from changed: its own data, the data every page
 // shares, or the page's shell; never for a date, the build's own record or another component.
 test('a component page is signed by its own data, the shared data and the shell; dates and other components leave it', () => {
-  const page = (data, css = '.a{color:red}') => `<html><head><style>${css}</style><link href="assets/styleguide.0123456789.css"></head><body><script type="application/json" id="sg-data">${JSON.stringify(data)}</script></body></html>`;
+  const page = (data, css = '.a{color:red}') => `<html><head><style>${css}</style><link href="assets/control-center.0123456789.css"></head><body><script type="application/json" id="sg-data">${JSON.stringify(data)}</script></body></html>`;
   const base = { builtAt: '2026-11-02T08:00:00Z', tokens: { brand: '#00f' }, differences: [1], components: [{ name: 'chip', markup: '<span>a</span>', checked: '2026-11-01T10:00:00Z' }, { name: 'table/Cell', markup: '<td>b</td>' }] };
   const one = pageSignatures(page(base));
   assert.deepEqual(Object.keys(one.pages), ['c-chip', 'c-table-Cell']);

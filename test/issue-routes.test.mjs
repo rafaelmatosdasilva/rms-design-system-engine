@@ -53,7 +53,7 @@ test('what a person reads: each kind together, with the command and what the pro
   const issues = findings.map((f, i) => ({ key: keyOf(f), iid: i + 1, title: f.evidence }));
   const lines = routeLines(routePlan(issues, findings, { keyOf, writes: { code: 'yes', figma: 'no' } })).join('\n');
   assert.match(lines, /^🛠 {2}3 open issues, by the fix each one needs \(3 shared, with no owner named \(ds-config\.json owners\)\):/);
-  assert.match(lines, /2 for the code: a patch handed back for a person to apply, and the difference on its page in the style guide — rms-design-system-engine --component <name>$/m);
+  assert.match(lines, /2 for the code: a patch handed back for a person to apply, and the difference on its page in the control center — rms-design-system-engine --component <name>$/m);
   assert.match(lines, /1 for the design file: .* \(this project does not let the engine write there: a task for whoever owns it\)/);
   assert.deepEqual(routeLines([]), []);
   // A long list is cut and says it was.

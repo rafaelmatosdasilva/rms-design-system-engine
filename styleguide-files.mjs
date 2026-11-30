@@ -1,2 +1,2 @@
-// The styleguide-files entry kept at the engine's root: the teams' publishing jobs name it. The code is in lib/.
+// The name this entry had before the page was called the control center: a publishing job written then still names it.
 import './lib/styleguide-files.mjs';

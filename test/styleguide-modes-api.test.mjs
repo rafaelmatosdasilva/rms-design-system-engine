@@ -1,4 +1,4 @@
-// The style guide for a system that sets its modes with attributes on its root ([data-theme="dark"] and
+// The control center for a system that sets its modes with attributes on its root ([data-theme="dark"] and
 // [data-size="phone"] on <html>), and whose components' API says more than Figma does: each preview and section in a
 // mode of its own, the page on Auto, and a Playground control for each prop only the code takes.
 import { test } from 'node:test';

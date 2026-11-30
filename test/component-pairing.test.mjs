@@ -229,7 +229,7 @@ test('every place shares the one pairing: the file finder, the component finder,
   assert.deepEqual(only, ['HbChip', 'Native', 'Outline', 'TagList']);
   assert.ok(projectState(dir).components.includes('TagList'));
   assert.ok(!projectState(dir).components.includes('General'));
-  // The audit's and the style guide's lines: confirm or pin each proposal, and the nearest files for one only in Figma.
+  // The audit's and the control center's lines: confirm or pin each proposal, and the nearest files for one only in Figma.
   const tasks = pairingTasks(loc.pairing(), { ROOT: dir });
   assert.deepEqual(tasks.map((t) => [t.kind, t.name]), [['proposed', 'select'], ['none', 'tag']]);
   assert.match(tasks[0].todo, /componentFiles/);
@@ -250,7 +250,7 @@ test('the props gate names the proposal for a component it finds no file for, an
   assert.equal(pinned.code, 0, pinned.out);
 });
 
-test('the audit and the style guide list a proposal to confirm or pin, and never show its file as the code\'s alone', { timeout: budget(300000) }, async () => {
+test('the audit and the control center list a proposal to confirm or pin, and never show its file as the code\'s alone', { timeout: budget(300000) }, async () => {
   const { cpSync, writeFileSync, readFileSync, mkdirSync } = await import('node:fs');
   const { spawnSync } = await import('node:child_process');
   const ENGINE = join(import.meta.dirname, '..');
@@ -265,9 +265,9 @@ test('the audit and the style guide list a proposal to confirm or pin, and never
   const audit = run('--no-a11y-bake');
   assert.match(audit.stdout, /🔗 Which file is each Figma component: 1 on one sign only\. Not paired until you confirm it, or pin it in ds-config\.json → componentFiles\.\n {3}· Figma's tag may be components\/tags\/Default\.vue \(a generic file name in its folder\): one sign only, so it is not paired\./);
   assert.doesNotMatch(audit.stdout, /🧱 /, 'the proposed file is not a component only in code');
-  const sg = run('--styleguide', '--no-a11y-bake');
+  const sg = run('--control-center', '--no-a11y-bake');
   assert.equal(sg.status, 0, sg.stdout + sg.stderr);
-  const page = readPage(join(dir, '.design-system-engine-out', 'styleguide', 'index.html'));
+  const page = readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html'));
   assert.match(page, /"who":"both","area":"Parity","type":"Component pairing","kind":"Pairing","pairing":"tag","match":"proposed","say":"Figma's tag may be components\/tags\/Default\.vue/);
   assert.doesNotMatch(page, /"codeOnly":\{"file":"components\/tags\/Default\.vue"/);
 });

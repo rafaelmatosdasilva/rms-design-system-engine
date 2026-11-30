@@ -990,7 +990,7 @@
       showArea('play'); refresh();
     });
     var anatPicked = null, anatPath = [], anatLine = sec.querySelector('.pg-anat-line');
-    // A slot is only a place for content: the style guide marks it, and only the spacing the component gives it is its own.
+    // A slot is only a place for content: the control center marks it, and only the spacing the component gives it is its own.
     // Figma's slot frame holds only its spacing (its padding and the gap between what is put in it), checked against the
     // code's like every other part's; the rest of what shows there is the page's mark.
     function isSlot(el) { return el.classList.contains('pg-slot-area') || !!el.closest('.pg-slot-area') || (el.hasAttribute('data-slot') && !el.closest('.pg-preview')); }
@@ -1834,7 +1834,8 @@
       var tip = [p.fromCode ? 'From the code\'s API: Figma has no prop for it' : '', when].filter(Boolean).join('. ');
       // The page's own tooltip, its round "i" beside the name, says it (its bubble placed over the panel, never cut).
       var name = esc(p.label) + (p.prop !== p.label ? '<code>' + esc(p.prop) + '</code>' : '');
-      var label = '<div class="pg-ctl-label">' + (tip ? '<span class="sg-mx-why"><span>' + name + '</span>' + tipHTML(tip, 'About ' + p.label) + '</span>' : name) + '</div>';
+      // What the team decided about it, beside its name: a mark that opens the decision's card (DEC_MARK).
+      var label = '<div class="pg-ctl-label">' + (tip ? '<span class="sg-mx-why"><span>' + name + '</span>' + tipHTML(tip, 'About ' + p.label) + '</span>' : name) + DEC_MARK.html(DEC_MARK.forProp(c.name, p)) + '</div>';
       if (p.type === 'TEXT') {
         ctl.innerHTML = label + (DATA.ui && DATA.ui.field ? DATA.ui.field.markup : '<input type="text" class="sg-input">');
         var field = ctl.querySelector('input'); field.value = state[p.label]; field.setAttribute('aria-label', p.label);

@@ -1,4 +1,4 @@
-// The style guide as a page and the files beside it (styleguide-files.mjs): its styles, code, fonts and data each in a
+// The control center as a page and the files beside it (styleguide-files.mjs): its styles, code, fonts and data each in a
 // file named by what it holds; read back as one text; copied for publishing without the rest of its folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,12 +15,12 @@ const json = JSON.stringify(DATA).replace(/</g, '\\u003c');
 const page = (data = json) => `<!doctype html><html><head>
 <style data-font-from="https://fonts.example/css?family=Mono">@font-face { font-family: Mono; src: url(data:font/woff2;base64,AAAA); }</style>
 <style data-system>.cardTile { color: var(--text); }</style>
-<!--sg-file:styleguide-->
+<!--sg-file:control-center-->
 <style>.sg-page { margin: 0; }</style>
 </head><body>
 <script type="application/json" id="sg-data">${data}</script>
 <script>/* wcag-page.js */</script>
-<!--sg-file:styleguide-->
+<!--sg-file:control-center-->
 <script>
 (function () { var DATA = JSON.parse(self.SG_DATA_JSON || document.getElementById('sg-data').textContent || '{}'); self.shown = DATA; })();
 </script>
@@ -30,7 +30,7 @@ test('a page splits into its files, each named by what it holds; the system\'s C
   const { html, files } = splitPage(page(), 'index');
   const names = [...files.keys()];
   assert.equal(names.length, 5);
-  for (const re of [/^assets\/fonts\.[0-9a-f]{10}\.css$/, /^assets\/styleguide\.[0-9a-f]{10}\.css$/, /^assets\/styleguide\.[0-9a-f]{10}\.js$/, /^assets\/index\.data\.[0-9a-f]{10}\.js$/, /^assets\/index\.part\.[0-9a-f]{10}\.js$/]) assert.ok(names.some((n) => re.test(n)), String(re));
+  for (const re of [/^assets\/fonts\.[0-9a-f]{10}\.css$/, /^assets\/control-center\.[0-9a-f]{10}\.css$/, /^assets\/control-center\.[0-9a-f]{10}\.js$/, /^assets\/index\.data\.[0-9a-f]{10}\.js$/, /^assets\/index\.part\.[0-9a-f]{10}\.js$/]) assert.ok(names.some((n) => re.test(n)), String(re));
   // The page links its files; the data names the component's part (its code), loaded when its page opens.
   for (const n of names) assert.ok(/\.part\./.test(n) ? files.get(names.find((x) => /\.data\./.test(x))).includes(`"${n}"`) : html.includes(`"${n}"`), `${n} linked`);
   assert.ok(names.every(isOwnFile));
@@ -93,7 +93,7 @@ test('published: the page and what it links, never the rest of its folder', () =
   const d = tempDir('sg-files-');
   const { files } = writeStyleguide(join(d, 'guide.html'), page());
   writeFileSync(join(d, 'notes.txt'), 'mine');
-  // The style guide store follows its links.
+  // The control center store follows its links.
   assert.deepEqual([...pageFiles(join(d, 'guide.html')).keys()].sort(), ['guide.html', ...files].sort());
   // The Pages job copies it into public/, the page as index.html.
   const pub = join(d, 'public');
@@ -183,7 +183,7 @@ test('what only a component\'s page reads goes into its part; the data keeps wha
   const d = tempDir('sg-files-');
   writeStyleguide(join(d, 'index.html'), pageWith(SYSTEM));
   assert.equal(JSON.stringify(pageData(join(d, 'index.html'))), JSON.stringify(SYSTEM));
-  assert.equal(readPage(join(d, 'index.html')), pageWith(SYSTEM).replace(/<!--sg-file:styleguide-->\n/g, ''), 'the page read back is the page as written, less its marks');
+  assert.equal(readPage(join(d, 'index.html')), pageWith(SYSTEM).replace(/<!--sg-file:control-center-->\n/g, ''), 'the page read back is the page as written, less its marks');
 });
 
 test('a component\'s changes stay whole without a release log (History lists them), and two components of one name keep theirs', () => {
@@ -313,4 +313,49 @@ test('a later file loads with the page when its address shows it at once: a bran
   assert.deepEqual(at({ search: '?brand=default' }), [data]);
   assert.deepEqual(at({ kept: { 'sg-brand': 'night' } }), [data, name('fonts')], 'a brand kept from the last visit');
   assert.deepEqual(at({ search: '?all' }), [data, name('fonts'), name('showroom'), name('intentLayer')]);
+});
+
+// Installed as an app, the page is named as the system's control center, never "style guide" nor the tab's passing
+// title: its manifest is a file of its own, opens the page it came from, and goes wherever the page is published.
+test('an installed control center has its system\'s name: the manifest beside the page, published with it', () => {
+  const html = '<html><head><title>Acme · Living control center</title><!--sg-manifest:{"name":"Acme · Living control center","short_name":"Acme","display":"standalone"}--><!--sg-file:styleguide--><style>a{}</style></head><body></body></html>';
+  const { html: out, files } = splitPage(html, 'index');
+  const link = /<link rel="manifest" href="(assets\/index\.app\.[0-9a-f]{10}\.webmanifest)">/.exec(out);
+  assert.ok(link, 'the page links its manifest');
+  assert.ok(isOwnFile(link[1]), 'the manifest is one of the page\'s own files');
+  const m = JSON.parse(files.get(link[1]));
+  assert.deepEqual([m.name, m.short_name, m.start_url, m.scope], ['Acme · Living control center', 'Acme', '../', '../']);
+  assert.doesNotMatch(out, /sg-manifest|style guide/i);
+  const dir = tempDir('sg-app-'), pub = tempDir('sg-app-pub-');
+  writeStyleguide(join(dir, 'index.html'), html);
+  assert.ok(copyPage(join(dir, 'index.html'), pub).includes(link[1]), 'published with the page');
+  assert.ok(existsSync(join(pub, link[1])));
+});
+
+// Its icon, without which Chrome offers no Install: a picture file of its own beside the page's others, named from the
+// manifest, and published with the page.
+test('an installed control center\'s icon is a file beside its manifest, published with the page', () => {
+  const icon = Buffer.alloc(4096, 7).toString('base64');
+  const html = `<html><head><!--sg-manifest:{"name":"Acme · Living control center","short_name":"Acme","display":"standalone","icons":[{"src":"data:image/png;base64,${icon}","sizes":"512x512","type":"image/png"}]}--><!--sg-file:control-center--><style>a{}</style></head><body></body></html>`;
+  const { html: out, files } = splitPage(html, 'index');
+  const manifest = /<link rel="manifest" href="([^"]+)">/.exec(out)[1];
+  const [i] = JSON.parse(files.get(manifest)).icons;
+  assert.match(i.src, /^img\/[0-9a-f]{10}\.png$/, 'named from the manifest, in the assets folder');
+  assert.deepEqual([i.sizes, i.type], ['512x512', 'image/png']);
+  assert.ok(isOwnFile(`assets/${i.src}`));
+  assert.deepEqual(files.get(`assets/${i.src}`), Buffer.from(icon, 'base64'));
+  const dir = tempDir('cc-icon-'), pub = tempDir('cc-icon-pub-');
+  writeStyleguide(join(dir, 'index.html'), html);
+  assert.ok(existsSync(join(dir, 'assets', i.src)), 'kept by the build: the manifest names it');
+  assert.ok(copyPage(join(dir, 'index.html'), pub).includes(`assets/${i.src}`), 'published with the page');
+  assert.ok(existsSync(join(pub, 'assets', i.src)));
+});
+
+test('the control center\'s own icon, an SVG, is a file beside its manifest too', () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512"/></svg>').toString('base64');
+  const { html: out, files } = splitPage(`<html><head><!--sg-manifest:{"name":"Acme","icons":[{"src":"data:image/svg+xml;base64,${svg}","sizes":"any","type":"image/svg+xml"}]}--><!--sg-file:control-center--><style>a{}</style></head><body></body></html>`, 'index');
+  const [i] = JSON.parse(files.get(/<link rel="manifest" href="([^"]+)">/.exec(out)[1])).icons;
+  assert.match(i.src, /^img\/[0-9a-f]{10}\.svg$/);
+  assert.ok(isOwnFile(`assets/${i.src}`));
+  assert.match(String(files.get(`assets/${i.src}`)), /^<svg /);
 });
