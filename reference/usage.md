@@ -1457,7 +1457,9 @@ How the system builds a component in Figma, mined on every run from its own comp
 each variant option is named, the word a kind of property begins or ends with (`show…`, `…Content`), whether layers carry
 names of their own (never Figma's `Frame 235`) and in which case, whether every component and variant lays out with auto
 layout, whether a component binds its own variables (`<prefix>/<component>/…`) or the shared ones, colour and spacing
-apart, and whether it carries a description. Nothing is imposed: each line is what the system's own components already
+apart, whether it carries a description that says what it is for (one that repeats its name and the words every
+description shares counts as none, `says-nothing.mjs`), whether each text a person writes anew in each use is a text
+property and each icon is picked with a swap property. Nothing is imposed: each line is what the system's own components already
 do, seen on three or more, with how many follow it and which do not. There are no exceptions: a component follows it or
 is to fix. Each line has a status:
 
@@ -1471,7 +1473,11 @@ is to fix. Each line has a status:
 as the script `--figma-edits` writes (`.design-system-engine-out/handback/figma-apply.js`), run with the Figma tool once
 the person says yes; `--figma-fix --rule <rule id>` does every component of one rule. The engine renames only: the
 component, a property, an option, a layer in every variant (never inside an instance). `--to` gives another name, and
-names a layer Figma left unnamed (Claude reads what it holds and proposes one). Layout and variable bindings are a
+names a layer Figma left unnamed. Without it, the engine proposes a name from what the layer is and holds (a text's
+`label`, an instance's component, a frame's `row`, `stack` or `content`, a repeated component's list), in the case the
+layers already use and unique beside its siblings, shown for the person's yes. A property a component lacks (a text
+property, an instance swap or a boolean for a hidden layer) is written as `addProperty` operations, each wired to its
+layer, to `handback/figma-props/<component>.ops.json` for `--figma-change`, which holds a new property for sign-off. Layout and variable bindings are a
 person's: said, never written. The variant axes the system already uses, with their options, are kept as a vocabulary
 to reuse. `--query construction` prints it all; building or changing a component in Figma follows it.
 
