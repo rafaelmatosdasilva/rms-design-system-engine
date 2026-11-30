@@ -64,3 +64,19 @@ test('a group is focused on its items: an item with no focus state is found, a g
   const gaps = designA11yGaps({ props, skeleton }).filter((f) => f.kind === 'nofocus').map((f) => f.component);
   assert.ok(gaps.includes('tabItem') && !gaps.includes('segmentedControl'), gaps.join());
 });
+
+import { closestPasses } from '../lib/design-a11y.mjs';
+
+test('what passed is said with its value: the smallest control at 24 or more, the smallest text at the least size, the nearest colour pair', () => {
+  const props = { iconButton: { annotations: [{ label: 'Role: button' }], properties: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Focus'] } } },
+    button: { annotations: [{ label: 'Role: button' }], properties: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Focus'] } } } };
+  const structure = { iconButton: { h: 24, box: { width: 24 } }, button: { h: 40, box: { width: 96 } } };
+  const skeleton = { card: { trees: [{ t: 'FRAME', n: 'card', c: [] }], variants: [['Size=M', 0]], looks: { 'Size=M': { 0: { size: 13 }, 1: { size: 16 } } } } };
+  const vars = { color: { light: { 'text/muted': '#767676', 'surface/page': '#ffffff' } } };
+  const near = closestPasses({ props, structure, skeleton, vars, cfg: { a11y: { tokenPairs: [{ text: 'text/muted', bg: 'surface/page' }] } } });
+  assert.deepEqual(near.map((x) => [x.kind, x.component, x.value]), [['small', 'iconButton', '24×24px'], ['smalltext', 'card', '13px'], ['contrast', null, 'text/muted on surface/page 4.54:1']]);
+  const [line] = designA11yBlock([], { closest: near }).slice(1);
+  assert.match(line, /^   Passed, nearest to failing: smallest control iconButton, 24×24px \(needs 24×24\) · smallest text card, 13px \(needs 12px\) · nearest colour pair text\/muted on surface\/page 4\.54:1 \(needs 4\.5:1\)$/);
+  // A check that failed says it with its failures, never as a pass.
+  assert.ok(!designA11yBlock([{ component: 'x', kind: 'small', text: 't', fix: 'f' }], { closest: near }).some((l) => /smallest control/.test(l)));
+});

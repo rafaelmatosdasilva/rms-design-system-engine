@@ -33,11 +33,12 @@ The guide Claude reads is `rms-design-system-engine.md`, with `cookbook/` and `r
 
 ## Run the tests
 
-The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools and fetch the DSDS releases once (the pinned one and each older one the view is written in), then run the tests your change reaches and the docs check:
+The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools, fetch the DSDS releases once (the pinned one and each older one the view is written in) and WordPress's `theme.json` schema, then run the tests your change reaches and the docs check:
 
 ```bash
 node test/tools.mjs
 node lib/dsds-release.mjs fetch
+node lib/wp-schema.mjs fetch
 node --test $(node test/affected.mjs)
 node lib/sync-docs.mjs --check
 ```

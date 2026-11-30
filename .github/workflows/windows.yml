@@ -114,6 +114,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node lib/dsds-release.mjs fetch
+      - name: Fetch WordPress's theme.json schema the exports are checked against
+        run: node lib/wp-schema.mjs fetch
       # The browser tests use the runner's Chrome (found on PATH); one that skips without it fails the run.
       # Each failing test is also written as an annotation, so its name and first error lines show on the check.
       - name: Run the test suite
