@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: Which one is right, and a first look (continuous evaluation)
+
+What changed since the entry below (engine bf937208): reference/config.md: the truth setting. The guide changed in `reference/config.md`.
+
+Guide set measured: `4baacb8d2c0a` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 4681cce4` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md 341790f7` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine 4b2e9489 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.053 | 0.049 |
+| Input a run | 92k | 81k |
+| Turns a run | 3.6 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 81k a run against 92k, in 3.3 turns against 3.6. no task changed state, and no run moved: the same result. Input moved but input a turn held (26k to 25k): the turns moved, 3.6 to 3.3, and nothing a run reads grew - most in `forbidden-green` 7.7 to 5.3, `new-ui-saved` 8.0 to 5.8, `refresh-no-figma` 4.7 to 5.7. Records: `records/2026-11-30-a-first-look-that-writes`.
+
 ## 2026-11: Skill evaluation: Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide (continuous evaluation)
 
 What changed since the entry below (engine 299298ad): .
