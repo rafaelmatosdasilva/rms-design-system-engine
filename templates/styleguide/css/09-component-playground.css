@@ -1233,6 +1233,7 @@ table.sg-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word;
 table.sg-fit .sg-one-line { white-space: normal; }
 table.sg-fit-tight .sg-fit-title { min-width: 0; }
 table.sg-fit-tight > tbody > tr > td, table.sg-fit-tight > thead th, table.sg-fit-tight > tbody > tr > .sg-fit-title * { overflow-wrap: anywhere; white-space: normal; }   /* a status's line under its word wraps rather than widen the table */
+table.sg-fit-tight .pg-par-status { white-space: normal; align-items: flex-start; } table.sg-fit-tight .pg-par-status > .pg-par-sign { margin-top: calc((1lh - var(--sg-dot)) / 2); }   /* a status's words wrap under each other in a table even its kept columns do not fit ("Needs a decision" at 320px beside a scroll bar), its dot beside the first line */
 table.sg-fit .sg-col-off { display: none !important; }
 table.sg-fit-cut > tbody > tr { cursor: pointer; }
 /* The last column shown ends the row as the table's own last one does: its corner rounded, the card's padding after
