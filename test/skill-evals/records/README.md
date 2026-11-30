@@ -360,5 +360,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-11-30-skill-evaluation-figma-copies-that` | The 25 guide tasks on Haiku (engine e8790a8a) | "Skill evaluation: Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide" |
 | `figma-layers-props-descriptions` | The 25 guide tasks on Haiku (engine f7d8237e) | "Figma layer names proposed, texts and icons as properties, a description that says what it is for" |
 | `figma-layers-props-descriptions-c-1` | The 25 guide tasks on Haiku (engine 06b14e09) | "Figma layer names, missing properties and empty descriptions, measured again on main's guide" |
+| `2026-11-30-merge-origin-main-into-feat` | The 25 guide tasks on Haiku (engine 39256416) | "Merge origin/main into feat/figma-layers-props-descriptions" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
