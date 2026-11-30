@@ -651,6 +651,20 @@ A DSDS page can say how it was written (`metadata.origin`: by a person, with hel
 
 Every choice, exception and ruled-out option is kept in your own docs as a decision record, and shown where people and agents look: the control center, the components it affects, and what agents read before they build.
 
+### What it checks
+
+Each of these is a finding with the decision it is about, and gives the same answer every time:
+
+- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
+- **A decision to look at again.** An answered proposal whose component changed since it was decided.
+- **An option already ruled out.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
+- **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
+- **A component replaced by itself.** A replacement that points back at the component it replaces.
+- **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
+- **A retirement with no why.** A component deprecated with neither a replacement nor a reason, so nobody can tell what won.
+- **Guidance that sends people to a retired component.** A page that says to use a component that is deprecated.
+- **A component built on a retired one.** A component that still composes one that is deprecated.
+
 ### What the team already decided
 
 Every decision somebody makes is recorded where it is made: a difference kept on purpose with its reason, a proposal answered yes or no, a difference accepted for now, a component checked by hand, a need nothing in the system fitted with what was looked at and why. Nothing gathered them, so a decision was only ever seen by whoever ran the command that made it.
