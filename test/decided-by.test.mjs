@@ -28,3 +28,10 @@ test('how many wait on each, most first', () => {
   assert.deepEqual(on, [{ name: 'Tiles team', n: 2 }, { name: 'QA lead', n: 1 }]);
   assert.equal(waitingLine(on), '2 waiting on Tiles team, 1 waiting on QA lead');
 });
+
+test('a decision with nobody named says the name it kept is only whoever ran it, and how to name who decided', async () => {
+  const { byNote } = await import('../lib/decided-by.mjs');
+  assert.match(byNote('Reviewer', ['node', 'audit.mjs', '--keep', 'x']), /Decided by Reviewer, the git user who ran this\. If somebody else decided, run it again with --by "<their name>"\./);
+  assert.equal(byNote('Reviewer', ['node', 'audit.mjs', '--keep', 'x', '--by', 'Design review']), null);
+  assert.equal(byNote(null, ['node', 'audit.mjs']), null);
+});
