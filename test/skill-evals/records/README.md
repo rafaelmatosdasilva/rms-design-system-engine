@@ -356,5 +356,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `figma-variable-offers-on-main` | The 25 guide tasks on Haiku (engine ce5ae176) | "Figma variables offered by where they may be used, measured again on main's guide" |
 | `figma-variable-offers-b-1` | The 25 guide tasks on Haiku (engine bf937208) | "Figma variables offered by where they may be used, measured again on main's guide" |
 | `figma-layers-props-descriptions` | The 25 guide tasks on Haiku (engine f7d8237e) | "Figma layer names proposed, texts and icons as properties, a description that says what it is for" |
+| `figma-layers-props-descriptions-c-1` | The 25 guide tasks on Haiku (engine 06b14e09) | "Figma layer names, missing properties and empty descriptions, measured again on main's guide" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
