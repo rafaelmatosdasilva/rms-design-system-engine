@@ -757,3 +757,12 @@ A decision only shown on a page is overruled by the next edit that never opened 
 - **Precise before complete.** A name counts only as whole words of what was ruled out, and a word as common as `on` or `none` never on its own. A replaced decision rules nothing out.
 
 The audit says them under the log of decisions, and `rms-design-system-engine --decisions` after the list. Nothing is taken out or retired for you.
+
+### Who decided
+
+Each decision says who made it, and that is the person who decided, not only whoever ran the command:
+
+- **Named with `--by`.** Every decision command takes `--by "<name>"` (or `"<name> and <name>"`), for a decision agreed in a meeting and recorded by someone else.
+- **Asked when it is somebody else.** When your message to Claude Code says somebody else decided (the team agreed in the review, a person named, "decided by"), the command waits until Claude asks you who and names them.
+- **Said when nobody is named.** A decision recorded with no `--by` takes the name your git uses, and the command says so, with how to name who decided instead.
+- **Read from a record's history.** A decision record that does not say who decided is the decision of whoever wrote it: the author of the commit that first added it, never whoever edited it since.
