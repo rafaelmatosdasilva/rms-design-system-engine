@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: A lighter gate before a push: the tests a change reaches, the test tools from one cache, and an evaluation of only the recipes that moved (continuous evaluation)
+
+What changed since the entry below (engine 687bfec0): The control center fits phones and tablets, and a wider window is drawn as before (#779); A build that sends nothing (--no-publish, --quick) commits no README to the team's repositories (#780); A saved decision record's path has forward slashes on every system (#782); Code Connect 2.1.1 and shadcn 4.23.1 proven, each with what it needed (#781); Each exported token file says which Figma it is from, never the day it was exported (#783); The control center installs as an app, and an open one moves to a newer build on its own (#785); The code signature test names its files as the engine does, so it passes on Windows (#786); Figma Console MCP 2.4.1 proven: a 203-page file read whole through its Desktop Bridge (#787); A decision shown where it applies, and its History row opening its card (#788); test-tools: bump vite in /test/.react-tools in the react-tools group (#792); actions: bump the actions group with 3 updates (#789); test-tools: bump the storybook-tools group (#793); test-tools: bump @anthropic-ai/claude-agent-sdk (#791); test-tools: bump the vue-tools group in /test/.vue-tools with 2 updates (#790); test-tools: bump vite in /test/.lit-tools in the lit-tools group (#794); test-tools: bump the svelte-tools group (#795); test-tools: bump @anthropic-ai/claude-code (#796); Every integration on one list, the capture modules type-checked, and what each recipe is worth measured (#798); A ruled-out decision shown first on the Prototypes and Requests panels (#799); A lighter gate before a push: the tests a change reaches, the test tools from one cache, and an evaluation of only the recipes that moved. The guide changed in `cookbook/engine-ideas.md`, `reference/config.md`.
+
+Guide set measured: only `cookbook/engine-ideas.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/engine-ideas.md 5c832761`
+
+| Haiku, engine 85f49e4b | Entry below | This version |
+|---|---|---|
+| The 1 guide tasks | 3/3 | 3/3 |
+| Mean cost a run | 0.071 | 0.072 |
+| Input a run | 173k | 167k |
+| Turns a run | 6.7 | 6.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 167k a run against 173k, in 6.3 turns against 6.7. no task changed state, and no run moved: the same result. Records: `records/2026-11-30-a-lighter-gate-before-a`.
+
 ## 2026-11: The recipe removal measure and the type check in the maintainers' guide (continuous evaluation)
 
 What changed since the entry below (engine e5007d97): reference/maintainers.md gains two paragraphs: what each recipe is worth (prune.mjs) and the type check of the capture modules. The guide changed in `reference/maintainers.md`.
