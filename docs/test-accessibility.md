@@ -615,6 +615,7 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
   - a disabled variant that says nowhere why it is disabled (no note, no helper or tooltip text);
   - a control with no hover, pressed or disabled state, and no error state for one that takes input;
   - a control with no accessibility note at all, and nothing about it in its description.
+- **What passed, and by how much.** A check with no failure says the pass nearest to failing, with its value: the smallest control at 24 pixels or more, the smallest text at the least size, and the colour pair nearest its ratio. A pass by a hair is seen before it becomes a failure.
 - **Reading order.** Words placed by hand in another layer order than they are seen in, so the code built from the layers reads in another order (WCAG 1.3.2). A frame in auto layout is always in order, artwork is never read, and labels that share no row or column (round a chart) have no order to keep.
 
 Each gap reaches the design team:
