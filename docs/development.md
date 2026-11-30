@@ -33,14 +33,18 @@ The guide Claude reads is `rms-design-system-engine.md`, with `cookbook/` and `r
 
 ## Run the tests
 
-The full suite needs Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools and fetch the DSDS releases once (the pinned one and each older one the view is written in), then run the suite and the docs check:
+The browser tests need Chrome on your `PATH`, or `CHROME_PATH` set. Install the test tools and fetch the DSDS releases once (the pinned one and each older one the view is written in), then run the tests your change reaches and the docs check:
 
 ```bash
-for d in .ci-tools .lint-tools .vue-tools .vue-cli-tools .nuxt-tools .react-tools .next-tools .cra-tools .lit-tools .svelte-tools .angular-tools .storybook-tools .wordpress-tools; do npm ci --prefix test/$d; done
+node test/tools.mjs
 node lib/dsds-release.mjs fetch
-node --test test/*.test.mjs
+node --test $(node test/affected.mjs)
 node lib/sync-docs.mjs --check
 ```
+
+- **`test/tools.mjs`** installs the thirteen test tool folders from their lockfiles once per computer, in `~/.cache/rms-design-system-engine/test-tools` (or `RMS_TEST_TOOLS_CACHE`), and copies them into each checkout. A lockfile that moves is a new install.
+- **`test/affected.mjs`** prints the test files your change needs, against `origin/main`: the ones it touches, imports or names, every quick file and the lint. `--why` says why each was picked. When the change reaches most of the suite, it prints all of it.
+- **The whole suite** (`node --test test/*.test.mjs`, about seventy minutes of test time) runs on every pull request, and nothing merges until it is green. Run it here to reproduce what a pull request's run found.
 
 On a pull request, CI runs the suite on four machines at once, each a quarter of the files. `test/shard.mjs` splits them so each machine gets about a quarter of the time, by how long each file took when last measured. When the quarters drift apart, measure again:
 
@@ -59,14 +63,13 @@ Windows runs the suite on six machines, split by its own seconds in `test/shard-
 - **A test for new behaviour,** one that fails without the change. A new check is tested with a mistake planted on purpose, so it is known to catch what it claims.
 - **A test for a fixed bug,** one that reproduces it.
 - **Every test passing,** none skipped for want of Chrome or the test tools. The browser tests need the tool folders
-  installed (`npm ci --prefix test/.vue-tools`, and the same for `.react-tools`, `.next-tools`, `.cra-tools`, `.lit-tools`, `.svelte-tools`, `.angular-tools`, `.storybook-tools`, `.wordpress-tools`, `.vue-cli-tools`, `.nuxt-tools`,
-  `.ci-tools`, `.lint-tools`) — each skips rather than fails without them, so a run can read as clean while missing
+  installed (`node test/tools.mjs`) — each skips rather than fails without them, so a run can read as clean while missing
   whole groups.
 - **No new npm dependency.** The engine has none, and that is part of what it promises.
 - **Nothing private.** No client, product, person, host or token name, in code, tests, examples or messages. Examples use invented names (Acme, cardTile). The required Privacy check refuses anything else.
 - **Docs that match.** A change people can see updates the README, `docs/` or the guide files in the same change.
 
-A change to the guide files (`rms-design-system-engine.md`, `cookbook/`, `reference/`) also needs a fresh skill evaluation, recorded in `test/skill-evals/RESULTS.md`. The evaluation (`node test/skill-evals/continuous.mjs`) runs on your Claude plan's login, billed against its usage limits. With `ANTHROPIC_API_KEY` set, it runs through the Agent SDK instead (`npm ci --prefix test/.eval-tools` first), billed to that key's API credits, which include the monthly credits a Max or Team plan comes with. Those credits don't cover Claude Code.
+A change to the guide files (`rms-design-system-engine.md`, `cookbook/`, `reference/`) also needs a fresh skill evaluation, recorded in `test/skill-evals/RESULTS.md`. The evaluation (`node test/skill-evals/continuous.mjs`, with `--changed` to run only the tasks a changed recipe serves) runs on your Claude plan's login, billed against its usage limits. With `ANTHROPIC_API_KEY` set, it runs through the Agent SDK instead (`npm ci --prefix test/.eval-tools` first), billed to that key's API credits, which include the monthly credits a Max or Team plan comes with. Those credits don't cover Claude Code.
 
 
 Each run also says what following the guide cost it before it did anything (`test/skill-evals/procedure.mjs`), and `report.mjs` prints it per model beside the pass rates, never as part of the rule:

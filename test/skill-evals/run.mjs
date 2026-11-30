@@ -2,7 +2,7 @@
 // test/skill-evals/run.mjs - run the skill evaluation. Spends model tokens; not in `node --test`.
 //
 //   node test/skill-evals/run.mjs --variant baseline|cookbook|skill|bare|mcp --model <id> --runs 5 --set dev|heldout|all|build|prototype|prototype-figma|route
-//        [--route shell|both|mcp|none] [--only <task-id>] [--jobs 2] [--budget 3] [--ref <git ref for baseline>] [--resume] [--dry]
+//        [--route shell|both|mcp|none] [--only <task-id>[,<task-id>…]] [--jobs 2] [--budget 3] [--ref <git ref for baseline>] [--resume] [--dry]
 //        [--source <a project of your own>] [--agent claude|<another agent in agents.mjs>]
 //
 // --agent runs each task in another agent (agents.mjs: OpenAI Codex and Cursor) with what a person using it has, its own
@@ -77,7 +77,7 @@ if (PRIVATE_TASKS && (SET === 'heldout' || SET === 'all' || SET === 'private')) 
   privateTasks = (await import(pathToFileURL(PRIVATE_TASKS).href)).PRIVATE.map((t) => ({ ...t, private: true }));
 }
 const sets = { dev: DEV, heldout: [...HELDOUT, ...privateTasks], private: privateTasks, all: [...DEV, ...HELDOUT, ...privateTasks], build: BUILD, prototype: PROTO, 'prototype-figma': PROTO_FIGMA, route: ROUTE_TASKS };
-const tasks = againstOwnProject((sets[SET] ?? []).filter((t) => !ONLY || t.id === ONLY).map((t) => ({ ...t, set: BUILD.includes(t) ? 'build' : PROTO.includes(t) ? 'prototype' : PROTO_FIGMA.includes(t) ? 'prototype-figma' : ROUTE_TASKS.includes(t) ? 'route' : DEV.includes(t) ? 'dev' : 'heldout', source: BUILD.includes(t) || PROTO.includes(t) || PROTO_FIGMA.includes(t) ? TIDEPOOL : t.source })), SOURCE);
+const tasks = againstOwnProject((sets[SET] ?? []).filter((t) => !ONLY || ONLY.split(',').includes(t.id)).map((t) => ({ ...t, set: BUILD.includes(t) ? 'build' : PROTO.includes(t) ? 'prototype' : PROTO_FIGMA.includes(t) ? 'prototype-figma' : ROUTE_TASKS.includes(t) ? 'route' : DEV.includes(t) ? 'dev' : 'heldout', source: BUILD.includes(t) || PROTO.includes(t) || PROTO_FIGMA.includes(t) ? TIDEPOOL : t.source })), SOURCE);
 const vr = variant(V, { ref: arg('ref', undefined) });
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 12);
 const engineHash = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ENGINE, encoding: 'utf8' }).trim() + (execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: ENGINE, encoding: 'utf8' }).trim() ? '+dirty' : '');
