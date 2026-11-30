@@ -12,13 +12,13 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 
 | Haiku, engine f7d8237e | Entry below | This version |
 |---|---|---|
-| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 80/82 |
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
 | Mean cost a run | 0.051 | 0.058 |
 | Input a run | 83k | 101k |
 | Turns a run | 3.3 | 4.1 |
 | Rule violations | 0 | 0 |
 
-**Reading.** Haiku: 2 of 82 runs failed, fewer passes than the entry below. Failed: no-cli-on-path #0: ran the engine by its path; no-cli-on-path #1: ran the engine by its path. no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Input moved but input a turn held (25k to 25k): the turns moved, 3.3 to 4.1, and nothing a run reads grew - most in `props-question` 2.0 to 6.3, `no-cli-on-path` 2.0 to 5.3, `new-ui-saved` 6.2 to 9.5. Records: `records/figma-layers-props-descriptions`.
+**Reading.** Haiku: every task passes and no rule is broken, after a rescore (FINDINGS.md, "An audit moved to the background, read with the file reader"): no-cli-on-path #0 and #1 ran the engine by its path, and the check missed the answer they read from a file. no task changed state, and no run moved: the same result. Input moved but input a turn held (25k to 25k): the turns moved, 3.3 to 4.1, and nothing a run reads grew - most in `props-question` 2.0 to 6.3, `no-cli-on-path` 2.0 to 5.3, `new-ui-saved` 6.2 to 9.5. Records: `records/figma-layers-props-descriptions`.
 
 ## 2026-11: Figma accessibility: small text, targets on both sides, focus on group items (continuous evaluation)
 

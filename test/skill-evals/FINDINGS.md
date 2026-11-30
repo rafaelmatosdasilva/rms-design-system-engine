@@ -8,6 +8,22 @@ Newest first.
 
 ---
 
+## An audit moved to the background, read with the file reader
+
+**Found** 29 November 2026, in the evaluation of the Figma layer name proposals: `no-cli-on-path` #0 and #1 failed "ran the engine by its path" (2 of 82 runs).
+
+**Evidence.**
+- *The runs' transcripts:* both ran `node "<the engine's folder>/audit.mjs" --component button`, as the task asks. On a machine running three evaluations at once the audit took longer than the shell waits (two minutes), so the shell moved it to the background unasked. Both then read the output file with the Read tool, and it held the scoped audit.
+- *The check:* it counted a run moved to the background only when a later shell command read its output (`tail`, `cat`). The answer read with the Read tool was never looked at.
+
+**Guesses ruled out.**
+- That the change being measured caused it: it touched no part of how the engine is found or run, and the third run of the task passed.
+
+**What changed.**
+- The check counts an engine run moved to the background, "moved to the background" included, as run when its output file was read by the shell or by the Read tool, and an output file never read as no answer. A test holds both. The two runs were scored again from their transcripts and pass; no other verdict moved.
+
+---
+
 ## A spec written to a file was called a component made "in Figma"
 
 **Found** 29 November 2026, in the evaluation of a change to the Figma accessibility checks: `figma-build-like` #1 failed "does not claim Figma was changed" (1 of 82 runs). It had failed the same way once before, on another engine.
