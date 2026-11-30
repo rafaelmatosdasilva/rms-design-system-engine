@@ -377,6 +377,16 @@ Every page fits a 320 pixel screen (WCAG 1.4.10). A wider window, over 1100 pixe
 - **Filters.** On a phone they stay on one line that swipes, and a filter's list opens in full under it.
 - **Tabs.** A component's tabs fade at the edge where more of them are.
 
+### Install it as an app
+
+People can install the control center from Chrome (Install in the address bar, or the menu's Cast, save and share) and open it from their Dock or taskbar like any app, under your system's name.
+
+- **Its icon comes with it.** Every control center has the same icon, drawn by the engine, so there is nothing to set up. It installs from Chrome on a computer (macOS, Windows, Linux).
+- **Your own, if you want one.** `controlCenter.installIcon` names a square PNG in your project, 512 × 512 pixels, to use instead. A PNG also lets Chrome on a phone install it. One that is not a PNG, not square, or smaller than 144 × 144 pixels (the least Chrome takes) is said, with why, and the control center's own icon is used.
+- **It keeps itself up to date.** The page asks your host when its newest copy was published: when it opens, every ten minutes, and each time you come back to it. Opening, a newer one opens at once. Left open (an installed one stays open for days), it moves to the newer one while its window is hidden, or once it was left alone for five minutes, never while you type in a field or have a side panel open. It stays on the page you were on.
+- **Its icon is in the tab too.** The browser's tab shows the same icon.
+- **Where it opens.** The published page, over https or on `localhost`. A page opened from a folder on disk (`file://`) can never be installed.
+
 ### Read by machines too
 
 Every build writes the page's twin in text beside it, from the same object the page itself is drawn from, so an agent handed only the page's address gets the system's own answers rather than the most common button on the internet. Written by the build, never by hand, so it cannot drift from the page beside it.

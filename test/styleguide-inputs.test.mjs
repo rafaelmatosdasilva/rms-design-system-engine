@@ -9,7 +9,7 @@ import { writeFileSync, mkdirSync, existsSync, readFileSync, readdirSync } from 
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { figmaSnapshots, missingFigma, missingBrandFiles, takeBrandFiles, inputsOnRun, SETUP_PATH, STORE_LOGO, logoOf } from '../lib/styleguide-inputs.mjs';
+import { figmaSnapshots, missingFigma, missingBrandFiles, takeBrandFiles, inputsOnRun, SETUP_PATH, STORE_LOGO, logoOf, installIconOf, INSTALL_ICON_SVG } from '../lib/styleguide-inputs.mjs';
 import { tempDir } from './helpers.mjs';
 
 // The build runs in a process of its own, its paths passed as arguments and never written into the code it runs.
@@ -158,4 +158,22 @@ test('no logo named: the store\'s is taken and kept here, and the page reads it'
   assert.deepEqual(r.took, [STORE_LOGO]);
   assert.equal(readFileSync(join(d, STORE_LOGO), 'utf8'), '<svg id="team"/>');
   assert.equal(missingBrandFiles(d, {}, { stored: true }).logo, null, 'kept: a quick build has it');
+});
+
+// Chrome offers to install a page as an app only when its manifest names a square icon of 144 pixels or more: the
+// control center's own, kept with the engine, or the system's PNG controlCenter.installIcon names, read for its size, and
+// one that would not do is said with why, the control center's own used instead.
+const png = (w, h) => { const b = Buffer.alloc(33); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+test('the installed app\'s icon: the control center\'s own, or a square PNG the system names, an unfit one said', () => {
+  const at = (files, cfg = {}) => { const d = project(); for (const [f, b] of Object.entries(files)) { mkdirSync(join(d, dirname(f)), { recursive: true }); writeFileSync(join(d, f), b); } return installIconOf(d, cfg); };
+  const own = at({});
+  assert.deepEqual([own.icon.sizes, own.icon.type, own.why], ['any', 'image/svg+xml', undefined], 'the control center\'s own, drawn in the engine');
+  assert.equal(Buffer.from(own.icon.src.replace(/^data:image\/svg\+xml;base64,/, ''), 'base64').toString(), INSTALL_ICON_SVG);
+  assert.match(INSTALL_ICON_SVG, /^<svg [^>]*viewBox="0 0 512 512"/, 'square');
+  assert.equal(at({ 'brand/icon.png': png(192, 192) }, { controlCenter: { installIcon: 'brand/icon.png' } }).icon.sizes, '192x192', 'the one controlCenter.installIcon names');
+  const unfit = (b, why) => { const r = at(b ? { 'brand/icon.png': b } : {}, { controlCenter: { installIcon: 'brand/icon.png' } }); assert.match(r.why, why); assert.equal(r.named, 'brand/icon.png'); assert.equal(r.icon.type, 'image/svg+xml', 'the control center\'s own instead'); };
+  unfit(null, /not found/);
+  unfit(png(512, 256), /not square/);
+  unfit(png(96, 96), /smaller than 144/);
+  unfit('<svg/>', /not a PNG/);
 });

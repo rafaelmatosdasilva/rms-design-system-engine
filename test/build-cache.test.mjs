@@ -57,3 +57,16 @@ test('the sources key moves with a Showroom screen kept outside the project, as 
   assert.notEqual(sourcesKey(root, cfg), mid, 'and so is one whose stand-in or stylesheet changed');
   assert.equal(sourcesKey(root, {}), sourcesKey(root, {}), 'a project with its screens inside it keys as before');
 });
+
+// A part the engine draws (a component drawn by the project's own build) rests on the engine that drew it: drawn once,
+// a fix in how the engine fills a component's props never reached the page until the project's own files changed.
+// A comment reworded keeps what was kept.
+test('a drawing kept between builds rests on the engine code that drew it, comments left out', async () => {
+  const { codeSignature } = await import('../lib/build-cache.mjs');
+  const files = { '/e/harness.mjs': "import { fill } from './fill.mjs';\n// draws\nexport const draw = () => fill();", '/e/fill.mjs': "export const fill = () => 'Text 1';" };
+  const sign = (over = {}) => codeSignature('harness.mjs', { dir: '/e', read: (f) => { const t = { ...files, ...over }[f]; if (t == null) throw new Error('none'); return t; } });
+  const was = await sign();
+  assert.notEqual(await sign({ '/e/fill.mjs': 'export const fill = () => undefined;' }), was, 'a change in a file it imports');
+  assert.equal(await sign({ '/e/harness.mjs': files['/e/harness.mjs'].replace('// draws', '// draws each variant') }), was, 'a comment');
+  assert.match(await codeSignature('vue-harness.mjs'), /^[0-9a-f]{32}$/, 'the engine\'s own harness');
+});
