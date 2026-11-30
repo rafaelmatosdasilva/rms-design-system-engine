@@ -591,7 +591,9 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 
 - **The token for each one.** A colour no token holds is named with the nearest colour token by how it looks, with how far it is. Past a small difference, the system has no colour near it, and it says so. A semantic token is named before a primitive that holds the same value.
 - **A fix, when you ask.** `rms-design-system-engine --census --fix` writes a patch that puts each exact token where its value was. You apply it, and the engine changes nothing itself. A nearest one is named and left for you to choose.
-- **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap and border that has none, and writes the bindings for the exact ones. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
+- **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap, padding side and border that has none, and writes the bindings for the exact ones. Only a variable whose Figma scopes allow that field is offered, so a padding is never offered a width variable. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
+- **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
+- **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
 
 #### A commit warns, a push refuses
