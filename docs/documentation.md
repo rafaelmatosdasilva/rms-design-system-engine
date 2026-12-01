@@ -276,6 +276,8 @@ Each spec says only what the contract knows:
 - **Its props.** Each with its type, its values and its default. A variant of False and True is a boolean. What the code calls the prop, and how it writes Figma's values, sits beside it.
 - **Its styles, as tokens.** The frame's padding, gap, corner radius, height and type style. Its fill and stroke in the default, and what each variant paints differently. A text colour goes on the text only when the component has one text property.
 
+- **Held to the system each time.** The specs already on disk are read before they are written again, against the components and tokens the system has now: a prop the component no longer takes, an option a prop no longer has, a token nobody declares any more, and a spec whose component is gone altogether. Each is named with the spec's own file and line. A team that committed its specs, or built from them since the last run, has been reading a component that may have changed shape underneath — and the run that says so has just put them right.
+
 Anything else is left out, never guessed: where a part sits, a part whose kind the contract does not know, a text colour with several texts to choose from. The index says what each spec leaves out. It also links each spec to its contract, its code file and its Figma component, so nothing is copied twice.
 
 A test holds every spec the demo builds to a schema written from the format's published types, where each prop must read as exactly one kind.
