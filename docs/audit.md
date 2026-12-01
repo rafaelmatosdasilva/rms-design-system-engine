@@ -612,6 +612,7 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 
 - **A commit warns.** It lists what the commit adds that has a finding, and always goes ahead.
 - **A push refuses.** While one of those findings is left, the push stops with the list. Fix them and push again.
+- **A push refuses a file the checks have not seen as it is now.** The accessibility and rendered-page checks open a browser, so no hook can run them for you: a push reads what the last run left behind. Each of those checks now writes down which files it read and what was in them as it passed, and a push that sends one of those files changed since is held until the check has seen it. Only a file one of those checks reads is held this way, it is the content that is held and not the file's name or date, and a check that has never run holds nothing — so a project that has not started is never stopped by a record it has had no chance to write.
 - **Only what the change uses.** The lines the commit or push adds, read against what they replace. The rest of the system's differences never stop either one.
 - **What counts.** What the edit check finds on those lines: a value written by hand, a token declared nowhere, a prop a component does not take. And a difference the last full audit found in a component or token those lines use.
 - **What never counts.** A difference you accepted as debt, one you keep on purpose, or one that is Figma's work alone.
