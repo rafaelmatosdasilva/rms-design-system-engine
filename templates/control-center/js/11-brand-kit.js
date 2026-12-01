@@ -1851,7 +1851,7 @@
       var v = tkBrandValue(r, label) || r.values[at], al = r.aliases && r.aliases[at];
       v = v == null ? '' : String(v);
       var sw = /^(#[0-9a-f]{3,8}|rgba?\(.+\))$/i.test(v) ? '<span class="cc-token-swatch" style="background:' + esc(v) + '"></span>' : '';
-      if (al) return '<td class="cc-token-value"' + (attrs || '') + '><button type="button" class="cc-link-pill cc-tk-alias" data-alias="' + esc(al) + '" title="' + esc(al + (v ? '\n' + v : '')) + '">' + (sw || '<span class="cc-tk-mark" aria-hidden="true">' + (TK_MARK[tkKind(r)] || '') + '</span>') + '<span class="cc-link-words">' + esc(al) + '</span>' + TK_GO + '</button></td>';
+      if (al) return '<td class="cc-token-value"' + (attrs || '') + '><button type="button" class="cc-btn cc-btn--s cc-tk-alias" data-alias="' + esc(al) + '" title="' + esc(al + (v ? '\n' + v : '')) + '">' + (sw || '<span class="cc-tk-mark" aria-hidden="true">' + (TK_MARK[tkKind(r)] || '') + '</span>') + '<span class="cc-link-words">' + esc(al) + '</span>' + TK_GO + '</button></td>';
       return '<td class="cc-token-value"' + (attrs || '') + '>' + (sw ? sw + ' ' : '') + esc(v) + '</td>';
     };
     var tkBrandValue = function (r, label) {

@@ -1467,7 +1467,7 @@
         var p = k._prop; if (!p || !(p.onlyWith || []).length) return;
         var met = p.onlyWith.every(function (w) { var v = state[w.label]; return (v === true || String(v).toLowerCase() === 'true') === !!w.on; });
         k.classList.toggle('is-off', !met);
-        Array.prototype.forEach.call(k.querySelectorAll('input, select, textarea, button:not(.cc-tip-btn)'), function (x) { x.disabled = !met; });
+        Array.prototype.forEach.call(k.querySelectorAll('input, select, textarea, button:not(.cc-btn--info)'), function (x) { x.disabled = !met; });
       });
     }
     // Each slot of the component (a Figma SLOT) marked where it sits: the area it takes, named Slot (and its own name when

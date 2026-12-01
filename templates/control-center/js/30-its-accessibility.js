@@ -271,7 +271,7 @@
       var href = x.href !== undefined ? x.href : o.href;
       var see = href && x.say !== 'N/A' && (x.fix || x.dec), st = x.st !== undefined ? x.st : x.fix ? 'todo' : x.dec ? 'check' : '', why = x.why || WHY[x.say];
       // An area with something open is a link to it: its state in a link pill, the page's one style for a link in a table.
-      var link = see ? '<button type="button" class="cc-link-pill cc-mx-go--cell" data-open="' + esc(href) + '" data-name="' + esc(o.name) + '" data-area="' + slug + '" data-filter="' + st + '" aria-label="Open ' + esc(o.name) + ' on ' + label + ', ' + esc(x.say) + '">' + pill(x.cls, x.say) + LINK_GO + '</button>' : '';
+      var link = see ? '<button type="button" class="cc-btn cc-btn--s cc-mx-go--cell" data-open="' + esc(href) + '" data-name="' + esc(o.name) + '" data-area="' + slug + '" data-filter="' + st + '" aria-label="Open ' + esc(o.name) + ' on ' + label + ', ' + esc(x.say) + '">' + pill(x.cls, x.say) + LINK_GO + '</button>' : '';
       return '<td data-fix="' + (x.fix || 0) + '" data-dec="' + (x.dec || 0) + '" data-rank="' + rankOf(x.cls, x.say) + '" data-ok="' + (x.cls === 'match' ? 1 : 0) + '">' +
         (see ? (why ? '<span class="cc-mx-why">' + link + tipHTML(why, 'Why ' + x.say) + '</span>' : link) : why ? tipPill(x.cls, x.say, x.why) : pill(x.cls, x.say)) + '</td>';
     };
@@ -361,7 +361,7 @@
       words.sort(function (a, b) { return MX_ORDER.indexOf(a) - MX_ORDER.indexOf(b); });
       if (!words.length) return '';
       var id = 'cc-mx-dd-' + g[1];
-      return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip-menu" data-mxg="' + g[1] + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
+      return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-mxg="' + g[1] + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
         '<span class="cc-chip-label">' + esc(g[0]) + '</span><span class="cc-chip-word"></span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
         '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(g[0]) + '" tabindex="-1" hidden>' + [''].concat(words).map(function (w, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" data-mx="' + esc(g[1] + ':' + w) + '" aria-selected="false"><span>' + esc(w || 'All') + '</span><span class="cc-count"></span></span>'; }).join('') + '</span></span>';
     }).join('') + '<button type="button" class="cc-mx-clear" data-mx-clear-all hidden>Clear filters</button></span>';
@@ -378,10 +378,10 @@
     if (box._drawn === html) return;
     box.innerHTML = html; box._drawn = html;
     if (!box._mx) { box._mx = true; box.addEventListener('click', function (e) {
-      var m = e.target.closest('.cc-chip-menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
+      var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
       if (e.target.closest('[data-mx-clear-all]')) { MX_FILTERS = {}; showTodoArea(box); todoLink(); return; }
       var c = e.target.closest('.cc-dd-option[data-mx]'); if (c) {
-        var dd = c.closest('.cc-chip-dd'); if (dd) mxMenu(dd.querySelector('.cc-chip-menu'), false, true);
+        var dd = c.closest('.cc-chip-dd'); if (dd) mxMenu(dd.querySelector('.cc-chip--menu'), false, true);
         var g = c.dataset.mx.split(':')[0], w = c.dataset.mx.slice(g.length + 1);
         if (w) MX_FILTERS[g] = w; else delete MX_FILTERS[g];
         var k = MX_COL_OF[g]; if (w && k) { todoKey = k; todoDir = -1; todoArea = MX_AREAS.indexOf(k) >= 0 ? k : null; }

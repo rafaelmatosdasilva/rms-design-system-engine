@@ -353,6 +353,20 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `recipe-worth-and-types` | The 25 guide tasks on Haiku (engine 687bfec0) | "The recipe removal measure and the type check in the maintainers' guide" |
 | `2026-11-30-a-lighter-gate-before-a` | The 1 guide tasks on Haiku (engine 85f49e4b) | "A lighter gate before a push: the tests a change reaches, the test tools from one cache, and an evaluation of only the recipes that moved" |
 | `what-only-a-drawn-page` | The 25 guide tasks on Haiku (engine 826a784a) | "What only a drawn page shows, scroll traps found by scrolling, and a contrast failure answered with the system's own colour" |
+| `figma-variable-offers` | The 25 guide tasks on Haiku (engine 7aca2df6) | "Figma variables offered by where they may be used, padding per side, one bind script for several components" |
+| `figma-variable-offers-on-main` | The 25 guide tasks on Haiku (engine ce5ae176) | "Figma variables offered by where they may be used, measured again on main's guide" |
+| `figma-variable-offers-b-1` | The 25 guide tasks on Haiku (engine bf937208) | "Figma variables offered by where they may be used, measured again on main's guide" |
+| `2026-11-30-a-first-look-that-writes` | The 25 guide tasks on Haiku (engine 4b2e9489) | "Which one is right, and a first look" |
+| `figma-copies-measured` | The 25 guide tasks on Haiku (engine b6c9b9f6) | "Figma copies that are not instances, and the pass nearest to failing said with its value" |
+| `figma-copies-measured-on-main` | The 25 guide tasks on Haiku (engine 299298ad) | "Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide" |
+| `2026-11-30-skill-evaluation-figma-copies-that` | The 25 guide tasks on Haiku (engine e8790a8a) | "Skill evaluation: Figma copies that are not instances, and the pass nearest to failing, measured again on main's guide" |
+| `2026-11-30-skill-evaluation-which-one-is` | The 25 guide tasks on Haiku (engine 2f5329ec) | "Which one is right, and a first look, on main's guide" |
+| `figma-layers-props-descriptions` | The 25 guide tasks on Haiku (engine f7d8237e) | "Figma layer names proposed, texts and icons as properties, a description that says what it is for" |
+| `figma-layers-props-descriptions-c-1` | The 25 guide tasks on Haiku (engine 06b14e09) | "Figma layer names, missing properties and empty descriptions, measured again on main's guide" |
+| `2026-11-30-merge-origin-main-into-feat` | The 25 guide tasks on Haiku (engine 39256416) | "Merge origin/main into feat/figma-layers-props-descriptions" |
+| `2026-11-30-control-center-one-type-scale` | The 25 guide tasks on Haiku (engine dd2da006) | "Control center: one type scale, tables that fit at every width, one overlay" |
+| `2026-11-30-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine d84183ff) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
+| `2026-11-30-merge-remote-tracking-branch-origin-2` | The 25 guide tasks on Haiku (engine 4b783870) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 | `2026-11-30-the-engine-s-own-files-2` | The 25 guide tasks on Haiku (engine 8a0334bc) | "The engine's own files, the page's names and its code say control center too" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

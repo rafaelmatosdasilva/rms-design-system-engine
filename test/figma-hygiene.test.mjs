@@ -280,3 +280,12 @@ test('what a variable on all scopes should be scoped to: the scopes it is bound 
   assert.deepEqual(used('V:2'), ['text fill']);
   assert.equal(used('V:3'), null);
 });
+
+test('a layer named with a leading _ or . is left out of the value check, with all it holds; the variant itself never is', () => {
+  const v = { type: 'COMPONENT', name: '_Size=M', children: [
+    { type: 'FRAME', name: '_logo', fills: [solid(1, 0, 0)], children: [{ type: 'RECTANGLE', name: 'mark', fills: [solid(0, 1, 0)] }] },
+    { type: 'FRAME', name: '.art', fills: [solid(0, 0, 1)] },
+    { type: 'RECTANGLE', name: 'Background', fills: [solid(1, 1, 1)] }] };
+  const h = hygieneOf(v, '');
+  assert.deepEqual(h.raw.map((r) => r.at), ['_Size=M/Background']);
+});

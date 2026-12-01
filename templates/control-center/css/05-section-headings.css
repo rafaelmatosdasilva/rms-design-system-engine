@@ -4,7 +4,7 @@
 /* Above the title that sticks: the title's room reaches up under the tag, so the tag is drawn over it, never cut;
    scrolled away, it passes under the bar at the window's top. */
 .cc-section-badge, .cc-crumb { position: relative; z-index: 17; }   /* the crumb beside the tag too: never clipped by the title's room under it */
-.cc-section > h2, .pg-head > h2 { font-size: calc(var(--cc-title) + var(--cc-space-xxs) * 3.5); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; margin-bottom: var(--cc-space-xs); }
+.cc-section > h2, .pg-head > h2 { font-size: var(--cc-display-m); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; margin-bottom: var(--cc-space-xs); }
 .cc-section { position: relative; }
 .cc-section-actions { position: absolute; right: 0; z-index: 16; }
 .cc-hero > h1 > .cc-section-actions, .cc-section > h2 > .cc-section-actions { top: 50%; transform: translateY(-50%); font-size: var(--cc-s); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); }   /* inside the title, so it stays with it as the page scrolls */   /* a section's own action at its right, level with its title (placed when shown) */

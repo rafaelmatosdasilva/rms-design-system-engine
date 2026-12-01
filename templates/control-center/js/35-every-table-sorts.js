@@ -144,6 +144,21 @@
   function fitLabel(t, ranks) {
     ranks.forEach(function (col) { if (col.name) Array.prototype.forEach.call(t.tBodies, function (tb) { Array.prototype.forEach.call(tb.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && tr.cells.length > 1 && !c.hasAttribute('data-label')) c.setAttribute('data-label', col.name); }); }); });
   }
+  // Something in a cell drawn into the cell's padding or past it (a status and its i in a column too narrow for them):
+  // every row read, the padding of each column measured once.
+  function fitSpills(t) {
+    var rows = t.tBodies[0] ? t.tBodies[0].rows : [], pad = {};
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].cells;
+      for (var k = 0; k < cells.length; k++) {
+        var c = cells[k]; if (!c.firstElementChild) continue;
+        var r = c.getBoundingClientRect(); if (!r.width) continue;
+        var p = pad[k] || (pad[k] = (function (cs) { return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; })(getComputedStyle(c)));
+        for (var n = c.firstElementChild; n; n = n.nextElementSibling) { var b = n.getBoundingClientRect(); if (b.width && (b.right > r.right - p[1] + 1 || b.left < r.left + p[0] - 1)) return true; }
+      }
+    }
+    return false;
+  }
   function fitBox(t) { return t.closest('.pg-par-scroll, .cc-token-scroll') || t.parentElement; }
   function unfit(t) {
     if (!t.classList.contains('cc-fit')) return;
@@ -154,9 +169,12 @@
   }
   function fitTable(t) {
     if (!t || t.closest(SORT_OWN)) return;
-    if (!fitOn()) { unfit(t); return; }
+    // On a wide window a table is fitted only when its columns cannot hold what they say (a laptop's, beside the menu):
+    // one that fits keeps the look it was drawn with.
+    var wide = !fitOn();
     var box = fitBox(t); if (!box || !box.clientWidth) return;   // not shown yet: fitted once it is (its box's size)
     var ranks = t._fitRanks || (t._fitRanks = fitRanks(t)); if (!ranks) return;
+    if (wide) { unfit(t); if (!fitSpills(t)) { t._fitW = box.clientWidth; return; } }
     fitLabel(t, ranks);
     Array.prototype.forEach.call(t.querySelectorAll('.cc-col-off'), function (c) { c.classList.remove('cc-col-off'); });
     t.classList.add('cc-fit'); t.classList.remove('cc-fit-cut', 'cc-fit-tight', 'cc-fit-go-off');
@@ -186,8 +204,8 @@
   var fitRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) {
     es.forEach(function (e) {
       var t = e.target._fitTable; if (!t || !t.isConnected) return;
-      if (e.target === t) { var b = fitBox(t); if (fitOn() && b && t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t); } return; }   // the table grew past its box (its fonts arrived, a row drawn again)
-      if (fitOn() ? t._fitW !== e.target.clientWidth : t.classList.contains('cc-fit')) fitTable(t);
+      if (e.target === t) { var b = fitBox(t); if (b && t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t); } return; }   // the table grew past its box (its fonts arrived, a row drawn again)
+      if (t._fitW !== e.target.clientWidth) fitTable(t);
     });
   }) : null;
   function fitWatch(t) {
@@ -248,7 +266,7 @@
     els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) edgeRO.observe(el); edgeMarks(el); });
   }
   function chipListsPlace() {
-    Array.prototype.forEach.call(document.querySelectorAll('.cc-chip-dd > .cc-chip-menu'), function (btn) {
+    Array.prototype.forEach.call(document.querySelectorAll('.cc-chip-dd > .cc-chip--menu'), function (btn) {
       var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
       var row = btn.closest(EDGE_SEL), open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
       if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1) {

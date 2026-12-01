@@ -1,52 +1,52 @@
 /* ── Every switch on the page is the system's segmented control. With none (or none read yet), the page's default one:
    its options in a track, the chosen one raised, all in the system's roles (or the template's defaults). ───────────── */
-.cc-seg { display: inline-flex; flex-wrap: nowrap; width: auto; max-width: 100%; gap: var(--cc-space-xxs); }   /* every switch on the page as wide as its choices, on one line */
-.cc-seg > * { flex: none; }
-.pg-ctl .cc-seg { display: flex; flex-wrap: wrap; width: 100%; }   /* a component's properties: the panel's width, its choices wrapping */
-.pg-ctl .cc-seg > * { flex: 1 1 auto; }
-@media (min-width: 1280px) { .cc-seg.cc-seg-default > button { padding-left: calc(var(--cc-space-m) + var(--cc-space-s)); padding-right: calc(var(--cc-space-m) + var(--cc-space-s)); } .cc-showroom-filter .cc-seg.cc-seg-default > button { padding-left: var(--cc-space-m); padding-right: var(--cc-space-m); } }   /* a large window: 8px more room each side of a switch's words */
-@media (max-width: 720px) { .cc-seg { flex-wrap: wrap; } }   /* a narrow window: the choices wrap rather than spill */
-.cc-seg button { font: inherit; font-weight: var(--cc-text-weight); }
+.cc-switch { display: inline-flex; flex-wrap: nowrap; width: auto; max-width: 100%; gap: var(--cc-space-xxs); }   /* every switch on the page as wide as its choices, on one line */
+.cc-switch > * { flex: none; }
+.pg-ctl .cc-switch { display: flex; flex-wrap: wrap; width: 100%; }   /* a component's properties: the panel's width, its choices wrapping */
+.pg-ctl .cc-switch > * { flex: 1 1 auto; }
+@media (min-width: 1280px) { .cc-switch.cc-switch--default > button { padding-left: calc(var(--cc-space-m) + var(--cc-space-s)); padding-right: calc(var(--cc-space-m) + var(--cc-space-s)); } .cc-showroom-filter .cc-switch.cc-switch--default > button { padding-left: var(--cc-space-m); padding-right: var(--cc-space-m); } }   /* a large window: 8px more room each side of a switch's words */
+@media (max-width: 720px) { .cc-switch { flex-wrap: wrap; } }   /* a narrow window: the choices wrap rather than spill */
+.cc-switch button { font: inherit; font-weight: var(--cc-control-weight); }
 .cc-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: calc(var(--cc-space-l) + var(--cc-space-xs)); height: calc(var(--cc-space-l) + var(--cc-space-xs)); margin-left: var(--cc-space-s); padding: 0 var(--cc-space-xs); border-radius: var(--cc-count-radius); background: var(--cc-a2); color: var(--cc-text); font-size: var(--cc-xs); font-weight: var(--cc-text-weight); line-height: normal; }   /* a count in its own small round badge, apart from the name before it */
 [aria-pressed="true"] > .cc-count, .selected > .cc-count { background: color-mix(in srgb, var(--cc-surface) 50%, transparent); color: var(--cc-text); }   /* the chosen option's number on half the surface, never a bright white disc */
 [data-cc-scheme="dark"] .cc-count { background: var(--cc-a3); color: var(--cc-muted); }   /* quieter than the words beside it, still 4.5:1 on its disc */
 [data-cc-scheme="dark"] [aria-pressed="true"] > .cc-count, [data-cc-scheme="dark"] .selected > .cc-count { background: var(--cc-a3); color: var(--cc-text-2); }   /* grey at rest, light on the chosen option in light mode; a step brighter in dark */   /* a switch's words in the page's text weight, chosen or not */
 /* The page's default button, where the system has no text button of its own: a soft fill of the page's text colour
    (lighter on a dark page, darker on a light one), the tables' line and corners, its words in the page's text colour. */
-.cc-btn { display: inline-flex; align-items: center; gap: var(--cc-space-xs); padding: var(--cc-space-xs) calc(var(--cc-space-m) + var(--cc-space-xxs) + var(--cc-space-s)); border: var(--cc-line); border-radius: var(--cc-control-radius); --cc-btn-step: 4%; --cc-btn-fill: color-mix(in srgb, var(--cc-text) var(--cc-btn-step), var(--cc-bg)); background: var(--cc-btn-fill); color: var(--cc-text); font: inherit; font-size: var(--cc-s); text-decoration: none; cursor: pointer; white-space: nowrap; box-sizing: border-box; min-height: var(--cc-control-h); justify-content: center; }
+.cc-btn { display: inline-flex; align-items: center; gap: var(--cc-space-xs); padding: var(--cc-space-xs) calc(var(--cc-space-m) + var(--cc-space-xxs) + var(--cc-space-s)); border: var(--cc-line); border-radius: var(--cc-control-radius); --cc-btn-step: 4%; --cc-btn-fill: color-mix(in srgb, var(--cc-text) var(--cc-btn-step), var(--cc-bg)); background: var(--cc-btn-fill); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); text-decoration: none; cursor: pointer; white-space: nowrap; box-sizing: border-box; min-height: var(--cc-control-h); justify-content: center; }
 .cc-link-mark { width: var(--cc-mark); height: var(--cc-mark); flex: none; }
 .pg-code-import { display: flex; flex-direction: column; gap: var(--cc-space-s); }   /* its import and file, first in its Code area */
 .cc-overlay-host { position: fixed; inset: 0; z-index: 1000; }   /* a dialog opened over the whole window, as its app's own layer holds it */
 /* The shared hover: a button, a typed field and a select alike (a switch's options take the fill alone, a card the line). */
 .cc-btn, .cc-input { transition: background-color var(--cc-fast), border-color var(--cc-fast); }
-.cc-btn { font-weight: var(--cc-text-weight); }   /* every button the page draws at the controls' weight, wherever it sits (a modal outside the page's main area too) */
+.cc-btn { font-weight: var(--cc-control-weight); }   /* every button the page draws at the controls' weight, wherever it sits (a modal outside the page's main area too) */
 .cc-input:hover, #cc-search .cc-input:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }
 /* A button is solid: the same steps as the see-through fills, mixed into the background it sits on, so no line or
    picture behind it shows through. */
 .cc-btn:hover { --cc-btn-step: 7%; border-color: var(--cc-border-hover); }
 .cc-btn:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-btn[aria-pressed="true"] { --cc-btn-step: 10%; }   /* a switch's words keep the browser's weight, whatever the text around it takes */
-.cc-seg-default { box-sizing: border-box; min-height: var(--cc-control-h); padding: var(--cc-space-xxs); border: var(--cc-line); border-radius: var(--cc-control-radius); background: transparent; }   /* see-through: on the page, a card or a bar alike; a control's corners, as a select's beside it */   /* the track on the page's own background */
-.cc-seg-default > button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--cc-space-xs); min-height: 1.5rem; margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border: 0; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs)); background: transparent; color: var(--cc-text-2); font-size: var(--cc-s); line-height: var(--cc-lh); cursor: pointer; white-space: nowrap; }   /* each option at least 24px tall (WCAG 2.5.8) */
-.cc-seg-default > button { height: auto; align-self: stretch; }
-.cc-tabs > .cc-tab { height: auto; min-height: calc(var(--cc-space-xxl) * 1.5); }   /* a tab as tall as its words and padding make it, whatever height a system gives its own buttons */   /* each option fills the control's height, whatever height a system gives its own buttons */
-.cc-seg-default > button:hover { color: var(--cc-text); }
-.cc-seg-default > button[aria-pressed="true"], .cc-seg-default > button.selected { background: var(--cc-seg-on); color: var(--cc-text); }   /* the choice by its fill alone, no ring */
-.cc-seg-default > button:not([aria-pressed="true"]):not(.selected):not(:disabled):hover { background: var(--cc-seg-hover); }   /* an option under the pointer, a step under the chosen one */   /* the choice a clear step lighter than its track */
-.cc-seg-default > button:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-.cc-seg-default > button:disabled { cursor: not-allowed; opacity: 0.5; }
+.cc-switch--default { box-sizing: border-box; min-height: var(--cc-control-h); padding: var(--cc-space-xxs); border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); }   /* see-through: on the page, a card or a bar alike; a control's corners, as a select's beside it */   /* the track on the page's own background */
+.cc-switch--default > button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--cc-space-xs); min-height: 1.5rem; margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border: 0; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs)); background: transparent; color: var(--cc-text-2); font-size: var(--cc-control-text); line-height: var(--cc-lh); cursor: pointer; white-space: nowrap; }   /* each option at least 24px tall (WCAG 2.5.8) */
+.cc-switch--default > button { height: auto; align-self: stretch; }
+.cc-tabs > .cc-tab { height: var(--cc-control-h-l); min-height: 0; }   /* a tab the large control's height, whatever height a system gives its own buttons */   /* each option fills the control's height, whatever height a system gives its own buttons */
+.cc-switch--default > button:hover { color: var(--cc-text); }
+.cc-switch--default > button[aria-pressed="true"], .cc-switch--default > button.selected { background: var(--cc-switch-on); color: var(--cc-text); }   /* the choice by its fill alone, no ring */
+.cc-switch--default > button:not([aria-pressed="true"]):not(.selected):not(:disabled):hover { background: var(--cc-switch-hover); }   /* an option under the pointer, a step under the chosen one */   /* the choice a clear step lighter than its track */
+.cc-switch--default > button:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-switch--default > button:disabled { cursor: not-allowed; opacity: 0.5; }
 /* The page's own icon button, for a control the system lacks a button for (a stepper's − and +, a reset, a link): square,
    no box of its own until the pointer is on it, then the segmented control's hover. Sized by --cc-icon-btn, which a field
    sets to what its inset leaves, so it sits in its field as an option sits in its switch. */
-.cc-icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--cc-icon-btn); height: var(--cc-icon-btn); min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs) - var(--cc-line-width, 1px)); background: transparent; color: var(--cc-text-2); cursor: pointer; }   /* its corners follow its field's outline, inset by the field's padding and line */
-.cc-icon-btn:not(:disabled):hover { background: var(--cc-seg-hover); color: var(--cc-text); }
-.cc-icon-btn:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-.cc-icon-btn:disabled { cursor: not-allowed; opacity: 0.4; }
-.cc-icon-btn[hidden] { display: none; }
-.cc-icon-btn svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-btn--icon { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--cc-icon-btn); height: var(--cc-icon-btn); min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs) - var(--cc-line-width, 1px)); background: transparent; color: var(--cc-text-2); cursor: pointer; }   /* its corners follow its field's outline, inset by the field's padding and line */
+.cc-btn--icon:not(:disabled):hover { background: var(--cc-switch-hover); color: var(--cc-text); }
+.cc-btn--icon:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-btn--icon:disabled { cursor: not-allowed; opacity: 0.4; }
+.cc-btn--icon[hidden] { display: none; }
+.cc-btn--icon svg { width: var(--cc-mark); height: var(--cc-mark); }
 /* The page's own tabs, when the system has none: words in a row, the chosen one in the text colour with a line under it. */
 .cc-tabs { display: flex; gap: var(--cc-space-xs); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-a5); }   /* tabs 4px apart over one line that runs the row's whole width, clearer than a table's: a line of each tab's own broke between them and read as a line down each side (the owner's, 22 November 2026) */
-.cc-tab { display: inline-flex; align-items: center; background: none; border: 0; margin: 0; padding: calc(var(--cc-space-s) * 2) var(--cc-cell-x); border-radius: var(--cc-radius-s) var(--cc-radius-s) 0 0; font: inherit; font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-muted); white-space: nowrap; cursor: pointer; }
+.cc-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--cc-cell-x); border-radius: var(--cc-radius-s) var(--cc-radius-s) 0 0; font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); color: var(--cc-muted); white-space: nowrap; cursor: pointer; }
 .cc-tab:hover, .cc-tab.is-on { color: var(--cc-text); }
 .cc-tab:hover { background: var(--cc-hover-fill); }   /* under the pointer, the shared hover: a button of its own */
 .cc-tab { position: relative; }

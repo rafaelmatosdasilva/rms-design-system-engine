@@ -30,6 +30,14 @@ Code can only match what Figma states, so the summary says first when the file i
 
 Every run reads your components and writes down how they are built: how components, properties and variant options are named, whether layers have names of their own (every layer of every variant, `Frame 12` or a `Union` left as Figma named it, or a text layer Figma names after its words), auto layout everywhere (a variant's own frame, and each row of words or controls inside it placed by hand, such as a divider and its label set side by side; a chart, a map or an image's overlay is drawn freely on purpose and left out), whether a component binds its own variables or the shared ones, a description on each. Nothing is a rule until every component follows it: each line is a rule, to fix (most follow it, or your team decided it) or to decide. It reads how each component is built inside too: every variant's layers, auto layout, what each property drives, styles, nesting and slots, and the shape each family (the buttons, the cards) is built in. The control center's Rules page lists them; each fix copies into Claude Code, and renames are made in Figma for you ([how to ask](features.md#check-your-figma-library-rules)).
 
+It also finds a component drawn again inside another: a frame named after one of the library's components, or built with the same layers in the same order, that is not an instance of it. It looks right and takes none of the component's changes.
+
+What it hands you for the fixes it finds:
+
+- **A name for each layer Figma named itself.** `Frame 12` comes with a name from what it is and holds: `label` for a text, the component's name for an instance, `row`, `stack` or `content` for a frame, `chipList` for a frame of chips. It is written in the case your layers already use, never twice beside its siblings, and renamed only after your yes.
+- **A description that says nothing counts as none.** One that only repeats the component's name and the words every description shares is flagged with the rest.
+- **The properties a component lacks.** A text written anew in each use with no text property, an icon swapped by hand with no swap property, and a hidden layer with no boolean to show it. Each comes as a property wired to its layer, held for a sign-off because it adds to the system.
+
 Two more things it reads of every layer, which make a rule about *which* token possible rather than only about whether there is one:
 
 - **What each variant binds, layer by layer.** For every variant, each of its layers and the variable each field of that layer binds. A component can bind a variable everywhere and still bind the wrong one; until now the component was read as a whole, so nothing could say that a disabled button takes the default's text colour.
@@ -591,8 +599,12 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 
 - **The token for each one.** A colour no token holds is named with the nearest colour token by how it looks, with how far it is. Past a small difference, the system has no colour near it, and it says so. A semantic token is named before a primitive that holds the same value.
 - **A fix, when you ask.** `rms-design-system-engine --census --fix` writes a patch that puts each exact token where its value was. You apply it, and the engine changes nothing itself. A nearest one is named and left for you to choose.
-- **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap and border that has none, and writes the bindings for the exact ones. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
+- **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap, padding side and border that has none, and writes the bindings for the exact ones. Only a variable whose Figma scopes allow that field is offered, so a padding is never offered a width variable. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
+- **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
+- **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
+- **Media query widths.** A width a media query is written with (`min-width`, `max-width`, a range) that is none of the theme's breakpoints is a finding, with the nearest one. CSS cannot use a variable in a media query, so a width equal to a breakpoint, or a pixel below it (the `max-width` that meets its `min-width`), is the system's own and no finding. A system that names no breakpoints gets none. The edit check says the same on the line an agent adds.
+- **A CSS variable that comes back to itself.** A custom property written with another (`--a: var(--b)`) whose chain comes back to it, in `:root` or a mode laid over it, is a finding with each file and line of the loop. A browser drops every property in such a loop, so what they style falls back without a word. The edit check says the same when an agent's edit closes a loop, with the theme's own variables.
 
 #### A commit warns, a push refuses
 
@@ -845,6 +857,24 @@ what failed, what changed since the run before, what is open, where to read the 
   same as a hosted one.
 - With the variable unset, the run says what to set and posts nothing.
 
+### Which one is right
+
+When Figma, the code and the docs disagree, one of them has to be right, or every difference becomes a debate. Your team says which, once:
+
+| Choice | What it means |
+|---|---|
+| `figma` | Figma is right. The code changes to match. |
+| `code` | The code is right. Figma changes to match. |
+| `split` | Figma is right about names and structure (components, props, variants, layers, slots). The code is right about values and behaviour (sizes, spacing, colours, type, effects, motion, states). |
+| `docs` | The documentation is right. Figma and the code change to match it. |
+
+- **Say it in your own words**, such as "the code is right" or "split". It is saved as `truth` in `ds-config.json` (`--truth <choice>` in the terminal, and `--truth` alone says the current one).
+- **Nothing is asked up front.** Until your team chooses, the engine works as it always has: Figma leads, unless its record shows the code changed since they last agreed. Every report with a difference says this is assumed, and asks once which one is right.
+- **Once chosen, each difference goes to the side that is wrong**, whatever moved. The differences list, the hand-back files and the control center's tasks all follow it.
+- **It is never guessed.** The engine sees what changed between two of its reads, never in what order people worked, so it does not infer your workflow.
+- **Two things still decide on their own.** A difference you keep on purpose with `--truth figma|code` keeps its own answer. And WCAG 2.2 at level AA is the floor whichever side is right: a colour pair short of contrast is fixed where it fails.
+- **No clear owner** (a fact that keeps switching sides) says what your choice decided, instead of asking you to decide.
+
 ### Differences you keep on purpose
 
 Some differences are decisions, not mistakes. When your team decides to keep one, [tell Claude](features.md#measure-figma-code-parity) and give the reason.
@@ -890,7 +920,9 @@ Each finding in `findings.json` says its `layer`, and what its check did with it
 
 - A check that had nothing to read shows **Not run** with the reason, never Pass.
 - What a check cannot see is listed as not comparable, with the reason, not as a difference.
-- Every check is tested with a mistake planted on purpose.
+- Every check is tested with a mistake planted on purpose, in every feature: the four that count their checks, and every other feature's own checks too, each held to a planted fault it must find and a clean case it must pass. `node lib/feature-checks.mjs` lists them by feature.
+- The engine run twice on the same project, nothing changed between, writes the same files: the contracts and every view beside them, the token exports and the control center. Only the times it stamps differ.
+- Every patch the engine hands back is tried first, with `git apply`, on a copy of the files it touches. A patch that no longer applies, applies and leaves its finding in place, or breaks another check on the styles it touches (a loop of CSS variables, a value written by hand), is not offered: the run says why, and its findings stay to fix by hand.
 - Every check that can be written another way is tested with legal work written that way too: a colour as `rgb()`, a hover guarded with `:not(:disabled)`, a transition in its longhands, a time in seconds, a shadow without its zeros. It must say the same as it does of the usual way. A check that refuses legal work is fixed, never the work.
 
 ### When a check is wrong

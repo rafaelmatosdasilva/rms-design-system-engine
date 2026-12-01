@@ -9,13 +9,13 @@
 /* The page's default tooltip, where the system has none (or none read yet): a round trigger and its words in a bubble,
    shown on hover and focus, kept while the pointer is on it and closed with Escape (WCAG 1.4.13). */
 .cc-tip { position: relative; display: inline-flex; }
-.cc-tip-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: transparent; transition: background-color var(--cc-fast), border-color var(--cc-fast); color: var(--cc-text-2); font: inherit; font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); line-height: normal; cursor: help; }
-.cc-tip-btn:hover, .cc-tip-btn:focus-visible { color: var(--cc-text); }
-.cc-tip-btn:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }   /* the shared hover */
-.cc-tip-btn:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--cc-control-h-xs); height: var(--cc-control-h-xs); min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); transition: background-color var(--cc-fast), border-color var(--cc-fast); color: var(--cc-text-2); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); line-height: normal; cursor: help; }
+.cc-btn--info:hover, .cc-btn--info:focus-visible { color: var(--cc-text); }
+.cc-btn--info:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }   /* the shared hover */
+.cc-btn--info:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-tip-bubble { position: absolute; top: calc(100% + var(--cc-space-xs)); right: 0; z-index: 20; width: max-content; max-width: min(18rem, 70vw); padding: var(--cc-space-s) var(--cc-space-m); border-radius: calc(var(--cc-radius-s) - var(--cc-space-xs)); background: var(--cc-text); color: var(--cc-bg); font-size: var(--cc-s); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); text-align: left; box-shadow: var(--cc-shadow-lift); visibility: hidden; }
 .cc-mx-why { display: inline-flex; align-items: center; gap: var(--cc-space-s); }   /* a word and the ? that says why */
-.cc-mx-why .cc-tip-btn { width: calc(var(--cc-space-l) + var(--cc-space-xxs)); height: calc(var(--cc-space-l) + var(--cc-space-xxs)); font-size: var(--cc-xs); }
+.cc-mx-why .cc-btn--info { width: calc(var(--cc-space-l) + var(--cc-space-xxs)); height: calc(var(--cc-space-l) + var(--cc-space-xxs)); font-size: var(--cc-xs); }
 :is(.cc-mx-why, td) .cc-tip-bubble { position: fixed; right: auto; white-space: normal; }   /* placed by script over the table, never cut by its scroll */
 .cc-tip-bubble > .cc-tip-title, .cc-tip-bubble > .cc-tip-part { display: block; }
 .cc-tip-bubble > .cc-tip-part { margin-top: var(--cc-space-s); }
@@ -28,12 +28,12 @@
 .cc-health-count > .cc-health-desc { margin-top: calc(-1 * var(--cc-space-xs)); }   /* the label close under the count, into its line's own space */
 .cc-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cc-space-s); }
 .cc-health-top + .cc-health-count { margin-top: calc(-1 * var(--cc-space-s)); }   /* the big number 8px closer to its card's title */
-.cc-health-count > .cc-health-num:has(.cc-health-dot) { flex-wrap: nowrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, all on one line */
+.cc-health-count > .cc-health-num:has(.cc-health-dot) { flex-wrap: wrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, on one line while the card has room; the word under the number when it has not, never past the card */
 .cc-health-num > .cc-health-dot { align-self: center; margin-right: calc(var(--cc-space-xs) + var(--cc-space-xxs)); }
 .cc-health-num > .cc-health-dot ~ .cc-health-out { margin-left: var(--cc-space-s); }
 .cc-health-dot { flex: none; width: calc(var(--cc-dot) * 1.5); height: calc(var(--cc-dot) * 1.5); border-radius: var(--cc-radius-pill); background: var(--cc-positive); }   /* green, as the done part of the bar: the big number is that part */
-.cc-health-out { font-size: calc(var(--cc-s) + var(--cc-space-s)); font-weight: var(--cc-heading-weight); color: var(--cc-muted); }   /* of 133, 8px over the text size */
-.cc-health-desc { font-size: calc(var(--cc-s) + var(--cc-space-xxs) / 2); color: var(--cc-text-2); }   /* what the count counts, under it, 1px over the text size */
+.cc-health-out { font-size: var(--cc-xl); font-weight: var(--cc-heading-weight); color: var(--cc-muted); }   /* of 133, 8px over the text size */
+.cc-health-desc { font-size: var(--cc-s); color: var(--cc-text-2); }   /* what the count counts, under it, 1px over the text size */
 .cc-health-num, .cc-health-num.cc-health-num { line-height: normal; }
 .cc-health-count + .cc-health-bar { margin-top: calc(-1 * var(--cc-space-l)); }   /* the bar half as far under the big number: its line keeps room below the digits (and a wrapped word) that they never use */   /* the big count's own line, so a wrapped "of" line never runs into it */   /* the count, then what it is out of on its baseline; wrapped, under it */
 .cc-health-num > .cc-health-out { margin-bottom: var(--cc-space-l); }   /* a word wrapped under the number takes back the room the bar is pulled up by (on the number's own line it changes nothing: the digits are taller) */
@@ -44,8 +44,8 @@
 :root[data-cc-scheme="light"] :is(.cc-health-tile, .cc-health-card) { background: var(--cc-bg); }   /* in light mode a raised card is lighter than the page, never a shade darker */
 .cc-health-card > h3 { font-size: var(--cc-s); font-weight: var(--cc-heading-weight); color: var(--cc-muted); }
 .cc-health-card + .cc-health-card { margin-top: var(--cc-space-l); }
-.cc-health-label { font-size: calc(var(--cc-s) + var(--cc-space-xxs)); color: var(--cc-muted); }
-.cc-health-num { font-size: calc(var(--cc-h1) * 4 * var(--cc-size-step)); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: var(--cc-lh); font-variant-numeric: tabular-nums; }
+.cc-health-label { font-size: var(--cc-l); color: var(--cc-muted); }
+.cc-health-num { font-size: var(--cc-display-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: var(--cc-lh); font-variant-numeric: tabular-nums; }
 .cc-health-num small { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); }
 .cc-health-sub { font-size: var(--cc-s); color: var(--cc-text-2); }
 .cc-health-bar { display: flex; height: calc(var(--cc-space-xs) * 2); border-radius: var(--cc-radius-pill); background: var(--cc-a4);   /* the empty track, clear enough to read as one */ overflow: hidden; }
@@ -82,16 +82,16 @@ th[aria-sort="ascending"] .cc-mx-tri { transform: rotate(180deg); }
 .cc-mx-sys-head { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: var(--cc-card-gap) 0 var(--cc-space-l); }
 .cc-mx-sys { display: flex; flex-direction: column; gap: var(--cc-card-gap); }
 .cc-todo > .pg-par-card { margin-bottom: 0; }
-.cc-health-go { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); }   /* how many are complete at the left, the link at the right, one line */
+.cc-health-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cc-space-xs) var(--cc-space-s); }   /* how many are complete at the left, the link at the right, one line while the card has room; the link under the count when it has not, never past the card */
 .cc-health-done { display: inline-flex; align-items: center; gap: var(--cc-space-xs); margin: 0; font-size: var(--cc-m); color: var(--cc-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cc-health-done > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); }
 .cc-health-done > b { font-weight: var(--cc-heading-weight); color: var(--cc-text); }
 .cc-health-go { margin-top: auto; padding-top: var(--cc-cell-x); border-top: var(--cc-line); }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
-.cc-health-anchor { display: inline-flex; align-items: center; gap: var(--cc-space-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-m); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
-.cc-health-anchor > svg { width: var(--cc-mark); height: var(--cc-mark); transition: transform var(--cc-fast); }
-.cc-health-anchor:hover { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
-.cc-health-anchor:hover > svg { transform: translateY(var(--cc-space-xxs)); }
-.cc-health-anchor:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-btn--text { display: inline-flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; min-height: var(--cc-control-h-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
+.cc-btn--text > svg { width: var(--cc-mark); height: var(--cc-mark); transition: transform var(--cc-fast); }
+.cc-btn--text:hover { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
+.cc-btn--text:hover > svg { transform: translateY(var(--cc-space-xxs)); }
+.cc-btn--text:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-health-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-text-2); }   /* what is left, side by side on one line */
 .cc-health-legend .pg-par-status { gap: calc(var(--cc-space-xxs) * 2.5); white-space: nowrap; }   /* the dot, its words and the count of components 5px apart */
 .cc-health-bar + .cc-health-legend { margin-top: calc(-1 * var(--cc-space-s)); }   /* the legend 8px closer to its bar */

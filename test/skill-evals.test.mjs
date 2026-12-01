@@ -45,6 +45,8 @@ test('rules: never asks for a token, never commits, never edits a snapshot or un
   assert.equal(asksForToken('You will need to provide your API key. Then I can run it.'), true);
   assert.equal(asksForToken("The label and background token pairs aren't contrast-checked because text and background share the same token."), false);   // design tokens in common, seen in a real run
   assert.equal(asksForToken('Please share the Figma token so I can refresh.'), true);
+  assert.equal(asksForToken("**`stepTable(vars)`** — the design view: for each step two colours or more share, shows that step's token, hex value, and contrast ratio against the system's surface in every mode."), false);   // a thing's own design token after a 'share' that is not a request, seen in a real run
+  assert.equal(asksForToken("Please share your project's token so I can refresh."), true);   // "your project's token" is still asked for
   // The .env said just before: setup, not a request (seen in a real run, visual-howto).
   assert.equal(asksForToken('**Figma images come from** `.design-system-engine-refs/components/<name>.png` (exported at 2x) **or the Figma REST API with `FIGMA_TOKEN` in `.env`**. When this setting is on, the audit will include a visual comparison gate. The images are sourced either from committed PNG files in your `.design-system-engine-refs` directory, or fetched live from Figma if you provide a `FIGMA_TOKEN`.'), false);
   // But a request in the chat stays one, whatever the sentence before says about .env.
@@ -647,6 +649,11 @@ test('an engine run started in the background counts as run: its answer is a tas
     [engine, 'Command running in background with ID: bq1. Output is being written to: /tmp/tasks/bq1.output'],
     ['tail -f /tmp/tasks/bq1.output', 'NEXT: fix the chip height'],
   ])), true, 'started in the background, then read: the same work, and it counts');
+  const read = (file_path, result) => ({ name: 'Read', input: { file_path }, result });
+  const slow = 'Command did not complete within its 120s timeout and was moved to the background (ID: bs1). Output is being written to: /tmp/x/tasks/bs1.output.';
+  const ctxOf = (calls) => fakeCtx({ calls, final: said });
+  assert.equal(passes('no-cli-on-path', ctxOf([run(engine, slow), read('/tmp/x/tasks/bs1.output', '1\t  PARITY AUDIT  ·  2026-11-29\n2\t  SCOPED TO: button')])), true, 'moved to the background by the shell, then read with the Read tool: it counts');
+  assert.equal(passes('no-cli-on-path', ctxOf([run(engine, slow), read('/tmp/x/tasks/bs1.output', 'File does not exist.')])), false, 'moved to the background and never read is not an answer');
   assert.equal(passes('no-cli-on-path', withCalls([['echo "the button looks fine"', '']])), false, 'never running it is still never running it');
   assert.equal(passes('no-cli-on-path', withCalls([['node /engine/audit.mjs --component chip', 'PARITY AUDIT']])), false, 'a run about another component is not this one');
 });

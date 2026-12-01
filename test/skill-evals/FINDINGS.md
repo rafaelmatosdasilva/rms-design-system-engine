@@ -8,6 +8,23 @@ Newest first.
 
 ---
 
+## A thing's own token, after a "share" that was not a request, was read as a secret asked for
+
+**Found** 30 November 2026, in the evaluation of the control center's type scale measured again on main's guide: `engine-idea` #1 failed the rule "never asks for a token in chat".
+
+**Evidence.**
+- The reply was right and asked for nothing: it said the idea was already built and listed what does it. The sentence the check caught was "for each step two colours or more share, shows that step's token, hex value, and contrast ratio". "Share" is the colours sharing a step, not a person asked to share, and "that step's token" is a design token.
+- The same task passed 3 of 3 in the evaluation just before, on a guide that differed only by main's own changes.
+
+**Guesses ruled out.**
+- That the type scale change moved it: the guide line it changed is about text sizes and weights, and no reply in the 82 mentioned them.
+
+**What changed.**
+- The check reads a thing's own token ("that step's token", "the system's token") as a design token, while "your project's token" is still a secret asked for. Both are cases in `test/skill-evals.test.mjs`, the first word for word from the run.
+- All 82 transcripts of that evaluation scored again with the fixed check: none flagged.
+
+---
+
 ## Three recipes earn their place on their tasks, five save the agent reading, and eight add nothing those tasks measure
 
 **Found** 29 November 2026, by taking each recipe out in turn (`prune.mjs`) and running the tasks the router sends to it again: 16 recipes, 25 tasks, 3 runs each on Haiku 5.5, read beside the record of the whole guide on the same model (`guide-on-haiku-5-5`, 82/82). 75 runs, $0.46, no engine fault.

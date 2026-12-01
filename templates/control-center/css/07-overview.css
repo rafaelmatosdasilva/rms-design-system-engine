@@ -2,7 +2,7 @@
 .cc-hero { display: contents; }   /* its title sticks for the whole page, as every page's does */
 .cc-hero > :last-child { margin-bottom: var(--cc-space-s); }   /* what follows the overview's title sits as close as under every page's title */
 #index > .pg-links { margin: 0 0 var(--cc-space-xl); }   /* its links as a page's lead: as far from the groups as a lead from its content */
-.cc-hero > h1 { font-size: calc(var(--cc-title) + var(--cc-space-xxs) * 3.5); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; position: sticky; top: var(--cc-sticky-top, 0px); z-index: 15; background: var(--cc-bg); margin: calc(-2 * var(--cc-space-s)) 0 0; padding: calc(var(--cc-space-s) * 2) 0; }   /* the overview's title as every page's: it sticks */
+.cc-hero > h1 { font-size: var(--cc-display-m); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; position: sticky; top: var(--cc-sticky-top, 0px); z-index: 15; background: var(--cc-bg); margin: calc(-2 * var(--cc-space-s)) 0 0; padding: calc(var(--cc-space-s) * 2) 0; }   /* the overview's title as every page's: it sticks */
 .cc-hero > p { font-size: var(--cc-m); color: var(--cc-text-2); line-height: var(--cc-lh); max-width: 500px; }
 /* The page's own info box, for every note it gives (an audit not run yet, a family that differs, what is left off): small
    words beside an info mark, on a quiet surface. A note that asks for something (cc-pending) carries the warning colour
@@ -27,7 +27,7 @@
 @media (max-width: 480px) {
   .cc-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--cc-space-m) + var(--cc-space-s)); margin-bottom: var(--cc-space-xl); }
   .cc-card-grid .cc-thumb { height: 104px; gap: var(--cc-space-xs); }
-  .cc-card-grid .cc-card > h3 { font-size: var(--cc-m); padding: var(--cc-space-s) var(--cc-space-m); }
+  .cc-card-grid .cc-card > h3 { padding: var(--cc-space-s) var(--cc-space-m); }
   .cc-card-grid .cc-card > h3 + p { padding: 0 var(--cc-space-m) var(--cc-space-s); }   /* the line under the name starts where the name does */
   .cc-card-grid .cc-thumb-dot { width: 20px; height: 20px; }
   .cc-card-grid .cc-thumb-box { width: 24px; height: 24px; }

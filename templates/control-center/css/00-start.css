@@ -2,7 +2,7 @@
    is a role variable the engine fills with the design system's own tokens (CHROME below); what the system has no
    token for falls back to the template's defaults: the browser's own colours (Canvas, CanvasText; near black and near
    white in a dark mode, never pure) and font, and a small
-   type scale of its own (12, 13, 14 and 15px); the control center check lists it. ──────────────────────────────────── */
+   type scale of its own (12, 14, 16 and 20px, and three display sizes); the control center check lists it. ──────────────────────────────────── */
 :root {
   color-scheme: light dark;
   --cc-stick-gap: var(--cc-card-gap);   /* every page: the room between its stuck bars and a card's or table's stuck head, painted with the page so what scrolls under it is hidden (one value, set here) */
@@ -39,22 +39,25 @@
      colour so it keeps its contrast on a light page (control-center-data.mjs writes it when the system has one); the page's
      own yellow is dark enough already. In dark, the yellow itself. */
   --cc-warning-ink: var(--cc-warning-ink-system, var(--cc-warning));
-  --cc-seg-on: var(--cc-a3);
+  --cc-switch-on: var(--cc-a3);
   /* One hover for every control (a button, a field, a select, a switch's option, a card): its line a step brighter and
      one step of fill, the text's colour a little, see-through. */
   --cc-hover-fill: var(--cc-a2);
-  --cc-seg-hover: var(--cc-hover-fill);   /* a switch's option under the pointer, a step under the chosen one */   /* a switch's choice: the text's colour a little, over whatever background the brand gives */
+  --cc-switch-hover: var(--cc-hover-fill);   /* a switch's option under the pointer, a step under the chosen one */   /* a switch's choice: the text's colour a little, over whatever background the brand gives */
   --cc-border-hover: var(--cc-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
   /* The default type: its text a step above the browser's (500), its headings 800, its lines 1.4 apart. The page has
      two weights only: the text weight (--cc-m-weight) for every word, the heading weight for titles, tabs and names. */
-  --cc-xs: 0.75rem; --cc-s: 0.8125rem; --cc-s-weight: 500; --cc-m: 0.875rem; --cc-m-weight: 500; --cc-l: 0.9375rem; --cc-l-weight: 800; --cc-xl: calc(var(--cc-l) * 1.2);
+  --cc-xs: 0.75rem; --cc-s: 0.875rem; --cc-s-weight: 500; --cc-m: var(--cc-s); --cc-m-weight: 500; --cc-l: 1rem; --cc-l-weight: 800; --cc-xl: 1.25rem;
   --cc-h1: var(--cc-l); --cc-h2: var(--cc-l); --cc-heading-weight: 800; --cc-lh: 1.4; --cc-lh-read: 1.6;
   /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
      names in its heading weight. */
   --cc-text-weight: calc(var(--cc-m-weight) + 100);
   /* A page's title: the system's largest text style, scaled up, so the guide has its own hierarchy above any system's
      text styles while every size still comes from the system ("title-scale" in controlCenter.chrome, ds-config.json, changes it). */
-  --cc-title-scale: 3.125; --cc-title: calc(var(--cc-h1) * var(--cc-title-scale) * var(--cc-size-step));
+  --cc-title-scale: 3; --cc-title: calc(var(--cc-h1) * var(--cc-title-scale) * var(--cc-size-step));
+  /* The page's three display sizes, every one scaled by --cc-size-step on a tablet and a phone: S (30px on a laptop), M
+     the page's title (48px) and L its largest numbers (60px). Nothing larger than --cc-xl is sized any other way. */
+  --cc-display-s: calc(var(--cc-h1) * 1.875 * var(--cc-size-step)); --cc-display-m: var(--cc-title); --cc-display-l: calc(var(--cc-h1) * 3.75 * var(--cc-size-step));
   /* The page's size step: what its largest words (a page's title, a card's number) are scaled by on the screen it is on.
      1 on a laptop and a desktop, smaller on a tablet and a phone (11-small-screens.css). */
   --cc-size-step: 1;
@@ -66,6 +69,12 @@
   /* The page's two timings: a colour or a line that changes (fast), and something that moves (a card, a panel, a mark). */
   --cc-fast: 0.15s ease;
   --cc-move: 0.3s cubic-bezier(0.2, 0, 0, 1);
+  /* Every overlay the page opens over itself (a side panel, the menu on a smaller screen, a dialog): one veil behind it
+     and one motion, set here only. The veil dims the page, the text's colour see-through in light, the page's own
+     near black in dark (never a grey wash). It comes in as something moves (--cc-move) and leaves a little faster. */
+  --cc-overlay: var(--cc-a5);
+  --cc-overlay-in: var(--cc-move);
+  --cc-overlay-out: 0.2s cubic-bezier(0.4, 0, 1, 1);   /* 200ms: the panels are parked and the dialogs removed after it (32-a-component-s-state-in-parity.js, 36-theme-editor.js) */
   --cc-cell-x: var(--cc-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value on every screen but a phone (12px there, 11-small-screens.css), the same a card pads itself with, so a table's words start where a card's do. */
   --cc-mark: 1rem;   /* every mark the page draws itself (the menu's, a button's, the search's, the way back): one size, so their 1.5 lines read one weight */
   --cc-dot: calc(var(--cc-space-xs) * 1.5);   /* every status dot (a parity sign, a chip's, a legend's): one size, 6px on an 8px system */
@@ -75,7 +84,12 @@
   --cc-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
   --cc-card-gap: calc(var(--cc-space-xl) + var(--cc-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */
   --cc-control-h: calc(var(--cc-space-xxl) + var(--cc-space-s));   /* every capsule control's height: a switch, a select, a search, a button (40px on an 8px system) */   /* every table row at least this tall, from the system's spacing */
-  --cc-icon-btn: calc(var(--cc-control-h) - 2 * var(--cc-space-xxs) - 2 * var(--cc-line-width, 1px));   /* the page's icon button: square, as tall as a control leaves inside its 4px inset */
+  --cc-control-text: var(--cc-s); --cc-control-weight: 600;   /* every control's words: one size and one weight, whatever control it is, tabs too (14px, 600: the owner's, 30 November 2026) */
+  --cc-control-fill: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg));   /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
+  --cc-control-h-xs: calc(var(--cc-control-h) - 2 * var(--cc-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
+  --cc-control-h-s: calc(var(--cc-control-h) - var(--cc-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
+  --cc-control-h-l: calc(var(--cc-control-h) + var(--cc-space-s));   /* the large control: a tab, a large button (48px on an 8px system). The three heights the owner set, 30 November 2026 */
+  --cc-icon-btn: var(--cc-control-h-s);   /* the page's icon button: square, the small control's height, which fits inside a control's 4px inset */
   --cc-radius-s: 12px; --cc-radius: 16px; --cc-radius-l: 20px; --cc-radius-pill: 999px;   /* the template's own corners, whatever the system's */
   /* A control's corners (a button, a chip, a field), and a count's inside one: the control's less the room around it,
      so the two curves run side by side. Every count is drawn so, in a chip or not. */
@@ -96,6 +110,7 @@
   --cc-line-solid: color-mix(in srgb, var(--cc-text) 18%, var(--cc-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
   --cc-warning-ink: var(--cc-warning);
   --cc-tint: color-mix(in srgb, var(--cc-text) 2.5%, transparent);
+  --cc-overlay: color-mix(in srgb, var(--cc-bg) 75%, transparent);
 }
 /*{{CHROME}}*/
 /* The page's panels (the menu, a table's head, a card's name, a list over the page) are its background with a faint

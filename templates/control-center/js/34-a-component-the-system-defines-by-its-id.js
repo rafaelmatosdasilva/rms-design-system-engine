@@ -171,6 +171,20 @@
       if (e.key === 'Escape') { q.value = ''; search(); qClearShow(); }
       if (e.key === 'Enter' && found.length) { e.preventDefault(); go(found[0]); }
     });
+    // A key opens the search from any page: "/" as documentation sites have it, and Ctrl+K (Cmd+K on a Mac) as
+    // applications do. Somebody looking for a component should not have to find the field with the pointer first.
+    // Never while a field is being typed in, so a "/" in a search of its own stays a "/", and never over a browser
+    // shortcut of its own (Alt, or Shift with anything).
+    var typing = function (el) { return !!el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName)); };
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.shiftKey || e.defaultPrevented) return;
+      var meta = e.metaKey || e.ctrlKey;
+      if (!((e.key === '/' && !meta) || (meta && (e.key === 'k' || e.key === 'K')))) return;
+      if (typing(document.activeElement)) return;
+      e.preventDefault();
+      q.focus(); q.select();
+      if (q.value.trim()) search();
+    });
   }
 
   // Global mode controls: every axis on <html>; a change re-reads every card and re-syncs the per-card controls.
@@ -385,7 +399,56 @@
     Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== s; });
     pageTop();
   }
+  // Where each address was left, so Back lands where the person was reading and not at the top of the page. Taken as
+  // the address changes, which is the one moment the page has not scrolled itself yet, and kept for this visit only.
+  var SCROLL = {}, backTo = null;
+  // Putting a scroll back needs the page to be tall enough to take it, and this page grows while it draws (Status
+  // fills as each component is tried). One frame after the page is shown was a guess at when that is done, and on a
+  // machine drawing slowly the scroll was clamped to the top and never tried again, so Back landed at the top, the
+  // one thing this exists to stop. It is tried until it sticks, or until the page has stopped growing and plainly
+  // cannot take it. Only from where the page asked for is already the one shown: tried earlier it lands on the page
+  // being left, reads as done, and the router scrolls to the top after it.
+  function putBack(y, at) {
+    var tries = 0, lastH = -1, still = 0;
+    (function go() {
+      if ((location.hash || '#') !== at) return;
+      window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) <= 2) return;
+      var h = document.documentElement.scrollHeight;
+      still = h === lastH ? still + 1 : 0;
+      lastH = h;
+      // Gives up when the page stops growing, never on a clock: a page still drawing is worth another frame, one
+      // that has finished and is still too short never will be.
+      if (++tries > 600 || still > 20) return;
+      requestAnimationFrame(go);
+    })();
+  }
+  // The browser's own jump to the address's section can come after the router's scroll to the top, measured against a
+  // page still settling (on macOS, two pixels down, where every page opens at its top). It lands with the navigation, in
+  // the first frames: a scroll there is undone, and nothing later is, so a person's scroll or a script's is never taken
+  // back. A key, a wheel, a touch or a press in those frames ends it at once.
+  function holdTop(at) {
+    var moved = false, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    var stop = function () { moved = true; };
+    var jump = function () { if (!moved && (location.hash || '#') === at && window.scrollY !== 0) window.scrollTo(0, 0); };
+    kinds.forEach(function (k) { window.addEventListener(k, stop, { passive: true }); });
+    window.addEventListener('scroll', jump, { passive: true });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      kinds.forEach(function (k) { window.removeEventListener(k, stop, { passive: true }); });
+      window.removeEventListener('scroll', jump, { passive: true });
+    }); });
+  }
+  window.addEventListener('popstate', function () {
+    var at = location.hash || '#', y = SCROLL[at];
+    if (!(y > 0)) return;
+    backTo = y;
+    // Browsers differ on whether popstate or hashchange comes first, so the scroll is put back from here too, once
+    // the page the address asks for is the one shown.
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if ((location.hash || '#') === at && backTo === y) { backTo = null; window.scrollTo(0, y); } }); });
+  });
   function route() {
+    if (route.hash && route.hash !== (location.hash || '#')) SCROLL[route.hash] = window.scrollY;
+    route.hash = location.hash || '#';
     if (!location.hash || /^#(index|overview)$/.test(location.hash)) { if (homeId() !== 'index') history.replaceState(null, '', location.search + '#' + homeId()); }
     else if (/^#(documentation|coverage|intent-layer|for-agents)$/.test(location.hash)) history.replaceState(null, '', location.search + (document.getElementById('documentation') ? '#documentation' : '#status/documentation'));   // the address says where it lives now: the Documentation page, else (no intent layer) the Status page's
     else if (/^#(changelog|whats-new|changes-in-Figma)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#history' + location.hash.replace(/^#(changelog|whats-new|changes-in-Figma)/, ''));   // History was once the Changelog, and held the changes made in Figma from 23 November 2026
@@ -445,7 +508,9 @@
       // Only a page opened (another one than the last): drawn again in place (the Status page filling as components are
       // tried), it keeps where the person is, their scroll and their focus.
       var page = target.id + (target._screen ? '/' + (target._title ? at.slug : '') : ''), fresh = route.at !== page; route.at = page;
-      if (fresh) { window.scrollTo(0, 0); requestAnimationFrame(function () { window.scrollTo(0, 0); }); }   // every page opens at its top, the browser's own jump to the address's section undone
+      // Every page opens at its top, the browser's own jump to the address's section undone - except on Back or
+      // Forward to an address this visit already showed, which lands where the person left it.
+      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); else holdTop(location.hash || '#'); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
       if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
@@ -503,15 +568,15 @@
   function pillLinks(root) {
     // Where a Changelog row's commits changed things besides a component (cc-where-pill) is a pill too, in or out of the
     // guide, so the cell reads as one row of pills.
-    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-link-pill):not(.cc-card):not(.cc-mx-go), table a.cc-where-pill:not(.cc-link-pill)'), function (a) {
-      if (a.closest(PILL_SKIP) || a.closest('.cc-link-pill')) return;
-      a.classList.add('cc-link-pill', 'cc-link-pill--table');
+    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-btn--s):not(.cc-card):not(.cc-mx-go), table a.cc-where-pill:not(.cc-btn--s)'), function (a) {
+      if (a.closest(PILL_SKIP) || a.closest('.cc-btn--s')) return;
+      a.classList.add('cc-btn', 'cc-btn--s', 'cc-btn--table');
       if (!a.title) a.title = a.textContent.trim();   // its whole name on hover, when the pill cuts it short
       if (!a.querySelector(':scope > .cc-link-words')) { var w = document.createElement('span'); w.className = 'cc-link-words'; while (a.firstChild) w.appendChild(a.firstChild); a.appendChild(w); }
       a.insertAdjacentHTML('beforeend', LINK_GO);
       // The comma between two pills goes: the pills stand apart by themselves.
       var prev = a.previousSibling;
-      if (prev && prev.nodeType === 3 && /^\s*,\s*$/.test(prev.nodeValue) && prev.previousSibling && prev.previousSibling.classList && prev.previousSibling.classList.contains('cc-link-pill--table')) prev.nodeValue = ' ';
+      if (prev && prev.nodeType === 3 && /^\s*,\s*$/.test(prev.nodeValue) && prev.previousSibling && prev.previousSibling.classList && prev.previousSibling.classList.contains('cc-btn--table')) prev.nodeValue = ' ';
       var next = a.nextSibling;
       if (next && next.nodeType === 3 && /^\s*,\s*$/.test(next.nodeValue) && next.nextSibling && next.nextSibling.nodeName === 'A' && /^#/.test(next.nextSibling.getAttribute('href') || '')) next.nodeValue = ' ';
     });

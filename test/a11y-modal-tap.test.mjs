@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { modalEscape, A11Y_GUIDE, severityOf, cvdVariantFindings, colourDistance, changeLine } from '../lib/a11y-check.mjs';
 import { A11Y_WCAG } from '../lib/control-center-data.mjs';
 import { findChrome } from '../lib/cdp.mjs';
@@ -101,7 +101,7 @@ test('in the browser: red and green variants, and a selected tab drawn only by i
   let out = '';
   try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json', '--no-axe', '--component', 'badge,tabs,tabsok'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, CHROME_PATH: CHROME, NO_COLOR: '1' } }); }
   catch (e) { out = (e.stdout ?? '') + (e.stderr ?? ''); }
-  const d = JSON.parse(out.slice(out.indexOf('{')));
+  const d = jsonFrom(out, 'the check');
   const of = (k) => d.issues.filter((i) => i.issue === k).map((i) => i.selector);
   const all = JSON.stringify(d.issues.map((i) => [i.issue, i.selector]));
   assert.deepEqual(of('cvdvariant'), ['badge: badge--success and badge--error differ only by colour, and look alike to people who do not see green (deuteranopia)'], all);
@@ -118,7 +118,7 @@ test('what a screen reader says when a press shows a toast; one put in no live r
   const toast = (live) => page(`<button id="go">Show toast</button>${live ? '<div class="region" role="status"></div>' : ''}
     <script>document.getElementById('go').addEventListener('click', () => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = 'Saved'; ${live ? "document.querySelector('.region')" : 'document.querySelector("main")'}.appendChild(t); });</script>`);
   const dir = makeFixture({ 'bad.html': toast(false), 'good.html': toast(true), 'ds-config.json': { componentSelectors: { toast: '.toast' } } });
-  const go = (file) => { let out = ''; try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, file)).href, '--json', '--no-axe', '--component', 'toast'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, CHROME_PATH: CHROME, NO_COLOR: '1' } }); } catch (e) { out = (e.stdout ?? '') + (e.stderr ?? ''); } return JSON.parse(out.slice(out.indexOf('{'))); };
+  const go = (file) => { let out = ''; try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, file)).href, '--json', '--no-axe', '--component', 'toast'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), env: { ...process.env, CHROME_PATH: CHROME, NO_COLOR: '1' } }); } catch (e) { out = (e.stdout ?? '') + (e.stderr ?? ''); } return jsonFrom(out, 'the check'); };
   const bad = go('bad.html'), good = go('good.html');
   const of = (d, k) => d.issues.filter((i) => i.issue === k).map((i) => i.selector);
   assert.deepEqual(of(bad, 'unannounced'), ['div.toast "Saved" (shown by pressing "Show toast"): in no live region, and the focus does not go to it'], JSON.stringify(bad.issues.map((i) => [i.issue, i.selector])));

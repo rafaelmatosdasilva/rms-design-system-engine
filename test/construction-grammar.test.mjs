@@ -8,9 +8,9 @@ import { grammarOf, grammarLines, fixOf, caseOf, caseFits, isAutoNamed, wordsOf,
 // Four components that agree, and one (Promo Banner) that breaks most of it.
 const props = {
   _updated: 'today',
-  cardTile: { properties: { 'showIcon#1:0': { type: 'BOOLEAN', defaultValue: true }, 'titleContent#1:1': { type: 'TEXT', defaultValue: 'Title' }, size: { type: 'VARIANT', defaultValue: 'm', variantOptions: ['s', 'm', 'l'] } }, description: 'A tile.' },
-  chipFilter: { properties: { 'showLabel#2:0': { type: 'BOOLEAN', defaultValue: true }, 'labelContent#2:1': { type: 'TEXT', defaultValue: 'Label' }, state: { type: 'VARIANT', defaultValue: 'default', variantOptions: ['default', 'selected', 'inProgress'] } }, description: 'A chip.' },
-  listRow: { properties: { 'showDivider#3:0': { type: 'BOOLEAN', defaultValue: true }, 'textContent#3:1': { type: 'TEXT', defaultValue: 'Text' }, size: { type: 'VARIANT', defaultValue: 's', variantOptions: ['s', 'm'] }, disabled: { type: 'VARIANT', defaultValue: 'false', variantOptions: ['false', 'true'] } }, description: 'A row.' },
+  cardTile: { properties: { 'showIcon#1:0': { type: 'BOOLEAN', defaultValue: true }, 'titleContent#1:1': { type: 'TEXT', defaultValue: 'Title' }, size: { type: 'VARIANT', defaultValue: 'm', variantOptions: ['s', 'm', 'l'] } }, description: 'Opens one item from a grid, showing its picture and title.' },
+  chipFilter: { properties: { 'showLabel#2:0': { type: 'BOOLEAN', defaultValue: true }, 'labelContent#2:1': { type: 'TEXT', defaultValue: 'Label' }, state: { type: 'VARIANT', defaultValue: 'default', variantOptions: ['default', 'selected', 'inProgress'] } }, description: 'Narrows a list to what matches a filter, turned on and off.' },
+  listRow: { properties: { 'showDivider#3:0': { type: 'BOOLEAN', defaultValue: true }, 'textContent#3:1': { type: 'TEXT', defaultValue: 'Text' }, size: { type: 'VARIANT', defaultValue: 's', variantOptions: ['s', 'm'] }, disabled: { type: 'VARIANT', defaultValue: 'false', variantOptions: ['false', 'true'] } }, description: 'Holds one entry in a scrolling list with its details beside it.' },
   tagStatus: { properties: { 'showDot#4:0': { type: 'BOOLEAN', defaultValue: true }, 'labelContent#4:1': { type: 'TEXT', defaultValue: 'Tag' }, state: { type: 'VARIANT', defaultValue: 'default', variantOptions: ['default', 'error'] }, active: { type: 'VARIANT', defaultValue: 'false', variantOptions: ['false', 'true'] } } },
   'Promo Banner': { properties: { 'Has Image#5:0': { type: 'BOOLEAN', defaultValue: true }, 'Headline#5:1': { type: 'TEXT', defaultValue: 'Hello' }, Wide: { type: 'VARIANT', defaultValue: 'False', variantOptions: ['False', 'True'] } } },
 };
@@ -83,13 +83,13 @@ test('layers-named reads every layer of every variant in the skeleton, never wha
   };
   const g = grammarOf({ props: { tabNav: { properties: {} }, checkTick: { properties: {} }, ...props }, structure, values, skeleton });
   const named = rule(g, 'layers-named');
-  assert.deepEqual(named.toFix.filter((e) => e.component !== 'Promo Banner'), [{ component: 'checkTick', value: 'Union, Rectangle 4' }, { component: 'tabNav', value: 'Frame 1' }]);
+  assert.deepEqual(named.toFix.filter((e) => e.component !== 'Promo Banner'), [{ component: 'checkTick', value: 'Union, Rectangle 4', to: 'Shape, Shape' }, { component: 'tabNav', value: 'Frame 1', to: 'LabelBox' }]);
 });
 
 test('a text layer Figma names after its words (autoRename) is no name of its own either; one a person named stays', () => {
   const tree = { t: 'COMPONENT', n: 'Default', c: [{ t: 'TEXT', n: 'Pay now', auto: true }, { t: 'TEXT', n: 'Title' }] };
   const g = grammarOf({ props: { tagChip: { properties: {} }, ...props }, structure, values, skeleton: { tagChip: { trees: [tree] } } });
-  assert.deepEqual(rule(g, 'layers-named').toFix.filter((e) => e.component === 'tagChip'), [{ component: 'tagChip', value: 'Pay now' }]);
+  assert.deepEqual(rule(g, 'layers-named').toFix.filter((e) => e.component === 'tagChip'), [{ component: 'tagChip', value: 'Pay now', to: 'label' }]);
 });
 
 test('layers-named reads the building blocks too: a component the library does not publish is still built by someone', () => {
@@ -97,7 +97,7 @@ test('layers-named reads the building blocks too: a component the library does n
   const skeleton = { _blocks: { '.rowShade': { trees: [tree([{ t: 'FRAME', n: 'Frame 3', c: [{ t: 'TEXT', n: 'Label' }] }])] }, '_base': { trees: [tree([{ t: 'FRAME', n: 'Body' }])] } } };
   const g = grammarOf({ props, structure, values, skeleton });
   const named = rule(g, 'layers-named');
-  assert.deepEqual(named.toFix.filter((e) => e.component.startsWith('.') || e.component.startsWith('_')), [{ component: '.rowShade', value: 'Frame 3' }], 'a block named well is not listed');
+  assert.deepEqual(named.toFix.filter((e) => e.component.startsWith('.') || e.component.startsWith('_')), [{ component: '.rowShade', value: 'Frame 3', to: 'LabelBox' }], 'a block named well is not listed');
 });
 
 test('fewer follow it: the team decides; a yes makes it one to fix, a no drops it', () => {
@@ -112,7 +112,7 @@ test('fewer follow it: the team decides; a yes makes it one to fix, a no drops i
   const no = grammarOf({ props, structure, values }, { answers: { description: false } });
   assert.equal(rule(no, 'description'), undefined);
   // However few follow it, it is still the team's to decide (one of four describes itself), never left unsaid.
-  const few = grammarOf({ props: Object.fromEntries(['cardTile', 'chipFilter', 'listRow', 'tagStatus'].map((n, i) => [n, { ...props[n], description: i === 0 ? 'x' : '' }])) });
+  const few = grammarOf({ props: Object.fromEntries(['cardTile', 'chipFilter', 'listRow', 'tagStatus'].map((n, i) => [n, { ...props[n], description: i === 0 ? 'Opens one item from a grid, showing its picture.' : '' }])) });
   assert.deepEqual([rule(few, 'description').status, rule(few, 'description').follows], ['decide', 1]);
   // Fewer than three components say nothing.
   assert.equal(rule(grammarOf({ props: { a: props.cardTile, b: props['Promo Banner'] } }), 'component-name-case'), undefined);
@@ -145,7 +145,7 @@ test('the variant axes already used are a vocabulary, and the grammar reads in a
   assert.match(lines[0], /from its 5 components/);
   assert.ok(lines.includes('- A component is named in camelCase: 4 of 5 follow it, 1 to fix.'));
   assert.ok(lines.includes('- A variant option is written in camelCase (default, inProgress): the rule, every component follows it.'));
-  assert.ok(lines.some((l) => /carries a description in Figma: 3 of 5 follow it; the team decides whether it is the rule \(then 2 to fix\)/.test(l)));
+  assert.ok(lines.some((l) => /carries a description in Figma that says what it is for: 3 of 5 follow it; the team decides whether it is the rule \(then 2 to fix\)/.test(l)));
   assert.ok(lines.some((l) => /^- Variant axes it already uses: size \(s \| m \| l\) · state \(default \| selected \| inProgress \| error\)/.test(l)));
   assert.deepEqual(grammarLines({}), []);
 });
@@ -331,4 +331,45 @@ test('a token renamed with the system\'s word: the whole name it takes', () => {
   assert.deepEqual(fixOf(r, { where: 'acme/link/text/pressed/color', value: 'pressed, where the system says press' }),
     { what: null, from: 'acme/link/text/pressed/color', to: 'acme/link/text/press/color', say: 'Rename it to acme/link/text/press/color' });
   assert.equal(fixOf(r, { where: 'acme/bg/pressed', value: 'bg, where the system says background; pressed, where the system says press' }).to, 'acme/background/press');
+});
+
+import { layerNamesFor } from '../lib/construction-grammar.mjs';
+
+test('each layer Figma named comes with a name from what it is and holds, in the layers\' case, unique beside its siblings', () => {
+  const sk = { trees: [{ t: 'COMPONENT', n: 'Default', c: [
+    { t: 'RECTANGLE', n: 'Rectangle 1' },
+    { t: 'FRAME', n: 'Frame 2', layout: { dir: 'HORIZONTAL' }, c: [{ t: 'INSTANCE', n: 'Instance 1', of: 'iconArrow' }, { t: 'TEXT', n: 'Text 1' }, { t: 'TEXT', n: 'Text 2' }] },
+    { t: 'FRAME', n: 'Frame 3', c: [{ t: 'INSTANCE', n: 'a', of: { name: 'chipFilter', variant: 'State=Default' } }, { t: 'INSTANCE', n: 'b', of: { name: 'chipFilter' } }] },
+    { t: 'LINE', n: 'Line 1' }, { t: 'RECTANGLE', n: 'Image 1', img: true }] }] };
+  const auto = new Set(['Rectangle 1', 'Frame 2', 'Instance 1', 'Text 1', 'Text 2', 'Frame 3', 'Line 1', 'Image 1']);
+  const m = layerNamesFor(sk, auto, 'camelCase');
+  assert.deepEqual(Object.fromEntries(m), { 'Rectangle 1': 'background', 'Frame 2': 'row', 'Instance 1': 'iconArrow', 'Text 1': 'label', 'Text 2': 'label2', 'Frame 3': 'chipFilterList', 'Line 1': 'divider', 'Image 1': 'image' });
+  assert.equal(layerNamesFor(sk, new Set(['Frame 2']), 'kebab-case').get('Frame 2'), 'row');
+  assert.equal(layerNamesFor(sk, new Set(['Frame 3']), 'kebab-case').get('Frame 3'), 'chip-filter-list');
+});
+
+
+test('a text no property writes and an icon no property swaps are properties to add, each wired to its layer, the majority deciding', () => {
+  const tree = (wired) => ({ t: 'COMPONENT', n: 'Default', c: [{ t: 'TEXT', n: 'Label', ...(wired ? { wired: { characters: 'label' } } : {}) }, { t: 'INSTANCE', n: 'Icon', of: { name: 'iconArrow' }, ...(wired ? { wired: { mainComponent: 'icon' } } : {}) }] });
+  const skeleton = Object.fromEntries(['aChip', 'bChip', 'cChip', 'dChip', 'eChip'].map((n, i) => [n, { trees: [tree(i > 0)], variants: [['Default', 0]] }]));
+  const g = grammarOf({ props: Object.fromEntries(Object.keys(skeleton).map((n) => [n, { properties: {} }])), skeleton });
+  const texts = rule(g, 'texts-are-properties'), icons = rule(g, 'icons-swappable');
+  assert.deepEqual([texts.follows, texts.of, texts.toFix], [4, 5, [{ component: 'aChip', value: 'Label' }]]);
+  assert.deepEqual(icons.toFix, [{ component: 'aChip', value: 'Icon', to: 'iconArrow' }]);
+  assert.deepEqual(fixOf(texts, texts.toFix[0]).adds, [{ op: 'addProperty', kind: 'text', name: 'label', layer: 'Label', default: '' }]);
+  assert.deepEqual(fixOf(icons, icons.toFix[0]).adds, [{ op: 'addProperty', kind: 'swap', name: 'icon', layer: 'Icon', default: 'iconArrow' }]);
+  assert.deepEqual(fixOf({ id: 'hidden-layers-wired' }, { value: 'Badge' }).adds, [{ op: 'addProperty', kind: 'boolean', name: 'showBadge', layer: 'Badge', default: true }]);
+});
+
+test('a component drawn again inside another, by its name or by its layers, is a copy to replace with an instance', () => {
+  const t = (n, c) => ({ t: 'COMPONENT', n: 'Default', c });
+  const cardKids = [{ t: 'RECTANGLE', n: 'background' }, { t: 'TEXT', n: 'title' }, { t: 'TEXT', n: 'body' }];
+  const skeleton = {
+    cardTile: { trees: [t('Default', cardKids)], variants: [['Default', 0]] },
+    listRow: { trees: [t('Default', [{ t: 'FRAME', n: 'Card Tile', c: [] }])], variants: [['Default', 0]] },
+    promoBox: { trees: [t('Default', [{ t: 'FRAME', n: 'Frame 9', c: cardKids }])], variants: [['Default', 0]] },
+    tagChip: { trees: [t('Default', [{ t: 'INSTANCE', n: 'cardTile', of: { name: 'cardTile' } }])], variants: [['Default', 0]] },
+  };
+  const g = grammarOf({ props: Object.fromEntries(Object.keys(skeleton).map((n) => [n, { properties: {} }])), skeleton });
+  assert.deepEqual(rule(g, 'no-copies').toFix, [{ component: 'listRow', value: 'Card Tile (a copy of cardTile)' }, { component: 'promoBox', value: 'Frame 9 (a copy of cardTile)' }]);
 });

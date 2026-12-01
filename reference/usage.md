@@ -610,8 +610,8 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   track, the chosen one raised), a tooltip (a round trigger and a bubble, on the Status page's cards) and a card (the
   tables' border, corners and shadow); a text field gets its search field as a stand-in, else a plain input. These
   are the template's own controls, not the system's work: never a task on the Status page (`ui.gaps` lists them for
-  whoever reads the data). Each text size takes the system's text style nearest to the
-  template's default for it (12, 13, 14 and 15px) when one is within 2px, else the default stays; a colour role the
+  whoever reads the data). Each text size is the template's own (12, 14, 16 and 20px) and
+  takes the weight of the system's text style nearest to it when one is within 2px, else the default weight stays; a colour role the
   system has no token for is left to the browser's own and listed.
 - **Foundations**: colours, typography, spacing, radii and other sizes, each the CSS variable itself, shown only
   when the token check (`parity-check.mjs --json` → `passVars`) finds it equal to Figma in every mode; a size that
@@ -1457,7 +1457,9 @@ How the system builds a component in Figma, mined on every run from its own comp
 each variant option is named, the word a kind of property begins or ends with (`show…`, `…Content`), whether layers carry
 names of their own (never Figma's `Frame 235`) and in which case, whether every component and variant lays out with auto
 layout, whether a component binds its own variables (`<prefix>/<component>/…`) or the shared ones, colour and spacing
-apart, and whether it carries a description. Nothing is imposed: each line is what the system's own components already
+apart, whether it carries a description that says what it is for (one that repeats its name and the words every
+description shares counts as none, `says-nothing.mjs`), whether each text a person writes anew in each use is a text
+property and each icon is picked with a swap property. Nothing is imposed: each line is what the system's own components already
 do, seen on three or more, with how many follow it and which do not. There are no exceptions: a component follows it or
 is to fix. Each line has a status:
 
@@ -1471,7 +1473,11 @@ is to fix. Each line has a status:
 as the script `--figma-edits` writes (`.design-system-engine-out/handback/figma-apply.js`), run with the Figma tool once
 the person says yes; `--figma-fix --rule <rule id>` does every component of one rule. The engine renames only: the
 component, a property, an option, a layer in every variant (never inside an instance). `--to` gives another name, and
-names a layer Figma left unnamed (Claude reads what it holds and proposes one). Layout and variable bindings are a
+names a layer Figma left unnamed. Without it, the engine proposes a name from what the layer is and holds (a text's
+`label`, an instance's component, a frame's `row`, `stack` or `content`, a repeated component's list), in the case the
+layers already use and unique beside its siblings, shown for the person's yes. A property a component lacks (a text
+property, an instance swap or a boolean for a hidden layer) is written as `addProperty` operations, each wired to its
+layer, to `handback/figma-props/<component>.ops.json` for `--figma-change`, which holds a new property for sign-off. Layout and variable bindings are a
 person's: said, never written. The variant axes the system already uses, with their options, are kept as a vocabulary
 to reuse. `--query construction` prints it all; building or changing a component in Figma follows it.
 
@@ -2454,9 +2460,12 @@ A colour no token holds is named with the nearest colour token by how it looks (
 value, the semantic one is named. `--census --fix` writes `handback/hand-written-values.diff`, which puts `var(--token)`
 where each value a token holds exactly was written; a nearest one is left for the person to choose, and the engine
 applies nothing. The edit check names the same nearest colour when an edit writes one. In Figma, the hygiene report
-names the variable for each fill, stroke, radius, gap and border with none (the one that holds it, else the nearest),
+names the variable for each fill, stroke, radius, gap, padding side and border with none (the one that holds it, else the nearest), offering only a variable whose Figma scopes let that field take it (a padding a gap variable, never a width one; a variable scoped to nothing never),
 and writes the bindings for the exact ones per component to `handback/figma-binds/<component>.ops.json`, each with the node it was read on (`node`, once Figma is refreshed) where two layers of a variant share its path, so the other is never bound in its place, which
-`--figma-change <component> "<change>" --ops <file>` takes, behind the sign-off every change in Figma has.
+`--figma-change <component> "<change>" --ops <file>` takes, behind the sign-off every change in Figma has. `--figma-binds [<component>…]` takes every component's exact bindings at once: one list shown, one yes, one script
+(`handback/figma-apply.js`) that binds each component in turn, its way back written from what the run reports. Only
+exact matches go in, so nothing changes how it looks. A layer named with a leading `_` or `.` is left out of the check,
+with all it holds.
 
 The first run writes the count as the baseline (`design-system-engine-census.json`, committed with the change); a run
 with fewer errors lowers it; a run where a file has more errors than the baseline names the file and exits 1, so the

@@ -129,11 +129,19 @@
     if (!tiles || tiles._fit) return;
     tiles._fit = true;
     var n = Number(tiles.style.getPropertyValue('--cc-tiles')) || tiles.children.length;
+    // A card too narrow: anything drawn into its padding or past it (its title's i, the number's word, the count at its
+    // foot), or its number's line or its foot's broken onto a second line (they wrap only so a single card never spills).
+    var oneLine = function (row) {   // every item beside the tallest: each overlaps its height (a dot centred, a word on the baseline)
+      var rs = row ? [].filter.call(row.children, function (k) { return k.getClientRects().length; }).map(function (k) { return k.getBoundingClientRect(); }) : [];
+      var tall = rs.reduce(function (m, r) { return r.height > m.height ? r : m; }, rs[0]);
+      return rs.every(function (r) { return r.top < tall.bottom - 1 && r.bottom > tall.top + 1; });
+    };
     var spills = function () {
       return [].some.call(tiles.children, function (c) {
-        var edge = c.getBoundingClientRect().right;
+        var cs = getComputedStyle(c), edge = c.getBoundingClientRect().right - parseFloat(cs.paddingRight);
         var num = c.querySelector('.cc-health-num');
-        if (num && [].some.call(num.children, function (k) { return k.getBoundingClientRect().right > edge + 0.5; })) return true;
+        if ([].some.call(c.querySelectorAll('.cc-health-top > *, .cc-health-num > *, .cc-health-legend > *, .cc-health-go > *'), function (k) { return k.getBoundingClientRect().right > edge + 0.5; })) return true;
+        if ((num && num.querySelector('.cc-health-dot') && !oneLine(num)) || !oneLine(c.querySelector('.cc-health-go'))) return true;
         return [].some.call(c.querySelectorAll('[data-go-area]'), function (b) { var lh = parseFloat(getComputedStyle(b).lineHeight) || parseFloat(getComputedStyle(b).fontSize) * 1.4; return b.getClientRects().length > 0 && b.getBoundingClientRect().height > lh * 1.5; });
       });
     };
@@ -187,12 +195,12 @@
       // with no share: none of it is counted yet.
       var items = o.rest.map(function (x) { return '<span class="pg-par-status pg-par--' + (x.cls === 'fix' ? 'differs' : 'figma') + '"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(share(x.pct) + ' ' + x.word) + '</span>'; }).join('') +
         (o.untested ? '<span class="pg-par-status pg-par--none is-untested"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(o.untested + ' Untested') + '</span>' : '') +
-        (o.byBrowser ? '<a class="cc-link-pill cc-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>' : '');
+        (o.byBrowser ? '<a class="cc-btn cc-btn--s cc-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>' : '');
       var legend = items ? '<p class="cc-health-legend">' + items + '</p>' : '';
       // At its foot, on one line: how many of everything in the system are done in full here (complete, never the big
       // number's word, which counts the work), and the link down to the table with that filter on (its arrow points down).
       var done = '<p class="cc-health-done"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8.2l1.7 1.7 3.3-3.4"/></svg><b>' + o.doneN + '</b> of ' + o.total + ' complete</p>';
-      var next = o.next && o.next.area ? '<button type="button" class="cc-health-anchor" data-go-area="' + esc(o.next.area) + '">' + esc(o.next.say) +
+      var next = o.next && o.next.area ? '<button type="button" class="cc-btn cc-btn--text" data-go-area="' + esc(o.next.area) + '">' + esc(o.next.say) +
         '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button>' : '';
       // The share done, big, after a green dot that ties it to the green of the bar, and its word beside it (51% Match).
       var count = '<div class="cc-health-count"><p class="cc-health-num">' + (o.pct == null ? '–' : '<span class="cc-health-dot" aria-hidden="true"></span><span class="cc-health-pct">' + o.pct + '%</span><span class="cc-health-out">' + esc(o.pctWord) + '</span>') + '</p></div>';
@@ -238,6 +246,24 @@
     aT.how = 'WCAG 2.2 AA: level A and AA criteria met ÷ all of them, rounded down. Met only when no component fails it.';
     // The criteria that belong to a page are not counted on the card: each one left is a row of the table below.
     dT.how = 'How much of each component\'s documentation is written. The line under it counts what is written in full.';
+    // Under the sentence, in the same bubble: what the number was counted from, when that side was last read, and what
+    // it could not see. A number with no method behind it is trusted blindly or not at all, and the three facts are
+    // the ones somebody checking a figure asks for. The sentence above stays fixed words (the tips test holds it);
+    // these are data, so they live here, and a part with nothing to say is left out by tipHTML.
+    var B = DATA.built || {};
+    var readAt = function (iso) { return iso ? dayShort(iso) : ''; };
+    var figmaRead = readAt(B.figmaRead), buildRead = readAt(B.at || DATA.builtAt);
+    var naOf = function (parts) { return countOf(parts, 'N/A'); };
+    var plural = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
+    pT.howParts = [['Counted from', 'Figma and the code, property by property'], ['Figma last read', figmaRead],
+      ['Not counted', naOf(parP) ? plural(naOf(parP), 'component') + ' with only one side to read' : '']];
+    iT.howParts = [['Counted from', 'The code, against every component Figma has'], ['Code last read', buildRead]];
+    // Documentation has four sources and no other (Figma, the code, the contract, the intent layer); what the engine
+    // writes itself is not counted, because it is not what a team wrote.
+    dT.howParts = [['Counted from', 'Figma, the code, the contract and the intent layer'], ['Last read', buildRead],
+      ['Not counted', 'What the engine writes itself: that a page exists, and its properties']];
+    aT.howParts = [['Counted from', 'Each component tried in this browser, against WCAG 2.2 AA'], ['Last tried', buildRead],
+      ['Not counted', aT.untested ? plural(aT.untested, 'component') + ' this browser has not tried yet' : '']];
     // In the menu's order: Documentation before Accessibility, as their pages are (the owner's, 15 November 2026).
     // A card with nothing counted (built from the code alone: no Figma to compare, no documentation to count) is left
     // out, never a dash over 0 of everything: the page shows what it knows. Accessibility stays while a browser has
@@ -320,7 +346,7 @@
       btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp)$/.test(e.key)) { e.preventDefault(); mxMenu(btn, true); } });
     }
     if (open) {
-      Array.prototype.forEach.call(document.querySelectorAll('.cc-chip-menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
+      Array.prototype.forEach.call(document.querySelectorAll('.cc-chip--menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
       list.hidden = false; btn.setAttribute('aria-expanded', 'true');
       var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); list.focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
@@ -455,7 +481,7 @@
       body.appendChild(r); r.hidden = !passes(r);
     });
     tableNone(body.parentNode, 'components');
-    Array.prototype.forEach.call(box.querySelectorAll('.cc-chip-menu'), function (b) {
+    Array.prototype.forEach.call(box.querySelectorAll('.cc-chip--menu'), function (b) {
       var g = b.dataset.mxg, w = F[g] || '', list = document.getElementById(b.getAttribute('aria-controls'));
       b.querySelector('.cc-chip-word').textContent = w || 'All';
       b.setAttribute('aria-pressed', w ? 'true' : 'false');

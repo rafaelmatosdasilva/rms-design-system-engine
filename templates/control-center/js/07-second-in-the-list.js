@@ -1117,7 +1117,7 @@
         '<button type="button" class="cc-chip" data-f-all aria-pressed="true">All' + countHTML(o.total == null ? trs.length : o.total) + '</button>' +
         cols.map(function (c) {
           var id = 'cc-f-' + (sec.id || 'page') + '-' + c.key;
-          return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip-menu" data-fg="' + esc(c.key) + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
+          return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-fg="' + esc(c.key) + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
             '<span class="cc-chip-label">' + esc(c.label) + '</span><span class="cc-chip-word"></span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
             '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(c.label) + '" tabindex="-1" hidden>' +
             [''].concat(c.words).map(function (w, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" data-f="' + esc(c.key + ':' + w) + '" aria-selected="false"><span>' + esc(w || 'All') + '</span><span class="cc-count"></span></span>'; }).join('') +
@@ -1145,7 +1145,7 @@
         b.querySelector('.cc-count').outerHTML = countHTML(trs.filter(function (tr) { return onChip(tr, c) && inCols(tr); }).length);
       });
       cols.forEach(function (c) {
-        var b = bar.querySelector('.cc-chip-menu[data-fg="' + c.key + '"]'), w = F[c.key] || '';
+        var b = bar.querySelector('.cc-chip--menu[data-fg="' + c.key + '"]'), w = F[c.key] || '';
         b.querySelector('.cc-chip-word').textContent = w || 'All';
         b.setAttribute('aria-pressed', w ? 'true' : 'false');
         b.querySelector('.cc-chip-n').innerHTML = '';
@@ -1166,12 +1166,12 @@
     sec.addEventListener('click', function (e) { if (e.target.closest('[data-rows-more]') && sec.contains(e.target)) { shown = Infinity; draw(); } });
     sec.addEventListener('cc-sorted', function () { draw(); });
     bar.addEventListener('click', function (e) {
-      if (!e.target.closest('.cc-chip-menu')) shown = ROWS_SHOWN;   // a new filter starts from the first rows again
-      var m = e.target.closest('.cc-chip-menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
+      if (!e.target.closest('.cc-chip--menu')) shown = ROWS_SHOWN;   // a new filter starts from the first rows again
+      var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
       if (e.target.closest('[data-f-all], [data-f-clear]')) { F = {}; C = ''; draw(); return; }
       var ch = e.target.closest('.cc-chip[data-chip]'); if (ch) { C = C === ch.getAttribute('data-chip') ? '' : ch.getAttribute('data-chip'); draw(); return; }
       var op = e.target.closest('.cc-dd-option[data-f]'); if (!op) return;
-      var dd = op.closest('.cc-chip-dd'); if (dd) mxMenu(dd.querySelector('.cc-chip-menu'), false, true);
+      var dd = op.closest('.cc-chip-dd'); if (dd) mxMenu(dd.querySelector('.cc-chip--menu'), false, true);
       var k = op.getAttribute('data-f').split(':')[0], w = op.getAttribute('data-f').slice(k.length + 1);
       if (w) F[k] = w; else delete F[k];
       draw();
@@ -1439,12 +1439,12 @@
       all = all || {};
       var said = function (k) { return all[k] ? ' data-il-all-' + k + '="' + esc(all[k]) + '"' : ''; };
       var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + IL_DO.map(function (d) {
-        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-copy-act cc-copy-act--' + d[0], null, decideMark(d[0]));
+        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
       }).join('') + '<span class="cc-decide-said" role="status"></span></div>' : '';
       return '<div class="cc-il-group-decide" data-il-group="' + key + '"' + said('approve') + said('change') + said('drop') + '>' + (bare ? '' : '<div class="cc-il-group-head"><strong>' + esc(head + ' (' + n + ')') + '</strong></div>') + (intro || '') + (items.length ? '<ul class="cc-il-points">' + items.join('') + '</ul>' : '') + acts
         + (quiet.length ? '<div class="cc-il-quiet"><ul class="cc-il-points">' + quiet.join('') + '</ul>'
           // its own way to say yes, a button as the group's: it copies the decision on these alone
-          + '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head + ', optional') + '">' + sysButton('button', quiet.length === 1 ? 'Turn it on' : 'Turn all ' + quiet.length + ' on', ' data-il-all="' + key + '" data-il-do="approve" data-il-quiet title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-copy-act cc-copy-act--approve', null, decideMark('approve')) + SAID + '</div></div>' : '') + '</div>';
+          + '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head + ', optional') + '">' + sysButton('button', quiet.length === 1 ? 'Turn it on' : 'Turn all ' + quiet.length + ' on', ' data-il-all="' + key + '" data-il-do="approve" data-il-quiet title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-btn--l cc-btn--approve', null, decideMark('approve')) + SAID + '</div></div>' : '') + '</div>';
     };
     // A group's decision, in the person's words: the group's own words for it when it has them (all: "Approve all 3
     // drafts"), else each item's in turn (steps: those the group proposes, never one it has no ground for).
@@ -1837,7 +1837,14 @@
   (function () {
     hr(); navLink('decisions', 'decisions');
     var sec = section('decisions', 'System', 'Decisions', '');
-    if (!DEC_ALL.length) { sec.insertAdjacentHTML('beforeend', pageNone('decisions', 'No decisions yet', 'What your team chose, ruled out, kept as an exception or confirmed, with who decided and why.', askHTML(ENGINE + ' record that the switch has no large size, we ruled out a large switch because no screen needs it', 'Copy the example'))); return; }
+    // Where decisions come from, on the empty page (the owner's, 30 November 2026): the pages where the team decides,
+    // each a link to it, never an example to type in. Recording one by hand ("record that …") stays in the guide.
+    function decFrom() {
+      var at = [['rules', 'Rules'], ['documentation', 'Documentation'], ['accessibility', 'Accessibility'], ['requests', 'Requests']];   // in the menu's order
+      return '<div class="cc-page-none-links">'
+        + at.map(function (a) { return '<a class="cc-btn cc-btn--s" href="#' + a[0] + '">' + navMark(a[0]) + '<span class="cc-link-words">' + esc(a[1]) + '</span></a>'; }).join('') + '</div>';   // the page's link pill, as every link to a page is, its menu mark leading
+    }
+    if (!DEC_ALL.length) { sec.insertAdjacentHTML('beforeend', pageNone('decisions', 'No decisions yet', 'What your team chooses, rules out, keeps as an exception or confirms shows up here, with who decided and why, as it is decided in:', decFrom())); return; }
     var byKey = {}; DEC_ALL.forEach(function (d) { byKey[d.key] = d; });
     // Every decision listed is in force, newest first. One a later decision replaced follows the one that replaced it,
     // folded under it, so the page never says the same thing twice as if both held.

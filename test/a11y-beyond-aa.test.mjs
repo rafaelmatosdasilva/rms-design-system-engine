@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { rmSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeFixture, budget } from './helpers.mjs';
+import { makeFixture, budget, jsonFrom } from './helpers.mjs';
 import { WCAG22, BEYOND_AA, BEYOND_KIND, WCAG_KIND } from '../lib/wcag21.mjs';
 import { A11Y_GUIDE, A11Y_ORDER, severityOf, a11yFindingRecord } from '../lib/a11y-check.mjs';
 import { A11Y_WCAG, wcagLabel, a11yView } from '../lib/control-center-data.mjs';
@@ -103,7 +103,7 @@ test('in the browser: an edge drawn with a shadow disappears in high contrast mo
   try {
     let out = '';
     try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json', '--no-axe', '--no-states', '--component', 'shadowed,bordered,faint'], { cwd: dir, encoding: 'utf8', timeout: budget(540000), env: { ...process.env, CHROME_PATH: CHROME } }); } catch (e) { out = String(e.stdout ?? ''); }
-    const d = JSON.parse(out.slice(out.indexOf('{')));
+    const d = jsonFrom(out, 'the check');
     const of = (k) => (d.issues ?? []).filter((i) => i.issue === k);
     assert.ok((d.ran ?? []).includes('forcedborder'), `the pass ran: ${JSON.stringify({ ran: d.ran, notRead: d.notRead, unfinished: d.unfinished })}`);
     const lost = of('forcedborder');

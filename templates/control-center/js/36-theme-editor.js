@@ -541,7 +541,7 @@
   var row = function (label, id, control, hint, under) { return '<div class="pg-ctl' + (under ? ' cc-ts-has-under' : '') + '"><label class="cc-mode-label" for="' + id + '">' + esc(label) + '</label><div class="cc-ts-field">' + control + (hint ? '<p class="cc-ts-hint">' + esc(hint) + '</p>' : '') + '<p class="cc-ts-error" id="' + id + '-error" hidden></p></div>' + (under || '') + '</div>'; };
   // On or off: the playground's own switch (pg-switch), so a switch reads the same everywhere on the page.
   var toggle = function (attrs, on) { return '<button type="button" class="pg-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + attrs + '></button>'; };
-  var seg = function (name, opts, on) { return '<div class="cc-seg cc-seg-default cc-ts-seg" role="group" data-seg="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(o[0]) === String(on)) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
+  var seg = function (name, opts, on) { return '<div class="cc-switch cc-switch--default cc-ts-seg" role="group" data-seg="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(o[0]) === String(on)) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
   // A choice: the guide's own dropdown (as its Theme choice), drawn over a select that keeps the value.
   var select = function (id, opts, on, label) { return '<span class="cc-hidden-text" id="' + id + '-label">' + esc(label) + '</span><span class="cc-dd cc-ts-dd"><select id="' + id + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(on) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></span>'; };
   // Every number field gets a − before it and a + after it, a step of the field's own each (its step, else 1), for
@@ -554,10 +554,10 @@
       var name = inp.getAttribute('aria-label') || 'value';
       // The field is a label: a click on it goes to its input, never to the first button inside it (the −).
       if (box.tagName === 'LABEL') { if (!inp.id) inp.id = 'ts-num-' + (++stepId); box.htmlFor = inp.id; }
-      box.insertAdjacentHTML('afterbegin', '<button type="button" class="cc-icon-btn cc-ts-step-btn" data-step="-1" aria-label="Less ' + esc(name) + '">' + MINUS + '</button>');
+      box.insertAdjacentHTML('afterbegin', '<button type="button" class="cc-btn cc-btn--icon cc-ts-step-btn" data-step="-1" aria-label="Less ' + esc(name) + '">' + MINUS + '</button>');
       // Its reset arrow inside it, after the value, as a colour's is (it was beside the field).
       var rs = box.nextElementSibling; if (rs && rs.classList.contains('cc-ts-auto')) box.appendChild(rs);
-      box.insertAdjacentHTML('beforeend', '<button type="button" class="cc-icon-btn cc-ts-step-btn" data-step="1" aria-label="More ' + esc(name) + '">' + PLUS + '</button>');
+      box.insertAdjacentHTML('beforeend', '<button type="button" class="cc-btn cc-btn--icon cc-ts-step-btn" data-step="1" aria-label="More ' + esc(name) + '">' + PLUS + '</button>');
     });
   };
   document.addEventListener('click', function (e) {
@@ -576,8 +576,8 @@
   var colourField = function (id, v, mode) {
     var dark = mode === 'Dark', hand = dark && !!v;
     return '<label class="cc-ts-colour cc-input"><input type="color" id="' + id + '" value="' + esc(hex6(v) || '#000000') + '" aria-label="' + esc(mode) + ' colour"><input type="text" class="cc-ts-hex" id="' + id + '-hex" value="' + esc(v || '') + '" spellcheck="false" aria-label="' + esc(mode) + ' hex"' + (dark ? ' placeholder="Auto"' + (hand ? ' data-hand="1"' : '') : '') + '>' +
-      (!dark ? '<button type="button" class="cc-icon-btn cc-ts-auto" data-undo="' + esc(id) + '" title="Back to where it started" aria-label="Back to the colour it started from" hidden>' + RESET + '</button>' : '') +
-      (dark ? '<button type="button" class="cc-icon-btn cc-ts-auto" data-auto="' + esc(id) + '" title="Back to automatic" aria-label="Back to the automatic dark colour"' + (hand ? '' : ' hidden') + '>' + RESET + '</button>' : '') +
+      (!dark ? '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-undo="' + esc(id) + '" title="Back to where it started" aria-label="Back to the colour it started from" hidden>' + RESET + '</button>' : '') +
+      (dark ? '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-auto="' + esc(id) + '" title="Back to automatic" aria-label="Back to the automatic dark colour"' + (hand ? '' : ' hidden') + '>' + RESET + '</button>' : '') +
       '<span class="cc-ts-mode-tag">' + esc(mode) + '</span></label>';
   };
   // A colour in light and in dark: dark is worked out from light, and can be set by hand (emptied, it is worked out again).
@@ -588,7 +588,7 @@
     max = max || 40; step = step || 1; unit = unit || 'px'; min = min || 0;
     if (unit === 'px') v = Math.round(+v || 0);   // whole pixels, as every px field is
     var marks = (max === 40 && /-r$/.test(id) ? radii : []).filter(function (r) { return r.px <= max; }).map(function (r) { return '<option value="' + r.px + '" label="' + esc(r.px + 'px') + '"></option>'; }).join('');
-    return '<span class="cc-ts-range"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(v) + '" list="' + id + '-marks" aria-label="' + esc(label) + '"><label class="cc-ts-num cc-input"><input type="number" class="cc-ts-hex" id="' + id + '-num" min="0" max="999" step="' + step + '" value="' + esc(v) + '" aria-label="' + esc(label) + ' in ' + unit + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + unit + '</span></label><button type="button" class="cc-icon-btn cc-ts-auto" data-undo="' + id + '" title="Back to where it started" aria-label="' + esc(label) + ' back to where it started" hidden>' + RESET + '</button></span><datalist id="' + id + '-marks">' + marks + '</datalist>';
+    return '<span class="cc-ts-range"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(v) + '" list="' + id + '-marks" aria-label="' + esc(label) + '"><label class="cc-ts-num cc-input"><input type="number" class="cc-ts-hex" id="' + id + '-num" min="0" max="999" step="' + step + '" value="' + esc(v) + '" aria-label="' + esc(label) + ' in ' + unit + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + unit + '</span></label><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-undo="' + id + '" title="Back to where it started" aria-label="' + esc(label) + ' back to where it started" hidden>' + RESET + '</button></span><datalist id="' + id + '-marks">' + marks + '</datalist>';
   };
 
   var body = function () {
@@ -630,7 +630,7 @@
     '</div>';
     var preview = screens.length ? '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span>Preview</span>' +
         (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +
-        '<label class="cc-ts-num cc-input cc-ts-zoom"><input type="number" class="cc-ts-hex" id="ts-zoom" min="10" max="400" step="1" data-by="10" value="100" aria-label="Zoom in percent"><span class="cc-ts-mode-tag" aria-hidden="true">%</span></label><button type="button" class="cc-icon-btn cc-ts-auto" data-zoom="reset" title="Back to fit" aria-label="Zoom back to fit" hidden>' + RESET + '</button>' +
+        '<label class="cc-ts-num cc-input cc-ts-zoom"><input type="number" class="cc-ts-hex" id="ts-zoom" min="10" max="400" step="1" data-by="10" value="100" aria-label="Zoom in percent"><span class="cc-ts-mode-tag" aria-hidden="true">%</span></label><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-zoom="reset" title="Back to fit" aria-label="Zoom back to fit" hidden>' + RESET + '</button>' +
         (COLOUR_AXIS ? seg('mode', [['light', 'Light'], ['dark', 'Dark']], 'light') : '') + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div></div>' : '';
     return '<div class="cc-ts-split">' + form + preview + '</div>';
   };
@@ -767,7 +767,7 @@
       // would on its own (a link, a field, a button).
       // Drawn inside the element's own edge: outside it, a tile's clipping or the cell beside it cut its sides off.
       /* What is picked is named above it, never outlined: an outline sat on what was being judged. */
-      var hl = fdoc.createElement('style'); hl.textContent = '#ts-screen, #ts-screen * { cursor: pointer; } .ts-testing #ts-screen, .ts-testing #ts-screen * { cursor: revert; } .ts-testing #ts-hover-label, .ts-testing #ts-pick-label { display: none !important; } #ts-screen .ts-picked, #ts-screen .ts-picked-part { outline: none !important; } #ts-hover-label, #ts-pick-label { position: absolute; z-index: 2147483646; pointer-events: none; padding: 2px 8px; border-radius: 4px; background: var(--cc-text, #111); color: var(--cc-bg, #fff); box-shadow: var(--cc-shadow-lift, none); font: 600 11px/1.5 system-ui, sans-serif; white-space: nowrap; } #ts-pick-label { z-index: 2147483647; } html, html * { scrollbar-width: none; } html::-webkit-scrollbar, html *::-webkit-scrollbar { display: none; }'; /* a screen scrolls as a phone does, with no bar of its own */ /* the guide's own tooltip (its text colour behind its background colour): it reads whatever the brand */ hl.textContent += ''; fdoc.head.appendChild(hl);
+      var hl = fdoc.createElement('style'); hl.textContent = '#ts-screen, #ts-screen * { cursor: pointer; } .ts-testing #ts-screen, .ts-testing #ts-screen * { cursor: revert; } .ts-testing #ts-hover-label, .ts-testing #ts-pick-label { display: none !important; } #ts-screen .ts-picked, #ts-screen .ts-picked-part { outline: none !important; } #ts-hover-label, #ts-pick-label { position: absolute; z-index: 2147483646; pointer-events: none; padding: 2px 8px; border-radius: 4px; background: var(--cc-text, #111); color: var(--cc-bg, #fff); box-shadow: var(--cc-shadow-lift, none); font: 600 12px/1.5 system-ui, sans-serif; white-space: nowrap; } #ts-pick-label { z-index: 2147483647; } html, html * { scrollbar-width: none; } html::-webkit-scrollbar, html *::-webkit-scrollbar { display: none; }'; /* a screen scrolls as a phone does, with no bar of its own */ /* the guide's own tooltip (its text colour behind its background colour): it reads whatever the brand */ hl.textContent += ''; fdoc.head.appendChild(hl);
       // Full screen is for trying the screens: nothing outlined or named, and the screen does what it does on its own.
       var testing = function () { var f = document.fullscreenElement; return !!(f && f.classList.contains('cc-ts-preview')); };
       fdoc.documentElement.classList.toggle('ts-testing', testing());
@@ -1078,7 +1078,7 @@
         var bps = Object.keys(p.modes || {}), seen = bps.filter(function (bp) { return onShow[bp.toLowerCase()]; }); if (seen.length) bps = seen; if (!bps.length) bps = [''];
         return '<div class="pg-ctl cc-ts-tok" data-hit="' + esc(p.var) + '"><span class="cc-mode-label">' + esc(label) + '</span><div class="cc-ts-field cc-ts-tok-field cc-ts-bps">' + bps.map(function (bp) {
           var over = (tokOver.bp[p.var] || {})[bp], now = over != null ? over : (bp ? p.modes[bp] : p.value);
-          return '<label class="cc-ts-num cc-input cc-ts-tok-num cc-ts-bp"><input type="number" class="cc-ts-hex" data-kind="bp" data-var="' + esc(p.var) + '" data-bp="' + esc(bp) + '" data-orig="' + esc(parseFloat(bp ? p.modes[bp] : p.value) || 0) + '" step="1" min="0" value="' + esc(parseFloat(now) || 0) + '" aria-label="' + esc(label + (bp ? ' at ' + bp : '') + ' in px') + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + esc(bp ? bp.charAt(0).toUpperCase() + bp.slice(1) : 'All breakpoints') + '</span><button type="button" class="cc-icon-btn cc-ts-auto" data-bp-reset="' + esc(p.var) + '" data-bp="' + esc(bp) + '" title="Back to the style\'s own" aria-label="' + esc(label + (bp ? ' at ' + bp : '')) + ' back to the style\'s own"' + (over != null ? '' : ' hidden') + '>' + RESET + '</button></label>';
+          return '<label class="cc-ts-num cc-input cc-ts-tok-num cc-ts-bp"><input type="number" class="cc-ts-hex" data-kind="bp" data-var="' + esc(p.var) + '" data-bp="' + esc(bp) + '" data-orig="' + esc(parseFloat(bp ? p.modes[bp] : p.value) || 0) + '" step="1" min="0" value="' + esc(parseFloat(now) || 0) + '" aria-label="' + esc(label + (bp ? ' at ' + bp : '') + ' in px') + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + esc(bp ? bp.charAt(0).toUpperCase() + bp.slice(1) : 'All breakpoints') + '</span><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-bp-reset="' + esc(p.var) + '" data-bp="' + esc(bp) + '" title="Back to the style\'s own" aria-label="' + esc(label + (bp ? ' at ' + bp : '')) + ' back to the style\'s own"' + (over != null ? '' : ' hidden') + '>' + RESET + '</button></label>';
         }).join('') + '</div></div>';
       };
       return '<p class="cc-ts-tok-group">Text style · ' + esc(st.scale) + '</p>' + field(st.size, 'Size') + field(st.lh, 'Line height');
@@ -1096,7 +1096,7 @@
       var colourOf = function (x, md) {
         var dark = md === 'dark', val = dark ? darkOf(x.v) : lightOf(x.v), hand = dark ? !!tokOver.dark[x.v.var] : !!tokOver.light[x.v.var];
         return '<label class="cc-ts-colour cc-input"><input type="color" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + (dark ? ' in dark' : ' in light')) + '"><input type="text" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="colour-hex" data-mode="' + md + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(x.label + (dark ? ' in dark, hex' : ' in light, hex')) + '">' +
-          '<button type="button" class="cc-icon-btn cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : 'Light') + '</span></label>';
+          '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : 'Light') + '</span></label>';
       };
       // What a token follows in a mode (light when none is named): the theme's own link for that mode, else the system's.
       var aliasOf = function (v, md) { var mine = linkIn(tokOver.alias[v.var], md || 'light'); if (mine && BYVAR[mine]) return BYVAR[mine]; var m = modeIndex(md || 'light'), to = v.aliases && v.aliases[m] && BY[v.aliases[m]]; return to && to.var ? to : null; };
@@ -1114,24 +1114,24 @@
         var linked = src && !tokOver.detached[x.v.var];
         if (linked) {
           var sw = x.kind === 'colour' ? '' : x.kind === 'size' ? '<span class="cc-ts-chip-icon" aria-hidden="true">#</span>' : '';
-          ctl = '<div class="cc-ts-chipfield cc-input">' + (x.kind === 'colour' ? '<button type="button" class="cc-ts-alias-chip" data-lib="' + esc(x.v.var) + '" title="' + esc(src.figma) + ': choose another of the system\'s colours">' : '<span class="cc-ts-alias-chip" title="' + esc(src.figma) + '">') + '<span class="cc-ts-chip">' + sw + '<span>' + esc(shortName(src)) + '</span></span>' + (x.kind === 'colour' ? '</button>' : '</span>') + '<button type="button" class="cc-icon-btn cc-ts-link-btn" data-detach="' + esc(x.v.var) + '" title="Detach: set it on its own" aria-label="Detach ' + esc(x.label) + ' from ' + esc(shortName(src)) + '">' + UNLINK + '</button></div>';
+          ctl = '<div class="cc-ts-chipfield cc-input">' + (x.kind === 'colour' ? '<button type="button" class="cc-ts-alias-chip" data-lib="' + esc(x.v.var) + '" title="' + esc(src.figma) + ': choose another of the system\'s colours">' : '<span class="cc-ts-alias-chip" title="' + esc(src.figma) + '">') + '<span class="cc-ts-chip">' + sw + '<span>' + esc(shortName(src)) + '</span></span>' + (x.kind === 'colour' ? '</button>' : '</span>') + '<button type="button" class="cc-btn cc-btn--icon cc-ts-link-btn" data-detach="' + esc(x.v.var) + '" title="Detach: set it on its own" aria-label="Detach ' + esc(x.label) + ' from ' + esc(shortName(src)) + '">' + UNLINK + '</button></div>';
           // A colour: its light and its dark apart, side by side as an own value's pair is, each the name it follows with
           // that mode's swatch and the mode under it; the detach button after them.
           if (x.kind === 'colour') {
             var modeChip = function (md) { var val = md === 'dark' ? darkOf(x.v) : lightOf(x.v), msrc = aliasOf(x.v, md) || src; return '<div class="cc-ts-chipfield cc-input cc-ts-chip-mode" data-mode="' + md + '"><button type="button" class="cc-ts-alias-chip" data-lib="' + esc(x.v.var) + '" data-lib-mode="' + md + '" title="' + esc(msrc.figma) + ': choose another of the system\'s colours for ' + md + '"><span class="cc-ts-chip"><span class="cc-ts-chip-swatch" style="background:' + esc(val) + '" title="' + esc(hex6(val)) + '"></span><span>' + esc(shortName(msrc)) + '</span></span></button><span class="cc-ts-mode-tag">' + (md === 'dark' ? 'Dark' : 'Light') + '</span></div>'; };
-            ctl = '<div class="cc-ts-pair">' + modeChip('light') + (COLOUR_AXIS ? modeChip('dark') : '') + '</div><button type="button" class="cc-icon-btn cc-ts-link-btn" data-detach="' + esc(x.v.var) + '" title="Detach: set it on its own" aria-label="Detach ' + esc(x.label) + ' from ' + esc(shortName(src)) + '">' + UNLINK + '</button>';
+            ctl = '<div class="cc-ts-pair">' + modeChip('light') + (COLOUR_AXIS ? modeChip('dark') : '') + '</div><button type="button" class="cc-btn cc-btn--icon cc-ts-link-btn" data-detach="' + esc(x.v.var) + '" title="Detach: set it on its own" aria-label="Detach ' + esc(x.label) + ' from ' + esc(shortName(src)) + '">' + UNLINK + '</button>';
           }
         }
         // Detached: its own value, and a reset in its field that links it again to what it followed. A colour also offers
         // the system's own colours to point at.
         var link = '';   // detached says nothing under its name: the reset in its field, titled with what it followed, is the way back
-        if (src && !linked) ctl += '<button type="button" class="cc-icon-btn cc-ts-auto cc-ts-relink" data-relink="' + esc(x.v.var) + '" title="Back to ' + esc(shortName(src)) + '" aria-label="' + esc(x.label) + ' back to ' + esc(shortName(src)) + '">' + RESET + '</button>';
-        if (!linked && x.kind === 'colour') ctl += '<button type="button" class="cc-icon-btn cc-ts-auto cc-ts-lib-btn" data-lib="' + esc(x.v.var) + '" title="Use one of the system\'s colours" aria-label="Use one of the system\'s colours for ' + esc(x.label) + '">' + LIB + '</button>';
+        if (src && !linked) ctl += '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-ts-relink" data-relink="' + esc(x.v.var) + '" title="Back to ' + esc(shortName(src)) + '" aria-label="' + esc(x.label) + ' back to ' + esc(shortName(src)) + '">' + RESET + '</button>';
+        if (!linked && x.kind === 'colour') ctl += '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-ts-lib-btn" data-lib="' + esc(x.v.var) + '" title="Use one of the system\'s colours" aria-label="Use one of the system\'s colours for ' + esc(x.label) + '">' + LIB + '</button>';
         if (linked) over = null;
         var mixed = x.kind === 'colour' && MIXED_AWAY[x.v.var];
         var note = mixed ? '<p class="cc-ts-hint cc-ts-mixed">The code mixes this colour at 0% under <code>' + esc(mixed.other) + '</code>, so a change here never shows. A task for the code, on the Status page.</p>' : '';
         return '<div class="pg-ctl cc-ts-tok' + (linked ? ' is-linked' : '') + (mixed ? ' cc-ts-has-under' : '') + '" data-hit="' + esc(x.v.var) + '"><span class="cc-mode-label" title="' + esc(x.v.figma) + '">' + esc(x.label) + link + '</span><div class="cc-ts-field cc-ts-tok-field">' + ctl +
-          (x.kind !== 'size' || (src && !linked) ? '' : '<button type="button" class="cc-icon-btn cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="' + x.kind + '" title="Back to the theme" aria-label="Back to the theme"' + (over != null ? '' : ' hidden') + '>' + RESET + '</button>') + '</div>' + note + '</div>';
+          (x.kind !== 'size' || (src && !linked) ? '' : '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="' + x.kind + '" title="Back to the theme" aria-label="Back to the theme"' + (over != null ? '' : ' hidden') + '>' + RESET + '</button>') + '</div>' + note + '</div>';
       };
       // Its head stays in view: the components it sits in (each a click away), the one picked, and Done.
       // The path starts at the component picked: one clicked inside another (a tag in a table in a card) is the first
@@ -1608,7 +1608,7 @@
       '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Cancel', ' data-no') + CC.sysButton('button', 'Reset changes', ' data-yes data-tone="danger"') + '</div>';
     (document.querySelector('.cc-layout') || document.body).appendChild(d);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, ok = false;
-    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (ok) yes(); else if (back && back.focus) back.focus(); }, still ? 0 : 160); };
+    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (ok) yes(); else if (back && back.focus) back.focus(); }, still ? 0 : 200); };
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); if (e.target.closest('[data-yes]')) { ok = true; shut(); } });
     d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
     d.showModal(); d.querySelector('[data-no]').focus();
@@ -1620,7 +1620,7 @@
       '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Cancel', ' data-no') + CC.sysButton('button', 'Delete theme', ' data-yes data-tone="danger"') + '</div>';
     (document.querySelector('.cc-layout') || document.body).appendChild(d);   // inside the guide's layout: its type and the theme's, as every other control
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (back && back.focus) back.focus(); }, still ? 0 : 160); };
+    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (back && back.focus) back.focus(); }, still ? 0 : 200); };
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); if (e.target.closest('[data-yes]')) { deleteTheme(t.id); shut(); } });
     d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
     d.showModal(); d.querySelector('[data-no]').focus();

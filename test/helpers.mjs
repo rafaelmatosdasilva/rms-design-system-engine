@@ -37,6 +37,22 @@ export function tscBin(env = process.env) {
   return found ? [found] : null;
 }
 
+// The JSON a run printed, out of output that may carry its own lines first.
+//
+// A run that printed none was read by JSON.parse of an empty string, which says "Unexpected end of JSON input" and
+// nothing whatever about a process that was killed at its time limit or died before it could start - the failure then
+// reads as a broken parser rather than a run that never happened. Seen on GitHub's Windows runners, where six suites
+// share a machine and a browser is the first thing to be starved. A check that could not run and a check that failed
+// are different things, and must not look the same.
+export function jsonFrom(out, what = 'the run') {
+  const s = String(out ?? ''), at = s.indexOf('{');
+  if (at < 0) {
+    const said = s.trim() ? `: ${s.trim().split('\n').slice(-6).join(' | ').slice(0, 800)}` : ', and nothing else - it was stopped before it could print (its time limit, or a browser that never started)';
+    throw new Error(`${what} printed no JSON${said}`);
+  }
+  try { return JSON.parse(s.slice(at)); } catch (e) { throw new Error(`${what} printed JSON that does not parse (${e.message}): ${s.slice(at, at + 400)}`); }
+}
+
 // A time limit in a test is there to stop a hang, never to measure how fast this computer is. The full suite starts
 // many browser tests at once, so one that finishes in two minutes on its own can take far longer while the others
 // compete for the same cores: the limit is then reached by a busy machine and the run reads as a broken engine.

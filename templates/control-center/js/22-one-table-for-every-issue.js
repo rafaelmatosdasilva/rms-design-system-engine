@@ -283,7 +283,7 @@
     Array.prototype.forEach.call(t.querySelectorAll('[data-empty-col]'), function (n) { n.removeAttribute('data-empty-col'); });
     if (!rows.length) return;   // nothing drawn yet: nothing is known to be empty
     heads.forEach(function (th, i) {
-      if (!/\bsg-col-/.test(th.className) || th.classList.contains('cc-col-no')) return;   // the arrow's column; Task nr has its own rule
+      if (!/\bcc-col-/.test(th.className) || th.classList.contains('cc-col-no')) return;   // the arrow's column; Task nr has its own rule
       var empty = rows.every(function (tr) { var td = tr.cells[i]; return !td || (!td.textContent.trim() && !td.querySelector('img, svg, video, canvas')); });
       if (!empty) return;
       th.setAttribute('data-empty-col', '');
@@ -345,7 +345,7 @@
       rows.forEach(function (r) { if (r.extra) return; var v = f[2](r); if (v.length) total++; v.forEach(function (w) { if (!n[w]) { n[w] = 0; words.push(w); } n[w]++; }); });
       if (words.length < 2) return '';
       var id = 'cc-lf-dd-' + (++LF_DD);
-      return '<span class="cc-chip-dd cc-lf-dd" data-lf-key="' + f[0] + '"><button type="button" class="cc-chip cc-chip-menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
+      return '<span class="cc-chip-dd cc-lf-dd" data-lf-key="' + f[0] + '"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
         '<span class="cc-chip-label">' + esc(f[1]) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
         '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(f[1]) + '" tabindex="-1" hidden>' +
         '<span class="cc-dd-option" role="option" data-lfpick="" aria-selected="true"><span>All</span><span class="cc-count">' + total + '</span></span>' +
@@ -360,19 +360,19 @@
     Array.prototype.forEach.call(scope.querySelectorAll('table.cc-issues tbody tr'), function (tr) {
       tr.classList.toggle('cc-lf-off', !picked.every(function (p) { return !p[1] || String(tr.getAttribute('data-lf-' + p[0]) || '').split('|').indexOf(p[1]) >= 0; }));
     });
-    dds.forEach(function (dd, i) { var btn = dd.querySelector('.cc-chip-menu'), w = picked[i][1]; btn.setAttribute('aria-pressed', w ? 'true' : 'false'); btn.querySelector('.cc-chip-word').textContent = w || 'All'; });
+    dds.forEach(function (dd, i) { var btn = dd.querySelector('.cc-chip--menu'), w = picked[i][1]; btn.setAttribute('aria-pressed', w ? 'true' : 'false'); btn.querySelector('.cc-chip-word').textContent = w || 'All'; });
     Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) { card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-who-off') && !tr.classList.contains('cc-lf-off') && !tr.hidden; })); });
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.cc-lf-dd .cc-chip-menu');
+    var b = e.target.closest && e.target.closest('.cc-lf-dd .cc-chip--menu');
     if (b) { var list = document.getElementById(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') !== 'true'; list.hidden = !open; b.setAttribute('aria-expanded', String(open)); return; }
     var o = e.target.closest && e.target.closest('.cc-lf-dd .cc-dd-option[data-lfpick]');
     if (o) {
       Array.prototype.forEach.call(o.parentElement.querySelectorAll('.cc-dd-option'), function (x) { x.setAttribute('aria-selected', x === o ? 'true' : 'false'); });
-      var dd = o.closest('.cc-lf-dd'), m = dd.querySelector('.cc-chip-menu'); m.setAttribute('aria-expanded', 'false'); o.parentElement.hidden = true;
+      var dd = o.closest('.cc-lf-dd'), m = dd.querySelector('.cc-chip--menu'); m.setAttribute('aria-expanded', 'false'); o.parentElement.hidden = true;
       applyLists(dd.closest('.pg-par, .cc-todo') || dd.parentElement); return;
     }
-    if (!(e.target.closest && e.target.closest('.cc-lf-dd'))) Array.prototype.forEach.call(document.querySelectorAll('.cc-lf-dd .cc-chip-menu[aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); document.getElementById(x.getAttribute('aria-controls')).hidden = true; });
+    if (!(e.target.closest && e.target.closest('.cc-lf-dd'))) Array.prototype.forEach.call(document.querySelectorAll('.cc-lf-dd .cc-chip--menu[aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); document.getElementById(x.getAttribute('aria-controls')).hidden = true; });
   });
   var WHO_DD = 0;
   function whoChipsHTML(rows) {
@@ -385,7 +385,7 @@
     if (keys.length < 2) return '';   // one person, or none said: nothing to filter
     keys.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
     var id = 'cc-who-dd-' + (++WHO_DD);
-    return '<span class="cc-chip-dd cc-who-dd"><button type="button" class="cc-chip cc-chip-menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
+    return '<span class="cc-chip-dd cc-who-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
       '<span class="cc-chip-label">Who acts</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
       '<span class="cc-select-list" id="' + id + '" role="listbox" aria-multiselectable="false" aria-label="Who acts" tabindex="-1" hidden>' +
       '<span class="cc-dd-option" role="option" data-whopick="all" aria-selected="true"><span>All</span><span class="cc-count">' + total + '</span></span>' +
@@ -394,7 +394,7 @@
   }
   // The rows this filter lets through, and the words on its chip: none chosen is All.
   function applyWho(dd) {
-    var list = document.getElementById(dd.querySelector('.cc-chip-menu').getAttribute('aria-controls'));
+    var list = document.getElementById(dd.querySelector('.cc-chip--menu').getAttribute('aria-controls'));
     var picked = Array.prototype.filter.call(list.querySelectorAll('.cc-dd-option'), function (o) { return o.getAttribute('aria-selected') === 'true'; })
       .map(function (o) { return o.dataset.whopick; }).filter(function (k) { return k !== 'all'; });   // All is every row: no filter at all
     var scope = dd.closest('.pg-par, .cc-todo') || dd.parentElement, shown = 0;
@@ -403,7 +403,7 @@
       tr.classList.toggle('cc-who-off', !has);
       if (has && !tr.classList.contains('cc-st-off')) shown++;
     });
-    var btn = dd.querySelector('.cc-chip-menu');
+    var btn = dd.querySelector('.cc-chip--menu');
     btn.setAttribute('aria-pressed', picked.length ? 'true' : 'false');
     btn.querySelector('.cc-chip-word').textContent = !picked.length ? 'All' : picked.length === 1 ? String(WHO[picked[0]]).split(',')[0] : String(WHO[picked[0]]).split(',')[0] + ' +' + (picked.length - 1);
     btn.querySelector('.cc-chip-n').textContent = shown;
@@ -412,7 +412,7 @@
     });
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.cc-who-dd .cc-chip-menu');
+    var b = e.target.closest && e.target.closest('.cc-who-dd .cc-chip--menu');
     if (b) {
       var list = document.getElementById(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') !== 'true';
       list.hidden = !open; b.setAttribute('aria-expanded', String(open));
@@ -423,7 +423,7 @@
       Array.prototype.forEach.call(o.parentElement.querySelectorAll('.cc-dd-option'), function (x) { x.setAttribute('aria-selected', x === o ? 'true' : 'false'); });
       applyWho(o.closest('.cc-who-dd')); return;
     }
-    if (!(e.target.closest && e.target.closest('.cc-who-dd'))) Array.prototype.forEach.call(document.querySelectorAll('.cc-who-dd .cc-chip-menu[aria-expanded="true"]'), function (x) {
+    if (!(e.target.closest && e.target.closest('.cc-who-dd'))) Array.prototype.forEach.call(document.querySelectorAll('.cc-who-dd .cc-chip--menu[aria-expanded="true"]'), function (x) {
       x.setAttribute('aria-expanded', 'false'); document.getElementById(x.getAttribute('aria-controls')).hidden = true;
     });
   });

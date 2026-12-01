@@ -6,6 +6,7 @@ How the engine writes each component's contract and gathers the intent layer. Wh
 
 - [Write component specs](#write-component-specs)
 - [Maintain usage guidelines](#maintain-usage-guidelines)
+- [Record design decisions](#record-design-decisions)
 
 ## Write component specs
 
@@ -154,8 +155,8 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 |---|---|---|
 | `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
 | `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
-| `json` | `tokens.json` | The DTCG dictionary above. |
-| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. |
+| `json` | `tokens.json` | The DTCG dictionary above. A Figma boolean, which DTCG 2025.10 has no type for, is kept under `$extensions` with its value in each mode, so a strict DTCG tool still reads the file. |
+| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. The engine's tests build it with Style Dictionary itself. |
 | `tokens-studio` | `tokens-studio.json` | A set per collection and a theme per mode. |
 | `wordpress` | `wordpress/theme.json`, `wordpress/styles/<mode>.json` | Your tokens as presets, and a style variation per other mode. Your components' styles come from your code, so they are left out here: `--wordpress` in a project adds them. |
 
@@ -163,6 +164,13 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 - **Aliases stay aliases.** A variable that points at another is `var(--color-neutral-900)` in CSS and `$color-neutral-900` in SCSS, never the value copied in.
 - **Each file says which Figma it is from.** The Figma file's name and key, and, with a `FIGMA_TOKEN`, its version and the day that version was saved: in the header of `tokens.css` and `_tokens.scss`, under `$extensions` in `tokens.json`, and under `$metadata` in the Style Dictionary and Tokens Studio files. `theme.json` has no place for it. The date of the export is never written, so exporting tokens that did not change gives the same files, byte for byte, and no change in your history. The control center's Export menu says the same, from the version its last capture recorded.
 - **Figma read as it is now.** It is read the way every other command reads it: through figma-cli, else Figma Console MCP, else the Figma tool of your agent's session. In that last case, the command writes read-only scripts for the agent to run and says to run it again. Each later export reads again only the part of the file that changed.
+- **Each file checked before it is handed over.** Every file is held to its own format's rules and read back into the dictionary it was written from:
+  - a file that breaks its format: a DTCG token with no type it can be read as, or a colour in a shape DTCG 2025.10 has no place for; a Style Dictionary leaf with no `value`; a `theme.json` preset with no slug, or a custom value that is neither text nor a number;
+  - a reference to something the file does not hold: `var(--x)` no rule declares, an SCSS variable used before it is set, `{a.b}` that names no token;
+  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold.
+
+  Each is said under the files written, with its file and its token. The files are still written. What a format has no place for (Style Dictionary's second mode) is said as it always was, never as a fault.
+- **`theme.json` as WordPress reads it.** It names the schema of WordPress's latest release, never the one still being written, and the engine's tests check every `theme.json` it writes against that schema.
 - **Your files are never written over.** A file in the folder that no export wrote, or one changed by hand since, stops the run, and nothing is written. Export to another folder with `--out <folder>`.
 - **Already captured.** `--from <snapshot.json>` exports a variables snapshot the engine saved before, without reading Figma.
 
@@ -267,6 +275,8 @@ Each spec says only what the contract knows:
 - **Each part's class in the code.** A part named in Figma (Label, Icon leading) is paired with the class the component's own file puts on it, when one class is that name (`.label`, `.btn__icon-leading`). A part with no such class, or two, stays unpaired rather than guessed.
 - **Its props.** Each with its type, its values and its default. A variant of False and True is a boolean. What the code calls the prop, and how it writes Figma's values, sits beside it.
 - **Its styles, as tokens.** The frame's padding, gap, corner radius, height and type style. Its fill and stroke in the default, and what each variant paints differently. A text colour goes on the text only when the component has one text property.
+
+- **Held to the system each time.** The specs already on disk are read before they are written again, against the components and tokens the system has now: a prop the component no longer takes, an option a prop no longer has, a token nobody declares any more, and a spec whose component is gone altogether. Each is named with the spec's own file and line. A team that committed its specs, or built from them since the last run, has been reading a component that may have changed shape underneath — and the run that says so has just put them right.
 
 Anything else is left out, never guessed: where a part sits, a part whose kind the contract does not know, a text colour with several texts to choose from. The index says what each spec leaves out. It also links each spec to its contract, its code file and its Figma component, so nothing is copied twice.
 
@@ -425,6 +435,23 @@ Each build of the control center compares the contracts with the ones the last b
 - **Only real changes.** A build that writes the same contracts again adds nothing, and the first build only records what it read.
 - **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule. A scheduled build names the schedule.
 
+### What the specs are checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A Code Connect mapping that points at a Figma node no contract has.
+- A Code Connect mapping that reads a Figma property its contract does not have.
+- A Code Connect enum option that is not one of the options its contract lists.
+- A token export that breaks its format, such as a DTCG colour written as text or a theme.json preset with no slug.
+- A token export that refers to something it does not hold, such as var(--x) that no rule declares.
+- A token of the system that a token export does not carry.
+- A token a token export carries with another value than the system has.
+- A value in another mode that a token export able to hold modes does not carry.
+- A written spec whose component the system does not have any more.
+- A prop a written spec names that its component does not take any more.
+- An option a written spec says a prop takes that the prop does not take any more.
+- A token a written spec styles a part with that the system does not declare any more.
+
 ## Maintain usage guidelines
 
 The intent layer says why each component exists, when to use it and when not, and what was decided. It gathers from three places: your own pages wherever they live, Figma's descriptions and notes, and the comments your engineers wrote in the code. The engine writes what it is sure of; what needs judgement is a draft, and a person reviews and approves it.
@@ -507,76 +534,6 @@ The engine finds them when two things agree. Either the name sits under the othe
 
 When only one thing agrees, the engine asks instead of guessing: a card on the component with an answer to copy. [Tell Claude](features.md#maintain-usage-guidelines) and it records the answer in your intent layer, so it is never asked again.
 
-### What the team already decided
-
-Every decision somebody makes is recorded where it is made: a difference kept on purpose with its reason, a proposal answered yes or no, a difference accepted for now, a component checked by hand, a need nothing in the system fitted with what was looked at and why. Nothing gathered them, so a decision was only ever seen by whoever ran the command that made it.
-
-Now they come together in one log, written to `DECISIONS.md` in the output folder. A `DECISIONS.md` your team wrote by hand is read as one more source and never rewritten.
-
-**Your decision records** are read too, one file each in `docs/decisions`, `docs/adr` or `adr` (or the folder set in
-`ds-config.json` → `decisionRecords.dir`), each with its status, context, decision and consequences.
-
-```bash
-rms-design-system-engine --decision-records
-```
-
-- **Kept as a chain.** A record that says "Superseded by" a later one, or a record that "Supersedes" an earlier one,
-  links the two. The old one is kept, said as overruled by the new one, and an agent is told it no longer holds.
-- **Superseded, never edited.** Once the system has a first release (its oldest git tag), an accepted record whose
-  decision was rewritten in place is a finding, with each commit that did it. Moving its status on, or adding the
-  link to the record that replaced it, is the lifecycle working and is not a finding. A record written after the
-  release is a new decision, not an edit.
-- **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
-
-**Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a
-decision already ruled it out, its side panel on the Prototypes or Requests page shows that decision first, right after
-What to do: the decision, why, and who decided it and when. The decision opens its card on the Decisions page. Agents
-were already told it before they build, and now people see it too. A decision counts when it shares two words with the
-need (or every word of a shorter one), on the same component when both name one.
-
-**Every decision made through the engine is saved as a record too.** A difference kept on purpose, a proposal answered,
-a request decided, a change signed off and a criterion checked by hand each get a record of their own, so your team
-keeps its decisions with its docs and can move them with them.
-
-- **Where.** The folder your team keeps its records in, else a `decisions` folder in an intent layer kept in this
-  project, else `docs/decisions`. Each file is numbered after the last one there, yours included.
-- **What it says.** A title, its status, the day, who decided, its kind (Choice, Ruled out, Exception or Confirmed),
-  what it is about, the decision, what was ruled out and why, and a last line saying the engine saved it and from what.
-- **Changed, never edited.** When the same decision changes (a difference kept for another reason, a request decided
-  again), a new record supersedes the last one. One taken back (a kept difference dropped, a check removed) is a record
-  that says "Taken back", with the status deprecated.
-- **Read once.** The engine's own entry keeps a pointer to its record, and the log reads each decision from the entry
-  while that file is there, saying where it is saved. If that file is gone, the records are the decisions.
-- **Yours to commit.** Nothing is committed for you: the records are part of your docs, as every page of your intent
-  layer is.
-
-A decision a person makes on purpose lives in your intent layer, on the page it is about: a component's, a pattern's, a template's, a flow's, a foundation's or the system's own. It sits under a Decisions heading, one line each: what was decided, what was ruled out, why, who and when. [Tell Claude](features.md#maintain-usage-guidelines) and it writes the line for you to read first, and sends it to the layer only when you ask.
-
-The control center shows them as answers on its **Decisions** page, in the System group, and in a **Decisions** area on each component (the same table, filtered to it):
-
-- **Four kinds a person reads.** A Choice (we do it this way), Ruled out (we don't do this), an Exception (it differs on purpose, or for now) and Confirmed (checked, and it still holds). A rule or a proposal found from repeated findings is a suggestion until someone says yes, so it stays in History. So does an answer about the documentation itself (whether a component gets a page of its own, or is documented in another's): it is the Documentation page's.
-- **One plain title each**, in the same shape whatever file it came from: "Don't add a Large size", "Keeps the code's corner radius", "Rating stars stays out of the system". The component is never repeated in it: the Affects column names it.
-- **The columns:** Decision, Affects, Kind, Date and Decided by. Filter by Affects (a component, a page or the system) and by Kind.
-- **Only what the title does not say, under it:** what was ruled out, the day an exception is looked at again, or that its component changed since it was decided.
-- **A replaced decision stays,** right after the one that replaced it, saying "Replaced by a later decision", so nobody brings it back.
-- **A row opens one card,** a card for each column: what was ruled out first, then what it affects, its kind, date and who decided, then why and where it is saved. A component's name opens its page.
-- **The same card from History.** A decision's row in History opens its card, as a row of the Decisions page does.
-- **Shown where it applies, too.** A decision that names one of a component's props or options gets a mark beside it in the Playground, asking in the decision's own words ("Why no Large size?"). One that names a token gets "Why this value?" on its row of the Tokens page, and one that repeats a rule's words "Why this rule?" on its row of the Rules page. Each mark opens the decision's card. A replaced decision marks nothing.
-
-The control center shows them in **History** (it was the Changelog): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's History area lists the changes to that component.
-
-- **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
-- **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.
-- **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
-  - **One person:** *Done by* and the commit's author.
-  - **Somebody else brought it in:** *Done by* the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
-  - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Done by the schedule*.
-  - **An account:** a host's merge button, an app or an access token's bot is said as *a pipeline*, never as if it were a person.
-  - **A read of Figma:** the designers who saved Figma versions since the read before come first, then whoever ran the read. Figma keeps each version with its author, so this needs `FIGMA_TOKEN`; a read through the session's Figma tool names nobody rather than guessing.
-  - **A name only**, never an address: the guide is shared with the whole team.
-
-The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
-
 ### The copy, held to your content guidance
 
 The engine always checked a prototype's words against the system's own writing rules. Now it also checks them against the content guidance your team writes in its intent layer: a page about content, voice, tone, writing, terminology or wording, or a Writing section on any page. Each rule is your team's own, in your words. The engine adds none.
@@ -614,7 +571,8 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **The engine notices.** It keeps each component's props, the values they take and its tokens from run to run. It also reads the code's history and the history of your Figma snapshots, from the snapshots store or from the commits of your own repository. Each commit is read once and kept, so a run reads only the new ones. It never asks Figma or GitLab again for this. The first read of Figma is not a change.
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
 - **A removed name is said.** When the page still names a prop or token the component no longer has, the page says which.
-- **Its examples are checked too.** Each call of the component in the page's code blocks may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **Its examples are checked too.** Each call of a system component in the page's code blocks, the page's own or any other, may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **And drawn.** When you check the layer, each example is drawn by your system's own build (Vue, React, Lit or Angular), as the accessibility check draws every component. An example that throws, or draws nothing, is a finding at its page and line, with why. Only what it writes literally is drawn: a value in an expression is the product's, so that prop keeps the component's default.
 - **A person settles it.** Edit the page, or say it still holds. The answer is kept with who gave it and when. The page is not marked again until the component changes again.
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
@@ -708,6 +666,15 @@ A DSDS page can link to another entry inside its text: `[focus visible](dsds:sha
 - **Written as words.** Agents and the control center read the link's own words, or the name of what it points at for `<dsds:…>`. Nothing reaches them as a link that leads nowhere outside the layer.
 - **Checked like any other reference.** A link to an entry the layer no longer has, or to a part it no longer has (an item, a trait or one of its values), is a finding with its page and where it is: Links to nothing. A rename never leaves your guidance pointing at nothing without anyone noticing. `--check-intent` lists it, and the control center shows it on the page.
 
+A Markdown page's own links are checked the same way:
+
+- **A link to another page of the layer** (`./badge.md`) that no page is any more, because it was renamed, moved or deleted.
+- **A link to a heading** (`./badge.md#sizes`, or `#sizes` on the same page) that the page no longer has.
+
+- **A link to a Figma node** (`figma.com/design/<file>/…?node-id=12-34`) on any page, asked of Figma itself: one call per file, for only the nodes the pages link to, when `FIGMA_TOKEN` is set. It runs when Figma is read and when you check the layer. A node or a file Figma says is gone is a finding. A link nobody could ask about (no token, no access to the file, Figma unreachable) is no finding, and the run says how many were not followed.
+
+A web address and a link outside the layer's folder are not judged: the layer alone cannot say they are gone.
+
 ### Where each page came from
 
 A DSDS page can say how it was written (`metadata.origin`: by a person, with help, or generated) and who reviewed it and when (`metadata.reviewed`).
@@ -715,3 +682,162 @@ A DSDS page can say how it was written (`metadata.origin`: by a person, with hel
 - **Agents weigh it.** A page a tool or model wrote that no person has reviewed reaches agents with a note: where Figma, the code or a page a person wrote says otherwise, follow them.
 - **Your approvals are kept.** When you approve or rewrite drafts on a DSDS page (`--review-drafts`), the page says it was written with help and records your review: who (`human:<your git name>`, or `--by`) and the day. A page a tool wrote stays marked generated, reviewed. A dropped draft is no review.
 - **The engine's own view says it too.** Every entry of the DSDS view under `contracts/dsds/` says the engine wrote it from Figma, the code and your pages, and a component's says which of its guidelines are your own words.
+
+### What the guidelines are checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A team rule too vague for a reviewer to check, with a checkable rewrite drafted from the page.
+- A name a page writes as code that no component, prop, token or file of the system has.
+- A page that sets a prop to a value it does not take, or says what the code or the accessibility check contradicts.
+- A page whose component changed after the page was last edited or confirmed.
+- Two components whose pages say the same, so an agent cannot tell when to use which.
+- A DSDS link to a page or a part of one that was renamed or deleted.
+- An example on a page that throws or draws nothing when the system's own build draws it.
+- A link on a page to a Figma node or file that Figma says is no longer there.
+- A link on a page to a page of the layer, or to a heading on one, that is no longer there.
+- An example on a page that gives another system component a prop or value it does not take.
+- A list of props, components or tokens copied into the layer that will go out of date.
+- Copy that uses a word the content guidance says to avoid.
+- A button whose label does not start with a verb where the guidance asks for one.
+- An error message that blames the person where the guidance rules it out.
+- Copy in title case where the guidance asks for sentence case, or the other way round.
+- A destructive action built against its kind: no confirmation when permanent, or no undo when undoable.
+- A component with no page in the intent layer.
+- A component page that does not say what the component is for.
+- A component page that shows no example of it in use.
+- A prop that no code comment and no page line describes.
+- A list or object prop whose items no comment describes.
+- A field the product gives a prop that no comment lists.
+- A prop with several values where nothing says which one to choose.
+- A component page that never says what the keyboard does in it.
+- A component that holds content where nothing says what it does when it does not fit.
+- A component with two actions where nothing says what it shows with one only.
+- An event nothing says when it is sent or what it carries.
+- A named slot nothing says what goes in.
+- Two components with names alike whose pages say nothing that tells them apart.
+- Two rules of the same authority that say opposite things about the same component.
+- One rule written twice in different words in two places.
+- A rule that names nothing the system has and that no check can read.
+- A common mistake written without why it fails or what to use instead.
+
+## Record design decisions
+
+Every choice, exception and ruled-out option is kept in your own docs as a decision record, and shown where people and agents look: the control center, the components it affects, and what agents read before they build.
+
+### What it checks
+
+Each of these is a finding with the decision it is about, gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code ([Ruled out, and back again](#ruled-out-and-back-again)).
+- **A ruled-out option written back in an edit.** A value or token a decision ruled out, added by an edit, said as it is made.
+- **A decision about something gone.** A decision that still stands for a component the system no longer has.
+- **A decision to look at again.** An answered proposal whose component changed since it was decided.
+- **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
+- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
+- **A record that is not there.** A record that says it supersedes, or is superseded by, one the folder does not have.
+- **Records that overrule each other in a loop.** Records that supersede each other round in a circle, so none of them is in force.
+- **Two decisions in force.** A record another one supersedes that still says Accepted.
+- **Superseded by nothing.** A record that says Superseded with no record that supersedes it, so what replaced it cannot be found.
+- **A status nobody can read.** A record whose status is none of draft, proposed, accepted, rejected, deprecated and superseded.
+- **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
+- **A component replaced by itself.** A replacement that points back at the component it replaces.
+- **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
+- **A retirement with no why.** A component deprecated with neither a replacement nor a reason, so nobody can tell what won.
+- **Guidance that sends people to a retired component.** A page that says to use a component that is deprecated.
+- **A component built on a retired one.** A component that still composes one that is deprecated.
+
+### What the team already decided
+
+Every decision somebody makes is recorded where it is made: a difference kept on purpose with its reason, a proposal answered yes or no, a difference accepted for now, a component checked by hand, a need nothing in the system fitted with what was looked at and why. Nothing gathered them, so a decision was only ever seen by whoever ran the command that made it.
+
+Now they come together in one log, written to `DECISIONS.md` in the output folder. A `DECISIONS.md` your team wrote by hand is read as one more source and never rewritten.
+
+**Your decision records** are read too, one file each in `docs/decisions`, `docs/adr` or `adr` (or the folder set in
+`ds-config.json` → `decisionRecords.dir`), each with its status, context, decision and consequences. Both common
+shapes are read: those four headings, or MADR's (Context and Problem Statement, Decision Outcome, its status in the
+file's front matter).
+
+```bash
+rms-design-system-engine --decision-records
+```
+
+- **Kept as a chain.** A record that says "Superseded by" a later one, or a record that "Supersedes" an earlier one,
+  links the two. The old one is kept, said as overruled by the new one, and an agent is told it no longer holds.
+- **Superseded, never edited.** Once the system has a first release (its oldest git tag), an accepted record whose
+  decision was rewritten in place is a finding, with each commit that did it. Moving its status on, or adding the
+  link to the record that replaced it, is the lifecycle working and is not a finding. A record written after the
+  release is a new decision, not an edit.
+- **The chain holds.** A link to a record that is not in the folder, records that supersede each other in a loop, a
+  record superseded that still says Accepted, one that says Superseded and nothing supersedes, and a status outside the
+  lifecycle are each a finding. A link to a page elsewhere (an address) is not read as a record.
+- **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
+
+**Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a
+decision already ruled it out, its side panel on the Prototypes or Requests page shows that decision first, right after
+What to do: the decision, why, and who decided it and when. The decision opens its card on the Decisions page. Agents
+were already told it before they build, and now people see it too. A decision counts when it shares two words with the
+need (or every word of a shorter one), on the same component when both name one.
+
+**Every decision made through the engine is saved as a record too.** A difference kept on purpose, a proposal answered,
+a request decided, a change signed off and a criterion checked by hand each get a record of their own, so your team
+keeps its decisions with its docs and can move them with them.
+
+- **Where.** The folder your team keeps its records in, else a `decisions` folder in an intent layer kept in this
+  project, else `docs/decisions`. Each file is numbered after the last one there, yours included.
+- **What it says.** A title, its status, the day, who decided, its kind (Choice, Ruled out, Exception or Confirmed),
+  what it is about, the decision, what was ruled out and why, and a last line saying the engine saved it and from what.
+- **Changed, never edited.** When the same decision changes (a difference kept for another reason, a request decided
+  again), a new record supersedes the last one. One taken back (a kept difference dropped, a check removed) is a record
+  that says "Taken back", with the status deprecated.
+- **Read once.** The engine's own entry keeps a pointer to its record, and the log reads each decision from the entry
+  while that file is there, saying where it is saved. If that file is gone, the records are the decisions.
+- **Yours to commit.** Nothing is committed for you: the records are part of your docs, as every page of your intent
+  layer is.
+
+A decision a person makes on purpose lives in your intent layer, on the page it is about: a component's, a pattern's, a template's, a flow's, a foundation's or the system's own. It sits under a Decisions heading, one line each: what was decided, what was ruled out, why, who and when. [Tell Claude](features.md#maintain-usage-guidelines) and it writes the line for you to read first, and sends it to the layer only when you ask.
+
+The control center shows them as answers on its **Decisions** page, in the System group, and in a **Decisions** area on each component (the same table, filtered to it):
+
+- **Four kinds a person reads.** A Choice (we do it this way), Ruled out (we don't do this), an Exception (it differs on purpose, or for now) and Confirmed (checked, and it still holds). A rule or a proposal found from repeated findings is a suggestion until someone says yes, so it stays in History. So does an answer about the documentation itself (whether a component gets a page of its own, or is documented in another's): it is the Documentation page's.
+- **One plain title each**, in the same shape whatever file it came from: "Don't add a Large size", "Keeps the code's corner radius", "Rating stars stays out of the system". The component is never repeated in it: the Affects column names it.
+- **The columns:** Decision, Affects, Kind, Date and Decided by. Filter by Affects (a component, a page or the system) and by Kind.
+- **Only what the title does not say, under it:** what was ruled out, the day an exception is looked at again, or that its component changed since it was decided.
+- **A replaced decision stays,** right after the one that replaced it, saying "Replaced by a later decision", so nobody brings it back.
+- **A row opens one card,** a card for each column: what was ruled out first, then what it affects, its kind, date and who decided, then why and where it is saved. A component's name opens its page.
+- **The same card from History.** A decision's row in History opens its card, as a row of the Decisions page does.
+- **Shown where it applies, too.** A decision that names one of a component's props or options gets a mark beside it in the Playground, asking in the decision's own words ("Why no Large size?"). One that names a token gets "Why this value?" on its row of the Tokens page, and one that repeats a rule's words "Why this rule?" on its row of the Rules page. Each mark opens the decision's card. A replaced decision marks nothing.
+
+The control center shows them in **History** (it was the Changelog): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's History area lists the changes to that component.
+
+- **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
+- **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.
+- **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
+  - **One person:** *Done by* and the commit's author.
+  - **Somebody else brought it in:** *Done by* the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
+  - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Done by the schedule*.
+  - **An account:** a host's merge button, an app or an access token's bot is said as *a pipeline*, never as if it were a person.
+  - **A read of Figma:** the designers who saved Figma versions since the read before come first, then whoever ran the read. Figma keeps each version with its author, so this needs `FIGMA_TOKEN`; a read through the session's Figma tool names nobody rather than guessing.
+  - **A name only**, never an address: the guide is shared with the whole team.
+
+The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
+
+### Ruled out, and back again
+
+A decision only shown on a page is overruled by the next edit that never opened the page. So every decision that rules an option out, and still holds, is read against the system as it is now:
+
+- **Back in the system.** An option of its component (a Large size), a prop of it named alone (a badge prop), another component named alone, or a token named with a separator, there again in Figma or the code. Each is a finding that quotes the decision, when and who, and asks for a new decision that replaces it, or for the option to go back out.
+- **Back in an edit.** The [edit check](setup.md#every-ui-edit-is-checked-as-it-is-made) says it as it is made: a ruled-out value written into its component's own file, or a ruled-out token declared again. The AI asks you before writing it.
+- **About something gone.** A decision that still stands for a component the system no longer has is said too, so it is retired or moved on to what replaced it.
+- **Precise before complete.** A name counts only as whole words of what was ruled out, and a word as common as `on` or `none` never on its own. A replaced decision rules nothing out.
+
+The audit says them under the log of decisions, and `rms-design-system-engine --decisions` after the list. Nothing is taken out or retired for you.
+
+### Who decided
+
+Each decision says who made it, and that is the person who decided, not only whoever ran the command:
+
+- **Named with `--by`.** Every decision command takes `--by "<name>"` (or `"<name> and <name>"`), for a decision agreed in a meeting and recorded by someone else.
+- **Asked when it is somebody else.** When your message to Claude Code says somebody else decided (the team agreed in the review, a person named, "decided by"), the command waits until Claude asks you who and names them.
+- **Said when nobody is named.** A decision recorded with no `--by` takes the name your git uses, and the command says so, with how to name who decided instead.
+- **Read from a record's history.** A decision record that does not say who decided is the decision of whoever wrote it: the author of the commit that first added it, never whoever edited it since.

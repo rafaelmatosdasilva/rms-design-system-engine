@@ -11,6 +11,34 @@ import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+
+// Waiting until the page is ready, for every test here that drives it in a browser. One implementation: each test
+// had grown its own, and only this one had learned what the wait is really for.
+const untilWith = (run, errors) => async (expr, ok, what = 'the page') => {
+    let v, last;
+    // It gives up when the page stops changing, not when a clock runs out. The ceiling was raised three times -
+    // ninety seconds at 1659 tests, a hundred and eighty at 1742, three hundred and sixty after that - and each
+    // time the suite grew past it again, because some of what this page writes it measures live in the browser
+    // (the keyboard rows) and the full run starves that. A number picked on a quiet machine is a number that lies
+    // on a busy one.
+    //
+    // What the wait is actually for is a hang, and a hang looks different from slowness: a slow page keeps
+    // changing what it says, a hung one says the same thing for ever. So the window resets every time the read
+    // changes, and only an unchanging page runs it out. A test that passes leaves the moment it is ready, and one
+    // that hangs still fails - now with the thing the page got stuck on.
+    const began = Date.now();
+    let moved = Date.now();
+    while (Date.now() - moved < budget(60000)) {
+      v = await run(expr);
+      if (ok(v)) return v;
+      if (String(v) !== String(last)) { last = v; moved = Date.now(); }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    // A page stuck mid-test is most often one a script error stopped (the router, before it shows the page asked for),
+    // and the errors are otherwise only said at the test's end, which a hang never reaches: said here, with the address.
+    const at = await run('location.hash').catch(() => '?');
+    assert.fail(`${what} stopped changing ${Math.round((Date.now() - moved) / 1000)}s ago (${Math.round((Date.now() - began) / 1000)}s in all) without becoming ready; last read: ${String(v).slice(0, 300)}; the address: ${at}; script errors: ${errors.length ? errors.map((e) => String(e).split('\n').slice(0, 3).join(' ')).join(' | ').slice(0, 1500) : 'none'}`);
+  };
 // A row of a component's table read whole: what the table shows and what only its side panel holds (what was found,
 // what to do), the panel closed again after. In the page, as a script expression.
 // Closed the way the page closes it (_shut), which also takes the panel out of the address - setting the flags by hand
@@ -237,31 +265,7 @@ test('in the browser: no script error, a control changes the real component, the
     // half-drawn page handed back makes the assertion after it read as wrong content when the page was never ready.
     // Thirty, not six: the accessibility table settles last, and six times this machine's scale still missed it
     // under a full run. A longer wait costs nothing until something is actually wrong.
-    const until = async (expr, ok, what = 'the page') => {
-      let v, last;
-      // It gives up when the page stops changing, not when a clock runs out. The ceiling was raised three times -
-      // ninety seconds at 1659 tests, a hundred and eighty at 1742, three hundred and sixty after that - and each
-      // time the suite grew past it again, because some of what this page writes it measures live in the browser
-      // (the keyboard rows) and the full run starves that. A number picked on a quiet machine is a number that lies
-      // on a busy one.
-      //
-      // What the wait is actually for is a hang, and a hang looks different from slowness: a slow page keeps
-      // changing what it says, a hung one says the same thing for ever. So the window resets every time the read
-      // changes, and only an unchanging page runs it out. A test that passes leaves the moment it is ready, and one
-      // that hangs still fails - now with the thing the page got stuck on.
-      const began = Date.now();
-      let moved = Date.now();
-      while (Date.now() - moved < budget(60000)) {
-        v = await run(expr);
-        if (ok(v)) return v;
-        if (String(v) !== String(last)) { last = v; moved = Date.now(); }
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      // A page stuck mid-test is most often one a script error stopped (the router, before it shows the page asked for),
-      // and the errors are otherwise only said at the test's end, which a hang never reaches: said here, with the address.
-      const at = await run('location.hash').catch(() => '?');
-      assert.fail(`${what} stopped changing ${Math.round((Date.now() - moved) / 1000)}s ago (${Math.round((Date.now() - began) / 1000)}s in all) without becoming ready; last read: ${String(v).slice(0, 300)}; the address: ${at}; script errors: ${errors.length ? errors.map((e) => String(e).split('\n').slice(0, 3).join(' ')).join(' | ').slice(0, 1500) : 'none'}`);
-    };
+    const until = untilWith(run, errors);
     const shownIs = (id) => until(`[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`, (v) => v === id);
     // One view at a time: the page opens on Status (the index stays built, off the menu, each component's thumbnail in
     // it), and a component is drawn when it is opened.
@@ -392,7 +396,7 @@ test('in the browser: no script error, a control changes the real component, the
     // ?. after find: the row is written by a measurement the page makes live, and a run where that has not finished
     // has no 2.1.1 row at all. Without this the expression throws, the wait reports "undefined", and the failure
     // reads as the tooltip being wrong rather than as the row never arriving.
-    const tip = `[...document.querySelectorAll('#c-chip .pg-a11y .cc-mx-why')].find((w) => /^2\.1\.1/.test(w.textContent))?.querySelector('.cc-tip-btn')`;
+    const tip = `[...document.querySelectorAll('#c-chip .pg-a11y .cc-mx-why')].find((w) => /^2\.1\.1/.test(w.textContent))?.querySelector('.cc-btn--info')`;
     // The tip is wired to its text as the table settles: waited for, not read before it is there.
     assert.match(await until(`document.getElementById(${tip}?.getAttribute('aria-describedby'))?.textContent ?? ''`, (v) => /How it is checked/.test(v ?? '')), /^WCAG 2\.1\.1 Keyboard \(A\)What it means.*How it is checked/);
     assert.equal(await run(`!document.querySelector('.cc-token-pop') || document.querySelector('.cc-token-pop').hidden`), true, 'no second kind of tip');
@@ -583,7 +587,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-knowledge thead th')].map((d) => d.textContent).join('|')`), await run(`[...document.querySelectorAll('#documentation table.cc-il thead th')].map((d) => d.textContent).join('|')`), 'the Documentation page\'s own columns, and the arrow that opens the row');
     // A link in a table to another page of the guide is a link pill, its words then its arrow (a template rule); one out of
     // the guide stays an underlined link.
-    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !a.classList.contains('cc-mx-go') && !(a.classList.contains('cc-link-pill') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
+    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !a.classList.contains('cc-mx-go') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
     // What it is, when to use it, Do and don't, its role, an example and its stage (a task when the team has set none):
     // what is still to write, and how, in the row's panel.
     assert.match(docPanel, /What to do[\s\S]*Stage/);
@@ -633,7 +637,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.match(await run(`[...document.querySelectorAll('#status .cc-matrix td .pg-par-status')].map((e) => e.textContent).join('|')`), /^Found\|Built\|(Match|Partial|Differs|N\/A)\|/);
     // The filters: one chip a column, named only until a state is chosen (no number on it: nothing looks applied); its
     // list has All and the column's states with their counts; no Clear filters while nothing is chosen.
-    assert.match(await run(`[...document.querySelectorAll('#status .cc-chip-menu')].map((b) => b.innerText.replace(/\\s+/g, ' ').trim()).join('|')`), /^(Figma|Code|Parity|Accessibility|Documentation) All(\|(Figma|Code|Parity|Accessibility|Documentation) All)*$/, 'each says All until a state is chosen');
+    assert.match(await run(`[...document.querySelectorAll('#status .cc-chip--menu')].map((b) => b.innerText.replace(/\\s+/g, ' ').trim()).join('|')`), /^(Figma|Code|Parity|Accessibility|Documentation) All(\|(Figma|Code|Parity|Accessibility|Documentation) All)*$/, 'each says All until a state is chosen');
     assert.equal(await run(`document.querySelector('#status [data-mx-clear-all]').hidden`), true);
     // The worst first, by everything left; a column head sorts by its area (an arrow on it) and the address says so.
     assert.equal(await run(`document.querySelector('#status .cc-matrix th[data-sort="Parity"]').getAttribute('aria-sort')`), 'descending', 'sorted by Parity at first, its arrow showing');
@@ -654,7 +658,7 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`document.querySelector('#status .cc-matrix th[data-sort="Documentation"] button').click()`);
     // A column's chip shows only the rows in that state, and sorts the table by that column.
     // A group with several states is one chip that opens them as a list; one state is a plain chip.
-    const docChip = await run(`(() => { const m = document.querySelector('#status .cc-chip-menu[data-mxg="doc"]'); if (!m) return null; m.click(); const b = [...document.querySelectorAll('#status .cc-dd-option[data-mx^="doc:"]')].find((o) => o.dataset.mx !== 'doc:' && !o.hidden); if (!b) return null; b.click(); return b.dataset.mx.slice(4); })()`);
+    const docChip = await run(`(() => { const m = document.querySelector('#status .cc-chip--menu[data-mxg="doc"]'); if (!m) return null; m.click(); const b = [...document.querySelectorAll('#status .cc-dd-option[data-mx^="doc:"]')].find((o) => o.dataset.mx !== 'doc:' && !o.hidden); if (!b) return null; b.click(); return b.dataset.mx.slice(4); })()`);
     if (docChip) {
       assert.equal(await run(`[...document.querySelectorAll('#status .cc-matrix tbody tr.cc-mx-row')].filter((tr) => !tr.hidden).every((tr) => tr.cells[5].textContent.trim() === ${JSON.stringify('X')}.replace('X', '${docChip}'))`), true);
       assert.equal(await run(`document.querySelector('#status .cc-matrix th[data-sort="Documentation"]').getAttribute('aria-sort')`), 'descending');
@@ -1193,9 +1197,9 @@ test('a control the system lacks: the page draws its default (segmented control,
   const doc = { addEventListener() {}, querySelectorAll: () => [] };
   const run = (ui) => new Function('DATA', 'esc', 'nudge', 'document', src + 'return { segHTML: segHTML, segSelect: segSelect, tipHTML: tipHTML };')({ ui }, esc, () => {}, doc);
   const d = run({});
-  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="cc-seg cc-seg-default" role="group"><button type="button" data-v="a">A</button></div>');
-  assert.match(tpl, /\.cc-seg-default > button\[aria-pressed="true"\], \.cc-seg-default > button\.selected \{ background: var\(--cc-seg-on\);/);
-  assert.match(tpl, /\.cc-seg-default > button \{[^}]*min-height: 1\.5rem;/, 'each option at least 24px tall (WCAG 2.5.8)');
+  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');
+  assert.match(tpl, /\.cc-switch--default > button\[aria-pressed="true"\], \.cc-switch--default > button\.selected \{ background: var\(--cc-switch-on\);/);
+  assert.match(tpl, /\.cc-switch--default > button \{[^}]*min-height: 1\.5rem;/, 'each option at least 24px tall (WCAG 2.5.8)');
   assert.doesNotMatch(tpl, /segHTML\((?:[^;]*?)\)\s*\+\s*'<\/div>'\s*:\s*''|segHTML\(\[\{ v: '', label: 'Not in the code yet'[^;]*\]\);/, 'every switch on the page is named');
   const cls = new Set(), attrs = {};
   const el = { classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, getAttribute: (a) => attrs[a] ?? null, setAttribute: (a, v) => { attrs[a] = v; }, removeAttribute: (a) => { delete attrs[a]; }, querySelector: () => null, dataset: {} };
@@ -1212,7 +1216,7 @@ test('a control the system lacks: the page draws its default (segmented control,
   const s = run({ segmented: segmentedUi([seg]) });
   assert.match(s.segHTML([{ v: 'a', label: 'A' }], 'Mode'), /^<div aria-label="Mode" class="seg"><button type="button" data-v="a">A<\/button><\/div>$/);
   // The tip: the system's own trigger, else the page's default one, its words in a bubble the trigger describes.
-  assert.equal(d.tipHTML('Counted so', 'How X is counted'), '<span class="cc-tip"><button type="button" class="cc-tip-btn" aria-label="How X is counted" aria-describedby="cc-tip-1">i</button><span class="cc-tip-bubble" role="tooltip" id="cc-tip-1">Counted so</span></span>');
+  assert.equal(d.tipHTML('Counted so', 'How X is counted'), '<span class="cc-tip"><button type="button" class="cc-btn cc-btn--info" aria-label="How X is counted" aria-describedby="cc-tip-1">i</button><span class="cc-tip-bubble" role="tooltip" id="cc-tip-1">Counted so</span></span>');
   assert.equal(run({ tip: { markup: '<button class="info" data-tip="{tip}" aria-label="{name}"></button>' } }).tipHTML('A & B', 'N'), '<button class="info" data-tip="A &amp; B" aria-label="N"></button>');
   assert.match(tpl, /\.cc-tip:hover > \.cc-tip-bubble, \.cc-tip:focus-within > \.cc-tip-bubble \{ visibility: visible; \}/);
   assert.match(tpl, /if \(e\.key === 'Escape'\)[^\n]*is-dismissed/, 'Escape closes it (WCAG 1.4.13)');
@@ -1474,7 +1478,7 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
   assert.ok(tpl.includes("'#rules' + location.hash.replace(/^#construction/, '')"), '#construction opens Rules, as #brand-kit opens Identity');
   assert.match(tpl, /var bkCss = function \(t, unit\) \{[^\n]*var nm = t\.var \|\| [^\n]*'var\(' \+ nm/, 'a value drawn through its variable, Figma\'s value behind it');
   assert.match(tpl, /prefers-reduced-motion: reduce\) \{ \.cc-bk-bento \*/, 'still when the person asks for less motion');
-  assert.match(tpl, /class="cc-link-pill cc-tk-alias" data-alias="/, 'an alias as Figma shows it, opening the token it points at');
+  assert.match(tpl, /class="cc-btn cc-btn--s cc-tk-alias" data-alias="/, 'an alias as Figma shows it, opening the token it points at');
   // The tokens in the formats people's tools read, made at the build (token-exports.mjs) and only saved by the page, in one
   // Export menu: every format --export-tokens writes, each file named as the command names it, never a file of the engine's own.
   assert.match(tpl, /var TF = DATA\.tokenFiles;/);
@@ -1524,7 +1528,11 @@ test('a page title is the template\'s size, whatever heading the system has', as
   assert.equal(chromeRoles({ tokens: type([12, 14, 16, 28]) }).roles.title, undefined, 'a large heading of its own: still the template\'s size');
   const tpl = templateText();
   assert.match(tpl, /--cc-title: calc\(var\(--cc-h1\) \* var\(--cc-title-scale\) \* var\(--cc-size-step\)\)/);
-  assert.match(tpl, /\.cc-section > h2, \.pg-head > h2 \{ font-size: calc\(var\(--cc-title\) \+ var\(--cc-space-xxs\) \* 3\.5\);/);
+  assert.match(tpl, /\.cc-section > h2, \.pg-head > h2 \{ font-size: var\(--cc-display-m\);/, 'a section\'s title the page\'s title size, a dialog\'s the same');
+  assert.match(tpl, /--cc-display-m: var\(--cc-title\);/);
+  // The page's type scale: four text sizes the same on every screen, three display sizes scaled by the screen's step.
+  assert.match(tpl, /--cc-xs: 0\.75rem; --cc-s: 0\.875rem;[^\n]*--cc-m: var\(--cc-s\);[^\n]*--cc-l: 1rem;[^\n]*--cc-xl: 1\.25rem;/, '12, 14, 16 and 20px');
+  assert.match(tpl, /--cc-display-s: calc\(var\(--cc-h1\) \* 1\.875 \* var\(--cc-size-step\)\);[^\n]*--cc-display-l: calc\(var\(--cc-h1\) \* 3\.75 \* var\(--cc-size-step\)\);/, '30 and 60px on a laptop, scaled on smaller screens');
 });
 
 test('Status: four cards at the top (Parity, Implementation, Accessibility, Documentation), each a count of components with its next step, the tasks under them, second in the side panel; #health and #tasks open it', { timeout: budget(300000) }, async (t) => {
@@ -1591,9 +1599,17 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     }
     if (tiles[2][2]) assert.match(tiles[2][2], /^(<?\d+% (Review|Missing))+$/, 'the Documentation card\'s words for what is left, the Documentation page\'s: Review, Missing');
     // How each card's number is counted: a tip at its top right, its words in a bubble the trigger describes.
-    const how = await run(`[...document.querySelectorAll('#status .cc-health-tile')].map((t) => { const b = t.querySelector('.cc-health-top .cc-tip-btn'); return [!!b && b.getAttribute('aria-describedby') === (t.querySelector('.cc-tip-bubble') || {}).id, (t.querySelector('.cc-tip-bubble') || {}).textContent || '']; })`);
+    const how = await run(`[...document.querySelectorAll('#status .cc-health-tile')].map((t) => { const b = t.querySelector('.cc-health-top .cc-btn--info'); return [!!b && b.getAttribute('aria-describedby') === (t.querySelector('.cc-tip-bubble') || {}).id, (t.querySelector('.cc-tip-bubble') || {}).textContent || '']; })`);
     for (const [hasTip] of how) assert.equal(hasTip, true);
     assert.match(how[0][1], /^How closely the code matches Figma, in every property, token and value\./, 'said simply, in a sentence or two');
+    // Under that sentence, in the same bubble: what the number was counted from, when that side was last read and what
+    // it could not see, each a labelled part. A number with no method behind it is trusted blindly or not at all.
+    const parts = await run(`[...document.querySelectorAll('#status .cc-health-tile')].map((t) => [...t.querySelectorAll('.cc-tip-bubble .cc-tip-part > b')].map((b) => b.textContent))`);
+    for (const [i, labels] of parts.entries()) {
+      assert.equal(labels[0], 'Counted from', `${tiles[i][0]}: its tip says what it was counted from, first`);
+      assert.ok(labels.some((l) => /last (read|tried)$/i.test(l)), `${tiles[i][0]}: its tip says when that side was last read`);
+    }
+    assert.ok(parts.some((labels) => labels.includes('Not counted')), 'what a number could not see is said where there is any');
     // A next step opens the table sorted by its area, only the components with something left.
     const next = await run(`(() => { const b = document.querySelector('#status .cc-health-go [data-go-area]'); if (!b) return null; b.click(); const th = document.querySelector('#status .cc-matrix th[aria-sort="descending"]'); const on = [...document.querySelectorAll('#status .cc-dd-option[aria-selected="true"]')].filter((o) => !/:$/.test(o.dataset.mx)).map((o) => o.dataset.mx); return [b.getAttribute('data-go-area'), th && th.dataset.sort, on]; })()`);
     if (next && next[0] === 'Parity') assert.deepEqual(next, ['Parity', 'Parity', ['figma:Found', 'code:Built', 'par:Differs']], 'it sets the chips its count is made of, sorted by its column');
@@ -1603,6 +1619,34 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     // Only the cards: no charts or lists of their own; the tasks follow, with their tabs.
     assert.equal(await run(`document.querySelectorAll('#status .cc-health-card, #status .cc-health-comps, #status .cc-health-list').length`), 0);
     assert.equal(await run(`document.querySelector('#status .cc-health-box').compareDocumentPosition(document.querySelector('#status .cc-matrix')) === Node.DOCUMENT_POSITION_FOLLOWING`), true, 'the cards above the table');
+    // The guide's own keyboard: a key opens the search from any page, and never while somebody is typing in a field
+    // of their own. Nothing on the field says the key (the owner's, 30 November 2026).
+    // Each press is written out, never built from a value: a test that assembles the script it sends is a test that
+    // can be made to send something else (CodeQL, on this file).
+    assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#cc-search input'); })()`), true, '"/" opens the search from the page');
+    assert.equal(await run(`(() => { document.querySelector('#cc-search input').blur(); return document.activeElement === document.querySelector('#cc-search input'); })()`), false);
+    assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#cc-search input'); })()`), true, 'Ctrl K opens it too');
+    assert.equal(await run(`!!document.querySelector('#cc-search .cc-search-key, #cc-search kbd')`), false, 'the key is not written on the field: the owner\'s, 30 November 2026');
+    assert.equal(await run(`(() => { const q = document.querySelector('#cc-search input'); q.focus(); const before = document.activeElement; document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === before && q.value === ''; })()`), true, 'a "/" typed in a field stays a "/"');
+    await run(`(() => { document.querySelector('#cc-search input').value = ''; document.querySelector('#cc-search input').blur(); })()`);
+    // Back lands where the person was reading, never at the top of a page they had scrolled down.
+    // Waited on by what each step is actually for, never by a count of milliseconds: a page given 900ms to put the
+    // scroll back had it on a quiet machine and not on a runner carrying six suites, where the same work takes longer
+    // and nothing was wrong. The counts were 400, 200, 600 and 900.
+    const until = untilWith(run, errors);
+    await run(`location.hash = '#status'`);
+    await until(`location.hash`, (v) => v === '#status', 'Status opens');
+    await until(`document.documentElement.scrollHeight - window.innerHeight`, (v) => v >= 400, 'Status grows tall enough to scroll down 400');
+    await run(`window.scrollTo(0, 400)`);
+    const left = await until(`window.scrollY`, (v) => v > 0, 'the page scrolls');
+    await run(`location.hash = '#tokens'`);
+    await until(`location.hash`, (v) => v === '#tokens', 'Tokens opens');
+    const top = await until(`window.scrollY`, (v) => v === 0, 'the page it went to opens at its top');
+    await run(`history.back()`);
+    assert.equal(await until(`location.hash`, (v) => v === '#status', 'Back goes back to the page it came from'), '#status');
+    assert.equal(top, 0, 'the page it went to opened at its top');
+    const came = await until(`window.scrollY`, (v) => Math.abs(v - left) <= 2, `Back keeps where it was left (left at ${left})`);
+    assert.ok(Math.abs(came - left) <= 2, `Back kept where it was left: left at ${left}, came back to ${came}`);
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }
@@ -1685,8 +1729,8 @@ test('a Showroom screen is liquid: it fills the room it has (no breakpoint switc
 
 test('the page\'s switches hug their choices (a component\'s properties keep the panel\'s width); bars stick as they are', () => {
   const tpl = templateText();
-  assert.match(tpl, /\.cc-seg \{ display: inline-flex; flex-wrap: nowrap; width: auto;/);
-  assert.match(tpl, /\.pg-ctl \.cc-seg \{ display: flex; flex-wrap: wrap; width: 100%; \}/);
+  assert.match(tpl, /\.cc-switch \{ display: inline-flex; flex-wrap: nowrap; width: auto;/);
+  assert.match(tpl, /\.pg-ctl \.cc-switch \{ display: flex; flex-wrap: wrap; width: 100%; \}/);
   // A component's title row sticks with its links, the areas under it; nothing is revealed (no bar grows) on scroll.
   assert.match(tpl, /\.pg-header > \.pg-head \{ position: sticky;/);
   assert.match(tpl, /\.pg-areas \{[^}]*top: calc\(var\(--cc-sticky-top, 0px\) \+ var\(--pg-head-h, 0px\)\)/);
@@ -1819,8 +1863,8 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   assert.match(text(fns.dateCell('2026-10-20T08:00:00Z')), /^2026-10-2[01] \d\d:\d\d$/, 'a moment: its day and its time, as the reader\'s clock says it');
   const many = fns.pillsHTML(Array.from({ length: 14 }, (_, i) => 'c' + i));
   assert.equal((many.match(/ hidden>/g) ?? []).length, 9, 'the first five shown');
-  assert.match(many, /<button type="button" class="cc-link-pill cc-link-pill--table cc-pills-more" data-pills-more><svg [^>]*><path d="m4 6 4 4 4-4"\/><\/svg>9 more<\/button>$/, 'the rest one click away, a pill as the ones beside it, a chevron before its count');
-  assert.match(tpl, /\.cc-link-pill\[hidden\] \{ display: none; \}/, 'a pill kept back stays hidden, its pill style never showing it');
+  assert.match(many, /<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" data-pills-more><svg [^>]*><path d="m4 6 4 4 4-4"\/><\/svg>9 more<\/button>$/, 'the rest one click away, a pill as the ones beside it, a chevron before its count');
+  assert.match(tpl, /\.cc-btn--s\[hidden\] \{ display: none; \}/, 'a pill kept back stays hidden, its pill style never showing it');
 });
 
 test('History: Done by names each person once, by the name they sign with, wherever on the page they used another', () => {
@@ -1861,9 +1905,9 @@ test('a component named with a note in brackets gives no part to draw, and the p
 test('the Status matrix: only an area\'s pill opens that area; hovering a row lights its arrow, never while a pill is the one hovered', () => {
   const tpl = templateText();
   assert.doesNotMatch(tpl, /cc-mx-cell-go/, 'no cell of its own answers: the rest of it is the row\'s');
-  assert.match(tpl, /\.cc-matrix \.cc-mx-row\.is-link:hover:not\(:has\(\.cc-link-pill:hover, \.cc-tip:hover\)\) \.cc-mx-go \{ background: var\(--cc-hover-fill\); color: var\(--cc-text\); \}/);
-  assert.match(tpl, /\.cc-matrix \.cc-mx-row \.cc-link-pill \{ cursor: pointer; \}/);
-  assert.match(tpl, /\.cc-link-pill:focus-visible \{ outline: 2px solid var\(--cc-accent\)/, 'the pill keeps its focus ring');
+  assert.match(tpl, /\.cc-matrix \.cc-mx-row\.is-link:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover\)\) \.cc-mx-go \{ background: var\(--cc-hover-fill\); color: var\(--cc-text\); \}/);
+  assert.match(tpl, /\.cc-matrix \.cc-mx-row \.cc-btn--s \{ cursor: pointer; \}/);
+  assert.match(tpl, /\.cc-btn--s:focus-visible \{ outline: 2px solid var\(--cc-accent\)/, 'the pill keeps its focus ring');
 });
 
 test('the Status cards\' tips stay short and fixed: 25 words at most, nothing made from data', () => {
@@ -1949,11 +1993,13 @@ test('a smaller screen: its rules only ever under a max-width, the menu a panel 
   const pg = part('css/09-component-playground.css');
   const at = (q) => pg.slice(pg.indexOf(q), pg.indexOf('\n}', pg.indexOf(q)));
   assert.match(at('@media (max-width: 1100px) {\n  .cc-layout'), /\.cc-sidebar \{ position: fixed;[^}]*transform: translateX\(-100%\)/, 'the menu a panel up to 1100px');
-  assert.match(at('@media (max-width: 1100px) {\n  .cc-layout'), /table\.cc-fit \{ table-layout: auto/, 'a fitted table as wide as its box');
+  assert.match(pg, /\n\/\* A table its box is too narrow for, on any screen[^\n]*\n[^\n]*\n\s*table\.cc-fit \{ table-layout: auto/, 'a fitted table as wide as its box, on any screen');
+  assert.doesNotMatch(at('@media (max-width: 1100px) {\n  .cc-layout'), /table\.cc-fit \{/, 'never only below 1100px: a laptop beside the menu is narrow too');
   assert.match(at('@media (max-width: 1100px) {\n  .cc-layout'), /#cc-menu \{ display: inline-flex;[^}]*order: -1/, 'the menu first in the page\'s top bar');
   assert.match(part('css/11-small-screens.css'), /@media \(max-width: 1100px\) \{ :root \{ --cc-size-step: 0\.8; \} \}[\s\S]*@media \(max-width: 720px\) \{ :root \{ --cc-size-step: 0\.6;/, 'a tablet a size step down, a phone two');
   assert.match(part('css/00-start.css'), /--cc-size-step: 1;/, 'a laptop and a desktop at the template\'s own sizes');
   const js = part('js/35-every-table-sorts.js');
-  assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'tables fitted only on a smaller screen');
+  assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'every table fitted on a smaller screen');
+  assert.match(js, /if \(wide\) \{ unfit\(t\); if \(!fitSpills\(t\)\) \{/, 'on a wide one, only a table whose cells spill over: one that fits keeps its look');
   for (const sel of ['.cc-cx-table', '.cc-il', '.cc-dec-table', '.cc-proto-table', '.cc-req-table', '.cc-matrix', '.cc-a11y-table', '.cc-log', '.cc-issues']) assert.ok(js.includes(`sel: '${sel}'`), `${sel} says its important columns`);
 });

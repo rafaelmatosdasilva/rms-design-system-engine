@@ -17,7 +17,12 @@ a.pg-usage-name { color: var(--cc-text); }
    below it, as the page lays them out. */
 /* On a narrow screen the areas scroll sideways inside the bar, never wrap or squeeze: the system's segmented control
    keeps its own size, and the area chosen scrolls into view. */
-.pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pg-areas-scroll::-webkit-scrollbar { display: none; }   /* no bar, as the chips have none: the row fades where more of it is (below) */
+/* A row that scrolls sideways fades, on any screen, where more of it is (cc-more-start / cc-more-end, 35-every-table-sorts.js). */
+:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-end { -webkit-mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent); }
+:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start { -webkit-mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem); mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem); }
+:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start.cc-more-end { -webkit-mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); }
 .pg-areas-scroll > * { width: max-content; max-width: none; flex-wrap: nowrap; }
 .pg-areas-scroll > .cc-tabs { min-width: 100%; }   /* the row of tabs across the whole width, longer when they scroll */
 /* Every bar that stays at the top as a page scrolls (a component's areas, a page's title, a foundation's size switch)
@@ -104,8 +109,8 @@ a.pg-usage-name { color: var(--cc-text); }
 .cc-matrix .cc-mx-row.is-link { cursor: pointer; }   /* a row opens the component's page: its own hover and press */
 .cc-matrix .cc-mx-row.is-link:hover > td { background: var(--cc-a2); }
 .cc-matrix .cc-mx-row.is-link:active > td { background: var(--cc-a3); }
-.cc-matrix .cc-mx-row.is-link:hover:not(:has(.cc-link-pill:hover, .cc-tip:hover)) .cc-mx-go { background: var(--cc-hover-fill); color: var(--cc-text); }   /* the row and its arrow open the same page: hovering one lights both, never while an area's pill (another place) is the one hovered */
-.cc-matrix .cc-mx-row .cc-link-pill { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
+.cc-matrix .cc-mx-row.is-link:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover)) .cc-mx-go { background: var(--cc-hover-fill); color: var(--cc-text); }   /* the row and its arrow open the same page: hovering one lights both, never while an area's pill (another place) is the one hovered */
+.cc-matrix .cc-mx-row .cc-btn--s { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
 .cc-mx-go:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-mx-go > svg { width: var(--cc-mark); height: var(--cc-mark); }
 /* The component's page in a panel over the Status page. */
@@ -113,11 +118,10 @@ a.pg-usage-name { color: var(--cc-text); }
 [data-cc-scheme="dark"] .cc-comp-panel { --cc-bg: var(--cc-bg-page); }
 .cc-comp-panel[hidden] { display: none; }
 .cc-comp-panel.is-parked { visibility: hidden; pointer-events: none; }   /* closed, its page kept loaded (and laid out at its size) for the next component */
-.cc-comp-panel-scrim { position: absolute; inset: 0; background: var(--cc-a5); opacity: 0; transition: opacity var(--cc-fast); }   /* an overlay that dims the page behind, as the menu's does */
-[data-cc-scheme="dark"] .cc-comp-panel-scrim { background: color-mix(in srgb, var(--cc-bg-page) 75%, transparent); }   /* dark: darker still, never a grey veil */
-.cc-comp-panel.is-open .cc-comp-panel-scrim { opacity: 1; }
-.cc-comp-panel-box { position: absolute; top: 0; right: 0; bottom: 0; display: flex; width: var(--cc-panel-w); background: var(--cc-bg); border-left: var(--cc-line); box-shadow: var(--cc-shadow-lift); transform: translateX(100%); transition: transform var(--cc-fast); }   /* full height, from the right */
-.cc-comp-panel.is-open .cc-comp-panel-box { transform: none; }
+.cc-comp-panel-scrim { position: absolute; inset: 0; background: var(--cc-overlay); opacity: 0; transition: opacity var(--cc-overlay-out); }   /* the page's one overlay (00-start.css), as the menu and a dialog have */
+.cc-comp-panel.is-open .cc-comp-panel-scrim { opacity: 1; transition: opacity var(--cc-overlay-in); }
+.cc-comp-panel-box { position: absolute; top: 0; right: 0; bottom: 0; display: flex; width: var(--cc-panel-w); background: var(--cc-bg); border-left: var(--cc-line); box-shadow: var(--cc-shadow-lift); transform: translateX(100%); transition: transform var(--cc-overlay-out); }   /* full height, from the right */
+.cc-comp-panel.is-open .cc-comp-panel-box { transform: none; transition: transform var(--cc-overlay-in); }
 @media (min-width: 721px) { #cc-comp-panel .cc-comp-panel-box { width: var(--cc-panel-page-w); } }   /* a phone keeps the whole window */
 .cc-comp-panel-box::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--cc-line-width, 1px)); z-index: 19; border-left: var(--cc-line); pointer-events: none; }   /* the panel's edge drawn again over what it holds: a panel's own content (its stuck head) painted over the top of its border and faded it in, which read as a rounded corner, where a component's page, in a frame, never does (the owner's, 15 November 2026) */
 .cc-comp-panel-box:focus { outline: none; }
@@ -135,18 +139,18 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .cc-panel-open body { padding-right: var(--cc-gutter, 0); }
 .cc-embed .cc-sidebar, .cc-embed .cc-topbar, .cc-embed .cc-controlbar, .cc-embed .cc-scrim, .cc-embed .cc-nav-close { display: none; }   /* opened in the panel: the page alone */
 .cc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
-.cc-chip-menu > .cc-chip-label { color: var(--cc-muted); }
+.cc-chip--menu > .cc-chip-label { color: var(--cc-muted); }
 .cc-chip-n:empty { display: none; }
-.cc-chip-menu > .cc-chip-n { margin-left: calc(-1 * var(--cc-space-xxs)); }   /* the chosen state's count 6px from its word */   /* its column's name, quieter than what is chosen (All, or a state), as the Brand selector's */
+.cc-chip--menu > .cc-chip-n { margin-left: calc(-1 * var(--cc-space-xxs)); }   /* the chosen state's count 6px from its word */   /* its column's name, quieter than what is chosen (All, or a state), as the Brand selector's */
 .cc-dd-option[hidden] { display: none; }
 .cc-mx-clear { font: inherit; font-size: var(--cc-s); color: var(--cc-text-2); background: none; border: 0; padding: 0 var(--cc-space-s); cursor: pointer; text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
 .cc-mx-clear[hidden] { display: none; }
 .cc-mx-clear:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-chip-dd { position: relative; display: inline-flex; }
-.cc-chip-menu > .cc-dd-mark { margin-left: calc(-1 * var(--cc-space-xxs)); }
+.cc-chip--menu > .cc-dd-mark { margin-left: calc(-1 * var(--cc-space-xxs)); }
 .cc-chip-dd > .cc-select-list { right: auto; min-width: 100%; width: max-content; }
 .cc-chip-dd .cc-dd-option { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); }
-.cc-chip { font: inherit; font-size: var(--cc-m); font-weight: var(--cc-text-weight); display: inline-flex; align-items: center; gap: var(--cc-space-s); min-height: calc(var(--cc-control-h) - var(--cc-space-xs)); margin: 0; padding: 0 calc(var(--cc-space-m) + var(--cc-space-xs) + var(--cc-space-xxs)); border: 0; border-radius: var(--cc-control-radius); background: var(--cc-a1); color: var(--cc-text-2); cursor: pointer; transition: background-color var(--cc-fast), color var(--cc-fast); }   /* a chip: a soft fill, no border */
+.cc-chip { font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); display: inline-flex; align-items: center; gap: var(--cc-space-s); min-height: var(--cc-control-h); margin: 0; padding: 0 calc(var(--cc-cell-x) + var(--cc-space-xxs)); border: 0; border-radius: var(--cc-control-radius); background: var(--cc-control-fill); color: var(--cc-text-2); cursor: pointer; transition: background-color var(--cc-fast), color var(--cc-fast); }   /* a chip: a soft fill, no border */
 [data-cc-scheme="dark"] .cc-chip:not([aria-pressed="true"]) { background: var(--cc-a2); }   /* unselected, in dark mode: a step lighter so it reads on the page */
 .cc-chip > .cc-count, .cc-chip > .cc-chip-n > .cc-count, [data-cc-scheme="dark"] .cc-chip > .cc-count { margin-left: 0; background: var(--cc-bg); }   /* a chip's count on the page's own background */
 /* A chip has the same room on both sides; its count sits 8px inside its top and bottom (20px in a 36px chip), its
@@ -328,8 +332,8 @@ html { scrollbar-gutter: stable; }   /* the scroll bar's room kept, so nothing m
 .pg-controls > .pg-ctl > .pg-ctl-label, .pg-ctl.pg-width > .pg-ctl-label { font-size: var(--cc-m); color: var(--cc-text-2); }   /* a property's name in the page's running text size
    (13px), as a list's words are */
 .pg-controls > .pg-ctl > .pg-ctl-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-controls > .pg-ctl > .cc-seg { display: inline-flex; flex: none; width: auto; flex-wrap: nowrap; min-height: var(--pg-row-ctl); }
-.pg-controls > .pg-ctl > .cc-seg.cc-seg-default > button { min-height: 0; padding-top: 0; padding-bottom: 0; }   /* the side padding of every switch's options (8px more on a large window), only shorter */
+.pg-controls > .pg-ctl > .cc-switch { display: inline-flex; flex: none; width: auto; flex-wrap: nowrap; min-height: var(--pg-row-ctl); }
+.pg-controls > .pg-ctl > .cc-switch.cc-switch--default > button { min-height: 0; padding-top: 0; padding-bottom: 0; }   /* the side padding of every switch's options (8px more on a large window), only shorter */
 .pg-controls > .pg-ctl > .cc-select { flex: 0 1 55%; min-width: 0; }
 .pg-controls > .pg-ctl > .cc-select > select, .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { min-height: var(--pg-row-ctl); padding-block: 0; }   /* every control in a property's row one height (32px), the switch too */
 .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { flex: 0 1 55%; min-width: 0; width: auto; }
@@ -460,7 +464,7 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .pg-doc > .pg-from { margin-top: var(--cc-space-s); }
 .pg-inspect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(240px, 100%), calc((100% - var(--cc-card-gap)) / 2)), 1fr)); gap: var(--cc-card-gap); align-items: start; }   /* two columns at most (a third card goes under), one when narrow */
 .pg-inspect-grid.pg-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* Parity: two columns */
-.cc-seg-icon { width: calc(0.75em + 4px); height: calc(0.75em + 4px); flex: none; color: var(--cc-warning-ink); vertical-align: middle; margin-right: var(--cc-space-xxs); }
+.cc-switch-icon { width: calc(0.75em + 4px); height: calc(0.75em + 4px); flex: none; color: var(--cc-warning-ink); vertical-align: middle; margin-right: var(--cc-space-xxs); }
 /* The brand kit: the system at a glance, in big blocks of its own colour, type, shapes, icons and motion. Each value
    arrives through its token's variable: a colour as --bk (the words on it as --bk-on), the kit's corners as --bk-rad
    (-s, -l), its hues as --bk-1 and --bk-2. */
@@ -479,7 +483,7 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-bk-tile-head, .cc-bk-tile-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--cc-space-m); font-size: var(--cc-s); }
 .cc-bk-tile-foot > b { font-size: var(--cc-m); }
 .cc-bk-brand { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
-.cc-bk-big { font-size: calc(var(--cc-h1) * 4); line-height: normal; font-weight: var(--cc-heading-weight); }
+.cc-bk-big { font-size: var(--cc-display-l); line-height: normal; font-weight: var(--cc-heading-weight); }
 .cc-bk-tile-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-m); font-size: var(--cc-l); }
 .cc-bk-weight { padding: var(--cc-space-xxs) var(--cc-space-s); border: var(--bk-line-w, 1px) solid currentColor; border-radius: var(--bk-rad-l, var(--cc-radius-pill)); font-size: var(--cc-m); }
 .cc-bk-wall { display: flex; height: calc(var(--cc-space-xxl) * 5); border-radius: var(--bk-rad, var(--cc-radius)); overflow: clip; outline: var(--bk-line-w, 1px) solid var(--cc-line-colour); outline-offset: calc(var(--bk-line-w, 1px) * -1); box-shadow: var(--bk-shadow, 0 0 #0000); }   /* the line drawn inside: a thicker one never moves the layout */
@@ -543,9 +547,9 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-bk-pers-svg .cc-bk-pers-dot { r: calc(1.5px + var(--pers-w) * 0.9); }   /* the points grow with the line, so they still show on it */
 .cc-bk-pers-svg .cc-bk-pers-ring { stroke-linecap: round; stroke-dasharray: 0 calc(max(1px, var(--pers-w) / 2) * 3); }   /* the balance ring dotted, its gaps as small as the line allows */
 .cc-bk-pers-kl.is-dark line, .cc-bk-pers-svg .cc-bk-pers-shape.is-dark { stroke-dasharray: max(var(--cc-space-xs), calc(var(--pers-w) * 4)) calc(var(--pers-w) * 2); }   /* the dash grows with the line, so it reads however thick */
-.cc-bk-pers-t { margin: 0; font-size: calc(var(--cc-title) * 0.62 + var(--cc-space-l) + var(--cc-space-xxs)); line-height: normal; text-wrap: balance; color: var(--cc-text); }   /* the claim */
+.cc-bk-pers-t { margin: 0; font-size: var(--cc-display-m); line-height: normal; text-wrap: balance; color: var(--cc-text); }   /* the claim */
 .cc-bk-pers-words { display: flex; flex-direction: column; gap: var(--cc-space-l); min-width: 0; }
-.cc-bk-pers-w { margin: 0; font-size: calc(var(--cc-title) * 0.42); line-height: normal; color: var(--cc-text); text-wrap: balance; }   /* what it does, each part as heavy as it leans */
+.cc-bk-pers-w { margin: 0; font-size: max(var(--cc-xs), calc(var(--cc-title) * 0.42)); line-height: normal; color: var(--cc-text); text-wrap: balance; }   /* what it does, each part as heavy as it leans */
 .cc-bk-pers-ev { margin-top: var(--cc-space-s); }   /* 24px under the line above, with the column's gap */
 .cc-bk-pers-chips { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
 .cc-bk-pers-chips .cc-bk-tick-pill { padding: 0 var(--cc-space-s); font-size: var(--cc-xs); }
@@ -594,8 +598,8 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-bk-rl-cap > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-bk-rl-t { color: var(--bk-cr); font-size: var(--cc-m); }   /* the selected component named in the hue, as its number */
 .cc-bk-rl-k { color: var(--cc-muted); font-size: var(--cc-s); }
-.cc-bk-rl-cap > b { grid-column: 2; grid-row: 1 / span 2; font-size: calc(var(--cc-h1) * 2); color: var(--bk-cr); font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .cc-bk-tl-m, .cc-bk-tl-base { transition: none; } }
+.cc-bk-rl-cap > b { grid-column: 2; grid-row: 1 / span 2; font-size: var(--cc-display-s); color: var(--bk-cr); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .cc-bk-tl-m, .cc-bk-tl-base { transition: none; } .cc-sidebar, .cc-scrim, body.cc-nav-open :is(.cc-sidebar, .cc-scrim), .cc-comp-panel-scrim, .cc-comp-panel-box { transition: none !important; } }
 .cc-bk small { font-size: var(--cc-s); }   /* every label in the kit one size, the size the hero names its colour in */
 .cc-bk-geo { display: block; width: 100%; height: 100%; font-size: var(--cc-s); font-variant-numeric: tabular-nums; }
 .cc-bk-geo.cc-bk-geo--real { max-width: 100%; margin: auto; overflow: visible; }
@@ -631,7 +635,7 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 @keyframes cc-bk-lift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(calc(-1 * var(--cc-space-xs)), calc(-1 * var(--cc-space-s))); } }
 .cc-bk-depth-note { align-self: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
 .cc-bk-radcard { flex-direction: row; align-items: center; gap: var(--cc-space-l); }
-.cc-bk-radcard > b { font-size: calc(var(--cc-h1) * 2.6); }
+.cc-bk-radcard > b { font-size: var(--cc-display-s); }
 .cc-bk-radcard > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cc-bk-radcard > svg { flex: none; width: calc(var(--cc-space-xxl) * 1.7); height: calc(var(--cc-space-xxl) * 1.7); margin-left: auto; }
 .cc-bk-dur-title { font-size: var(--cc-l); }
@@ -655,12 +659,12 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-bk-lens .cc-bk-lens-build { fill: none; stroke: var(--bk-card); stroke-width: 1.6px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .cc-bk-lens .cc-bk-lens-end { fill: var(--bk-card); stroke: var(--bk-mark, var(--cc-accent)); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
 .cc-bk-lens .cc-bk-lens-measure { stroke: var(--bk-mark, var(--cc-accent)); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
-.cc-bk-lens text { font-size: var(--cc-space-l); }
+.cc-bk-lens text { font-size: var(--cc-l); }
 .cc-bk-lens .cc-bk-lens-icon { color: var(--cc-text); }
 /* The mask that thins the lens icon: each outline stroked in the mask's black (set on the group), eating into the fill,
    its width in the icon's own units (not the page's non-scaling hairline, which would barely touch it). */
 .cc-bk .cc-bk-lens .cc-bk-lens-erode * { fill: none; stroke: currentColor; stroke-width: var(--bk-line-w); stroke-linejoin: miter; stroke-miterlimit: 8; vector-effect: none; }
-.cc-bk-lens .cc-bk-lens-num { fill: var(--bk-mark, var(--cc-accent)); font-size: calc(var(--cc-space-l) * 1.85); }
+.cc-bk-lens .cc-bk-lens-num { fill: var(--bk-mark, var(--cc-accent)); font-size: var(--cc-display-s); }
 /* The drawing as large as the tile holds it (five rows, as tall as the type card, less the padding) at its own proportions, so the words laid over it
    stay under their lenses; the words in the page's sizes. */
 .cc-bk-lens-wrap { position: relative; width: min(100%, calc((var(--cc-space-xxl) * 15 + var(--cc-card-gap) * 4 - var(--cc-space-l) * 2) * 1440 / 680)); aspect-ratio: 1440 / 680; margin: auto; }
@@ -783,7 +787,7 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-bk-dp-ex { position: absolute; left: var(--cc-space-l); right: var(--cc-space-l); bottom: var(--cc-space-l); display: flex; align-items: center; gap: var(--cc-space-s); font-size: var(--cc-s); }   /* how far the planes pull apart */
 .cc-bk-dp-iso[data-focus] .cc-bk-dp-plane { opacity: .3; } .cc-bk-dp-iso[data-focus] .cc-bk-dp-plane.is-on { opacity: 1; }   /* the layer in focus lit, the rest faint */
 .cc-bk-dp-spec { position: absolute; left: var(--cc-space-l); right: var(--cc-space-l); bottom: var(--cc-space-l); border-collapse: collapse; font-size: var(--cc-s); }   /* the focused layer's shadow, as its tokens */
-.cc-bk-dp-name { caption-side: top; text-align: left; padding-bottom: var(--cc-space-s); font-size: calc(var(--cc-h1) * 2); color: var(--dp-hue); }   /* the layer in focus named over its specs, as the radius values are set */
+.cc-bk-dp-name { caption-side: top; text-align: left; padding-bottom: var(--cc-space-s); font-size: var(--cc-display-s); color: var(--dp-hue); }   /* the layer in focus named over its specs, as the radius values are set */
 .cc-bk-dp-spec td { padding: 0 var(--cc-space-m) var(--cc-space-xxs) 0; vertical-align: baseline; }
 .cc-bk-dp-spec td:first-child, .cc-bk-dp-spec td:last-child, .cc-bk-dp-spec .cc-bk-dp-v { color: color-mix(in srgb, var(--t-fg) 55%, transparent); }
 .cc-bk-dp-spec .cc-bk-dp-v { white-space: nowrap; } .cc-bk-dp-spec b { color: var(--t-fg); } .cc-bk-dp-spec td span { opacity: .75; }
@@ -826,7 +830,7 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-bk-surface { position: relative; flex: none; display: flex; flex-direction: column; justify-content: space-between; width: 18rem; padding: var(--cc-space-l); background: var(--bk); color: var(--bk-on); box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), var(--bk-shadow, 0 0 #0000); }   /* a surface, its text on it, the radius it takes drawn in its corner */
 .cc-bk-corner { position: absolute; left: 0; top: 0; width: var(--cc-space-xl); height: var(--cc-space-xl); overflow: visible; fill: none; stroke: currentColor; stroke-dasharray: 2 2; opacity: .6; }
 .cc-bk-surface-top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--cc-s); }   /* on the card's own padding, as every element in the kit's cards */
-.cc-bk-surface-top > b { font-size: calc(var(--cc-h1) * 1.4); }
+.cc-bk-surface-top > b { font-size: var(--cc-xl); }
 .cc-bk-surface-meta { font-size: var(--cc-s); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-bk-surface-meta > b { font-size: var(--cc-s); }   /* the component's name, first */
 .cc-bk-stripe:hover .cc-bk-stripe-run { animation-play-state: paused; }
@@ -862,7 +866,7 @@ input.cc-input, textarea.cc-input, #cc-search input.cc-input { background: var(-
 .cc-panel-head::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--cc-card-gap)); right: calc(-1 * var(--cc-card-gap)); background: var(--cc-bg); z-index: -1; pointer-events: none; }
 .cc-panel-head::after, .cc-panel-head.cc-sticky-edge::after { content: ''; position: absolute; left: calc(-1 * var(--cc-card-gap)); right: calc(-1 * var(--cc-card-gap)); bottom: 0; height: var(--cc-line-width, 1px); background: var(--cc-line-colour); opacity: 0; transition: opacity var(--cc-fast); pointer-events: none; }
 .cc-panel-head.cc-sticky-edge::after { opacity: 1; }
-.cc-panel-head > h2 { margin: 0; font-size: calc(var(--cc-title) + var(--cc-space-xxs) * 3.5); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; }   /* every panel's title as a page's own title (the first panel's): one size, one line height */
+.cc-panel-head > h2 { margin: 0; font-size: var(--cc-display-m); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; }   /* every panel's title as a page's own title (the first panel's): one size, one line height */
 .cc-panel-head > .cc-section-badge, .cc-panel-head > .cc-panel-sub { margin: 0; }
 .cc-panel-head > h2 .cc-tip { font-size: var(--cc-m); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); vertical-align: middle; }   /* the row's tip after its title, at the table's size */
 .cc-panel-sub { color: var(--cc-muted); font-size: var(--cc-s); overflow-wrap: anywhere; }
@@ -926,25 +930,24 @@ button.cc-tk-twist:hover { background: var(--cc-hover-fill); color: var(--cc-tex
 .cc-tk-crumb { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }   /* a part of the group's path: opens that folder */
 .cc-tk-crumb:hover { color: var(--cc-text); text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
 .cc-tk-crumb:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-.cc-link-pill { display: inline-flex; align-items: center; gap: var(--cc-space-s); max-width: 100%; margin: 0; padding: var(--cc-space-xs) var(--cc-space-s); border: var(--cc-line); border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-s); font-weight: var(--cc-text-weight); text-align: left; overflow-wrap: break-word; word-break: normal; cursor: pointer; text-decoration: none; }   /* anything that opens something else, in a table: its words in a pill, an arrow after them (a token's alias, a component's area) */
-.cc-link-pill:hover { background: var(--cc-hover-fill); border-color: var(--cc-border-hover); }
-.cc-link-pill[hidden] { display: none; }   /* a pill past the first ten of a list stays out of view until its More asks for it */
-.cc-link-pill--table { margin: var(--cc-space-xxs) var(--cc-space-xxs) var(--cc-space-xxs) 0; vertical-align: middle; }
-.cc-il-codes > .cc-link-pill--table { margin: 0; }   /* in a list of names, the list's own gap sets it apart */
+.cc-btn--s { display: inline-flex; align-items: center; gap: var(--cc-space-s); box-sizing: border-box; min-height: var(--cc-control-h-s); max-width: 100%; margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border: var(--cc-line); border-radius: var(--cc-radius-s); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); text-align: left; white-space: normal; overflow-wrap: break-word; word-break: normal; cursor: pointer; text-decoration: none; }   /* the small button (cc-btn cc-btn--s), the page's button at the small control's height: anything that opens something else, in a table, a card or an empty page, its words then an arrow (a token's alias, a component's area). Its fill and hover are the button's (the owner's, 30 November 2026) */
+.cc-btn--s[hidden] { display: none; }   /* a pill past the first ten of a list stays out of view until its More asks for it */
+.cc-btn--table { margin: var(--cc-space-xxs) var(--cc-space-xxs) var(--cc-space-xxs) 0; vertical-align: middle; }
+.cc-il-codes > .cc-btn--table { margin: 0; }   /* in a list of names, the list's own gap sets it apart */
 .cc-pills-more > svg { width: var(--cc-mark, 1rem); height: var(--cc-mark, 1rem); flex: none; }   /* the chevron before the count: it opens the rest */   /* a link in a table, as a pill: several in one cell sit apart */
-table a[href].cc-link-pill.cc-link-pill--table { text-decoration: none; color: var(--cc-text); }   /* never underlined, as a pill is not */
-table a[href].cc-link-pill.cc-where-pill { color: var(--cc-muted); }   /* where else a commit changed things: quieter than a component */
-.cc-link-pill > .cc-link-words > code { font-size: inherit; }
+table a[href].cc-btn--s.cc-btn--table { text-decoration: none; color: var(--cc-text); }   /* never underlined, as a pill is not */
+table a[href].cc-btn--s.cc-where-pill { color: var(--cc-muted); }   /* where else a commit changed things: quieter than a component */
+.cc-btn--s > .cc-link-words > code { font-size: inherit; }
 /* A pill's words on one line, cut short with an ellipsis when they do not fit: its whole name shows on hover (its title). */
-.cc-link-pill > .cc-link-words { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.cc-link-pill:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-.cc-link-pill > .cc-link-go { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); margin-left: calc(var(--cc-space-s) / -2); }   /* the arrow half the pill's gap from its words */
-.cc-link-pill:hover > .cc-link-go { color: var(--cc-text); }
-.cc-link-pill > .pg-par-status { margin: 0; }
+.cc-btn--s > .cc-link-words { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cc-btn--s:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-btn--s > .cc-link-go { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); margin-left: calc(var(--cc-space-s) / -2); margin-right: calc(var(--cc-space-xs) * -1);   /* pulled in by the room the arrow's drawing leaves at its side, so the words and the arrow sit as far from each edge (the owner's, 30 November 2026) */ }   /* the arrow half the pill's gap from its words */
+.cc-btn--s:hover > .cc-link-go { color: var(--cc-text); }
+.cc-btn--s > .pg-par-status { margin: 0; }
 .cc-tk-table .cc-token-swatch { display: inline-block; vertical-align: middle; flex: none; width: var(--cc-space-l); height: var(--cc-space-l); margin: 0 var(--cc-space-s) 0 0; border-radius: var(--cc-radius-s); }   /* one swatch size everywhere in the table, as in Figma */
 .cc-tk-alias > .cc-token-swatch, .cc-tk-name > .cc-token-swatch { margin: 0; }
 /* A colour inside a link pill, wherever the pill is (a table, a panel): the same small circle. */
-.cc-link-pill > .cc-token-swatch { flex: none; width: var(--cc-space-l); height: var(--cc-space-l); margin: 0; border-radius: var(--cc-radius-pill); }
+.cc-btn--s > .cc-token-swatch { flex: none; width: var(--cc-space-l); height: var(--cc-space-l); margin: 0; border-radius: var(--cc-radius-pill); }
 .cc-tk-code-line { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-s); }   /* its name and Copy on one line */
 .cc-tk-alias > .cc-tk-mark { width: var(--cc-space-l); height: var(--cc-space-l); }
 .cc-tk-table tr[data-token] { cursor: pointer; }   /* the whole row opens the token's details, as a Status row opens its component */
@@ -1077,17 +1080,18 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-row-detail-body .cc-il-group-decide + .cc-il-group-decide { margin-top: var(--cc-space-xl); }   /* New text for the page, Changes to rules, Other changes: each its own block */
 .cc-row-detail-body .cc-il-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cc-space-s); }   /* its heading and count, Approve all at the other end */
 .cc-row-detail-body .cc-il-group-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-top: var(--cc-cell-x); }   /* the group's three actions, under its proposals */
-.cc-copy-act { padding: var(--cc-space-m) var(--cc-space-l); font-size: var(--cc-m); gap: var(--cc-space-s); }   /* the one button that copies a request for the person's agent, wherever it is: large enough to find and hit */
-.cc-copy-act--approve { --cc-decide-hue: #2e7d32; } .cc-copy-act--change { --cc-decide-hue: #b26a00; } .cc-copy-act--drop { --cc-decide-hue: var(--cc-danger); }
-:where(:root)[data-cc-scheme="dark"] .cc-copy-act--approve { --cc-decide-hue: #6fcf75; } :where(:root)[data-cc-scheme="dark"] .cc-copy-act--change { --cc-decide-hue: #f0b35a; }
-.cc-copy-act .cc-decide-mark { color: var(--cc-decide-hue); }   /* its mark in its decision's hue, its words the page's */
+.cc-btn--l { box-sizing: border-box; min-height: var(--cc-control-h-l); padding: 0 var(--cc-space-l); font-size: var(--cc-control-text); gap: var(--cc-space-s); }   /* the large button: a size of the page's button for whatever it is, a request to copy for the person's agent among them (named for its size, never for one use: the owner's, 30 November 2026) */
+.cc-btn--approve { --cc-decide-hue: #2e7d32; } .cc-btn--change { --cc-decide-hue: #b26a00; } .cc-btn--drop { --cc-decide-hue: var(--cc-danger); }
+:where(:root)[data-cc-scheme="dark"] .cc-btn--approve { --cc-decide-hue: #6fcf75; } :where(:root)[data-cc-scheme="dark"] .cc-btn--change { --cc-decide-hue: #f0b35a; }
+.cc-btn .cc-decide-mark { color: var(--cc-decide-hue); }   /* its mark in its decision's hue, its words the page's */
 .cc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }   /* a request written out, its button beside it, and the line under them once copied */
 .cc-ask > code { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); overflow-wrap: anywhere; }   /* the words it starts with, on their own line above the button */
 .cc-page-none { border: var(--cc-line-width, 1px) dashed var(--cc-a5); border-radius: var(--cc-radius); padding: calc(var(--cc-space-xxl) + var(--cc-space-l)) var(--cc-cell-x); text-align: center; }   /* a page with nothing yet: a dashed space where its entries will be, never a tinted box, since nothing is wrong */
 .cc-page-none-mark { width: calc(var(--cc-space-xxl) + var(--cc-space-xl)); height: calc(var(--cc-space-xxl) + var(--cc-space-xl)); color: var(--cc-muted); stroke-width: 0.8; }   /* its menu mark, drawn large and thin */
-.cc-page-none-head { margin: var(--cc-space-s) 0 var(--cc-space-xs); font-size: calc(var(--cc-h1) * 1.4); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; }   /* between the text and the page's title */
+.cc-page-none-head { margin: var(--cc-space-s) 0 var(--cc-space-xs); font-size: var(--cc-xl); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; }   /* between the text and the page's title */
 .cc-page-none-say { margin: 0 auto; max-width: 30rem; font-size: var(--cc-s); color: var(--cc-muted); line-height: var(--cc-lh); }
 .cc-page-none-act { margin-top: var(--cc-space-l); }
+.cc-page-none-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-s); }   /* the page's own buttons, side by side: only their spacing is set here */
 .cc-page-none .cc-ask { flex-direction: column; }   /* the request, then its button under it, then what to do once copied */
 .cc-page-none .cc-ask > code { flex-basis: auto; }
 .cc-soon { display: inline-flex; align-items: center; gap: var(--cc-space-xs); padding: var(--cc-space-xs) var(--cc-space-m); border: var(--cc-line); border-radius: var(--cc-radius-pill); font-size: var(--cc-s); color: var(--cc-muted); cursor: default; user-select: none; }   /* a request coming soon: a label, never a button */
@@ -1202,39 +1206,43 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
   .cc-layout { flex-direction: column; }
   #cc-menu { display: inline-flex; align-items: center; justify-content: center; order: -1; flex: none; width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; }   /* the menu's three lines, first in the page's top bar: a square as tall as the search */
   #cc-menu > svg, #cc-menu .cc-menu-mark { width: var(--cc-mark-l, 1.25rem); height: var(--cc-mark-l, 1.25rem); }
-  .cc-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 85vw); height: 100vh; transform: translateX(-100%); transition: transform var(--cc-move); visibility: hidden; }
-  body.cc-nav-open .cc-sidebar { transform: none; visibility: visible; }
+  .cc-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 85vw); height: 100vh; transform: translateX(-100%); transition: transform var(--cc-overlay-out), visibility 0s linear 0.2s; visibility: hidden; }   /* hidden only once it has slid out, so it leaves as it came */
+  body.cc-nav-open .cc-sidebar { transform: none; visibility: visible; transition: transform var(--cc-overlay-in), visibility 0s; }
   .cc-nav-close { display: inline-flex; align-items: center; justify-content: center; position: absolute; top: var(--cc-space-m); right: var(--cc-space-m); width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; }   /* a square with a cross, as small as the menu's own button */
   .cc-nav-close .cc-menu-mark { width: var(--cc-mark-l, 1.25rem); height: var(--cc-mark-l, 1.25rem); }
   .cc-sidebar-header { position: relative; padding-right: calc(var(--cc-control-h) + var(--cc-space-l) + var(--cc-space-s)); }   /* the system's name never under the cross */
-  body.cc-nav-open .cc-scrim { display: block; position: fixed; inset: 0; z-index: 30; }
-  .cc-scrim:not([class*=" "]) { background: var(--cc-a5); }
+  /* The page behind the open menu: the page's one overlay (00-start.css), fading in and out with the menu's slide,
+     never switched on at once. */
+  .cc-scrim { display: block; position: fixed; inset: 0; z-index: 30; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--cc-overlay-out), visibility 0s linear 0.2s; }
+  body.cc-nav-open .cc-scrim { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--cc-overlay-in), visibility 0s; }
+  .cc-scrim:not([class*=" "]) { background: var(--cc-overlay); }
   .cc-main { width: 100%; box-sizing: border-box; }
   /* The page's top bar, on one row at the window's top: the menu's three lines, the search taking the room left, the
      mode beside it. The system's name is in the menu, never repeated over the page. */
   #cc-search { order: 1; flex: 1 1 0; min-width: 0; width: auto; margin-left: 0; }
   #cc-search .cc-input, #cc-search input { width: 100%; min-width: 0; }
   #mode-controls { order: 2; }
-  /* A table its box is too narrow for (cc-fit, 35-every-table-sorts.js): as wide as its box, never a width set for a
-     wide window; the columns it dropped gone (in the row's panel), its rows still rows, each opening in full. */
-  table.cc-fit { table-layout: auto !important; min-width: 0 !important; width: 100% !important; }
-  table.cc-fit > colgroup > col { width: auto !important; }
-  table.cc-fit > thead th { white-space: nowrap; }
-  table.cc-fit .cc-fit-title { min-width: min(9rem, 40vw); }
-  table.cc-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word; }   /* what a cell says wraps before the table outgrows its box */
-  table.cc-fit .cc-one-line { white-space: normal; }
-  table.cc-fit-tight .cc-fit-title { min-width: 0; }
-  table.cc-fit-tight > tbody > tr > td, table.cc-fit-tight > thead th, table.cc-fit-tight > tbody > tr > .cc-fit-title * { overflow-wrap: anywhere; white-space: normal; }   /* a status's line under its word wraps rather than widen the table */
-  table.cc-fit .cc-col-off { display: none !important; }
-  table.cc-fit-cut > tbody > tr { cursor: pointer; }
-  /* The last column shown ends the row as the table's own last one does: its corner rounded, the card's padding after
-     it, and, in a table with no arrow column of its own, the arrow saying the row opens, always the row's last item. */
-  .pg-par-card table.cc-fit tr:first-child > th.cc-fit-last { border-top-right-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)); }
-  table.cc-fit :is(th, td).cc-fit-last { padding-right: var(--cc-cell-x); }
-  table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last { position: relative; padding-right: calc(var(--cc-cell-x) + var(--cc-space-l)); }
-  table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last::after { content: "\203A"; position: absolute; right: var(--cc-cell-x); top: 50%; transform: translateY(-50%); color: var(--cc-muted); font-weight: var(--cc-text-weight); }
-  table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
 }
+/* A table its box is too narrow for, on any screen (a laptop's, beside the menu, too) (cc-fit, 35-every-table-sorts.js): as wide as its box, never a width set for a
+   wide window; the columns it dropped gone (in the row's panel), its rows still rows, each opening in full. */
+table.cc-fit { table-layout: auto !important; min-width: 0 !important; width: 100% !important; }
+table.cc-fit > colgroup > col { width: auto !important; }
+table.cc-fit > thead th { white-space: nowrap; }
+table.cc-fit .cc-fit-title { min-width: min(9rem, 40vw); }
+table.cc-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word; }   /* what a cell says wraps before the table outgrows its box */
+table.cc-fit .cc-one-line { white-space: normal; }
+table.cc-fit-tight .cc-fit-title { min-width: 0; }
+table.cc-fit-tight > tbody > tr > td, table.cc-fit-tight > thead th, table.cc-fit-tight > tbody > tr > .cc-fit-title * { overflow-wrap: anywhere; white-space: normal; }   /* a status's line under its word wraps rather than widen the table */
+table.cc-fit-tight .pg-par-status { white-space: normal; align-items: flex-start; } table.cc-fit-tight .pg-par-status > .pg-par-sign { margin-top: calc((1lh - var(--cc-dot)) / 2); }   /* a status's words wrap under each other in a table even its kept columns do not fit ("Needs a decision" at 320px beside a scroll bar), its dot beside the first line */
+table.cc-fit .cc-col-off { display: none !important; }
+table.cc-fit-cut > tbody > tr { cursor: pointer; }
+/* The last column shown ends the row as the table's own last one does: its corner rounded, the card's padding after
+   it, and, in a table with no arrow column of its own, the arrow saying the row opens, always the row's last item. */
+.pg-par-card table.cc-fit tr:first-child > th.cc-fit-last { border-top-right-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)); }
+table.cc-fit :is(th, td).cc-fit-last { padding-right: var(--cc-cell-x); }
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last { position: relative; padding-right: calc(var(--cc-cell-x) + var(--cc-space-l)); }
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last::after { content: "\203A"; position: absolute; right: var(--cc-cell-x); top: 50%; transform: translateY(-50%); color: var(--cc-muted); font-weight: var(--cc-text-weight); }
+table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
 @media (max-width: 720px) {
   .pg-inspect.cc-token-card .cc-token-sample { width: calc(var(--cc-space-xxl) * 2); }   /* a narrower sample column on a phone */
   .cc-main { padding: var(--cc-space-m); width: 100%; box-sizing: border-box; --cc-main-pad: var(--cc-space-m); }
