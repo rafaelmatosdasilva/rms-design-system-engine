@@ -603,6 +603,8 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 - **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
 - **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
+- **Media query widths.** A width a media query is written with (`min-width`, `max-width`, a range) that is none of the theme's breakpoints is a finding, with the nearest one. CSS cannot use a variable in a media query, so a width equal to a breakpoint, or a pixel below it (the `max-width` that meets its `min-width`), is the system's own and no finding. A system that names no breakpoints gets none. The edit check says the same on the line an agent adds.
+- **A CSS variable that comes back to itself.** A custom property written with another (`--a: var(--b)`) whose chain comes back to it, in `:root` or a mode laid over it, is a finding with each file and line of the loop. A browser drops every property in such a loop, so what they style falls back without a word. The edit check says the same when an agent's edit closes a loop, with the theme's own variables.
 
 #### A commit warns, a push refuses
 
@@ -919,7 +921,8 @@ Each finding in `findings.json` says its `layer`, and what its check did with it
 - A check that had nothing to read shows **Not run** with the reason, never Pass.
 - What a check cannot see is listed as not comparable, with the reason, not as a difference.
 - Every check is tested with a mistake planted on purpose, in every feature: the four that count their checks, and every other feature's own checks too, each held to a planted fault it must find and a clean case it must pass. `node lib/feature-checks.mjs` lists them by feature.
-- Every patch the engine hands back is tried first, with `git apply`, on a copy of the files it touches. A patch that no longer applies, or applies and leaves its finding in place, is not offered: the run says why, and its findings stay to fix by hand.
+- The engine run twice on the same project, nothing changed between, writes the same files: the contracts and every view beside them, the token exports and the control center. Only the times it stamps differ.
+- Every patch the engine hands back is tried first, with `git apply`, on a copy of the files it touches. A patch that no longer applies, applies and leaves its finding in place, or breaks another check on the styles it touches (a loop of CSS variables, a value written by hand), is not offered: the run says why, and its findings stay to fix by hand.
 - Every check that can be written another way is tested with legal work written that way too: a colour as `rgb()`, a hover guarded with `:not(:disabled)`, a transition in its longhands, a time in seconds, a shadow without its zeros. It must say the same as it does of the usual way. A check that refuses legal work is fixed, never the work.
 
 ### When a check is wrong

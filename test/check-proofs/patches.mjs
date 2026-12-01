@@ -15,7 +15,20 @@ const project = (colour) => {
 const label = (o, kind) => (o.offer ? [] : [kind]);
 const fixedWhen = (holds) => (read) => (read('src/tile.css').includes(holds) ? [] : [`src/tile.css does not hold ${holds}`]);
 
+// A theme where one more var() would close a loop.
+const theme = () => {
+  const dir = tempDir('proof-patch-other-');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src/theme.css'), ':root {\n  --acme-text: #222222;\n  --acme-edge: var(--acme-text);\n}\n');
+  return dir;
+};
+const THEME_DIFF = (to) => `--- a/src/theme.css\n+++ b/src/theme.css\n@@ -1,4 +1,4 @@\n :root {\n-  --acme-text: #222222;\n+  --acme-text: ${to};\n   --acme-edge: var(--acme-text);\n }\n`;
+
 export const proofs = {
+  'patch-proof.mjs:patch-breaks-other': {
+    planted: () => label(offered(theme(), THEME_DIFF('var(--acme-edge)')), 'patch-breaks-other'),
+    clean: () => label(offered(theme(), THEME_DIFF('#333333')), 'patch-breaks-other'),
+  },
   'patch-proof.mjs:patch-does-not-apply': {
     planted: () => label(offered(project('#444444'), DIFF), 'patch-does-not-apply'),
     clean: () => label(offered(project('#333333'), DIFF), 'patch-does-not-apply'),
