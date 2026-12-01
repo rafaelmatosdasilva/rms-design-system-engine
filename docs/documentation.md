@@ -566,6 +566,7 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
 - **A removed name is said.** When the page still names a prop or token the component no longer has, the page says which.
 - **Its examples are checked too.** Each call of a system component in the page's code blocks, the page's own or any other, may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **And drawn.** When you check the layer, each example is drawn by your system's own build (Vue, React, Lit or Angular), as the accessibility check draws every component. An example that throws, or draws nothing, is a finding at its page and line, with why. Only what it writes literally is drawn: a value in an expression is the product's, so that prop keeps the component's default.
 - **A person settles it.** Edit the page, or say it still holds. The answer is kept with who gave it and when. The page is not marked again until the component changes again.
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
@@ -686,6 +687,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A page whose component changed after the page was last edited or confirmed.
 - Two components whose pages say the same, so an agent cannot tell when to use which.
 - A DSDS link to a page or a part of one that was renamed or deleted.
+- An example on a page that throws or draws nothing when the system's own build draws it.
 - A link on a page to a Figma node or file that Figma says is no longer there.
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
