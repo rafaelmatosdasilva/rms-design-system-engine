@@ -14,7 +14,7 @@ import { fromRemote, userJs, launchFirefox } from '../lib/bidi.mjs';
 import { launchSafari, webdriverSession, webdriverPage, whySafariRefused, automationSafaris } from '../lib/webdriver.mjs';
 import { openBrowser } from '../lib/page-driver.mjs';
 import { findFirefox } from '../lib/browsers.mjs';
-import { findChrome } from '../lib/cdp.mjs';
+import { findChrome, TRIES } from '../lib/cdp.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -174,7 +174,14 @@ test('safaridriver is waited for until it answers, and given up on with a reason
     b.kill();
   } finally { await fake.close(); }
   const sh = standIn(tempDir('fake-sd-'), 'safaridriver', 'setTimeout(() => {}, 30000);\n');
-  await assert.rejects(launchSafari(sh, { timeoutMs: 600 }), /did not answer within/);
+  // safaridriver answering slowly is a busy machine, as a slow Chrome or Firefox is, and it had no second go at all.
+  await assert.rejects(launchSafari(sh, { timeoutMs: 200, retryAfterMs: 20 }),
+    (e) => /did not answer within/.test(e.message) && /3 goes on a busy machine: waited 0.02s, waited 0.03s/.test(e.message));
+  // A safaridriver that is not where it was looked for says so, and never takes the run down with it: the spawn's own
+  // error event had no handler, so an unhandled one ended the whole run instead of this one launch.
+  const t1 = Date.now();
+  await assert.rejects(launchSafari(join(tempDir('no-sd-'), 'no-such-safaridriver'), { timeoutMs: 200, retryAfterMs: 500 }), /could not start/);
+  assert.ok(Date.now() - t1 < 1500, `${Date.now() - t1}ms: it waited, where there was nothing to wait for`);
 });
 
 const FIREFOX = findFirefox();
@@ -256,7 +263,13 @@ setTimeout(() => {}, 30000);
   standIn(dir, 'firefox', `require('node:fs').appendFileSync(${JSON.stringify(tries)}, 'x\\n');
 setTimeout(() => {}, 30000);
 `);
-  await assert.rejects(launchFirefox(ff, { timeoutMs: budget(800), retryAfterMs: 50 }), /did not open WebDriver BiDi within/);
-  assert.equal(readFileSync(tries, 'utf8').trim().split('\n').length, 2, 'two tries, then the answer');
-  await assert.rejects(launchFirefox(join(dir, 'no-such-firefox'), { timeoutMs: 800, retryAfterMs: 50 }), /could not be started/);
+  // TRIES goes, each given half as long again to answer: one more go at the same wait met the same wall on a machine
+  // carrying a whole suite, which is what every browser's launch now reads the same way (cdp.mjs tryLaunch).
+  await assert.rejects(launchFirefox(ff, { timeoutMs: budget(800), retryAfterMs: 50 }),
+    (e) => /did not open WebDriver BiDi within/.test(e.message) && /3 goes on a busy machine: waited 0.05s, waited 0.075s/.test(e.message));
+  assert.equal(readFileSync(tries, 'utf8').trim().split('\n').length, TRIES, 'three tries, then the answer');
+  // A Firefox that cannot run at all is answered at once, never waited on.
+  const t0 = Date.now();
+  await assert.rejects(launchFirefox(join(dir, 'no-such-firefox'), { timeoutMs: 800, retryAfterMs: 500 }), /could not be started/);
+  assert.ok(Date.now() - t0 < 500, `${Date.now() - t0}ms: it waited, where there was nothing to wait for`);
 });
