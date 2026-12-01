@@ -566,6 +566,7 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
 - **A removed name is said.** When the page still names a prop or token the component no longer has, the page says which.
 - **Its examples are checked too.** Each call of a system component in the page's code blocks, the page's own or any other, may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **And drawn.** When you check the layer, each example is drawn by your system's own build (Vue, React, Lit or Angular), as the accessibility check draws every component. An example that throws, or draws nothing, is a finding at its page and line, with why. Only what it writes literally is drawn: a value in an expression is the product's, so that prop keeps the component's default.
 - **A person settles it.** Edit the page, or say it still holds. The answer is kept with who gave it and when. The page is not marked again until the component changes again.
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
@@ -664,7 +665,9 @@ A Markdown page's own links are checked the same way:
 - **A link to another page of the layer** (`./badge.md`) that no page is any more, because it was renamed, moved or deleted.
 - **A link to a heading** (`./badge.md#sizes`, or `#sizes` on the same page) that the page no longer has.
 
-A web address, a link outside the layer's folder or a Figma link is not judged: the layer alone cannot say it is gone.
+- **A link to a Figma node** (`figma.com/design/<file>/…?node-id=12-34`) on any page, asked of Figma itself: one call per file, for only the nodes the pages link to, when `FIGMA_TOKEN` is set. It runs when Figma is read and when you check the layer. A node or a file Figma says is gone is a finding. A link nobody could ask about (no token, no access to the file, Figma unreachable) is no finding, and the run says how many were not followed.
+
+A web address and a link outside the layer's folder are not judged: the layer alone cannot say they are gone.
 
 ### Where each page came from
 
@@ -684,6 +687,8 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A page whose component changed after the page was last edited or confirmed.
 - Two components whose pages say the same, so an agent cannot tell when to use which.
 - A DSDS link to a page or a part of one that was renamed or deleted.
+- An example on a page that throws or draws nothing when the system's own build draws it.
+- A link on a page to a Figma node or file that Figma says is no longer there.
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
 - A list of props, components or tokens copied into the layer that will go out of date.
@@ -724,6 +729,11 @@ Each of these is a finding with the decision it is about, gives the same answer 
 - **A decision to look at again.** An answered proposal whose component changed since it was decided.
 - **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
 - **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
+- **A record that is not there.** A record that says it supersedes, or is superseded by, one the folder does not have.
+- **Records that overrule each other in a loop.** Records that supersede each other round in a circle, so none of them is in force.
+- **Two decisions in force.** A record another one supersedes that still says Accepted.
+- **Superseded by nothing.** A record that says Superseded with no record that supersedes it, so what replaced it cannot be found.
+- **A status nobody can read.** A record whose status is none of draft, proposed, accepted, rejected, deprecated and superseded.
 - **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
 - **A component replaced by itself.** A replacement that points back at the component it replaces.
 - **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
@@ -752,6 +762,9 @@ rms-design-system-engine --decision-records
   decision was rewritten in place is a finding, with each commit that did it. Moving its status on, or adding the
   link to the record that replaced it, is the lifecycle working and is not a finding. A record written after the
   release is a new decision, not an edit.
+- **The chain holds.** A link to a record that is not in the folder, records that supersede each other in a loop, a
+  record superseded that still says Accepted, one that says Superseded and nothing supersedes, and a status outside the
+  lifecycle are each a finding. A link to a page elsewhere (an address) is not read as a record.
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
 **Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a
