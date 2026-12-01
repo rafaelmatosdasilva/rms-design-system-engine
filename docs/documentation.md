@@ -664,7 +664,9 @@ A Markdown page's own links are checked the same way:
 - **A link to another page of the layer** (`./badge.md`) that no page is any more, because it was renamed, moved or deleted.
 - **A link to a heading** (`./badge.md#sizes`, or `#sizes` on the same page) that the page no longer has.
 
-A web address, a link outside the layer's folder or a Figma link is not judged: the layer alone cannot say it is gone.
+- **A link to a Figma node** (`figma.com/design/<file>/…?node-id=12-34`) on any page, asked of Figma itself: one call per file, for only the nodes the pages link to, when `FIGMA_TOKEN` is set. It runs when Figma is read and when you check the layer. A node or a file Figma says is gone is a finding. A link nobody could ask about (no token, no access to the file, Figma unreachable) is no finding, and the run says how many were not followed.
+
+A web address and a link outside the layer's folder are not judged: the layer alone cannot say they are gone.
 
 ### Where each page came from
 
@@ -684,6 +686,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A page whose component changed after the page was last edited or confirmed.
 - Two components whose pages say the same, so an agent cannot tell when to use which.
 - A DSDS link to a page or a part of one that was renamed or deleted.
+- A link on a page to a Figma node or file that Figma says is no longer there.
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
 - A list of props, components or tokens copied into the layer that will go out of date.
