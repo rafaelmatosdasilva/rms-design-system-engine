@@ -179,9 +179,13 @@ test('safaridriver is waited for until it answers, and given up on with a reason
     (e) => /did not answer within/.test(e.message) && /3 goes on a busy machine: waited 0.02s, waited 0.03s/.test(e.message));
   // A safaridriver that is not where it was looked for says so, and never takes the run down with it: the spawn's own
   // error event had no handler, so an unhandled one ended the whole run instead of this one launch.
-  const t1 = Date.now();
-  await assert.rejects(launchSafari(join(tempDir('no-sd-'), 'no-such-safaridriver'), { timeoutMs: 200, retryAfterMs: 500 }), /could not start/);
-  assert.ok(Date.now() - t1 < 1500, `${Date.now() - t1}ms: it waited, where there was nothing to wait for`);
+  // Counted, not timed, for the reason the Firefox test below carries: a slow machine is not a retry.
+  const sdDir = tempDir('no-sd-'), sdTries = join(sdDir, 'tries');
+  writeFileSync(sdTries, '');
+  const sdGone = standIn(sdDir, 'safaridriver-gone', `require('node:fs').appendFileSync(${JSON.stringify('X')}, 'x\n');`.replace("'X'", JSON.stringify(sdTries)));
+  rmSync(sdGone);
+  await assert.rejects(launchSafari(sdGone, { timeoutMs: 200, retryAfterMs: 50 }), /could not start/);
+  assert.equal(readFileSync(sdTries, 'utf8').trim(), '', 'it never ran, and was never tried again');
 });
 
 const FIREFOX = findFirefox();
@@ -268,8 +272,12 @@ setTimeout(() => {}, 30000);
   await assert.rejects(launchFirefox(ff, { timeoutMs: budget(800), retryAfterMs: 50 }),
     (e) => /did not open WebDriver BiDi within/.test(e.message) && /3 goes on a busy machine: waited 0.05s, waited 0.075s/.test(e.message));
   assert.equal(readFileSync(tries, 'utf8').trim().split('\n').length, TRIES, 'three tries, then the answer');
-  // A Firefox that cannot run at all is answered at once, never waited on.
-  const t0 = Date.now();
-  await assert.rejects(launchFirefox(join(dir, 'no-such-firefox'), { timeoutMs: 800, retryAfterMs: 500 }), /could not be started/);
-  assert.ok(Date.now() - t0 < 500, `${Date.now() - t0}ms: it waited, where there was nothing to wait for`);
+  // A Firefox that cannot run at all is answered at once, never waited on. Counted, not timed: the wall clock says
+  // how fast the machine is, not what the launch did, and a Windows runner took 922ms to fail a spawn with no retry
+  // in it at all, which read as a retry that never happened.
+  writeFileSync(tries, '');
+  const never = standIn(dir, 'firefox-gone', `require('node:fs').appendFileSync(${JSON.stringify(tries)}, 'x\\n'); process.exit(1);`);
+  rmSync(never);   // named, then taken away: the spawn itself fails, which is not a busy machine
+  await assert.rejects(launchFirefox(never, { timeoutMs: 800, retryAfterMs: 50 }), /could not be started/);
+  assert.equal(readFileSync(tries, 'utf8').trim(), '', 'it never ran, and was never tried again');
 });

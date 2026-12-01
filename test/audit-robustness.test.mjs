@@ -2,7 +2,7 @@
 // survives an environment without `node` on PATH.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -59,10 +59,14 @@ test('browser: a Chrome that never becomes ready gives up with a clear reason, a
 });
 
 test('browser: a machine with no Chrome at all is never tried again, and says so at once', async () => {
-  const t0 = Date.now();
   // The spawn itself failing is not a busy machine: trying it again only makes the same answer slower.
-  await assert.rejects(launchChrome('/nonexistent/chrome-binary', { timeoutMs: 400, retryAfterMs: 500 }), /could not start/);
-  assert.ok(Date.now() - t0 < 400, `${Date.now() - t0}ms: it waited, where there was nothing to wait for`);
+  // Counted, not timed: the wall clock says how fast the machine is, not what the launch did.
+  const dir = makeFixture({}), tries = join(dir, 'tries');
+  writeFileSync(tries, '');
+  const gone = standIn(dir, 'chrome-gone', `require('node:fs').appendFileSync(${JSON.stringify('TRIES')}, 'x\n');`.replace("'TRIES'", JSON.stringify(tries)));
+  rmSync(gone);   // named, then taken away, so the spawn itself fails
+  await assert.rejects(launchChrome(gone, { timeoutMs: 400, retryAfterMs: 50 }), /could not start/);
+  assert.equal(readFileSync(tries, 'utf8').trim(), '', 'it never ran, and was never tried again');
 });
 
 test('audit: runs its gates with its own Node, so a PATH without node does not crash it', () => {
