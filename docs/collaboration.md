@@ -442,6 +442,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A colour, font, text style, radius or space on the page that is not one of the system tokens.
 - An accessibility problem in the markup of the control center page itself.
 - Page text on its own background below 4.5 to 1 in a mode.
+- A figure the page shows that the files the engine wrote do not bear out, counted again by a second path.
 
 ## Try components in a playground
 
