@@ -122,7 +122,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Finds a control laid over a component, a sign it is missing an option. The same one built three times is a gap in the system.
 - Sorts each gap and each proposed change into local (it stays in one product) or shared (it changes what other products get), with the reason in one line. Only the shared ones wait on the person who decides.
 - Checks Tailwind classes against Figma.
-- Tries each patch it hands back on a copy of your code first, and holds back one that does not apply or does not fix what it was for.
+- Tries each patch it hands back on a copy of your code first, and holds back one that does not apply, does not fix what it was for, or breaks another check.
 - Finds a media query written with a width none of your breakpoints holds, with the nearest one.
 - Finds a CSS variable that comes back to itself through `var()`, which a browser drops without a word.
 - Warns at a commit and stops a push, only for what the change uses: a value written by hand, a name the system does not have, or a difference in a component it uses. The rest of the system's debt never slows a commit.
