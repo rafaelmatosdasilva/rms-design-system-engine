@@ -729,6 +729,11 @@ Each of these is a finding with the decision it is about, gives the same answer 
 - **A decision to look at again.** An answered proposal whose component changed since it was decided.
 - **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
 - **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
+- **A record that is not there.** A record that says it supersedes, or is superseded by, one the folder does not have.
+- **Records that overrule each other in a loop.** Records that supersede each other round in a circle, so none of them is in force.
+- **Two decisions in force.** A record another one supersedes that still says Accepted.
+- **Superseded by nothing.** A record that says Superseded with no record that supersedes it, so what replaced it cannot be found.
+- **A status nobody can read.** A record whose status is none of draft, proposed, accepted, rejected, deprecated and superseded.
 - **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
 - **A component replaced by itself.** A replacement that points back at the component it replaces.
 - **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
@@ -757,6 +762,9 @@ rms-design-system-engine --decision-records
   decision was rewritten in place is a finding, with each commit that did it. Moving its status on, or adding the
   link to the record that replaced it, is the lifecycle working and is not a finding. A record written after the
   release is a new decision, not an edit.
+- **The chain holds.** A link to a record that is not in the folder, records that supersede each other in a loop, a
+  record superseded that still says Accepted, one that says Superseded and nothing supersedes, and a status outside the
+  lifecycle are each a finding. A link to a page elsewhere (an address) is not read as a record.
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
 **Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a
