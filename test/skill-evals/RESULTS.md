@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: The rename carried into what main added while this branch waited (continuous evaluation)
+
+What changed since the entry below (engine 4b783870): The rename carried into what main added while this branch waited.
+
+Guide set measured: `728d7ac2ac45` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 13a5e25f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md f46bbc58` `rms-design-system-engine.md c6e8d2dd`
+
+**The agent changed.** These runs went through the Agent SDK where the runs before went through the command line, so their versions (2.1.330, 2.1.332) are not one numbering and neither is a step from the other, and the agent's command line bundles other skills than in the runs before (2.1.330 → 2.1.332; removed schedule): a change in the results may come from them, not from the guide.
+
+| Haiku, engine fc8d333f | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.053 | 0.035 |
+| Input a run | 95k | 84k |
+| Turns a run | 3.4 | 4.1 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 84k a run against 95k, in 4.1 turns against 3.4. no task changed state, and no run moved: the same result. Records: `records/2026-12-01-the-rename-carried-into-what`.
+
 ## 2026-11: Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale (continuous evaluation)
 
 What changed since the entry below (engine d84183ff): A name read from Figma can never become code in the script that changes it (#817); A ruled-out option that comes back is found, with the decision that ruled it out (#812); Nobody waits unseen: one issue lists everyone waiting on an answer (#818); Skill evaluation on main's guide: 82/82 once the secret check reads a thing's own token as a design token; A Ruby a busy machine never let answer is tried once more, not read as bad YAML (#820); A check that could not run is said apart from one nobody installed (#819); Patches proved before they are offered, and guideline examples and links checked against the system (#824); A prototype's kept request is read only when it has the right shape; AGENTS.md sends agents to issues (#821); A first look that writes nothing, and one answer to which source is right (#823); Who decided, never only who ran the command (#825); Runs that went red while nothing was wrong, and a Back that never landed (#811); A page that measured nothing says so, instead of every token reading as wrong (#810); The look's folder is named as the engine names it, so Windows reads it too (#829); A status wraps in a table even its kept columns do not fit, so the page fits 320px beside a scroll bar; Figma library rules: a name for each layer Figma named, descriptions that say nothing, the properties a component lacks (#830); Every feature people can use shows the checks it runs: specs 8, guidelines 31, control center 4, lint 36 (#831). The guide changed in `reference/config.md`, `reference/usage.md`.

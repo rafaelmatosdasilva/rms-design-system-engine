@@ -368,5 +368,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-11-30-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine d84183ff) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 | `2026-11-30-merge-remote-tracking-branch-origin-2` | The 25 guide tasks on Haiku (engine 4b783870) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 | `2026-11-30-the-engine-s-own-files-2` | The 25 guide tasks on Haiku (engine 8a0334bc) | "The engine's own files, the page's names and its code say control center too" |
+| `2026-12-01-the-rename-carried-into-what` | The 25 guide tasks on Haiku (engine fc8d333f) | "The rename carried into what main added while this branch waited" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
