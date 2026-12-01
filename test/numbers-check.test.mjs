@@ -1,7 +1,7 @@
 // numbers-check.mjs - every figure the control center shows, counted again from the facts before it is published.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recount, shownBy, numbersFindings, numbersLines } from '../lib/numbers-check.mjs';
+import { recount, shownBy, numbersFindings, numbersLines, wholeSystem } from '../lib/numbers-check.mjs';
 
 const facts = {
   '.design-system-engine-out/differences.json': { total: 7, kept: [{ a: 1 }, { b: 2 }] },
@@ -46,4 +46,25 @@ test('what the run says, and that a page nobody could check never reads as check
   assert.deepEqual(numbersLines([], { checked: 4 }), [], 'every figure agreeing says nothing at all');
   // Nothing to read is not a pass: it is said, so a page's figures never stand unchecked in silence.
   assert.match(numbersLines([], { checked: 0 }).join('\n'), /NO FIGURE COULD BE COUNTED AGAIN/);
+});
+
+test('a page built for some components only is never held against the whole system\'s facts', () => {
+  // Found by this check's own first run: a one-component page was compared with the system's accessibility results
+  // and read as 0 against 2. A false alarm here would make the check worse than no check at all.
+  const scoped = { scope: { asked: ['button'] }, differences: { total: 1, kept: 0 },
+    components: [{ a11y: { checked: { issues: [{ blockers: 0 }] } } }] };
+  assert.equal(wholeSystem(scoped), false);
+  assert.deepEqual(numbersFindings(scoped, { differences: 7, a11yBlockers: 2 }), []);
+  assert.equal(wholeSystem({ components: [] }), true);
+});
+
+test('blockers are added up only when every component on the page was checked', () => {
+  // One component whose accessibility was never read holds blockers nobody counted, so the sides would differ for a
+  // reason that is not a fault: the figure is left out rather than compared.
+  const partly = { components: [{ a11y: { checked: { issues: [{ blockers: 2 }] } } }, { a11y: { checked: { notRead: true } } }] };
+  assert.equal(shownBy(partly).a11yBlockers, undefined);
+  assert.deepEqual(numbersFindings(partly, { a11yBlockers: 9 }), []);
+  const all = { components: [{ a11y: { checked: { issues: [{ blockers: 1 }] } } }, { a11y: { checked: { issues: [{ blockers: 1 }] } } }] };
+  assert.equal(shownBy(all).a11yBlockers, 2);
+  assert.deepEqual(numbersFindings(all, { a11yBlockers: 3 }).map((f) => f.figure), ['a11yBlockers']);
 });
