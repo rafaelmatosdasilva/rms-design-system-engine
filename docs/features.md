@@ -197,7 +197,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
 
-[52 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
+[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
 
 *Today: automated checks against WCAG 2.2 A and AA. They find many failures, but they cannot prove a product meets WCAG or judge whether its words make sense. What a screen reader says is read from the browser, and from VoiceOver or NVDA themselves only when you ask.*
 
@@ -269,7 +269,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
 
-[32 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
+[33 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
 
 *Today: it reads DSDS or Markdown and MDX pages from GitLab, GitHub (Enterprise too) or a folder in your project, and pages kept in Notion or Confluence. Its own fixes go back where the layer lives, in its own format: a commit or a merge request on GitLab, a commit or a pull request on GitHub, or the pages in your folder rewritten for you to commit. Notion and Confluence are only read: each fix is listed for a person to make there. The engine writes only what it is sure of. Everything else is a draft for a person to approve.*
 
