@@ -1,0 +1,46 @@
+# A pull request here merges only once it is up to date with main (the branch rules), so its checks ran on what it
+# will land on. The cost nobody had accounted for: when main moves, every open pull request goes BEHIND, and
+# auto-merge waits. It does not fail, it raises nothing, and the pull request keeps its green tick, so from outside it
+# is indistinguishable from one merging in a minute. Five sat for hours that way in one afternoon, and what found them
+# was somebody asking why nothing had landed.
+#
+# So the branch is brought up to date by the thing that put it behind: a merge into main runs this. One at a time, the
+# oldest first (lib/update-behind.mjs) - updating them all starts a full run of the suite for each, and only one of
+# them can merge, which puts the rest behind again and throws their runs away. That one merges, and its own merge
+# starts the next.
+#
+# The daily run is the second pair of eyes, for the day a push event is missed: the push is what this really leans on.
+name: Update behind
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '47 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never cancelled part-way: a run that has already asked GitHub to update a branch should finish
+# saying so.
+concurrency:
+  group: update-behind
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Bring the pull request at the front of the queue up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node lib/update-behind.mjs update
