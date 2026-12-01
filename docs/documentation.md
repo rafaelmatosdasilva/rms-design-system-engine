@@ -447,6 +447,10 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A token of the system that a token export does not carry.
 - A token a token export carries with another value than the system has.
 - A value in another mode that a token export able to hold modes does not carry.
+- A written spec whose component the system does not have any more.
+- A prop a written spec names that its component does not take any more.
+- An option a written spec says a prop takes that the prop does not take any more.
+- A token a written spec styles a part with that the system does not declare any more.
 
 ## Maintain usage guidelines
 
