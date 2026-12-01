@@ -455,3 +455,11 @@ Early development. Each component's page opens on its Playground: the component 
 - **It works as in your products.** Your system's own scripts run (`systemScripts` in `ds-config.json`), a selection moves when you click it, and an overlay opens with its own animation.
 - **Every framework's own motion.** A Vue component enters and leaves with its `<transition>`, an Angular one with the classes its `animate.enter` and `animate.leave` name, and a Lit component or a plain custom element with the animations on its `:host`. Hide, Show, Play entry and Play exit play each one.
 - **The lists a case needs.** A bar's tabs, a list's items: read from the component's own loop (Vue's `v-for`, Angular's `@for` and `*ngFor`, a Lit template's `map`), so it is never drawn empty. Its code writes them as that framework binds them (`:tabs`, `[tabs]`, `.tabs=${…}`, `tabs={…}`).
+
+### What the Playground is checked for
+
+Each of these is said when the control center is built, gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- An option of a Playground control that its build drew other options of, never this one, so choosing it shows nothing new.
+- A Playground control that opens on a value that is none of its own options.
+- Two options of one Playground control that draw the same markup, so the code does nothing with the choice.
