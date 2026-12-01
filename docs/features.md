@@ -236,7 +236,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Developers and AI tools build from the same spec, and nobody keeps it up to date by hand.
 
-[8 deterministic checks](documentation.md#what-the-specs-are-checked-for)
+[12 deterministic checks](documentation.md#what-the-specs-are-checked-for)
 
 *Today: contracts are rewritten on every run. A component with no description is listed, since a description is what an agent reads first.*
 
