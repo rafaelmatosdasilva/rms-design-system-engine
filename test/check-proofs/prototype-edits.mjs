@@ -185,6 +185,11 @@ export const proofs = {
     planted: () => said(edit(['.card { color: var(--text-primry); }'], colours, { sheet: true })),
     clean: () => said(edit(['.card { color: var(--text-primary); }'], colours, { sheet: true })),
   },
+  // A loop of custom properties: the browser drops every property in it and the page falls back without a word.
+  'edit-check.mjs:variable loop': {
+    planted: () => said(editAt(':root {\n  --a: var(--b);\n  --b: var(--a);\n}', [2], {}, { sheet: true, isTheme: true })),
+    clean: () => said(editAt(':root {\n  --a: var(--b);\n  --b: 8px;\n}', [2], {}, { sheet: true, isTheme: true })),
+  },
   'edit-check.mjs:prop-name': {
     planted: () => said(edit(['<Chip Size="L" />'], colours)),
     clean: () => said(edit(['<Chip size="L" />'], colours)),
