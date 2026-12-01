@@ -62,11 +62,11 @@
 [data-tone="danger"] { background: var(--sg-danger) !important; border-color: var(--sg-danger) !important; color: var(--sg-on-danger) !important; }
 /* A modal (a confirmation): the page's card, its title and words at the page's sizes, entering with a short ease. */
 .sg-dialog { font-weight: var(--sg-text-weight); line-height: var(--sg-lh); width: min(30rem, calc(100vw - 2 * var(--sg-space-l))); margin: auto; padding: var(--sg-space-xl); border: var(--sg-line); border-radius: var(--sg-radius); background: var(--sg-bg); color: var(--sg-text); box-shadow: var(--sg-shadow-lift); }
-.sg-dialog::backdrop { background: color-mix(in srgb, var(--sg-bg) 55%, transparent); backdrop-filter: blur(2px); }
-.sg-dialog[open] { animation: sg-dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.sg-dialog[open]::backdrop { animation: sg-fade-in 0.24s ease-out; }
-.sg-dialog.is-closing { animation: sg-dialog-out 0.16s ease-in forwards; }
-.sg-dialog.is-closing::backdrop { animation: sg-fade-out 0.16s ease-in forwards; }
+.sg-dialog::backdrop { background: var(--sg-overlay); }   /* the page's one overlay (00-start.css) */
+.sg-dialog[open] { animation: sg-dialog-in var(--sg-overlay-in); }
+.sg-dialog[open]::backdrop { animation: sg-fade-in var(--sg-overlay-in); }
+.sg-dialog.is-closing { animation: sg-dialog-out var(--sg-overlay-out) forwards; }
+.sg-dialog.is-closing::backdrop { animation: sg-fade-out var(--sg-overlay-out) forwards; }
 @keyframes sg-dialog-in { from { opacity: 0; transform: translateY(var(--sg-space-s)) scale(0.97); } }
 @keyframes sg-dialog-out { to { opacity: 0; transform: translateY(var(--sg-space-xs)) scale(0.98); } }
 @keyframes sg-fade-in { from { opacity: 0; } }

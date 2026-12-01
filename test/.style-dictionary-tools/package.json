@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Style Dictionary, the real tool, which builds the style-dictionary.json the tokens export writes, for test/style-dictionary-real.test.mjs.",
+  "dependencies": {
+    "style-dictionary": "5.8.0"
+  }
+}

@@ -309,15 +309,3 @@ test('an edit that pairs a colour with the wrong surface is told so, with the co
   // A rule that sets only the text colour pairs nothing: what is under it is whatever the page puts there.
   assert.deepEqual(editFindings(['  color: var(--content-on-interactive);'], '.x {\n  color: var(--content-on-interactive);\n}', only, { sheet: true }).filter((f) => f.kind === 'pair'), []);
 });
-
-test('an edit that closes a loop of custom properties is named: the browser drops every property in it', () => {
-  const truth = steeringTruth({ catalog: { components: {} }, cssVars: ['--brand', '--brand-strong', '--pad', '--ok', '--base'] });
-  const full = ':root {\n  --brand: var(--brand-strong);\n  --brand-strong: var(--brand);\n  --pad: calc(var(--pad) * 2);\n  --ok: var(--base);\n  --base: 8px;\n}';
-  const found = editFindings(['  --brand-strong: var(--brand);', '  --pad: calc(var(--pad) * 2);', '  --ok: var(--base);'],
-    full, { truth, tokenByValue: new Map() }, { isTheme: true, sheet: true });
-  assert.deepEqual(found.map((f) => f.kind), ['variable loop', 'variable loop'], 'the alias that points at a value is left alone');
-  assert.deepEqual(found.map((f) => f.line), [3, 4]);
-  assert.match(found[0].text, /^--brand-strong uses --brand uses --brand-strong again: a loop/);
-  assert.match(found[0].text, /falls back without a word/);
-  assert.match(found[1].text, /^--pad uses --pad again: a loop/, 'a property that uses itself is a loop of one');
-});

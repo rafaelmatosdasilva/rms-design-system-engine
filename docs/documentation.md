@@ -156,7 +156,7 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 | `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
 | `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
 | `json` | `tokens.json` | The DTCG dictionary above. A Figma boolean, which DTCG 2025.10 has no type for, is kept under `$extensions` with its value in each mode, so a strict DTCG tool still reads the file. |
-| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. |
+| `style-dictionary` | `style-dictionary.json` | Style Dictionary's own JSON. It has no place for a second mode, and the run says how many tokens have one. The engine's tests build it with Style Dictionary itself. |
 | `tokens-studio` | `tokens-studio.json` | A set per collection and a theme per mode. |
 | `wordpress` | `wordpress/theme.json`, `wordpress/styles/<mode>.json` | Your tokens as presets, and a style variation per other mode. Your components' styles come from your code, so they are left out here: `--wordpress` in a project adds them. |
 
@@ -433,6 +433,19 @@ Each build of the control center compares the contracts with the ones the last b
 - **Only real changes.** A build that writes the same contracts again adds nothing, and the first build only records what it read.
 - **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule. A scheduled build names the schedule.
 
+### What the specs are checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A Code Connect mapping that points at a Figma node no contract has.
+- A Code Connect mapping that reads a Figma property its contract does not have.
+- A Code Connect enum option that is not one of the options its contract lists.
+- A token export that breaks its format, such as a DTCG colour written as text or a theme.json preset with no slug.
+- A token export that refers to something it does not hold, such as var(--x) that no rule declares.
+- A token of the system that a token export does not carry.
+- A token a token export carries with another value than the system has.
+- A value in another mode that a token export able to hold modes does not carry.
+
 ## Maintain usage guidelines
 
 The intent layer says why each component exists, when to use it and when not, and what was decided. It gathers from three places: your own pages wherever they live, Figma's descriptions and notes, and the comments your engineers wrote in the code. The engine writes what it is sure of; what needs judgement is a draft, and a person reviews and approves it.
@@ -553,6 +566,7 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
 - **A removed name is said.** When the page still names a prop or token the component no longer has, the page says which.
 - **Its examples are checked too.** Each call of a system component in the page's code blocks, the page's own or any other, may set only props it has today, to values they take. An example is what an agent copies, so one written for an older version is marked Out of date, with the prop or value it no longer has. An expression, an event and a directive are left alone.
+- **And drawn.** When you check the layer, each example is drawn by your system's own build (Vue, React, Lit or Angular), as the accessibility check draws every component. An example that throws, or draws nothing, is a finding at its page and line, with why. Only what it writes literally is drawn: a value in an expression is the product's, so that prop keeps the component's default.
 - **A person settles it.** Edit the page, or say it still holds. The answer is kept with who gave it and when. The page is not marked again until the component changes again.
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
@@ -651,7 +665,9 @@ A Markdown page's own links are checked the same way:
 - **A link to another page of the layer** (`./badge.md`) that no page is any more, because it was renamed, moved or deleted.
 - **A link to a heading** (`./badge.md#sizes`, or `#sizes` on the same page) that the page no longer has.
 
-A web address, a link outside the layer's folder or a Figma link is not judged: the layer alone cannot say it is gone.
+- **A link to a Figma node** (`figma.com/design/<file>/…?node-id=12-34`) on any page, asked of Figma itself: one call per file, for only the nodes the pages link to, when `FIGMA_TOKEN` is set. It runs when Figma is read and when you check the layer. A node or a file Figma says is gone is a finding. A link nobody could ask about (no token, no access to the file, Figma unreachable) is no finding, and the run says how many were not followed.
+
+A web address and a link outside the layer's folder are not judged: the layer alone cannot say they are gone.
 
 ### Where each page came from
 
@@ -660,6 +676,44 @@ A DSDS page can say how it was written (`metadata.origin`: by a person, with hel
 - **Agents weigh it.** A page a tool or model wrote that no person has reviewed reaches agents with a note: where Figma, the code or a page a person wrote says otherwise, follow them.
 - **Your approvals are kept.** When you approve or rewrite drafts on a DSDS page (`--review-drafts`), the page says it was written with help and records your review: who (`human:<your git name>`, or `--by`) and the day. A page a tool wrote stays marked generated, reviewed. A dropped draft is no review.
 - **The engine's own view says it too.** Every entry of the DSDS view under `contracts/dsds/` says the engine wrote it from Figma, the code and your pages, and a component's says which of its guidelines are your own words.
+
+### What the guidelines are checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A team rule too vague for a reviewer to check, with a checkable rewrite drafted from the page.
+- A name a page writes as code that no component, prop, token or file of the system has.
+- A page that sets a prop to a value it does not take, or says what the code or the accessibility check contradicts.
+- A page whose component changed after the page was last edited or confirmed.
+- Two components whose pages say the same, so an agent cannot tell when to use which.
+- A DSDS link to a page or a part of one that was renamed or deleted.
+- An example on a page that throws or draws nothing when the system's own build draws it.
+- A link on a page to a Figma node or file that Figma says is no longer there.
+- A link on a page to a page of the layer, or to a heading on one, that is no longer there.
+- An example on a page that gives another system component a prop or value it does not take.
+- A list of props, components or tokens copied into the layer that will go out of date.
+- Copy that uses a word the content guidance says to avoid.
+- A button whose label does not start with a verb where the guidance asks for one.
+- An error message that blames the person where the guidance rules it out.
+- Copy in title case where the guidance asks for sentence case, or the other way round.
+- A destructive action built against its kind: no confirmation when permanent, or no undo when undoable.
+- A component with no page in the intent layer.
+- A component page that does not say what the component is for.
+- A component page that shows no example of it in use.
+- A prop that no code comment and no page line describes.
+- A list or object prop whose items no comment describes.
+- A field the product gives a prop that no comment lists.
+- A prop with several values where nothing says which one to choose.
+- A component page that never says what the keyboard does in it.
+- A component that holds content where nothing says what it does when it does not fit.
+- A component with two actions where nothing says what it shows with one only.
+- An event nothing says when it is sent or what it carries.
+- A named slot nothing says what goes in.
+- Two components with names alike whose pages say nothing that tells them apart.
+- Two rules of the same authority that say opposite things about the same component.
+- One rule written twice in different words in two places.
+- A rule that names nothing the system has and that no check can read.
+- A common mistake written without why it fails or what to use instead.
 
 ## Record design decisions
 
@@ -675,6 +729,11 @@ Each of these is a finding with the decision it is about, gives the same answer 
 - **A decision to look at again.** An answered proposal whose component changed since it was decided.
 - **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
 - **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
+- **A record that is not there.** A record that says it supersedes, or is superseded by, one the folder does not have.
+- **Records that overrule each other in a loop.** Records that supersede each other round in a circle, so none of them is in force.
+- **Two decisions in force.** A record another one supersedes that still says Accepted.
+- **Superseded by nothing.** A record that says Superseded with no record that supersedes it, so what replaced it cannot be found.
+- **A status nobody can read.** A record whose status is none of draft, proposed, accepted, rejected, deprecated and superseded.
 - **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
 - **A component replaced by itself.** A replacement that points back at the component it replaces.
 - **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
@@ -703,6 +762,9 @@ rms-design-system-engine --decision-records
   decision was rewritten in place is a finding, with each commit that did it. Moving its status on, or adding the
   link to the record that replaced it, is the lifecycle working and is not a finding. A record written after the
   release is a new decision, not an edit.
+- **The chain holds.** A link to a record that is not in the folder, records that supersede each other in a loop, a
+  record superseded that still says Accepted, one that says Superseded and nothing supersedes, and a status outside the
+  lifecycle are each a finding. A link to a page elsewhere (an address) is not read as a record.
 - **A record links its contracts, never holds them.** The contracts can change while the decision holds still.
 
 **Ruled out before, shown before anyone asks again.** When a prototype lacks something, or a request asks for it, and a

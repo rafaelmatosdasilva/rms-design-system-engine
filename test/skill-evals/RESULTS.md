@@ -2,6 +2,59 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-11: Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale (continuous evaluation)
+
+What changed since the entry below (engine d84183ff): A name read from Figma can never become code in the script that changes it (#817); A ruled-out option that comes back is found, with the decision that ruled it out (#812); Nobody waits unseen: one issue lists everyone waiting on an answer (#818); Skill evaluation on main's guide: 82/82 once the secret check reads a thing's own token as a design token; A Ruby a busy machine never let answer is tried once more, not read as bad YAML (#820); A check that could not run is said apart from one nobody installed (#819); Patches proved before they are offered, and guideline examples and links checked against the system (#824); A prototype's kept request is read only when it has the right shape; AGENTS.md sends agents to issues (#821); A first look that writes nothing, and one answer to which source is right (#823); Who decided, never only who ran the command (#825); Runs that went red while nothing was wrong, and a Back that never landed (#811); A page that measured nothing says so, instead of every token reading as wrong (#810); The look's folder is named as the engine names it, so Windows reads it too (#829); A status wraps in a table even its kept columns do not fit, so the page fits 320px beside a scroll bar; Figma library rules: a name for each layer Figma named, descriptions that say nothing, the properties a component lacks (#830); Every feature people can use shows the checks it runs: specs 8, guidelines 31, control center 4, lint 36 (#831). The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `2ccdbdc90f7a` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 13a5e25f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md 0757108b` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine 4b783870 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 81/82 | 82/82 |
+| Mean cost a run | 0.052 | 0.053 |
+| Input a run | 89k | 95k |
+| Turns a run | 3.5 | 3.4 |
+| Rule violations | 1 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 95k a run against 89k, in 3.4 turns against 3.5. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-11-30-merge-remote-tracking-branch-origin-2`.
+
+## 2026-11: Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale (continuous evaluation)
+
+What changed since the entry below (engine dd2da006): Figma variables offered by where they may be used, padding per side, the whole library bound in one run (#803); Every token export checked against its format and read back into the tokens before it is handed over (#814); A run that stops on an error nobody expected says where to report it, and that nothing is sent (#815); Figma checks: copies of a component that are not instances, and the pass nearest to failing said with its value (#816). The guide changed in `cookbook/full-audit.md`, `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `dfdc9b216c7c` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 9ecd0c00` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md a3905680` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine d84183ff | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 81/82 |
+| Mean cost a run | 0.048 | 0.052 |
+| Input a run | 80k | 89k |
+| Turns a run | 3.3 | 3.5 |
+| Rule violations | 0 | 1 |
+
+**Reading.** Haiku: 1 of 82 runs failed, fewer passes than the entry below, 1 rule violation. Failed: engine-idea #1: never asks for a token in chat (the reply asks for a secret). A false positive of the check: the reply asked for nothing, "two colours or more share, shows that step's token" read as a secret asked for. The check is fixed (FINDINGS.md), and all 82 runs scored again with it pass. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-11-30-merge-remote-tracking-branch-origin`.
+
+## 2026-11: Control center: one type scale, tables that fit at every width, one overlay (continuous evaluation)
+
+What changed since the entry below (engine 826a784a): Every integration on one list, the capture modules type-checked, and what each recipe is worth measured (#798); A ruled-out decision shown first on the Prototypes and Requests panels (#799); A page's title is the template's size, never the system's heading (#800); A lighter gate before a push: the tests a change reaches, one cache of test tools, and only the recipes that moved (#801); Less waiting for CI: three Dependabot pull requests a day, a newer commit cancels its older run, the DSDS releases cached (#802); What only a drawn page shows, and contrast answered with the system's own colour (#784); The control center's own keyboard, each number's method, and a text style's description whatever its case (#804); Every feature's checks proved, not only four: 180 more checks, each held to a planted fault and a clean case (#806); Record design decisions in early development, with its badges and checks line (#807); A browser command a busy machine never answered is tried again, not failed (#808); Control center: one button family, new Decisions and Rules icons (#809); Control center: one type scale, tables that fit at every width, one overlay. The guide changed in `cookbook/engine-ideas.md`, `reference/maintainers.md`, `reference/usage.md`.
+
+Guide set measured: `009bd97860ad` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md d049818c` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md 50486322` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine dd2da006 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.050 | 0.048 |
+| Input a run | 88k | 80k |
+| Turns a run | 3.5 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 80k a run against 88k, in 3.3 turns against 3.5. no task changed state, and no run moved: the same result. Records: `records/2026-11-30-control-center-one-type-scale`.
 ## 2026-11: Merge origin/main into feat/figma-layers-props-descriptions (continuous evaluation)
 
 What changed since the entry below (engine 06b14e09): A run that stops on an error nobody expected says where to report it, and that nothing is sent (#815); Figma checks: copies of a component that are not instances, and the pass nearest to failing said with its value (#816). The guide changed in `reference/config.md`.

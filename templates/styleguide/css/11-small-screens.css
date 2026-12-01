@@ -11,10 +11,6 @@
 /* A phone's room is narrow: the page's sides 12px, a card's and a table's padding 12px, 20px between two cards. */
 @media (max-width: 720px) { :root { --sg-size-step: 0.6; --sg-cell-x: var(--sg-space-m); --sg-card-gap: calc(var(--sg-space-l) + var(--sg-space-xs)); } }
 @media (max-width: 1100px) {
-  /* A row that scrolls sideways fades where more of it is (sg-more-start / sg-more-end, 35-every-table-sorts.js). */
-  :is(.pg-areas-scroll, .sg-chips, .pg-par-filter, .sg-swipe).sg-more-end { -webkit-mask-image: linear-gradient(to right, var(--sg-text) calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, var(--sg-text) calc(100% - 2.5rem), transparent); }
-  :is(.pg-areas-scroll, .sg-chips, .pg-par-filter, .sg-swipe).sg-more-start { -webkit-mask-image: linear-gradient(to right, transparent, var(--sg-text) 2.5rem); mask-image: linear-gradient(to right, transparent, var(--sg-text) 2.5rem); }
-  :is(.pg-areas-scroll, .sg-chips, .pg-par-filter, .sg-swipe).sg-more-start.sg-more-end { -webkit-mask-image: linear-gradient(to right, transparent, var(--sg-text) 2.5rem, var(--sg-text) calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, var(--sg-text) 2.5rem, var(--sg-text) calc(100% - 2.5rem), transparent); }
   /* Every tip placed over the page by its script (03-a-tip.js), never past the screen's edge. */
   .sg-tip-bubble { position: fixed; left: 8px; top: 8px; right: auto; white-space: normal; max-width: min(18rem, calc(100vw - 16px)); }
   .sg-tip--wide > .sg-tip-bubble { max-width: min(24rem, calc(100vw - 16px)); }

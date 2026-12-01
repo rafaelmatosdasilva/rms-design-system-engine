@@ -17,7 +17,7 @@ html { overflow: visible; height: auto; }
 /* The page's text in the page's own colour: a system's body rule that sets one still wins (this one weighs nothing). */
 :where(html) { color: var(--sg-text); }
 /* The page's own words with room between their lines; a component drawn on it keeps the line height its system gives. */
-.sg-main, .sg-sidebar, .sg-comp-panel-box { line-height: var(--sg-lh); font-weight: var(--sg-text-weight); }   /* its words in the system's text weight, never the browser's thinner one */
+.sg-main, .sg-sidebar, .sg-comp-panel-box { font-size: var(--sg-s); line-height: var(--sg-lh); font-weight: var(--sg-text-weight); }   /* its words in the system's text weight, never the browser's thinner one */
 /* While the page is being drawn (a reload of a large guide), nothing shows but its background: never the empty shell
    with its placeholder words. Shown once drawn, on a script error, or after a few seconds whatever happens. */
 html:not(.sg-ready) body.sg-page > * { visibility: hidden; animation: sg-reveal 0s 6s forwards; }

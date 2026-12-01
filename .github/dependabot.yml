@@ -102,6 +102,7 @@ updates:
       - /test/.reader-tools
       - /test/.claude-cli-tools
       - /test/.wordpress-tools
+      - /test/.style-dictionary-tools
     schedule:
       interval: daily
       time: '09:00'

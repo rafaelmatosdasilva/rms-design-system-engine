@@ -2,7 +2,7 @@
    is a role variable the engine fills with the design system's own tokens (CHROME below); what the system has no
    token for falls back to the template's defaults: the browser's own colours (Canvas, CanvasText; near black and near
    white in a dark mode, never pure) and font, and a small
-   type scale of its own (12, 13, 14 and 15px); the control center check lists it. ──────────────────────────────────── */
+   type scale of its own (12, 14, 16 and 20px, and three display sizes); the control center check lists it. ──────────────────────────────────── */
 :root {
   color-scheme: light dark;
   --sg-stick-gap: var(--sg-card-gap);   /* every page: the room between its stuck bars and a card's or table's stuck head, painted with the page so what scrolls under it is hidden (one value, set here) */
@@ -47,14 +47,17 @@
   --sg-border-hover: var(--sg-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
   /* The default type: its text a step above the browser's (500), its headings 800, its lines 1.4 apart. The page has
      two weights only: the text weight (--sg-m-weight) for every word, the heading weight for titles, tabs and names. */
-  --sg-xs: 0.75rem; --sg-s: 0.8125rem; --sg-s-weight: 500; --sg-m: 0.875rem; --sg-m-weight: 500; --sg-l: 0.9375rem; --sg-l-weight: 800; --sg-xl: calc(var(--sg-l) * 1.2);
+  --sg-xs: 0.75rem; --sg-s: 0.875rem; --sg-s-weight: 500; --sg-m: var(--sg-s); --sg-m-weight: 500; --sg-l: 1rem; --sg-l-weight: 800; --sg-xl: 1.25rem;
   --sg-h1: var(--sg-l); --sg-h2: var(--sg-l); --sg-heading-weight: 800; --sg-lh: 1.4; --sg-lh-read: 1.6;
   /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
      names in its heading weight. */
   --sg-text-weight: calc(var(--sg-m-weight) + 100);
   /* A page's title: the system's largest text style, scaled up, so the guide has its own hierarchy above any system's
      text styles while every size still comes from the system ("title-scale" in styleguide.chrome, ds-config.json, changes it). */
-  --sg-title-scale: 3.125; --sg-title: calc(var(--sg-h1) * var(--sg-title-scale) * var(--sg-size-step));
+  --sg-title-scale: 3; --sg-title: calc(var(--sg-h1) * var(--sg-title-scale) * var(--sg-size-step));
+  /* The page's three display sizes, every one scaled by --sg-size-step on a tablet and a phone: S (30px on a laptop), M
+     the page's title (48px) and L its largest numbers (60px). Nothing larger than --sg-xl is sized any other way. */
+  --sg-display-s: calc(var(--sg-h1) * 1.875 * var(--sg-size-step)); --sg-display-m: var(--sg-title); --sg-display-l: calc(var(--sg-h1) * 3.75 * var(--sg-size-step));
   /* The page's size step: what its largest words (a page's title, a card's number) are scaled by on the screen it is on.
      1 on a laptop and a desktop, smaller on a tablet and a phone (11-small-screens.css). */
   --sg-size-step: 1;
@@ -66,6 +69,12 @@
   /* The page's two timings: a colour or a line that changes (fast), and something that moves (a card, a panel, a mark). */
   --sg-fast: 0.15s ease;
   --sg-move: 0.3s cubic-bezier(0.2, 0, 0, 1);
+  /* Every overlay the page opens over itself (a side panel, the menu on a smaller screen, a dialog): one veil behind it
+     and one motion, set here only. The veil dims the page, the text's colour see-through in light, the page's own
+     near black in dark (never a grey wash). It comes in as something moves (--sg-move) and leaves a little faster. */
+  --sg-overlay: var(--sg-a5);
+  --sg-overlay-in: var(--sg-move);
+  --sg-overlay-out: 0.2s cubic-bezier(0.4, 0, 1, 1);   /* 200ms: the panels are parked and the dialogs removed after it (32-a-component-s-state-in-parity.js, 36-theme-editor.js) */
   --sg-cell-x: var(--sg-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value on every screen but a phone (12px there, 11-small-screens.css), the same a card pads itself with, so a table's words start where a card's do. */
   --sg-mark: 1rem;   /* every mark the page draws itself (the menu's, a button's, the search's, the way back): one size, so their 1.5 lines read one weight */
   --sg-dot: calc(var(--sg-space-xs) * 1.5);   /* every status dot (a parity sign, a chip's, a legend's): one size, 6px on an 8px system */
@@ -75,7 +84,7 @@
   --sg-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
   --sg-card-gap: calc(var(--sg-space-xl) + var(--sg-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */
   --sg-control-h: calc(var(--sg-space-xxl) + var(--sg-space-s));   /* every capsule control's height: a switch, a select, a search, a button (40px on an 8px system) */   /* every table row at least this tall, from the system's spacing */
-  --sg-control-text: var(--sg-s); --sg-control-weight: 600;   /* every control's words: one size and one weight, whatever control it is, tabs too (13px, 600: the owner's, 30 November 2026) */
+  --sg-control-text: var(--sg-s); --sg-control-weight: 600;   /* every control's words: one size and one weight, whatever control it is, tabs too (14px, 600: the owner's, 30 November 2026) */
   --sg-control-fill: color-mix(in srgb, var(--sg-text) 4%, var(--sg-bg));   /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
   --sg-control-h-xs: calc(var(--sg-control-h) - 2 * var(--sg-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
   --sg-control-h-s: calc(var(--sg-control-h) - var(--sg-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
@@ -101,6 +110,7 @@
   --sg-line-solid: color-mix(in srgb, var(--sg-text) 18%, var(--sg-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
   --sg-warning-ink: var(--sg-warning);
   --sg-tint: color-mix(in srgb, var(--sg-text) 2.5%, transparent);
+  --sg-overlay: color-mix(in srgb, var(--sg-bg) 75%, transparent);
 }
 /*{{CHROME}}*/
 /* The page's panels (the menu, a table's head, a card's name, a list over the page) are its background with a faint

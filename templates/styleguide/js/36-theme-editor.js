@@ -767,7 +767,7 @@
       // would on its own (a link, a field, a button).
       // Drawn inside the element's own edge: outside it, a tile's clipping or the cell beside it cut its sides off.
       /* What is picked is named above it, never outlined: an outline sat on what was being judged. */
-      var hl = fdoc.createElement('style'); hl.textContent = '#ts-screen, #ts-screen * { cursor: pointer; } .ts-testing #ts-screen, .ts-testing #ts-screen * { cursor: revert; } .ts-testing #ts-hover-label, .ts-testing #ts-pick-label { display: none !important; } #ts-screen .ts-picked, #ts-screen .ts-picked-part { outline: none !important; } #ts-hover-label, #ts-pick-label { position: absolute; z-index: 2147483646; pointer-events: none; padding: 2px 8px; border-radius: 4px; background: var(--sg-text, #111); color: var(--sg-bg, #fff); box-shadow: var(--sg-shadow-lift, none); font: 600 11px/1.5 system-ui, sans-serif; white-space: nowrap; } #ts-pick-label { z-index: 2147483647; } html, html * { scrollbar-width: none; } html::-webkit-scrollbar, html *::-webkit-scrollbar { display: none; }'; /* a screen scrolls as a phone does, with no bar of its own */ /* the guide's own tooltip (its text colour behind its background colour): it reads whatever the brand */ hl.textContent += ''; fdoc.head.appendChild(hl);
+      var hl = fdoc.createElement('style'); hl.textContent = '#ts-screen, #ts-screen * { cursor: pointer; } .ts-testing #ts-screen, .ts-testing #ts-screen * { cursor: revert; } .ts-testing #ts-hover-label, .ts-testing #ts-pick-label { display: none !important; } #ts-screen .ts-picked, #ts-screen .ts-picked-part { outline: none !important; } #ts-hover-label, #ts-pick-label { position: absolute; z-index: 2147483646; pointer-events: none; padding: 2px 8px; border-radius: 4px; background: var(--sg-text, #111); color: var(--sg-bg, #fff); box-shadow: var(--sg-shadow-lift, none); font: 600 12px/1.5 system-ui, sans-serif; white-space: nowrap; } #ts-pick-label { z-index: 2147483647; } html, html * { scrollbar-width: none; } html::-webkit-scrollbar, html *::-webkit-scrollbar { display: none; }'; /* a screen scrolls as a phone does, with no bar of its own */ /* the guide's own tooltip (its text colour behind its background colour): it reads whatever the brand */ hl.textContent += ''; fdoc.head.appendChild(hl);
       // Full screen is for trying the screens: nothing outlined or named, and the screen does what it does on its own.
       var testing = function () { var f = document.fullscreenElement; return !!(f && f.classList.contains('sg-ts-preview')); };
       fdoc.documentElement.classList.toggle('ts-testing', testing());
@@ -1608,7 +1608,7 @@
       '<div class="sg-dialog-acts">' + SG.sysButton('button', 'Cancel', ' data-no') + SG.sysButton('button', 'Reset changes', ' data-yes data-tone="danger"') + '</div>';
     (document.querySelector('.sg-layout') || document.body).appendChild(d);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, ok = false;
-    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (ok) yes(); else if (back && back.focus) back.focus(); }, still ? 0 : 160); };
+    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (ok) yes(); else if (back && back.focus) back.focus(); }, still ? 0 : 200); };
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); if (e.target.closest('[data-yes]')) { ok = true; shut(); } });
     d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
     d.showModal(); d.querySelector('[data-no]').focus();
@@ -1620,7 +1620,7 @@
       '<div class="sg-dialog-acts">' + SG.sysButton('button', 'Cancel', ' data-no') + SG.sysButton('button', 'Delete theme', ' data-yes data-tone="danger"') + '</div>';
     (document.querySelector('.sg-layout') || document.body).appendChild(d);   // inside the guide's layout: its type and the theme's, as every other control
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (back && back.focus) back.focus(); }, still ? 0 : 160); };
+    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (back && back.focus) back.focus(); }, still ? 0 : 200); };
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); if (e.target.closest('[data-yes]')) { deleteTheme(t.id); shut(); } });
     d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
     d.showModal(); d.querySelector('[data-no]').focus();

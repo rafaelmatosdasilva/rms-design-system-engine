@@ -28,12 +28,12 @@
 .sg-health-count > .sg-health-desc { margin-top: calc(-1 * var(--sg-space-xs)); }   /* the label close under the count, into its line's own space */
 .sg-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--sg-space-s); }
 .sg-health-top + .sg-health-count { margin-top: calc(-1 * var(--sg-space-s)); }   /* the big number 8px closer to its card's title */
-.sg-health-count > .sg-health-num:has(.sg-health-dot) { flex-wrap: nowrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, all on one line */
+.sg-health-count > .sg-health-num:has(.sg-health-dot) { flex-wrap: wrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, on one line while the card has room; the word under the number when it has not, never past the card */
 .sg-health-num > .sg-health-dot { align-self: center; margin-right: calc(var(--sg-space-xs) + var(--sg-space-xxs)); }
 .sg-health-num > .sg-health-dot ~ .sg-health-out { margin-left: var(--sg-space-s); }
 .sg-health-dot { flex: none; width: calc(var(--sg-dot) * 1.5); height: calc(var(--sg-dot) * 1.5); border-radius: var(--sg-radius-pill); background: var(--sg-positive); }   /* green, as the done part of the bar: the big number is that part */
-.sg-health-out { font-size: calc(var(--sg-s) + var(--sg-space-s)); font-weight: var(--sg-heading-weight); color: var(--sg-muted); }   /* of 133, 8px over the text size */
-.sg-health-desc { font-size: calc(var(--sg-s) + var(--sg-space-xxs) / 2); color: var(--sg-text-2); }   /* what the count counts, under it, 1px over the text size */
+.sg-health-out { font-size: var(--sg-xl); font-weight: var(--sg-heading-weight); color: var(--sg-muted); }   /* of 133, 8px over the text size */
+.sg-health-desc { font-size: var(--sg-s); color: var(--sg-text-2); }   /* what the count counts, under it, 1px over the text size */
 .sg-health-num, .sg-health-num.sg-health-num { line-height: normal; }
 .sg-health-count + .sg-health-bar { margin-top: calc(-1 * var(--sg-space-l)); }   /* the bar half as far under the big number: its line keeps room below the digits (and a wrapped word) that they never use */   /* the big count's own line, so a wrapped "of" line never runs into it */   /* the count, then what it is out of on its baseline; wrapped, under it */
 .sg-health-num > .sg-health-out { margin-bottom: var(--sg-space-l); }   /* a word wrapped under the number takes back the room the bar is pulled up by (on the number's own line it changes nothing: the digits are taller) */
@@ -44,8 +44,8 @@
 :root[data-sg-scheme="light"] :is(.sg-health-tile, .sg-health-card) { background: var(--sg-bg); }   /* in light mode a raised card is lighter than the page, never a shade darker */
 .sg-health-card > h3 { font-size: var(--sg-s); font-weight: var(--sg-heading-weight); color: var(--sg-muted); }
 .sg-health-card + .sg-health-card { margin-top: var(--sg-space-l); }
-.sg-health-label { font-size: calc(var(--sg-s) + var(--sg-space-xxs)); color: var(--sg-muted); }
-.sg-health-num { font-size: calc(var(--sg-h1) * 4 * var(--sg-size-step)); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: var(--sg-lh); font-variant-numeric: tabular-nums; }
+.sg-health-label { font-size: var(--sg-l); color: var(--sg-muted); }
+.sg-health-num { font-size: var(--sg-display-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: var(--sg-lh); font-variant-numeric: tabular-nums; }
 .sg-health-num small { font-size: var(--sg-s); font-weight: var(--sg-text-weight); color: var(--sg-muted); }
 .sg-health-sub { font-size: var(--sg-s); color: var(--sg-text-2); }
 .sg-health-bar { display: flex; height: calc(var(--sg-space-xs) * 2); border-radius: var(--sg-radius-pill); background: var(--sg-a4);   /* the empty track, clear enough to read as one */ overflow: hidden; }
@@ -82,7 +82,7 @@ th[aria-sort="ascending"] .sg-mx-tri { transform: rotate(180deg); }
 .sg-mx-sys-head { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: var(--sg-card-gap) 0 var(--sg-space-l); }
 .sg-mx-sys { display: flex; flex-direction: column; gap: var(--sg-card-gap); }
 .sg-todo > .pg-par-card { margin-bottom: 0; }
-.sg-health-go { display: flex; align-items: center; justify-content: space-between; gap: var(--sg-space-s); }   /* how many are complete at the left, the link at the right, one line */
+.sg-health-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sg-space-xs) var(--sg-space-s); }   /* how many are complete at the left, the link at the right, one line while the card has room; the link under the count when it has not, never past the card */
 .sg-health-done { display: inline-flex; align-items: center; gap: var(--sg-space-xs); margin: 0; font-size: var(--sg-m); color: var(--sg-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sg-health-done > svg { flex: none; width: var(--sg-mark); height: var(--sg-mark); }
 .sg-health-done > b { font-weight: var(--sg-heading-weight); color: var(--sg-text); }

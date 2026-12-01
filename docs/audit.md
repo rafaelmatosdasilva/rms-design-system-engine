@@ -595,24 +595,16 @@ check, the control center, the playground, Code Connect drafts, contracts and st
 
 #### Values written by hand
 
-The census (`🧮`) counts each colour, spacing, radius, font size, duration, layer, shadow and media-query width a token should carry, with the token to use when one has that value, the files that guess most first. `rms-design-system-engine --census` lists each one and keeps the count, so it only falls. A file with more than before fails the run.
+The census (`🧮`) counts each colour, spacing, radius, font size, duration, layer and shadow a token should carry, with the token to use when one has that value, the files that guess most first. `rms-design-system-engine --census` lists each one and keeps the count, so it only falls. A file with more than before fails the run.
 
 - **The token for each one.** A colour no token holds is named with the nearest colour token by how it looks, with how far it is. Past a small difference, the system has no colour near it, and it says so. A semantic token is named before a primitive that holds the same value.
 - **A fix, when you ask.** `rms-design-system-engine --census --fix` writes a patch that puts each exact token where its value was. You apply it, and the engine changes nothing itself. A nearest one is named and left for you to choose.
 - **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap, padding side and border that has none, and writes the bindings for the exact ones. Only a variable whose Figma scopes allow that field is offered, so a padding is never offered a width variable. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
 - **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
 - **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
-- **The widths your media queries switch at.** Each `@media` width (`min-width`, `max-width`, a range such as `width >= 48rem`) is read against your breakpoint tokens. One that equals a breakpoint is named with the token, one a pixel under it is read as that breakpoint's `max-width` twin, and one that matches none is a warning with the nearest: a layout that switches at 900px while the system says 960px breaks between the two. A media query does not read `var()`, so the token is named and where to write it stays yours (your own preprocessor variable, or `@custom-media`).
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
-
-#### A loop of CSS variables
-
-A custom property that comes back to itself — `--a` uses `--b` and `--b` uses `--a`, or one written with itself — makes the browser treat **every** property in the loop as invalid. Your page silently shows the fallback, or the inherited value, and the console says nothing about why.
-
-- **Each loop, once, with its lines.** The run names the properties in the order they reach each other and the file and line of every one, so the whole loop is in front of you rather than one end of it.
-- **Per mode.** A loop is read on each mode's own cascade, so one a dark block points at a value is reported in light alone.
-- **Not the same as a missing token.** A reference that comes back on itself used to read as a variable nobody declared. The two are told apart now: one is a loop, the other is still a token your theme does not have.
-- **As it is written.** The edit check names a loop an edit closes, the moment the edit is made.
+- **Media query widths.** A width a media query is written with (`min-width`, `max-width`, a range) that is none of the theme's breakpoints is a finding, with the nearest one. CSS cannot use a variable in a media query, so a width equal to a breakpoint, or a pixel below it (the `max-width` that meets its `min-width`), is the system's own and no finding. A system that names no breakpoints gets none. The edit check says the same on the line an agent adds.
+- **A CSS variable that comes back to itself.** A custom property written with another (`--a: var(--b)`) whose chain comes back to it, in `:root` or a mode laid over it, is a finding with each file and line of the loop. A browser drops every property in such a loop, so what they style falls back without a word. The edit check says the same when an agent's edit closes a loop, with the theme's own variables.
 
 #### A commit warns, a push refuses
 
@@ -929,7 +921,8 @@ Each finding in `findings.json` says its `layer`, and what its check did with it
 - A check that had nothing to read shows **Not run** with the reason, never Pass.
 - What a check cannot see is listed as not comparable, with the reason, not as a difference.
 - Every check is tested with a mistake planted on purpose, in every feature: the four that count their checks, and every other feature's own checks too, each held to a planted fault it must find and a clean case it must pass. `node lib/feature-checks.mjs` lists them by feature.
-- Every patch the engine hands back is tried first, with `git apply`, on a copy of the files it touches. A patch that no longer applies, or applies and leaves its finding in place, is not offered: the run says why, and its findings stay to fix by hand.
+- The engine run twice on the same project, nothing changed between, writes the same files: the contracts and every view beside them, the token exports and the control center. Only the times it stamps differ.
+- Every patch the engine hands back is tried first, with `git apply`, on a copy of the files it touches. A patch that no longer applies, applies and leaves its finding in place, or breaks another check on the styles it touches (a loop of CSS variables, a value written by hand), is not offered: the run says why, and its findings stay to fix by hand.
 - Every check that can be written another way is tested with legal work written that way too: a colour as `rgb()`, a hover guarded with `:not(:disabled)`, a transition in its longhands, a time in seconds, a shadow without its zeros. It must say the same as it does of the usual way. A check that refuses legal work is fixed, never the work.
 
 ### When a check is wrong

@@ -2,7 +2,7 @@
 .sg-hero { display: contents; }   /* its title sticks for the whole page, as every page's does */
 .sg-hero > :last-child { margin-bottom: var(--sg-space-s); }   /* what follows the overview's title sits as close as under every page's title */
 #index > .pg-links { margin: 0 0 var(--sg-space-xl); }   /* its links as a page's lead: as far from the groups as a lead from its content */
-.sg-hero > h1 { font-size: calc(var(--sg-title) + var(--sg-space-xxs) * 3.5); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: normal; position: sticky; top: var(--sg-sticky-top, 0px); z-index: 15; background: var(--sg-bg); margin: calc(-2 * var(--sg-space-s)) 0 0; padding: calc(var(--sg-space-s) * 2) 0; }   /* the overview's title as every page's: it sticks */
+.sg-hero > h1 { font-size: var(--sg-display-m); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: normal; position: sticky; top: var(--sg-sticky-top, 0px); z-index: 15; background: var(--sg-bg); margin: calc(-2 * var(--sg-space-s)) 0 0; padding: calc(var(--sg-space-s) * 2) 0; }   /* the overview's title as every page's: it sticks */
 .sg-hero > p { font-size: var(--sg-m); color: var(--sg-text-2); line-height: var(--sg-lh); max-width: 500px; }
 /* The page's own info box, for every note it gives (an audit not run yet, a family that differs, what is left off): small
    words beside an info mark, on a quiet surface. A note that asks for something (sg-pending) carries the warning colour
@@ -27,7 +27,7 @@
 @media (max-width: 480px) {
   .sg-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--sg-space-m) + var(--sg-space-s)); margin-bottom: var(--sg-space-xl); }
   .sg-card-grid .sg-thumb { height: 104px; gap: var(--sg-space-xs); }
-  .sg-card-grid .sg-card > h3 { font-size: var(--sg-m); padding: var(--sg-space-s) var(--sg-space-m); }
+  .sg-card-grid .sg-card > h3 { padding: var(--sg-space-s) var(--sg-space-m); }
   .sg-card-grid .sg-card > h3 + p { padding: 0 var(--sg-space-m) var(--sg-space-s); }   /* the line under the name starts where the name does */
   .sg-card-grid .sg-thumb-dot { width: 20px; height: 20px; }
   .sg-card-grid .sg-thumb-box { width: 24px; height: 24px; }

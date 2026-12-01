@@ -122,7 +122,7 @@
 .sg-spec *, .sg-spec *::before, .sg-spec *::after { box-sizing: border-box; }
 .sg-spec-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "text art" "sw sw"; gap: var(--sg-space-xxl) calc(var(--sg-space-xxl) * 1.5); align-items: center; padding-bottom: var(--sg-space-s); }
 .sg-spec-hero-text { grid-area: text; display: flex; flex-direction: column; gap: var(--sg-space-l); }
-.sg-spec-title { margin: 0; font-size: calc(var(--sg-title) * 1.6); line-height: var(--sg-lh); font-weight: var(--sg-heading-weight); letter-spacing: -0.02em; }
+.sg-spec-title { margin: 0; font-size: var(--sg-display-l); line-height: var(--sg-lh); font-weight: var(--sg-heading-weight); letter-spacing: -0.02em; }
 .sg-spec-hero-acts { display: flex; flex-wrap: wrap; gap: var(--sg-space-m); align-items: center; margin-top: var(--sg-space-s); }
 .sg-spec-hero-art { grid-area: art; position: relative; height: 260px; }
 .sg-spec-blob { position: absolute; border-radius: var(--sg-radius-pill); }

@@ -62,3 +62,23 @@ test('the code patch is offered when each line it changes then holds its token, 
   assert.deepEqual(late.manual, diffs);
   assert.match(late.line, /code-changes\.diff is not offered/);
 });
+
+test('a patch that applies and fixes its own finding, but breaks another check on the styles it touches, is not offered', () => {
+  const dir = project();
+  writeFileSync(join(dir, 'src/theme.css'), ':root {\n  --acme-text: #222222;\n  --acme-edge: var(--acme-text);\n}\n');
+  // The patch makes a loop of CSS variables the theme did not have.
+  const loop = '--- a/src/theme.css\n+++ b/src/theme.css\n@@ -1,4 +1,4 @@\n :root {\n-  --acme-text: #222222;\n+  --acme-text: var(--acme-edge);\n   --acme-edge: var(--acme-text);\n }\n';
+  const l = offered(dir, loop, { what: 'the patch' });
+  assert.equal(l.offer, false);
+  assert.match(l.line, /breaks another check: a loop of CSS variables, --acme-(text|edge) → --acme-(edge|text) → --acme-(text|edge)/);
+  // The patch writes a colour by hand the census finds, given the project's settings.
+  const byHand = '--- a/src/tile.css\n+++ b/src/tile.css\n@@ -1,4 +1,4 @@\n .tile {\n   color: #333333;\n-  padding: 8px;\n+  padding: 8px; background: #222222;\n }\n';
+  const cfg = { paths: { themeCSS: 'src/theme.css' } };
+  const h = offered(dir, byHand, { what: 'the patch', cfg });
+  assert.equal(h.offer, false);
+  assert.match(h.line, /src\/tile\.css: background: #222222 is written by hand; use var\(--acme-text\)/);
+  // The same patch without the settings is offered: the census needs the project's theme to read.
+  assert.equal(offered(dir, byHand, { what: 'the patch' }).offer, true);
+  // And a clean patch still is, with the settings.
+  assert.equal(offered(dir, DIFF, { cfg }).offer, true);
+});

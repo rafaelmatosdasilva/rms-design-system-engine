@@ -136,7 +136,18 @@ const UI_LABELS = [
 const ui = (tree, opts) => checkUi(tree, catalog, opts).findings.map((f) => UI_LABELS.find(([, re]) => re.test(f.message))?.[0] ?? f.message);
 const page = (...children) => ({ component: 'Page', children });
 
+// A theme with breakpoints and a variable the edit can close a loop on.
+const MEDIA = { breakpoints: new Map([[960, ['--acme-breakpoint-md']]]), themeText: ':root {\n  --acme-breakpoint-md: 960px;\n  --acme-tile-bg: var(--acme-tile-edge);\n}\n' };
+
 export const proofs = {
+  'edit-check.mjs:breakpoint': {
+    planted: () => said(edit(['@media (min-width: 900px) {', '  .acmeTile { display: grid; }', '}'], MEDIA)),
+    clean: () => said(edit(['@media (min-width: 960px) {', '  .acmeTile { display: grid; }', '}'], MEDIA)),
+  },
+  'edit-check.mjs:var loop': {
+    planted: () => said(edit([':root {', '  --acme-tile-edge: var(--acme-tile-bg);', '}'], MEDIA)),
+    clean: () => said(edit([':root {', '  --acme-tile-edge: var(--acme-ink);', '}'], MEDIA)),
+  },
   'edit-check.mjs:silencer': {
     planted: () => edit(['// eslint-disable-next-line jsx-a11y/alt-text', '<Chip />']),
     clean: () => edit(['<Chip />']),
@@ -184,11 +195,6 @@ export const proofs = {
   'edit-check.mjs:undeclared-variable': {
     planted: () => said(edit(['.card { color: var(--text-primry); }'], colours, { sheet: true })),
     clean: () => said(edit(['.card { color: var(--text-primary); }'], colours, { sheet: true })),
-  },
-  // A loop of custom properties: the browser drops every property in it and the page falls back without a word.
-  'edit-check.mjs:variable loop': {
-    planted: () => said(editAt(':root {\n  --a: var(--b);\n  --b: var(--a);\n}', [2], {}, { sheet: true, isTheme: true })),
-    clean: () => said(editAt(':root {\n  --a: var(--b);\n  --b: 8px;\n}', [2], {}, { sheet: true, isTheme: true })),
   },
   'edit-check.mjs:prop-name': {
     planted: () => said(edit(['<Chip Size="L" />'], colours)),

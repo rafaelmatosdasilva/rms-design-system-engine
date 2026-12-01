@@ -83,7 +83,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[35 deterministic checks](audit.md#lint-your-codebase-rules)
+[38 deterministic checks](audit.md#lint-your-codebase-rules)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -122,6 +122,9 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Finds a control laid over a component, a sign it is missing an option. The same one built three times is a gap in the system.
 - Sorts each gap and each proposed change into local (it stays in one product) or shared (it changes what other products get), with the reason in one line. Only the shared ones wait on the person who decides.
 - Checks Tailwind classes against Figma.
+- Tries each patch it hands back on a copy of your code first, and holds back one that does not apply, does not fix what it was for, or breaks another check.
+- Finds a media query written with a width none of your breakpoints holds, with the nearest one.
+- Finds a CSS variable that comes back to itself through `var()`, which a browser drops without a word.
 - Warns at a commit and stops a push, only for what the change uses: a value written by hand, a name the system does not have, or a difference in a component it uses. The rest of the system's debt never slows a commit.
 - Names faults in a component's own code that show only when a screen uses it, such as a click that fires twice. *(Coming soon)*
 - Keeps what the system lacks on a list for your design team, and sends it to Figma as to-do cards after you say yes. *(Coming soon)*
@@ -194,7 +197,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
 
-[52 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
+[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
 
 *Today: automated checks against WCAG 2.2 A and AA. They find many failures, but they cannot prove a product meets WCAG or judge whether its words make sense. What a screen reader says is read from the browser, and from VoiceOver or NVDA themselves only when you ask.*
 
@@ -233,6 +236,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Developers and AI tools build from the same spec, and nobody keeps it up to date by hand.
 
+[8 deterministic checks](documentation.md#what-the-specs-are-checked-for)
+
 *Today: contracts are rewritten on every run. A component with no description is listed, since a description is what an agent reads first.*
 
 - Writes a contract for each component: its props, variants, states, tokens and the components it nests, from Figma and the code.
@@ -263,6 +268,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Maintain usage guidelines
 
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
+
+[33 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
 
 *Today: it reads DSDS or Markdown and MDX pages from GitLab, GitHub (Enterprise too) or a folder in your project, and pages kept in Notion or Confluence. Its own fixes go back where the layer lives, in its own format: a commit or a merge request on GitLab, a commit or a pull request on GitHub, or the pages in your folder rewritten for you to commit. Notion and Confluence are only read: each fix is listed for a person to make there. The engine writes only what it is sure of. Everything else is a draft for a person to approve.*
 
@@ -303,7 +310,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
 
-[12 deterministic checks](documentation.md#what-it-checks)
+[17 deterministic checks](documentation.md#what-it-checks)
 
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
@@ -322,6 +329,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Publish a living control center
 
 **Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
+
+[5 deterministic checks](collaboration.md#what-the-page-is-checked-for)
 
 *Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
 
@@ -353,6 +362,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Try components in a playground
 
 **Early development** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
+
+[3 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
 *Today: each prop is a control read from Figma and the code. The controls are still being tuned, so some props are missing or not shown well.*
 

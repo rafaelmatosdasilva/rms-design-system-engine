@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeFixture } from './helpers.mjs';
 import { captureCode, modeSwitch } from '../lib/code-capture.mjs';
-import { loadCssSources, rootTokens, walkCss, resolveVars, varLoops, canonValue, blankComments } from '../lib/css-source.mjs';
+import { loadCssSources, rootTokens, walkCss, resolveVars, canonValue, blankComments } from '../lib/css-source.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 
 const HAS_CHROME = !!findChrome({ playwright: true }) && typeof WebSocket !== 'undefined';
@@ -24,7 +24,7 @@ test('static: follows @import, keeps file and line, reads every :root block (not
   const vars = rootTokens(files, LIGHT_DARK[0]);
   assert.equal(vars.get('--gap-s').value, '8px');                                     // the second :root block
   assert.equal(`${vars.get('--surface').file}:${vars.get('--surface').line}`, 'css/base.css:3');
-  assert.deepEqual(resolveVars('var(--surface)', vars), { value: '#F5F5F5', chain: ['--surface', '--grey-100'], unresolved: [], loops: [] });
+  assert.deepEqual(resolveVars('var(--surface)', vars), { value: '#F5F5F5', chain: ['--surface', '--grey-100'], unresolved: [] });
 });
 
 test('static: modes follow the real cascade, including the trap where a later :root beats an earlier dark block', () => {
@@ -470,29 +470,4 @@ browserTest('components: min and max width, alignment, wrap, border style, and t
   assert.equal(t.textDecorationLine.value, 'underline');
   assert.equal(t.fontStyle.value, 'italic');
   assert.equal(t.textAlign.value, 'center');
-});
-
-test('a loop of custom properties: every property in it is dropped by the browser, so each is named with its line', () => {
-  const css = blankComments(`
-    :root { --brand: var(--brand-strong); --brand-strong: var(--brand); --pad: calc(var(--pad) * 2); }
-    :root { --ok: var(--base); --base: 8px; --gone: var(--never-declared); }
-    @media (prefers-color-scheme: dark) { :root { --brand: #fff; --brand-strong: #000; } }
-  `);
-  const files = [{ file: 'theme.css', text: css }];
-  const light = varLoops(rootTokens(files, LIGHT_DARK[0]));
-  assert.deepEqual(light.map((l) => l.loop), [['--brand', '--brand-strong'], ['--pad']],
-    'a property that uses itself is a loop of one, which a browser drops the same way');
-  assert.deepEqual(light[0].at.map((a) => a.name), ['--brand', '--brand-strong']);
-  assert.ok(light[0].at.every((a) => a.file === 'theme.css' && a.line > 0), 'each with the file and line it is declared at');
-
-  // The dark block points both at values, so there is no loop there: a mode is read on its own cascade.
-  assert.deepEqual(varLoops(rootTokens(files, LIGHT_DARK[1])).map((l) => l.loop), [['--pad']]);
-
-  // A loop is not an undeclared token, and was read as one before: the two are told apart.
-  const vars = rootTokens(files, LIGHT_DARK[0]);
-  assert.deepEqual(resolveVars('var(--brand)', vars).loops, ['--brand']);
-  assert.deepEqual(resolveVars('var(--brand)', vars).unresolved, []);
-  assert.deepEqual(resolveVars('var(--gone)', vars).unresolved, ['--never-declared']);
-  assert.deepEqual(resolveVars('var(--gone)', vars).loops, []);
-  assert.equal(resolveVars('var(--ok)', vars).value, '8px');
 });

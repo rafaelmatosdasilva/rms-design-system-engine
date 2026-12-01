@@ -348,7 +348,7 @@ The template is only the layout. Every colour and weight on the page is one of y
 - The page's controls are its own, drawn with your tokens: a segmented control, buttons (solid, so nothing behind shows through), fields, a card, and one tooltip used everywhere (the Status page's i and a WCAG criterion's name alike). A chosen filter, an open dropdown and a field you type in share one look: the page's background, outlined.
 - The engine fails the page when anything on it is not from your system, or when its own text falls below 4.5:1 in any colour mode.
 - The status colours are green for done, yellow for to check and red for to fix. Your success, warning and error tokens are used when you have them. Without them the page uses its own green, yellow and red, never your accent, so a bar always reads as its status.
-- Page titles use your own heading style. `"title-scale"` in `controlCenter.chrome` changes their size.
+- Page titles are the template's own size, the same in every brand. `"title-scale"` in `controlCenter.chrome` changes it.
 - A colour you set in `controlCenter.chrome` carries to the ones that follow it. A new `bg` is also the stage behind each component, unless you set `stage` too.
 
 ### The page is checked too
@@ -378,14 +378,15 @@ The whole control center is reachable without a pointer, and a change of view ne
 
 ### It works on a phone and a tablet
 
-Every page fits a 320 pixel screen (WCAG 1.4.10). A wider window, over 1100 pixels, looks exactly as before.
+Every page fits a 320 pixel screen (WCAG 1.4.10).
 
 - **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines, the search, then Dark and Light. The menu slides in over the page, so the page keeps the whole width, and the system's name is in the menu only.
-- **Sizes for each screen.** A desktop (over 1440 pixels) and a laptop (1101 to 1440) use the template's own sizes. A tablet (721 to 1100) shows the largest words, a page's title and a card's number, a step smaller, and a phone two steps smaller, with tighter padding.
-- **Tables.** Each table shows its most important columns, such as Rule and Status, and drops the others, least important first, only while they do not fit. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.
-- **The cards at the top.** On a phone they sit side by side and swipe, the next one showing at the edge, which fades, with a dot for each under them.
+- **One type scale.** Four text sizes, the same on every screen: 12, 14, 16 and 20 pixels. Three display sizes for the largest words (a page's title, a card's number): 30, 48 and 60 pixels on a laptop or a desktop, a step smaller on a tablet (721 to 1100 pixels) and two on a phone, with tighter padding.
+- **Tables.** On any screen, a table keeps its first column and the arrow that opens a row, and drops its other columns, least important first, only while they do not fit, so nothing in a cell ever runs into the next one. A smaller screen shows fewer columns, and a table that fits looks as it was drawn. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.
+- **The cards at the top.** Four side by side only when each says its number and its foot on one line, else two, else one. On a phone they sit side by side and swipe, the next one showing at the edge, which fades, with a dot for each under them.
 - **Filters.** On a phone they stay on one line that swipes, and a filter's list opens in full under it.
-- **Tabs.** A component's tabs fade at the edge where more of them are.
+- **Tabs.** A component's tabs swipe with no scroll bar, as the filters do, and fade at the edge where more of them are.
+- **One overlay.** A side panel, the menu and a dialog dim the page behind them alike, and come in and go out with the same motion.
 
 ### Install it as an app
 
@@ -433,6 +434,16 @@ One row for each component, with one word per state. The cards above the table a
 - **Filters.** One chip per column, named only until a state is chosen, so nothing looks applied. Each opens a list of All and the column's states, with how many rows each would show. Chips combine (Code: Built and Documentation: Missing is what is built and undocumented), each list counting beside the others' choices. Choosing a state sorts by its column; Clear filters drops them all.
 - **The address.** It keeps the view, the filters and the open panel with its tab (`#status/parity?code=Missing&doc=Missing&open=c-chip/accessibility`), so a link opens the page as it was. `#health` and `#tasks` open the Status page too.
 
+### What the page is checked for
+
+Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- A file the control center page links to that is not there beside it.
+- A colour, font, text style, radius or space on the page that is not one of the system tokens.
+- An accessibility problem in the markup of the control center page itself.
+- Page text on its own background below 4.5 to 1 in a mode.
+- A figure the page shows that the files the engine wrote do not bear out, counted again by a second path.
+
 ## Try components in a playground
 
 Early development. Each component's page opens on its Playground: the component drawn from your own markup and CSS, with Figma's props as controls, every state, your modes and a Width switch.
@@ -445,3 +456,11 @@ Early development. Each component's page opens on its Playground: the component 
 - **It works as in your products.** Your system's own scripts run (`systemScripts` in `ds-config.json`), a selection moves when you click it, and an overlay opens with its own animation.
 - **Every framework's own motion.** A Vue component enters and leaves with its `<transition>`, an Angular one with the classes its `animate.enter` and `animate.leave` name, and a Lit component or a plain custom element with the animations on its `:host`. Hide, Show, Play entry and Play exit play each one.
 - **The lists a case needs.** A bar's tabs, a list's items: read from the component's own loop (Vue's `v-for`, Angular's `@for` and `*ngFor`, a Lit template's `map`), so it is never drawn empty. Its code writes them as that framework binds them (`:tabs`, `[tabs]`, `.tabs=${…}`, `tabs={…}`).
+
+### What the Playground is checked for
+
+Each of these is said when the control center is built, gives the same answer every time, and is tested with a mistake planted on purpose:
+
+- An option of a Playground control that its build drew other options of, never this one, so choosing it shows nothing new.
+- A Playground control that opens on a value that is none of its own options.
+- Two options of one Playground control that draw the same markup, so the code does nothing with the choice.
