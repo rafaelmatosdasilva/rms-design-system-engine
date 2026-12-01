@@ -102,3 +102,35 @@ test('the whole project: style files, component files and pages, the theme\'s ow
   assert.equal(JSON.parse(readFileSync(join(dir, CENSUS_FILE), 'utf8')).errors, 3);
   assert.ok(existsSync(join(dir, CENSUS_FILE)));
 });
+
+test('a media query written with a width: the breakpoint token that holds it, or the nearest when none does', () => {
+  const theme = `${THEME}\n:root { --breakpoint-sm: 600px; --breakpoint-md: 960px; }`;
+  const t = censusTokens(theme);
+  assert.deepEqual([...t.breakpoints], [[600, ['--breakpoint-sm']], [960, ['--breakpoint-md']]]);
+
+  const css = [
+    '@media (min-width: 900px) { .a { color: #1c1c1c } }',
+    '@media (min-width: 960px) { .b { gap: 8px } }',
+    '@media screen and (max-width: 959.98px) { .c { gap: 8px } }',
+    '@media (width >= 37.5rem) { .d { gap: 8px } }',
+    '.e { width: 900px; max-width: 960px }',
+  ].join('\n');
+  const found = censusText(css, t).filter((f) => f.kind === 'breakpoint');
+  assert.deepEqual(found.map((f) => [f.line, f.level, f.value, f.token]), [
+    [1, 'warning', '900px', null],      // the layout switches here and the system says 960: it breaks between the two
+    [2, 'error', '960px', '--breakpoint-md'],
+    [3, 'error', '959.98px', '--breakpoint-md'],   // a max-width twin, written a pixel under on purpose
+    [4, 'error', '37.5rem', '--breakpoint-sm'],    // rem reads as px, as every other size does
+  ], 'a width outside a media query is not a breakpoint and is left to the size checks');
+
+  assert.deepEqual(found[0].near, { token: 'var(--breakpoint-md)', width: 960 });
+  assert.match(found[0].text, /which is no breakpoint of the design system; the nearest is --breakpoint-md \(960px\)/);
+  // Never "use var(--x)": a media query does not read var(), so the token is named and where to write it is the project's.
+  assert.match(found[1].text, /where the design system names --breakpoint-md \(960px\)/);
+  assert.match(found[1].text, /@custom-media, which a media query does read$/);
+  assert.doesNotMatch(found[1].text, /use var\(/);
+  assert.match(found[2].text, /names --breakpoint-md \(960px\)/, 'the token\'s own width, never the one written');
+
+  // A system that names no breakpoint has no rule: nothing is said about a media query at all.
+  assert.deepEqual(censusText(css, censusTokens(THEME)).filter((f) => f.kind === 'breakpoint'), []);
+});

@@ -595,14 +595,24 @@ check, the control center, the playground, Code Connect drafts, contracts and st
 
 #### Values written by hand
 
-The census (`🧮`) counts each colour, spacing, radius, font size, duration, layer and shadow a token should carry, with the token to use when one has that value, the files that guess most first. `rms-design-system-engine --census` lists each one and keeps the count, so it only falls. A file with more than before fails the run.
+The census (`🧮`) counts each colour, spacing, radius, font size, duration, layer, shadow and media-query width a token should carry, with the token to use when one has that value, the files that guess most first. `rms-design-system-engine --census` lists each one and keeps the count, so it only falls. A file with more than before fails the run.
 
 - **The token for each one.** A colour no token holds is named with the nearest colour token by how it looks, with how far it is. Past a small difference, the system has no colour near it, and it says so. A semantic token is named before a primitive that holds the same value.
 - **A fix, when you ask.** `rms-design-system-engine --census --fix` writes a patch that puts each exact token where its value was. You apply it, and the engine changes nothing itself. A nearest one is named and left for you to choose.
 - **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap, padding side and border that has none, and writes the bindings for the exact ones. Only a variable whose Figma scopes allow that field is offered, so a padding is never offered a width variable. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
 - **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
 - **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
+- **The widths your media queries switch at.** Each `@media` width (`min-width`, `max-width`, a range such as `width >= 48rem`) is read against your breakpoint tokens. One that equals a breakpoint is named with the token, one a pixel under it is read as that breakpoint's `max-width` twin, and one that matches none is a warning with the nearest: a layout that switches at 900px while the system says 960px breaks between the two. A media query does not read `var()`, so the token is named and where to write it stays yours (your own preprocessor variable, or `@custom-media`).
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
+
+#### A loop of CSS variables
+
+A custom property that comes back to itself — `--a` uses `--b` and `--b` uses `--a`, or one written with itself — makes the browser treat **every** property in the loop as invalid. Your page silently shows the fallback, or the inherited value, and the console says nothing about why.
+
+- **Each loop, once, with its lines.** The run names the properties in the order they reach each other and the file and line of every one, so the whole loop is in front of you rather than one end of it.
+- **Per mode.** A loop is read on each mode's own cascade, so one a dark block points at a value is reported in light alone.
+- **Not the same as a missing token.** A reference that comes back on itself used to read as a variable nobody declared. The two are told apart now: one is a loop, the other is still a token your theme does not have.
+- **As it is written.** The edit check names a loop an edit closes, the moment the edit is made.
 
 #### A commit warns, a push refuses
 
