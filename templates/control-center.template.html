@@ -10,8 +10,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- The code blocks' own monospace face, the one font the page brings itself (its words are the system's). -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<!-- The page's own two faces, the same on every system and theme: Schibsted Grotesk for its words (Inter until 1 December 2026), JetBrains Mono for its labels, names, values and code (the owner's, 1 December 2026). -->
+<link rel="stylesheet" data-subsets="latin" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..600&amp;family=JetBrains+Mono:wght@400..600&amp;display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Living control center</title>
 <!--cc-app-->
@@ -33,11 +33,13 @@
 /*@part control-center/css/08-foundations.css*/
 /*@part control-center/css/09-component-playground.css*/
 /*@part control-center/css/10-theme-editor.css*/
+/*@part control-center/css/10-the-page-s-type.css*/
+/*@part control-center/css/12-the-page-s-look.css*/
 /*@part control-center/css/11-small-screens.css*/
 </style>
 </head>
 <body class="cc-page">
-<script>window.addEventListener('error', function () { document.documentElement.classList.add('cc-ready'); }); try { document.documentElement.setAttribute('data-cc-scheme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { /* light */ }</script>
+<script>window.addEventListener('error', function () { document.documentElement.classList.add('cc-ready'); }); try { document.documentElement.setAttribute('data-cc-scheme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { /* light */ } try { if (localStorage.getItem('cc-menu-folded') === '1' && matchMedia('(min-width: 1101px)').matches) document.documentElement.classList.add('cc-menu-folded'); } catch (e) { /* open */ }</script>
 <!-- The first Tab stop: straight to the page shown, past the menu. -->
 <a class="cc-skip" href="#" data-skip>Skip to content</a>
 <!--{{ICON_SHEET}}-->
@@ -144,6 +146,12 @@
 <script type="application/json" id="cc-theme-editor-data">/*{{THEME_EDITOR}}*/</script>
 <script>
 //@part control-center/js/36-theme-editor.js
+</script>
+<script>
+//@part control-center/js/37-the-menu-in-areas.js
+</script>
+<script>
+//@part control-center/js/38-about-a-page.js
 </script>
 <!--{{MODULES}}-->
 </body>

@@ -13,7 +13,7 @@
     var u = (c.usage || []).map(function (k) { return typeof k === 'string' ? { key: k, name: k } : k; });
     var screens = usedScreensHTML(c);
     if (!u.length) return (screens ? '' : areaInfo('Not found in any of the products\' pages.')) + screens;
-    return '<h3 class="pg-usedin-title">In the products</h3><div class="cc-card-grid pg-usedin">' + u.map(function (k) {
+    return '<div class="cc-card-grid pg-usedin" aria-label="In the products">' + u.map(function (k) {
       var p = (DATA.products || {})[k.key] || null, boxes = (p && p.boxes && p.boxes[c.name]) || [];
       var pct = function (v, of) { return (Math.round(v / of * 10000) / 100) + '%'; };
       // The picture says nothing the card's words do not: its name is the title beside it and the line under it says

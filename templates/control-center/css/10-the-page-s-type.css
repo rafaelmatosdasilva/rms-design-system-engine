@@ -1,0 +1,58 @@
+/* ── The page's type ───────────────────────────────────────────────────────────────────────────────────────────────
+   Its own on every system (the owner's, 1 December 2026): words in the page's text face, labels, token names, values
+   and inline code in its mono face (--cc-font-text, --cc-font-mono, 00-start.css), one label style everywhere and two
+   weights for running text. */
+
+/* Labels: mono capitals, a little letter spacing, sizes unchanged */
+/* One label style everywhere: breadcrumbs, the label over a title, table heads, area titles, a card's label, What to do:
+   the same font, size, weight, spacing and colour (the owner's, 1 December 2026) */
+.cc-main th, .cc-main th .cc-mx-sort, .cc-health-label, .pg-inspect.cc-lead-card > .pg-inspect-head, .cc-section-badge, .cc-panel-crumbs, .cc-area-title, .cc-sidebar-header > p:not(.cc-title) {
+  font-family: var(--cc-font-mono);
+  text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); font-weight: var(--cc-control-weight);
+  color: var(--cc-label-colour);
+}
+[data-cc-scheme="dark"] { --cc-label-colour: color-mix(in srgb, var(--cc-muted), var(--cc-bg) 15%); }   /* WCAG AA (4.5:1) on the page and on a card alike (25% fell to 4.47:1 on a card) */
+
+/* Token names, values and inline code: mono, sizes unchanged */
+.cc-tk-names, .cc-token-value,
+:where(.cc-main, .cc-sidebar, .cc-token-pop) :where(code, kbd, samp):not(.pg-preview *, .pg-frame *, .pg-variants .pg-preview *) {
+  font-family: var(--cc-font-mono);
+}
+/* Table heads take the one label style too, over the table's own head rules */
+.cc-main .pg-par-table.pg-par-table th, .cc-main .pg-par-table.pg-par-table th .cc-mx-sort { font-size: var(--cc-xs); letter-spacing: 0.05em; color: var(--cc-label-colour); }
+.cc-main .pg-par-table.pg-par-table th:is([aria-sort="ascending"], [aria-sort="descending"]), .cc-main .pg-par-table.pg-par-table th:is([aria-sort="ascending"], [aria-sort="descending"]) .cc-mx-sort { color: var(--cc-text); }
+
+/* A card's title in the label style: 2px larger and brighter than a table head, as it names the card (the owner's,
+   1 December 2026): the status tiles and What to do */
+:root { --cc-card-label-size: calc(var(--cc-xs) + 2px); --cc-card-label-colour: color-mix(in srgb, var(--cc-muted), var(--cc-text) 35%); }
+.cc-main .cc-health-label.cc-health-label, .cc-main .pg-inspect.cc-lead-card > .pg-inspect-head.pg-inspect-head { font-size: var(--cc-card-label-size); color: var(--cc-card-label-colour); }
+/* "Living control center" under the system's name: the smallest the page uses that still reads well, 11px, in the
+   label's colour (the owner's, 1 December 2026) */
+.cc-sidebar-header > p:not(.cc-title) { --cc-tagline-size: var(--cc-xxs); font-size: var(--cc-tagline-size); }   /* 2px under the labels (the owner's, 2 December 2026) */
+/* Every table on a component's page is the Status page's table (the owner's, 1 December 2026): its head in the one
+   label style, 12px above and below, on the page's ground; a table that has the page's width to itself (Code's Details)
+   runs edge to edge as the Status table does, its first and last columns on the page's own padding, rows at least a
+   button's height with 12px above and below */
+.cc-main .pg-inspect:not(.cc-lead-card) > .pg-inspect-head {
+  font-family: var(--cc-font-mono);
+  text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); font-weight: var(--cc-control-weight);
+  color: var(--cc-label-colour); background: var(--cc-bg); padding-top: var(--cc-cell-y, var(--cc-space-m)); padding-bottom: var(--cc-cell-y, var(--cc-space-m));
+}
+.cc-main .pg-area .pg-doc > .pg-inspect.pg-doc-card { margin-inline: calc(-1 * var(--cc-main-pad)); border: 0; border-bottom: var(--cc-line); border-radius: 0; box-shadow: none; background: var(--cc-bg); }
+.cc-main .pg-area .pg-doc > .pg-inspect.pg-doc-card > .pg-inspect-head { padding-left: var(--cc-main-pad); padding-right: var(--cc-main-pad); }
+.cc-main .pg-area .pg-doc > .pg-inspect.pg-doc-card > .pg-updated > div { padding: var(--cc-cell-y, var(--cc-space-m)) var(--cc-main-pad); min-height: calc(var(--cc-icon-btn) + 2 * var(--cc-cell-y, var(--cc-space-m))); }
+.cc-main .pg-area .pg-doc > .pg-inspect.pg-doc-card > :not(.pg-inspect-head):not(.pg-updated) { margin-inline: var(--cc-main-pad); }
+/* Two weights for the whole page, on both faces (the owner's, 1 December 2026): 400 for running text (a description, a
+   table's cells, a panel's sentences) and 560 for what names or acts (titles, labels, buttons, a row's name). Both faces
+   are drawn from their variable files, so the strong weight is a little under 600 (the owner's, 1 December 2026). */
+:root { --cc-text-weight: 400; --cc-s-weight: 400; --cc-m-weight: 400; --cc-heading-weight: 560; --cc-control-weight: 560; }
+/* A row's name is what names it: the strong weight, as titles and labels (running text in the row stays 400) */
+.cc-main :is(.cc-mx-name, .pg-par-table td.cc-fit-title, .pg-par-table td.cc-todo-area) { font-weight: var(--cc-heading-weight); }
+/* One rule for weight, the whole page (the owner's, 1 December 2026: there was no clear criterion): the strong weight only for what
+   heads something (a page's or panel's title, the system's name, a card's big number) and for the uppercase labels.
+   Everything else is 400: the menu, buttons, chips, tabs, statuses, names, cells and sentences. What the system draws
+   (previews, the brand kit) keeps its own weights. */
+@scope (.cc-layout, .cc-comp-panel, .cc-dialog, .cc-select-list, .cc-menu, .cc-tip-bubble, .cc-token-pop) to (:is(.cc-bk, .pg-preview, .pg-frame, .pg-story, .pg-anat-wrap, .pg-variants .pg-stage) > *) {
+  :scope :not(#cc-none):not(.cc-none):not(.cc-none-2) { font-weight: var(--cc-text-weight); }   /* as a scope, so each element is not tested against its every parent; weighs what it did (1,3,0) */
+}
+:is(.cc-layout, .cc-comp-panel, .cc-dialog) :is(h1, h2, h3, .cc-title, .cc-about-title, .cc-health-num, .cc-health-num *, .cc-section-badge, .cc-panel-crumbs, .cc-panel-crumbs *, th, th *, .cc-health-label, .pg-inspect-head, .cc-area-title, .cc-area-title *, .cc-about-label, .cc-sidebar-header > p, .cc-rail-lb):not(:is(.cc-bk, .pg-preview, .pg-frame, .pg-story, .pg-anat-wrap) *):not(#cc-none):not(#cc-none-2) { font-weight: var(--cc-heading-weight); }   /* left a plain rule: as a scope it was tried on every element (its th * and the like) and cost four times more */

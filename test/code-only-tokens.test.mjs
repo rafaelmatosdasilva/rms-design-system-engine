@@ -58,10 +58,10 @@ test('its control center has the Tokens page and its Export menu of every format
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     let seen = null;
-    for (let i = 0; i < 100 && !seen; i++) { if (i) await new Promise((res) => setTimeout(res, 100)); seen = await inPage(`(() => { const s = document.getElementById('tokens'); return s && s.querySelector('[data-menu-open]') ? { label: s.querySelector('[data-menu-open]').textContent.trim(), files: [...s.querySelectorAll('#cc-tk-files [role=menuitem]')].map((b) => b.getAttribute('data-key') + ' ' + b.querySelector('.pg-par-val').textContent), text: s.textContent } : null; })()`); }
+    for (let i = 0; i < 100 && !seen; i++) { if (i) await new Promise((res) => setTimeout(res, 100)); seen = await inPage(`(() => { const s = document.getElementById('tokens'); return s && s.querySelector('[data-menu-open]') ? { label: s.querySelector('[data-menu-open]').getAttribute('aria-label') || s.querySelector('[data-menu-open]').textContent.trim(), files: [...s.querySelectorAll('#cc-tk-files [role=menuitem]')].map((b) => b.getAttribute('data-key') + ' ' + b.querySelector('.pg-par-val').textContent), text: s.textContent } : null; })()`); }
     close();
     assert.ok(seen, 'the Tokens page is there, with its Export menu');
-    assert.equal(seen.label, 'Export');
+    assert.equal(seen.label, 'Export the tokens', 'an icon button, named for what it does');
     assert.deepEqual(seen.files, ['dtcg tokens.json', 'css tokens.css', 'scss _tokens.scss', 'sd style-dictionary.json', 'studio tokens-studio.json', 'wordpress theme.json'], 'every format the command writes, named as it names them');
     assert.match(seen.text, /acme-surface #ffffff #10161b/, 'it lists the code\'s own tokens, each mode a column');
   } finally { c.kill(); }

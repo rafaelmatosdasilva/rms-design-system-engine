@@ -1,10 +1,10 @@
-// The control center is the system's own: its controls come from what the code realizes, its look from the system's
-// tokens and components, and the page is checked against the system it shows.
+// The control center shows the system's own: its controls come from what the code realizes, its look is the template's
+// own (only its icons' size comes from the system), and the page is checked against the system it shows.
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { modeAxes, realizedControls, chromeRoles, segmentedUi, tabsUi, fieldUi, hiddenAtRest, holdsPart, modeRootCSS, ruleLines, entryLines, buttonUi, cardUi, motionUi, primitiveColours, iconButtonUi, tipUi } from '../lib/control-center-data.mjs';
-import { checkControlCenterPage, failures, missingRoles, controlClasses } from '../lib/control-center-check.mjs';
+import { checkControlCenterPage, failures, controlClasses } from '../lib/control-center-check.mjs';
 import { differences, differencesMarkdown, plainDifference, plainAction } from '../lib/run-diff.mjs';
 import { appDir } from '../lib/code-roots.mjs';
 
@@ -47,42 +47,28 @@ const tokens = {
   spacing: [{ figma: 'gap/s', var: '--gap-s', value: '4px' }, { figma: 'gap/m', var: '--gap-m', value: '8px' }, { figma: 'padding/l', var: '--padding-l', value: '16px' }],
 };
 
-test('the page\'s look is the system\'s: its page colours, a shared token before a component\'s, its text styles and radii, its spacing the template\'s own', () => {
-  const { roles, missing, css: out } = chromeRoles({ tokens, componentNames: ['badge'], themeCss: ':root { --font-family: Inter; } body { color: var(--text); background: var(--bg); }', icons: { size: 16 } });
-  assert.equal(roles.bg, 'var(--bg)', 'the background the system\'s own page uses');
-  assert.equal(roles.text, 'var(--text)');
-  assert.equal(roles.surface, 'var(--surface-high)');
-  assert.equal(roles['bg-2'], 'var(--bg-low)');
-  assert.equal(roles['text-2'], 'var(--text-2)');
-  assert.equal(roles.border, 'var(--border)', 'a shared group before a component\'s');
-  assert.notEqual(roles.muted, 'var(--badge-text)', 'a component\'s own token is never the page\'s look');
-  assert.equal(roles.font, undefined, 'no font of the page\'s own: its text inherits the system\'s page font and fallbacks');
-  // The page's text sizes are the template's own (12, 13, 14 and 15px), whatever the system's scale.
-  assert.deepEqual([roles.xs, roles.s, roles.m, roles.l, roles.h1], [undefined, undefined, undefined, undefined, undefined]);
-  const far = chromeRoles({ tokens: { typography: [{ scale: 'xxxs', size: { var: '--t8', value: '8px' } }, { scale: 'xl', size: { var: '--t24', value: '24px' } }] } }).roles;
-  assert.deepEqual([far.xs, far.s, far.m, far.l], [undefined, undefined, undefined, undefined], 'none near: the template\'s default sizes stay');
-  assert.deepEqual([chromeRoles({}).roles.s, chromeRoles({ tokens: { typography: [] } }).roles.m], [undefined, undefined], 'nothing read yet: the defaults');
-  assert.deepEqual([roles['radius-s'], roles.radius, roles['radius-l'], roles['radius-pill']], [undefined, undefined, undefined, undefined], 'corners are the template\'s own');
-  assert.equal(roles['space-s'], undefined, 'spacing is the template\'s own, whatever the system has');
+// The page's look is the template's own on every system (the owner's, 1 December 2026): only its icons' size and the
+// system's accent (for what the page draws of the system itself) come from the system.
+test('the page\'s look is the template\'s own: only the icons\' size and the system\'s accent come from the system', () => {
+  const { roles, from, css: out } = chromeRoles({ tokens, componentNames: ['badge'], themeCss: ':root { --font-family: Inter; } body { color: var(--text); background: var(--bg); }', icons: { size: 16 } });
+  assert.deepEqual(Object.keys(roles).sort(), ['icon', 'system-accent'], 'no colour, type, corner, space or card look of the system\'s is the page\'s');
   assert.equal(roles.icon, '16px', 'the size the system\'s icons are drawn at');
-  assert.deepEqual(missing, []);
-  assert.match(out, /^:root, \[data-color\], \[data-size\] \{ --cc-bg: var\(--bg\);/, 'declared again where a preview has its own mode');
-  assert.deepEqual(chromeRoles({ tokens, override: { accent: '--brand' } }).roles.accent, 'var(--brand)', 'controlCenter.chrome names one by hand');
+  assert.equal(roles['system-accent'], 'var(--text)', 'no accent token: the text colour the system\'s own page sets');
+  assert.match(from['system-accent'], /the system's page/);
+  assert.match(out, /^:root, \[data-color\], \[data-size\] \{ --cc-system-accent: var\(--text\); --cc-icon: 16px; \}$/, 'declared again where a preview has its own mode');
+  // The system's accent, a shared token before one a component owns.
+  const accents = { colors: [{ group: 'chip', items: [{ figma: 'chip/accent', var: '--chip-accent' }] }, { group: 'semantic', items: [{ figma: 'semantic/brand/primary', var: '--brand' }, { figma: 'semantic/content/primary', var: '--text' }] }] };
+  assert.equal(chromeRoles({ tokens: accents, componentNames: ['chip'] }).roles['system-accent'], 'var(--brand)');
+  // Nothing read yet: nothing written, the template's own look stands.
+  assert.deepEqual(chromeRoles({}), { roles: {}, from: {}, css: '' });
 });
 
-test('a page colour set by hand (controlCenter.chrome) carries to the roles that follow it, unless they are set too', () => {
+test('controlCenter.chrome is no longer read: a colour named by hand changes nothing on the page', () => {
   const page = 'body { color: var(--text); background: var(--bg); }';
-  const { roles, from } = chromeRoles({ tokens, themeCss: page, override: { bg: '--surface-high', 'text-2': '--warn' } });
-  assert.equal(roles.bg, 'var(--surface-high)');
-  assert.equal(roles.stage, 'var(--surface-high)', 'the stage behind each component is the new background');
-  assert.equal(from.stage, 'controlCenter.chrome');
-  assert.equal(roles['bg-2'], 'var(--bg-low)', 'a role with a token of its own keeps it');
-  assert.equal(roles.muted, 'var(--warn)', 'the muted text follows the second text set by hand');
-  assert.match(chromeRoles({ tokens, themeCss: page, override: { bg: '--surface-high' } }).css, /--cc-stage: var\(--surface-high\);/);
-  const own = chromeRoles({ tokens, themeCss: page, override: { bg: '--surface-high', stage: '--bg-low' } }).roles;
-  assert.equal(own.stage, 'var(--bg-low)', 'a stage set by hand stays');
-  assert.equal(chromeRoles({ tokens, themeCss: page, override: { text: '--text-2' } }).roles.accent, 'var(--text-2)', 'the accent, with no token, follows the text');
-  assert.equal(chromeRoles({ tokens, themeCss: page }).roles.stage, 'var(--bg)', 'with nothing set, the stage is the page\'s own background');
+  const plain = chromeRoles({ tokens, themeCss: page });
+  const named = chromeRoles({ tokens, themeCss: page, override: { bg: '--surface-high', 'bg-2': '--bg-low', surface: '--warn', accent: '--warn', stage: '--bg-low' } });
+  assert.deepEqual(named, plain);
+  for (const role of ['bg', 'bg-2', 'surface', 'stage', 'accent', 'bg-2-own', 'surface-own']) assert.equal(named.roles[role], undefined, role);
 });
 
 test('the page\'s switches and text fields are the system\'s own components, read from their markup', () => {
@@ -99,14 +85,13 @@ test('the page\'s switches and text fields are the system\'s own components, rea
   assert.deepEqual(field, { from: 'input', markup: '<div class="fieldWrap"><input type="text" aria-label="Value" class="fieldInput"></div>' });
 });
 
-test('the control center check: only the system\'s tokens on the page; a role with no token is a warning; the page\'s own accessibility', () => {
+test('the control center check: only the page\'s own tokens; no warning about the system\'s tokens, since the page\'s look is its own; the page\'s own accessibility', () => {
   const page = (css, body = '<main><h1>System</h1></main>') => `<html lang="en"><head><style data-system>.x{color:#f00}</style><style>${css}</style></head><body>${body}</body></html>`;
   const clean = page(':root { --cc-bg: Canvas; } :root { --cc-bg: var(--bg); } .a { color: var(--cc-text); padding: var(--cc-space-s) 1px; font-size: var(--cc-s); }');
   assert.deepEqual(failures(checkControlCenterPage(clean)), [], 'the system\'s own CSS (data-system) is not the page\'s');
   const bad = failures(checkControlCenterPage(page('.a { color: #333; font-size: 12px; font-family: Arial; border-radius: 6px; padding: 12px; }')));
   assert.deepEqual(bad.map((f) => f.property), ['color', 'font-size', 'font-family', 'border-radius', 'padding']);
-  assert.ok(missingRoles(clean).includes('text'), 'a role never filled is left to the browser');
-  assert.ok(checkControlCenterPage(clean).some((f) => f.warning && f.property === '--cc-text'));
+  assert.ok(!checkControlCenterPage(clean).some((f) => f.property.startsWith('--cc-')), 'the page\'s look is its own: no role is asked of the system');
   assert.ok(failures(checkControlCenterPage(page('', '<main><img src="a.png"></main>'))).some((f) => f.property === 'accessibility'));
   // An icon of the system's own sheet that paints itself white is the system's to fix: listed, never the page failing.
   const white = '<svg id="ds-icon-sheet" width="0" height="0" aria-hidden="true"><symbol id="m-spin" viewBox="0 0 24 24"><path fill="#FFFFFF" d="M0 0h24v24H0z"/></symbol></svg>';
@@ -205,12 +190,15 @@ test('how a component moves, from the system\'s CSS: its entry, its exit, the ov
   assert.equal(motionUi('#tt', css), null);
 });
 
-test('the control center check: a button or link the page draws itself fails; a font of its own fails; inherit passes', () => {
+test('the control center check: a button or link the page draws itself fails; a font of its own fails; inherit, the template\'s two faces and the system\'s font pass', () => {
   const page = (css, body) => `<html lang="en"><head><style>${css}</style></head><body><main><h1>S</h1>${body}</main></body></html>`;
   const body = '<a class="chip-link" href="#">A</a><script>var b = document.createElement(\'button\'); b.className = \'mine\';</script>';
   assert.deepEqual([...controlClasses(body)].sort(), ['chip-link', 'mine']);
-  const bad = failures(checkControlCenterPage(page('.chip-link { background: var(--cc-bg-2); border-radius: var(--cc-radius); } .mine { border: var(--cc-line); } .cc-nav a.active { box-shadow: inset 2px 0 0 var(--cc-text); background: var(--cc-bg); } .cc-nav a { background: var(--cc-bg); } .x { font-family: var(--font); } .y { font-family: inherit; }', body)));
+  const bad = failures(checkControlCenterPage(page('.chip-link { background: var(--cc-bg-2); border-radius: var(--cc-radius); } .mine { border: var(--cc-line); } .cc-nav a.active { box-shadow: inset 2px 0 0 var(--cc-text); background: var(--cc-bg); } .cc-nav a { background: var(--cc-bg); } .x { font-family: Arial, sans-serif; } .y { font-family: inherit; }', body)));
   assert.deepEqual(bad.map((f) => `${f.selector} ${f.property}`), ['.chip-link background', '.chip-link border-radius', '.mine border', '.x font-family'], 'the menu\'s own links (cc-nav) are the page\'s chrome, not buttons; every other link with a background is');
+  // The template's own two faces and the system's font given back to its previews pass (the owner's, 1 December 2026).
+  const faces = failures(checkControlCenterPage(page('.a { font-family: "Schibsted Grotesk", system-ui, sans-serif; } .b { font-family: "JetBrains Mono", ui-monospace, monospace; } .c { font-family: var(--cc-system-font); }', '')));
+  assert.deepEqual(faces.filter((f) => f.property === 'font-family'), [], 'Schibsted Grotesk, JetBrains Mono and the system\'s own font');
   // The page's default controls (for one the system lacks) are drawn with its roles only; a value of their own fails.
   const defaults = failures(checkControlCenterPage(page(':where(.cc-card) { border: var(--cc-line); border-radius: var(--cc-radius); } .cc-btn--info { border-radius: 50%; background: var(--cc-bg); } .cc-switch--default > button { border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); box-shadow: 0 0 0 var(--cc-line-width, 1px) var(--cc-border); } .cc-btn--info { background: #fff; }', '<a class="cc-card" href="#">A</a><button class="cc-btn cc-btn--info">?</button>')));
   assert.deepEqual(defaults.map((f) => `${f.selector} ${f.property}`), ['.cc-btn--info background'], 'only the colour of its own');
@@ -273,24 +261,16 @@ test('the system\'s own tip trigger, for what the page explains on demand: a com
   assert.equal(tipUi([{ name: 'x', markup: '<span class="unstyled" data-tip="a">i</span>' }], css), null, 'a class the system does not style is no trigger');
 });
 
-test('a panel colour set by hand (controlCenter.chrome bg-2, surface) wins over the template\'s faint layer, in every brand', async () => {
+test('a panel colour is the template\'s own: no colour set by hand is written apart for the page\'s panels', () => {
   const set = chromeRoles({ tokens, override: { 'bg-2': '--primitives-neutral050', surface: '--card-bg' } });
-  assert.equal(set.roles['bg-2-own'], 'var(--primitives-neutral050)');
-  assert.equal(set.roles['surface-own'], 'var(--card-bg)');
-  assert.match(set.css, /--cc-bg-2-own: var\(--primitives-neutral050\);/, 'written apart, so the template\'s rule reads it');
-  const none = chromeRoles({ tokens }).roles;
-  assert.equal(none['bg-2-own'], undefined, 'not set by hand: the template\'s own faint layer');
-  const { readFileSync } = await import('node:fs');
-  const tpl = templateText();
-  assert.match(tpl, /--cc-bg-2: var\(--cc-bg-2-own, color-mix\(in srgb, var\(--cc-text\) 3%, var\(--cc-bg\)\)\); --cc-surface: var\(--cc-surface-own, /, 'the page\'s rule takes the colour set by hand first');
-  assert.match(tpl, /decl\[k\] = 'var\(' \+ k \+ '-own, color-mix/, 'and a brand\'s, resolved with the brand\'s own tokens');
-  assert.match(tpl, /var LOOK = \/\^--cc-\(bg\|bg-2\|surface\|bg-2-own\|surface-own\|/, 'declared again under each brand');
+  assert.equal(set.roles['bg-2-own'], undefined);
+  assert.equal(set.roles['surface-own'], undefined);
+  assert.doesNotMatch(set.css, /-own:/, 'nothing written apart: the template\'s own panels stand');
 });
 
-// The status colours are the page's own (green done, yellow to check, red to fix) where the system has no token for
-// one, never its accent or text colour: a system with no status tokens drew every bar blue and black. Its own
-// success, warning and error tokens still win.
-test('the status colours: the template\'s own green, yellow and red, the system\'s where it has them', () => {
+// The status colours are the page's own (green done, yellow to check, red to fix) on every system, never its accent
+// or text colour, nor its own success, warning and error tokens (the owner's, 1 December 2026).
+test('the status colours: the template\'s own green, yellow and red, on every system', () => {
   const page = templateText();
   const block = (re) => (re.exec(page) ?? [])[1] ?? '';
   const light = block(/:root \{([\s\S]*?)\n\}/), dark = block(/:where\(:root\)\[data-cc-scheme="dark"\] \{([\s\S]*?)\n\}/);
@@ -310,8 +290,7 @@ test('the status colours: the template\'s own green, yellow and red, the system\
   // No status token: nothing is written, so the template's own colours stand.
   const plain = chromeRoles({ tokens: { colors: [{ items: [{ var: '--brand', figma: 'color/brand', values: {} }, { var: '--text', figma: 'text/primary', values: {} }] }] } }).roles;
   assert.deepEqual([plain.positive, plain.warning, plain.negative, plain['warning-ink-system']], [undefined, undefined, undefined, undefined]);
-  // The system's own status tokens win, its yellow darkened with its text where it is read on a light page.
+  // The system's own status tokens are never the page's: its colours stay the template's.
   const own = chromeRoles({ tokens: { colors: [{ items: ['success', 'warning', 'error'].map((s) => ({ var: `--status-${s}`, figma: `status/${s}`, values: {} })) }] } }).roles;
-  assert.deepEqual([own.positive, own.warning, own.negative], ['var(--status-success)', 'var(--status-warning)', 'var(--status-error)']);
-  assert.equal(own['warning-ink-system'], 'color-mix(in srgb, var(--cc-warning) 45%, var(--cc-text))');
+  assert.deepEqual([own.positive, own.warning, own.negative, own['warning-ink-system']], [undefined, undefined, undefined, undefined]);
 });

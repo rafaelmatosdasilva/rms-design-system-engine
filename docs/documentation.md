@@ -426,9 +426,9 @@ A component's contract says how to use one piece of code. A pattern (Save, Error
 
 They are written beside the components' contracts, in `patterns/` and `flows/`, as `<page>.pattern.json`: never `.contract.json`, which every reader takes for a component's. A pattern your intent layer no longer has loses its file on the next run. Templates already have contracts of their own, from their code.
 
-### Contract changes in History
+### Contract changes in Activity
 
-Each build of the control center compares the contracts with the ones the last build read, and the History page lists what changed under its own filter, Contracts:
+Each build of the control center compares the contracts with the ones the last build read, and the Activity page lists what changed under its own filter, Contracts:
 
 - **A component's contract:** a property, option, state, slot, event or token added or removed, a default changed. A change that breaks a product says so.
 - **A pattern's or a flow's:** a rule added or removed at its level, a component it uses added or removed.
@@ -460,8 +460,8 @@ The intent layer says why each component exists, when to use it and when not, an
 
 Above the Documentation page's filters, a card for each source its pages come from, in the order of the Source filter: the intent layer, Figma, the contract, the code. A source no page comes from has no card, and no link at the page's top either.
 
-- **A ring of the pages that source documents,** each in the colour of its state there: complete, to review, missing. In its middle, the share complete.
-- **A bar per area** (Components, Templates, Patterns and the rest), the weakest first.
+- **The share done, big,** and under it one bold bar of the pages that source documents, each state in its colour: done, to review, missing.
+- **What is left, in words.** Under the bar, a line for each state with anything left (5 review, 12 missing), and at the card's foot how many are done (20 of 37 done).
 - **How it is counted, in its tip.** The mark at the card's top right says it in a few words: the pages documented in that source with nothing left to write there, out of all of them, rounded down.
 - **Each source judged on its own part.** A component's documentation is a list of things, each with the place it belongs: its text in the intent layer, its properties in its contract, its tokens' descriptions in Figma. A page is complete in a source when everything that belongs there is written. A page with no such list (a template, a flow) keeps its own state.
 
@@ -566,7 +566,7 @@ Both kinds of prototype are checked: a composition, word by word, and a page of 
 
 A page is right when it is written. Then its component changes: a prop is added, a value is dropped, a token is renamed. The page still says what was true before.
 
-- **Comments left in Figma.** With `FIGMA_TOKEN` (and its File comments scope), each read of Figma also reads the comments people left in the file. Each thread pinned on a component shows on History and on that component's changelog: what it says, its replies, who wrote them, and whether it is open or resolved. A comment on no component is left out. The engine only reads them; it never posts or deletes one.
+- **Comments left in Figma.** With `FIGMA_TOKEN` (and its File comments scope), each read of Figma also reads the comments people left in the file. Each thread pinned on a component shows on Activity and on that component's changelog: what it says, its replies, who wrote them, and whether it is open or resolved. A comment on no component is left out. The engine only reads them; it never posts or deletes one.
 - **Figma's own history, asked for.** `--figma-history <component>` says what changed in it between two versions of the file and who saved the versions between; `--figma-blame <component> --property <name>` (or `--layer`) finds the version that brought one in, with its day and author. Both read Figma's versions with `FIGMA_TOKEN` ([the options](../reference/usage.md)).
 - **The engine notices.** It keeps each component's props, the values they take and its tokens from run to run. It also reads the code's history and the history of your Figma snapshots, from the snapshots store or from the commits of your own repository. Each commit is read once and kept, so a run reads only the new ones. It never asks Figma or GitLab again for this. The first read of Figma is not a change.
 - **The page is marked, not removed.** On the Documentation page its status is Review, Changed since written, with what changed and since when. Agents still read every line, with a note beside it: check it against the contract.
@@ -805,10 +805,10 @@ The control center shows them as answers on its **Decisions** page, in the Syste
 - **Only what the title does not say, under it:** what was ruled out, the day an exception is looked at again, or that its component changed since it was decided.
 - **A replaced decision stays,** right after the one that replaced it, saying "Replaced by a later decision", so nobody brings it back.
 - **A row opens one card,** a card for each column: what was ruled out first, then what it affects, its kind, date and who decided, then why and where it is saved. A component's name opens its page.
-- **The same card from History.** A decision's row in History opens its card, as a row of the Decisions page does.
+- **The same card from Activity.** A decision's row in Activity opens its card, as a row of the Decisions page does.
 - **Shown where it applies, too.** A decision that names one of a component's props or options gets a mark beside it in the Playground, asking in the decision's own words ("Why no Large size?"). One that names a token gets "Why this value?" on its row of the Tokens page, and one that repeats a rule's words "Why this rule?" on its row of the Rules page. Each mark opens the decision's card. A replaced decision marks nothing.
 
-The control center shows them in **History** (it was the Changelog): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's History area lists the changes to that component.
+The control center shows them in **Activity** (its address is `#history`): one table, a row per change, newest first, of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), What, Affects and Done by. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A chip for each source shows only that source, and an issue with several commits shows them alone in a click. Each component's Activity area lists the changes to that component.
 
 - **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
 - **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.

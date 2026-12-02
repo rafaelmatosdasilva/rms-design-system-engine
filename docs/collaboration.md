@@ -129,7 +129,7 @@ What every page shares:
 - **Every panel in one order.** What to do comes first, with See in Figma or See in code when it has one. Then what it changes or where (the components, the places), then its Status, then the rest: who acts, why, where it was read and when it was last checked. A panel says each date once.
 - **What to do is the action only.** It says what to do, each name or value in it a pill. What was found is in Why, or is the value inside the action.
 - **Every panel has its own link.** A rule's, a task's, a documentation row's, a change in Figma's and a token's: copy the address and it opens again.
-- **Changes in Figma say what to do.** In History, a change waiting to be made, or made but not as said, opens on what to do in Figma, with See in Figma.
+- **Changes in Figma say what to do.** In Activity, a change waiting to be made, or made but not as said, opens on what to do in Figma, with See in Figma.
 - **A token's naming rule says the new name.** A token whose parts are out of the system's order (its state, its size, its kind's word) is listed with the whole name it takes, beside the name it has. The rule's title is one short sentence. Its panel says, under What to do, where most names put each part, with one of your own names that does.
 
 ### Status
@@ -195,11 +195,11 @@ A component's page links each prototype that uses it to that prototype's own pag
 
 ### Each component's page
 
-At the top, the component's name and how a product imports it, with buttons to copy it or download its file. Beside it, its version, when it last changed, and links to See in Figma, See in code and your team's own pages. Then one area at a time. Parity, Accessibility and Documentation carry their Status dot on their tab (N/A none), from the same rules as the Status table, so a word or a rule changed once changes everywhere. Their chips and each row's status use the Status words too: Parity Differs, Unsure, Match; Accessibility Issues, Review, Met; Documentation Missing, Review, Done. An area with nothing to show is left out: Parity and Documentation when nothing is compared or written for it (always the case when the page is built from the code alone), History when no change names it, Used in until your products' pages are read. Motion says so when nothing moves, and Used in when no product uses it.
+At the top, the component's name and how a product imports it, with buttons to copy it or download its file. Beside it, its version, when it last changed, and links to See in Figma, See in code and your team's own pages. Then one area at a time. Parity, Accessibility and Documentation carry their Status dot on their tab (N/A none), from the same rules as the Status table, so a word or a rule changed once changes everywhere. Their chips and each row's status use the Status words too: Parity Differs, Unsure, Match; Accessibility Issues, Review, Met; Documentation Missing, Review, Done. An area with nothing to show is left out: Parity and Documentation when nothing is compared or written for it (always the case when the page is built from the code alone), Activity when no change names it, Used in until your products' pages are read. Motion says so when nothing moves, and Used in when no product uses it.
 
 | Area | What it shows |
 |---|---|
-| Playground | The component drawn from your own markup and CSS, with Figma's props as controls, every state, your modes and a Width switch. Below it, the tokens behind what is drawn and the code to copy |
+| Playground | The component drawn from your own markup and CSS, with Figma's props and its width as dropdowns, every state and your modes. Under it, side by side, the tokens behind what is drawn and the code to copy |
 | Specs | Its parts, paddings and gaps |
 | Variants | Every option of each prop, one per row, with Try it to set it in the Playground |
 | Parity | Every prop, token and value compared with Figma, each marked Done, To fix, To check or Not compared |
@@ -211,7 +211,7 @@ At the top, the component's name and how a product imports it, with buttons to c
 | Parts | The components placed only inside it (a dropdown's row, a table's cell), each with its own documentation, written in this component's page |
 | Used in | Each product that uses it, with a picture and how many times. A product that draws its own version (Gate [10]) is there too |
 | Requests | The Requests page's own table, filtered to what teams ask for that names this component, with the same chips, each row opening the same panel. Shown only when a request names it |
-| History | The History page's own table, filtered to the changes that affect this component: each code commit (its issues and release), each Figma change and comment, each intent layer commit, each contract change and each decision, with who did it and when. The same columns, chips and sorting. Under it, when Figma was last read for it and code not committed yet |
+| Activity | The Activity page's own table, filtered to the changes that affect this component: each code commit (its issues and release), each Figma change and comment, each intent layer commit, each contract change and each decision, with who did it and when. The same columns, chips and sorting. Under it, when Figma was last read for it and code not committed yet |
 
 Each area has its own link (`#c-chip/accessibility`). The address also keeps what you set in the Playground (`#c-chip?Size=L&width=phone`), so a link opens that exact variant.
 
@@ -341,15 +341,15 @@ A page with nothing to show stays in the menu and says so: what it will hold, an
 
 A token shows only when the token check finds it equal to Figma in every mode. Anything named after a component, its colours or sizes, is shown in that component instead.
 
-### It looks like your system
+### One look, around your system
 
-The template is only the layout. Every colour and weight on the page is one of your tokens. Its text sizes, its spacing and its corners are the template's own, so its chips, counts, rows and cards look the same in every brand, however few spacing tokens your system has.
+The page has one look of its own, the same on every system. Your system is what it shows.
 
-- The page's controls are its own, drawn with your tokens: a segmented control, buttons (solid, so nothing behind shows through), fields, a card, and one tooltip used everywhere (the Status page's i and a WCAG criterion's name alike). A chosen filter, an open dropdown and a field you type in share one look: the page's background, outlined.
-- The engine fails the page when anything on it is not from your system, or when its own text falls below 4.5:1 in any colour mode.
-- The status colours are green for done, yellow for to check and red for to fix. Your success, warning and error tokens are used when you have them. Without them the page uses its own green, yellow and red, never your accent, so a bar always reads as its status.
-- Page titles are the template's own size, the same in every brand. `"title-scale"` in `controlCenter.chrome` changes it.
-- A colour you set in `controlCenter.chrome` carries to the ones that follow it. A new `bg` is also the stage behind each component, unless you set `stage` too.
+- **The page's own.** Its colours, text sizes, weights, lines, corners, spacing and layout. Its words are in Schibsted Grotesk, and its labels, names, values and numbers in JetBrains Mono. None of it comes from your tokens, so its chips, counts, rows and cards look the same in every brand.
+- **Yours.** Every component, token and preview it shows, drawn in your own font and look, your logo or your name, and the size of your icons.
+- **Its controls.** A segmented control, buttons, fields, cards and one tooltip used everywhere (the Status page's i and a WCAG criterion's name alike). A chosen filter, an open dropdown and a field you type in share one look: the page's background, outlined.
+- **Status colours.** Green for done, yellow for to check and red for to fix, the page's own on every system, so a bar always reads as its status.
+- **The check.** The engine fails the page when it sets a look of its own anywhere else: a colour, size, weight, corner or space written outside the template's own values, or a font that is neither its two nor yours.
 
 ### The page is checked too
 
@@ -422,7 +422,7 @@ One row for each component, with one word per state. The cards above the table a
 | Accessibility | Met, Issues, Review, Untested |
 | Documentation | Done, Review, Missing |
 
-- **Cards.** Parity, Code, Documentation and Accessibility, all over the same whole: everything the table lists. The big number is the share of the work done, in the table's word (51% Match). The bar draws that share in green and splits the rest into what waits for a person (yellow) and what is to fix (red), and its legend says those shares in the table's words. At its foot, on one line: how many are complete, the same count the filter shows for the done word (1 of 180 complete), and a link that opens the table filtered to what is most urgent (See Missing). It says complete, not the big number's word, because it counts whole components while the big number counts the work.
+- **Cards.** Parity, Code, Documentation and Accessibility, all over the same whole: everything the table lists. The big number is the share of the work done, in the table's word (51% Match). Under it one bold bar, each state as wide as its share: done in green, what waits for a person in yellow and what is to fix in red. Under the bar, a line for each state with anything left, its share in the table's words (30% Review, 19% Missing). At its foot: how many are complete, the same count the filter shows for the done word (14 of 36 complete). It says complete, not the big number's word, because it counts whole components while the big number counts the work.
   - **Parity** counts every property, token and value compared, in what the code has built.
   - **Code** counts the rows themselves: built, unsure or missing.
   - **Documentation** counts what people write. Its page existing and its properties, which the engine writes itself, are not counted.
@@ -439,20 +439,20 @@ One row for each component, with one word per state. The cards above the table a
 Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
 
 - A file the control center page links to that is not there beside it.
-- A colour, font, text style, radius or space on the page that is not one of the system tokens.
+- A colour, text size, weight, line height, radius or space the page writes outside the template's own values, or a font that is neither the page's two nor the system's.
 - An accessibility problem in the markup of the control center page itself.
-- Page text on its own background below 4.5 to 1 in a mode.
 - A figure the page shows that the files the engine wrote do not bear out, counted again by a second path.
 
 ## Try components in a playground
 
-Early development. Each component's page opens on its Playground: the component drawn from your own markup and CSS, with Figma's props as controls, every state, your modes and a Width switch.
+Early development. Each component's page opens on its Playground: the component drawn from your own markup and CSS, with Figma's props and its width as dropdowns, every state and your modes. Under it, side by side, the tokens behind what is drawn and the code to copy.
 
 - **Live from your Storybook.** With a Storybook built to files, the Playground draws each component as its story does, its own script running: a disclosure opens, a menu drops down, a switch switches. The controls set the story's args through Storybook itself, so the story is never reloaded and nothing flickers. The Storybook is published beside the control center, in its `storybook/` folder.
 - **Or from where you host it.** With no build beside the code, `storybook.url` in `ds-config.json` names the address your Storybook is published at. The Playground draws each story from there, its controls still setting the story's args through Storybook's own channel. Inspect reads the control center's own copy of the component there, since a page at another address cannot be read.
 - **Inspect.** Outlines each part, padding and gap. Click one to see what it is and its value (`chip padding left · --padding-s · 8px`), and click inside to go one level deeper. A live story is inspected where it is drawn, with the styles only its own page has.
 - **Figma beside the code.** Off unless `controlCenter.figmaCompare` is `true` in `ds-config.json`. Then a Figma button shows Figma's image of the variant you set, beside the component or over it with a slider. The images come from `.design-system-engine-refs/` or, with `FIGMA_TOKEN` in `.env`, straight from Figma.
-- **Width.** Shows the component at each breakpoint your Figma file gives (Phone 350, Desktop 1680), else at 375, 768 and 1280 pixels, with your media queries applied.
+- **Width.** A dropdown that shows the component at each breakpoint your Figma file gives (Phone 350, Desktop 1680), else at 375, 768 and 1280 pixels, with your media queries applied.
+- **A stage you can size.** The component is drawn on a stage of a fixed height. Drag the grip at its foot to make it taller or shorter.
 - **It works as in your products.** Your system's own scripts run (`systemScripts` in `ds-config.json`), a selection moves when you click it, and an overlay opens with its own animation.
 - **Every framework's own motion.** A Vue component enters and leaves with its `<transition>`, an Angular one with the classes its `animate.enter` and `animate.leave` name, and a Lit component or a plain custom element with the animations on its `:host`. Hide, Show, Play entry and Play exit play each one.
 - **The lists a case needs.** A bar's tabs, a list's items: read from the component's own loop (Vue's `v-for`, Angular's `@for` and `*ngFor`, a Lit template's `map`), so it is never drawn empty. Its code writes them as that framework binds them (`:tabs`, `[tabs]`, `.tabs=${…}`, `tabs={…}`).

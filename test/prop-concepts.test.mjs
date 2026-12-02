@@ -18,14 +18,16 @@ test('a prop name stands for its idea, however it is held', () => {
 
 test('the same idea under two names: the name most use is kept, every other listed', () => {
   const r = nameRule([C('button', ['label']), C('chip', ['text']), C('tab', ['label']), C('badge', ['count'])]);
-  assert.match(r.says, /^One idea has one prop name across the system: label$/);
+  assert.equal(r.says, 'Props for the same idea share one name');
+  assert.equal(r.detail, 'Use label, the name most components already give it.');
   assert.deepEqual(r.items.map((i) => [i.component, i.value, i.fits]), [['button', '', true], ['chip', 'text, where the system says label', false], ['tab', '', true]]);
   assert.equal(nameRule([C('a', ['label']), C('b', ['label'])]), null, 'one name: nothing to say');
 });
 
 test('one prop whose values differ from component to component, and a set on another scale', () => {
   const r = valueRule([C('button', ['size', ['S', 'M', 'L']]), C('chip', ['size', ['S', 'M', 'L']]), C('input', ['size', ['sm', 'md', 'lg']]), C('avatar', ['size', ['S', 'M', 'L', 'XL']])]);
-  assert.match(r.says, /size takes S, M, L/);
+  assert.equal(r.says, 'Props with the same name offer the same choices');
+  assert.equal(r.detail, 'Size offers S, M and L, as most components already do.');
   assert.deepEqual(r.items.filter((i) => !i.fits).map((i) => [i.component, i.value]), [
     ['input', 'size takes sm, md, lg, on another scale than S, M, L'],
     ['avatar', 'size takes S, M, L, XL, where most take S, M, L'],

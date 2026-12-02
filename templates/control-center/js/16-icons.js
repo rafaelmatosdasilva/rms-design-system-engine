@@ -15,8 +15,8 @@
     var FIG = DATA.iconFigma || {};
     var own = function (id) { if (FIG[id] && FIG[id].size) return FIG[id].size; var sym = document.getElementById(id), vb = sym && sym.getAttribute('viewBox'); if (!vb) return null; var p = vb.split(/[\s,]+/); return Number(p[3]) || Number(p[2]) || null; };   // an icon's size is its height: one drawn wider than tall (26 × 24) is still 24
     var idm = document.createElement('div'); is.appendChild(idm);
-    // Its stroke widths listed as the spacing is: a card, each width with its sample, names and value.
-    if ((TOKENS.iconStrokes || []).length) { var st = document.createElement('div'); st.className = 'cc-token-cards cc-icon-strokes'; st.innerHTML = tokenCard('stroke widths', TOKENS.iconStrokes.map(function (t) { return { sample: '<span class="spacing-bar" style="width:var(' + esc(t.var) + ')"></span>', t: t, value: t.value }; })); is.appendChild(st); }
+    // Its stroke widths are tokens, listed on the Tokens page with the rest: this page is the icon library alone (the
+    // owner's, 1 December 2026).
     // Grouped by each icon's own size (the small set, the large set), as the system draws them: one card per size, the
     // size as its head, the icons on a grid of equal cells so they line up across and down.
     function drawIcons() {

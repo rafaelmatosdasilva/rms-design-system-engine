@@ -1,7 +1,7 @@
   /* ── Every table sorts: any column, by what its cells hold ──────────────────────────────────────────────────────── */
   // Every table of the page sorts by any of its columns, as the Status table does: its column's name a button, a
   // triangle on the column sorted, a second press the other way round. A table that sorts its own way (th[data-sort]:
-  // Status, Rules, History) is left to it, and a table in a preview is the system's own, never touched.
+  // Status, Rules, Activity) is left to it, and a table in a preview is the system's own, never touched.
   // What a cell sorts by: what it says it means (data-sort-value: a status by how urgent it is), else its date
   // (data-at, on it or inside it), else its words, numbers as numbers (Task nr 9 before 10). An empty cell goes last
   // either way. Each body sorts on its own, and a row across the whole table (a group's name) stays where it is, the
@@ -30,7 +30,7 @@
   function sortTable(t, col, dir) {
     var width = sortWidth(t);
     Array.prototype.forEach.call(t.tBodies, function (tb) {
-      var rows = Array.prototype.slice.call(tb.rows), runs = [], run = [];
+      var rows = allRows(tb), runs = [], run = [];   // with the rows a long table keeps aside
       rows.forEach(function (tr) {
         var across = tr.cells.length === 1 && (tr.cells[0].colSpan || 1) >= width && width > 1;   // a group's name: it stays
         if (across) { runs.push(run, [tr]); run = []; } else run.push(tr);
@@ -38,11 +38,16 @@
       runs.push(run);
       runs.forEach(function (group, gi) {
         if (gi % 2 || group.length < 2) return;   // a group's name, or nothing to order
-        var keyed = group.map(function (tr, i) { return { tr: tr, v: sortValueOf(sortCellAt(tr, col)), i: i }; });
+        // Each row's value read once per column and kept on the row: reading a cell copies it, and a table of thousands
+        // of rows sorted slowly when every sort read every cell again (the owner's, 1 December 2026).
+        var keyed = group.map(function (tr, i) { var sv = tr._sv || (tr._sv = {}); if (!(col in sv)) sv[col] = sortValueOf(sortCellAt(tr, col)); return { tr: tr, v: sv[col], i: i }; });
         keyed.sort(function (x, y) { if (!x.v !== !y.v) return x.v ? -1 : 1; return dir * sortCompare(x.v, y.v) || x.i - y.i; });
         keyed.forEach(function (k, i) { group[i] = k.tr; });
       });
-      runs.forEach(function (group) { group.forEach(function (tr) { tb.appendChild(tr); }); });
+      // A long table's rows kept aside are put in the new order with the rest, and only those in the page move in it;
+      // the table draws itself again on cc-sorted.
+      if (tb._order) { tb._order = [].concat.apply([], runs); tb._order.forEach(function (tr) { if (tr.parentNode === tb) tb.appendChild(tr); }); }
+      else runs.forEach(function (group) { group.forEach(function (tr) { tb.appendChild(tr); }); });
     });
     rowsMoved(t);
     var head = sortHeadRow(t);
@@ -54,6 +59,7 @@
     var head = sortHeadRow(t); if (!head) return;
     Array.prototype.forEach.call(head.cells, function (th) {
       if (th.hasAttribute('data-sort-col') || !th.textContent.trim() || th.querySelector('button, a, input, select') || th.classList.contains('cc-row-go')) return;
+      if (t.closest('.cc-tk-table') && !th.classList.contains('cc-token-name-col')) return;   // Tokens sort by name only: a mode's values have no order worth sorting by (the owner's, 1 December 2026)
       th.setAttribute('data-sort-col', ''); th.setAttribute('aria-sort', 'none');
       th.innerHTML = '<button type="button" class="cc-mx-sort">' + th.innerHTML + MX_TRI + '</button>';
     });
@@ -76,14 +82,14 @@
   sortTables(document);
   if (typeof MutationObserver !== 'undefined') {
     sortWatch = new MutationObserver(function (ms) {
-      var again = [];
+      var again = []; fitBatch++;
       ms.forEach(function (m) {
         if (m.target.closest && m.target.closest(SORT_OWN)) return;
         Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) { sortTables(n); fitTables(n); edgeWatch(n); swipeRows(n); } });
         var t = m.target.closest && m.target.closest('table');
         if (t && t._sortSeen && again.indexOf(t) < 0 && m.addedNodes.length) again.push(t);
       });
-      again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); if (t._fitSeen) { t._fitW = null; fitTable(t); } });
+      again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); if (t._fitSeen && t._fitBatch !== fitBatch) { t._fitW = null; fitTable(t); } });   // one fitted just now, in this batch, already holds these rows: fitting it again restyled the whole table for nothing
       fitFocusable();
       sortWatch.takeRecords();
     });
@@ -105,10 +111,10 @@
     { sel: '.cc-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
     { sel: '.cc-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
-    { sel: '.cc-a11y-table', title: ['Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Level', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['What'], key: ['Date'], order: ['Affects', 'Source', 'Done by'] },
-    { sel: '.cc-issues', title: ['What to do', 'What happens', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'Who acts', 'Task nr', 'Last checked'] },
-    { sel: '.cc-token-card table', title: ['Name'], key: ['Preview', 'Value'], order: [] },
+    { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
     { sel: 'table', title: [], key: [], order: [] }
   ];
@@ -167,14 +173,18 @@
     Array.prototype.forEach.call(t.querySelectorAll('.cc-fit-title, .cc-fit-last'), function (c) { c.classList.remove('cc-fit-title', 'cc-fit-last'); });
     t.classList.remove('cc-fit', 'cc-fit-cut', 'cc-fit-has-go', 'cc-fit-tight', 'cc-fit-go-off');
   }
-  function fitTable(t) {
+  function fitTable(t, force) {
     if (!t || t.closest(SORT_OWN)) return;
     // On a wide window a table is fitted only when its columns cannot hold what they say (a laptop's, beside the menu):
     // one that fits keeps the look it was drawn with.
     var wide = !fitOn();
     var box = fitBox(t); if (!box || !box.clientWidth) return;   // not shown yet: fitted once it is (its box's size)
+    // Fitted already for what it is now (the same room, rows, words, fonts and screen): a table sorted again, its rows put
+    // back in a new order, was fitted once more, and each fit restyled the whole table three times (Status: 6,000 cells).
+    var sig = [box.clientWidth, wide, t.rows.length, t.querySelectorAll('tr[hidden]').length, t.textContent.length, document.fonts ? document.fonts.status : ''].join('|');
+    if (!force && t._fitSig === sig) return; t._fitSig = sig;
     var ranks = t._fitRanks || (t._fitRanks = fitRanks(t)); if (!ranks) return;
-    if (wide) { unfit(t); if (!fitSpills(t)) { t._fitW = box.clientWidth; return; } }
+    if (wide) { unfit(t); if (!fitSpills(t)) { t._fitW = box.clientWidth; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded'); return; } }
     fitLabel(t, ranks);
     Array.prototype.forEach.call(t.querySelectorAll('.cc-col-off'), function (c) { c.classList.remove('cc-col-off'); });
     t.classList.add('cc-fit'); t.classList.remove('cc-fit-cut', 'cc-fit-tight', 'cc-fit-go-off');
@@ -199,17 +209,25 @@
     // A row across the whole table (a group's name) spans what is left.
     var shown = ranks.length - off, width = sortWidth(t);
     Array.prototype.forEach.call(t.rows, function (tr) { if (tr.cells.length !== 1) return; var c = tr.cells[0]; var was = +(c.getAttribute('data-fit-span') || c.colSpan || 1); if (was >= width && width > 1) { c.setAttribute('data-fit-span', was); c.colSpan = shown; } });
-    t._fitW = room;
+    t._fitW = room; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded');   // fitted with the fonts in: their arrival changes nothing for it
   }
   var fitRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) {
     es.forEach(function (e) {
       var t = e.target._fitTable; if (!t || !t.isConnected) return;
-      if (e.target === t) { var b = fitBox(t); if (b && t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t); } return; }   // the table grew past its box (its fonts arrived, a row drawn again)
-      if (t._fitW !== e.target.clientWidth) fitTable(t);
+      // Once a frame for a table, however many changes came (a table whose rows are drawn again one by one was fitted
+      // for each of them).
+      if (t._fitQueued) return; t._fitQueued = true;
+      var target = e.target;
+      requestAnimationFrame(function () {
+        t._fitQueued = false; if (!t.isConnected) return;
+        if (target === t) { var b = fitBox(t); if (b && t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t, true); } return; }   // the table grew past its box (its fonts arrived, a row drawn again)
+        if (t._fitW !== target.clientWidth) fitTable(t);
+      });
     });
   }) : null;
+  var fitBatch = 0;
   function fitWatch(t) {
-    if (t._fitSeen || t.closest(SORT_OWN)) return; t._fitSeen = true;
+    if (t._fitSeen || t.closest(SORT_OWN)) return; t._fitSeen = true; t._fitBatch = fitBatch;
     var box = fitBox(t); if (box && fitRO && !box._fitTable) { box._fitTable = t; fitRO.observe(box); }
     if (fitRO) { t._fitTable = t; fitRO.observe(t); }
     fitTable(t);
@@ -218,7 +236,7 @@
     if (root.matches && root.matches('table')) fitWatch(root);
     if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('table'), fitWatch);
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen) { t._fitW = null; fitTable(t); } }); });   // words a little wider once the system's fonts are in
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen && !t._fitFonts) { t._fitW = null; fitTable(t); } }); });   // words a little wider once the system's fonts are in
   if (FIT_MQ) { var fitAll = function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen) { t._fitW = null; fitTable(t); } }); }; if (FIT_MQ.addEventListener) FIT_MQ.addEventListener('change', fitAll); else if (FIT_MQ.addListener) FIT_MQ.addListener(fitAll); }
   // A row of a table with columns dropped opens what it holds in full: its own panel when it has one, the link its
   // dropped arrow held, else a panel of every column and its value.
@@ -278,7 +296,7 @@
   var chipLater = function () { setTimeout(chipListsPlace, 0); };
   document.addEventListener('click', chipLater); document.addEventListener('keydown', chipLater);
   window.addEventListener('scroll', function () { if (document.querySelector('.cc-list-placed')) chipListsPlace(); }, true);
-  window.addEventListener('resize', chipListsPlace);
+  window.addEventListener('resize', chipListsPlace); window.addEventListener('cc:bars', chipListsPlace);   // cc:bars: what sticks moved with the title (38)
   edgeWatch(document);
 
   /* ── The cards at the top of a page swipe sideways on a phone ────────────────────────────────────────────────────── */

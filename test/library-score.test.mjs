@@ -36,7 +36,7 @@ test('a component the code builds that no product uses, when the catalog knows t
   assert.equal(needRules({ props }).some((x) => x.id === 'component-in-products'), false, 'no catalog, nothing said');
 });
 
-test('in Chrome: the Rules page opens with a card a source: a ring of every state, each area\'s bar, above the filters', { timeout: 300000 }, async (t) => {
+test('in Chrome: the Rules page opens with a card a source: one bold bar of every state, what is left in words, the count at its foot, above the filters', { timeout: 300000 }, async (t) => {
   const { cpSync } = await import('node:fs'), { spawnSync } = await import('node:child_process'), { dirname } = await import('node:path'), { fileURLToPath } = await import('node:url');
   const ENGINE = dirname(dirname(fileURLToPath(import.meta.url))), dir = tempDir('cc-score-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
@@ -54,14 +54,19 @@ test('in Chrome: the Rules page opens with a card a source: a ring of every stat
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-score')`, { attempts: 200 }), true, 'the cards are on the Rules page');
     const run = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true }, sessionId)).result.value;
     const got = await run(`(() => { const cards = [...document.querySelectorAll('#rules .cc-cx-score')];
-      return { titles: cards.map((k) => k.querySelector('.cc-health-label').textContent), pct: cards.map((k) => k.querySelector('.cc-cx-ring .cc-health-num').textContent),
-        arcs: cards.map((k) => k.querySelectorAll('.cc-cx-ring svg circle:not(.cc-cx-ring-track)').length), areas: cards.map((k) => k.querySelectorAll('.cc-cx-score-areas li').length),
+      return { titles: cards.map((k) => k.querySelector('.cc-health-label').textContent), pct: cards.map((k) => (/^\\d+%/.exec(k.querySelector('.cc-health-num').textContent) || [''])[0]),
+        segs: cards.map((k) => [...k.querySelectorAll('.cc-bold-bar > span')].map((s) => s.className)), words: cards.map((k) => [...k.querySelectorAll('.cc-bold-words > span')].map((s) => s.className)),
+        foot: cards.map((k) => (k.querySelector('.cc-health-go > .cc-health-done') || {}).textContent || ''), rings: cards.reduce((n, k) => n + k.querySelectorAll('.cc-cx-ring, .cc-cx-score-areas').length, 0),
         tables: cards.reduce((n, k) => n + k.querySelectorAll('table').length, 0),
         aboveFilters: !!document.querySelector('#rules .cc-health-box + .cc-todo-head'), sameAsStatus: cards.every((k) => k.classList.contains('cc-health-tile')) }; })()`);
     assert.ok(got.titles.length >= 1 && got.titles.every((x) => /^(Figma|Code)$/.test(x)), 'each card is titled by its source alone: ' + got.titles);
-    assert.ok(got.pct.every((x) => /^\d+%$/.test(x)), 'the share done in the ring');
-    assert.ok(got.arcs.every((n) => n >= 1), 'every state an arc');
-    assert.ok(got.areas.every((n) => n >= 1), 'each area its bar');
+    assert.ok(got.pct.every((x) => /^\d+%$/.test(x)), 'the share done, big');
+    // One bold bar a card in the colours of its states, the words under it for what is left, the count at its foot (the
+    // owner's, 1 December 2026, in place of a ring and a bar per area).
+    assert.ok(got.segs.every((s) => s.length >= 1 && s.every((c) => /^is-(done|check|fix)$/.test(c))), 'every state a part of the bold bar: ' + JSON.stringify(got.segs));
+    assert.deepEqual(got.words, got.segs.map((s) => s.filter((c) => c !== 'is-done')), 'a line under the bar for each state it draws besides done');
+    assert.ok(got.foot.every((x) => /^\d+ of \d+ done$/.test(x)), 'the count at the foot: ' + got.foot);
+    assert.equal(got.rings, 0, 'no ring and no bar per area');
     assert.equal(got.tables, 0, 'a card, never a table');
     assert.equal(got.aboveFilters, true, 'above the filters');
     assert.equal(got.sameAsStatus, true, 'the Status page\'s own card');

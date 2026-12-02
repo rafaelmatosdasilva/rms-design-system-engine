@@ -1,0 +1,1234 @@
+/* ── The page's look (the owner's redesign, 1 December 2026) ─────────────────────────────────────────────────────────
+   The menu in areas, panels, tables and filters, the Tokens page, the Playground, the summary cards and the empty and
+   coming-soon pages, laid over the parts before it.
+
+   The menu in areas: a rail of icons and the chosen area's list beside it. Built by 37-the-menu-in-areas.js from
+   the menu the page wrote. */
+.cc-sidebar:has(.cc-rail) { display: flex; flex-direction: row; overflow: hidden; scrollbar-gutter: auto;  --cc-peek-shadow: color-mix(in srgb, #0a0a0b 45%, transparent); }   /* the preview's shadow: an off-black, never pure black */
+.cc-rail { flex: none; width: var(--cc-rail-w); display: flex; flex-direction: column; align-items: stretch; padding: var(--cc-space-m) 0; border-right: var(--cc-line); background: var(--cc-bg-2); position: relative; z-index: 3; }
+.cc-rail-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center;  padding: var(--cc-space-xxs) 0; color: var(--cc-muted); width: 100%; }   /* each icon's hover area spans the rail and touches the next, so moving between them never passes a gap */
+.cc-rail-ic { width: calc(var(--cc-space-xxl) + var(--cc-space-s)); height: calc(var(--cc-space-xxl) + var(--cc-space-s)); border-radius: var(--cc-control-radius); display: grid; place-items: center; transition: background-color var(--cc-fast), color var(--cc-fast); }
+.cc-rail-ic svg { width: calc(var(--cc-mark) * 1.25); height: calc(var(--cc-mark) * 1.25); }
+.cc-rail-btn:hover .cc-rail-ic { background: var(--cc-nav-hover); color: var(--cc-text); }
+.cc-rail-btn.is-on .cc-rail-ic { background: var(--cc-nav-on); color: var(--cc-text); }
+.cc-rail-btn.is-on, .cc-rail-btn.is-peeked { color: var(--cc-text); }
+.cc-rail-btn.is-peeked .cc-rail-ic { background: var(--cc-nav-on); color: var(--cc-text); }
+.cc-sidebar.is-peeking .cc-rail-btn.is-on:not(.is-peeked) .cc-rail-ic { background: none; box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-line-colour); color: var(--cc-muted); }   /* while another area is previewed, the open one steps back to an outline */
+.cc-rail-btn:focus-visible .cc-rail-ic { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-rail-lb {  font-size: var(--cc-xs); line-height: normal; text-align: center; max-width: calc(var(--cc-rail-w) - var(--cc-space-s));  }
+/* No hover (a phone, a tablet, a touch laptop): the words show under the icons, and the rail is wider for them */
+@media (hover: none) { .cc-sidebar:has(.cc-rail) { --cc-rail-w: calc(var(--cc-space-xxl) * 2.4); } .cc-rail-lb { display: block; } }
+.cc-areas-col { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; position: relative; scrollbar-gutter: auto; scrollbar-width: auto; }
+.cc-areas { position: relative; flex: 1; }
+.cc-area-head { padding: var(--cc-space-l) var(--cc-space-l) var(--cc-space-s); display: flex; flex-direction: column; gap: var(--cc-space-s); }
+.cc-area-title { margin: 0; display: flex;  justify-content: space-between; }
+
+.cc-area-list { padding: 0 0 var(--cc-space-l); }   /* the links keep their own 8px each side, so a chosen one's fill spans the list with equal room left and right (the owner's, 1 December 2026) */
+
+.cc-area.is-swap-down > * { animation: cc-swap-down 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-area.is-swap-up > * { animation: cc-swap-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes cc-peek-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes cc-peek-out { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes cc-swap-down { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes cc-swap-up { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cc-area.is-swap-down > *, .cc-area.is-swap-up > * { animation: none; } }
+/* The menu's width, dragged at its right edge (the owner's, 1 December 2026): the Playground's grip, at the menu's edge */
+@media (min-width: 1101px) { .cc-sidebar:has(.cc-rail) { overflow: visible; z-index: 6; border-right: 0; } }   /* a phone's drawer keeps its own level, over the page's dimmer */
+@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:has(.cc-rail) { width: var(--cc-side-w, 304px); } }
+.cc-sidebar > .cc-side-grip { right: calc(-1 * var(--cc-space-s)); }
+.cc-side-resizing, .cc-side-resizing * { cursor: col-resize !important; user-select: none; }
+.cc-side-grip:focus-visible::before { background: var(--cc-accent); }
+@media (max-width: 1100px), (hover: none) { .cc-sidebar > .cc-side-grip { display: none; } }
+
+/* Each area's name always under its icon, the rail as wide as the words need, and 8px between its items (the owner's,
+   1 December 2026) */
+
+.cc-rail { gap: var(--cc-space-l); }   /* 16px between the rail's items (8px and 8 more, the owner's, 1 December 2026) */
+.cc-rail-lb { display: block; color: inherit; overflow-wrap: break-word; hyphens: auto; }   /* a word breaks only when it cannot fit, never mid-word by choice */
+/* The chosen area stands out more: 18% of the text over the rail (brighter in dark, darker in light), not the 10% a menu
+   item's choice is (the owner's, 1 December 2026) */
+.cc-rail-btn.is-on .cc-rail-ic, .cc-rail-btn.is-peeked .cc-rail-ic { background: color-mix(in srgb, var(--cc-text) 18%, transparent); }
+
+/* 4px more at the rail's sides, and its edge a grip: icons alone (56px) or icons with their names */
+
+.cc-rail > .cc-rail-grip { right: calc(-1 * var(--cc-space-s)); z-index: 4; }
+
+.cc-sidebar.is-rail-compact .cc-rail-lb { display: none; }
+@media (max-width: 1100px), (hover: none) { .cc-rail > .cc-rail-grip { display: none; } .cc-sidebar.is-rail-compact .cc-rail-lb { display: block; } }
+/* The menu's head across the whole menu, over the rail and the list: its title starts where the list's words do, and is
+   never larger than one system's name was at the menu's usual width (the owner's, 1 December 2026) */
+.cc-sidebar:has(> .cc-side-body) { flex-direction: column; }
+.cc-side-body { flex: 1; min-height: 0; display: flex; flex-direction: row; }
+.cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { flex: none; width: 100%; box-sizing: border-box; min-height: calc(var(--cc-control-h-l) + var(--cc-space-l)); padding-top: calc(var(--cc-space-m) + var(--cc-space-s)); padding-bottom: calc(var(--cc-space-m) + var(--cc-space-s)); display: flex; flex-direction: column; justify-content: center; border-bottom: var(--cc-line); }   /* the title at the stripe's left, centred on its height (the owner's, 1 December 2026) */
+.cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header .cc-title.cc-wordmark { margin-bottom: var(--cc-space-xs); }   /* 8px larger, 4px over its label (the owner's, 1 December 2026) */
+
+/* Icons alone: 4px closer than with their names (12px), so the column reads as one set (the owner's, 1 December 2026) */
+.cc-sidebar.is-rail-compact .cc-rail { gap: calc(var(--cc-space-s) + var(--cc-space-xs)); }
+.cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header > p + p { margin-top: 0; }   /* the 4px under the name is the whole gap */
+/* An area's title in the table heads' style: JetBrains Mono capitals, their size, spacing and colour (the owner's,
+   1 December 2026) */
+
+/* More room (the owner's, 1 December 2026): the rail 8px more at each side (112px, 72px with icons alone); each item of
+   an area's list 8px more at each side and 8px taller; the area's title starts where its items' words do */
+.cc-sidebar:has(.cc-rail) { --cc-rail-w: calc(var(--cc-space-xxl) * 3.5); }
+.cc-sidebar.is-rail-compact { --cc-rail-w: calc(var(--cc-space-xxl) * 2.25); }
+.cc-rail { padding-left: var(--cc-space-m); padding-right: var(--cc-space-m); }
+.cc-area-list.cc-nav a { padding: var(--cc-space-m) var(--cc-space-xl); }
+
+/* An area's items told apart as the rail's and the tabs' are (the owner's, 1 December 2026): at rest muted, their mark
+   too; under the pointer the text's colour; the page shown in the text's colour, its mark whole, on the rail's chosen fill */
+.cc-area-list.cc-nav a { color: var(--cc-muted); }
+.cc-area-list.cc-nav a .cc-nav-mark { color: var(--cc-muted); opacity: 0.6; }
+.cc-area-list.cc-nav a:hover { color: var(--cc-text); }
+.cc-area-list.cc-nav a:hover .cc-nav-mark { color: var(--cc-text); opacity: 0.8; }
+.cc-sidebar { --cc-nav-chosen: color-mix(in srgb, var(--cc-text) 18%, transparent); }   /* the rail's and the lists' chosen fill */
+.cc-area-list.cc-nav a.active { color: var(--cc-text); background: var(--cc-nav-chosen); }
+.cc-area-list.cc-nav a.active .cc-nav-mark { color: var(--cc-text); opacity: 1; }
+/* An area's items run from line to line, with less room inside (the owner's, 1 December 2026): no margin at their
+   sides, 16px from their edge to their words, square where they meet the lines; the area's title starts with them */
+/* The items take the rail's shape: a rounded fill inset 8px from each side, the text still on the titles' 16px line
+   (the owner's, 1 December 2026, in place of the side-to-side rows) */
+.cc-area-list.cc-nav a {     border-radius: var(--cc-control-radius); transition: background-color var(--cc-fast), color var(--cc-fast); }
+.cc-area-list.cc-nav a:hover:not(.active) { background: var(--cc-nav-hover); }
+
+/* Mode, one of the rail's buttons at its foot (the owner's, 1 December 2026) */
+.cc-rail > .cc-rail-mode { margin-top: auto; }
+.cc-rail-mode .cc-rail-ic svg { width: calc(var(--cc-mark) * 1.25); height: calc(var(--cc-mark) * 1.25); }
+/* An area's title stays at the top of its list while it scrolls (the owner's, 1 December 2026) */
+.cc-area-head { position: sticky; top: 0; z-index: 1; background: var(--cc-bg-2); }
+/* Fold the menu: its button at the head's right; folded, the rail stays, with a button at its top to open the menu
+   again (the owner's, 1 December 2026) */
+.cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { position: relative; padding-right: calc(var(--cc-space-l) + var(--cc-icon-btn)); }
+.cc-side-fold { position: absolute; right: var(--cc-space-s); top: 50%; transform: translateY(-50%); }
+@media (min-width: 1101px) {
+  /* Folded, the menu narrows to its rail (the areas' icons stay, the head and the list go), on a side panel's timing */
+
+  .cc-menu-folded .cc-sidebar:has(.cc-rail) { width: var(--cc-rail-w); }
+  .cc-menu-folded .cc-sidebar:not(.is-folding) > .cc-sidebar-header, .cc-menu-folded .cc-sidebar:not(.is-folding) .cc-areas-col, .cc-menu-folded .cc-sidebar > .cc-side-grip { display: none; }
+}
+.cc-mode-ctl--toggle[hidden] { display: none; }   /* pressed through the rail's Mode button only */
+@media (prefers-reduced-motion: reduce) { .cc-sidebar:has(.cc-rail), .cc-menu-folded .cc-sidebar { transition: none; } }
+
+.cc-sidebar { --cc-peek-bg: color-mix(in srgb, var(--cc-text) 5%, var(--cc-bg-2)); }   /* a step lighter than the menu, so it lifts off it */
+/* 2px more between an area's icon square and its name (4px) (the owner's, 1 December 2026) */
+.cc-rail-btn { gap: var(--cc-space-xs); }
+/* On a large screen the page never scrolls sideways: what is drawn past its sides on purpose (a stuck bar's full-width
+   line) is clipped, which keeps every stuck bar stuck (the owner's, 1 December 2026). A phone's wide tables still
+   scroll inside their own box. */
+@media (min-width: 1101px) { .cc-main { overflow-x: clip; } }
+
+/* The button that opens a folded menu, at the rail's top, shown only while folded */
+.cc-rail > .cc-rail-unfold { display: none; }
+@media (min-width: 1101px) { .cc-menu-folded .cc-rail > .cc-rail-unfold { display: flex; } }
+/* Folded, hovering an icon still shows its list: the column floats beside the rail, over the page, holding only the
+   preview card (the owner's, 1 December 2026) */
+.cc-side-body { position: relative; }
+
+/* While a folded menu shows a preview, the menu sits above the page and its stuck bar (25), under panels and dialogs */
+.cc-menu-folded .cc-sidebar.is-peeking { z-index: 30; }
+/* While it folds or opens, the head and the list keep their full width and are clipped by the narrowing menu, so they
+   slide out of view rather than vanish or wrap again (the owner's, 1 December 2026: it flickered) */
+.cc-sidebar.is-folding .cc-side-body { overflow: hidden; }
+.cc-sidebar.is-folding .cc-areas-col { flex: none; width: calc(var(--cc-side-w, 304px) - var(--cc-rail-w)); }
+.cc-sidebar.is-folding { overflow: hidden; }
+/* The head is always as wide as the open menu: a narrowing menu clips it, never squeezes it, so the system's name is
+   measured the same at every moment (the owner's, 1 December 2026) */
+@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { min-width: calc(var(--cc-side-w, 304px) - var(--cc-line-width, 1px)); } }
+.cc-embed .cc-sidebar.cc-sidebar { display: none; }   /* a page in a side panel never shows the menu */
+@media (min-width: 1101px) { .cc-controlbar { min-height: var(--cc-stripe-h, auto); box-sizing: border-box; } }
+/* Dragging the menu's edge follows the pointer at once: no width animation while it is held (the owner's, 1 December 2026) */
+.cc-side-resizing .cc-sidebar { transition: none; }
+
+.cc-sidebar.is-peeking .cc-areas > .cc-area:not(.is-peek) { opacity: 0.35; transition: opacity var(--cc-fast); }   /* the list behind, never the card's own section */
+@media (prefers-reduced-motion: reduce) { .cc-sidebar.is-peeking .cc-area:not(.is-peek) { transition: none; } }
+
+@media (min-width: 1101px) {
+  .cc-menu-folded .cc-sidebar:not(.is-folding) > .cc-sidebar-header { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; width: var(--cc-rail-w); min-height: var(--cc-stripe-h, auto); padding-left: 0; padding-right: 0; }
+  .cc-menu-folded .cc-sidebar:not(.is-folding) > .cc-sidebar-header > :not(.cc-side-mono) { display: none; }
+  
+}
+
+/* One list (the owner's, 1 December 2026): every area a section under its own stuck title; Components opens and closes
+   with its title, its search inside; a page of one area is listed as itself */
+
+/* The folded menu's card: beside the rail, over the page, its section in it (the owner's, 1 December 2026) */
+.cc-area-fly { display: none; }
+@media (min-width: 1101px) {
+  .cc-menu-folded .cc-area-fly.is-open { display: block; position: absolute; z-index: 2; left: var(--cc-rail-w);   width: calc(var(--cc-side-w, 304px) - var(--cc-rail-w)); overflow: hidden auto;   border-left: 0;   }
+
+}
+.cc-area-fly.is-in { animation: cc-peek-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-area-fly.is-out { animation: cc-peek-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; pointer-events: none; }
+.cc-area-fly.is-swap-down > * { animation: cc-swap-down 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-area-fly.is-swap-up > * { animation: cc-swap-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .cc-area-fly.is-in, .cc-area-fly.is-out, .cc-area-fly.is-swap-down > *, .cc-area-fly.is-swap-up > * { animation: none; } }
+/* Folded: the head holds only the button that opens the menu, centred on the rail's width; the rail below is
+   unchanged (the owner's, 1 December 2026) */
+.cc-sidebar-header > .cc-rail-unfold { display: none; }
+@media (min-width: 1101px) {
+  .cc-menu-folded .cc-sidebar:not(.is-folding) > .cc-sidebar-header > .cc-rail-unfold { display: flex; width: auto; }
+  
+}
+/* Folded, the hover panel is the open menu's list as it is: the menu's full height and background, a line at its edge,
+   no card (the owner's, 1 December 2026) */
+@media (min-width: 1101px) {
+  .cc-menu-folded .cc-area-fly.is-open { top: 0; bottom: 0; border: 0; border-right: var(--cc-line); border-radius: 0; box-shadow: none; background: var(--cc-bg-2); }
+  .cc-menu-folded .cc-area-fly .cc-area-head { background: var(--cc-bg-2); }
+}
+/* The hover panel over everything on the page, sticky titles and breadcrumbs included, from opening to the end of its
+   closing slide (the owner's, 1 December 2026); the menu goes back to its own level once the panel is gone. */
+.cc-menu-folded .cc-sidebar:has(.cc-area-fly.is-open) { z-index: 26; }
+/* More room inside the menu's list (the owner's, 1 December 2026: it looked tight): the items' fills 12px in from each
+   side, their text and the section titles on one 20px line */
+
+.cc-area-list.cc-nav a { margin-left: var(--cc-space-m); margin-right: var(--cc-space-m); }
+/* Folding and opening the menu (the owner's, 1 December 2026): one smooth move on the page's own easing, the list and
+   the name fading out as it closes and in as it opens, so it reads as the same menu narrowing, never a new panel; and
+   its right-hand line drawn above everything in it, so nothing inside covers it at any width. */
+@media (min-width: 1101px) {
+  .cc-sidebar:has(.cc-rail) { transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }   /* one curve, the same both ways, so opening is closing played backwards (the owner's, 1 December 2026) */
+  .cc-sidebar:has(.cc-rail)::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; border-right: var(--cc-line); z-index: 5; pointer-events: none; }
+  .cc-sidebar.is-folding:not(.is-unfolding) > .cc-sidebar-header > :not(.cc-side-fold, .cc-rail-unfold), .cc-sidebar.is-folding:not(.is-unfolding) .cc-areas-col { animation: cc-fade-out 0.2s linear forwards; }   /* gone in the first two thirds of the move */
+  .cc-sidebar.is-unfolding > .cc-sidebar-header > :not(.cc-side-fold, .cc-rail-unfold), .cc-sidebar.is-unfolding .cc-areas-col { animation: cc-fade-in 0.2s linear 0.1s both; }   /* back in the last two thirds: closing in reverse */
+}
+@media (prefers-reduced-motion: reduce) { .cc-sidebar.cc-sidebar:has(.cc-rail) { transition: none; } .cc-sidebar.is-folding *, .cc-sidebar.is-unfolding * { animation: none !important; } }
+/* Dragging the menu's edge never animates, over the fold's easing above */
+.cc-side-resizing .cc-sidebar.cc-sidebar.cc-sidebar { transition: none; }
+/* A phone's or tablet's drawer: the system's name keeps clear of its close button */
+@media (max-width: 1100px) { .cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { padding-right: calc(var(--cc-control-h) + var(--cc-space-l) + var(--cc-space-s)); } }
+/* The theme (a system's brand and mode switches) at the top bar's left, the search always at its top right
+   (the owner's, 1 December 2026): on a tablet beside it, before the search; on a phone the search stays on the top
+   row beside the menu button and the theme takes the row under it, from the left. */
+@media (min-width: 721px) and (max-width: 1100px) { #mode-controls { order: 0; } #mode-controls:empty, #mode-controls:not(:has(> :not([hidden]))) { display: none; } }
+@media (max-width: 720px) { #mode-controls { order: 2; } .cc-controlbar:has(.cc-brand-ctl) #mode-controls { flex-basis: 100%; } }
+/* An area's title: its name, then its count at its right */
+.cc-area-title { align-items: center; }
+.cc-area-end { display: inline-flex; align-items: center; gap: var(--cc-space-s); }
+.cc-area-title { gap: var(--cc-space-s); }   /* the count never runs into the title's name */
+/* Folded (or a page of one area), the rail is the menu's edge: one line there, the menu's own, never the rail's on top
+   of it; and the rail's width grip goes with the list (the owner's, 1 December 2026: the lines overlapped) */
+@media (min-width: 1101px) {
+  .cc-menu-folded .cc-sidebar:not(.is-folding) .cc-rail { border-right-color: transparent; }
+  .cc-menu-folded .cc-sidebar .cc-rail > .cc-rail-grip { display: none; }
+}
+/* More room inside the menu again (the owner's, 1 December 2026: still tight): 24px above each section's title and
+   under its last item, each item's fill 12px in from the sides with 12px inside it, so its text and the section titles
+   share one 24px line */
+.cc-area-head { padding-top: var(--cc-space-xl); padding-left: var(--cc-space-xl); padding-right: var(--cc-space-xl); }
+.cc-area-list { padding-bottom: var(--cc-space-xl); }
+.cc-area-list.cc-nav a { padding-left: var(--cc-space-m); padding-right: var(--cc-space-m); }
+/* The line between the menu's sections keeps to its side padding, never edge to edge (the owner's, 1 December 2026);
+   drawn on the section's title, so it stays with it when the title sticks */
+.cc-area + .cc-area { border-top: 0; }
+.cc-area + .cc-area > .cc-area-head::before { content: ''; position: absolute; top: 0; left: var(--cc-space-xl); right: var(--cc-space-xl); border-top: var(--cc-line); pointer-events: none; }
+/* A page's label (System, Prototypes) on the same line as the menu's first label: both 24px under the bar across the
+   top (the owner's, 1 December 2026) */
+@media (min-width: 1101px) { .cc-controlbar.cc-controlbar { margin-bottom: calc(var(--cc-space-xl) - 2px); } }   /* 2px less: the page keeps 2px of its own above a section's first line */
+/* A phone's or tablet's menu (the owner's, 1 December 2026): the rail its icons alone, no names under them, as narrow
+   as the compact rail; the menu as wide as the screen gives, 32px of the page still showing beside it so it reads as
+   laid over the page */
+@media (max-width: 1100px) {
+  .cc-sidebar.cc-sidebar:has(.cc-rail) { --cc-rail-w: calc(var(--cc-space-xxl) * 2.25); width: min(calc(100vw - var(--cc-space-xxl)), 480px); }
+  .cc-sidebar.cc-sidebar .cc-rail-lb { display: none; }
+  .cc-sidebar .cc-rail { gap: calc(var(--cc-space-s) + var(--cc-space-xs)); }
+}
+/* The theme switch starts on the page's own left edge, under the title's first letter: an empty switch group (the
+   light and dark one, now the rail's Mode) takes no room and no gap before it (the owner's, 1 December 2026) */
+#mode-controls > .cc-modes:not(:has(> :not([hidden]))) { display: none; }
+/* About a page (the owner's, 1 December 2026): its i button at the title line's right, beside the page's own actions
+   (Export, Download), each the same small square button with its icon alone */
+.cc-btn.cc-icon-only { box-sizing: border-box; width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; justify-content: center; flex: none; }
+.cc-btn.cc-icon-only > svg { width: var(--cc-mark); height: var(--cc-mark); margin: 0; }
+.cc-section > h2 > .cc-section-actions:not([hidden]) { gap: var(--cc-space-s); }
+.pg-head > .cc-about-btn { margin-left: var(--cc-space-s); }
+.pg-head > h2 + .cc-about-btn { margin-left: auto; }
+.cc-about-text { margin: 0; font-size: var(--cc-s); line-height: var(--cc-lh-read); color: var(--cc-text); }
+.cc-about-links { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
+/* 24px more under every page's title before what the page shows (the owner's, 1 December 2026) */
+.cc-main .cc-section > h2, .cc-main .pg-header > .pg-head { margin-bottom: var(--cc-space-xl); }
+
+/* A component's page: its name 32px closer to its tabs, and its version a small chip beside the name (the owner's,
+   1 December 2026) */
+.cc-main .pg-header > .pg-head { margin-bottom: calc(var(--cc-space-xl) - var(--cc-space-xxl)); }
+.pg-head > .cc-comp-code { flex-basis: 100%; order: 3; display: flex; align-items: center; gap: var(--cc-space-s); margin: 0; font-size: var(--cc-s); color: var(--cc-text-2); }
+.cc-comp-code > .cc-version { margin-left: 0; font-family: var(--cc-font-mono); }
+.cc-comp-code > code { font-family: var(--cc-font-mono); font-size: var(--cc-s); color: var(--cc-text-2); }
+.pg-head > .pg-status { flex-basis: 100%; order: 4; margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-text-2); }   /* a part, or only in the code: a line of the head, under the class */
+/* About a page beside it on a large screen (the owner's, 1 December 2026): a slim column at the page's right that the
+   page makes room for, opening and closing with the page's overlay timings, never over the page; a smaller screen
+   opens it as the side panel */
+.cc-about-dock { display: none; }
+@media (min-width: 1101px) {
+
+  .cc-about-dock { display: block; flex: none; position: sticky; top: 0; align-self: flex-start; height: 100vh; width: 0; overflow: hidden; background: var(--cc-bg); transition: width var(--cc-overlay-out); }
+  .cc-about-dock.is-open { width: var(--cc-about-w); transition: width var(--cc-overlay-in); }
+  .cc-about-dock-in { position: relative; box-sizing: border-box; width: var(--cc-about-w); height: 100%; overflow-y: auto; border-left: var(--cc-line); padding: 0 var(--cc-space-xl) var(--cc-space-xxl); }
+  .cc-about-dock .cc-about-close { position: absolute; top: var(--cc-space-xl); right: var(--cc-space-xl); z-index: 8; }
+  .cc-about-dock .cc-panel-head { padding-right: calc(var(--cc-control-h) + var(--cc-space-s)); }
+  .cc-about-dock .cc-panel-head > h2, .cc-about-dock .cc-panel-head > h1 { font-size: var(--cc-xl); }
+  .cc-about-btn[aria-expanded="true"] { background: var(--cc-nav-chosen, var(--cc-a2)); color: var(--cc-text); }
+  /* One scroll, the page's: the dock as tall as what it says (never less than the window), scrolling with the page
+     until its end is in view, then staying (--cc-dock-h, 38-about-a-page.js). Never a second scrollbar. */
+  .cc-about-dock:not(#cc-none) { height: auto; min-height: 100vh; top: min(0px, calc(100vh - var(--cc-dock-h, 100vh))); }
+  .cc-about-dock-in:not(#cc-none) { height: auto; min-height: 100vh; overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .cc-about-dock, .cc-about-dock.is-open { transition: none; } }
+/* About a page, written as the page writes itself (the owner's, 1 December 2026): on the page's own ground, its label
+   and title as the page's, and its parts one under another with a line between them, as a table's rows, no boxes */
+.cc-about-dock { --cc-bg: color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%); }
+[data-cc-scheme="dark"] .cc-about-dock { --cc-bg: var(--cc-bg-page); }
+@media (min-width: 1101px) { .cc-about-dock, .cc-about-dock-in { background: var(--cc-bg); } }
+.cc-about-head { display: flex; flex-direction: column; gap: var(--cc-space-xs); padding: var(--cc-space-xl) 0 var(--cc-space-l); }
+.cc-about-head > .cc-section-badge { margin: 0; }
+.cc-about-title { margin: 0; font-size: var(--cc-xl); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; }
+.cc-about { display: flex; flex-direction: column; }
+.cc-about-part { display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-l) 0; border-top: var(--cc-line); }
+.cc-about-label { margin: 0; font-family: var(--cc-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); font-weight: var(--cc-control-weight); color: var(--cc-label-colour); }
+.cc-about .cc-about-text { color: var(--cc-text); }
+#cc-about-panel .cc-about-part:first-child { border-top: 0; padding-top: 0; }
+.cc-about-title.cc-about-title { font-size: var(--cc-display-s); }   /* the page's next text size up from 20px: its small display size (the owner's, 1 December 2026) */
+/* The Info panel 40px wider, and a component's details as one list, each name and value on its own line, left aligned
+   (the owner's, 1 December 2026) */
+@media (min-width: 1101px) { :root { --cc-about-w: 416px; } }
+
+.cc-about-part > .cc-about-text + .cc-about-text { margin-top: var(--cc-space-xs); }
+.cc-about-text > b { font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+/* The Info panel's close: still the borderless icon button, at the page's 40px control size so it is easy to hit (the owner's, 1 December 2026) */
+.cc-about-dock .cc-btn.cc-about-close { width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; top: calc(var(--cc-space-xl) - var(--cc-space-s)); right: calc(var(--cc-space-xl) - var(--cc-space-s)); border-radius: var(--cc-control-radius); }
+.cc-about-close > svg { width: calc(var(--cc-mark) * 1.25); height: calc(var(--cc-mark) * 1.25); }
+/* A card's ? is never drawn, not even for the moment before the page's script moves what it says into the Info panel
+   (the owner's, 1 December 2026: it flashed on reload) */
+.cc-health-tile .cc-health-top .cc-tip { display: none; }
+/* Icons and Tokens without boxes, as the other pages' tables (the owner's, 1 December 2026): each icon size and the
+   stroke widths run the page's whole width under a line, their heads in the label style on the page's padding; the
+   tokens' collections and groups a plain column beside the table, the table open to the page's right edge */
+.cc-main .cc-token-cards > .pg-inspect { margin-inline: calc(-1 * var(--cc-main-pad)); border: 0; border-radius: 0; box-shadow: none; background: var(--cc-bg); overflow: visible; }
+.cc-main .cc-token-cards > .pg-inspect > .pg-inspect-head { padding-left: var(--cc-main-pad); padding-right: var(--cc-main-pad); }
+.cc-main .cc-token-cards > .pg-inspect > :not(.pg-inspect-head):not(table) { padding-left: var(--cc-main-pad); padding-right: var(--cc-main-pad); }
+.cc-main .cc-token-cards > .pg-inspect table :is(th, td):first-child { padding-left: var(--cc-main-pad); }
+.cc-main .cc-token-cards > .pg-inspect table :is(th, td):last-child { padding-right: var(--cc-main-pad); }
+
+.cc-main .cc-tk-table.pg-inspect { border: 0; border-radius: 0; background: var(--cc-bg); }
+.cc-main .cc-tk-table.pg-inspect > .pg-inspect-head { border-top: var(--cc-line); }
+
+/* Icons on a true grid (the owner's, 1 December 2026): every cell square-cornered and ruled on its right and below, the
+   grid the page's whole width; a stroke width shown as a line drawn that thick */
+.cc-main .cc-token-cards > .pg-inspect > .cc-icon-grid { gap: 0; }
+.cc-icon-grid > .icon-chip { border-radius: 0; }
+
+/* The Info panel's head never covers its close button: its label is not lifted as a page's label is, its words keep
+   clear of the button, and the button sits above everything in the panel (the owner's, 1 December 2026: the label took
+   the middle of the button's clicks) */
+.cc-about-head > .cc-section-badge { position: static; z-index: auto; }
+.cc-about-head { padding-right: calc(var(--cc-control-h) + var(--cc-space-s)); }
+.cc-about-dock .cc-btn.cc-about-close { z-index: 30; }
+/* No corner anywhere on a page's tables (the owner's, 1 December 2026, said more than once): a table's card, its head
+   and the pieces that drew a stuck head's corners are all square, on every page and in every card that holds a table */
+.cc-main .pg-inspect:not(.cc-lead-card):not(#cc-none), .cc-main :is(.pg-inspect-head, .pg-code-head):not(#cc-none) { border-radius: 0; }
+.cc-main :is(.pg-inspect-head, .pg-code-head):not(#cc-none)::before, .cc-main :is(.pg-inspect-head, .pg-code-head):not(#cc-none)::after { content: none; }
+.cc-main .pg-par-table tr:first-child > th:not(#cc-none) { border-radius: 0; }
+/* The icons' grid runs from the page's left edge to its right: no padding before its first column, so every row's
+   line is whole */
+
+.cc-icon-grid > .icon-chip.icon-chip { padding: calc(var(--cc-space-xl) + var(--cc-space-s)) calc(var(--cc-space-m) + var(--cc-space-s)); }   /* 8px more room around each icon on every side (the owner's, 1 December 2026) */
+/* The icons' grid is a table: no line above its head, one under it, as every table on the page */
+/* The icons' grid keeps to the page's padding, so its first and last columns line up with everything else, and each
+   row's line still runs the whole width, past the padding to both edges (the owner's, 1 December 2026). Drawn solid
+   so the extensions never show a darker overlap. */
+.cc-main .cc-token-cards > .pg-inspect > .cc-icon-grid:not(#cc-none) { padding: 0 var(--cc-main-pad); }
+/* No line above any table head on a page, a card's head included (the icons' sizes, Code's Details, Tokens): as the
+   other tables, only the line under it (the owner's, 1 December 2026) */
+.cc-main .pg-inspect:not(.cc-lead-card) > .pg-inspect-head:not(#cc-none) { box-shadow: none; }
+.cc-main .cc-token-cards > .pg-inspect:not(#cc-none) { border-top: 0; }
+/* Each icon cell is ruled on its (a line, never a shadow, which drew grey blocks by copying the whole cell)
+   right, and its bottom line is a line of its own that runs past the page's padding to both edges */
+.cc-icon-grid > .icon-chip.icon-chip.icon-chip { position: relative; box-shadow: inset calc(-1 * var(--cc-line-width, 1px)) 0 0 0 var(--cc-line-solid); gap: calc(var(--cc-space-xs) + var(--cc-space-s)); }   /* 8px more between an icon and its name (the owner's, 1 December 2026) */
+.cc-icon-grid > .icon-chip::after { content: ''; position: absolute; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad));  border-bottom: var(--cc-line-width, 1px) solid var(--cc-line-solid); pointer-events: none; }
+/* Buttons side by side are 16px apart wherever they sit: a title line's actions, the Info panel's links, a page's head
+   links (the owner's, 1 December 2026: twice the 8px they had) */
+.cc-section > h2 > .cc-section-actions:not([hidden]):not(#cc-none), .cc-about-links:not(#cc-none), .pg-head-links:not(#cc-none), .pg-head:not(#cc-none) { column-gap: var(--cc-space-l); }
+/* The icons' grid closed on both sides: a line down the left of its first column, as its last column has on its right,
+   and its last line running to both edges even under a row that is not full (the owner's, 1 December 2026) */
+.cc-main .cc-token-cards > .pg-inspect > .cc-icon-grid { background: linear-gradient(var(--cc-line-solid), var(--cc-line-solid)) var(--cc-main-pad) 0 / var(--cc-line-width, 1px) 100% no-repeat; }
+.cc-main .cc-token-cards > .pg-inspect:has(> .cc-icon-grid):not(#cc-none) { border-bottom: var(--cc-line-width, 1px) solid var(--cc-line-solid); }
+/* A row's line sits on the boundary below it, so under the last row it falls exactly on the grid's closing line: one
+   line, never two (the owner's, 1 December 2026) */
+.cc-icon-grid > .icon-chip::after { bottom: calc(-1 * var(--cc-line-width, 1px)); }
+/* Every row's side panel (Rules, Accessibility, Documentation, Requests, Decisions, Activity, a token) written as the
+   Info panel is (the owner's, 1 December 2026): no boxed cards, each part a small label and what it holds, a line
+   between parts. The theme editor keeps its own layout. */
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body:not(#cc-none) { gap: 0; }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card):not(#cc-none) { border: 0; border-top: var(--cc-line); border-radius: 0; box-shadow: none; background: none; overflow: visible; padding: var(--cc-space-l) 0; }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card):first-child:not(#cc-none) { border-top: 0; }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card) > .pg-inspect-head:not(#cc-none) { padding: 0 0 var(--cc-space-s); border: 0; box-shadow: none; border-radius: 0;
+  font-family: var(--cc-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); color: var(--cc-label-colour); }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card) > .pg-inspect-head::before, .cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card) > .pg-inspect-head::after { content: none; }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card) > .cc-row-detail-body:not(#cc-none) { padding: 0; }
+/* Scrolled: a page's title at the page's 20px heading size, its i button hidden (the owner's, 1 December 2026) */
+.cc-scrolled .cc-main .cc-section > h2:not(#cc-none), .cc-scrolled .cc-main .pg-head > h2:not(#cc-none) { font-size: var(--cc-display-s); }   /* the page's small display size, 30px: still a title (the owner's, 1 December 2026: 20px was too small) */
+.cc-scrolled .cc-main .cc-about-btn { opacity: 0; visibility: hidden; pointer-events: none; }
+/* A row under the pointer nudges its arrow 4px toward where it leads, and eases it back on leaving: on a device that
+   can point only (the owner's, 1 December 2026) */
+@media (hover: hover) and (pointer: fine) {
+  .cc-main tr :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) svg { transition: transform var(--cc-move); }
+  .cc-main tr:hover :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) svg { transform: translateX(var(--cc-space-xs)); }
+}
+@media (prefers-reduced-motion: reduce) { .cc-main tr :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) svg { transition: none; transform: none; } }
+/* The same room around every divider as the menu's: 24px above the line and 24px under it, in the menu, a row's side
+   panel and the Info panel alike, and no divider straight under a panel's title (the owner's, 1 December 2026) */
+.cc-about-part:not(#cc-none) { padding: var(--cc-space-xl) 0; gap: var(--cc-space-s); }
+.cc-about > .cc-about-part:first-child:not(#cc-none) { border-top: 0; padding-top: var(--cc-space-s); }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card):not(#cc-none) { padding: var(--cc-space-xl) 0; }
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card):first-child:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-s); }
+/* A panel's list of changes spreads over the panel's width, its columns sharing it evenly, its head in the table head's
+   label style and stuck at the panel's top as a table's head is (the owner's, 1 December 2026) */
+@media (min-width: 601px) {
+  .cc-row-detail-body .cc-cx-rows:not(#cc-none) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--cc-space-l); }
+  .cc-row-detail-body .cc-cx-rows--3:not(#cc-none) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.cc-row-detail-body .cc-cx-row--head:not(#cc-none) > span { font-family: var(--cc-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); color: var(--cc-label-colour); }
+/* What to do keeps its card: the panel's call to action stands out from the lined parts under it, which start right after
+   it with no line of their own; every part's content in the page's text colour, brighter than its label (the owner's,
+   1 December 2026) */
+.cc-comp-panel .cc-row-detail-body:not(#cc-none) { color: var(--cc-text); }
+/* A page's title box is exactly its text's height, so the room under it is its own fixed padding whatever its size:
+   the filters stuck under it keep one gap, large title or small (the owner's, 1 December 2026) */
+:root { --cc-title-lh: 1; }   /* the page's titles set solid: their box their text's height */
+.cc-main .cc-section > h2:not(#cc-none), .cc-main .pg-head > h2:not(#cc-none) { line-height: var(--cc-title-lh); }
+.cc-scrolled .cc-main .cc-section > h2:not(#cc-none) { padding-bottom: var(--cc-space-xl); }   /* 24px under a stuck title, with or without filters under it (the owner's, 1 December 2026) */
+.cc-scrolled .cc-main .cc-section:has(> :is(.cc-todo-head, .cc-todo, .cc-tokens-chips, .cc-chips)) > h2:not(#cc-none) { padding-bottom: var(--cc-space-xl); }   /* 16px more only where filters stick under it; a title alone keeps 8px */   /* 16px more between the scrolled title and the filters (the owner's, 1 December 2026) */
+/* What the agents read, written clearly (the owner's, 1 December 2026): each source (Figma, Contract) a small heading
+   with room above it, under it each thing it holds as a name and its value side by side, and a list of names inside a
+   sentence flowing with the sentence, its full stop and what follows staying on the line */
+.cc-row-detail-body > p.cc-il-line:has(> strong:only-child) { margin: var(--cc-space-l) 0 var(--cc-space-s); font-size: var(--cc-s); }
+.cc-row-detail-body > p.cc-il-line:has(> strong:only-child):first-child { margin-top: 0; }
+.cc-row-detail-body > p.cc-il-line > strong:only-child { font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.cc-row-detail-body .cc-il-group:not(#cc-none) {  grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: var(--cc-space-l); align-items: baseline; margin: 0 0 var(--cc-space-s); }
+.cc-row-detail-body .cc-il-group > .cc-il-head { margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-row-detail-body .cc-il-group > :not(.cc-il-head) { grid-column: 2;   line-height: var(--cc-lh-read);  }
+.cc-row-detail-body > p .cc-il-codes:not(#cc-none) { display: inline; margin: 0; }
+.cc-row-detail-body > p .cc-il-codes > .cc-name { display: inline-block; margin: 0 var(--cc-space-xxs) var(--cc-space-xxs) 0; vertical-align: baseline; }
+@media (max-width: 600px) { .cc-row-detail-body .cc-il-group:not(#cc-none) { grid-template-columns: minmax(0, 1fr); } .cc-row-detail-body .cc-il-group > :not(.cc-il-head) { grid-column: 1; } }
+.cc-about-head > .cc-panel-crumbs { margin: 0; position: static; }
+/* A row's side panel titles at the page's small display size (30px), as the Info panel's: a long title (a rule's
+   sentence) never fills the panel (the owner's, 1 December 2026) */
+/* In a side panel each part's label stays in view under the panel's title as it scrolls, as a page's stuck heads do
+   (the owner's, 1 December 2026), on the panel's own ground so what scrolls under it is hidden */
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card) > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { position: sticky; top: var(--cc-panel-head-h, 0px); z-index: 6; background: var(--cc-bg); padding-top: var(--cc-space-s); margin-top: calc(-1 * var(--cc-space-s)); }
+/* A table's last row has its line under it too, as every row above it (the owner's, 1 December 2026) */
+.cc-main .pg-par-card .pg-par-table > tbody > tr:last-child > td:not(#cc-none) { border-bottom: var(--cc-line); }
+.cc-main .cc-tk-table table > tbody > tr:last-child > :is(td, th):not(#cc-none) { border-bottom: var(--cc-line); }
+/* A phone's or tablet's menu closes with the same fold button as a large screen's, at its head's right; no cross */
+@media (max-width: 1100px) {
+  .cc-sidebar .cc-side-fold:not(#cc-none) { display: inline-flex; width: var(--cc-control-h); height: var(--cc-control-h); }
+  .cc-sidebar .cc-nav-close:not(#cc-none) { display: none; }
+}
+/* Scrolled, a title line's actions (Export, Download, i) step away with the title's size change: only the title stays
+   stuck (the owner's, 1 December 2026) */
+.cc-scrolled .cc-main .cc-section > h2 > .cc-section-actions:not(#cc-none), .cc-scrolled .cc-main .pg-head > .cc-btn:not(#cc-none) { opacity: 0; visibility: hidden; pointer-events: none; }
+/* The system's name 8px smaller at its largest: 20px, the page's own size, still fitted to one line (the owner's,
+   1 December 2026) */
+.cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header .cc-title.cc-wordmark:not(#cc-none) { font-size: calc(var(--cc-xl) * var(--cc-wordmark-fit, 1)); }
+/* Folding and opening use one button size and one icon size, and the fold button rides the menu's narrowing edge to
+   the very spot the open button takes, so nothing jumps or blinks as they swap (the owner's, 1 December 2026) */
+@media (min-width: 1101px) {
+  .cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { position: static; }
+  .cc-sidebar .cc-btn.cc-side-fold:not(#cc-none) { position: absolute; z-index: 9; top: calc(var(--cc-stripe-h, 96px) / 2); right: calc((var(--cc-rail-w) - var(--cc-control-h)) / 2); transform: translateY(-50%); width: var(--cc-control-h); height: var(--cc-control-h); border-radius: var(--cc-control-radius); }
+}
+@media (min-width: 1101px) { html:not(.cc-menu-folded) .cc-sidebar:not(.is-single-area):has(> .cc-side-body) > .cc-sidebar-header:not(#cc-none), html.cc-menu-folded .cc-sidebar.is-folding:has(> .cc-side-body) > .cc-sidebar-header:not(#cc-none) { padding-right: calc((var(--cc-rail-w) - var(--cc-control-h)) / 2 + var(--cc-control-h) + var(--cc-space-s)); } }   /* the name keeps clear of the fold button */
+/* The part after What to do has its line above it too, and a list's own column heads stay stuck under the part's
+   label, the two together, as a table's head under a page's title (the owner's, 1 December 2026) */
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect:not(.cc-lead-card) > .pg-inspect-head { line-height: var(--cc-lh); }
+.cc-comp-panel .cc-row-detail-body .cc-cx-row--head:not(#cc-none) { position: sticky; top: calc(var(--cc-panel-head-h, 0px) + 2 * var(--cc-space-s) + var(--cc-xs) * var(--cc-lh)); z-index: 5; background: var(--cc-bg); padding-top: var(--cc-space-s); padding-bottom: var(--cc-space-s); }
+.cc-comp-panel .cc-panel-head > :is(h1, h2):not(#cc-none):not(#cc-none-2) { font-size: calc(var(--cc-display-s) + var(--cc-space-l)); }   /* 16px more than the small display size (the owner's, 1 December 2026) */
+/* Who owns or acts on a row is said on one line ("Design and engineering"): its column takes the width it needs
+   (the owner's, 1 December 2026) */
+.cc-main td:is([data-label="Owned by"], [data-label="Who acts"]):not(#cc-none) { white-space: nowrap; }
+/* The page's own text rendering, whatever the system's stylesheet sets on html and body (a system that turns on
+   antialiased smoothing drew the whole page thinner): the browser's default, as on any system that sets none. What
+   the system draws (its previews) keeps the system's own (the owner's, 1 December 2026) */
+.cc-layout, .cc-comp-panel, .cc-dialog, .cc-select-list, .cc-menu, .cc-tip-bubble, .cc-token-pop, .cc-about-dock { -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; }
+:is(.pg-preview, .pg-frame, .pg-story, .cc-bk) { -webkit-font-smoothing: inherit; }
+/* Half the room between a page's filters and the table under them (16px, was 32px), stuck or not (the owner's,
+   1 December 2026) */
+.cc-main .cc-todo-head:not(#cc-none) { padding-bottom: var(--cc-space-l); }
+/* The title changes size smoothly as the page scrolls, the bars stuck under it following it frame by frame */
+.cc-main .cc-section > h2, .cc-main .pg-head > h2 { transition: font-size var(--cc-move), padding var(--cc-move); }
+@media (prefers-reduced-motion: reduce) { .cc-main .cc-section > h2, .cc-main .pg-head > h2 { transition: none; } }
+/* The title line's buttons fade out as the page scrolls and back in at the top, on the page's own easing, never
+   vanishing at once (the owner's, 1 December 2026: it jumped) */
+.cc-main .cc-section > h2 > .cc-section-actions, .cc-main .cc-about-btn, .cc-main .pg-head > .cc-btn { transition: opacity var(--cc-move), visibility 0s linear 0s; }
+.cc-scrolled .cc-main .cc-section > h2 > .cc-section-actions, .cc-scrolled .cc-main .cc-about-btn, .cc-scrolled .cc-main .pg-head > .cc-btn { transition: opacity var(--cc-move), visibility 0s linear 0.3s; }
+@media (prefers-reduced-motion: reduce) { .cc-main .cc-section > h2 > .cc-section-actions, .cc-main .cc-about-btn, .cc-main .pg-head > .cc-btn { transition: none; } }
+/* One spacing rule around every divider in a panel: 24px, What to do's card included (the owner's, 1 December 2026) */
+.cc-comp-panel:not(#cc-theme-panel) .cc-panel-body > .pg-inspect.cc-lead-card:not(#cc-none) { margin-bottom: var(--cc-space-xl); }
+/* Two side panel sizes only (the owner's, 1 December 2026): a component's page at the panel's own width, and every
+   other panel (a row's details, a token, Info on a smaller screen) at most 900px */
+@media (min-width: 721px) {
+  .cc-comp-panel:is(.cc-comp-panel--wide, .cc-comp-panel--narrow) .cc-comp-panel-box:not(#cc-none) { width: min(var(--cc-panel-w), 900px); max-width: 900px; }
+}
+/* What the check found, read at a glance (the owner's, 1 December 2026): one finding a line, its mark first in its
+   status colour (passed, failed, still to try), the names it lists flowing in the sentence, and the note on which
+   browser tried it set apart, smaller and quieter, under them */
+.cc-row-detail-body > .pg-a11y-item:not(#cc-none) { display: flex; align-items: baseline; gap: var(--cc-space-s); padding: var(--cc-space-xs) 0; }
+.cc-row-detail-body > .pg-a11y-item > span:first-child:has(> .pg-par-sign) { flex: none; width: var(--cc-space-l); text-align: center; }
+.cc-row-detail-body > .pg-a11y-item .pg-par-sign:not(#cc-none) { display: inline; font-weight: var(--cc-heading-weight); }
+.cc-row-detail-body > .pg-a11y-item .pg-par--match .pg-par-sign { color: var(--cc-positive); }
+.cc-row-detail-body > .pg-a11y-item .pg-par--differs .pg-par-sign { color: var(--cc-negative); }
+.cc-row-detail-body > .pg-a11y-item .pg-par--figma .pg-par-sign { color: var(--cc-warning-ink); }
+.cc-row-detail-body > .pg-a11y-item .cc-il-codes:not(#cc-none) { display: inline; margin: 0; }
+.cc-row-detail-body > .pg-a11y-item .cc-il-codes > .cc-name { display: inline-block; margin: 0 var(--cc-space-xxs) var(--cc-space-xxs) 0; }
+.cc-row-detail-body > .pg-a11y-item.pg-a11y-quiet:not(#cc-none) { display: block;  padding-left: calc(var(--cc-space-l) + var(--cc-space-s));   }
+/* What is a button and what is a name, told apart at a glance (the owner's, 1 December 2026):
+   - A button acts: a clear fill (8% of the text over the ground, twice the old 4%) inside its border.
+   - A name is data (a token's, a component's, a value): JetBrains Mono, no border, a light tint, smaller and
+     lower than a button, so it never reads as something to press. */
+:root { --cc-control-fill: color-mix(in srgb, var(--cc-text) 8%, var(--cc-bg)); }
+.cc-name:not(#cc-none) { border-color: transparent; background: color-mix(in srgb, var(--cc-text) 7%, transparent); font-family: var(--cc-font-mono); font-size: var(--cc-xs); padding: var(--cc-space-xxs) var(--cc-space-s); }
+.cc-name:not(#cc-none) * { font: inherit; }
+/* A component's Code inside Info: its lines one under another, the panel's width, nothing boxed */
+
+.cc-tab[hidden]:not(#cc-none) { display: none; }   /* a tab moved elsewhere (a component's Code, now in Info) is gone, not drawn */
+/* While accessibility is tested: a band across the very top of the page, above the bar's search, with room around its
+   words, a pulsing dot and a Pause / Resume button (the owner's, 1 December 2026) */
+.cc-controlbar:has(> .cc-running:not([hidden])) { flex-wrap: wrap; }
+.cc-running:not([hidden]) { order: -1; flex: 0 0 calc(100% + 2 * var(--cc-main-pad, var(--cc-space-l))); box-sizing: border-box; display: flex; align-items: center; gap: var(--cc-space-m); margin: calc(-1 * var(--cc-space-s)) calc(-1 * var(--cc-main-pad, var(--cc-space-l))) var(--cc-space-s); padding: var(--cc-space-m) var(--cc-main-pad, var(--cc-space-l)); font-size: var(--cc-s); color: var(--cc-text); background: color-mix(in srgb, var(--cc-warning-ink) 12%, var(--cc-bg)); border-bottom: var(--cc-line); }
+@media (min-width: 1280px) { .cc-running:not([hidden]) { margin-top: calc(-2 * var(--cc-space-s)); } }
+.cc-running-text { flex: 1; min-width: 0; display: flex; gap: var(--cc-space-xxs); }
+.cc-running-pause { flex: none; }
+.cc-running-dot { flex: none; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-dot-radius); background: var(--cc-warning-ink); animation: cc-running-pulse 1.2s ease-in-out infinite; }
+.cc-running.is-paused .cc-running-dot { animation: none; opacity: 0.5; }
+@keyframes cc-running-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .cc-running-dot { animation: none; } }
+/* In every panel the words of a part are the page's main text colour, brighter than the part's label; only a name
+   beside a value (dt, a group's name) and a small note stay quieter (the owner's, 1 December 2026, a rule for all
+   panels) */
+@scope (:is(.cc-comp-panel, .cc-about-dock) :is(.cc-row-detail-body, .cc-about-part)) to (:is(.pg-preview, .pg-frame, dt, .cc-il-head, .pg-a11y-quiet, .cc-il-source, .cc-il-quiet-head, .cc-about-label, .cc-hidden-text, .pg-par-sign) > *) {
+  :scope :is(p, li, span, div, dd, td, em, small):not(:is(dt, .cc-il-head, .pg-a11y-quiet, .cc-il-source, .cc-il-quiet-head, .cc-about-label, .pg-par-sign)):not(#cc-none):not(.cc-none):not(.cc-none-2):not(.cc-none-3) { color: var(--cc-text); }   /* a scope, as the page's weights are: weighs what it did (1,5,1) */
+}
+:root { --cc-panel-title-lh: 1.15; }   /* a panel's title of two lines sits close, as a title should */
+.cc-comp-panel .cc-panel-head > :is(h1, h2):not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-about-title:not(#cc-none) { line-height: var(--cc-panel-title-lh); }
+.cc-running-text { flex-direction: column; }
+.cc-running-where { font-size: var(--cc-xs); color: var(--cc-text-2); font-variant-numeric: tabular-nums; }
+.cc-running-where[hidden] { display: none; }
+/* As the page opens, the menu shows only once it is built (its rail in place, its Mode button at the foot), at its
+   own width: no first draw of the plain list that then jumps (the owner's, 1 December 2026) */
+.cc-sidebar:not(:has(.cc-rail)) { visibility: hidden; }
+@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:not(:has(.cc-rail)) { width: var(--cc-side-w, 304px); } html.cc-menu-folded .cc-sidebar:not(:has(.cc-rail)) { width: calc(var(--cc-space-xxl) * 3.5); } }
+/* The accessibility band comes and goes softly: it fades in, and on leaving fades out as it slides up out of sight */
+.cc-running:not([hidden]) { animation: cc-running-in var(--cc-move); }
+.cc-running.is-leaving { animation: cc-running-out 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; }
+@keyframes cc-running-in { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes cc-running-out { to { opacity: 0; transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .cc-running, .cc-running.is-leaving { animation: none; } }
+/* Decisions, empty (the owner's, 1 December 2026): its icon at the top, the four pages where decisions are made in a
+   row under it, a dashed line from each up to the icon, the dashes flowing toward it; no dot at either end and no pulse
+   (the owner's, 2 December 2026) */
+.cc-dec-flow { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--cc-space-xxl) * 2); margin-bottom: var(--cc-space-xl); }
+.cc-dec-hub { position: relative; z-index: 1; display: grid; place-items: center; }
+.cc-dec-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.cc-dec-lines path { fill: none; stroke: var(--cc-muted); stroke-opacity: 0.6; stroke-width: 1; stroke-dasharray: 4 5; animation: cc-dec-flow 1.6s linear infinite; }
+@keyframes cc-dec-flow { to { stroke-dashoffset: -18; } }
+@media (prefers-reduced-motion: reduce) { .cc-dec-lines path { animation: none; } }
+.cc-dec-from { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-l); }
+.cc-dec-from > a { width: auto; flex: none; }
+@media (max-width: 600px) { .cc-dec-flow { gap: var(--cc-space-xxl); } .cc-dec-from { gap: var(--cc-space-s); } }
+/* A page coming soon: amber ground, its badge, three steps, a faded peek, nothing to press */
+.cc-soon-page { padding: calc(var(--cc-space-xxl) + var(--cc-space-s)); }
+.cc-soon-page > .cc-soon { align-self: flex-start; }
+.cc-soon-head { margin: 0; color: var(--cc-text); }
+
+@media (max-width: 600px) { .cc-soon-page { padding: var(--cc-space-l); } }
+/* Coming soon, in the page's own look (the owner's, 1 December 2026): the page's ground and line, square-ish corners
+   as everywhere else, the badge alone in yellow; its peek three example screens, each named as an example */
+
+.cc-soon-page .cc-soon:not(#cc-none) { border: 0; border-radius: var(--cc-dot-radius); background: color-mix(in srgb, var(--cc-warning-ink) 16%, transparent); color: var(--cc-warning-ink); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); text-transform: uppercase; letter-spacing: 0.05em; padding: var(--cc-space-xxs) var(--cc-space-s); }
+
+/* Coming soon, drawn: the words at the left (the page's icon, its badge, title and steps), what it will do at the right */
+/* An empty page's card is two full-width lines, above and below, and nothing round it (the owner's, 1 December 2026) */
+.cc-page-none:not(#cc-none) { overflow: hidden; }
+.cc-page-none > :not(.cc-dec-skel) { position: relative; z-index: 1; }
+/* A page coming soon is framed like a target: marks at its corners and at the middle of each side, no outline */
+
+/* Decisions' icon is not a button: a thin icon in a circle, still */
+.cc-dec-hub:not(#cc-none) { width: calc(var(--cc-space-xxl) * 1.5); height: calc(var(--cc-space-xxl) * 1.5); border: var(--cc-line); border-radius: 50%; }
+.cc-page-none:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; justify-content: center; }
+
+/* A page coming soon: its steps on the left, a scene on the right with a cursor that moves, clicks and makes things */
+.cc-soon-page:not(#cc-none) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: calc(var(--cc-space-xxl) * 1.5); }
+.cc-soon-copy { display: flex; flex-direction: column; justify-content: center; gap: var(--cc-space-m); min-width: 0; }
+.cc-soon-copy > .cc-soon { align-self: flex-start; }
+
+  
+
+@media (max-width: 860px) { .cc-soon-page:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); }  }
+/* Decisions, empty: no lines above or below, the table's texture reaching the page's edges and a little stronger */
+.cc-dec-none:not(#cc-none):not(#cc-none-2) { border: 0; overflow: visible; }
+
+/* Decisions' icon bright */
+.cc-dec-hub:not(#cc-none) { color: var(--cc-text); }
+
+/* The icon in Decisions' circle, larger and bolder so it reads at a glance */
+.cc-dec-hub > svg:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: calc(var(--cc-space-l) + var(--cc-space-xs)); height: calc(var(--cc-space-l) + var(--cc-space-xs)); stroke-width: 1.8; color: var(--cc-text); opacity: 1; }
+.cc-dec-hub:not(#cc-none):not(#cc-none-2) { background: var(--cc-control-fill); border-color: color-mix(in srgb, var(--cc-text) 60%, transparent); }
+/* Prototypes coming soon (the owner's, 1 December 2026): the steps lead and the screens step back. The steps are larger,
+   the engine's checks marked as deterministic, each screen ticked once built, and a canvas's dot grid behind it all,
+   no texture behind it (the owner's, 1 December 2026: the dots read as generated). */
+.cc-soon-page .cc-soon-head:not(#cc-none) { font-size: var(--cc-display-s); line-height: var(--cc-title-lh); }
+
+.cc-soon-page--prototypes:not(#cc-none) { position: relative; overflow: visible; }
+
+/* A long decision's panel: the leading card's label sits inside its box, so the box's outline is never cut */
+.cc-comp-panel .cc-panel-body > .pg-inspect.cc-lead-card > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { position: static; background: none; box-shadow: none; }
+.cc-soon-page:not(#cc-none) { position: relative; overflow: visible; }
+
+.cc-soon-say { max-width: 32rem; font-size: var(--cc-l); color: var(--cc-muted); line-height: var(--cc-lh); }
+/* Coming soon is said with the page's own name tag (as Activity names a component), in amber, with no dot */
+.cc-soon-copy > .cc-soon-name:not(#cc-none):not(#cc-none-2) { background: color-mix(in srgb, var(--cc-warning-ink) 16%, transparent); color: var(--cc-warning-ink); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* The menu in a light scheme: what is not chosen steps back, so the chosen fill can be quiet and still stand out */
+:root:not([data-cc-scheme="dark"]) .cc-sidebar { --cc-nav-chosen: color-mix(in srgb, var(--cc-text) 7%, transparent); --cc-nav-hover: color-mix(in srgb, var(--cc-text) 4%, transparent); }
+:root:not([data-cc-scheme="dark"]) .cc-area-list.cc-nav a:not(.active):not(:hover) { color: var(--cc-muted); }
+:root:not([data-cc-scheme="dark"]) .cc-area-list.cc-nav a:not(.active):not(:hover) .cc-nav-mark { opacity: 0.45; }
+:root:not([data-cc-scheme="dark"]) .cc-area-list.cc-nav a.active { color: var(--cc-text); }
+/* Every side panel, the Info panel among them, has the page's own side margins (the owner's, 1 December 2026) */
+.cc-tk-detail:not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-page-x); padding-right: var(--cc-page-x); }
+.cc-about-dock-in:not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-page-x); padding-right: var(--cc-page-x); }
+/* The menu scrolls on its own: reaching its end never carries the scroll on to the page (the owner's, 1 December 2026) */
+.cc-areas-col, .cc-area, .cc-sidebar { overscroll-behavior: contain; }
+
+/* Under construction (the owner's, 1 December 2026): the coming-soon frame's marks plainer and more of them, at the
+   corners, the middle and the quarters of each side */
+
+/* Under construction, seen at once (the owner's, 1 December 2026): every page coming soon sits on a sheet of
+   registration marks reaching the page's edges, crossed by two dashed guides, as a drawing being set up does */
+.cc-soon-page > * { position: relative; z-index: 1; }
+.cc-soon-page::before, .cc-soon-page::after { content: ''; position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad)); pointer-events: none; }
+.cc-soon-page::after { --g: var(--cc-muted); opacity: 0.5;
+background:
+    repeating-linear-gradient(to right, var(--g) 0 var(--cc-space-xs), transparent var(--cc-space-xs) calc(var(--cc-space-xs) * 2)) 0 12% / 100% 1px no-repeat,
+    repeating-linear-gradient(to right, var(--g) 0 var(--cc-space-xs), transparent var(--cc-space-xs) calc(var(--cc-space-xs) * 2)) 0 88% / 100% 1px no-repeat;
+   }
+/* A card under the pointer lifts gently, its arrow following in the same breath (the owner's, 1 December 2026: the
+   lift was abrupt) */
+a.cc-card:not(#cc-none) { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), border-color 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.5s cubic-bezier(0.25, 0.1, 0.25, 1); }
+a.cc-card:hover { transform: translateY(calc(var(--cc-space-xxs) * -1)); }
+a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.5s, background-color 0.5s; }
+/* Coming soon, settled (the owner's, 1 December 2026): nothing moves, its words centred on the page as Decisions' are,
+   on the ground of guides and crosses, the crosses some strong, some faint and some left out, as marks on a sheet */
+.cc-soon-page:not(#cc-none):not(#cc-none-2):not(#cc-none-5) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.cc-soon-page .cc-soon-copy:not(#cc-none) { align-items: center; max-width: 36rem; }
+.cc-soon-page .cc-soon-copy > .cc-soon-name { align-self: center; }
+.cc-soon-page .cc-soon-say:not(#cc-none) { margin: 0 auto; }
+
+.cc-soon-page::before { --t: calc((var(--cc-space-xxl) + var(--cc-space-l)) * 3); 
+  }
+/* The guides frame the centred words rather than cross them */
+/* What the check found: each finding one line of running words, its mark hanging in the margin before it, so a name
+   in bold or a pill never splits the sentence into columns (the owner's, 1 December 2026) */
+.cc-row-detail-body > .pg-a11y-item:not(#cc-none):not(#cc-none-2) { display: block; position: relative; padding: var(--cc-space-xs) 0 var(--cc-space-xs) var(--cc-space-xl); }
+.cc-row-detail-body > .pg-a11y-item > span:first-child:has(> .pg-par-sign):not(#cc-none) { position: absolute; left: 0; width: var(--cc-space-l); text-align: center; }
+.cc-row-detail-body > .pg-a11y-item.pg-a11y-quiet:not(#cc-none) { margin-top: var(--cc-space-s); color: var(--cc-muted); font-size: var(--cc-s); }
+/* Variants drawn as the page's tables are (the owner's, 1 December 2026): no box round a group, its name a column
+   head's label, a line under it and between its rows, the last row ruled too */
+.pg-variants > .pg-inspect.pg-variant-group:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.pg-variant-group > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: none; border: 0; border-bottom: var(--cc-line); border-radius: 0; box-shadow: none; padding: 0 var(--cc-cell-x) var(--cc-space-m); }
+.pg-variant-group > .pg-inspect-head > h3:not(#cc-none) { margin: 0; font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }
+.pg-variant-group > .pg-variant-row:not(#cc-none) { border-bottom: var(--cc-line); }
+/* Every area of a component starts the same distance under its tabs, Parity's filters being the measure */
+.pg-area[data-area="play"] > .pg-stage:first-child, .pg-area[data-area="variants"] .pg-variants { margin-top: var(--cc-space-s); }
+/* Coming soon, quieter (the owner's, 1 December 2026): the crosses fainter, the frame only its four corners and a mark
+   at the middle of each side, and the steps centred as the rest is, each its number then its words */
+
+/* One distance under a component's tabs for every area (the owner's, 1 December 2026): 24px, as Parity's filters sit.
+   Parity's filter bar has its own 8px above it (kept for when it sticks), so an area that opens on one adds nothing */
+.pg-area[data-area="variants"] .pg-variants:not(#cc-none) { margin-top: 0; }
+
+/* Coming soon's steps as a connected row (the owner's choice, 1 December 2026) */
+.cc-soon-flow { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--cc-space-l) 0 0; padding: 0; list-style: none; align-self: stretch; }
+.cc-soon-flow::before { content: ''; position: absolute; top: calc(var(--cc-control-h-s) / 2); left: calc(100% / 6); right: calc(100% / 6); border-top: var(--cc-line-width, 1px) dashed var(--cc-muted); opacity: 0.6; }
+.cc-soon-flow > li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 var(--cc-space-s); text-align: center; z-index: 1; }
+.cc-soon-n { display: grid; place-items: center; width: var(--cc-control-h-s); height: var(--cc-control-h-s); margin-bottom: var(--cc-space-s); border: var(--cc-line-width, 1px) solid var(--cc-muted); background: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-s); color: var(--cc-text); position: relative; }
+.cc-soon-flow strong { color: var(--cc-text); }
+.cc-soon-flow > li > span:last-child:not(.cc-soon-n) { color: var(--cc-muted); }
+@media (max-width: 600px) { .cc-soon-flow { grid-template-columns: minmax(0, 1fr); gap: var(--cc-space-xl); } .cc-soon-flow::before { display: none; } }
+/* The steps' numbers take the page's own corners, not a circle; a step's line sits right under its name; the guides
+   leave more room above and below; and the steps light up 1, 2, 3 in turn, a line drawing from one to the next
+   (the owner's, 1 December 2026) */
+.cc-soon-n:not(#cc-none) { border-radius: var(--cc-control-radius); transition: none; animation: cc-soon-step 6s ease-in-out infinite; }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n { animation-delay: 1.5s; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n { animation-delay: 3s; }
+@keyframes cc-soon-step { 0%, 30%, 100% { background: var(--cc-bg); color: var(--cc-text); border-color: var(--cc-muted); } 8%, 22% { background: var(--cc-text); color: var(--cc-bg); border-color: var(--cc-text); } }
+.cc-soon-flow > li:not(#cc-none) { gap: 0; }
+.cc-soon-flow > li > strong { margin-bottom: var(--cc-space-xxs); }
+.cc-soon-flow::after { content: ''; position: absolute; top: calc(var(--cc-control-h-s) / 2); left: calc(100% / 6); width: 0; border-top: var(--cc-line-width, 1px) solid var(--cc-text);  }
+@keyframes cc-soon-line { 0%, 5% { width: 0; opacity: 1; } 55% { width: calc(100% * 2 / 3); opacity: 1; } 75%, 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-soon-n:not(#cc-none) { animation: none; } .cc-soon-flow::after { display: none; } }
+@media (max-width: 600px) { .cc-soon-flow::after { display: none; } }
+/* A step says its line only while it is lit, its number and name the rest of the time (the owner's, 1 December 2026) */
+.cc-soon-flow > li > span:last-child:not(.cc-soon-n) { opacity: 0; animation: cc-soon-say 6s ease-in-out infinite; }
+.cc-soon-flow > li:nth-child(2) > span:last-child:not(.cc-soon-n) { animation-delay: 1.5s; }
+.cc-soon-flow > li:nth-child(3) > span:last-child:not(.cc-soon-n) { animation-delay: 3s; }
+@keyframes cc-soon-say { 0%, 30%, 100% { opacity: 0; } 8%, 22% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cc-soon-flow > li > span:last-child:not(.cc-soon-n) { opacity: 1; animation: none; } }
+@media (max-width: 600px) { .cc-soon-flow > li > span:last-child:not(.cc-soon-n) { animation: none; } }
+/* Coming soon has no texture behind it any more, only its guides */
+/* Every empty page, a coming-soon one alike, is framed the same way: crop marks at its four corners and at the middle
+   of each side, no outline and no lines above or below (the owner's, 1 December 2026) */
+.cc-page-none:not(#cc-none):not(#cc-none-2), .cc-soon-page:not(#cc-none):not(#cc-none-4) {
+  --c: var(--cc-muted); --cc-crop: var(--cc-space-l); --q: var(--cc-space-m); border: 0; border-radius: 0;
+  }
+/* The steps in turn, slower: only the step now lit is filled, its name full and its line shown; the others keep their
+   outline and a dimmer name (the owner's, 1 December 2026) */
+.cc-soon-n:not(#cc-none):not(#cc-none-2) { animation: cc-soon-step2 9s ease-in-out infinite; }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n:not(#cc-none) { animation-delay: 3s; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n:not(#cc-none) { animation-delay: 6s; }
+@keyframes cc-soon-step2 { 0%, 36%, 100% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--cc-muted); } 4%, 30% { background: var(--cc-text); color: var(--cc-bg); border-color: var(--cc-text); } }
+.cc-soon-flow > li > strong { animation: cc-soon-name 9s ease-in-out infinite; }
+.cc-soon-flow > li:nth-child(2) > strong { animation-delay: 3s; }
+.cc-soon-flow > li:nth-child(3) > strong { animation-delay: 6s; }
+@keyframes cc-soon-name { 0%, 36%, 100% { color: var(--cc-muted); } 4%, 30% { color: var(--cc-text); } }
+.cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none) { animation: cc-soon-say2 9s ease-in-out infinite; }
+.cc-soon-flow > li:nth-child(2) > span:last-child:not(.cc-soon-n):not(#cc-none) { animation-delay: 3s; }
+.cc-soon-flow > li:nth-child(3) > span:last-child:not(.cc-soon-n):not(#cc-none) { animation-delay: 6s; }
+@keyframes cc-soon-say2 { 0%, 36%, 100% { opacity: 0; } 4%, 30% { opacity: 1; } }
+@keyframes cc-soon-line2 { 0%, 8% { width: 0; opacity: 1; } 70% { width: calc(100% * 2 / 3); opacity: 1; } 96%, 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-soon-n:not(#cc-none):not(#cc-none-2), .cc-soon-flow > li > strong { animation: none; } .cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none) { animation: none; opacity: 1; } }
+@media (max-width: 600px) { .cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none) { animation: none; } .cc-soon-flow > li > strong { animation: none; } }
+/* Each number's own moment in the loop, set where the animation is, so the boxes fill one after another and never at
+   once (their delays were being reset) */
+.cc-soon-flow > li:nth-child(1) .cc-soon-n:not(#cc-none):not(#cc-none-2) { animation-delay: 0s; }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n:not(#cc-none):not(#cc-none-2) { animation-delay: 3s; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n:not(#cc-none):not(#cc-none-2) { animation-delay: 6s; }
+/* Two seconds more on each step (the owner's, 1 December 2026): 5s a step, a 15s loop */
+.cc-soon-n:not(#cc-none):not(#cc-none-2), .cc-soon-flow > li > strong, .cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none), .cc-soon-flow::after { animation-duration: 15s; }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n:not(#cc-none):not(#cc-none-2), .cc-soon-flow > li:nth-child(2) > strong, .cc-soon-flow > li:nth-child(2) > span:last-child:not(.cc-soon-n):not(#cc-none) { animation-delay: 5s; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n:not(#cc-none):not(#cc-none-2), .cc-soon-flow > li:nth-child(3) > strong, .cc-soon-flow > li:nth-child(3) > span:last-child:not(.cc-soon-n):not(#cc-none) { animation-delay: 10s; }
+/* 7s a step, a 21s loop, and the line drawn to the last step stays until that step fades, fading with it (the owner's,
+   1 December 2026). A step's name a size smaller, its line in the mono face. */
+.cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation: cc-soon-step3 21s ease-in-out infinite; }
+.cc-soon-flow > li > strong:not(#cc-none) { animation: cc-soon-name3 21s ease-in-out infinite; font-size: var(--cc-s); }
+.cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation: cc-soon-say3 21s ease-in-out infinite; font-family: var(--cc-font-mono); font-size: var(--cc-xs); }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-soon-flow > li:nth-child(2) > strong:not(#cc-none), .cc-soon-flow > li:nth-child(2) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation-delay: 7s; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-soon-flow > li:nth-child(3) > strong:not(#cc-none), .cc-soon-flow > li:nth-child(3) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation-delay: 14s; }
+@keyframes cc-soon-step3 { 0%, 33%, 100% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--cc-muted); } 3%, 30% { background: var(--cc-text); color: var(--cc-bg); border-color: var(--cc-text); } }
+@keyframes cc-soon-name3 { 0%, 33%, 100% { color: var(--cc-muted); } 3%, 30% { color: var(--cc-text); } }
+@keyframes cc-soon-say3 { 0%, 33%, 100% { opacity: 0; } 3%, 30% { opacity: 1; } }
+@keyframes cc-soon-line3 { 0%, 3% { width: 0; opacity: 1; } 67% { width: calc(100% * 2 / 3); opacity: 1; } 96.7% { width: calc(100% * 2 / 3); opacity: 1; } 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-soon-flow > li > strong:not(#cc-none), .cc-soon-flow:not(#cc-none)::after { animation: none; } .cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation: none; opacity: 1; } }
+@media (max-width: 600px) { .cc-soon-flow > li > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2), .cc-soon-flow > li > strong:not(#cc-none) { animation: none; opacity: 1; } }
+/* The steps, tied to the line (the owner's, 1 December 2026): a 21s loop, 7s a step. The line leaves a step the moment
+   it lights and reaches the next as that one lights; a step left behind keeps a check; the last takes its check two
+   seconds after it lights; then all of it starts again. */
+.cc-soon-n > i { font-style: normal; }
+.cc-soon-n > svg { position: absolute; width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.cc-soon-flow > li:nth-child(n) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation-delay: 0s; animation-timing-function: linear; animation-iteration-count: infinite; }
+.cc-soon-flow > li:nth-child(1) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation-name: cc-st1; }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation-name: cc-st2; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation-name: cc-st3; }
+/* waiting: outline, dim · lit: filled · done: outline in full colour, a check in place of its number */
+.cc-soon-flow > li .cc-soon-n > i, .cc-soon-flow > li .cc-soon-n > svg { animation: 21s linear infinite; }
+.cc-soon-flow > li:nth-child(1) .cc-soon-n > i { animation-name: cc-num1; } .cc-soon-flow > li:nth-child(1) .cc-soon-n > svg { animation-name: cc-chk1; }
+.cc-soon-flow > li:nth-child(2) .cc-soon-n > i { animation-name: cc-num2; } .cc-soon-flow > li:nth-child(2) .cc-soon-n > svg { animation-name: cc-chk2; }
+.cc-soon-flow > li:nth-child(3) .cc-soon-n > i { animation-name: cc-num3; } .cc-soon-flow > li:nth-child(3) .cc-soon-n > svg { animation-name: cc-chk3; }
+@keyframes cc-num1 { 0%, 33%, 99% { opacity: 1; } 34.5%, 98% { opacity: 0; } }
+@keyframes cc-chk1 { 0%, 33%, 99%, 100% { opacity: 0; } 34.5%, 98% { opacity: 1; } }
+@keyframes cc-num2 { 0%, 66.6%, 99% { opacity: 1; } 68%, 98% { opacity: 0; } }
+@keyframes cc-chk2 { 0%, 66.6%, 99%, 100% { opacity: 0; } 68%, 98% { opacity: 1; } }
+/* A step's name full while it is lit or done, its line only while lit */
+.cc-soon-flow > li:nth-child(n) > strong:not(#cc-none) { animation-delay: 0s; animation-timing-function: linear; }
+.cc-soon-flow > li:nth-child(1) > strong:not(#cc-none) { animation-name: cc-nm1; } .cc-soon-flow > li:nth-child(2) > strong:not(#cc-none) { animation-name: cc-nm2; } .cc-soon-flow > li:nth-child(3) > strong:not(#cc-none) { animation-name: cc-nm3; }
+@keyframes cc-nm1 { 0%, 100% { color: var(--cc-muted); } 1.5%, 96% { color: var(--cc-text); } }
+@keyframes cc-nm2 { 0%, 33.3%, 100% { color: var(--cc-muted); } 34.8%, 96% { color: var(--cc-text); } }
+@keyframes cc-nm3 { 0%, 66.6%, 100% { color: var(--cc-muted); } 68%, 96% { color: var(--cc-text); } }
+.cc-soon-flow > li:nth-child(n) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation-delay: 0s; animation-timing-function: linear; }
+.cc-soon-flow > li:nth-child(1) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation-name: cc-sy1; }
+.cc-soon-flow > li:nth-child(2) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation-name: cc-sy2; }
+.cc-soon-flow > li:nth-child(3) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation-name: cc-sy3; }
+@keyframes cc-sy1 { 0%, 33.3%, 100% { opacity: 0; } 1.5%, 31.8% { opacity: 1; } }
+@keyframes cc-sy2 { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 34.8%, 65.1% { opacity: 1; } }
+@keyframes cc-sy3 { 0%, 66.6%, 96%, 100% { opacity: 0; } 68%, 94% { opacity: 1; } }
+/* The line: from the first step as it lights, at the second as that one lights, at the last as it lights, then held
+   until the loop ends */
+.cc-soon-flow:not(#cc-none)::after { animation: cc-soon-line4 21s linear infinite; }
+@keyframes cc-soon-line4 { 0% { width: 0; opacity: 1; } 33.3% { width: calc(100% / 3); opacity: 1; } 66.6% { width: calc(100% * 2 / 3); opacity: 1; } 96% { width: calc(100% * 2 / 3); opacity: 1; } 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-soon-flow > li .cc-soon-n > i, .cc-soon-flow > li .cc-soon-n > svg, .cc-soon-flow > li:nth-child(n) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-soon-flow > li:nth-child(n) > strong:not(#cc-none), .cc-soon-flow:not(#cc-none):not(#cc-none-2)::after { animation: none; } .cc-soon-flow > li:nth-child(n) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2) { animation: none; opacity: 1; } }
+/* An empty page's frame: its corners rounded as a card's are (--cc-radius), drawn as a card's outline kept only at the
+   corners; the marks at the middle of each side stay straight */
+.cc-page-none:not(#cc-none), .cc-soon-page:not(#cc-none) {
+  background:
+    linear-gradient(var(--c), var(--c)) 50% 0 / 1px var(--q) no-repeat, linear-gradient(var(--c), var(--c)) 50% 100% / 1px var(--q) no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 50% / var(--q) 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 50% / var(--q) 1px no-repeat; }
+.cc-page-none:not(#cc-none) { position: relative; }
+.cc-page-none::before, .cc-soon-page:not(#cc-none)::before { content: ''; display: block; position: absolute; z-index: 0; inset: 0; opacity: 1; background: none; border: var(--cc-line-width, 1px) solid var(--c); border-radius: var(--cc-radius); pointer-events: none;
+  mask: linear-gradient(var(--cc-text), var(--cc-text)) top left / var(--cc-crop) var(--cc-crop) no-repeat, linear-gradient(var(--cc-text), var(--cc-text)) top right / var(--cc-crop) var(--cc-crop) no-repeat, linear-gradient(var(--cc-text), var(--cc-text)) bottom left / var(--cc-crop) var(--cc-crop) no-repeat, linear-gradient(var(--cc-text), var(--cc-text)) bottom right / var(--cc-crop) var(--cc-crop) no-repeat; }
+.cc-soon-page:not(#cc-none)::before { left: 0; right: 0; top: 0; bottom: 0; }
+/* One spacing in every component area, Rules' being the measure (the owner's, 1 December 2026): the first thing 32px
+   under the tabs, and a table 24px under its filters. Parity followed its own (24 and 40), Activity started at 24. */
+.pg-area > .pg-footer:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-s); }
+.pg-area > .pg-footer:not(:has(.pg-par-sum)):not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-l); }
+.pg-area .pg-doc.pg-par > .pg-par-sum:not(#cc-none) { margin-bottom: var(--cc-space-m); }
+/* The Playground's tokens and code a table's distance under the stage, as the page's sections are spaced */
+/* A lighter check, and a waiting step's box in the dashed line's own colour (the owner's, 1 December 2026) */
+.cc-soon-flow { --w: color-mix(in srgb, var(--cc-muted) 60%, transparent); }
+.cc-soon-n > svg:not(#cc-none) { stroke-width: 1.5; }
+@keyframes cc-st1 { 0% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--w); } 1.5%, 33% { background: var(--cc-text); color: var(--cc-bg); border-color: var(--cc-text); } 34.5%, 96% { background: var(--cc-bg); color: var(--cc-text); border-color: var(--cc-text); } 100% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--w); } }
+@keyframes cc-st2 { 0%, 33.3% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--w); } 34.8%, 66.6% { background: var(--cc-text); color: var(--cc-bg); border-color: var(--cc-text); } 68%, 96% { background: var(--cc-bg); color: var(--cc-text); border-color: var(--cc-text); } 100% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--w); } }
+/* What the check found: no indent. The marks it left room for do not show here, so each finding starts at the card's
+   edge as every other line does (the owner's, 1 December 2026) */
+.cc-row-detail-body > .pg-a11y-item:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-left: 0; }
+.cc-row-detail-body > .pg-a11y-item > span:first-child:has(> .pg-par-sign):not(#cc-none):not(#cc-none-2) { display: none; }
+/* Two seconds less on each step (the owner's, 1 December 2026): 5s a step, a 15s loop; the last step's check still two
+   seconds after it lights (at 12s, 80%) */
+.cc-soon-flow > li:nth-child(n) .cc-soon-n:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-soon-flow > li .cc-soon-n > i, .cc-soon-flow > li .cc-soon-n > svg, .cc-soon-flow > li:nth-child(n) > strong:not(#cc-none), .cc-soon-flow > li:nth-child(n) > span:last-child:not(.cc-soon-n):not(#cc-none):not(#cc-none-2), .cc-soon-flow:not(#cc-none):not(#cc-none-2)::after { animation-duration: 15s; }
+@keyframes cc-st3 { 0%, 66.6% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--w); } 68.6%, 80% { background: var(--cc-text); color: var(--cc-bg); border-color: var(--cc-text); } 82%, 96% { background: var(--cc-bg); color: var(--cc-text); border-color: var(--cc-text); } 100% { background: var(--cc-bg); color: var(--cc-muted); border-color: var(--w); } }
+@keyframes cc-num3 { 0%, 80%, 99% { opacity: 1; } 82%, 98% { opacity: 0; } }
+@keyframes cc-chk3 { 0%, 80%, 99%, 100% { opacity: 0; } 82%, 98% { opacity: 1; } }
+/* What the agents read, ordered (the owner's, 1 December 2026): each source a small label of its own with room above
+   it, and under it each part its name then its words, stacked, one size throughout */
+.cc-row-detail-body .cc-il-source-head:not(#cc-none) { margin: var(--cc-space-l) 0 var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }
+.cc-row-detail-body .cc-il-source-head:first-child { margin-top: 0; }
+.cc-row-detail-body .cc-il-source-head strong { font-weight: var(--cc-heading-weight); color: inherit; }
+.cc-row-detail-body .cc-il-source-head .pg-par-val { display: inline; margin-left: var(--cc-space-s); text-transform: none; letter-spacing: 0; }
+.cc-row-detail-body .cc-il-group:not(#cc-none) { display: block; padding: var(--cc-space-s) 0; border-top: var(--cc-line); font-size: var(--cc-s); }
+.cc-row-detail-body .cc-il-source-head + .cc-il-group { border-top: 0; }
+.cc-row-detail-body .cc-il-group > .cc-il-head:not(#cc-none) { margin: 0 0 var(--cc-space-xxs); font-size: var(--cc-s); color: var(--cc-muted); font-weight: var(--cc-text-weight); }
+.cc-row-detail-body .cc-il-group > :not(.cc-il-head) { margin: 0; font-size: var(--cc-s); color: var(--cc-text); }
+/* The filters, set as type (the owner's choice, 1 December 2026): no box at rest, the words in the mono face in capitals,
+   each count a small raised number with no box, a soft fill under the pointer and solid ink when chosen. The hit area
+   stays the control's full height (40px) with room on either side, so a filter is as easy to press as before. A slash
+   parts the groups: All, the lists, then the statuses. */
+.cc-chips .cc-chip:not(#cc-none):not(#cc-none-2) { min-height: var(--cc-control-h); padding: 0 var(--cc-space-m); border: 0; border-radius: var(--cc-control-radius); background: transparent; box-shadow: none; color: var(--cc-muted); transition: background-color var(--cc-fast), color var(--cc-fast); gap: var(--cc-space-s); }
+.cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-control-fill); color: var(--cc-text); }
+.cc-chips .cc-chip[aria-pressed="true"]:not(#cc-none):not(#cc-none-2), .cc-chips .cc-chip[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-text); color: var(--cc-bg); box-shadow: none; }
+.cc-chips .cc-chip .cc-chip-word:not(#cc-none) { color: var(--cc-text); }
+.cc-chips .cc-chip[aria-pressed="true"] .cc-chip-word:not(#cc-none) { color: inherit; }
+.cc-chips .cc-chip .cc-count:not(#cc-none):not(#cc-none-2), .cc-chips .cc-chip[aria-pressed="true"] .cc-count:not(#cc-none):not(#cc-none-2) { color: inherit; }
+.cc-chips { position: relative; }
+.cc-chips > .cc-chip-dd:first-of-type, .cc-chips > .cc-chip-dd + .cc-chip[data-chip], .cc-chips > [data-f-all] + .cc-chip[data-chip] {  position: relative; margin-left: 0; }
+.cc-chips > .cc-chip-dd:first-of-type::before, .cc-chips > .cc-chip-dd + .cc-chip[data-chip]::before, .cc-chips > [data-f-all] + .cc-chip[data-chip]::before {  position: absolute; left: calc(var(--cc-space-l) / -2 - var(--cc-space-xxs)); top: 50%; transform: translateY(-50%);   color: var(--cc-muted); opacity: 0.6; pointer-events: none; }
+/* A chosen filter is outlined in the text colour, as before, never filled (the owner's, 1 December 2026), and every
+   count sits raised the same way, a list's count included (it is wrapped once more) */
+.cc-chips .cc-chip[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-chips .cc-chip[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3):hover { background: transparent; color: var(--cc-text); box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }
+.cc-chips .cc-chip > .cc-chip-n:not(#cc-none) { display: inline-flex; align-self: center; margin-top: 0; }
+/* The filters' words in the page's own face, as they were (the owner's, 1 December 2026): no capitals, the controls'
+   size and weight. Only their counts keep the mono face. */
+.cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-4) { font-family: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); text-transform: none; letter-spacing: 0; }
+.cc-chips > .cc-chip-dd:first-of-type::before, .cc-chips > .cc-chip-dd + .cc-chip[data-chip]::before, .cc-chips > [data-f-all] + .cc-chip[data-chip]::before { font-family: inherit; font-size: var(--cc-control-text); }
+/* A filter's list says its counts as the filters do (the owner's, 1 December 2026): a small raised number in the mono
+   face right after each name, no box */
+.cc-select-list .cc-dd-option:not(#cc-none) { gap: var(--cc-space-xs); }
+.cc-select-list .cc-dd-option .cc-count { background: none; }
+/* No slashes between the filter groups (the owner's, 1 December 2026), and every count at full strength, so it passes
+   contrast like any other text */
+.cc-chips > .cc-chip-dd:first-of-type::before, .cc-chips > .cc-chip-dd + .cc-chip[data-chip]::before, .cc-chips > [data-f-all] + .cc-chip[data-chip]::before { content: none; display: none; }
+.cc-chips .cc-chip .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-5), .cc-chips .cc-chip[aria-pressed="true"] .cc-count:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted); }
+.cc-chips .cc-chip:hover .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-5), .cc-chips .cc-chip[aria-pressed="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-6) { color: var(--cc-text); }
+/* Every word in a filter one weight, the controls' own: a list filter's name and value were set lighter than a status
+   filter's word (the owner's, 1 December 2026) */
+.cc-chips .cc-chip :not(.cc-count):not(#cc-none):not(#cc-none-2) { font-weight: inherit; }
+/* A status reads the same in a table and in a filter: the same mark, the same room between it and its word */
+.pg-par-status:not(#cc-none) { gap: var(--cc-space-s); }
+.cc-chips .cc-chip .pg-par-status .pg-par-sign:not(#cc-none):not(#cc-none-2), td .pg-par-status .pg-par-sign:not(#cc-none) { width: var(--cc-space-s); height: var(--cc-space-s); }
+/* Accessibility's columns, shared out again (the owner's, 1 December 2026): the criterion's name wide enough for one
+   line, the task number room for four digits, the short, steady columns (status, last checked) narrower */
+.cc-a11y-table col.cc-a11y-no { width: 8%; }
+.cc-a11y-table col.cc-a11y-comp { width: 17%; }
+.cc-a11y-table col.cc-a11y-sc { width: 33%; }
+.cc-a11y-table col.cc-a11y-who { width: 16%; }
+.cc-a11y-table col.cc-a11y-st { width: 10%; }
+.cc-a11y-table col.cc-a11y-at { width: 10%; }
+/* The filters on a steady strip (the owner's, 1 December 2026): a line under the bar from edge to edge, and a thin
+   vertical divider between one filter and the next */
+.pg-par-sum:has(> .cc-chips):not(#cc-none) { border-bottom: var(--cc-line); padding-bottom: var(--cc-space-s); }
+.cc-chips:not(#cc-none) { gap: var(--cc-space-m); }
+.cc-chip-sep { flex: none; align-self: center; width: var(--cc-line-width, 1px); height: var(--cc-space-l); background: var(--cc-line-colour); }
+
+/* Every count, in a filter, a list or the menu, set the same way (the owner's, 1 December 2026): the mono figures on
+   the line, at the end of their row in a list, on a soft grey ground, never a box */
+.cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7) { --kl: var(--cc-space-xs); align-self: center; margin: 0; min-width: 0; height: auto; border: 0; box-shadow: none; opacity: 1; color: var(--cc-muted); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-title-lh); font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(var(--k), var(--k)) top left / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) top left / 1px var(--kl) no-repeat,
+    linear-gradient(var(--k), var(--k)) top right / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) top right / 1px var(--kl) no-repeat,
+    linear-gradient(var(--k), var(--k)) bottom left / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) bottom left / 1px var(--kl) no-repeat,
+    linear-gradient(var(--k), var(--k)) bottom right / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) bottom right / 1px var(--kl) no-repeat; }
+.cc-chip[aria-pressed="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7), .cc-chip:hover .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7), .cc-dd-option[aria-selected="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7) { color: var(--cc-text); }
+.cc-select-list .cc-dd-option:not(#cc-none):not(#cc-none-2) { justify-content: space-between; }
+
+/* Tokens: the left column's lines run out to the page's left edge, and the two columns meet at one vertical line, the
+   tables' lines reaching it, so the page has no loose gaps (the owner's, 1 December 2026) */
+@media (min-width: 901px) {
+  .cc-tk:not(#cc-none) { gap: 0; grid-template-columns: calc(16rem + var(--cc-main-pad)) minmax(0, 1fr); }
+  
+  
+}
+/* Tokens: the name has the room, every mode's value sits close to the next, so all the modes fit and none is dropped
+   (the owner's, 1 December 2026: breakpoints were missing and far apart) */
+.pg-inspect.cc-token-card.cc-tk-table table { table-layout: auto; }
+.pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col:not(#cc-none) { width: auto; min-width: 14rem; }
+.pg-inspect.cc-token-card.cc-tk-table thead th:not(.cc-token-name-col):not(.cc-tk-open-cell), .pg-inspect.cc-token-card.cc-tk-table tbody td:not(:first-child):not(:last-child) { width: 1%; white-space: nowrap; padding-right: var(--cc-space-xxl); }
+/* Tokens: each column scrolls on its own (the owner's, 1 December 2026): the left list stays in place and scrolls inside
+   itself, never passing its scroll on to the page; the right one moves with the page. The line between them is the
+   right column's left edge, so the left one can stay put. */
+@media (min-width: 901px) {
+  
+  .cc-tk-main:not(#cc-none) { min-height: 100%; }
+}
+/* Counts: their corner marks faint, a quarter of the muted colour; every count sits at the right end of its row, the
+   Collections label's too */
+.cc-count { --k: color-mix(in srgb, var(--cc-muted) 35%, transparent); }
+.cc-chip[aria-pressed="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7):not(#cc-none-8), .cc-dd-option[aria-selected="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7):not(#cc-none-8) { --k: color-mix(in srgb, var(--cc-text) 45%, transparent); }
+
+/* The left column itself starts at the screen's edge, its contents where they were, so its lines reach the edge while
+   it scrolls on its own (a scroller clips what reaches outside it) */
+/* The Tokens page's left column sticks under the page's own head only: a component's tab bar (--pg-areas-h) is not on
+   this page, and counting it held the column 125px below the table (the owner's, 1 December 2026) */
+
+/* Counts back to what they were: a soft grey ground, small corners, no marks */
+.cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7) { background: var(--cc-a2); border-radius: var(--cc-dot-radius); padding: var(--cc-space-xxs) var(--cc-space-xs); }
+.cc-chip[aria-pressed="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7), .cc-dd-option[aria-selected="true"] .cc-count:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-7) { background: var(--cc-a3); }
+/* A list of name tags and its "N more" share one height: the tags as tall as the button beside them */
+.cc-name:has(~ .cc-pills-more):not(#cc-none), .cc-pills-more ~ .cc-name:not(#cc-none), :has(> .cc-pills-more) > .cc-name:not(#cc-none):not(#cc-none-2) { min-height: var(--cc-control-h-s); display: inline-flex; align-items: center; box-sizing: border-box; }
+/* The menu's count of components set as every other count (a soft grey ground) */
+.cc-area-count:not(#cc-none) { padding: var(--cc-space-xxs) var(--cc-space-xs); border-radius: var(--cc-dot-radius); background: var(--cc-a2); color: var(--cc-muted); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-title-lh); font-variant-numeric: tabular-nums; }
+/* A token's panel (the owner's, 1 December 2026): its values side by side, each mode's name over its value; the
+   components that use it one line each under Component · Figma · Code; and no indent in a panel's labelled values */
+
+.cc-tk-mode-name { font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }
+.cc-users-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+.cc-users-head, .cc-users-row { display: contents; }
+.cc-users-head > span { padding: 0 0 var(--cc-space-s); border-bottom: var(--cc-line); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }
+.cc-users-row > span { padding: var(--cc-space-s) 0; border-bottom: var(--cc-line); font-size: var(--cc-s); }
+.cc-users-row:last-child > span { border-bottom: 0; }
+.cc-row-detail-body .cc-kv:not(#cc-none), .cc-row-detail-body .cc-kv > div:not(#cc-none), .pg-inspect .cc-kv:not(#cc-none) { padding-left: 0; margin-left: 0; }
+/* Tokens (the owner's choice, 1 December 2026): each collection a row with its chevron before its name, the
+   chosen one's groups nested under it; each token named as the export writes it, Figma's path on a quiet line under it */
+
+.cc-tk-names { display: flex; flex-direction: column; min-width: 0; }
+.cc-tk-export { font-family: var(--cc-font-mono); color: var(--cc-text); }
+.cc-tk-figma { display: inline-flex; align-items: center; gap: var(--cc-space-xs); margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-tk-figma > svg { width: var(--cc-space-m); height: var(--cc-space-m); flex: none; }
+.cc-tk-switch { font-family: var(--cc-font-mono); text-transform: none; letter-spacing: 0; color: var(--cc-text); }
+.cc-tk-code-line:not(#cc-none) { display: inline-flex; align-items: center; gap: var(--cc-space-s); flex-wrap: wrap; }
+
+/* A colour's swatch in a panel's values keeps its size beside its value */
+
+.cc-tk-more { padding: var(--cc-space-m) var(--cc-cell-x); }
+/* Tokens: no title row over the table (the collection, its count and its switch are in the list beside it), no line on
+   top, and the two columns start level, the list's first label as tall as the table's head */
+#tokens .cc-tk-table > .pg-inspect-head:not(#cc-none) { display: none; }
+#tokens .cc-tk-table:not(#cc-none) { border-top: 0; box-shadow: none; }
+
+/* One swatch shape everywhere a colour is shown, the template's own small corner (the owner's, 1 December 2026: some
+   were round, some square) */
+.cc-token-swatch:not(#cc-none):not(#cc-none-2), .cc-bk-swatch:not(#cc-none), .cc-ts-chip-swatch:not(#cc-none) { border-radius: var(--cc-dot-radius); }
+/* Tokens: the token's name has the room and stays on one line; the modes take only what their values need */
+.pg-inspect.cc-token-card.cc-tk-table .cc-tk-export, .pg-inspect.cc-token-card.cc-tk-table .cc-tk-figma { white-space: nowrap; }
+.pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col:not(#cc-none) { width: 60%; }
+/* Tokens: the table's head has no fill, the page's own ground; a collection closed by its chevron hides its groups (a
+   display set elsewhere kept them showing); a line between one collection and the next */
+.cc-token-card.cc-tk-table thead th:not(#cc-none), .cc-token-card.cc-tk-table thead tr { background: var(--cc-bg); }
+
+/* A menu's items stay on the left, icon then words (the counts' right alignment is for options that carry a count);
+   a file name under an item in the mono face (the owner's, 1 December 2026) */
+.cc-select-list .cc-dd-option.cc-menu-item:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; text-align: left; }
+.cc-menu-item .cc-menu-text:not(#cc-none) { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.cc-menu-item .cc-menu-text > .pg-par-val:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); }
+
+/* The lines between collections run the column's whole width, from the screen's edge to the line between the columns */
+
+/* A list of names shows its first five until "N more": a tag put away stays away, whatever else sets how tags show */
+.cc-name[hidden]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: none; }
+/* A filter's list is as wide as its longest name and count need, with at least 24px between a name and its count,
+   never held to the width of the filter that opens it (the owner's, 1 December 2026) */
+.cc-select-list:not(#cc-none) { min-width: max-content; }
+.cc-select-list .cc-dd-option:has(> .cc-count):not(#cc-none) { gap: var(--cc-space-l); }
+.pg-inspect .cc-cx-follow-bar { display: block; max-width: 20rem; margin-top: var(--cc-space-s); }
+/* The list's highlights (the owner's, 1 December 2026): a chosen collection's highlight takes in its chevron, and every
+   highlight in the list, a collection's and a group's, shares the same left and right edges; a group's indent is inside
+   its highlight, its words moved in, never the highlight */
+
+/* A colour's swatch sits as close to its value as an alias's swatch to its name */
+.cc-token-value > .cc-token-swatch:not(#cc-none) { margin: 0 var(--cc-space-xxs) 0 0; vertical-align: -0.2em; }
+/* The list's hover is the selection's own box, never wider (the owner's, 1 December 2026): the line between two
+   collections is drawn on its own, out to the screen's edge, and the row keeps its box; a collection's groups share
+   its width, their highlights its edges */
+
+/* Tokens (the owner's, 1 December 2026): the list's Collections label stays at its top as the list scrolls, as the
+   table's head does; the line between the columns is a border, so the table's head never covers it; a collection not
+   chosen is dimmer, as the menu's pages are, full on hover */
+
+
+/* Tokens: one scroll for the list, the column's own; the groups no longer scroll inside it (the owner's, 1 December
+   2026). Its scroll bar is the system's own. */
+
+/* A menu item's icon 16px from its words, every icon at one width so the words line up (the owner's, 1 December 2026) */
+.cc-select-list .cc-dd-option.cc-menu-item:not(#cc-none):not(#cc-none-2) { gap: var(--cc-space-m); }
+.cc-menu-item > svg:first-child { flex: none; width: var(--cc-space-l); }
+/* Tokens as one table with its filters above (the owner's choice, 1 December 2026): no list beside it */
+#tokens .cc-tk:not(#cc-none):not(#cc-none-2) { display: block; }
+
+#tokens .cc-tk-main:not(#cc-none) { border-left: 0; box-shadow: none; }
+.cc-tk-filter:not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-m); }
+
+.cc-tk-find { display: block; padding: var(--cc-space-xs) var(--cc-space-xs) var(--cc-space-s); }
+.cc-tk-find > input { width: 100%; }
+.cc-tk-up { color: var(--cc-muted); }
+
+.cc-soon-page::after { display: none; }
+/* Tokens: the table's lines and its filter bar's line run the full width, out to the page's edges; the words keep their
+   place, the first and last cells padded by the page's own margin (the owner's, 1 December 2026) */
+#tokens .cc-tk-tables:not(#cc-none), #tokens .cc-tk-main > .cc-todo-head:not(#cc-none) { margin-left: calc(-1 * var(--cc-main-pad)); margin-right: calc(-1 * var(--cc-main-pad)); }
+#tokens .cc-tk-main > .cc-todo-head::before { left: 0; right: 0; }   /* the bar already reaches the edges: its backing stays inside it (it ran a margin past the window, and the page scrolled sideways) */
+#tokens .cc-tk-main > .cc-todo-head > .cc-tk-filter:not(#cc-none) { padding-left: var(--cc-main-pad); padding-right: var(--cc-main-pad); }
+#tokens .cc-tk-table :is(th, td):first-child:not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-main-pad); }
+#tokens .cc-tk-table :is(th, td):last-child:not(#cc-none):not(#cc-none-2) { padding-right: var(--cc-main-pad); }
+#tokens .cc-tk-more:not(#cc-none) { padding-left: var(--cc-main-pad); }
+#tokens .pg-inspect.cc-token-card.cc-tk-table:not(#cc-none) { border-left: 0; border-right: 0; border-radius: 0; }
+.cc-tk-find > .cc-search-field { width: 100%; }
+/* A token's values in its panel, one mode a line, its name over its value, the value at its full length */
+
+/* Every modifier at once: its name over its first context, a quiet line where a modifier's columns begin */
+.cc-tk-th-mod { display: block; margin-bottom: var(--cc-space-xxs); color: var(--cc-text); }
+.cc-tk-table :is(th.cc-tk-mod-start, td[data-mod-start]):not(:first-child) { box-shadow: inset var(--cc-line-width, 1px) 0 0 var(--cc-line-colour); }
+#tokens .cc-tk-table :is(thead th, tbody td):not(:first-child):not(:last-child) { width: auto; }
+#tokens .pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col { width: auto; }
+#tokens .pg-inspect.cc-token-card.cc-tk-table .cc-tk-export:not(#cc-none):not(#cc-none-2) { white-space: normal; overflow-wrap: anywhere; }
+/* A list opened from a page's title (Tokens' export) shows over the filter bar that sticks under it: the title rises
+   above the bar while its list is open (the owner's, 1 December 2026: the bar covered the list) */
+.cc-section > h2:has(.cc-select-list:not([hidden])), .cc-section > h2:has([aria-expanded="true"]:not(.cc-about-btn)) { z-index: 40; }   /* the Info button opens its panel beside the page, nothing over it: raised with it, the title covered the page's label above it */
+.cc-section > h2 .cc-select-list:not([hidden]) { z-index: 41; }
+.cc-tk-opt-sub { display: block; margin-top: var(--cc-space-xxs); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-select-list .cc-dd-option:has(.cc-tk-opt-sub) { align-items: flex-start; }
+/* A filter's open list in the dark scheme sits close to the page's ground, not a light card over it (the owner's,
+   1 December 2026) */
+[data-cc-scheme="dark"] .cc-select-list:not(#cc-none) { background: color-mix(in srgb, var(--cc-text) 5%, var(--cc-bg)); }
+/* The menu in a light scheme: the chosen area on the rail has the chosen page's own quiet fill */
+:root:not([data-cc-scheme="dark"]) .cc-rail-btn.is-on .cc-rail-ic:not(#cc-none), :root:not([data-cc-scheme="dark"]) .cc-rail-btn.is-peeked .cc-rail-ic:not(#cc-none) { background: var(--cc-nav-chosen); }
+/* Every panel straight-edged, its edge the dividers' own colour, its running text a little tighter. A card leading it
+   (Ruled out, What to do) keeps its corners, twice the buttons' (the owner's, 1 December 2026). */
+.cc-comp-panel-box::before { border-left-color: var(--cc-line-colour); }
+.cc-comp-panel .cc-row-detail-body > p:not(#cc-none), .cc-comp-panel .cc-il-line:not(#cc-none) { line-height: var(--cc-lh); }
+.cc-comp-panel .pg-inspect.cc-lead-card :is(div, li) > p:not(#cc-none):not(#cc-none-2) { line-height: var(--cc-lh); }
+/* Opening a panel never moves the page under it: the scroll bar's room stays as it was */
+.cc-panel-open { scrollbar-gutter: stable; }
+.cc-panel-open body:not(#cc-none) { padding-right: 0; }
+/* Coming soon: the line under the title a weight heavier */
+/* A token's values as the components under them are: one row a mode, its name beside its value, a line between rows */
+.cc-tk-vgrid:not(#cc-none) { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+.cc-tk-vgrid > .cc-users-row > *:not(#cc-none) { display: flex; align-items: center; min-width: 0; padding: var(--cc-space-s) 0; border-bottom: var(--cc-line); }
+.cc-tk-vgrid > .cc-users-row:last-child > *:not(#cc-none) { border-bottom: 0; }
+.cc-tk-vgrid .cc-tk-mode-name:not(#cc-none) { margin: 0; }
+/* Tokens on a larger screen: a name with no room for all of it is cut at its start, its end (what tells one token from
+   the next) kept (the owner's, 1 December 2026); the table holds to the page's width, the name column the widest */
+@media (min-width: 901px) {
+  #tokens .pg-inspect.cc-token-card.cc-tk-table table { table-layout: fixed !important; width: 100% !important; }   /* over the fitting tables' own (table.cc-fit) */
+  #tokens .pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col:not(#cc-none) { width: 36%; }
+  #tokens .cc-tk-table .cc-tk-open-cell:not(#cc-none) { width: calc(var(--cc-space-xxl) + var(--cc-main-pad)); }
+  #tokens .cc-tk-table :is(th, td):not(#cc-none) { overflow: hidden; }
+  #tokens .cc-tk-table .cc-tk-name, #tokens .cc-tk-table .cc-tk-names, #tokens .cc-tk-table .cc-token-value, #tokens .cc-tk-table .cc-tk-alias { min-width: 0; max-width: 100%; }
+  #tokens .cc-tk-table .cc-trunc-start:not(#cc-none):not(#cc-none-2) { display: block; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  #tokens .cc-tk-table .cc-tk-alias:not(#cc-none) { display: inline-flex; overflow: hidden; }
+  #tokens .cc-tk-table .cc-tk-alias .cc-trunc-start { flex: 1; min-width: 0; }
+}
+/* One column now: the table's column sits in the page as every page's content does; only its rows reach the edges */
+#tokens .cc-tk-main:not(#cc-none) { margin-right: 0; margin-left: 0; }
+/* Tokens: every column head one label style, the modes' as the name's (the owner's, 1 December 2026: the modes' heads,
+   not sortable, fell back to a bigger, brighter heading) */
+#tokens .cc-tk-table thead th:not(#cc-none):not(#cc-none-2), #tokens .cc-tk-table thead th button:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
+/* The Playground, layout A (the owner's choice, 1 December 2026): no boxes. The preview and its controls between two
+   lines that run the full width, one vertical line between them; under them the tokens and the code side by side, their
+   tables' lines from edge to edge as every table's are. */
+.pg-preview-card:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; border-top: var(--cc-line); border-bottom: var(--cc-line); margin-left: calc(-1 * var(--cc-main-pad)); margin-right: calc(-1 * var(--cc-main-pad));  }
+.pg-preview-card > .pg-preview-col:not(#cc-none) { border-right: var(--cc-line); }
+.pg-code-row:not(#cc-none):not(#cc-none-2) { margin-left: calc(-1 * var(--cc-main-pad)); margin-right: calc(-1 * var(--cc-main-pad)); }
+.pg-code-row > .pg-inspect:not(#cc-none):not(#cc-none-2), .pg-code-row > .pg-code:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; min-width: 0; }
+.pg-code-row > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { display: none; }
+.pg-code-row .pg-tokens :is(th, td):first-child:not(#cc-none) { padding-left: var(--cc-main-pad); }
+
+.pg-code-row > .pg-code > .pg-code-head:not(#cc-none), .pg-code-row > .pg-code > pre:not(#cc-none) { background: none; border: 0; border-radius: 0; }
+.pg-area[data-area="play"] .pg-code-row:not(#cc-none):not(#cc-none-2) { margin-top: 0; }
+@container (max-width: 720px) { .pg-preview-card > .pg-preview-col:not(#cc-none) { border-right: 0; } }
+.cc-mode-ctl--select .cc-select-wrap { position: relative; }
+.cc-mode-ctl--select .cc-select-trigger { gap: var(--cc-space-s); }
+.cc-dev-mark { width: var(--cc-space-m); height: var(--cc-space-m); flex: none; }
+.pg-tokens td .cc-tk-alias { max-width: 100%; }
+.cc-pg-tok-val { margin-left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+/* A component's version and code name under its title go as the page scrolls, as the title's other extras do */
+.cc-scrolled .cc-main section[id^="c-"] :is(.cc-comp-code, .pg-head > .pg-status):not(#cc-none) { display: none; }
+/* The Playground's preview from the window's left edge, its checkered stage and its bars with it, the bars' buttons
+   still on the page's left line; the props' lines to the right edge, their words on the page's right line (the
+   owner's, 1 December 2026). */
+.pg-preview-card:not(#cc-none):not(#cc-none-2) { padding: 0; }
+.pg-preview-card .pg-stage-bar:not(#cc-none) { padding-left: var(--cc-main-pad); }
+.pg-preview-card > .pg-panel:not(#cc-none) { padding-right: 0; gap: 0; min-height: 0; max-height: none; overflow-y: auto; }
+.pg-preview-card > .pg-panel > :not(.pg-controls):not(.pg-panel-grip):not(#cc-none), .pg-preview-card > .pg-panel .pg-controls > *:not(#cc-none) { padding-right: var(--cc-main-pad); }
+@container (max-width: 720px) { .pg-preview-card > .pg-panel:not(#cc-none) { padding-left: var(--cc-main-pad); } }
+/* A preview's stage follows the mode chosen for it, not the page's (the owner's, 1 December 2026): the mode switch sets
+   the preview's color-scheme, and light-dark() picks the stage and its checker by it. */
+.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 7%, transparent), color-mix(in srgb, var(--cc-stage-light) 7%, transparent)); }
+/* Every button in the Playground's bars one height: the mode's icon button as tall and wide as the others. */
+.pg-stage-bar .cc-btn--icon:not(#cc-none):not(#cc-none-2) { width: var(--cc-control-h); height: var(--cc-control-h); min-height: var(--cc-control-h); }
+/* The Playground's Tokens: a table with its head, in the Tokens page's label style, in view as it scrolls. */
+.pg-code-row .pg-tokens thead th:not(#cc-none):not(#cc-none-2) { position: sticky; z-index: 5; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap)); background: var(--cc-bg); text-align: left; padding-top: var(--cc-space-s); padding-bottom: var(--cc-space-s); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); border-bottom-width: 0; font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); white-space: nowrap; }
+/* The props panel: a name on the left, its control on the right, every input and select one width that fills what the
+   panel leaves, so they line up and grow and shrink together as the panel is resized; a switch at the right end. Every
+   row one height (the owner's, 1 December 2026). */
+.pg-preview-card > .pg-panel .pg-ctl:is(.pg-width, .pg-controls > *):not(#cc-none):not(#cc-none-2) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); flex-direction: row; align-items: center; column-gap: var(--cc-space-m); min-height: calc(var(--cc-control-h) + var(--cc-space-m)); padding-top: var(--cc-space-s); padding-bottom: var(--cc-space-s); box-sizing: border-box; border-bottom: var(--cc-line); }
+.pg-preview-card > .pg-panel .pg-controls > .pg-ctl:last-child:not(#cc-none):not(#cc-none-2) { border-bottom: 0; }
+.pg-preview-card > .pg-panel .pg-ctl > .pg-ctl-label:not(#cc-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-preview-card > .pg-panel .pg-ctl > :is(.cc-select-wrap, .cc-input, input):not(#cc-none):not(#cc-none-2) { width: 100%; min-width: 0; max-width: none; flex: none; min-height: var(--cc-control-h); }
+.pg-preview-card > .pg-panel .pg-ctl .cc-select-trigger:not(#cc-none) { width: 100%; min-height: var(--cc-control-h); }
+.pg-preview-card > .pg-panel .pg-ctl > .pg-switch { justify-self: end; }
+.pg-preview-card > .pg-panel:not(#cc-none) { padding-top: 0; padding-bottom: 0; }
+.pg-preview-card > .pg-panel .pg-controls > .pg-empty:not(#cc-none) { padding-top: var(--cc-space-m); }
+/* The Code tab's Import and Script lines as rows of the table under them (the owner's, 1 December 2026: they read as
+   scattered): its name in the Details' first column, the line and where it is from in the second, its Copy button at the
+   row's right end, a line under each row from edge to edge. */
+.pg-doc.pg-code-import:not(#cc-none):not(#cc-none-2) { display: block; margin-left: calc(-1 * var(--cc-main-pad)); margin-right: calc(-1 * var(--cc-main-pad)); border-top: var(--cc-line); }
+.pg-code-import > .pg-import:not(.pg-links):not(#cc-none):not(#cc-none-2) { display: grid; grid-template-columns: 38% minmax(0, 1fr) auto; column-gap: var(--cc-space-m); row-gap: var(--cc-space-xxs); align-items: center; min-height: var(--cc-row-h); box-sizing: border-box; padding: var(--cc-space-s) var(--cc-main-pad); border-bottom: var(--cc-line); margin: 0; }
+.pg-code-import > .pg-import:not(.pg-links) > .pg-usage-label { grid-column: 1; grid-row: 1 / span 2; }
+.pg-code-import > .pg-import:not(.pg-links) > code:not(#cc-none) { grid-column: 2; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+.pg-code-import > .pg-import:not(.pg-links) > .pg-selector:not(#cc-none) { grid-column: 2; grid-row: 2; color: var(--cc-muted); font-size: var(--cc-s); }
+.pg-code-import > .pg-import:not(.pg-links) > .cc-btn { grid-column: 3; grid-row: 1 / span 2; justify-self: end; }
+.pg-code-import > .pg-import:not(.pg-links) > .cc-btn ~ .cc-btn { grid-column: 4; }
+.pg-code-import > .pg-import.pg-links:not(#cc-none):not(#cc-none-2) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); min-height: var(--cc-row-h); box-sizing: border-box; padding: var(--cc-space-s) var(--cc-main-pad); border-bottom: var(--cc-line); margin: 0; }
+.pg-code-import > .pg-import.pg-links > .pg-usage-label:not(#cc-none) { flex: 0 0 calc(38% - var(--cc-space-s)); }
+.pg-code-import + .pg-doc > .pg-doc-card:not(#cc-none) { border-top: 0; }
+.pg-code-import > .pg-import:not(.pg-links):not(:has(.pg-selector)) > code:not(#cc-none) { grid-row: 1 / span 2; }
+/* A Playground value with several tokens (a text style's): its pills and words in a row that wraps, evenly spaced. */
+.cc-pg-toks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-m); }
+.cc-pg-tok { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+/* Under the preview, one table of two halves with no room between (the owner's, 1 December 2026, the Tokens or Code
+   switch gone): the tokens on the left, the code on the right, a line between, each head on one line. On a narrow
+   screen the tokens above and the code under them. */
+.pg-code-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 0; }
+.pg-code-row > .pg-inspect:not(#cc-none):not(#cc-none-2), .pg-code-row > .pg-code:not(#cc-none):not(#cc-none-2) { display: block; margin: 0; }
+.pg-code-row > .pg-code:not(#cc-none):not(#cc-none-2) { border-left: var(--cc-line); }
+.pg-code-row > .pg-code > .pg-code-head:not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; height: var(--cc-control-h); justify-content: space-between; border-bottom: var(--cc-line); }
+.pg-code-row .pg-tokens :is(th, td):last-child:not(#cc-none) { padding-right: var(--cc-space-m); }
+@container (max-width: 720px) {
+  .pg-code-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { grid-template-columns: minmax(0, 1fr); }
+  .pg-code-row > .pg-code:not(#cc-none):not(#cc-none-2) { border-left: 0; border-top: var(--cc-line); }
+  .pg-code-row > .pg-code > :is(.pg-code-head, pre):not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-main-pad); }
+}
+/* Stuck at the top, a component's name and its tabs 24px closer (the owner's, 1 December 2026): the head's room under
+   the name (16px) and the tabs' room over them (8px) go. */
+.cc-scrolled .cc-main section[id^="c-"] .pg-head:not(#cc-none):not(#cc-none-2) { padding-bottom: 0; }
+.cc-scrolled .cc-main section[id^="c-"] .pg-areas:not(#cc-none):not(#cc-none-2) { padding-top: 0; }
+/* Room between the preview and the tables under it (the stage's own gap), the tables opening with their own line. */
+.pg-code-row:not(#cc-none):not(#cc-none-2) { border-top: var(--cc-line); }
+/* The stage one height (as tall as the component and its props need when it opens, until it is dragged), whatever the props draw: the component scrolls inside it, the
+   props panel beside it too; a handle on its bottom edge makes it taller or shorter. */
+.pg-preview-card:not(#cc-none) { position: relative; height: var(--pg-stage-h, 360px); grid-template-rows: minmax(0, 1fr); }
+.pg-preview-card > .pg-preview-col:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; min-height: 0; max-height: none; }
+.pg-preview-card > .pg-preview-col > :is(.pg-preview, .pg-frame, .pg-anatomy):not(#cc-none):not(#cc-none-2) { flex: 1 1 0; min-height: 0; max-height: none; }
+.pg-stage-grip { position: absolute; left: 0; right: 0; bottom: calc(var(--cc-space-s) * -1); height: var(--cc-space-l); z-index: 3; display: flex; align-items: center; justify-content: center; cursor: row-resize; touch-action: none; }
+.pg-stage-grip::before { content: ''; width: var(--cc-space-xxl); height: var(--cc-space-xs); border-radius: var(--cc-radius-pill); background: var(--cc-a3); transition: background-color 0.15s, width 0.15s; }
+.pg-stage-grip:hover::before, .pg-stage-grip.is-dragging::before { background: var(--cc-a5); width: calc(var(--cc-space-xxl) * 2); }
+.pg-stage-grip:focus-visible { outline: none; }
+.pg-stage-grip:focus-visible::before { background: var(--cc-accent); width: calc(var(--cc-space-xxl) * 2); }
+.cc-stage-dragging, .cc-stage-dragging * { cursor: row-resize !important; user-select: none; }   /* set on the page while the stage's grip is dragged: a class, never a :has() on the whole page, which made every change on the page check it again */
+@container (max-width: 720px) {
+  .pg-preview-card:not(#cc-none) { height: auto; grid-template-rows: none; }
+  .pg-preview-card > .pg-preview-col { height: var(--pg-stage-h, 360px); }
+  .pg-preview-card > .pg-panel:not(#cc-none) { overflow: visible; }
+  .pg-stage-grip { bottom: auto; top: calc(var(--pg-stage-h, 360px) - var(--cc-space-s)); }
+}
+/* Every select looks and answers as the page's buttons do (the owner's, 1 December 2026: in Dark they were brighter):
+   the button's fill, a step brighter on hover, its line. */
+.cc-select-trigger:not(#cc-none) { --cc-btn-step: 4%; background: color-mix(in srgb, var(--cc-text) var(--cc-btn-step), var(--cc-bg)); }
+.cc-select-trigger:hover:not(#cc-none) { --cc-btn-step: 7%; background: color-mix(in srgb, var(--cc-text) var(--cc-btn-step), var(--cc-bg)); border-color: var(--cc-border-hover); }
+.cc-select-trigger[aria-expanded="true"]:not(#cc-none) { background: var(--cc-bg); }
+/* The two halves' heads one row: as tall, the code's name in the tokens' label style, both on the same line; the line
+   between the halves from the top, and a line that closes them at the bottom (the owner's, 1 December 2026). */
+.pg-code-row:not(#cc-none):not(#cc-none-2) { border-bottom: var(--cc-line); }
+.pg-code-row .pg-tokens thead th:not(#cc-none) { height: var(--cc-control-h); box-sizing: border-box; vertical-align: middle; }
+.pg-code-row > .pg-code > .pg-code-head:not(#cc-none):not(#cc-none-2) { min-height: 0; padding: 0 var(--cc-main-pad) 0 var(--cc-space-m); }
+.pg-code-row > .pg-code > .pg-code-head .pg-code-title:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
+.pg-code-row .pg-tokens thead th:first-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-left: var(--cc-main-pad); }
+/* Stacked on a narrow screen, the stage's bars on the page's margins both sides: the mode button on the props' line. */
+@container (max-width: 720px) { .pg-preview-card .pg-stage-bar:not(#cc-none):not(#cc-none-2) { padding-right: var(--cc-main-pad); } }
+/* The code half with more room inside (the owner's, 1 December 2026). */
+.pg-code-row > .pg-code > pre:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: var(--cc-space-l) var(--cc-main-pad) var(--cc-space-l) var(--cc-space-l); }
+.pg-code-row > .pg-code > .pg-code-head:not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-space-l); }
+.cc-chev-back { transform: scaleX(-1); }   /* the side panels' chevrons, pointing back */
+/* Side panels: straight on every side, their edge the page's own soft line (the owner's, 1 December 2026). */
+.cc-comp-panel-box:not(#cc-none):not(#cc-none-2) { border-radius: 0; border-left: var(--cc-line); }
+/* The panels' and the menu's fold mark: one icon, one size (16px) and one stroke everywhere. */
+:is(.cc-comp-panel-close, .cc-side-fold, .cc-rail-unfold, #cc-menu) svg:not(#cc-none) { width: 16px; height: 16px; stroke-width: 1.5; }
+/* A boxed card in a panel (What to do): its corners twice the buttons' (the owner's, 1 December 2026). */
+.pg-inspect.cc-lead-card:not(#cc-none):not(#cc-none-2) { border-radius: calc(var(--cc-control-radius) * 2); }
+/* The menu's names cut with … when the menu is narrowed, never under its edge. */
+.cc-sidebar a:has(> .cc-nav-words) { min-width: 0; }
+.cc-nav-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A token's value beside its pill on one line; the pill gives way first. */
+.cc-pg-tok-val:not(#cc-none) { white-space: nowrap; flex: none; }
+.pg-tokens td:has(> .cc-tk-alias, > .cc-pg-toks) { white-space: nowrap; }
+.pg-tokens td > .cc-tk-alias:not(#cc-none) { display: inline-flex; max-width: calc(100% - 5.5em); overflow: hidden; vertical-align: middle; }
+.pg-tokens td > .cc-tk-alias .cc-link-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The props panel with nothing to set: its note as an empty state, centred in the room the panel has. */
+.pg-preview-card > .pg-panel:has(.pg-empty--state) { display: flex; flex-direction: column; }
+.pg-preview-card > .pg-panel .pg-controls:has(> .pg-empty--state) { flex: 1 1 auto; display: flex; }
+.pg-empty--state:not(#cc-none):not(#cc-none-2) { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cc-space-m); text-align: center; padding: var(--cc-space-l) var(--cc-main-pad) var(--cc-space-l) var(--cc-space-l); color: var(--cc-muted); }
+.pg-empty--state > p { margin: 0; max-width: 32ch; }
+/* The info button that opens a page's About panel: its icon 2px bigger (the owner's, 1 December 2026). */
+.cc-about-btn svg:not(#cc-none):not(#cc-none-2) { width: 18px; height: 18px; }
+/* The bold bar (the owner's, 1 December 2026): every summary card's one chart, Status and the pages alike. As tall as a
+   control, its states side by side, drawn at once (the owner's, 1 December 2026: no animation on entering a page). */
+.cc-bold-bar { display: flex; gap: var(--cc-space-xs); width: 100%; }
+.cc-bold-bar > span { min-width: 0; border-radius: var(--cc-dot-radius); }   /* a state, nothing inside it */
+.cc-bold-bar > .is-done { background: var(--cc-positive); } .cc-bold-bar > .is-check { background: var(--cc-warning-ink); } .cc-bold-bar > .is-fix { background: var(--cc-negative); }
+.cc-bold-words { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs) var(--cc-space-m); margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-bold-words > span { display: inline-flex; align-items: center; gap: var(--cc-space-s); }
+.cc-bold-words i { width: 8px; height: 8px; border-radius: var(--cc-dot-radius); }
+.cc-bold-words .is-done i { background: var(--cc-positive); } .cc-bold-words .is-check i { background: var(--cc-warning-ink); } .cc-bold-words .is-fix i { background: var(--cc-negative); }
+/* Every summary card's big number and its % in JetBrains Mono (the owner's, 1 December 2026). */
+.cc-health-num:not(#cc-none), .cc-health-pct:not(#cc-none), .cc-health-unit:not(#cc-none) { font-family: var(--cc-font-mono); }
+.cc-health-out:not(#cc-none) { font-family: var(--cc-font-text); }   /* the word beside the number stays in the page's text font */
+
+.cc-health-tile > .cc-bold-bar { margin-top: calc(var(--cc-space-l) * -1 + var(--cc-space-s)); }
+.cc-health-tile > :is(.cc-bold-words, .cc-health-legend) { margin-top: calc(var(--cc-space-s) * -1); }   /* the words 16px under the bar (the owner's, 1 December 2026) */
+:is(.cc-health-legend, .cc-bold-words):not(#cc-none) { column-gap: calc(var(--cc-space-m) + var(--cc-space-s)); }   /* the words under a bar 8px further apart (the owner's, 1 December 2026) */
+.cc-health-pct > .cc-health-side:not(#cc-none) { margin-left: calc(0.08em + var(--cc-space-s)); }   /* the % and its word 8px further from the big number */
+/* Status's legend is the pages' words exactly: same colour, size and markers. */
+.cc-health-legend.cc-bold-words:not(#cc-none) { color: var(--cc-muted); font-size: var(--cc-s); }
+.cc-bold-words .is-none i { background: var(--cc-status-grey); }
+/* A card's count at its foot quieter than the words under its bar (the owner's, 1 December 2026). */
+.cc-health-done:not(#cc-none), .cc-health-done b:not(#cc-none) { color: var(--cc-label-colour); }   /* the labels' grey: quieter than the words over it, one grey fewer */
+.cc-health-done:not(#cc-none) { font-size: var(--cc-xs); }
+.cc-health-unit:not(#cc-none) { font-size: calc(var(--cc-h1) * 1.2 * var(--cc-size-step) + var(--cc-space-s)); }   /* the % 8px bigger (the owner's, 1 December 2026) */
+.cc-bold-bar:not(#cc-none) { height: calc(var(--cc-space-l) + var(--cc-space-xs)); }   /* the bar 20px tall (the owner's, 1 December 2026) */
+.cc-soon-head:not(#cc-none):not(#cc-none-2) { font-weight: var(--cc-heading-weight); }   /* the coming-soon titles with the headings' weight (the owner's, 1 December 2026) */
+.cc-health-pct > .cc-health-side:not(#cc-none) { margin-top: calc(var(--cc-cap-top) + var(--cc-space-xs)); }   /* the % and its word 4px lower, level with the mono number (the owner's, 1 December 2026) */
+.cc-page-none-head:not(#cc-none):not(#cc-none-2) { font-size: var(--cc-display-s); line-height: var(--cc-title-lh); font-weight: var(--cc-heading-weight); color: var(--cc-text); }   /* an empty page's title in the coming-soon title's style (the owner's, 1 December 2026) */
+.cc-health-tile:not(#cc-none):not(#cc-none-2) { padding: calc(var(--cc-cell-x) + var(--cc-space-xs)); }   /* the summary cards 4px more room inside on every side than before (the owner's, 1 December 2026) */
+/* A task with one item alone: no bullet, and no head line, which only said again what the card's title says (the
+   owner's, 1 December 2026). Its description, then the names. */
+.cc-il-points--one:not(#cc-none):not(#cc-none-2) { list-style: none; padding-left: 0; margin-left: 0; }
+.cc-il-points--one > li > strong:first-child:not(#cc-none):not(#cc-none-2) { display: none; }
+/* The folded menu's card, as the hover panel: up to the top of the window, over the strip above it, its contents
+   where they were (the owner's, 1 December 2026) */
+@media (min-width: 1101px) {
+  .cc-menu-folded .cc-area-fly.is-open:not(#cc-none):not(#cc-none-2) { top: calc(var(--cc-side-head-h, 0px) * -1); padding-top: var(--cc-side-head-h, 0px); z-index: 3; }
+  /* The rail always over the card, as it slides in and out from behind it (the owner's, 1 December 2026) */
+  .cc-menu-folded .cc-rail:not(#cc-none) { z-index: 4; }
+  /* The expand button over the rail is the rail's too: the card never slides over it (the owner's, 1 December 2026) */
+  .cc-menu-folded .cc-sidebar:not(.is-folding) > .cc-sidebar-header { z-index: 4; background: var(--cc-bg-2); }
+  .cc-menu-folded .cc-area-fly.is-open .cc-area-head:not(#cc-none) { top: 0; }
+}
+/* With less motion asked for, the page's own animations and transitions end at once, whatever rule started them; a
+   component in a preview keeps the system's own rules for it. One net under the specific rules above, which also set
+   what stays shown. Transitions none at all (0s), never a short one: every element's transition is "all" by default, so a
+   0.01ms one gave every property a transition, and a value read just after it changed (a sticky head's top, a radio
+   drawn again) was still the old one. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.cc-layout, .cc-comp-panel, .cc-about-dock) :not(:is(.pg-preview, .pg-frame, .pg-variants .pg-preview) *), :is(.cc-layout, .cc-comp-panel, .cc-about-dock) :not(:is(.pg-preview, .pg-frame) *)::before, :is(.cc-layout, .cc-comp-panel, .cc-about-dock) :not(:is(.pg-preview, .pg-frame) *)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+}
+/* One look for the page's small controls (the owner's, 1 December 2026: fewer values): a name tag's corners the
+   markers' (2px), and a button with only an icon in it sized from the page's text, never the browser's own 13.3px. */
+.cc-name:not(#cc-none) { border-radius: var(--cc-dot-radius); }
+:is(.cc-mx-go, .pg-switch, .cc-row-go):not(#cc-none) { font: inherit; }
+.pg-stage-bar:not(#cc-none) { background: var(--cc-a1); }
+:root:not([data-cc-scheme="dark"]) .cc-soon-copy > .cc-soon-name:not(#cc-none):not(#cc-none-2) { color: color-mix(in srgb, var(--cc-warning-ink) 55%, var(--cc-text)); }   /* Coming soon readable in light (WCAG AA): its amber darkened toward the text, its ground unchanged (was 3.05:1) */

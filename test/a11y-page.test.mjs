@@ -65,12 +65,17 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
         comp: (() => { const a = trs[0].querySelector('a.cc-uses-link'); return a && a.getAttribute('href'); })() };
     })()`);
     assert.ok(seen.rows > 10 && seen.comps > 1, JSON.stringify(seen));
-    assert.deepEqual(seen.heads, ['Task nr', 'Component', 'WCAG', 'Level', 'Who acts', 'Status', 'Last checked']);
+    // What a row affects (a component, or the whole system), no Level column: the level is a filter (the owner's, 1 December 2026).
+    assert.deepEqual(seen.heads, ['Task nr', 'Affects', 'WCAG', 'Who acts', 'Status', 'Last checked']);
     assert.deepEqual(seen.filters, ['Level', 'Who acts'], 'the level and who acts, nothing else: the component, the principle and what it depends on are in each row and its panel');
-    assert.deepEqual(await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fLevel))].sort()`), ['A', 'AA'], 'only the criteria AA asks for')
+    // The criteria AA asks for, and, as rows of the same table, what goes beyond WCAG at A and AA (the owner's, 1 December 2026).
+    const levels = await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fLevel))].sort()`);
+    assert.ok(levels.includes('A') && levels.includes('AA'), levels.join())
+    assert.ok(!levels.includes('AAA'), 'never AAA')
     assert.ok(seen.chips.includes('todo') || seen.chips.includes('check'), seen.chips.join());
     assert.deepEqual(seen.cards, ['Level A', 'Level AA'], 'a card a level')
-    assert.equal(await run(`[...document.querySelectorAll('#accessibility .cc-cx-score')].every((c) => c.querySelector('.cc-health-top .cc-tip'))`), true, 'its tip says how it is counted, as the Status page\'s cards do')
+    // How a card is counted is said in the page's Info panel, a part per card, never a tip on the card (the owner's, 1 December 2026: a calmer page).
+    assert.equal(await run(`[...document.querySelectorAll('#accessibility .cc-cx-score')].some((c) => c.querySelector('.cc-health-top .cc-tip'))`), false, 'no tip left on a card')
     // Each card counts criteria across the system, never rows: a criterion is met only when no component fails it and
     // none waits on a review. Levels build on each other: Level AA is A and AA together, the Status page's number.
     const counted = await run(`(() => {
@@ -79,12 +84,12 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
         const by = {};
         trs.filter((t) => (lv === 'AA' ? /^(A|AA)$/ : /^A$/).test(t.dataset.fLevel || '') && t.dataset.fPrinciple).forEach((t) => { const sc = t.cells[2].textContent.trim().split(' ')[0]; by[sc] = Math.max(by[sc] ?? 0, rank[t.dataset.status]); all[sc] = by[sc]; });
         const v = Object.values(by), card = [...document.querySelectorAll('#accessibility .cc-cx-score')].find((c) => c.querySelector('.cc-health-label').textContent === 'Level ' + lv);
-        return { want: v.filter((x) => x === 0).length + ' of ' + v.length, got: card.querySelector('.cc-cx-ring-text .cc-health-sub').textContent };
+        return { want: v.filter((x) => x === 0).length + ' of ' + v.length, got: card.querySelector('.cc-health-go > .cc-health-done').textContent };   // the count at the card's foot (12 of 22 met)
       });
       const v = Object.values(all);
       return { levels: out, both: Math.floor(v.filter((x) => x === 0).length / v.length * 100) };
     })()`);
-    for (const c of counted.levels) assert.equal(c.got, c.want);
+    for (const c of counted.levels) assert.equal(c.got, c.want + ' met');
     const statusN = await run(`(() => { const t = [...document.querySelectorAll('#status .cc-health-tile')].find((x) => /^Accessibility$/.test(x.querySelector('.cc-health-label').textContent)); return t ? t.querySelector('.cc-health-pct').textContent.replace(/\\D/g, '') : null; })()`);
     assert.equal(statusN, String(counted.both), 'the Status page says both levels together');
     const aaN = await run(`[...document.querySelectorAll('#accessibility .cc-cx-score')].find((c) => c.querySelector('.cc-health-label').textContent === 'Level AA').querySelector('.cc-health-num').textContent.replace(/\\D/g, '')`);
