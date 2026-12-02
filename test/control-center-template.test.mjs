@@ -1680,9 +1680,12 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     // anchoring), so the content is what Back must put back, never the scroll's own number.
     const seen = `(() => { const el = document.elementFromPoint(Math.round(innerWidth * 0.6), Math.round(innerHeight / 2)); const box = el && el.closest('tr, .cc-health-tile, li, p, h2, h3') || el; return box ? box.textContent.replace(/\\s+/g, ' ').trim().slice(0, 60) + ' @ ' + Math.round(box.getBoundingClientRect().top) : ''; })()`;
     await new Promise((r) => setTimeout(r, 600));
-    // Read once what is there has its value: a card still showing its dash (–) fills in a moment later on a slow computer
-    // (Windows), and the filled card read after Back was taken for content that moved.
-    const left = await until(seen, (v) => !!v && !/^[–-]? ?@/.test(String(v)) && !/^[–-] @/.test(String(v)), 'what is read has its value');
+    // Read once the page's tries have ended (data-cc-trying gone): a card still being filled (its dash, its count of
+    // components not tried yet) changes a moment later on a slow computer (Windows), and the filled card read after Back
+    // was taken for content that moved.
+    await until(`!document.documentElement.hasAttribute('data-cc-trying')`, (v) => v === true, 'the page has tried every component');
+    await new Promise((r) => setTimeout(r, 300));
+    const left = await run(seen);
     await run(`location.hash = '#tokens'`);
     await until(`location.hash`, (v) => /^#tokens(\?|$)/.test(v), 'Tokens opens');   // it writes its modifier into the address
     const top = await until(`window.scrollY`, (v) => v === 0, 'the page it went to opens at its top');
