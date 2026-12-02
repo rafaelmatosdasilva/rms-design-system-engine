@@ -37,7 +37,7 @@ updates:
   # The frameworks and tools the suite proves the engine against. A new major of any of them is another app to prove,
   # beside the one before, so it is a pull request of its own, never a bump, found every week by
   # lib/test-tool-majors.mjs: Next 16 failed test/react-apps.test.mjs on 25 November 2026 (it is proven now in a folder
-  # of its own, beside Next 15), and React 19 came to Create React App with a lock file npm ci refused. A new ESLint major changes which rules are recommended, and the engine's
+  # of its own, beside Next 15), and React 19 came to Create React App with a lock file npm ci refused (proven now in a folder of its own too, beside React 18). A new ESLint major changes which rules are recommended, and the engine's
   # code is held to them: the owner's call, with the fixes it asks for (ESLint 10 was). Svelte is parked (the owner's
   # decision, 20 November 2026): its folder keeps its fixes, and nothing asks about its majors.
   - package-ecosystem: npm
@@ -50,6 +50,7 @@ updates:
       - /test/.next-tools
       - /test/.next16-tools
       - /test/.cra-tools
+      - /test/.cra19-tools
       - /test/.storybook-tools
       - /test/.angular-tools
       - /test/.lit-tools

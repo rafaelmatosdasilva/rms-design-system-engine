@@ -1,9 +1,9 @@
 // A React system built as a Next.js or a Create React App app, drawn by the webpack config its framework makes for it
 // (react-apps.mjs), not by the stand-in. The tools such a project has are laid in gitignored folders, as CI does:
-//   npm ci --prefix test/.next-tools      npm ci --prefix test/.next16-tools      npm ci --prefix test/.cra-tools
+//   npm ci --prefix test/.next-tools      npm ci --prefix test/.next16-tools      npm ci --prefix test/.cra-tools      npm ci --prefix test/.cra19-tools
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startReactHarness, reactBuild } from '../lib/react-harness.mjs';
@@ -16,12 +16,14 @@ const CHROME = findChrome({ playwright: true });
 const NAMES = ['Disclosure', 'FieldSize', 'MenuSheet', 'CardTile'];
 
 // Beacon, the invented React system, laid out as each framework lays out an app: no Vite or webpack config of its own.
-// Next.js is proven at two majors side by side, since teams move to a new one at their own pace: the same app on each.
+// Next.js and Create React App's React are each proven at two majors side by side, since teams move to a new one at
+// their own pace: the same app on each.
 const NEXT_APP = {
   'next.config.mjs': 'export default {};\n',
   'app/page.jsx': 'export default function Page() { return null; }\n',
   'app/layout.jsx': 'export default function Layout({ children }) { return <html><body>{children}</body></html>; }\n',
 };
+const CRA_APP = { 'src/index.js': 'export {};\n', 'public/index.html': '<!doctype html><div id="root"></div>\n' };
 const FRAMEWORKS = {
   next: {
     name: 'Next.js 15', tools: 'next-tools', marker: 'next', label: /^Next\.js 15\./,
@@ -32,9 +34,12 @@ const FRAMEWORKS = {
     pkg: { dependencies: { next: '16', react: '19', 'react-dom': '19' } }, files: NEXT_APP,
   },
   cra: {
-    name: 'Create React App', tools: 'cra-tools', marker: 'react-scripts', label: /^Create React App$/,
-    pkg: { dependencies: { react: '18', 'react-dom': '18', 'react-scripts': '5.0.1' }, browserslist: ['last 1 chrome version'] },
-    files: { 'src/index.js': 'export {};\n', 'public/index.html': '<!doctype html><div id="root"></div>\n' },
+    name: 'Create React App on React 18', tools: 'cra-tools', marker: 'react-scripts', label: /^Create React App$/, react: /^18\./,
+    pkg: { dependencies: { react: '18', 'react-dom': '18', 'react-scripts': '5.0.1' }, browserslist: ['last 1 chrome version'] }, files: CRA_APP,
+  },
+  cra19: {
+    name: 'Create React App on React 19', tools: 'cra19-tools', marker: 'react-scripts', label: /^Create React App$/, react: /^19\./,
+    pkg: { dependencies: { react: '19', 'react-dom': '19', 'react-scripts': '5.0.1' }, browserslist: ['last 1 chrome version'] }, files: CRA_APP,
   },
 };
 const ready = (k) => (CHROME && typeof WebSocket !== 'undefined' && existsSync(join(ENGINE, 'test', `.${FRAMEWORKS[k].tools}`, 'node_modules', FRAMEWORKS[k].marker))
@@ -65,6 +70,12 @@ for (const k of Object.keys(FRAMEWORKS)) {
       await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true });
       const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result?.value;
       assert.deepEqual(JSON.parse(await inPage('JSON.stringify(window.__dseHarnessFailed)')), [], 'every component drew');
+      if (FRAMEWORKS[k].react) {
+        // The major it stands for is the one the page runs: the React its folder installs, found in the scripts served.
+        const v = JSON.parse(readFileSync(join(dir, 'node_modules', 'react-dom', 'package.json'), 'utf8')).version;
+        assert.match(v, FRAMEWORKS[k].react);
+        assert.equal(await inPage(`(async () => { const texts = await Promise.all([...document.scripts].filter((s) => s.src).map((s) => fetch(s.src).then((r) => r.text()))); return texts.some((t) => t.includes(${JSON.stringify(`"${v}"`)}) || t.includes(${JSON.stringify(`'${v}'`)})); })()`), true, `react-dom ${v} is what draws the page`);
+      }
       assert.equal(await inPage(`getComputedStyle(document.querySelector('.bc-disclosure__summary')).height`), '36px', 'the project\'s own token, resolved');
       // useState: it opens. createPortal: the sheet is drawn into the page's body.
       assert.equal(await inPage(`(async () => { const b = document.querySelector('.bc-disclosure__summary'); b.click(); await new Promise((r) => setTimeout(r, 200)); return b.getAttribute('aria-expanded'); })()`), 'true');
