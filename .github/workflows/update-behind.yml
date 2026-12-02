@@ -9,14 +9,22 @@
 # them can merge, which puts the rest behind again and throws their runs away. That one merges, and its own merge
 # starts the next.
 #
-# The daily run is the second pair of eyes, for the day a push event is missed: the push is what this really leans on.
+# It asks the state rather than listening for the event, as release-due.yml does and for the same reason: the merge
+# that matters most never arrives as an event here. GitHub does not start a workflow from a push made with the default
+# GITHUB_TOKEN, and dependabot-auto-merge.yml merges with exactly that, so an automated merge is invisible to a push
+# trigger. Hung off the push alone, this ran once - when a person merged - and never again, while eleven pull requests
+# sat behind main for up to eleven hours looking green and merging never (1 December 2026).
+#
+# So it asks every quarter of an hour. The push trigger stays because it is immediate when it does fire, and the ask is
+# what makes the queue move whoever did the merging. Fifteen minutes bounds how long the front of the queue waits; the
+# job itself is one API call and a rebase, and does nothing at all when nothing is behind.
 name: Update behind
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '47 7 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
