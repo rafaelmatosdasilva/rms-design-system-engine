@@ -838,6 +838,10 @@ Answer with `--lesson-answer <id> yes` or `no`. `--rule "<sentence>"` gives a st
 
 **A lesson that comes back is said.** When the same mistake is found again after its guard was written, `--lessons` and the run say so, with the guard that did not hold. A check that caught it held; the agent was still not told before it wrote.
 
+**What keeps coming back, ranked.** `--lessons` also lists the faults seen more than once in the last month, most first: how many times, when each was last seen, and whether that is more or fewer than the month before. A fault first seen inside the window reads as new rather than rising, since there is nothing to compare it with.
+
+**Proof that a guard holds.** For every lesson you turned into a guard, the run counts its fault before the guard was written and since. A guard with nothing after it held; one its fault walked straight past is listed with both counts and the date it was written, so a guard that never stopped anything no longer looks like one that did.
+
 **Where you see them.**
 
 - Every full run ends with one line: how many lessons hold and as what, what waits for your yes, and what came back.
