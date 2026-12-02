@@ -104,6 +104,35 @@ test('the weekly job asks it, apart from the pinned standards, so one behind nev
   assert.equal(jobs.length, 2, 'two jobs, since each exits 1 when something is behind');
 });
 
+test('a major kept beside the newer one is asked of the newer folder only, and what only the older pins is still asked', async () => {
+  const dir = tempDir('majors-beside-');
+  for (const [name, deps] of [['old', { acme: '2', react: '19', extra: '1' }], ['new', { acme: '3', react: '19' }]]) {
+    mkdirSync(join(dir, 'test', `.${name}-tools`), { recursive: true });
+    writeFileSync(join(dir, 'test', `.${name}-tools`, 'package.json'), JSON.stringify({ dependencies: deps }));
+  }
+  const asked = [];
+  const reg = registry({ acme: '3.1.0', react: '19.3.1', extra: '2.0.0' });
+  const fetchImpl = (url) => { asked.push(url); return reg(url); };
+  const list = [{ folder: 'test/.old-tools', what: 'the Acme 2 app', beside: 'test/.new-tools' }, { folder: 'test/.new-tools', what: 'the Acme 3 app' }];
+  const state = await askAll(dir, { list, fetchImpl });
+  assert.deepEqual(state.map((s) => [s.folder, s.name, s.behind, s.kept ?? null]), [
+    ['test/.old-tools', 'acme', false, 'test/.new-tools'], ['test/.old-tools', 'react', false, 'test/.new-tools'], ['test/.old-tools', 'extra', true, null],
+    ['test/.new-tools', 'acme', false, null], ['test/.new-tools', 'react', false, null],
+  ]);
+  assert.equal(asked.length, 3, 'what both pin is asked once, of the newer folder');
+  assert.deepEqual(lines(state).slice(-2), ['2 others on the newest major.', '2 kept at the major before on purpose, beside the app proving the newer one.']);
+});
+
+test('every folder kept beside a newer one names a watched folder that pins a newer major of what it is kept for', () => {
+  for (const f of WATCHED.filter((w) => w.beside)) {
+    const newer = WATCHED.find((w) => w.folder === f.beside);
+    assert.ok(newer, `${f.folder} is kept beside ${f.beside}, which the watch does not ask about`);
+    const theirs = Object.fromEntries(pinsOf(ENGINE, newer).map((p) => [p.name, p.pinned]));
+    const ahead = pinsOf(ENGINE, f).filter((p) => p.name in theirs && theirs[p.name] > p.pinned);
+    assert.ok(ahead.length, `${f.folder} pins nothing older than ${f.beside}: it proves no major the newer one does not`);
+  }
+});
+
 test('a grouped entry moves every folder it lists, with the majors it leaves out', () => {
   const yml = `version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n  - package-ecosystem: npm\n    directories:\n      - /test/.a-tools\n      - /test/.b-tools\n    ignore:\n      - dependency-name: '*'\n        update-types:\n          - version-update:semver-major\n  - package-ecosystem: npm\n    directory: /test/.c-tools\n`;
   assert.deepEqual(dependabotEntries(yml).map((e) => [e.ecosystem, e.dirs]), [['github-actions', ['/']], ['npm', ['/test/.a-tools', '/test/.b-tools']], ['npm', ['/test/.c-tools']]]);

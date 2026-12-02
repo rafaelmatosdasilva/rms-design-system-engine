@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "description": "The Next.js 16 a React system built as a Next.js app has, for test/react-apps.test.mjs: proven beside Next 15 (test/.next-tools), since teams move to a new major at their own pace.",
+  "dependencies": {
+    "next": "16",
+    "react": "19",
+    "react-dom": "19"
+  }
+}
