@@ -156,7 +156,7 @@ test('demo system: a page that is still loading when its sweep starts still has 
   try {
     const page = join(dir, OUT_DIR, 'control-center', 'index.html');
     writeFileSync(page, readFileSync(page, 'utf8').replace('</body>', `<img src="http://127.0.0.1:${server.address().port}/slow.gif" alt="">\n</body>`));
-    const { bakeA11y } = await import('../lib/styleguide-bake.mjs');
+    const { bakeA11y } = await import('../lib/control-center-bake.mjs');
     const b = await bakeA11y(page, { chromePath: CHROME, jobs: 3 });
     assert.deepEqual(b.unmeasured, []);
     const facts = factsFile(b.themes).components;
@@ -166,7 +166,7 @@ test('demo system: a page that is still loading when its sweep starts still has 
 });
 
 test('bake: each page tries every jobs-th component by name, as the page shares them out', async () => {
-  const { shareOf } = await import('../lib/styleguide-bake.mjs');
+  const { shareOf } = await import('../lib/control-center-bake.mjs');
   assert.deepEqual([0, 1].map((i) => shareOf(['field', 'button', 'chip'], i, 2)), [['button', 'field'], ['chip']]);
 });
 

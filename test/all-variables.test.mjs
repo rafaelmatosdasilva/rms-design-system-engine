@@ -1,7 +1,7 @@
-// allVariables (styleguide-data.mjs): every token Figma has, for the Tokens page. Every name below is invented.
+// allVariables (control-center-data.mjs): every token Figma has, for the Tokens page. Every name below is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allVariables } from '../lib/styleguide-data.mjs';
+import { allVariables } from '../lib/control-center-data.mjs';
 
 const snap = {
   _collections: { color: 'Theme', colorModes: ['Light', 'Dark'], sizing: ['Theme'] },

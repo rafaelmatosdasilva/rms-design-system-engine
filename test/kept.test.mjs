@@ -12,7 +12,7 @@ import { collectFindings, differencesMarkdown } from '../lib/run-diff.mjs';
 import { route } from '../lib/route.mjs';
 import { judge } from '../lib/guard.mjs';
 import { fixtureProject, bareEnv, budget, tempDir } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const dir = () => tempDir('kept-');
@@ -156,7 +156,7 @@ test('on the demo system: a kept difference no longer fails its gate and leaves 
   // The control center carries it on the component's page, with its reason.
   r = run('--control-center');
   const page = readPage(join(root, '.design-system-engine-out', 'control-center', 'index.html'));
-  const data = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(page)[1]);
+  const data = JSON.parse(/<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/.exec(page)[1]);
   const kept = (data.components ?? []).flatMap((c) => c.kept ?? []);
   assert.equal(kept.length, 1, 'one kept difference on the pages');
   assert.equal(kept[0].reason, 'The chip keeps the smaller radius of the product');
@@ -171,7 +171,7 @@ test('on the demo system: a kept difference no longer fails its gate and leaves 
   first.cause = { cause: 'code', who: 'the code', why: 'Figma changed since they last agreed, and the code has not followed' };
   writeFileSync(dj, JSON.stringify(dd));
   r = run('--control-center');
-  const data2 = JSON.parse(/<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/.exec(readPage(join(root, '.design-system-engine-out', 'control-center', 'index.html')))[1]);
+  const data2 = JSON.parse(/<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/.exec(readPage(join(root, '.design-system-engine-out', 'control-center', 'index.html')))[1]);
   const routed = (data2.components ?? []).flatMap((c) => c.differences ?? []).find((d) => d.what === first.what);
   assert.deepEqual([routed.cause, routed.who], ['code', 'code'], 'a developer acts');
   assert.equal(routed.causeSays, 'The code got it wrong. Figma changed since they last agreed, and the code has not followed.');

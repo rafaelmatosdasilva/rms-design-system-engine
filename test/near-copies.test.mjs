@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { classRules, nearCopies, systemRules, productCopies } from '../lib/system-advice.mjs';
 import { editCheck } from '../lib/edit-check.mjs';
 import { makeFixture, fixtureProject, budget } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const system = '.button { display: inline-flex; padding: 4px 12px; border-radius: 6px; background: var(--button-background); color: var(--button-text); font: inherit; }\n.chip { display: inline-flex; }\n';
@@ -79,7 +79,7 @@ test('the audit says it under System health, and the control center puts it in t
     writeFileSync(join(shop, 'index.html'), '<link rel="stylesheet" href="shop.css">\n<button class="shopButton">Buy</button>\n');
     const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
     const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
-    const data = JSON.parse(html.match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+    const data = JSON.parse(html.match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
     const button = (data.allComponents ?? data.components).find((c) => c.name === 'button');
     assert.deepEqual(button?.copies?.map((x) => [x.product, x.file, x.line, x.cls]), [[basename(shop), 'shop.css', 2, 'shopButton']], r.stdout.slice(-2000));
     assert.ok(button.copies[0].same >= decls.length - 1);

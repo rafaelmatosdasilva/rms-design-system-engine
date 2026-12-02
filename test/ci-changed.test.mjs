@@ -11,7 +11,7 @@ test('the sources of a build: the code, each store read from GitLab, the intent 
   writeFileSync(join(root, '.gitlab-source.json'), JSON.stringify({ source: 'https://gitlab.acme.test/web/ui-kit', ref: 'main' }));
   const s = sourcesOf(root, {
     figmaFileKey: 'AcmeFileKey',
-    stores: { snapshots: { read: { gitlab: 'https://gitlab.acme.test/ux/site', path: 'snapshots' }, write: { gitlab: 'https://gitlab.acme.test/ux/site', path: 'snapshots' } }, styleguide: { write: { gitlab: 'https://gitlab.acme.test/ux/site' } }, intentLayer: { read: { gitlab: 'https://gitlab.acme.test/ux/intent' } } },
+    stores: { snapshots: { read: { gitlab: 'https://gitlab.acme.test/ux/site', path: 'snapshots' }, write: { gitlab: 'https://gitlab.acme.test/ux/site', path: 'snapshots' } }, controlCenter: { write: { gitlab: 'https://gitlab.acme.test/ux/site' } }, intentLayer: { read: { gitlab: 'https://gitlab.acme.test/ux/intent' } } },
     profile: { source: 'https://gitlab.acme.test/ux/profile/-/blob/main/design-system-engine-profile.json' },
   });
   assert.deepEqual(s.map((x) => x.what), ['the code', 'snapshots', 'intentLayer', 'the profile', 'Figma']);

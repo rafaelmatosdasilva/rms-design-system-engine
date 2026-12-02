@@ -135,8 +135,8 @@ test('the Playground draws the live story: its controls set the args, and Inspec
   assert.equal(r.status === 0 || r.status === 1, true, `${r.stdout}\n${r.stderr}`.slice(-2000));
   const out = join(dir, '.design-system-engine-out', 'control-center');
   assert.ok(existsSync(join(out, 'storybook', 'iframe.html')), 'the Storybook is published beside the page');
-  const { readPage, copyPage } = await import('../lib/styleguide-files.mjs');
-  const data = JSON.parse(readPage(join(out, 'index.html')).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+  const { readPage, copyPage } = await import('../lib/control-center-files.mjs');
+  const data = JSON.parse(readPage(join(out, 'index.html')).match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(data.storybook, { base: 'storybook/' });
   assert.deepEqual(data.components.find((c) => c.name === 'button').stories.map((s) => s.state), ['Primary', 'Secondary', 'Large', 'Loading', 'Huge']);
   // A publishing job's copy carries it, or every live story would be a blank frame.
@@ -180,8 +180,8 @@ test('a Storybook the team hosts at another address: its controls set the story 
     });
     assert.equal(r.status === 0 || r.status === 1, true, r.said.slice(-2000));
     const out = join(dir, '.design-system-engine-out', 'control-center');
-    const { readPage } = await import('../lib/styleguide-files.mjs');
-    const data = JSON.parse(readPage(join(out, 'index.html')).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+    const { readPage } = await import('../lib/control-center-files.mjs');
+    const data = JSON.parse(readPage(join(out, 'index.html')).match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
     assert.deepEqual(data.storybook, { base: `${hosted.url}/`, hosted: true }, r.said.slice(-1500));
     assert.ok(!existsSync(join(out, 'storybook')), 'nothing copied: the stories load from where the team hosts them');
     assert.deepEqual(data.components.find((x) => x.name === 'button').stories.map((s) => s.state), ['Primary', 'Secondary', 'Large', 'Loading', 'Huge']);

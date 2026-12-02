@@ -23,7 +23,7 @@ test('the view carries a Figma link only for a component a Figma rule changes', 
 });
 
 test('a rule\'s draft: each change said once above its components, each a Figma link, no table inside', { timeout: budget(300000) }, async (t) => {
-  const dir = tempDir('sg-rules-draft-');
+  const dir = tempDir('cc-rules-draft-');
   cpSync(HARBOR, dir, { recursive: true });
   const cfgPath = join(dir, 'ds-config.json'), cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
   writeFileSync(cfgPath, JSON.stringify({ ...cfg, figmaFileKey: 'AbCd1234' }, null, 2));
@@ -40,17 +40,17 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
     const { sessionId } = await openPage(send, `file://${page}#rules`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .sg-cx-table tbody tr')`, { attempts: 200 }), true, 'the Rules table has its rows');
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-table tbody tr')`, { attempts: 200 }), true, 'the Rules table has its rows');
     // Each rule's draft, opened from its row: a list, never a table inside the rules' table; each change said once, above
     // the components that take it; each component a link to its node in the Figma file, with Figma's mark.
-    const rules = await run(`[...document.querySelectorAll('#rules tr.sg-row-open')].map((x) => x.cells[0].textContent.trim())`);
+    const rules = await run(`[...document.querySelectorAll('#rules tr.cc-row-open')].map((x) => x.cells[0].textContent.trim())`);
     // By the row's place in the table, a number: the page is never handed a rule's words to run as code.
-    const draftOf = (rule) => run(`(() => { const tr = [...document.querySelectorAll('#rules tr.sg-row-open')][${Number(rules.indexOf(rule))}]; if (!tr) return null; tr.cells[0].click();
-      const d = document.querySelector('#sg-cx-panel .sg-cx-changes'); if (!d) return { none: true };
+    const draftOf = (rule) => run(`(() => { const tr = [...document.querySelectorAll('#rules tr.cc-row-open')][${Number(rules.indexOf(rule))}]; if (!tr) return null; tr.cells[0].click();
+      const d = document.querySelector('#cc-cx-panel .cc-cx-changes'); if (!d) return { none: true };
       const boxed = [d, ...d.querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].every((k) => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none'); }).length;
-      const lead = document.querySelector('#sg-cx-panel .sg-lead-card'), see = lead && lead.querySelector('[data-see="sg-cx-figma"]');
-      const rows = [...d.querySelectorAll('.sg-cx-rows > li.sg-cx-row:not(.sg-cx-row--head)')];
-      return { tables: d.querySelectorAll('table').length, boxed, head: [...d.querySelectorAll('.sg-cx-row--head > span')].map((s) => s.textContent),
+      const lead = document.querySelector('#cc-cx-panel .cc-lead-card'), see = lead && lead.querySelector('[data-see="cc-cx-figma"]');
+      const rows = [...d.querySelectorAll('.cc-cx-rows > li.cc-cx-row:not(.cc-cx-row--head)')];
+      return { tables: d.querySelectorAll('table').length, boxed, head: [...d.querySelectorAll('.cc-cx-row--head > span')].map((s) => s.textContent),
         lined: rows.slice(1).every((li) => parseFloat(getComputedStyle(li).borderTopWidth) > 0),
         apply: !!(lead && /Apply/.test(lead.textContent)), see: see ? [see.textContent.trim(), see.getAttribute('href'), see.target] : null,
         rows: rows.map((li) => { const a = li.querySelector('a'); return [a ? a.textContent : li.firstElementChild.textContent, a && a.getAttribute('href'), a && a.target, !!(a && a.querySelector('svg')), li.lastElementChild.textContent]; }) }; })()`);
@@ -82,8 +82,8 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
 });
 
 test('nothing the Rules panel draws is a table: it opens from a row of the rules\' table', () => {
-  const src = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '07-second-in-the-list.js'), 'utf8');
-  const start = src.indexOf('var panel = function'), end = src.indexOf("m.querySelector('.sg-row-detail').innerHTML = sidePanelPage", start);
+  const src = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '07-second-in-the-list.js'), 'utf8');
+  const start = src.indexOf('var panel = function'), end = src.indexOf("m.querySelector('.cc-row-detail').innerHTML = sidePanelPage", start);
   assert.ok(start > 0 && end > start, 'the Rules panel is where it was');
   assert.equal(/<table/.test(src.slice(start, end)), false, 'the draft and a family\'s ways are lists');
 });

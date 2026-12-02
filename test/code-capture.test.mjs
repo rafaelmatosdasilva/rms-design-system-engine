@@ -66,11 +66,11 @@ test('modeSwitch: every mode kind maps to a browser switch, and an unknown condi
   assert.ok(modeSwitch({ cssSelector: 'media:(orientation: portrait)' }).unsupported);
 });
 
-test('modeSwitch on the generated styleguide: its pinned data-color follows the mode, then is restored', () => {
+test('modeSwitch on the generated controlCenter: its pinned data-color follows the mode, then is restored', () => {
   const attrs = new Map([['data-color', 'light']]);
   const document = { documentElement: { hasAttribute: (a) => attrs.has(a), getAttribute: (a) => attrs.get(a), setAttribute: (a, v) => attrs.set(a, v), removeAttribute: (a) => attrs.delete(a) } };
   const run = (code) => new Function('document', code)(document);
-  const dark = modeSwitch({ cssSelector: 'dark-media' }, { styleguide: true });
+  const dark = modeSwitch({ cssSelector: 'dark-media' }, { controlCenter: true });
   run(dark.apply);
   assert.equal(attrs.get('data-color'), 'dark');
   run(dark.undo);
@@ -371,7 +371,7 @@ browserTest('disabled wins: a state the user cannot reach is not a leak', async 
 
 test("the project's own control center page is opened with ?all, so its shrunken card thumbnails are never measured", async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../lib/code-capture.mjs', import.meta.url), 'utf8');
-  assert.equal((src.match(/label === 'styleguide' \? '\?all' : ''/g) ?? []).length, 2);
+  assert.equal((src.match(/label === 'controlCenter' \? '\?all' : ''/g) ?? []).length, 2);
 });
 
 // every side's border colour, a width the page gives as written, and only text that is drawn.

@@ -196,7 +196,7 @@ const LOADER_THEME = `.loader { display: inline-flex; padding: 8px; }
 .loader-spinner { border-radius: 50%; animation: spin 0.8s linear infinite; }
 .spinner { border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }`;
-const LOADER_DS = { componentSelectors: { loader: '.loader' }, paths: { themeCSS: 'theme.css' }, styleguide: { plugins: [{ key: 'A', match: 'app', name: 'Atlas' }] } };
+const LOADER_DS = { componentSelectors: { loader: '.loader' }, paths: { themeCSS: 'theme.css' }, controlCenter: { plugins: [{ key: 'A', match: 'app', name: 'Atlas' }] } };
 
 test('[reimplementation] a product drawing its own loader (its loading state, a spinner no component owns) is named, with the system one to use', () => {
   const { code, out } = runGate(GATE, {

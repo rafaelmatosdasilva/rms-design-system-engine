@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkPrototype, pieceCatalog, systemScales, systemFamily, mergeGaps, gapLine } from '../lib/prototype-pieces.mjs';
 import { screenToPrototype, layoutHabits, screenCaptureScript } from '../lib/screen-layout.mjs';
-import { styleBlocks } from '../lib/styleguide-gen.mjs';
+import { styleBlocks } from '../lib/control-center-gen.mjs';
 import { fixtureProject, budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));

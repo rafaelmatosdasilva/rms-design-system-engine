@@ -39,7 +39,7 @@ test('the marked modules pass TypeScript\'s check, each as the JavaScript it is'
 // What the check is for, shown on a module of its own: a field read under a name the shape does not have fails.
 test('a field read under the wrong name fails the check, and the right one passes', { skip: SKIP }, () => {
   const dir = tempDir('ts-check-');
-  const src = (field) => `// @ts-check\n/** @typedef {{ label: string, path?: string }} Page */\n/** @type {Page[]} */\nconst pages = [];\npages.push({ label: 'styleguide', path: 'index.html' });\nexport const first = pages[0]?.${field};\n`;
+  const src = (field) => `// @ts-check\n/** @typedef {{ label: string, path?: string }} Page */\n/** @type {Page[]} */\nconst pages = [];\npages.push({ label: 'controlCenter', path: 'index.html' });\nexport const first = pages[0]?.${field};\n`;
   writeFileSync(join(dir, 'wrong.mjs'), src('lable'));
   writeFileSync(join(dir, 'right.mjs'), src('label'));
   const wrong = tsc(['wrong.mjs'], dir);

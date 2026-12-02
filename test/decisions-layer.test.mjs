@@ -1,6 +1,6 @@
 // Decisions written in the intent layer (decisions.mjs, doc-source-dsds.mjs, intent-changes.mjs decisionPlan).
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { parseDecision, decisionLine, layerDecisionsOf, decisionsFrom, decisionView, ruledOutLines } from '../lib/decisions.mjs';
 import { entityView } from '../lib/doc-source-dsds.mjs';

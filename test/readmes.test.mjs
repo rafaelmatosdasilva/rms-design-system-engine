@@ -15,7 +15,7 @@ const GUIDE = `https://${HOST}/design/acme-guide`;
 const LAYER = `https://${HOST}/design/acme-layer`;
 const STORES = {
   snapshots: { read: { gitlab: GUIDE, path: 'snapshots' } },
-  styleguide: { write: { gitlab: GUIDE } },
+  controlCenter: { write: { gitlab: GUIDE } },
   intentLayer: { read: { gitlab: LAYER } },
   contracts: { read: { gitlab: LAYER, path: 'specs/contracts' } },
 };
@@ -91,7 +91,7 @@ test('the repositories: the profile\'s from its link, each store\'s with its par
   assert.equal(p.path, 'design/acme-profile'); assert.equal(p.branch, 'main'); assert.equal(p.file, 'design-system-engine-profile.json');
   const r = storeRepos(cfg);
   assert.deepEqual(r.map((e) => e.repo.path), ['design/acme-guide', 'design/acme-layer']);
-  assert.deepEqual(r[0].parts.map((e) => [e.part, e.path, e.read, e.write]), [['snapshots', 'snapshots', true, true], ['styleguide', '', false, true]]);
+  assert.deepEqual(r[0].parts.map((e) => [e.part, e.path, e.read, e.write]), [['snapshots', 'snapshots', true, true], ['controlCenter', '', false, true]]);
   assert.equal(clientOf({ name: 'Acme DS' }), 'acme');
   assert.equal(clientOf({ name: 'Northwind' }, ['rms-design-system-engine-nw/SKILL.md']), 'nw', 'the command folder its repository holds');
   assert.equal(clientOf({ client: 'Ocean', name: 'x' }), 'ocean');

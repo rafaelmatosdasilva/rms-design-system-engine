@@ -1,6 +1,6 @@
-// Every side panel and every filter has its own address in the control center (templates/styleguide.template.html).
+// Every side panel and every filter has its own address in the control center (templates/control-center.template.html).
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +27,7 @@ test('each panel names itself in the address while it is open, and a link opens 
   assert.match(tpl, /m\._key = ilKey\(p, i\);/, 'a Documentation page by its file');
   assert.match(tpl, /var ilKey = function \(p, i\) \{ return 'doc:' \+ \(p\.tokens \? 'tokens' : p\.absent \? 'system' : p\.file/, 'the Tokens and system rows by name');
   assert.match(tpl, /m\._key = rowKey\(d\);/, 'a row by its area and its own key');
-  assert.match(tpl, /var sc = m\.querySelector\('\.sg-row-detail'\); if \(sc\) sc\.scrollTop = 0;/, 'every panel opens at its top');
+  assert.match(tpl, /var sc = m\.querySelector\('\.cc-row-detail'\); if \(sc\) sc\.scrollTop = 0;/, 'every panel opens at its top');
   assert.match(tpl, /if \(e\.isTrusted\) setHashQuery\(\{ show: k \}\);/, 'a page bar chip');
   assert.match(tpl, /setHashQuery\(\{ st: b\.dataset\.st \}\)/, 'an area chip');
   assert.match(tpl, /qWant\('show'\)\) whenThere/);

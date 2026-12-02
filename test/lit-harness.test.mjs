@@ -88,7 +88,7 @@ test('the control center gets each case as Lit drew it: a declarative shadow roo
 
 test('the control center attaches a declarative shadow root wherever it puts one, which innerHTML alone leaves inert', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
   const { readFileSync } = await import('node:fs');
-  const start = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '00-start.js'), 'utf8');
+  const start = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '00-start.js'), 'utf8');
   const fn = /function attachShadows\(root\) \{[\s\S]*?\n {2}\}\n/.exec(start)?.[0];
   assert.ok(fn, 'the page attaches them itself');
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-lit-dsd-' });
