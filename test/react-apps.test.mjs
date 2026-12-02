@@ -1,6 +1,6 @@
 // A React system built as a Next.js or a Create React App app, drawn by the webpack config its framework makes for it
 // (react-apps.mjs), not by the stand-in. The tools such a project has are laid in gitignored folders, as CI does:
-//   npm ci --prefix test/.next-tools      npm ci --prefix test/.cra-tools
+//   npm ci --prefix test/.next-tools      npm ci --prefix test/.next16-tools      npm ci --prefix test/.cra-tools
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -16,18 +16,23 @@ const CHROME = findChrome({ playwright: true });
 const NAMES = ['Disclosure', 'FieldSize', 'MenuSheet', 'CardTile'];
 
 // Beacon, the invented React system, laid out as each framework lays out an app: no Vite or webpack config of its own.
+// Next.js is proven at two majors side by side, since teams move to a new one at their own pace: the same app on each.
+const NEXT_APP = {
+  'next.config.mjs': 'export default {};\n',
+  'app/page.jsx': 'export default function Page() { return null; }\n',
+  'app/layout.jsx': 'export default function Layout({ children }) { return <html><body>{children}</body></html>; }\n',
+};
 const FRAMEWORKS = {
   next: {
-    tools: 'next-tools', marker: 'next', label: /^Next\.js 15\./,
-    pkg: { dependencies: { next: '15', react: '19', 'react-dom': '19' } },
-    files: {
-      'next.config.mjs': 'export default {};\n',
-      'app/page.jsx': 'export default function Page() { return null; }\n',
-      'app/layout.jsx': 'export default function Layout({ children }) { return <html><body>{children}</body></html>; }\n',
-    },
+    name: 'Next.js 15', tools: 'next-tools', marker: 'next', label: /^Next\.js 15\./,
+    pkg: { dependencies: { next: '15', react: '19', 'react-dom': '19' } }, files: NEXT_APP,
+  },
+  next16: {
+    name: 'Next.js 16', tools: 'next16-tools', marker: 'next', label: /^Next\.js 16\./,
+    pkg: { dependencies: { next: '16', react: '19', 'react-dom': '19' } }, files: NEXT_APP,
   },
   cra: {
-    tools: 'cra-tools', marker: 'react-scripts', label: /^Create React App$/,
+    name: 'Create React App', tools: 'cra-tools', marker: 'react-scripts', label: /^Create React App$/,
     pkg: { dependencies: { react: '18', 'react-dom': '18', 'react-scripts': '5.0.1' }, browserslist: ['last 1 chrome version'] },
     files: { 'src/index.js': 'export {};\n', 'public/index.html': '<!doctype html><div id="root"></div>\n' },
   },
@@ -45,7 +50,7 @@ function app(k) {
 }
 
 for (const k of Object.keys(FRAMEWORKS)) {
-  test(`${k === 'next' ? 'Next.js' : 'Create React App'}: the build its framework makes draws the components, with state, context and a portal`, { skip: ready(k), timeout: budget(400000) }, async () => {
+  test(`${FRAMEWORKS[k].name}: the build its framework makes draws the components, with state, context and a portal`, { skip: ready(k), timeout: budget(400000) }, async () => {
     const dir = app(k);
     const pb = await reactBuild(dir);
     assert.equal(pb.kind, 'webpack', pb.why);
