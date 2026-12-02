@@ -199,10 +199,15 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-search-flyout > .sg-chips { position: sticky; top: calc(-1 * var(--sg-space-s)); z-index: 1; margin: calc(-1 * var(--sg-space-s)) calc(-1 * var(--sg-space-s)) 0; padding: var(--sg-space-s); background: var(--sg-bg); display: flex; overflow-x: auto; scrollbar-width: none; }   /* what to search in stays in view as the results scroll */
 .sg-search-flyout > .sg-chips.sg-sticky-edge::after { left: 0; right: 0; }
 .sg-search-flyout > .sg-chips { flex: none; flex-wrap: nowrap; } .sg-search-flyout > .sg-chips > * { flex: none; } .sg-search-flyout > .sg-chips::-webkit-scrollbar { display: none; }   /* one row always; on a narrow screen it scrolls sideways */   /* its line the flyout's whole width */
-.sg-search-flyout .sg-results { margin: 0 calc(-1 * var(--sg-space-s)); }
 .sg-results > a { position: relative; }
-.sg-results > a + a { margin-top: var(--sg-space-l); }
-.sg-results > a + a::before { content: ''; position: absolute; left: var(--sg-space-l); right: var(--sg-space-l); top: calc(var(--sg-space-l) / -2 - var(--sg-line-width, 1px) / 2); border-top: var(--sg-line); pointer-events: none; }   /* a result, a line, a result: the line apart from each, so each keeps its rounded highlight as the other lists do */
+/* One inset all round the search's panel (the owner's, 2 December 2026): the panel 8px in on every side, its chips and its
+   results on the same left edge, each result padded inside so its highlight holds it, with the menu's corners, at least 4px clear of the line, and the
+   line between two results running exactly as far as their words, gone beside the one under the pointer. */
+.sg-search-flyout .sg-results { margin: 0; padding: 0; }
+.sg-search-flyout .sg-results.sg-nav > a { margin-inline: 0; padding: var(--sg-space-s) var(--sg-space-m); border-radius: var(--sg-control-radius); }   /* the menu's own list (sg-nav): its corners, as the menu's links have them */
+.sg-search-flyout .sg-results > a + a { margin-top: var(--sg-space-m); }   /* room between a highlight and the line: the line in the middle of 12px, at least 4px clear on each side (the owner's, 2 December 2026) */
+.sg-search-flyout .sg-results > a + a::before { content: ''; position: absolute; left: var(--sg-space-m); right: var(--sg-space-m); top: calc(var(--sg-space-m) / -2 - var(--sg-line-width, 1px) / 2); border-top: var(--sg-line); pointer-events: none; }
+.sg-search-flyout .sg-results > a:is(:hover, :focus-visible, [aria-selected="true"])::before, .sg-search-flyout .sg-results > a:is(:hover, :focus-visible, [aria-selected="true"]) + a::before { opacity: 0; }
 .sg-result { display: flex; flex-direction: column; min-width: 0; }
 .sg-result > span:first-child { overflow-wrap: anywhere; }
 .sg-result-kind { font-size: var(--sg-xs); color: var(--sg-muted); }

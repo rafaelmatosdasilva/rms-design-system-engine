@@ -1150,6 +1150,9 @@
     paint();
     if (h) h.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     var shown = ROWS_SHOWN;
+    // The table, through the body a row belongs to: a row the filters parked outside the page is in no table, and found
+    // from it the table was nothing (a table filtered to nothing kept its head, and its "N more" went missing).
+    var tableOf = function () { var tr = trs[0], tb = tr && (tr._tb || tr.parentNode); return tb && tb.closest ? tb.closest('table') : null; };
     // The rows the filters leave, in the table's order now, the first ROWS_SHOWN of them drawn and the rest behind "N more".
     var draw = function () {
       var n = 0;
@@ -1169,7 +1172,7 @@
         tb.appendChild(frag);
       });
       rowsMore(n - shown);
-      if (trs.length) tableNone(trs[0].closest('table'), o.said);
+      if (trs.length) tableNone(tableOf(), o.said);
       var on = cols.filter(function (c) { return F[c.key]; }).length + (C ? 1 : 0);
       bar.querySelector('[data-f-all]').setAttribute('aria-pressed', on ? 'false' : 'true');
       bar.querySelector('[data-f-clear]').hidden = !on;
@@ -1196,7 +1199,7 @@
       });
       sec.dispatchEvent(new CustomEvent('sg-filter', { detail: F }));
     };
-    var rowsMore = function (rest) { rowsFoot(trs.length ? trs[0].closest('table') : null, rest, 'data-rows-more'); };
+    var rowsMore = function (rest) { rowsFoot(tableOf(), rest, 'data-rows-more'); };
     // The rest at once: the button says how many are left, and shows them all (the owner's, 17 November 2026).
     sec.addEventListener('click', function (e) { if (e.target.closest('[data-rows-more]') && sec.contains(e.target)) { shown = Infinity; draw(); } });
     sec.addEventListener('sg-sorted', function () { draw(); });
@@ -1885,7 +1888,8 @@
     }
     // The empty page draws where decisions come from (the owner's, 1 December 2026): the Decisions icon at the top, the
     // four pages where the team decides in a row under it, each a link as wide as its words, and a line from each
-    // up to the icon, its dashes flowing toward it. The lines are drawn from where the links really are, again on resize.
+    // up to the icon, its dashes flowing toward it, with no dot at either end (the owner's, 2 December 2026). The lines are
+    // drawn from where the links really are, again on resize.
     function decFlow() {
       var at = [['rules', 'Rules'], ['documentation', 'Documentation'], ['accessibility', 'Accessibility'], ['requests', 'Requests']];
       return '<div class="sg-dec-flow"><span class="sg-dec-hub">' + navMark('decisions') + '</span><svg class="sg-dec-lines" aria-hidden="true"></svg>'
@@ -1898,8 +1902,8 @@
       svg.setAttribute('viewBox', '0 0 ' + f.width + ' ' + f.height); svg.setAttribute('width', f.width); svg.setAttribute('height', f.height);
       svg.innerHTML = Array.prototype.map.call(flow.querySelectorAll('.sg-dec-from > a'), function (a) {
         var r = a.getBoundingClientRect(), x = r.left + r.width / 2 - f.left, y = r.top - f.top, m = (y0 + y) / 2;
-        return '<path d="M' + x + ' ' + y + ' C' + x + ' ' + m + ' ' + x0 + ' ' + m + ' ' + x0 + ' ' + y0 + '"/><circle cx="' + x + '" cy="' + y + '" r="2.5"/>';
-      }).join('') + '<circle class="sg-dec-hub-dot" cx="' + x0 + '" cy="' + y0 + '" r="3"/>';
+        return '<path d="M' + x + ' ' + y + ' C' + x + ' ' + m + ' ' + x0 + ' ' + m + ' ' + x0 + ' ' + y0 + '"/>';
+      }).join('');
     }
     if (!DEC_ALL.length) {
       sec.insertAdjacentHTML('beforeend', '<div class="sg-page-none sg-dec-none" role="note">' + decFlow() + '<p class="sg-page-none-head">No decisions yet</p><p class="sg-page-none-say">Every choice your team makes on these pages shows up here, with who decided and why.</p></div>');

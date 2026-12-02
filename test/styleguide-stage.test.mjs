@@ -50,8 +50,9 @@ test('in the browser: no stage in a component\'s header, and the stage the page 
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     const headerOf = async (id) => {
       await run(`location.hash = '#${id}'`);
-      await waitForTrue(send, sessionId, `!!document.querySelector('#${id} .pg-meta')`, { attempts: 200 });
-      return run(`document.querySelector('#${id} .pg-meta').innerText.replace(/\\s+/g, ' ').trim()`);
+      // Its head (the line under its title moved into its Info panel, the owner's, 1 December 2026).
+      await waitForTrue(send, sessionId, `!!document.querySelector('#${id} .pg-head')`, { attempts: 200 });
+      return run(`document.querySelector('#${id} .pg-head').innerText.replace(/\\s+/g, ' ').trim()`);
     };
     // No stage in any component's header: not the team's, not the one the page measures.
     for (const id of ['c-badge', 'c-button', 'c-iconButton']) assert.doesNotMatch(await headerOf(id), /\b(Stable|Beta|Deprecated|Suggested)\b/, id);

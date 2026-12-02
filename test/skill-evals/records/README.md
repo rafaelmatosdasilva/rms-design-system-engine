@@ -366,5 +366,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-11-30-control-center-one-type-scale` | The 25 guide tasks on Haiku (engine dd2da006) | "Control center: one type scale, tables that fit at every width, one overlay" |
 | `2026-11-30-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine d84183ff) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 | `2026-11-30-merge-remote-tracking-branch-origin-2` | The 25 guide tasks on Haiku (engine 4b783870) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
+| `2026-12-02-control-center-redesign-the-page` | The 25 guide tasks on Haiku (engine 3c38bdb7) | "Control center redesign: the page's own look" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

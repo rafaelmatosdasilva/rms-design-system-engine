@@ -28,7 +28,7 @@
 .sg-main .sg-health-label.sg-health-label, .sg-main .pg-inspect.sg-lead-card > .pg-inspect-head.pg-inspect-head { font-size: var(--sg-card-label-size); color: var(--sg-card-label-colour); }
 /* "Living control center" under the system's name: the smallest the page uses that still reads well, 11px, in the
    label's colour (the owner's, 1 December 2026) */
-.sg-sidebar-header > p:not(.sg-title) { --sg-tagline-size: var(--sg-xs); font-size: var(--sg-tagline-size); }
+.sg-sidebar-header > p:not(.sg-title) { --sg-tagline-size: var(--sg-xxs); font-size: var(--sg-tagline-size); }   /* 2px under the labels (the owner's, 2 December 2026) */
 /* Every table on a component's page is the Status page's table (the owner's, 1 December 2026): its head in the one
    label style, 12px above and below, on the page's ground; a table that has the page's width to itself (Code's Details)
    runs edge to edge as the Status table does, its first and last columns on the page's own padding, rows at least a

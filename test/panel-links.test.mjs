@@ -9,16 +9,17 @@ const tpl = templateText();
 
 test('the address is written in place, a filter at All and a closed panel leaving nothing', () => {
   const src = /function setHashQuery\(o\) \{[\s\S]*?\n  \}/.exec(tpl)[0];
-  let replaced = null;
-  const win = { location: { hash: '#documentation?show=toReview', search: '' }, history: { replaceState: (_, __, h) => { replaced = h; win.location.hash = h.replace(/^[^#]*/, ''); } } };
+  let replaced = null, pushed = null;
+  const win = { location: { hash: '#documentation?show=toReview', search: '' }, history: { replaceState: (_, __, h) => { replaced = h; win.location.hash = h.replace(/^[^#]*/, ''); }, pushState: (_, __, h) => { pushed = h; win.location.hash = h.replace(/^[^#]*/, ''); } } };
   const set = new Function('location', 'history', 'ALL', `${src}; return setHashQuery;`)(win.location, win.history, false);
   set({ panel: 'doc:specs/a.dsds.json' });
   assert.equal(win.location.hash, '#documentation?show=toReview&panel=doc:specs/a.dsds.json', 'readable, its slashes and colons kept');
+  assert.ok(pushed && !replaced, 'a panel opened is a step of its own in the history, so Back closes it (the owner\'s, 1 December 2026)');
   set({ show: 'all' });
   assert.equal(win.location.hash, '#documentation?panel=doc:specs/a.dsds.json');
   set({ panel: null });
   assert.equal(win.location.hash, '#documentation');
-  assert.ok(replaced, 'no new history entry: replaceState');
+  assert.ok(replaced, 'a filter, and a panel closing, rewrite the step: replaceState');
 });
 
 test('each panel names itself in the address while it is open, and a link opens it and its filter', () => {

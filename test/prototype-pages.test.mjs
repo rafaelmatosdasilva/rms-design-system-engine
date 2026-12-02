@@ -60,9 +60,8 @@ test('the control center has a Prototypes page: a grid or a table, filtered by s
   const tpl = templateText();
   assert.match(tpl, /navLink\('prototypes', 'prototypes'\)/);
   assert.match(tpl, /section\('prototypes', 'Prototypes', 'Prototypes'/);
-  // Shown with none yet as the page that has nothing yet (pageNone): its mark large and what it will hold. Asking for one
-  // is coming soon: a label in place of the button, and no request to copy (soonLabel).
-  assert.match(tpl, /pageNone\('prototypes', 'No prototypes yet', 'Describe a screen to your AI agent\. It\\'s built from the system\\'s own components, and what the system lacks becomes a request\.', soonLabel\(\)\)/);
+  // Shown with none yet as a page coming soon (soonPage): what it will hold, in three steps, and no request to copy.
+  assert.match(tpl, /soonPage\('prototypes', 'Prototypes your system stands behind', \['Describe screen\|Built from your components', 'Engine checks\|Against your own rules', 'Gaps filled\|Docs written, requests raised'\]/);
   // Requests always in the menu, below Prototypes since a prototype's check is where a request comes from, with its own
   // empty state while there is none.
   assert.ok(tpl.indexOf("navLink('prototypes', 'prototypes')") < tpl.indexOf("navLink('requests', 'requests')"), 'Prototypes, then Requests');
@@ -70,7 +69,7 @@ test('the control center has a Prototypes page: a grid or a table, filtered by s
   // Deciding a request from its panel is coming soon too: the label, never its command written out.
   assert.match(tpl, /var soon = '<p class="sg-il-line">' \+ soonLabel\(\) \+ '<\/p>';/);
   assert.doesNotMatch(tpl, /--request "' \+ x\.key \+ '" --decide/);
-  assert.match(tpl, /pageNone\('requests', 'No requests yet', 'What prototypes need and the system doesn\\'t have, the most asked first, for your team to decide\.', soonLabel\(\)\)/);
+  assert.match(tpl, /soonPage\('requests', 'What your prototypes ask for', \['Gap appears\|Something the system lacks', 'Request listed\|The most asked first', 'Team decides\|Whether to build it'\]/);
   // A grid or a table, switched beside the title, the grid following the table's filters and order.
   assert.match(tpl, /segHTML\(\[\{ v: 'grid', label: 'Grid' \}, \{ v: 'table', label: 'Table' \}\], 'View'\)/);
   assert.match(tpl, /<th>Prototype<\/th><th>Source<\/th><th>Product<\/th><th>System version<\/th><th>Asked by<\/th><th>Asked on<\/th><th>Status<\/th>/);

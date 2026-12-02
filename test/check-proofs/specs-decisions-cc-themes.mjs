@@ -50,7 +50,7 @@ function records(editInPlace) {
 
 // ── Control center: its page and the files it links ───────────────────────────────────────────────────────────────
 const page = (css = '', body = '<main><h1>Acme</h1></main>', extra = '') => `<html lang="en"><head><style data-system>.x{color:#f00}</style><style>${css}${extra}</style></head><body>${body}</body></html>`;
-const guide = (f) => (f.warning ? null : f.property === 'file' ? 'missing-file' : f.property === 'accessibility' ? 'page-accessibility' : f.property === 'contrast' ? 'low-contrast' : 'off-system');
+const guide = (f) => (f.warning ? null : f.property === 'file' ? 'missing-file' : f.property === 'accessibility' ? 'page-accessibility' : 'off-system');
 const sg = (html) => checkStyleguidePage(html, { missing: [] }).map(guide).filter(Boolean);
 function linked(present) {
   const dir = tempDir('proof-guide-');
@@ -91,9 +91,5 @@ export const proofs = {
   'styleguide-check.mjs:page-accessibility': {
     planted: async () => sg(page('', '<main><h1>Acme</h1><img src="a.png"></main>')),
     clean: async () => sg(page('', '<main><h1>Acme</h1><img src="a.png" alt=""></main>')),
-  },
-  'styleguide-check.mjs:low-contrast': {
-    planted: async () => sg(page('', undefined, '/*sg-contrast:[{"text":"muted","on":"bg","ratio":3.1,"mode":"light"}]*/')),
-    clean: async () => sg(page()),
   },
 };

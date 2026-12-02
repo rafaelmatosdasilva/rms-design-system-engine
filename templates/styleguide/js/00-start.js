@@ -443,7 +443,9 @@
     if (!table || !table.tBodies.length) return;
     var rows = allRows(table.tBodies[0]);   // every row, those parked outside the page too (filterBar)
     var bare = rows.length === 0;
-    var none = bare ? !!yet : !rows.some(function (tr) { return !tr.hidden; });
+    // Nothing shown is counted on the rows in the table: a filter parks the rows it leaves out outside the page, never
+    // hidden, so counted with them a table filtered to nothing kept its head and said nothing.
+    var none = bare ? !!yet : !Array.prototype.some.call(table.tBodies[0].rows, function (tr) { return !tr.hidden; });
     if (table.tHead) table.tHead.hidden = none;
     var note = table.nextElementSibling;
     if (!note || note.className !== 'sg-none') {

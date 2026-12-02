@@ -523,18 +523,16 @@
 @keyframes sg-running-out { to { opacity: 0; transform: translateY(-100%); } }
 @media (prefers-reduced-motion: reduce) { .sg-running, .sg-running.is-leaving { animation: none; } }
 /* Decisions, empty (the owner's, 1 December 2026): its icon at the top, the four pages where decisions are made in a
-   row under it, a dashed line from each up to the icon, the dashes flowing toward it */
+   row under it, a dashed line from each up to the icon, the dashes flowing toward it; no dot at either end and no pulse
+   (the owner's, 2 December 2026) */
 .sg-dec-flow { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--sg-space-xxl) * 2); margin-bottom: var(--sg-space-xl); }
 .sg-dec-hub { position: relative; z-index: 1; display: grid; place-items: center; }
 .sg-dec-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .sg-dec-lines path { fill: none; stroke: var(--sg-muted); stroke-opacity: 0.6; stroke-width: 1; stroke-dasharray: 4 5; animation: sg-dec-flow 1.6s linear infinite; }
-.sg-dec-lines circle { fill: var(--sg-muted); }
-.sg-dec-lines .sg-dec-hub-dot { fill: var(--sg-text); animation: sg-dec-pulse 1.6s ease-in-out infinite; }
 @keyframes sg-dec-flow { to { stroke-dashoffset: -18; } }
-@keyframes sg-dec-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .sg-dec-lines path { animation: none; } }
 .sg-dec-from { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sg-space-l); }
 .sg-dec-from > a { width: auto; flex: none; }
-@media (prefers-reduced-motion: reduce) { .sg-dec-lines path, .sg-dec-lines .sg-dec-hub-dot { animation: none; } }
 @media (max-width: 600px) { .sg-dec-flow { gap: var(--sg-space-xxl); } .sg-dec-from { gap: var(--sg-space-s); } }
 /* A page coming soon: amber ground, its badge, three steps, a faded peek, nothing to press */
 .sg-soon-page { padding: calc(var(--sg-space-xxl) + var(--sg-space-s)); }
@@ -553,11 +551,8 @@
 .sg-page-none > :not(.sg-dec-skel) { position: relative; z-index: 1; }
 /* A page coming soon is framed like a target: marks at its corners and at the middle of each side, no outline */
 
-/* Decisions' icon is not a button: a thin icon in a circle that keeps sending out rings, as if taking things in */
+/* Decisions' icon is not a button: a thin icon in a circle, still */
 .sg-dec-hub:not(#sg-none) { width: calc(var(--sg-space-xxl) * 1.5); height: calc(var(--sg-space-xxl) * 1.5); border: var(--sg-line); border-radius: 50%; }
-.sg-dec-hub::before, .sg-dec-hub::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: var(--sg-line-width, 1px) solid var(--sg-muted); animation: sg-dec-ring 2.4s ease-out infinite; pointer-events: none; border-color: var(--sg-text); }
-.sg-dec-hub::after { animation-delay: 1.2s; }
-@media (prefers-reduced-motion: reduce) { .sg-dec-hub::before, .sg-dec-hub::after { animation: none; opacity: 0; } }
 .sg-page-none:not(#sg-none):not(#sg-none-2) { display: flex; flex-direction: column; justify-content: center; }
 
 /* A page coming soon: its steps on the left, a scene on the right with a cursor that moves, clicks and makes things */
@@ -571,9 +566,8 @@
 /* Decisions, empty: no lines above or below, the table's texture reaching the page's edges and a little stronger */
 .sg-dec-none:not(#sg-none):not(#sg-none-2) { border: 0; overflow: visible; }
 
-/* Decisions' icon bright, and its rings start bright and fade */
+/* Decisions' icon bright */
 .sg-dec-hub:not(#sg-none) { color: var(--sg-text); }
-@keyframes sg-dec-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2); opacity: 0; } }
 
 /* The icon in Decisions' circle, larger and bolder so it reads at a glance */
 .sg-dec-hub > svg:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { width: calc(var(--sg-space-l) + var(--sg-space-xs)); height: calc(var(--sg-space-l) + var(--sg-space-xs)); stroke-width: 1.8; color: var(--sg-text); opacity: 1; }
@@ -1003,7 +997,7 @@ a.sg-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 #tokens .pg-inspect.sg-token-card.sg-tk-table .sg-tk-export:not(#sg-none):not(#sg-none-2) { white-space: normal; overflow-wrap: anywhere; }
 /* A list opened from a page's title (Tokens' export) shows over the filter bar that sticks under it: the title rises
    above the bar while its list is open (the owner's, 1 December 2026: the bar covered the list) */
-.sg-section > h2:has(.sg-select-list:not([hidden])), .sg-section > h2:has([aria-expanded="true"]) { z-index: 40; }
+.sg-section > h2:has(.sg-select-list:not([hidden])), .sg-section > h2:has([aria-expanded="true"]:not(.sg-about-btn)) { z-index: 40; }   /* the Info button opens its panel beside the page, nothing over it: raised with it, the title covered the page's label above it */
 .sg-section > h2 .sg-select-list:not([hidden]) { z-index: 41; }
 .sg-tk-opt-sub { display: block; margin-top: var(--sg-space-xxs); font-family: var(--sg-font-mono); font-size: var(--sg-xs); color: var(--sg-muted); }
 .sg-select-list .sg-dd-option:has(.sg-tk-opt-sub) { align-items: flex-start; }

@@ -96,7 +96,7 @@ test('each draft shows where it comes from: the code\'s prop, a name only Figma 
   // Where its words come from is a card of its own under What to do, never a grey note on the line (the owner's, 14 November 2026).
   assert.doesNotMatch(html, /sg-il-source/);
   assert.match(loadReview().ilDraftSources(page), /<p class="sg-il-line"><strong>When to use:<\/strong> The code: <code class="sg-name">state<\/code>, a prop of DraftSaver\.vue, takes <code class="sg-name">idle<\/code>, <code class="sg-name">busy<\/code>, <code class="sg-name">done<\/code>\. Says again: “Show progress with <code class="sg-name">state<\/code>\.” \(The intent layer · When to use\)\.<\/p>/);
-  assert.match(tpl, /card\('What to do', todo \|\| task\) \+ card\('Where the new lines come from', ilDraftSources\(p\)\)/);
+  assert.match(tpl, /card\('What to do', todo \|\| task\) \+ card\('What was found', under \? '<p class="sg-il-line">' \+ esc\(under\) \+ '<\/p>' : ''\) \+ card\('Where the new lines come from', ilDraftSources\(p\)\)/);
   // A problem is a box of its own: what is wrong, then what to do about it.
   assert.match(b.body, /<div class="sg-il-fix"><strong>This names something the code doesn't have\.<\/strong> <code class="sg-name">showClock<\/code> is a property of the Figma component, not a prop of DraftSaver\.vue\.<span class="sg-il-fix-use">Change the draft to say what the code does, or name it as Figma's\.<\/span><\/div>/);
   assert.doesNotMatch(c.body, /sg-il-source/, 'a draft found nowhere says nothing more: the card calls it a draft');

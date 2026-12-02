@@ -21,7 +21,7 @@ test('History opens on its first changes, a moment\'s rows together, and one but
   // The same button as every table's, drawn by the same code, so History cannot drift from the other pages.
   assert.match(tpl, /function rowsFoot\(t, rest, attr\) \{/, 'one button under every long table');
   assert.equal((tpl.match(/tfoot\.sg-rows-more/g) ?? []).length, 1, 'drawn in one place only');
-  assert.match(tpl, /rowsFoot\(trs\.length \? trs\[0\]\.closest\('table'\) : null, rest, 'data-rows-more'\)/, 'a table\'s');
+  assert.match(tpl, /rowsFoot\(tableOf\(\), rest, 'data-rows-more'\)/, 'a table\'s, found through its body, since a parked row is in none');
   assert.match(tpl, /rowsFoot\(logTable, tb\.querySelectorAll\(':scope > tr\[data-later\]'\)\.length, 'data-log-rest'\);/, 'History\'s, counting rows as its chips do, so the numbers add up');
   assert.match(tpl, /if \(e\.target\.closest\('\[data-log-rest\]'\)\) \{ logShown = Infinity; logPage\(false\); return; \}/, 'and it shows them all');
   // A chip or a ticket sets every row's hidden again, so the page counts from there; a sort keeps them, so it takes

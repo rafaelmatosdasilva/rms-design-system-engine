@@ -55,7 +55,8 @@ test('the Status table gives each component one row: a part counts inside it how
     const done = await run(`[...document.querySelectorAll('#status .sg-health-done')].map((p) => p.textContent.replace(/\\s+/g, ' ').trim())`);
     for (const line of done) assert.match(line, /of 4 complete$/, 'every card counts the rows the table has');
     // The menu lists what the Code card counts as built: the same number on both, the same components in both.
-    const menu = await run(`(() => { const lab = document.querySelector('.sg-nav-label[data-group="Components"]'); const out = []; for (let n = lab.nextElementSibling; n && !n.classList.contains('sg-nav-label'); n = n.nextElementSibling) for (const a of n.matches('a') ? [n] : n.querySelectorAll('a')) out.push(a.textContent.trim()); return { label: lab.textContent.replace(/\\s+/g, ' ').trim(), names: out }; })()`);
+    // The menu in areas: the Components area's list, its head saying how many.
+    const menu = await run(`(() => { const box = document.querySelector('.sg-area[data-area="components"]'); return { label: box.querySelector('.sg-area-name').textContent.trim() + ' ' + box.querySelector('.sg-area-count').textContent.trim(), names: [...box.querySelectorAll('a[href^="#c-"]')].map((a) => a.textContent.trim()) }; })()`);
     const built = await run(`[...document.querySelectorAll('#status .sg-matrix tr.sg-mx-row')].filter((tr) => tr.dataset.stCode === 'Built').map((tr) => tr.dataset.name)`);
     assert.deepEqual(menu.names.slice().sort(), built.slice().sort(), 'the menu lists every component the Code card counts as built, and nothing else');
     assert.match(menu.label, new RegExp('\\b' + built.length + '\\b'), 'the menu says the number the Code card says');

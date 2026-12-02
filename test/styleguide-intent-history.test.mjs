@@ -60,9 +60,9 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     assert.deepEqual(await run(`[...document.querySelectorAll('#history table.sg-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'What', 'Affects', 'Done by']);
     const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(rows.length, 2);
-    assert.match(rows[0][0], /^2026-10-3[01] \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it');
-    assert.deepEqual(rows[0].slice(1), ['Intent layer', '2 pages changed Also changed: 1 page Saving Committed in c2d4e6f8', 'button', 'Quokka · pushed by Wombat']);
-    assert.deepEqual(rows[1].slice(1), ['Intent layer', '1 file changed, none of them a page Committed in b0b1b2b3', 'No component', '']);
+    assert.match(rows[0][0], /^3[01] Oct, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort)');
+    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Committed in c2d4e6f8 2 pages changed Also changed: 1 page Saving', 'button', 'Quokka · pushed by Wombat']);
+    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Committed in b0b1b2b3 1 file changed, none of them a page', 'No component', '']);
     assert.equal(await run(`document.querySelectorAll('#history .pg-par-card').length`), 1, 'one table, never a card per change, in the card every table of the guide has');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href^="https://github.com/acme/guidelines/commit/"]') !== null`), true, 'its commit linked');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
@@ -117,7 +117,7 @@ test('the code on History: a row each commit, the issues it names, how many comm
     // The release it shipped in sits under the day it was made, in the page's own version tag, and nowhere else: a
     // commit no release holds yet carries none, and so does everything that ships in no release.
     const when = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.cells[0].innerText.replace(/\\s+/g, ' ').trim())`);
-    assert.match((await when())[2], /^2026-10-15 \d\d:\d\d v1\.0\.0$/, 'its day, its time, then the release it shipped in');
+    assert.match((await when())[2], /^15 Oct, \d\d:\d\d v1\.0\.0$/, 'its day, its time, then the release it shipped in');
     assert.equal(await run(`document.querySelectorAll('#history .sg-log-release').length`), 1, 'only the commit a release holds is tagged');
     assert.equal(await run(`!!document.querySelector('#history .sg-log-release .sg-status')`), true, 'the page\'s own version tag, as beside the system\'s name');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="code"] .sg-log-what').innerText.indexOf('Released in')`), -1, 'no longer a line of its own in What');
@@ -126,9 +126,9 @@ test('the code on History: a row each commit, the issues it names, how many comm
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'descending', 'newest first as it opens, and the head says so');
     await run(`document.querySelector('#history th[data-sort="Date"] .sg-mx-sort').click()`);
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'ascending');
-    assert.deepEqual((await when()).map((d) => d.slice(0, 10)), ['2026-10-15', '2026-10-16', '2026-10-17'], 'oldest first, clicked once');
+    assert.deepEqual((await when()).map((d) => d.split(',')[0]), ['15 Oct', '16 Oct', '17 Oct'], 'oldest first, clicked once');
     await run(`document.querySelector('#history th[data-sort="Date"] .sg-mx-sort').click()`);
-    assert.deepEqual((await when()).map((d) => d.slice(0, 10)), ['2026-10-17', '2026-10-16', '2026-10-15'], 'newest first again, clicked twice');
+    assert.deepEqual((await when()).map((d) => d.split(',')[0]), ['17 Oct', '16 Oct', '15 Oct'], 'newest first again, clicked twice');
     // An issue's count shows its commits alone, and a way back to every change.
     await run(`document.querySelector('#history [data-ticket="#12"], #history [data-ticket="#11"]').click()`);
     assert.equal((await rows()).length, 3);

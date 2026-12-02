@@ -57,9 +57,9 @@ var pgSelN = 0;
   // What this page tried, for the build to keep in the page: { name: { sig, live, items } }.
   window.__sgA11yResults = function () { var o = {}; COMPONENTS.forEach(function (c) { if (c.__a11y) o[c.name] = { sig: compSig(c), live: c.__a11y.live || null, items: c.__a11y.liveItems || [], parts: c.__textParts || [] }; }); return o; };
   fillTodo();
-  // The Documentation page drawn when it opens (a component's area, or a link to one of its panels, draws it first if
-  // it needs it): drawn at every load, out of sight, it was 1,900 elements and a fifth of a second on a large system.
-  if (fillDocs) { var docSec = document.getElementById('documentation'); if (docSec) lazyDraw(docSec, function () { if (fillDocs) { fillDocs(); fillDocs = null; } })(); else { fillDocs(); fillDocs = null; } }
+  // The Documentation page drawn with the rest (drawn later, in a quiet moment, two loads of one page could differ, and
+  // the page's own check that compares them said it moved).
+  if (fillDocs) { fillDocs(); fillDocs = null; }
   // Every component not tried yet in this browser, one after another, while the Status page is open: each built out of
   // sight, its Accessibility check run as its own area runs it, kept, then the list drawn again with what it found.
   // What the sweep found is kept and drawn at most every 1.5s, and once more when it ends: drawn after every component,

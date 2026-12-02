@@ -54,6 +54,7 @@
   --sg-border-hover: var(--sg-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
   /* The default type: its lines 1.4 apart. The page has
      two weights only: the text weight (--sg-m-weight) for every word, the heading weight for titles, tabs and names. */
+  --sg-xxs: 0.625rem;   /* 10px: the menu's tagline under the system's name alone, the one word under 12px (the owner's, 2 December 2026) */
   --sg-xs: 0.75rem; --sg-s: 0.875rem;  --sg-m: var(--sg-s);  --sg-l: 1rem; --sg-xl: 1.25rem;
   --sg-h1: var(--sg-l); --sg-h2: var(--sg-l);  --sg-lh: 1.4; --sg-lh-read: 1.6;
   /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
