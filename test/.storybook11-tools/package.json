@@ -1,0 +1,1 @@
+{ "private": true, "description": "The Storybook 11 a Vue project builds its stories with, for test/storybook-real.test.mjs: proven beside Storybook 10 (test/.storybook-tools), since teams move to a new major at their own pace.", "dependencies": { "storybook": "11", "@storybook/vue3-vite": "11", "vue": "3", "vite": "8", "@vitejs/plugin-vue": "6" } }
