@@ -2,7 +2,7 @@
 // History page and each component's History area), and where a component is used in every team file (Figma's library
 // analytics, figma-analytics.mjs), or why those files were not seen.
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,5 +59,5 @@ test('the changes made in Figma are read in History, on the page and in each com
   assert.match(tpl, /historyTable\(box, c\.name, box\.firstChild\)/);
   // The address the page had opens History.
   assert.match(tpl, /changelog\|whats-new\|changes-in-Figma/);
-  assert.match(readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8'), /view\.figmaChanges = fc/);
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /view\.figmaChanges = fc/);
 });

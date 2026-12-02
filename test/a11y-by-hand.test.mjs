@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tempDir } from './helpers.mjs';
 import { WCAG22 } from '../lib/wcag21.mjs';
 import { recordCheck, readChecked, checksFor } from '../lib/checked.mjs';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import { route } from '../lib/route.mjs';
 
 test('every criterion a person judges says how to check it, in a few short steps', () => {

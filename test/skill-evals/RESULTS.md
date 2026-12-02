@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: The rename carried into what main added while this branch waited (continuous evaluation)
+
+What changed since the entry below (engine 4b783870): The rename carried into what main added while this branch waited.
+
+Guide set measured: `728d7ac2ac45` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 13a5e25f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md f46bbc58` `rms-design-system-engine.md c6e8d2dd`
+
+**The agent changed.** These runs went through the Agent SDK where the runs before went through the command line, so their versions (2.1.330, 2.1.332) are not one numbering and neither is a step from the other, and the agent's command line bundles other skills than in the runs before (2.1.330 → 2.1.332; removed schedule): a change in the results may come from them, not from the guide.
+
+| Haiku, engine fc8d333f | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.053 | 0.035 |
+| Input a run | 95k | 84k |
+| Turns a run | 3.4 | 4.1 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 84k a run against 95k, in 4.1 turns against 3.4. no task changed state, and no run moved: the same result. Records: `records/2026-12-01-the-rename-carried-into-what`.
+
 ## 2026-11: Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale (continuous evaluation)
 
 What changed since the entry below (engine d84183ff): A name read from Figma can never become code in the script that changes it (#817); A ruled-out option that comes back is found, with the decision that ruled it out (#812); Nobody waits unseen: one issue lists everyone waiting on an answer (#818); Skill evaluation on main's guide: 82/82 once the secret check reads a thing's own token as a design token; A Ruby a busy machine never let answer is tried once more, not read as bad YAML (#820); A check that could not run is said apart from one nobody installed (#819); Patches proved before they are offered, and guideline examples and links checked against the system (#824); A prototype's kept request is read only when it has the right shape; AGENTS.md sends agents to issues (#821); A first look that writes nothing, and one answer to which source is right (#823); Who decided, never only who ran the command (#825); Runs that went red while nothing was wrong, and a Back that never landed (#811); A page that measured nothing says so, instead of every token reading as wrong (#810); The look's folder is named as the engine names it, so Windows reads it too (#829); A status wraps in a table even its kept columns do not fit, so the page fits 320px beside a scroll bar; Figma library rules: a name for each layer Figma named, descriptions that say nothing, the properties a component lacks (#830); Every feature people can use shows the checks it runs: specs 8, guidelines 31, control center 4, lint 36 (#831). The guide changed in `reference/config.md`, `reference/usage.md`.
@@ -250,6 +270,24 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Rule violations | 0 | 0 |
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 95k a run against 83k, in 3.9 turns against 3.3. no task changed state, and no run moved: the same result. Input moved but input a turn held (25k to 25k): the turns moved, 3.3 to 3.9, and nothing a run reads grew - most in `fix-first` 2.0 to 6.3, `disabled-hover` 2.0 to 5.0, `accept-radius-pt` 2.0 to 5.0. Records: `records/figma-variable-offers`.
+## 2026-11: The engine's own files, the page's names and its code say control center too (continuous evaluation)
+
+What changed since the entry below (engine 826a784a): Every integration on one list, the capture modules type-checked, and what each recipe is worth measured (#798); A ruled-out decision shown first on the Prototypes and Requests panels (#799); A page's title is the template's size, never the system's heading (#800); A lighter gate before a push: the tests a change reaches, one cache of test tools, and only the recipes that moved (#801); Less waiting for CI: three Dependabot pull requests a day, a newer commit cancels its older run, the DSDS releases cached (#802); What only a drawn page shows, and contrast answered with the system's own colour (#784); The engine's own files, the page's names and its code say control center too. The guide changed in `cookbook/engine-ideas.md`, `reference/maintainers.md`, `reference/personality.md`, `reference/usage.md`, `rms-design-system-engine.md`.
+
+Guide set measured: `b47fe60dab1b` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md d049818c` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 5a8ae330` `rms-design-system-engine.md c6e8d2dd`
+
+| Haiku, engine 8a0334bc | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.050 | 0.049 |
+| Input a run | 88k | 87k |
+| Turns a run | 3.5 | 3.5 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 87k a run against 88k, in 3.5 turns against 3.5. no task changed state, and no run moved: the same result. Records: `records/2026-11-30-the-engine-s-own-files-2`.
+
 ## 2026-11: What only a drawn page shows, scroll traps found by scrolling, and a contrast failure answered with the system's own colour (continuous evaluation)
 
 What changed since the entry below (engine ee74109e): Nine faults read from the drawn page, each proved on a planted page; a failing colour answered with the system's own passing token, in Figma and as a code patch. The guide changed in `reference/usage.md`.
@@ -268,6 +306,23 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 88k a run against 104k, in 3.5 turns against 4.0. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Input moved but input a turn held (26k to 25k): the turns moved, 4.0 to 3.5, and nothing a run reads grew - most in `fix-chip-height` 16.7 to 6.3, `accept-radius-pt` 7.0 to 2.0, `fix-first` 4.3 to 2.0. Records: `records/what-only-a-drawn-page`.
 
+## 2026-11: The engine's own files, the page's names and its code say control center too (continuous evaluation)
+
+What changed since the entry below (engine e5007d97): Windows on six machines, split by its own seconds, each file weighed with its start (#776); The control center is called the control center everywhere (#777); Every decision made through the engine saved as a decision record in the intent layer (#778); The control center fits phones and tablets, and a wider window is drawn as before (#779); A build that sends nothing (--no-publish, --quick) commits no README to the team's repositories (#780); A saved decision record's path has forward slashes on every system (#782); Code Connect 2.1.1 and shadcn 4.23.1 proven, each with what it needed (#781); The engine's own files, the page's names and its code say control center too. The guide changed in `reference/personality.md`, `reference/usage.md`, `rms-design-system-engine.md`.
+
+Guide set measured: `a908a4488d78` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 0cafecf8` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md d55ec5e3` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 92cad7f2` `reference/gates.md a8e75b2a` `reference/maintainers.md 9684a903` `reference/personality.md 0c3b1255` `reference/usage.md 89232e8a` `rms-design-system-engine.md c6e8d2dd`
+
+| Haiku, engine c4e8395f | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.051 | 0.048 |
+| Input a run | 88k | 75k |
+| Turns a run | 3.5 | 3.1 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 75k a run against 88k, in 3.1 turns against 3.5. no task changed state, and no run moved: the same result. Input moved but input a turn held (25k to 24k): the turns moved, 3.5 to 3.1, and nothing a run reads grew - most in `engine-idea` 8.7 to 5.3, `pasted-steps` 5.0 to 2.0, `new-ui-saved` 7.9 to 6.3. Records: `records/2026-11-30-the-engine-s-own-files`.
 ## 2026-11: A lighter gate before a push: the tests a change reaches, the test tools from one cache, and an evaluation of only the recipes that moved (continuous evaluation)
 
 What changed since the entry below (engine 687bfec0): The control center fits phones and tablets, and a wider window is drawn as before (#779); A build that sends nothing (--no-publish, --quick) commits no README to the team's repositories (#780); A saved decision record's path has forward slashes on every system (#782); Code Connect 2.1.1 and shadcn 4.23.1 proven, each with what it needed (#781); Each exported token file says which Figma it is from, never the day it was exported (#783); The control center installs as an app, and an open one moves to a newer build on its own (#785); The code signature test names its files as the engine does, so it passes on Windows (#786); Figma Console MCP 2.4.1 proven: a 203-page file read whole through its Desktop Bridge (#787); A decision shown where it applies, and its History row opening its card (#788); test-tools: bump vite in /test/.react-tools in the react-tools group (#792); actions: bump the actions group with 3 updates (#789); test-tools: bump the storybook-tools group (#793); test-tools: bump @anthropic-ai/claude-agent-sdk (#791); test-tools: bump the vue-tools group in /test/.vue-tools with 2 updates (#790); test-tools: bump vite in /test/.lit-tools in the lit-tools group (#794); test-tools: bump the svelte-tools group (#795); test-tools: bump @anthropic-ai/claude-code (#796); Every integration on one list, the capture modules type-checked, and what each recipe is worth measured (#798); A ruled-out decision shown first on the Prototypes and Requests panels (#799); A lighter gate before a push: the tests a change reaches, the test tools from one cache, and an evaluation of only the recipes that moved. The guide changed in `cookbook/engine-ideas.md`, `reference/config.md`.

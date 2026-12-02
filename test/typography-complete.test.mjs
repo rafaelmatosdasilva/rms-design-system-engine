@@ -5,13 +5,13 @@
 // entry feed a whole scale, compares a field that changes with a breakpoint in every breakpoint, and compares the family
 // once. The control center draws a style only when every field Figma gives it agrees. Every name here is invented.
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { varsFromItems, standInFigma, varsScript, runRecipe, varsItems } from '../lib/figma-capture.mjs';
 import { typographyPairs, typoTargets, familyGroups, bodyFontFamily } from '../lib/text-styles.mjs';
-import { agreedTokens, typographyTodos } from '../lib/styleguide-data.mjs';
+import { agreedTokens, typographyTodos } from '../lib/control-center-data.mjs';
 import { runGate } from './helpers.mjs';
 
 const alias = (id) => ({ type: 'VARIABLE_ALIAS', id });
@@ -211,5 +211,5 @@ test('control center page: no Typography page of its own; the system\'s family s
   assert.doesNotMatch(tpl, /foundationLink\('typography'/, 'its text styles are on Tokens, its type set large on Identity');
   const block = tpl.slice(tpl.indexOf('/* ── The system\'s own font family ─'));
   assert.match(block, /var TYPE_FAMILY = TOKENS\.typeFamily \|\| null;/);
-  assert.match(block, /tfs\.id = 'sg-system-family'/);
+  assert.match(block, /tfs\.id = 'cc-system-family'/);
 });

@@ -109,7 +109,7 @@
        ℹ️  NO RENDERED 0  (geometry/color only checked statically - no browser assertion)
        ℹ️  SINGLE-VARIANT 0  (no per-variant capture - sibling states invisible to the audit)
        ℹ️  CODE CAPTURE tokens 7 (0 verified · 0 uncertain) · components 0/3 measured · props 5 on 2 component(s) (0 uncertain) · icons 0 · nesting 0 (source only)  - read by static CSS only
-       ⚠️  CODE CAPTURE no styleguide configured (ds-config.json → styleguide.template)
+       ⚠️  CODE CAPTURE no control center configured (ds-config.json → controlCenter.template)
        ✅ MODE COVERAGE  every mode-pinned rendered assertion covers all 2 modes (light/dark)
        ⚠️  UNCHECKED (3) - DS component modelled by NOTHING (no contract, selector, or assertion):
 

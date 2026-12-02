@@ -8,7 +8,7 @@ import { createPairing, pairingTasks, stateBase, stateSiblings, folderForms, wor
 import { resolveComponentFile, componentSourceFiles, textReader } from '../lib/component-source.mjs';
 import { loadLocator } from '../lib/component-locator.mjs';
 import { projectState } from '../lib/route.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 import { slashed } from '../lib/shown-path.mjs';
 
 const vue = (cls, style = '', script = '') => `<template><div class="${cls}"><slot /></div></template>\n<script setup>${script}</script>\n<style>${style}</style>\n`;
@@ -265,8 +265,8 @@ test('the audit and the control center list a proposal to confirm or pin, and ne
   const audit = run('--no-a11y-bake');
   assert.match(audit.stdout, /🔗 Which file is each Figma component: 1 on one sign only\. Not paired until you confirm it, or pin it in ds-config\.json → componentFiles\.\n {3}· Figma's tag may be components\/tags\/Default\.vue \(a generic file name in its folder\): one sign only, so it is not paired\./);
   assert.doesNotMatch(audit.stdout, /🧱 /, 'the proposed file is not a component only in code');
-  const sg = run('--control-center', '--no-a11y-bake');
-  assert.equal(sg.status, 0, sg.stdout + sg.stderr);
+  const cc = run('--control-center', '--no-a11y-bake');
+  assert.equal(cc.status, 0, cc.stdout + cc.stderr);
   const page = readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html'));
   assert.match(page, /"who":"both","area":"Parity","type":"Component pairing","kind":"Pairing","pairing":"tag","match":"proposed","say":"Figma's tag may be components\/tags\/Default\.vue/);
   assert.doesNotMatch(page, /"codeOnly":\{"file":"components\/tags\/Default\.vue"/);

@@ -68,16 +68,16 @@ for (const fixture of ['demo-ds', 'tidepool-figma']) {
 }
 
 test('demo-ds: the control center, built twice, is the same files', async () => {
-  const { generateStyleguide } = await import('../lib/styleguide-gen.mjs');
+  const { generateControlCenter } = await import('../lib/control-center-gen.mjs');
   const dir = tempDir('twice-cc-');
   cpSync(join(FIXTURES, 'demo-ds'), dir, { recursive: true });
   // Built inside the project, as a project with its own template has it (beside its apps), and named in its settings.
   const cfg = { ...JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')), controlCenter: { out: 'apps/control-center/index.html' } };
   // The page is a file, and what is published beside it (its parts, its data) is in its folder.
   const folder = join(dir, 'apps', 'control-center'), out = join(folder, 'index.html');
-  await generateStyleguide(dir, cfg, { out });
+  await generateControlCenter(dir, cfg, { out });
   assert.ok(existsSync(out), 'the page was built');
   const first = tree(folder);
-  await generateStyleguide(dir, cfg, { out });
+  await generateControlCenter(dir, cfg, { out });
   assert.deepEqual(differing(first, tree(folder)), []);
 });

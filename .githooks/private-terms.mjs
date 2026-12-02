@@ -220,7 +220,7 @@ export function projectTerms(root) {
   };
   const keys = new Set(), hosts = new Set();
   const cfg = readJson(join(root, 'ds-config.json'), {});
-  // Its custom themes, made with a module and kept apart from it (styleguide.modules: { path, data }): each one's name
+  // Its custom themes, made with a module and kept apart from it (controlCenter.modules: { path, data }): each one's name
   // and file are the project's as much as its brands are.
   for (const f of themeFiles(root, cfg)) { const t = readJson(f, {}); if (t.name) { add(t.name, 'custom theme', ownNamed); name(t.name, 'custom theme', ownNamed); } add(basename(f).replace(/\.theme\.json$|\.json$/i, ''), 'custom theme', own); }
   const near = (f) => { try { return readFileSync(join(root, f), 'utf8'); } catch { return ''; } };
@@ -318,7 +318,7 @@ export function projectTerms(root) {
 function themeFiles(root, cfg) {
   const sys = String(cfg.name || 'system').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'system', out = [];
   const home = (p) => resolve(root, String(p).replace(/^~(?=$|\/)/, homedir()));
-  for (const m of cfg.styleguide?.modules ?? []) {
+  for (const m of (cfg.controlCenter ?? cfg.styleguide)?.modules ?? []) {
     const dir = m && typeof m === 'object' ? (m.data ? home(m.data) : m.path ? join(home(m.path), 'data') : null) : typeof m === 'string' ? join(home(m), 'data') : null;
     if (!dir) continue;
     try { for (const f of readdirSync(join(dir, sys))) if (/\.json$/i.test(f)) out.push(join(dir, sys, f)); } catch { /* none for this system */ }

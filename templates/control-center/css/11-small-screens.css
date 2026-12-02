@@ -1,0 +1,40 @@
+/* ── A smaller screen ─────────────────────────────────────────────────────────────────────────────────────────────
+   What changes on a window 1100px or narrower (a tablet, a small laptop, a split window) and 720px or narrower (a
+   phone). Every rule here sits in one of those two, so a wider window is drawn exactly as before. The menu and the
+   tables that keep their important columns are with the rest of the page's narrow rules (09-component-playground.css). */
+/* The dots under the cards that swipe, only ever on a phone. */
+.cc-swipe-dots { display: none; }
+/* The page's sizes on each kind of screen: its largest words (a page's title, a card's number) scaled by --cc-size-step.
+   A desktop (over 1440px) and a laptop (1101 to 1440px) at the template's own sizes, a tablet (721 to 1100px) a step
+   smaller, a phone (720px or narrower) two. */
+@media (max-width: 1100px) { :root { --cc-size-step: 0.8; } }
+/* A phone's room is narrow: the page's sides 12px, a card's and a table's padding 12px, 20px between two cards. */
+@media (max-width: 720px) { :root { --cc-size-step: 0.6; --cc-cell-x: var(--cc-space-m); --cc-card-gap: calc(var(--cc-space-l) + var(--cc-space-xs)); } }
+@media (max-width: 1100px) {
+  /* Every tip placed over the page by its script (03-a-tip.js), never past the screen's edge. */
+  .cc-tip-bubble { position: fixed; left: 8px; top: 8px; right: auto; white-space: normal; max-width: min(18rem, calc(100vw - 16px)); }
+  .cc-tip--wide > .cc-tip-bubble { max-width: min(24rem, calc(100vw - 16px)); }
+  /* A chip's list in a row that scrolls, placed under its chip by the page. */
+  .cc-select-list.cc-list-placed { position: fixed; right: auto; z-index: 35; }
+}
+@media (max-width: 720px) {
+  /* The filters over a table on one line that swipes, from the screen's edge to the other. */
+  .cc-chips { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: 2px var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); }
+  .cc-chips::-webkit-scrollbar { display: none; }
+  .cc-chips > * { flex: none; }
+  .cc-search-flyout > .cc-chips { margin-inline: calc(-1 * var(--cc-space-s)); padding: var(--cc-space-s); }   /* the search's own, as it was */
+  /* The cards at the top of a page side by side, swiped one at a time, the next one showing at the edge. */
+  .cc-health-tiles.cc-swipe { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 85%; gap: var(--cc-space-m); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding-inline: var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); margin-bottom: var(--cc-space-s); }
+  .cc-health-tiles.cc-swipe::-webkit-scrollbar { display: none; }
+  .cc-health-tiles.cc-swipe > .cc-health-tile { scroll-snap-align: start; min-width: 0; }
+  .cc-swipe-dots { display: flex; justify-content: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); margin-top: var(--cc-space-m); margin-bottom: calc(var(--cc-space-xl) + var(--cc-space-s)); }
+  .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }
+  .cc-swipe-dot.is-on { opacity: 1; background: var(--cc-text); }
+  .cc-health-tiles.cc-swipe:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+  /* The small marching row of the identity page kept to the screen: it is there to move, not to be read in full. */
+  .cc-bk-tick-row { overflow: hidden; max-width: 100%; }
+  /* Buttons small on a wide screen big enough to tap: their look the same, their reach 40px tall. */
+  :is(.cc-mx-sort, .cc-chip, .cc-btn--info) { position: relative; }
+  :is(.cc-mx-sort, .cc-chip, .cc-btn--info)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) { .cc-health-tiles.cc-swipe { scroll-behavior: auto; } .cc-swipe-dot { transition: none; } }

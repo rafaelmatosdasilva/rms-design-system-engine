@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const part = readFileSync(new URL('../templates/styleguide/js/32-a-component-s-state-in-parity.js', import.meta.url), 'utf8');
+const part = readFileSync(new URL('../templates/control-center/js/32-a-component-s-state-in-parity.js', import.meta.url), 'utf8');
 
 test('the accessibility a browser tried is kept under the page\'s own address, then its theme', () => {
   const m = /var A11Y_BASE = ([^,]+), A11Y_KEY = A11Y_BASE \+ ':' \+ A11Y_THEME;/.exec(part);

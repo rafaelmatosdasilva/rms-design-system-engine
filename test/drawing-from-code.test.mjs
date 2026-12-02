@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { scriptMarkups, instanceMarkups, fullestMarkup, agreedView } from '../lib/styleguide-data.mjs';
+import { scriptMarkups, instanceMarkups, fullestMarkup, agreedView } from '../lib/control-center-data.mjs';
 import { modifierFor, systemFamily, checkPrototype } from '../lib/prototype-pieces.mjs';
 import { prototypePage, fontLoader, codeColours } from '../lib/prototype.mjs';
 import { screenToPrototype } from '../lib/screen-layout.mjs';

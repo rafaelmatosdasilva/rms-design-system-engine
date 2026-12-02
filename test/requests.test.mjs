@@ -95,18 +95,18 @@ test('the command lists the requests, writes them out and records a decision by 
 });
 
 test('the control center has a Requests page beside Status: a row a need, its panel with what to do, who asked and the decision', async () => {
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /navLink\('requests', 'requests'\)/);
   assert.match(tpl, /section\('requests', 'Requests', 'Requests'/);
   assert.match(tpl, /card\('What to do', todo\)[\s\S]*card\('Asked by'[\s\S]*card\('Decision'[\s\S]*card\('Status'/, 'what to do, then the table\'s columns in its order, each a card by its name');
   assert.match(tpl, /data-chip="' \+ esc\(x\.status === 'merged' \? 'closed' : x\.status\)/, 'a merged request is filtered with the closed');
   assert.match(tpl, /NAV_MARK\.requests = /);
-  assert.match(readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8'), /view\.requests = rows\.map/);
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /view\.requests = rows\.map/);
 });
 
 test('a request that names a component shows on that component\'s page, in the Requests page\'s own table and panel', async () => {
-  const { templateText } = await import('../lib/styleguide-template.mjs');
+  const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
   assert.match(tpl, /REQ_PAGE = \{ of: function \(name\) \{ return REQ\.filter\(function \(x\) \{ return x\.closest === name \|\| x\.used === name; \}\); \}, tableHTML: tableHTML, wire: wire, open: openKey \}/);
   assert.match(tpl, /\['requests', 'Requests'\]/, 'an area of its own on the component\'s page');

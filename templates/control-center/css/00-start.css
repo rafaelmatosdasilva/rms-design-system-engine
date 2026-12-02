@@ -1,0 +1,121 @@
+/* ── Control center chrome: the template is the layout only. Every colour, font, text size, radius, space and shadow
+   is a role variable the engine fills with the design system's own tokens (CHROME below); what the system has no
+   token for falls back to the template's defaults: the browser's own colours (Canvas, CanvasText; near black and near
+   white in a dark mode, never pure) and font, and a small
+   type scale of its own (12, 14, 16 and 20px, and three display sizes); the control center check lists it. ──────────────────────────────────── */
+:root {
+  color-scheme: light dark;
+  --cc-stick-gap: var(--cc-card-gap);   /* every page: the room between its stuck bars and a card's or table's stuck head, painted with the page so what scrolls under it is hidden (one value, set here) */
+  /* The page's own colours for a system with no token for a role: neutral greys that pass WCAG 2.2 AA in both modes
+     (body text over 12:1, the muted text over 4.5:1 even on a tinted tag, the accent over 4.5:1 as text). Never the
+     browser's system colours: inside a link Chrome resolves them in the light scheme, black text on a dark menu. In a
+     dark mode, never pure black behind it nor pure white on it: a near black and a near white instead. */
+  --cc-bg: #ffffff; --cc-bg-2: #f7f7f8; --cc-surface: #ffffff; --cc-stage: var(--cc-bg);
+  --cc-text: #1c1c1e; --cc-text-2: #3a3a3c; --cc-muted: #5f5f64; --cc-border: #8e8e93; --cc-accent: #0a5fb4;
+  --cc-danger: #c62828; --cc-on-danger: #ffffff;   /* the page's own red for what cannot be undone (a delete): never the system's nor a theme's */
+  /* The status colours: green done, yellow to check, red to fix, the page's own when the system has no token for one
+     (its success, warning and error tokens win where it has them). Never the accent or the text colour: a bar or a dot
+     must read as its status in any brand. Each passes 3:1 as a mark on the page, the green and red 4.5:1 as words. */
+  --cc-positive: #1a7f37; --cc-warning: #b07800; --cc-negative: var(--cc-danger);
+  --cc-line: var(--cc-line-width, 1px) solid var(--cc-line-colour);
+  /* The page's lines: the system's border in light; in dark the text's colour, faint and see-through, so a line keeps
+     its edge and blends with whatever background a brand gives the page. */
+  --cc-line-colour: color-mix(in srgb, var(--cc-border), var(--cc-text) 10%);
+  --cc-line-solid: var(--cc-line-colour);   /* in light, the system's border a tenth of the way to the text, so lines read; in dark, see-through */
+  --cc-chevron-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");   /* a select's chevron */
+  --cc-info-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 7.5V11M8 4.75h.01'/%3E%3C/svg%3E");   /* the info box's mark */
+  /* The page's see-through fills: the text's colour at five strengths, and nothing between them. 1: a resting field or
+     button, a picture's ground. 2: under the pointer. 3: chosen. 4: a line under the pointer, a pressed button. 5: a
+     scrim, a bar that must read. (A panel's ground is --cc-tint, fainter still; the lines are --cc-line-colour.) */
+  --cc-a1: color-mix(in srgb, var(--cc-text) 4%, transparent);
+  --cc-a2: color-mix(in srgb, var(--cc-text) 7%, transparent);
+  --cc-a3: color-mix(in srgb, var(--cc-text) 10%, transparent);
+  --cc-a4: color-mix(in srgb, var(--cc-text) 22%, transparent);
+  --cc-a5: color-mix(in srgb, var(--cc-text) 40%, transparent);
+  --cc-nav-on: var(--cc-a3);   /* the menu's chosen item: see-through, over any background */
+  --cc-nav-hover: var(--cc-a2);   /* a menu item under the pointer: lighter than the chosen one's */
+  --cc-line-soft: color-mix(in srgb, var(--cc-line-colour) 60%, transparent);   /* a quieter line: under the menu's stuck head or group name */
+  /* The warning colour where it is read (a label, an icon, a sign): in light, the system's yellow darkened with the text's
+     colour so it keeps its contrast on a light page (control-center-data.mjs writes it when the system has one); the page's
+     own yellow is dark enough already. In dark, the yellow itself. */
+  --cc-warning-ink: var(--cc-warning-ink-system, var(--cc-warning));
+  --cc-switch-on: var(--cc-a3);
+  /* One hover for every control (a button, a field, a select, a switch's option, a card): its line a step brighter and
+     one step of fill, the text's colour a little, see-through. */
+  --cc-hover-fill: var(--cc-a2);
+  --cc-switch-hover: var(--cc-hover-fill);   /* a switch's option under the pointer, a step under the chosen one */   /* a switch's choice: the text's colour a little, over whatever background the brand gives */
+  --cc-border-hover: var(--cc-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
+  /* The default type: its text a step above the browser's (500), its headings 800, its lines 1.4 apart. The page has
+     two weights only: the text weight (--cc-m-weight) for every word, the heading weight for titles, tabs and names. */
+  --cc-xs: 0.75rem; --cc-s: 0.875rem; --cc-s-weight: 500; --cc-m: var(--cc-s); --cc-m-weight: 500; --cc-l: 1rem; --cc-l-weight: 800; --cc-xl: 1.25rem;
+  --cc-h1: var(--cc-l); --cc-h2: var(--cc-l); --cc-heading-weight: 800; --cc-lh: 1.4; --cc-lh-read: 1.6;
+  /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
+     names in its heading weight. */
+  --cc-text-weight: calc(var(--cc-m-weight) + 100);
+  /* A page's title: the system's largest text style, scaled up, so the guide has its own hierarchy above any system's
+     text styles while every size still comes from the system ("title-scale" in controlCenter.chrome, ds-config.json, changes it). */
+  --cc-title-scale: 3; --cc-title: calc(var(--cc-h1) * var(--cc-title-scale) * var(--cc-size-step));
+  /* The page's three display sizes, every one scaled by --cc-size-step on a tablet and a phone: S (30px on a laptop), M
+     the page's title (48px) and L its largest numbers (60px). Nothing larger than --cc-xl is sized any other way. */
+  --cc-display-s: calc(var(--cc-h1) * 1.875 * var(--cc-size-step)); --cc-display-m: var(--cc-title); --cc-display-l: calc(var(--cc-h1) * 3.75 * var(--cc-size-step));
+  /* The page's size step: what its largest words (a page's title, a card's number) are scaled by on the screen it is on.
+     1 on a laptop and a desktop, smaller on a tablet and a phone (11-small-screens.css). */
+  --cc-size-step: 1;
+  --cc-space-xxs: 0.125rem; --cc-space-xs: 0.25rem; --cc-space-s: 0.5rem; --cc-space-m: 0.75rem; --cc-space-l: 1rem; --cc-space-xl: 1.5rem; --cc-space-xxl: 2rem;
+  --cc-row-h: calc(var(--cc-space-xxl) + var(--cc-space-m));
+  /* A panel's fill inside the page (a card's name, a table's head, a bar, a note): the text's colour a little, see-through,
+     so it sits on whatever is under it (the page, a card, a brand's background) with the menu's lightness. */
+  --cc-tint: color-mix(in srgb, var(--cc-text) 2%, transparent);
+  /* The page's two timings: a colour or a line that changes (fast), and something that moves (a card, a panel, a mark). */
+  --cc-fast: 0.15s ease;
+  --cc-move: 0.3s cubic-bezier(0.2, 0, 0, 1);
+  /* Every overlay the page opens over itself (a side panel, the menu on a smaller screen, a dialog): one veil behind it
+     and one motion, set here only. The veil dims the page, the text's colour see-through in light, the page's own
+     near black in dark (never a grey wash). It comes in as something moves (--cc-move) and leaves a little faster. */
+  --cc-overlay: var(--cc-a5);
+  --cc-overlay-in: var(--cc-move);
+  --cc-overlay-out: 0.2s cubic-bezier(0.4, 0, 1, 1);   /* 200ms: the panels are parked and the dialogs removed after it (32-a-component-s-state-in-parity.js, 36-theme-editor.js) */
+  --cc-cell-x: var(--cc-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value on every screen but a phone (12px there, 11-small-screens.css), the same a card pads itself with, so a table's words start where a card's do. */
+  --cc-mark: 1rem;   /* every mark the page draws itself (the menu's, a button's, the search's, the way back): one size, so their 1.5 lines read one weight */
+  --cc-dot: calc(var(--cc-space-xs) * 1.5);   /* every status dot (a parity sign, a chip's, a legend's): one size, 6px on an 8px system */
+  --cc-underline-offset: 3px;   /* every underline the page draws (a link, a hovered action): one distance under its words */
+  --cc-focus-offset: 1px;   /* every focus ring's distance from what it rings */
+  --cc-panel-w: min(80vw, 72rem);
+  --cc-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
+  --cc-card-gap: calc(var(--cc-space-xl) + var(--cc-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */
+  --cc-control-h: calc(var(--cc-space-xxl) + var(--cc-space-s));   /* every capsule control's height: a switch, a select, a search, a button (40px on an 8px system) */   /* every table row at least this tall, from the system's spacing */
+  --cc-control-text: var(--cc-s); --cc-control-weight: 600;   /* every control's words: one size and one weight, whatever control it is, tabs too (14px, 600: the owner's, 30 November 2026) */
+  --cc-control-fill: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg));   /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
+  --cc-control-h-xs: calc(var(--cc-control-h) - 2 * var(--cc-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
+  --cc-control-h-s: calc(var(--cc-control-h) - var(--cc-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
+  --cc-control-h-l: calc(var(--cc-control-h) + var(--cc-space-s));   /* the large control: a tab, a large button (48px on an 8px system). The three heights the owner set, 30 November 2026 */
+  --cc-icon-btn: var(--cc-control-h-s);   /* the page's icon button: square, the small control's height, which fits inside a control's 4px inset */
+  --cc-radius-s: 12px; --cc-radius: 16px; --cc-radius-l: 20px; --cc-radius-pill: 999px;   /* the template's own corners, whatever the system's */
+  /* A control's corners (a button, a chip, a field), and a count's inside one: the control's less the room around it,
+     so the two curves run side by side. Every count is drawn so, in a chip or not. */
+  --cc-control-radius: calc(var(--cc-radius) - var(--cc-space-xs));
+  --cc-count-radius: calc(var(--cc-control-radius) - var(--cc-space-xs) * 2);
+  --cc-shadow: none; --cc-shadow-lift: none; --cc-icon: 1em;
+  --cc-ease: 0s;
+}
+/* The dark scheme, by the page's own attribute (data-cc-scheme, set from the device and on every switch): a change of
+   attribute makes the browser work every colour out again, where light-dark() left some (a link, a line) in the old
+   scheme. As light as the light roles above, so the system's own (CHROME, next) still win. */
+:where(:root)[data-cc-scheme="dark"] {
+  --cc-bg: #161618; --cc-bg-2: #1e1e21; --cc-surface: #161618;
+  --cc-text: #e6e6e8; --cc-text-2: #d4d4d8; --cc-muted: #a1a1aa; --cc-border: #52525b; --cc-accent: #6cb4ff;
+  --cc-danger: #f47174; --cc-on-danger: #1b0a0a;
+  --cc-positive: #3fb950; --cc-warning: #d29922;   /* the page's own status colours in dark (red is its danger's) */
+  --cc-line-colour: color-mix(in srgb, var(--cc-text) 18%, transparent);
+  --cc-line-solid: color-mix(in srgb, var(--cc-text) 18%, var(--cc-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
+  --cc-warning-ink: var(--cc-warning);
+  --cc-tint: color-mix(in srgb, var(--cc-text) 2.5%, transparent);
+  --cc-overlay: color-mix(in srgb, var(--cc-bg) 75%, transparent);
+}
+/*{{CHROME}}*/
+/* The page's panels (the menu, a table's head, a card's name, a list over the page) are its background with a faint
+   layer of its text's colour, as every fill on the page is: one family of greys in any brand, never a surface colour
+   of the brand's beside a see-through fill. A colour the team names for them by hand (ds-config.json →
+   controlCenter.chrome, written as --cc-bg-2-own and --cc-surface-own) wins, each brand's own value in each brand. */
+:root, :root[data-cc-scheme] { --cc-bg-2: var(--cc-bg-2-own, color-mix(in srgb, var(--cc-text) 3%, var(--cc-bg))); --cc-surface: var(--cc-surface-own, color-mix(in srgb, var(--cc-text) 3%, var(--cc-bg))); }
+

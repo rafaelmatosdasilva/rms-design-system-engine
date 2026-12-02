@@ -20,7 +20,7 @@ test('each source feeds its steps, written as data in one place', () => {
     assert.deepEqual(stepsFor([{ what }]), ['page', 'audit', 'build', 'publish'], `${what}: the audit and everything after`);
   }
   assert.deepEqual(stepsFor([{ what: 'themes' }]), ['build', 'publish'], 'the themes: the page only');
-  assert.deepEqual(stepsFor([{ what: 'styleguide' }]), [], 'what a round publishes starts nothing');
+  assert.deepEqual(stepsFor([{ what: 'controlCenter' }]), [], 'what a round publishes starts nothing');
   assert.deepEqual(stepsFor([{ what: 'something new' }]), ['page', 'audit', 'build', 'publish'], 'a source not listed: everything');
   assert.deepEqual(stepsFor([{ what: 'intentLayer' }, { what: 'Figma' }]), ['page', 'audit', 'build', 'publish'], 'the audit makes the contracts and the design intent itself');
   assert.deepEqual(stepsFor([{ what: 'intentLayer:specs' }, { what: 'themes' }]), ['outputs', 'build', 'publish']);
@@ -32,7 +32,7 @@ test('each source feeds its steps, written as data in one place', () => {
 
 test('what moved: a source that cannot be read is said, never built for; the record keeps what it last knew', () => {
   assert.equal(whatMoved({ a: '1' }, null).first, true);
-  const m = whatMoved({ Figma: '2', 'the code': null, styleguide: 'x2', intentLayer: 'L' }, { sources: { Figma: '1', 'the code': 'c1', styleguide: 'x1', intentLayer: 'L' } });
+  const m = whatMoved({ Figma: '2', 'the code': null, controlCenter: 'x2', intentLayer: 'L' }, { sources: { Figma: '1', 'the code': 'c1', controlCenter: 'x1', intentLayer: 'L' } });
   assert.deepEqual(m.moved.map((x) => x.what), ['Figma']);
   assert.deepEqual(m.unread, ['the code']);
   assert.deepEqual(recordOf({ Figma: '3', 'the code': null }, { Figma: '2', 'the code': null }, { sources: { 'the code': 'c1', gone: 'g' } }, { at: 'T' }), { at: 'T', sources: { 'the code': 'c1', gone: 'g', Figma: '3' } });
@@ -166,7 +166,7 @@ test('never two rounds at once: a lock held by a running process; one whose proc
 test('the page compared without when or from which commit it was built', () => {
   const page = (at, sha, body) => new Map([
     ['index.html', Buffer.from(`<head><meta name="rms-design-system-engine-built" content="{&quot;engine&quot;:&quot;${sha}&quot;}"></head><body>${body}<script src="assets/x.data.${sha.slice(0, 10)}.js"></script></body>`)],
-    [`assets/x.data.${sha.slice(0, 10)}.js`, Buffer.from(`self.SG_DATA={"builtAt":"${at}","built":{"code":"${sha}","engine":"${sha}","at":"${at}"},"name":"Acme"};`)],
+    [`assets/x.data.${sha.slice(0, 10)}.js`, Buffer.from(`self.CC_DATA={"builtAt":"${at}","built":{"code":"${sha}","engine":"${sha}","at":"${at}"},"name":"Acme"};`)],
     ['built-from.json', Buffer.from(at)],
   ]);
   const a = pageFingerprint(page('2026-11-01T10:00:00.000Z', 'aaaaaaaaaaaaaaaaaaaa', 'Button'));
@@ -190,8 +190,8 @@ test('a round\'s own sources under their FEEDS names; the stores asked beside th
   assert.deepEqual(Object.values(WATCHED).map((w) => stepsFor([{ what: w }])), [
     ['page', 'audit', 'build', 'publish'], ['page', 'audit', 'build', 'publish'], ['outputs', 'build', 'publish'], ['page', 'audit', 'build', 'publish'],
   ]);
-  const now = { 'snapshots:snapshots': 's2', 'themes:themes': 't2', 'decisions:decisions': null, 'the profile:p.json': 'p1', Figma: '9', 'the code': 'c2', styleguide: 'x2' };
-  const base = { 'snapshots:snapshots': 's1', 'themes:themes': 't1', 'decisions:decisions': 'd1', 'the profile:p.json': 'p1', Figma: '8', 'the code': 'c1', styleguide: 'x1' };
+  const now = { 'snapshots:snapshots': 's2', 'themes:themes': 't2', 'decisions:decisions': null, 'the profile:p.json': 'p1', Figma: '9', 'the code': 'c2', controlCenter: 'x2' };
+  const base = { 'snapshots:snapshots': 's1', 'themes:themes': 't1', 'decisions:decisions': 'd1', 'the profile:p.json': 'p1', Figma: '8', 'the code': 'c1', controlCenter: 'x1' };
   assert.deepEqual(storeChanges(now, base, { except: ['Figma', 'intentLayer', 'the engine', 'the code'] }).map((m) => m.what), ['snapshots:snapshots', 'themes:themes'], 'unread, own and published sources left out');
   assert.deepEqual(storeChanges(now, base, { except: ['Figma'] }).map((m) => m.what), ['snapshots:snapshots', 'themes:themes', 'the code'], 'a GitLab code mirror is asked with the stores');
 });
