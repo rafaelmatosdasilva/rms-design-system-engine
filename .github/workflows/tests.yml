@@ -83,9 +83,12 @@ jobs:
       - name: Install the Angular build tools the Angular tests use
         run: npm ci --prefix test/.angular-tools --no-audit --no-fund
       # Storybook, which builds a team's stories into the pages the browser checks run on (test/storybook-real.test.mjs):
-      # real Storybook, never a stand-in, so a story is read as Storybook itself draws it.
+      # real Storybook, never a stand-in, so a story is read as Storybook itself draws it. Storybook 10 and 11, side by
+      # side, the same stories built with each.
       - name: Install the Storybook a team builds its stories with
-        run: npm ci --prefix test/.storybook-tools --no-audit --no-fund
+        run: |
+          npm ci --prefix test/.storybook-tools --no-audit --no-fund
+          npm ci --prefix test/.storybook11-tools --no-audit --no-fund
       # WordPress Playground, the real WordPress the contracts' WordPress view is loaded into (test/wordpress-real.test.mjs):
       # its presets, style variations and Button block styles read back as WordPress resolves them. It downloads the
       # pinned WordPress the first time it runs.
