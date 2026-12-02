@@ -700,10 +700,18 @@
       // its own: that colour, the most used, before a token named primary that is grey (panel/background/primary) - a
       // theme that turns those blue showed a grey Identity (the owner's, 2 December 2026).
       // Only a component colour whose name says it is the brand's (primary, chosen, accent, focus, active): a highlight's red is no brand.
-      var compHues = hues.length ? [] : bkCols.filter(function (t) { return ofComponent(t) && /primary|selected|accent|focus|active/i.test(t.figma) && bkChroma(bkHex(t)) > 0.15 && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (/primary/i.test(b.figma) ? 1 : 0) - (/primary/i.test(a.figma) ? 1 : 0) || (used[b.figma] || 0) - (used[a.figma] || 0); });
+      // The colour the components use as their primary, the same token in every mode (only its value changes): the primary
+      // button's background first, then any other primary (an icon named iconPrimary is a primary only after it), then
+      // what is chosen or the accent; a colour before a neutral, read across all its modes, never only the one showing. A
+      // system whose primary is a neutral (the RMS DS: #2b2b2b, #f5f5f5 in Dark) shows that neutral, never the first hue
+      // of its palette (its green, which is its positive) (the owner's, 2 December 2026). A palette's hue stands only
+      // where no component names a primary.
+      var primRank = function (t) { var n = String(t.figma); return /primary\/(background|bg|fill)|(^|\/)primary\/?$/i.test(n) ? 0 : /(^|\/)[a-z]*primary(\/|$)/i.test(n) && !/icon|text|label|border/i.test(n) ? 1 : /primary/i.test(n) ? 2 : 3; };
+      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return hexOf(v); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
+      var compHues = bkCols.filter(function (t) { return ofComponent(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
       var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
       var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
-      var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || (colourOf(named) ? named : null) || hues[0] || compHues[0] || named;
+      var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || (colourOf(named) ? named : null) || compHues[0] || hues[0] || named;
       var second = own.find(function (t) { return differs(t, [hero]) && /secondary-?hue/i.test(t.figma); }) || own.find(function (t) { return differs(t, [hero]) && /(^|\/)secondary/i.test(t.figma); }) || hues.filter(function (t) { return differs(t, [hero]); })[0];
       if (hero) { var h1 = bkHex(hero), h2 = second ? bkHex(second) : h1; bkOut.style.setProperty('--bk-1', bkCss(hero)); bkOut.style.setProperty('--bk-1-on', onOf(h1, 3)); bkOut.style.setProperty('--bk-2', second ? bkCss(second) : bkCss(hero)); bkOut.style.setProperty('--bk-2-on', second ? onOf(h2) : onOf(h1)); }
       // The family: the system's text style family (the brand's own), else a family token.
