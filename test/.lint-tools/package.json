@@ -10,5 +10,8 @@
     "eslint-plugin-vuejs-accessibility": "2",
     "globals": "17",
     "vue-eslint-parser": "10"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
   }
 }

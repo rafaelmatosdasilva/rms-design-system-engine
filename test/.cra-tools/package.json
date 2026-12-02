@@ -8,6 +8,7 @@
   },
   "overrides": {
     "@tootallnate/once": "^2.0.1",
+    "cross-spawn": "^7.1.2",
     "nth-check": "^2.0.1",
     "postcss": "^8.5.32",
     "serialize-javascript": "^7.1.4",
