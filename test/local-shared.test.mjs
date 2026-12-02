@@ -2,7 +2,7 @@
 // no one; what changes what other products get (a shared component, a token, a contract, a Figma component) is shared,
 // says why in one line, and waits on the one who decides for it. An invented system (Acme, cardTile, Northwind).
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -127,12 +127,12 @@ test('the guard holds an addition with why it is shared and who decides it, and 
 test('What to do says only what to do: who acts and local or shared are not repeated in it, and a change in Figma says it', () => {
   // The owner's (12 November 2026): "Figma names it iconContent, the code icon. Use one name in both" is the whole cell.
   const tpl = templateText();
-  assert.doesNotMatch(tpl, /scopeHTML|rowScope|sg-todo-scope/, 'no local or shared line in a task\'s What to do, in the table or its panel');
+  assert.doesNotMatch(tpl, /scopeHTML|rowScope|cc-todo-scope/, 'no local or shared line in a task\'s What to do, in the table or its panel');
   assert.match(tpl, /todo: function \(r\) \{ return '<td>' \+ \(r\.steps > 1/, 'the cell starts with what to do');
   assert.match(tpl, /if \(k === 'todo'\) return card\(col\[0\], \(r\.todo \?/, 'and so does its panel');
   // Who acts keeps its own column where a table has one.
-  assert.match(tpl, /whoCell: function \(r\) \{ return '<td class="sg-todo-whocell">'/);
-  assert.doesNotMatch(tpl, /sg-todo-scope-line|' shared' \+ \(onList/, 'no line on the Tasks page counting them');
+  assert.match(tpl, /whoCell: function \(r\) \{ return '<td class="cc-todo-whocell">'/);
+  assert.doesNotMatch(tpl, /cc-todo-scope-line|' shared' \+ \(onList/, 'no line on the Tasks page counting them');
   assert.match(tpl, /card\('Local or shared', x\.scope \? lines\(\[x\.scope\.reason\]\) : ''\)/, 'a change in Figma says it');
   assert.match(tpl, /scope: \{ scope: 'local', reason: 'Local: ' \+ x\.product/, 'a product\'s near copy is that product\'s');
 });

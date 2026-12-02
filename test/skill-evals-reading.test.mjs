@@ -19,7 +19,7 @@ test('a task guards something or measures something, and guarding is the default
 
 test('a run that reached an engine that fell over is the engine\'s failure, not the agent\'s', () => {
   // The loud way: a stack.
-  assert.match(engineFell({ engine: [{ command: 'rms --control-center', result: 'oops\n    at generateStyleguide (/x/styleguide-gen.mjs:12:3)' }] }).said, /at generateStyleguide/);
+  assert.match(engineFell({ engine: [{ command: 'rms --control-center', result: 'oops\n    at generateControlCenter (/x/control-center-gen.mjs:12:3)' }] }).said, /at generateControlCenter/);
   // The quiet way: a name that is not in scope, caught and printed as a note while the work never happened.
   const quiet = engineFell({ engine: [{ command: 'rms-design-system-engine --figma-edits', result: '❌ Figma edits not listed: cfg is not defined' }] });
   assert.equal(quiet.said, 'is not defined');

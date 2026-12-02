@@ -16,7 +16,7 @@ import { harnessCases } from '../lib/component-harness.mjs';
 import { textComponentApi } from '../lib/component-source.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
@@ -115,7 +115,7 @@ withDefaults(defineProps<{ variant?: 'Primary' | 'Secondary'; size?: 'Small' | '
   // The button and the badge it nests: the icon button and the chip are not rendered for this page.
   assert.match(r.stdout, /2 of 2 Vue components drawn as the project's own Vite renders them\./, r.stdout);
   const file = join(dir, '.design-system-engine-out', 'control-center', 'button.html');
-  const data = JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+  const data = JSON.parse(readPage(file).match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
   const button = data.components.find((c) => c.name === 'button');
   assert.ok(button.renders?.some((x) => x.props.size === 'Large' && /hb-button-icon/.test(x.markup)), JSON.stringify(button.renders));
   const { launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');

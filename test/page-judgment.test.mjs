@@ -1,7 +1,7 @@
 // A model judges each Showroom screen against its brief, only when asked (page-judgment.mjs). The model is never
 // called here: every answer comes from a stand-in for the person's command.
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -11,7 +11,7 @@ import { decisionsFrom, decisionsFor, judgmentPrompt, parseAnswer, parseJudgment
 import { proposedRules, proposalFor } from '../lib/lessons.mjs';
 import { route } from '../lib/route.mjs';
 import { tempDir, fixtureProject, budget } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const DEMO = fileURLToPath(new URL('./fixtures/demo-ds', import.meta.url));
@@ -192,12 +192,12 @@ test('asked in Claude Code, judging the screens routes to --judge-pages; a proto
 
 test('in the control center: the page review under each screen, then the model\'s judgment, said to be one', () => {
   const tpl = templateText();
-  assert.match(tpl, /'<h3>Page review<\/h3><p class="sg-showroom-kind">Read from its code: '/);
-  assert.match(tpl, /'<h3>Judged by a model<\/h3><p class="sg-showroom-kind">A model read its screenshot and its code against '/);
+  assert.match(tpl, /'<h3>Page review<\/h3><p class="cc-showroom-kind">Read from its code: '/);
+  assert.match(tpl, /'<h3>Judged by a model<\/h3><p class="cc-showroom-kind">A model read its screenshot and its code against '/);
   assert.match(tpl, /Advisory: a person checks each one\./);
   assert.match(tpl, /window\.__dseShowroomJudge = function \(j\)/);
   assert.match(tpl, /\+ reviewHTML\(s\) \+ '<\/div>' \+/, 'under the screen, in its column');
-  assert.match(readFileSync(join(ENGINE, 'lib', 'styleguide-gen.mjs'), 'utf8'), /showroomReviews\(ROOT, cfg\)/);
+  assert.match(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /showroomReviews\(ROOT, cfg\)/);
 });
 
 test('in the browser: a screen of the built control center is shot at its size, and its page shows the review and the judgment', { timeout: budget(300000) }, async (t) => {
@@ -212,12 +212,12 @@ test('in the browser: a screen of the built control center is shot at its size, 
   // A Showroom screen in the page's data, as a build that drew one writes it, with its review and a judgment.
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const html = readPage(file);
-  const tag = /<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/;
+  const tag = /<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/;
   const data = JSON.parse(tag.exec(html)[1]);
   data.showroom = [{ key: 'Checkout', title: 'Checkout', size: [640, 400], markup: '<main style="padding:24px;background:#fff"><h1>Checkout</h1><button>Pay</button> <button>Delete account</button></main>',
     review: { score: 7, findings: [{ kind: 'primary', message: 'Two buttons and no main one', line: 5 }] },
     judged: { at: '2026-11-01T10:00:00.000Z', findings: [{ decision: 'destructive', label: 'Nothing destructive in front', verdict: 'breaks', severity: 'high', evidence: 'Delete account is as large as Pay.', check: 'Delete account is quiet.' }], unjudged: [{ decision: 'layout', label: 'Arranged as its brief says', why: 'no brief for this screen' }] } }];
-  writeFileSync(file, html.replace(tag, () => `<script type="application/json" id="sg-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`));
+  writeFileSync(file, html.replace(tag, () => `<script type="application/json" id="cc-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`));
   // Its screenshot, at the size it is drawn at.
   const { shots, why } = await captureShots(dir, {}, ['Checkout'], { metas: { Checkout: {} } });
   assert.equal(why, null);

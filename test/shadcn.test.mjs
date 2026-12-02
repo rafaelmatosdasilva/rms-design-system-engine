@@ -248,7 +248,7 @@ test('its control center page draws it with its compiled Tailwind, checked and n
     const look = async (hash) => {
       const { sessionId } = await openPage(send, `file://${page}${hash}`);
       await waitForTrue(send, sessionId, `!!document.querySelector('#c-Switch .pg-preview [data-slot="switch"]')`, { attempts: 400, intervalMs: 50, tolerateErrors: true });
-      const v = await send('Runtime.evaluate', { expression: `JSON.stringify((() => { const s = document.querySelector('#c-Switch .pg-preview [data-slot="switch"]'), r = s.getBoundingClientRect(); return { state: s.getAttribute('data-state'), size: [r.width, r.height], bg: getComputedStyle(s).backgroundColor, nav: getComputedStyle(document.querySelector('.sg-nav')).padding }; })())`, returnByValue: true }, sessionId);
+      const v = await send('Runtime.evaluate', { expression: `JSON.stringify((() => { const s = document.querySelector('#c-Switch .pg-preview [data-slot="switch"]'), r = s.getBoundingClientRect(); return { state: s.getAttribute('data-state'), size: [r.width, r.height], bg: getComputedStyle(s).backgroundColor, nav: getComputedStyle(document.querySelector('.cc-nav')).padding }; })())`, returnByValue: true }, sessionId);
       return JSON.parse(v.result.value);
     };
     const off = await look('#c-Switch'), on = await look('#c-Switch?Checked=true');

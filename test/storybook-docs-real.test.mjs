@@ -94,7 +94,7 @@ test("where the stories disagree, a change to make in the component's Documentat
     const { send, close } = await connectCDP(c.wsUrl);
     const { sessionId } = await openPage(send, `${server.url}/index.html#c-button`);
     const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }, sessionId)).result?.value;
-    const tab = `[...document.querySelectorAll('[role="tab"], .sg-tab')].find((b) => b.offsetParent && /^Documentation/.test(b.textContent.trim()))`;
+    const tab = `[...document.querySelectorAll('[role="tab"], .cc-tab')].find((b) => b.offsetParent && /^Documentation/.test(b.textContent.trim()))`;
     assert.ok(await waitForTrue(send, sessionId, `!!${tab}`, { attempts: 200, intervalMs: 50 }), 'the Documentation area');
     await ev(`${tab}.click()`);
     // Its row in the Documentation table opens what to do: each disagreement a change to make, never a draft to write.

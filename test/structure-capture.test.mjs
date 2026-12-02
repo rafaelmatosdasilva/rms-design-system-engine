@@ -295,17 +295,17 @@ test('capture: nesting built by JavaScript is seen in the rendered page', { skip
   assert.match(snapshot._coverage.api.note, /frameworkComponents is false/);
 });
 
-test('styleguide: the capture builds a private copy from the template, or names the template it found', async () => {
-  const { styleguidePlan } = await import('../lib/code-capture.mjs');
-  const { generateStyleguide } = await import('../lib/styleguide-gen.mjs');
+test('controlCenter: the capture builds a private copy from the template, or names the template it found', async () => {
+  const { controlCenterPlan } = await import('../lib/code-capture.mjs');
+  const { generateControlCenter } = await import('../lib/control-center-gen.mjs');
   const dir = makeFixture({ 'apps/guide/gallery.template.html': '<html><head></head><body><style>/*{{THEME_CSS}}*/</style></body></html>', 'src/theme.css': ':root { --a: 1px; }' });
-  const wrong = styleguidePlan(dir, { styleguide: { template: 'apps/styleguide/styleguide.template.html' } });
+  const wrong = controlCenterPlan(dir, { controlCenter: { template: 'apps/control-center/control-center.template.html' } });
   assert.equal(wrong.generate, false);
-  assert.match(wrong.note, /not found at apps\/styleguide\/styleguide\.template\.html \(found apps\/guide\/gallery\.template\.html/);
-  const cfg = { paths: { themeCSS: 'src/theme.css' }, styleguide: { template: 'apps/guide/gallery.template.html', out: 'apps/guide/index.html' } };
-  const plan = styleguidePlan(dir, cfg);
+  assert.match(wrong.note, /not found at apps\/control-center\/control-center\.template\.html \(found apps\/guide\/gallery\.template\.html/);
+  const cfg = { paths: { themeCSS: 'src/theme.css' }, controlCenter: { template: 'apps/guide/gallery.template.html', out: 'apps/guide/index.html' } };
+  const plan = controlCenterPlan(dir, cfg);
   assert.deepEqual(plan, { generate: true, template: 'apps/guide/gallery.template.html', out: '.design-system-engine-out/control-center.html' });
-  await generateStyleguide(dir, cfg, { out: plan.out });
+  await generateControlCenter(dir, cfg, { out: plan.out });
   const { readFileSync, existsSync } = await import('node:fs');
   const html = readFileSync(join(dir, plan.out), 'utf8');
   assert.match(html, /<head><base href="file:\/\/.*\/apps\/guide\/">/);

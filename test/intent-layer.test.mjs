@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const ENGINE = fileURLToPath(new URL('..', import.meta.url));
 import { rateGuidance, sectionsFrom } from '../lib/guidance-rating.mjs';
 import { generateIntent } from '../lib/intent-gen.mjs';
-import { guidanceView } from '../lib/styleguide-data.mjs';
+import { guidanceView } from '../lib/control-center-data.mjs';
 import { buildLlms } from '../lib/contract-gen.mjs';
 import { contextFrom, purposeLines, notesOf, NOTES_SHOWN } from '../lib/prototype-context.mjs';
 

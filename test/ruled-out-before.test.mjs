@@ -33,14 +33,14 @@ test('a ruled-out decision comes first on the prototype that lacks it and on the
   const cdp = await connectCDP(b.wsUrl);
   try {
     const { sessionId } = await openPage(cdp.send, pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href);
-    await waitForTrue(cdp.send, sessionId, '!!document.querySelector("#requests .sg-row-open")', { attempts: 300, intervalMs: 100 });
+    await waitForTrue(cdp.send, sessionId, '!!document.querySelector("#requests .cc-row-open")', { attempts: 300, intervalMs: 100 });
     const ev = async (x) => (await cdp.send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }, sessionId)).result?.value;
     const panel = (page, words) => ev(`(async () => {
       location.hash = '${page}'; await new Promise((r) => setTimeout(r, 400));
-      const row = [...document.querySelectorAll('#${page} .sg-row-open')].find((x) => ${String(words)}.test(x.textContent));
+      const row = [...document.querySelectorAll('#${page} .cc-row-open')].find((x) => ${String(words)}.test(x.textContent));
       if (!row) return null;
       row.click(); await new Promise((r) => setTimeout(r, 400));
-      const d = [...document.querySelectorAll('.sg-row-detail')].filter((x) => x.offsetParent).pop();
+      const d = [...document.querySelectorAll('.cc-row-detail')].filter((x) => x.offsetParent).pop();
       const heads = [...d.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent);
       const card = [...d.querySelectorAll('.pg-inspect-head')].find((h) => h.textContent === 'Ruled out before');
       return { heads: heads.slice(0, 2), marks: card ? [...card.parentElement.querySelectorAll('[data-dec-open]')].map((m) => m.textContent.trim()) : [] };

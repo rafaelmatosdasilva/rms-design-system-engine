@@ -55,7 +55,7 @@ import { join, dirname } from 'node:path';
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fixtureProject, budget } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 const ENGINE = join(import.meta.dirname, '..');
 
 test('a component moving with a token meant for another size is said on the motion page, with a task for the code', { timeout: budget(300000) }, () => {
@@ -75,7 +75,7 @@ test('a component moving with a token meant for another size is said on the moti
     writeFileSync(sp, JSON.stringify(st));
     const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
     const html = readPage(join(dir, '.design-system-engine-out/control-center/index.html'));
-    const data = JSON.parse(html.match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+    const data = JSON.parse(html.match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
     const row = (data.motion?.overview ?? []).find((x) => x.vars.some((v) => v.var === '--motion-quick'));
     assert.ok(row, r.stdout.slice(-2000));
     assert.deepEqual(row.outside, [{ var: '--motion-quick', size: 'small', from: 'figma', component: 'button', is: 'large', box: { width: 320, height: 130 } }]);

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { writeFileSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { modeOverrides, detectModes, modeSwitchFor, impliedSchemeMode } from '../lib/mode-resolver.mjs';
-import { deriveModeCSS } from '../lib/styleguide-gen.mjs';
+import { deriveModeCSS } from '../lib/control-center-gen.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
 

@@ -18,9 +18,9 @@ test('agents read each example, a draft named as one', () => {
 
 test('on the Documentation page, a drafted example is to review, never done, and the rating reads it', () => {
   const root = dirname(dirname(fileURLToPath(import.meta.url)));
-  const tpl = readFileSync(join(root, 'templates', 'styleguide', 'js', '08-each-kind-once.js'), 'utf8');
+  const tpl = readFileSync(join(root, 'templates', 'control-center', 'js', '08-each-kind-once.js'), 'utf8');
   assert.match(tpl, /ex \? \(exDraft \? 'check' : 'done'\) : 'todo'/, 'drafted: to check; written: done; none: to write');
-  const gen = readFileSync(join(root, 'lib', 'styleguide-gen.mjs'), 'utf8');
+  const gen = readFileSync(join(root, 'lib', 'control-center-gen.mjs'), 'utf8');
   assert.match(gen, /guidance\?\.examples/, 'the authored examples are read for the rating');
   assert.match(gen, /exampleDraft: true/);
 });

@@ -11,7 +11,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (p) => readFileSync(join(ENGINE, p), 'utf8');
 
 test('a component\'s signature leaves out where its markup sat on the page, as it does for its renders', () => {
-  const start = read('templates/styleguide/js/00-start.js');
+  const start = read('templates/control-center/js/00-start.js');
   const line = start.split('\n').find((l) => l.startsWith('  function noPlace('));
   assert.ok(line, 'one helper for it');
   const noPlace = new Function(`${line}\nreturn noPlace;`)();

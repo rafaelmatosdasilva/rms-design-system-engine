@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { combinedModes, mergeSwitches, modeSwitchFor } from '../lib/mode-resolver.mjs';
-import { styleguideSwitch } from '../lib/code-capture.mjs';
+import { controlCenterSwitch } from '../lib/code-capture.mjs';
 
 test('mode pairs: dark with high contrast, a colour mode with another colour collection, never one axis twice', () => {
   const modes = [
@@ -28,5 +28,5 @@ test('mode pairs: dark with high contrast, a colour mode with another colour col
   assert.deepEqual(sw.media, [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-contrast', value: 'more' }]);
   const both = mergeSwitches([modeSwitchFor(modes[1]), modeSwitchFor(cols[0].modes[0])]);
   assert.match(both.apply, /data-accent/);
-  assert.match(styleguideSwitch(both).apply, /'data-color', "dark"/);
+  assert.match(controlCenterSwitch(both).apply, /'data-color', "dark"/);
 });

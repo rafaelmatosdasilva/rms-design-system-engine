@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WCAG22, WCAG_TASKS, WHO_PROFILES, tasksFor, whoForCriterion } from '../lib/wcag21.mjs';
 import { A11Y_GUIDE, WHO_SAYS, a11yFindingRecord } from '../lib/a11y-check.mjs';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,13 +91,13 @@ test('who acts has a card of its own in the panel, and what to do says only what
 });
 
 test('every issue table gives each column its share by what it holds, and the column it is read for the rest', () => {
-  const css = readFileSync(join(ROOT, 'templates', 'styleguide', 'css', '09-component-playground.css'), 'utf8');
+  const css = readFileSync(join(ROOT, 'templates', 'control-center', 'css', '09-component-playground.css'), 'utf8');
   // A share for each kind of column, in percent, whatever its place: a column a table leaves out never shifts the rest.
-  for (const k of ['no', 'kind', 'whoCell', 'source', 'status', 'updated']) assert.match(css, new RegExp(`\\.sg-issues \\.sg-col-${k} \\{ width: \\d+%; \\}`), `column ${k}`);
-  assert.match(css, /\.sg-issues :is\(\.sg-col-figma, \.sg-col-code\) \{ width: \d+%; \}/);
-  assert.match(css, /\.sg-issues \.sg-col-rest \{ width: auto; \}/, 'the column it is read for takes what is left');
-  assert.doesNotMatch(css, /\.sg-cols-\d th:nth-child/, 'no width set by a column\'s place');
-  assert.match(css, /\.sg-issues \[data-empty-col\] \{ display: none; \}/, 'a column with nothing in any row is left out');
+  for (const k of ['no', 'kind', 'whoCell', 'source', 'status', 'updated']) assert.match(css, new RegExp(`\\.cc-issues \\.cc-col-${k} \\{ width: \\d+%; \\}`), `column ${k}`);
+  assert.match(css, /\.cc-issues :is\(\.cc-col-figma, \.cc-col-code\) \{ width: \d+%; \}/);
+  assert.match(css, /\.cc-issues \.cc-col-rest \{ width: auto; \}/, 'the column it is read for takes what is left');
+  assert.doesNotMatch(css, /\.cc-cols-\d th:nth-child/, 'no width set by a column\'s place');
+  assert.match(css, /\.cc-issues \[data-empty-col\] \{ display: none; \}/, 'a column with nothing in any row is left out');
   const page = templateText();
   // Accessibility's criterion is what it is read for; Motion's what to do, left out when nothing is to do.
   assert.match(page, /return read\.length \? read : has\('figma'\) && has\('code'\) \? \['figma', 'code'\] : \['kind'\];/);
@@ -113,7 +113,7 @@ test('the control center shows the task, its criterion, the person in a column, 
   // it follows another's.
   assert.match(page, /return byWho\.map\(function \(g\) \{/);
   assert.match(page, /whoKey: g\.who, who: WHO\[g\.who\] \+ teamNote\(c\.name\)/);
-  assert.match(page, /r\.steps > 1 \? '<span class="sg-todo-step"/);
+  assert.match(page, /r\.steps > 1 \? '<span class="cc-todo-step"/);
   // The five, with words of their own, and a filter that takes one at a time.
   for (const w of ['A designer, in Figma', 'Whoever writes the words', 'Whoever owns the flow', 'A person checks it by hand']) assert.ok(page.includes(w), w);
   assert.match(page, /aria-multiselectable="false" aria-label="Who acts"/, 'one person at a time, never a running total');
@@ -124,6 +124,6 @@ test('the control center shows the task, its criterion, the person in a column, 
   assert.match(page, /x\.setAttribute\('aria-selected', x === o \? 'true' : 'false'\)/);
   assert.match(page, /function applyWho\(dd\)/);
   // The two filters agree on what is shown: a row is hidden when either one hides it.
-  assert.match(page, /\.sg-issues tr\.sg-st-off, \.sg-issues tr\.sg-who-off/);
-  assert.match(page, /tr\.classList\.toggle\('sg-who-off', !has\)/);
+  assert.match(page, /\.cc-issues tr\.cc-st-off, \.cc-issues tr\.cc-who-off/);
+  assert.match(page, /tr\.classList\.toggle\('cc-who-off', !has\)/);
 });

@@ -21,13 +21,13 @@ function project(remote, files = {}) {
 const pageWith = (dir, sha, pages) => {
   const page = join(dir, GUIDE_OUT);
   mkdirSync(join(page, '..'), { recursive: true });
-  writeFileSync(page, `<!doctype html><html><body><script type="application/json" id="sg-data">${JSON.stringify({ intentLayer: { source: { sha }, pages: pages.map((name) => ({ name })) } })}</script></body></html>`);
+  writeFileSync(page, `<!doctype html><html><body><script type="application/json" id="cc-data">${JSON.stringify({ intentLayer: { source: { sha }, pages: pages.map((name) => ({ name })) } })}</script></body></html>`);
 };
 const builder = (sha, pages, { status = 0 } = {}) => (dir) => { if (!status) pageWith(dir, sha, pages); return { status, stdout: `🖼  Control center → ${GUIDE_OUT}\n🧭 Intent layer: gitlab.acme.io/docs @ main ${sha.slice(0, 8)} - 12 pages, read\n   Changed since the last read: 1 page (Button), checked again in this build\nsomething else\n` }; };
 const sender = (status = 204, json = {}) => { const calls = []; return { calls, send: async (url, o) => { calls.push({ url, ...o }); return { ok: status < 300, status, json: async () => json }; } }; };
 
 test('where the team\'s guide is published: its store first, else the system\'s own publish job, else nowhere yet', () => {
-  assert.equal(publishTarget(project('https://github.com/acme/ds.git'), {}, { stores: { styleguide: { write: { gitlab: 'x' } } } }).kind, 'store');
+  assert.equal(publishTarget(project('https://github.com/acme/ds.git'), {}, { stores: { controlCenter: { write: { gitlab: 'x' } } } }).kind, 'store');
   const gh = publishTarget(project('https://github.com/acme/ds.git', { '.github/workflows/control-center.yml': 'name: control center\n' }), {}, { stores: {} });
   assert.deepEqual([gh.kind, gh.path, gh.branch, gh.job], ['github', 'acme/ds', 'main', '.github/workflows/control-center.yml']);
   const gl = publishTarget(project('git@gitlab.acme.io:design/ds.git', { '.gitlab/control-center.gitlab-ci.yml': 'pages:\n  script: []\n' }), {}, { stores: {} });
@@ -73,7 +73,7 @@ test('after a change: built again, checked for the pages it was about, and publi
 test('to the team\'s store when it has one; a build that failed publishes nothing; a page read before the commit is said', async () => {
   const dir = project('https://github.com/acme/ds.git', { '.github/workflows/control-center.yml': 'name: control center\n' });
   const sent = [];
-  const store = await guideFollow(dir, {}, { pages: ['Button'], sha: 'abc1234def5678', stores: { styleguide: { write: { gitlab: 'https://gitlab.acme.io/design/guide' } } }, build: builder('abc1234def5678', ['Button']), publish: async (page) => { sent.push(page); return { ok: true, line: '📤 Control center sent to design/guide.' }; }, send: sender().send });
+  const store = await guideFollow(dir, {}, { pages: ['Button'], sha: 'abc1234def5678', stores: { controlCenter: { write: { gitlab: 'https://gitlab.acme.io/design/guide' } } }, build: builder('abc1234def5678', ['Button']), publish: async (page) => { sent.push(page); return { ok: true, line: '📤 Control center sent to design/guide.' }; }, send: sender().send });
   assert.deepEqual(sent, [join(dir, GUIDE_OUT)]);
   assert.match(store.join('\n'), /📤 Control center sent to design\/guide\./);
   const s = sender(204);

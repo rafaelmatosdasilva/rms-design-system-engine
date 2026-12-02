@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const TEMPLATE = readFileSync(new URL('../templates/styleguide.template.html', import.meta.url), 'utf8');
+const TEMPLATE = readFileSync(new URL('../templates/control-center.template.html', import.meta.url), 'utf8');
 const SCRIPT = /<script>\n(\/\/ The page opens the newest build published at its address[\s\S]*?)<\/script>/.exec(TEMPLATE)[1];
 const SHOWN = 'Sun, 29 Nov 2026 12:00:00 GMT', LATER = 'Sun, 29 Nov 2026 13:00:00 GMT';
 
@@ -22,7 +22,7 @@ function run({ published = SHOWN, hidden = false, protocol = 'https:', framed = 
     document: {
       lastModified: '11/29/2026 12:00:00', get hidden() { return state.hidden; },
       addEventListener: (e, f) => { (on[e] ||= []).push(f); },
-      documentElement: { classList: { contains: (c) => c === 'sg-panel-open' && panel } },
+      documentElement: { classList: { contains: (c) => c === 'cc-panel-open' && panel } },
       activeElement: typing ? { tagName: 'TEXTAREA' } : { tagName: 'BODY' },
     },
   };
