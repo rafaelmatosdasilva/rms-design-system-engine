@@ -21,7 +21,8 @@ test('the page is made of the rows a component\'s own area shows, and the try fi
   assert.match(tpl, /pending: \['…', 'Being tried in this browser…', 'none'\]/, 'a row still being tried says so, with a neutral dot');
   assert.match(tpl, /a11yTable\(box, c\.name\);/, 'a component\'s area is the page\'s own table, limited to it');
   assert.match(tpl, /ROW_DETAIL\.push\(\{ r: r, area: 'Accessibility' \}\)/, 'each opens the same panel as on the component');
-  assert.match(tpl, /var SWEEP_PAGES = \{ status: 1, accessibility: 1 \};/, 'opening the page tries every component, as the Status page does');
+  assert.match(tpl, /if \(target\.id === 'accessibility'\) \{ fillA11yPage\(\); setTimeout\(a11ySweep, 300\); \}/, 'opening the page tries every component, as the Status page does');
+  assert.match(tpl, /if \(sweepAt >= list\.length\) \{ sweeping = false; pageTrying\(false\);/, 'and the try goes on whichever page is opened, until every component is tried');
   assert.match(tpl, /fillTodoNos\(document\);\n    fillA11yPage\(\);/, 'drawn with the task numbers it shares');
   assert.match(tpl, /href="#accessibility\?show=differs"/, 'the Status page counts what differs by browser and opens the page on it');
   // The component panel loaded ahead and parked out of sight is no person reading: counted as one, it held the try
