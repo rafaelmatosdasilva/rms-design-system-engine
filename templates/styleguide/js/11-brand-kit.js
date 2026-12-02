@@ -643,12 +643,21 @@
         var pgBg = bkCssHexProbe('var(--sg-bg)'), pgTx = bkCssHexProbe('var(--sg-text)');
         if (pgBg && pgTx) { var bgDark = (bkLum(pgBg) || 0) < (bkLum(pgTx) || 0); ink = bgDark ? pgBg : pgTx; paper = bgDark ? pgTx : pgBg; INK = bgDark ? 'var(--sg-bg)' : 'var(--sg-text)'; PAPER = bgDark ? 'var(--sg-text)' : 'var(--sg-bg)'; }
       }
-      var inkOrPaper = function (h) { return (bkRatio(h, ink) || 0) >= (bkRatio(h, paper) || 0) ? INK : PAPER; };
+      // Words on a colour: the theme's darkest or lightest, whichever reads better; when neither reaches 4.5:1 (#1c1c1e on
+      // an orange of 4.36:1), pure black or white, whichever reads better (5.38:1 there), so small words always read.
+      var inkOrPaper = function (h) {
+        var ri = bkRatio(h, ink) || 0, rp = bkRatio(h, paper) || 0;
+        if (Math.max(ri, rp) >= 4.5) return ri >= rp ? INK : PAPER;
+        return (bkRatio(h, '#000000') || 0) >= (bkRatio(h, '#ffffff') || 0) ? '#000000' : '#ffffff';
+      };
       // Words on a colour: the secondary hue when it reads on it (4.5:1 at least, in the brand and mode shown), else black
       // or white, whichever reads better.
       var onOf = function (h, min) { if (second && second !== hero) { var sh = bkHex(second); if ((bkRatio(h, sh) || 0) >= (min || 4.5)) return bkCss(second); } return inkOrPaper(h); };
       // On the main hue the words are the secondary hue whenever it reads as large type does (3:1): the brand's own pair.
-      var paint = function (t) { var h = bkHex(t); return 'style="--bk:' + esc(bkCss(t)) + ';--bk-on:' + esc(t === second ? (bkRatio(h, bkHex(hero)) >= 3 ? bkCss(hero) : onOf(h)) : onOf(h, t === hero ? 3 : 4.5)) + '"'; };
+      // In Light, the main tile's words white (the theme's lightest) whenever they read as large type does (3:1), as a theme
+      // shows its primary (the owner's, 2 December 2026), else what reads best.
+      var lightPage = document.documentElement.getAttribute('data-sg-scheme') !== 'dark';
+      var paint = function (t) { var h = bkHex(t); return 'style="--bk:' + esc(bkCss(t)) + ';--bk-on:' + esc(t === second ? (bkRatio(h, bkHex(hero)) >= 3 ? bkCss(hero) : onOf(h)) : t === hero && lightPage && (bkRatio(h, paper) || 0) >= 3 ? PAPER : onOf(h, t === hero ? 3 : 4.5)) + '"'; };
       // The kit's own corners are the system's radius tokens: its middle one for a card, its smallest for a small part,
       // its largest for a pill.
       var RAD = [], hadR = {};
