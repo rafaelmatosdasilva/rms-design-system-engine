@@ -371,5 +371,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-02-control-center-a-system-s` | The 25 guide tasks on Haiku (engine e3df4772) | "Control center: a system's themes as stylesheets show on Identity and the Tokens page" |
 | `2026-11-30-the-engine-s-own-files-2` | The 25 guide tasks on Haiku (engine 8a0334bc) | "The engine's own files, the page's names and its code say control center too" |
 | `2026-12-01-the-rename-carried-into-what` | The 25 guide tasks on Haiku (engine fc8d333f) | "The rename carried into what main added while this branch waited" |
+| `2026-12-02-merge-main-the-control-center` | The 25 guide tasks on Haiku (engine b4de10a8) | "Merge main: the control center's rename (#805) carried into this branch's work" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
