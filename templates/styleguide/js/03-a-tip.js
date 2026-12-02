@@ -9,7 +9,7 @@
     var body = (o.label ? '<b class="sg-tip-title">' + esc(words) + '</b>' : esc(words)) + (o.parts || []).filter(function (x) { return x[1]; }).map(function (x) { return '<span class="sg-tip-part"><b>' + esc(x[0]) + '</b>' + esc(x[1]) + '</span>'; }).join('');
     var tip;
     if (TIP && !o.label && !o.parts) tip = TIP.markup.replace('{tip}', function () { return esc(words); }).replace('{name}', function () { return esc(name); });
-    else { var id = 'sg-tip-' + (++TIP_NO); tip = '<span class="sg-tip' + (o.parts ? ' sg-tip--wide' : '') + '"><button type="button" class="sg-btn sg-btn--info" aria-label="' + esc(name || ('What ' + (o.label || words) + ' means')) + '" aria-describedby="' + id + '">i</button><span class="sg-tip-bubble" role="tooltip" id="' + id + '">' + body + '</span></span>'; }
+    else { var id = 'sg-tip-' + (++TIP_NO); tip = '<span class="sg-tip' + (o.parts ? ' sg-tip--wide' : '') + '"><button type="button" class="sg-btn sg-btn--info" aria-label="' + esc(name || ('What ' + (o.label || words) + ' means')) + '" aria-describedby="' + id + '">?</button><span class="sg-tip-bubble" role="tooltip" id="' + id + '">' + body + '</span></span>'; }
     return o.label ? '<span class="sg-mx-why">' + esc(o.label) + tip + '</span>' : tip;
   }
   // A tip inside a table opens over it, under its mark (above it when the window has no room below), never cut by the

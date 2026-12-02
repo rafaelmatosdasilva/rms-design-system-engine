@@ -48,7 +48,7 @@
     var f = factsOf(c), item = function (k, v, todo) { return '<div><dt>' + esc(k) + '</dt><dd' + (todo ? ' class="sg-fact-todo"' : '') + '>' + esc(v) + '</dd></div>'; };
     // Under its name, only its version and when it last changed (date and time); how it stands with Figma and with
     // accessibility is on its areas (their alert icons) and its overview card.
-    return (f.version || f.changedAt) ? '<dl class="pg-facts">' + (f.version ? item('Version', f.version) : '') + (f.changedAt ? item('Last changed', when(f.changedAt)) : '') + '</dl>' : '';
+    return (f.version || f.changedAt) ? '<dl class="pg-facts">' + (f.version ? item('Version', f.version) : '') + (f.changedAt ? item('Updated', when(f.changedAt)) : '') + '</dl>' : '';
   }
   var THUMBS = {};
   function card(grid, id, label, title, sub, thumb, status, facts) {
@@ -542,7 +542,7 @@
         panel.style.height = Math.max(0, window.innerHeight - panel.getBoundingClientRect().top - under) + 'px';
       };
       var queueFit = function () { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fitNotes); } };
-      window.addEventListener('scroll', queueFit, { passive: true }); window.addEventListener('resize', queueFit);
+      window.addEventListener('scroll', queueFit, { passive: true }); window.addEventListener('resize', queueFit); window.addEventListener('sg:bars', queueFit);
       var showNotesFirst = showNotes; showNotes = function (on) { showNotesFirst(on); fitNotes(); };
       if (toggle) toggle.addEventListener('click', function () { showNotes(panel.hidden); });
       showNotes(false);

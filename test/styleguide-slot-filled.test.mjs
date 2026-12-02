@@ -36,7 +36,7 @@ test('a slot its markup already fills shows that content, marked as the slot in 
   const dir = choiceGroupProject();
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /Control center check: the page's look is the system's/, 'the mark is drawn with the page\'s own tokens');
+  assert.match(r.stdout, /Control center check: the page's look is its own/, 'the mark is drawn with the page\'s own tokens');
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const browser = await launchChrome(CHROME, { tmpPrefix: 'sg-slot-' });
   const { send, close } = await connectCDP(browser.wsUrl);
@@ -85,7 +85,7 @@ test('a slot its markup already fills shows that content, marked as the slot in 
     assert.deepEqual(sm, { eye: [2, 1], pressed: 'true', display: 'block', covers: true, after: ['false', 'none'] }, 'its eye struck through, then open while the area shows over the radios, and the area goes again');
     // What the person chose in it stays when the stage's mode changes: the component is drawn again, the choice with it.
     const keep = `(() => { const g = () => document.querySelector('#c-choiceGroup .pg-preview .tp-choice-group'); const pro = g().querySelectorAll('.tp-radio input')[1]; pro.click();
-      const dark = [...document.querySelectorAll('#c-choiceGroup .pg-stage-mode button, #c-choiceGroup .pg-stage-mode [role=radio]')].find((b) => b.textContent.trim() === 'Dark'); if (!dark) return JSON.stringify({ dark: false });
+      const dark = [...document.querySelectorAll('#c-choiceGroup .pg-stage-mode [data-scheme-toggle]')].find((b) => b.getAttribute('aria-label') === 'Switch to Dark');   // the stage's one icon toggle for Light and Dark if (!dark) return JSON.stringify({ dark: false });
       const before = g(); dark.click(); return JSON.stringify({ dark: true, redrawn: g() !== before, chosen: [...g().querySelectorAll('.tp-radio input')].map((k) => k.checked) }); })()`;
     const kept = JSON.parse((await send('Runtime.evaluate', { expression: keep, returnByValue: true }, sessionId)).result.value);
     assert.deepEqual(kept, { dark: true, redrawn: true, chosen: [false, true] }, 'the radio chosen is still chosen once the mode changed');

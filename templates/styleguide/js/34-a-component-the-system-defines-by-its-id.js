@@ -31,8 +31,8 @@
     else { var fam = menuFamily(c); if (fam && !MENU_FAMS[fam]) { MENU_FAMS[fam] = 1; navLink(cid(FAM_FIRST[fam] || c.name), fam); } }
     if (ALL) { if (!ONLY || ONLY.indexOf(c.name) >= 0) BUILDERS[cid(c.name)](); } else { try { thumbOf(c, baseElement(c)); } catch (e) {} }
   });
-  // The page's own pages (Status, History, Documentation…) are not laid out for a check of some components: they hold
-  // copies of every component, so each part measured them all again, and a big system's History alone (50,000
+  // The page's own pages (Status, Activity, Documentation…) are not laid out for a check of some components: they hold
+  // copies of every component, so each part measured them all again, and a big system's Activity alone (50,000
   // elements) made a part's every resize take seconds, until the browser stopped answering.
   if (ALL && ONLY) { document.body.classList.add('sg-only'); var onlySt = document.createElement('style'); onlySt.textContent = 'body.sg-only main > :not(.sg-only-keep) { display: none !important; }'; document.head.appendChild(onlySt); }
   if (!COMPONENTS.length && !FLAT.length) { var empty = document.createElement('p'); empty.className = 'pg-empty'; empty.textContent = 'Nothing agreed yet.'; main.appendChild(empty); }
@@ -55,14 +55,15 @@
     menu.setAttribute('aria-controls', 'sg-sidebar'); menu.setAttribute('aria-expanded', 'false');
     // What sticks to the top of a page (a component's areas) sits under the top bar when one shows.
     var cbar = document.getElementById('sg-controlbar');
+    var rootSet = function (k, v) { if (rootSet[k] !== v) { rootSet[k] = v; document.documentElement.style.setProperty(k, v); } };   // the page's root changed only when a value did: each change restyles every element
     var stickTop = function () {
       var h = getComputedStyle(bar).display === 'none' ? 0 : bar.getBoundingClientRect().height;
-      document.documentElement.style.setProperty('--sg-topbar-h', Math.max(0, h - 1) + 'px');   // the page's top bar sticks under the menu bar, over its edge
+      rootSet('--sg-topbar-h', Math.max(0, h - 1) + 'px');   // the page's top bar sticks under the menu bar, over its edge
       if (cbar && getComputedStyle(cbar).position === 'sticky') h += cbar.getBoundingClientRect().height;   // the page's top bar too
       h = Math.max(0, h - 1);   // what sticks under the bars tucks under their edge (stuckH)
-      document.documentElement.style.setProperty('--sg-sticky-top', h + 'px');
+      rootSet('--sg-sticky-top', h + 'px');
     };
-    window.addEventListener('resize', stickTop); stickTop();
+    window.addEventListener('resize', stickTop); window.addEventListener('sg:bars', stickTop); stickTop();   // sg:bars: a bar changed height (38, 37)
     // Measured again whenever a bar changes height (its fonts arriving, a mode or a brand drawn again), so nothing scrolls
     // in a sliver between the bars and what sticks under them.
     if (typeof ResizeObserver !== 'undefined') { var stickRO = new ResizeObserver(stickTop); stickRO.observe(bar); if (cbar) stickRO.observe(cbar); }
@@ -79,7 +80,7 @@
   })();
 
   // Search: the system's own text field in the page's top bar, over everything the page holds (components with their
-  // descriptions, annotations and props, every token by its Figma name and variable, type styles, icons, to-dos and
+  // descriptions, annotations and props, every token by its Figma name and variable, type styles, to-dos and
   // sections). While it has words, a flyout under it shows what matches, in what it is set to look in. Escape clears it.
   var sMount = document.getElementById('sg-search');
   if (sMount) {
@@ -100,11 +101,12 @@
     // the pointer, so the search has the whole attention.
     var quiet = function (on) { document.documentElement.classList.toggle('sg-searching', !!on); };
     var fly = document.createElement('div'); fly.className = 'sg-search-flyout'; fly.hidden = true;
-    var KINDS = [['all', 'All'], ['components', 'Components'], ['tokens', 'Tokens'], ['icons', 'Icons']];
+    // Components and tokens, never icons: the Icons page shows them all at once (the owner's, 1 December 2026).
+    var KINDS = [['all', 'All'], ['components', 'Components'], ['tokens', 'Tokens']];
     // What to search in, as chips (the page's filters all are).
     fly.innerHTML = '<span class="sg-chips" role="group" aria-label="Search in">' + KINDS.map(function (k) { return '<button type="button" class="sg-chip" data-v="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + '</button>'; }).join('') + '</span>';
     var scope = 'all';
-    var kindOf = function (r) { return /^Component/.test(r.kind) ? 'components' : /^Icon(?! stroke)/.test(r.kind) ? 'icons' : 'tokens'; };
+    var kindOf = function (r) { return /^Component/.test(r.kind) ? 'components' : 'tokens'; };
     var kindChips = Array.prototype.slice.call(fly.querySelectorAll('.sg-chip'));
     kindChips.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === scope ? 'true' : 'false'); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); b.addEventListener('click', function () { scope = b.dataset.v; kindChips.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); search(); }); });
     var results = document.createElement('div'); results.className = 'sg-nav sg-results'; results.id = 'sg-results'; results.hidden = true; results.setAttribute('role', 'region'); results.setAttribute('aria-label', 'Search results');
@@ -116,7 +118,7 @@
     var index = function () {
       if (INDEX) return INDEX;
       INDEX = [];
-      var add = function (kind, label, href, find, more) { INDEX.push({ kind: kind, label: label, href: href, find: find || null, hay: [label].concat(more || []).join(' ').toLowerCase() }); };   /* only components, tokens and icons, each by its own name and values */
+      var add = function (kind, label, href, find, more) { INDEX.push({ kind: kind, label: label, href: href, find: find || null, hay: [label].concat(more || []).join(' ').toLowerCase() }); };   /* only components and tokens, each by its own name and values */
       COMPONENTS.forEach(function (c) {
         if (cssOnly(c)) return;   // not a component of the code yet: no page to find
         add('Component', c.name, '#' + cid(c.name), null, [c.cls]);   /* by its name and class: not its props, slots or words */
@@ -127,8 +129,6 @@
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
       (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#icons', t.figma, [t.var, t.value]); });
-      var FIGI = DATA.iconFigma || {};
-      (DATA.icons || []).forEach(function (id) { var n = (FIGI[id] && FIGI[id].name) || id, px = FIGI[id] && FIGI[id].size; add('Icon' + (px ? ' ' + px + 'px' : ''), n, '#icons', n, [id]); });
       return INDEX;
     };
     var pending = null;
@@ -226,7 +226,7 @@
     wrap.appendChild(btn); wrap.appendChild(list);
     var lab = document.getElementById(labelId); if (lab) { lab.removeAttribute('for'); lab.addEventListener('click', function () { btn.focus(); }); }
     var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('[role="option"]')); }, active = -1;
-    var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); o[active].scrollIntoView({ block: 'nearest' }); } };
+    var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
     var sync = function () { var cur = sel.value; btn.querySelector('.sg-dd-value').textContent = (sel.options[sel.selectedIndex] || {}).textContent || ''; opts().forEach(function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
     var open = function () { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(sel.selectedIndex); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
@@ -254,14 +254,14 @@
     var bst = document.createElement('style'); bst.id = 'sg-brand-css'; bst.textContent = (BRANDS.faces || '') + '\n' + (BRANDS.css || ''); document.head.appendChild(bst);
     // The brands' embedded fonts, in a later file of their own: loaded the first time a brand is chosen.
     var brandFonts = function () { needLater('fonts', function (ok) { if (ok) bst.textContent = (BRANDS.faces || '') + '\n' + (BRANDS.css || ''); }); };
-    // The guide around the previews takes the brand too, its look only: its colours, its corners and its family, read
+    // The guide around the previews takes the brand too, its look only: its colours and its corners, read
     // from the page's own map of roles to the system (each --sg-* colour and radius role, and what is made of them, as
     // the lines and a switch's choice), declared again where the brand's values are; its sizes and spacing stay its own.
     (function () {
       // Only what is read from a variable (a fixed colour is the same in any brand); the dark scheme's own as well. Every
       // see-through fill (a1 to a5, a hover, a choice, the menu's) is made again from the brand's own text colour, so each
       // one blends with the brand, never a grey worked out before it.
-      var LOOK = /^--sg-(bg|bg-2|surface|bg-2-own|surface-own|stage|text|text-2|muted|border|accent|warning|positive|negative|radius(-\w+)?)$/, MADE = /var\(--sg-/, decl = {}, dark = {};
+      var LOOK = /^--sg-(bg|bg-2|surface|bg-2-own|surface-own|stage|text|text-2|muted|border|accent|system-accent|radius(-\w+)?)$/, MADE = /var\(--sg-/, decl = {}, dark = {};
       // Whatever the page makes from those roles that comes out a colour (a fill, a line, a tint), by what it is, never by
       // its name: so any role added later, and any brand's colours, blend the same way. A size made from them stays put.
       var rootCS = getComputedStyle(document.documentElement);
@@ -276,11 +276,11 @@
       });
       // The panels made from the brand's background and text, in both schemes, as the page's own are.
       ['--sg-bg-2', '--sg-surface'].forEach(function (k) { decl[k] = 'var(' + k + '-own, color-mix(in srgb, var(--sg-text) 3%, var(--sg-bg)))'; delete dark[k]; });
-      var fam = TOKENS.typeFamily && TOKENS.typeFamily.var ? 'font-family: var(' + TOKENS.typeFamily.var + ');' : '';
+      // Never the brand's font on the page: its words stay the template's own on every brand and theme (the owner's, 1 December 2026).
       var body = Object.keys(decl).map(function (k) { return k + ': ' + decl[k] + ';'; }).join(' ');
       var cst = document.createElement('style'); cst.id = 'sg-brand-chrome';
       var darkBody = Object.keys(dark).map(function (k) { return k + ': ' + dark[k] + ';'; }).join(' ');
-      cst.textContent = '[data-brand] .sg-layout { ' + body + ' ' + fam + ' background: var(--sg-bg); min-height: 100vh; }' + (darkBody ? '\n[data-sg-scheme="dark"][data-brand] .sg-layout { ' + darkBody + ' }' : '');
+      cst.textContent = '[data-brand] .sg-layout { ' + body + ' background: var(--sg-bg); min-height: 100vh; }' + (darkBody ? '\n[data-sg-scheme="dark"][data-brand] .sg-layout { ' + darkBody + ' }' : '');
       document.head.appendChild(cst);
     })();
     var brandOf = function (k) { return BRANDS.list.filter(function (b) { return b.key === k; })[0] || null; };
@@ -444,14 +444,18 @@
     backTo = y;
     // Browsers differ on whether popstate or hashchange comes first, so the scroll is put back from here too, once
     // the page the address asks for is the one shown.
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if ((location.hash || '#') === at && backTo === y) { backTo = null; window.scrollTo(0, y); } }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if ((location.hash || '#') === at && backTo === y) { backTo = null; if (window.SG.settleTitle) window.SG.settleTitle(y); window.scrollTo(0, y); } }); });
   });
-  function route() {
-    if (route.hash && route.hash !== (location.hash || '#')) SCROLL[route.hash] = window.scrollY;
+  function route(e) {
+    // Kept under the address being left as it read then, from the browser's own record of it: the page rewrites its
+    // address in place (an old #health made #status, a filter or a sort written in), and the address last routed was
+    // then not the one Back returns to, so Back found nothing kept and landed at the top.
+    var was = e && e.oldURL ? (e.oldURL.indexOf('#') >= 0 ? e.oldURL.slice(e.oldURL.indexOf('#')) : '#') : route.hash;
+    if (was && was !== (location.hash || '#')) SCROLL[was] = window.scrollY;
     route.hash = location.hash || '#';
     if (!location.hash || /^#(index|overview)$/.test(location.hash)) { if (homeId() !== 'index') history.replaceState(null, '', location.search + '#' + homeId()); }
     else if (/^#(documentation|coverage|intent-layer|for-agents)$/.test(location.hash)) history.replaceState(null, '', location.search + (document.getElementById('documentation') ? '#documentation' : '#status/documentation'));   // the address says where it lives now: the Documentation page, else (no intent layer) the Status page's
-    else if (/^#(changelog|whats-new|changes-in-Figma)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#history' + location.hash.replace(/^#(changelog|whats-new|changes-in-Figma)/, ''));   // History was once the Changelog, and held the changes made in Figma from 23 November 2026
+    else if (/^#(changelog|whats-new|changes-in-Figma)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#history' + location.hash.replace(/^#(changelog|whats-new|changes-in-Figma)/, ''));   // Activity was once History, before that the Changelog, and held the changes made in Figma from 23 November 2026
     else if (/^#brand-kit([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#identity' + location.hash.replace(/^#brand-kit/, ''));   // Identity was once the brand kit
     else if (/^#construction([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#rules' + location.hash.replace(/^#construction/, ''));   // Rules was once Construction
     else if (/^#(colors|typography|spacing|radii)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#tokens');   // their values are on Tokens, and Identity draws them
@@ -480,12 +484,17 @@
     var qWant = function (k) { return at.q && at.q.get(k); };
     if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .sg-todo-head .sg-chip[data-chip="' + qWant('show') + '"], .sg-todo-head .sg-chip[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
     if (qWant('kind')) whenThere(function () { return target.querySelector('.sg-showroom-filter .sg-chip[data-v="' + qWant('kind') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
-    var panelWant = qWant('panel'), openPanel = document.querySelector('.sg-comp-panel:not([hidden])');
+    var panelWant = qWant('panel'), openPanel = Array.prototype.find.call(document.querySelectorAll('.sg-comp-panel'), function (p) { return p._open; }) || document.querySelector('.sg-comp-panel:not([hidden])');   // the one open, of the page's panels
+    // Back from a panel: the address no longer names it, so it closes, the page under it as it was.
+    if (!panelWant && openPanel && openPanel._open && openPanel._key) { var x = openPanel.querySelector('.sg-comp-panel-close, .sg-panel-close, [aria-label="Close"]'); if (x) x.click(); }
     if (panelWant && !(openPanel && openPanel._open && openPanel._key === panelWant)) whenThere(function () {
+      // Asked no longer (the panel was closed, or the person went elsewhere, while its row was still being drawn): it
+      // stops trying, so it never opens again over the page now showing and writes itself back into the address.
+      var now = hashParts(); if (!now.q || now.q.get('panel') !== panelWant) return true;
       // A rule's panel (cx:<id>) opens wherever its row is, the Rules page or a component's Rules area.
       // A documentation row's (doc:<file>) wherever its row is too, the Documentation page or a component's area, and a
       // decision's (dec:<key>) the same, the Decisions page's or a component's Decisions area.
-      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
+      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || (function () { if (!DOC_PAGE && fillDocs) { fillDocs(); fillDocs = null; } return !!(DOC_PAGE && DOC_PAGE.open(panelWant)); })()) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
     }, function () {});
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .sg-hr')) k.hidden = k !== target; });
     pageTop();
@@ -510,7 +519,7 @@
       var page = target.id + (target._screen ? '/' + (target._title ? at.slug : '') : ''), fresh = route.at !== page; route.at = page;
       // Every page opens at its top, the browser's own jump to the address's section undone - except on Back or
       // Forward to an address this visit already showed, which lands where the person left it.
-      if (fresh) { var y = backTo || 0; backTo = null; window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); else holdTop(location.hash || '#'); }
+      if (fresh) { var y = backTo || 0; backTo = null; if (window.SG.settleTitle) window.SG.settleTitle(y);   /* a page opened at its top shows its title at full size at once, never growing from the size the last page left it at */ window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); else holdTop(location.hash || '#'); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
       if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
@@ -613,13 +622,15 @@
   // Skip to content: the title of the page shown, so the next Tab is inside it.
   var skip = document.querySelector('[data-skip]');
   if (skip) { skip.className += ' sg-btn'; skip.addEventListener('click', function (e) { e.preventDefault(); var h = document.getElementById(hashParts().id || homeId()); h = h && h.querySelector('h1, h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }); }
-  window.addEventListener('resize', function () { underTitle(document.getElementById(hashParts().id || homeId())); });
+  // Once a frame however many come (the title eases for 360ms, a bar event each frame, and every listener measured).
+  var underQueued = false;
+  ['resize', 'sg:bars'].forEach(function (t) { window.addEventListener(t, function () { if (underQueued) return; underQueued = true; requestAnimationFrame(function () { underQueued = false; underTitle(document.getElementById(hashParts().id || homeId())); }); }); });   // sg:bars: the stuck title eased to its new size (38)
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { underTitle(document.getElementById(hashParts().id || homeId())); });
   // What a module (ds-config.json → controlCenter.modules, inlined after this script) builds with: the page's own buttons,
   // selects and side panel, the system's tokens, and the place beside the Theme choice (made when the system has no
   // brands, so a module's control always has one).
   window.SG = {
-    esc: esc, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
+    esc: esc, whenShort: whenShort, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
@@ -650,5 +661,6 @@
       if (!bar && mount) { bar = document.createElement('div'); bar.className = 'sg-brand-ctl'; mount.appendChild(bar); }
       return bar || null;
     },
+    marks: { figma: FIGMA_SVG, code: CODE_SVG },   // the page's own Figma and code marks, for a link drawn outside this script
     on: function (type, fn) { document.addEventListener(type, fn); }
   };

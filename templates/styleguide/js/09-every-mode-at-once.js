@@ -4,10 +4,11 @@
   var DRAWERS = [];   // every foundation's drawing, read again when the page's brand or mode changes
   // A page's drawing done when it is shown: built the first time it is opened, drawn again on a brand or mode change
   // only while it shows (else the next time it is opened). With ?all, every page draws at once.
+  // The page showing: the router's, or the address's while the router is not ready yet (pages are still building).
+  function pageNow() { return typeof route === 'function' && route.last ? route.last : (decodeURIComponent(location.hash.slice(1).split(/[\/?]/)[0] || '') || homeId()); }
   function lazyDraw(sec, fn) {
     return function () {
-      var here = typeof route === 'function' && route.last ? route.last : (decodeURIComponent(location.hash.slice(1).split(/[\/?]/)[0] || '') || homeId());   // the address's page: the router is not ready while pages build
-      if (ALL || here === sec.id) { sec._dirty = null; fn(); } else sec._dirty = fn;
+      if (ALL || pageNow() === sec.id) { sec._dirty = null; fn(); } else sec._dirty = fn;
     };
   }
   function modesOf(pick) {

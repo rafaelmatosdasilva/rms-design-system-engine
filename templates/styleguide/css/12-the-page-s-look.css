@@ -1,0 +1,1238 @@
+/* ── The page's look (the owner's redesign, 1 December 2026) ─────────────────────────────────────────────────────────
+   The menu in areas, panels, tables and filters, the Tokens page, the Playground, the summary cards and the empty and
+   coming-soon pages, laid over the parts before it.
+
+   The menu in areas: a rail of icons and the chosen area's list beside it. Built by 37-the-menu-in-areas.js from
+   the menu the page wrote. */
+.sg-sidebar:has(.sg-rail) { display: flex; flex-direction: row; overflow: hidden; scrollbar-gutter: auto;  --sg-peek-shadow: color-mix(in srgb, #0a0a0b 45%, transparent); }   /* the preview's shadow: an off-black, never pure black */
+.sg-rail { flex: none; width: var(--sg-rail-w); display: flex; flex-direction: column; align-items: stretch; padding: var(--sg-space-m) 0; border-right: var(--sg-line); background: var(--sg-bg-2); position: relative; z-index: 3; }
+.sg-rail-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center;  padding: var(--sg-space-xxs) 0; color: var(--sg-muted); width: 100%; }   /* each icon's hover area spans the rail and touches the next, so moving between them never passes a gap */
+.sg-rail-ic { width: calc(var(--sg-space-xxl) + var(--sg-space-s)); height: calc(var(--sg-space-xxl) + var(--sg-space-s)); border-radius: var(--sg-control-radius); display: grid; place-items: center; transition: background-color var(--sg-fast), color var(--sg-fast); }
+.sg-rail-ic svg { width: calc(var(--sg-mark) * 1.25); height: calc(var(--sg-mark) * 1.25); }
+.sg-rail-btn:hover .sg-rail-ic { background: var(--sg-nav-hover); color: var(--sg-text); }
+.sg-rail-btn.is-on .sg-rail-ic { background: var(--sg-nav-on); color: var(--sg-text); }
+.sg-rail-btn.is-on, .sg-rail-btn.is-peeked { color: var(--sg-text); }
+.sg-rail-btn.is-peeked .sg-rail-ic { background: var(--sg-nav-on); color: var(--sg-text); }
+.sg-sidebar.is-peeking .sg-rail-btn.is-on:not(.is-peeked) .sg-rail-ic { background: none; box-shadow: inset 0 0 0 var(--sg-line-width, 1px) var(--sg-line-colour); color: var(--sg-muted); }   /* while another area is previewed, the open one steps back to an outline */
+.sg-rail-btn:focus-visible .sg-rail-ic { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
+.sg-rail-lb {  font-size: var(--sg-xs); line-height: normal; text-align: center; max-width: calc(var(--sg-rail-w) - var(--sg-space-s));  }
+/* No hover (a phone, a tablet, a touch laptop): the words show under the icons, and the rail is wider for them */
+@media (hover: none) { .sg-sidebar:has(.sg-rail) { --sg-rail-w: calc(var(--sg-space-xxl) * 2.4); } .sg-rail-lb { display: block; } }
+.sg-areas-col { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; position: relative; scrollbar-gutter: auto; scrollbar-width: auto; }
+.sg-areas { position: relative; flex: 1; }
+.sg-area-head { padding: var(--sg-space-l) var(--sg-space-l) var(--sg-space-s); display: flex; flex-direction: column; gap: var(--sg-space-s); }
+.sg-area-title { margin: 0; display: flex;  justify-content: space-between; }
+
+.sg-area-list { padding: 0 0 var(--sg-space-l); }   /* the links keep their own 8px each side, so a chosen one's fill spans the list with equal room left and right (the owner's, 1 December 2026) */
+
+.sg-area.is-swap-down > * { animation: sg-swap-down 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sg-area.is-swap-up > * { animation: sg-swap-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes sg-peek-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes sg-peek-out { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes sg-swap-down { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sg-swap-up { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sg-area.is-swap-down > *, .sg-area.is-swap-up > * { animation: none; } }
+/* The menu's width, dragged at its right edge (the owner's, 1 December 2026): the Playground's grip, at the menu's edge */
+@media (min-width: 1101px) { .sg-sidebar:has(.sg-rail) { overflow: visible; z-index: 6; border-right: 0; } }   /* a phone's drawer keeps its own level, over the page's dimmer */
+@media (min-width: 1101px) and (hover: hover) { .sg-sidebar:has(.sg-rail) { width: var(--sg-side-w, 304px); } }
+.sg-sidebar > .sg-side-grip { right: calc(-1 * var(--sg-space-s)); }
+.sg-side-resizing, .sg-side-resizing * { cursor: col-resize !important; user-select: none; }
+.sg-side-grip:focus-visible::before { background: var(--sg-accent); }
+@media (max-width: 1100px), (hover: none) { .sg-sidebar > .sg-side-grip { display: none; } }
+
+/* Each area's name always under its icon, the rail as wide as the words need, and 8px between its items (the owner's,
+   1 December 2026) */
+
+.sg-rail { gap: var(--sg-space-l); }   /* 16px between the rail's items (8px and 8 more, the owner's, 1 December 2026) */
+.sg-rail-lb { display: block; color: inherit; overflow-wrap: break-word; hyphens: auto; }   /* a word breaks only when it cannot fit, never mid-word by choice */
+/* The chosen area stands out more: 18% of the text over the rail (brighter in dark, darker in light), not the 10% a menu
+   item's choice is (the owner's, 1 December 2026) */
+.sg-rail-btn.is-on .sg-rail-ic, .sg-rail-btn.is-peeked .sg-rail-ic { background: color-mix(in srgb, var(--sg-text) 18%, transparent); }
+
+/* 4px more at the rail's sides, and its edge a grip: icons alone (56px) or icons with their names */
+
+.sg-rail > .sg-rail-grip { right: calc(-1 * var(--sg-space-s)); z-index: 4; }
+
+.sg-sidebar.is-rail-compact .sg-rail-lb { display: none; }
+@media (max-width: 1100px), (hover: none) { .sg-rail > .sg-rail-grip { display: none; } .sg-sidebar.is-rail-compact .sg-rail-lb { display: block; } }
+/* The menu's head across the whole menu, over the rail and the list: its title starts where the list's words do, and is
+   never larger than one system's name was at the menu's usual width (the owner's, 1 December 2026) */
+.sg-sidebar:has(> .sg-side-body) { flex-direction: column; }
+.sg-side-body { flex: 1; min-height: 0; display: flex; flex-direction: row; }
+.sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header { flex: none; width: 100%; box-sizing: border-box; min-height: calc(var(--sg-control-h-l) + var(--sg-space-l)); padding-top: calc(var(--sg-space-m) + var(--sg-space-s)); padding-bottom: calc(var(--sg-space-m) + var(--sg-space-s)); display: flex; flex-direction: column; justify-content: center; border-bottom: var(--sg-line); }   /* the title at the stripe's left, centred on its height (the owner's, 1 December 2026) */
+.sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header .sg-title.sg-wordmark { margin-bottom: var(--sg-space-xs); }   /* 8px larger, 4px over its label (the owner's, 1 December 2026) */
+
+/* Icons alone: 4px closer than with their names (12px), so the column reads as one set (the owner's, 1 December 2026) */
+.sg-sidebar.is-rail-compact .sg-rail { gap: calc(var(--sg-space-s) + var(--sg-space-xs)); }
+.sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header > p + p { margin-top: 0; }   /* the 4px under the name is the whole gap */
+/* An area's title in the table heads' style: JetBrains Mono capitals, their size, spacing and colour (the owner's,
+   1 December 2026) */
+
+/* More room (the owner's, 1 December 2026): the rail 8px more at each side (112px, 72px with icons alone); each item of
+   an area's list 8px more at each side and 8px taller; the area's title starts where its items' words do */
+.sg-sidebar:has(.sg-rail) { --sg-rail-w: calc(var(--sg-space-xxl) * 3.5); }
+.sg-sidebar.is-rail-compact { --sg-rail-w: calc(var(--sg-space-xxl) * 2.25); }
+.sg-rail { padding-left: var(--sg-space-m); padding-right: var(--sg-space-m); }
+.sg-area-list.sg-nav a { padding: var(--sg-space-m) var(--sg-space-xl); }
+
+/* An area's items told apart as the rail's and the tabs' are (the owner's, 1 December 2026): at rest muted, their mark
+   too; under the pointer the text's colour; the page shown in the text's colour, its mark whole, on the rail's chosen fill */
+.sg-area-list.sg-nav a { color: var(--sg-muted); }
+.sg-area-list.sg-nav a .sg-nav-mark { color: var(--sg-muted); opacity: 0.6; }
+.sg-area-list.sg-nav a:hover { color: var(--sg-text); }
+.sg-area-list.sg-nav a:hover .sg-nav-mark { color: var(--sg-text); opacity: 0.8; }
+.sg-sidebar { --sg-nav-chosen: color-mix(in srgb, var(--sg-text) 18%, transparent); }   /* the rail's and the lists' chosen fill */
+.sg-area-list.sg-nav a.active { color: var(--sg-text); background: var(--sg-nav-chosen); }
+.sg-area-list.sg-nav a.active .sg-nav-mark { color: var(--sg-text); opacity: 1; }
+/* An area's items run from line to line, with less room inside (the owner's, 1 December 2026): no margin at their
+   sides, 16px from their edge to their words, square where they meet the lines; the area's title starts with them */
+/* The items take the rail's shape: a rounded fill inset 8px from each side, the text still on the titles' 16px line
+   (the owner's, 1 December 2026, in place of the side-to-side rows) */
+.sg-area-list.sg-nav a {     border-radius: var(--sg-control-radius); transition: background-color var(--sg-fast), color var(--sg-fast); }
+.sg-area-list.sg-nav a:hover:not(.active) { background: var(--sg-nav-hover); }
+
+/* Mode, one of the rail's buttons at its foot (the owner's, 1 December 2026) */
+.sg-rail > .sg-rail-mode { margin-top: auto; }
+.sg-rail-mode .sg-rail-ic svg { width: calc(var(--sg-mark) * 1.25); height: calc(var(--sg-mark) * 1.25); }
+/* An area's title stays at the top of its list while it scrolls (the owner's, 1 December 2026) */
+.sg-area-head { position: sticky; top: 0; z-index: 1; background: var(--sg-bg-2); }
+/* Fold the menu: its button at the head's right; folded, the rail stays, with a button at its top to open the menu
+   again (the owner's, 1 December 2026) */
+.sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header { position: relative; padding-right: calc(var(--sg-space-l) + var(--sg-icon-btn)); }
+.sg-side-fold { position: absolute; right: var(--sg-space-s); top: 50%; transform: translateY(-50%); }
+@media (min-width: 1101px) {
+  /* Folded, the menu narrows to its rail (the areas' icons stay, the head and the list go), on a side panel's timing */
+
+  .sg-menu-folded .sg-sidebar:has(.sg-rail) { width: var(--sg-rail-w); }
+  .sg-menu-folded .sg-sidebar:not(.is-folding) > .sg-sidebar-header, .sg-menu-folded .sg-sidebar:not(.is-folding) .sg-areas-col, .sg-menu-folded .sg-sidebar > .sg-side-grip { display: none; }
+}
+.sg-mode-ctl--toggle[hidden] { display: none; }   /* pressed through the rail's Mode button only */
+@media (prefers-reduced-motion: reduce) { .sg-sidebar:has(.sg-rail), .sg-menu-folded .sg-sidebar { transition: none; } }
+
+.sg-sidebar { --sg-peek-bg: color-mix(in srgb, var(--sg-text) 5%, var(--sg-bg-2)); }   /* a step lighter than the menu, so it lifts off it */
+/* 2px more between an area's icon square and its name (4px) (the owner's, 1 December 2026) */
+.sg-rail-btn { gap: var(--sg-space-xs); }
+/* On a large screen the page never scrolls sideways: what is drawn past its sides on purpose (a stuck bar's full-width
+   line) is clipped, which keeps every stuck bar stuck (the owner's, 1 December 2026). A phone's wide tables still
+   scroll inside their own box. */
+@media (min-width: 1101px) { .sg-main { overflow-x: clip; } }
+
+/* The button that opens a folded menu, at the rail's top, shown only while folded */
+.sg-rail > .sg-rail-unfold { display: none; }
+@media (min-width: 1101px) { .sg-menu-folded .sg-rail > .sg-rail-unfold { display: flex; } }
+/* Folded, hovering an icon still shows its list: the column floats beside the rail, over the page, holding only the
+   preview card (the owner's, 1 December 2026) */
+.sg-side-body { position: relative; }
+
+/* While a folded menu shows a preview, the menu sits above the page and its stuck bar (25), under panels and dialogs */
+.sg-menu-folded .sg-sidebar.is-peeking { z-index: 30; }
+/* While it folds or opens, the head and the list keep their full width and are clipped by the narrowing menu, so they
+   slide out of view rather than vanish or wrap again (the owner's, 1 December 2026: it flickered) */
+.sg-sidebar.is-folding .sg-side-body { overflow: hidden; }
+.sg-sidebar.is-folding .sg-areas-col { flex: none; width: calc(var(--sg-side-w, 304px) - var(--sg-rail-w)); }
+.sg-sidebar.is-folding { overflow: hidden; }
+/* The head is always as wide as the open menu: a narrowing menu clips it, never squeezes it, so the system's name is
+   measured the same at every moment (the owner's, 1 December 2026) */
+@media (min-width: 1101px) and (hover: hover) { .sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header { min-width: calc(var(--sg-side-w, 304px) - var(--sg-line-width, 1px)); } }
+.sg-embed .sg-sidebar.sg-sidebar { display: none; }   /* a page in a side panel never shows the menu */
+@media (min-width: 1101px) { .sg-controlbar { min-height: var(--sg-stripe-h, auto); box-sizing: border-box; } }
+/* Dragging the menu's edge follows the pointer at once: no width animation while it is held (the owner's, 1 December 2026) */
+.sg-side-resizing .sg-sidebar { transition: none; }
+
+.sg-sidebar.is-peeking .sg-areas > .sg-area:not(.is-peek) { opacity: 0.35; transition: opacity var(--sg-fast); }   /* the list behind, never the card's own section */
+@media (prefers-reduced-motion: reduce) { .sg-sidebar.is-peeking .sg-area:not(.is-peek) { transition: none; } }
+
+@media (min-width: 1101px) {
+  .sg-menu-folded .sg-sidebar:not(.is-folding) > .sg-sidebar-header { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; width: var(--sg-rail-w); min-height: var(--sg-stripe-h, auto); padding-left: 0; padding-right: 0; }
+  .sg-menu-folded .sg-sidebar:not(.is-folding) > .sg-sidebar-header > :not(.sg-side-mono) { display: none; }
+  
+}
+
+/* One list (the owner's, 1 December 2026): every area a section under its own stuck title; Components opens and closes
+   with its title, its search inside; a page of one area is listed as itself */
+
+/* The folded menu's card: beside the rail, over the page, its section in it (the owner's, 1 December 2026) */
+.sg-area-fly { display: none; }
+@media (min-width: 1101px) {
+  .sg-menu-folded .sg-area-fly.is-open { display: block; position: absolute; z-index: 2; left: var(--sg-rail-w);   width: calc(var(--sg-side-w, 304px) - var(--sg-rail-w)); overflow: hidden auto;   border-left: 0;   }
+
+}
+.sg-area-fly.is-in { animation: sg-peek-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sg-area-fly.is-out { animation: sg-peek-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; pointer-events: none; }
+.sg-area-fly.is-swap-down > * { animation: sg-swap-down 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sg-area-fly.is-swap-up > * { animation: sg-swap-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .sg-area-fly.is-in, .sg-area-fly.is-out, .sg-area-fly.is-swap-down > *, .sg-area-fly.is-swap-up > * { animation: none; } }
+/* Folded: the head holds only the button that opens the menu, centred on the rail's width; the rail below is
+   unchanged (the owner's, 1 December 2026) */
+.sg-sidebar-header > .sg-rail-unfold { display: none; }
+@media (min-width: 1101px) {
+  .sg-menu-folded .sg-sidebar:not(.is-folding) > .sg-sidebar-header > .sg-rail-unfold { display: flex; width: auto; }
+  
+}
+/* Folded, the hover panel is the open menu's list as it is: the menu's full height and background, a line at its edge,
+   no card (the owner's, 1 December 2026) */
+@media (min-width: 1101px) {
+  .sg-menu-folded .sg-area-fly.is-open { top: 0; bottom: 0; border: 0; border-right: var(--sg-line); border-radius: 0; box-shadow: none; background: var(--sg-bg-2); }
+  .sg-menu-folded .sg-area-fly .sg-area-head { background: var(--sg-bg-2); }
+}
+/* The hover panel over everything on the page, sticky titles and breadcrumbs included, from opening to the end of its
+   closing slide (the owner's, 1 December 2026); the menu goes back to its own level once the panel is gone. */
+.sg-menu-folded .sg-sidebar:has(.sg-area-fly.is-open) { z-index: 26; }
+/* More room inside the menu's list (the owner's, 1 December 2026: it looked tight): the items' fills 12px in from each
+   side, their text and the section titles on one 20px line */
+
+.sg-area-list.sg-nav a { margin-left: var(--sg-space-m); margin-right: var(--sg-space-m); }
+/* Folding and opening the menu (the owner's, 1 December 2026): one smooth move on the page's own easing, the list and
+   the name fading out as it closes and in as it opens, so it reads as the same menu narrowing, never a new panel; and
+   its right-hand line drawn above everything in it, so nothing inside covers it at any width. */
+@media (min-width: 1101px) {
+  .sg-sidebar:has(.sg-rail) { transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }   /* one curve, the same both ways, so opening is closing played backwards (the owner's, 1 December 2026) */
+  .sg-sidebar:has(.sg-rail)::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; border-right: var(--sg-line); z-index: 5; pointer-events: none; }
+  .sg-sidebar.is-folding:not(.is-unfolding) > .sg-sidebar-header > :not(.sg-side-fold, .sg-rail-unfold), .sg-sidebar.is-folding:not(.is-unfolding) .sg-areas-col { animation: sg-fade-out 0.2s linear forwards; }   /* gone in the first two thirds of the move */
+  .sg-sidebar.is-unfolding > .sg-sidebar-header > :not(.sg-side-fold, .sg-rail-unfold), .sg-sidebar.is-unfolding .sg-areas-col { animation: sg-fade-in 0.2s linear 0.1s both; }   /* back in the last two thirds: closing in reverse */
+}
+@media (prefers-reduced-motion: reduce) { .sg-sidebar.sg-sidebar:has(.sg-rail) { transition: none; } .sg-sidebar.is-folding *, .sg-sidebar.is-unfolding * { animation: none !important; } }
+/* Dragging the menu's edge never animates, over the fold's easing above */
+.sg-side-resizing .sg-sidebar.sg-sidebar.sg-sidebar { transition: none; }
+/* A phone's or tablet's drawer: the system's name keeps clear of its close button */
+@media (max-width: 1100px) { .sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header { padding-right: calc(var(--sg-control-h) + var(--sg-space-l) + var(--sg-space-s)); } }
+/* The theme (a system's brand and mode switches) at the top bar's left, the search always at its top right
+   (the owner's, 1 December 2026): on a tablet beside it, before the search; on a phone the search stays on the top
+   row beside the menu button and the theme takes the row under it, from the left. */
+@media (min-width: 721px) and (max-width: 1100px) { #mode-controls { order: 0; } #mode-controls:empty, #mode-controls:not(:has(> :not([hidden]))) { display: none; } }
+@media (max-width: 720px) { #mode-controls { order: 2; } .sg-controlbar:has(.sg-brand-ctl) #mode-controls { flex-basis: 100%; } }
+/* An area's title: its name, then its count at its right */
+.sg-area-title { align-items: center; }
+.sg-area-end { display: inline-flex; align-items: center; gap: var(--sg-space-s); }
+.sg-area-title { gap: var(--sg-space-s); }   /* the count never runs into the title's name */
+/* Folded (or a page of one area), the rail is the menu's edge: one line there, the menu's own, never the rail's on top
+   of it; and the rail's width grip goes with the list (the owner's, 1 December 2026: the lines overlapped) */
+@media (min-width: 1101px) {
+  .sg-menu-folded .sg-sidebar:not(.is-folding) .sg-rail { border-right-color: transparent; }
+  .sg-menu-folded .sg-sidebar .sg-rail > .sg-rail-grip { display: none; }
+}
+/* More room inside the menu again (the owner's, 1 December 2026: still tight): 24px above each section's title and
+   under its last item, each item's fill 12px in from the sides with 12px inside it, so its text and the section titles
+   share one 24px line */
+.sg-area-head { padding-top: var(--sg-space-xl); padding-left: var(--sg-space-xl); padding-right: var(--sg-space-xl); }
+.sg-area-list { padding-bottom: var(--sg-space-xl); }
+.sg-area-list.sg-nav a { padding-left: var(--sg-space-m); padding-right: var(--sg-space-m); }
+/* The line between the menu's sections keeps to its side padding, never edge to edge (the owner's, 1 December 2026);
+   drawn on the section's title, so it stays with it when the title sticks */
+.sg-area + .sg-area { border-top: 0; }
+.sg-area + .sg-area > .sg-area-head::before { content: ''; position: absolute; top: 0; left: var(--sg-space-xl); right: var(--sg-space-xl); border-top: var(--sg-line); pointer-events: none; }
+/* A page's label (System, Prototypes) on the same line as the menu's first label: both 24px under the bar across the
+   top (the owner's, 1 December 2026) */
+@media (min-width: 1101px) { .sg-controlbar.sg-controlbar { margin-bottom: calc(var(--sg-space-xl) - 2px); } }   /* 2px less: the page keeps 2px of its own above a section's first line */
+/* A phone's or tablet's menu (the owner's, 1 December 2026): the rail its icons alone, no names under them, as narrow
+   as the compact rail; the menu as wide as the screen gives, 32px of the page still showing beside it so it reads as
+   laid over the page */
+@media (max-width: 1100px) {
+  .sg-sidebar.sg-sidebar:has(.sg-rail) { --sg-rail-w: calc(var(--sg-space-xxl) * 2.25); width: min(calc(100vw - var(--sg-space-xxl)), 480px); }
+  .sg-sidebar.sg-sidebar .sg-rail-lb { display: none; }
+  .sg-sidebar .sg-rail { gap: calc(var(--sg-space-s) + var(--sg-space-xs)); }
+}
+/* The theme switch starts on the page's own left edge, under the title's first letter: an empty switch group (the
+   light and dark one, now the rail's Mode) takes no room and no gap before it (the owner's, 1 December 2026) */
+#mode-controls > .sg-modes:not(:has(> :not([hidden]))) { display: none; }
+/* About a page (the owner's, 1 December 2026): its i button at the title line's right, beside the page's own actions
+   (Export, Download), each the same small square button with its icon alone */
+.sg-btn.sg-icon-only { box-sizing: border-box; width: var(--sg-control-h); height: var(--sg-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; justify-content: center; flex: none; }
+.sg-btn.sg-icon-only > svg { width: var(--sg-mark); height: var(--sg-mark); margin: 0; }
+.sg-section > h2 > .sg-section-actions:not([hidden]) { gap: var(--sg-space-s); }
+.pg-head > .sg-about-btn { margin-left: var(--sg-space-s); }
+.pg-head > h2 + .sg-about-btn { margin-left: auto; }
+.sg-about-text { margin: 0; font-size: var(--sg-s); line-height: var(--sg-lh-read); color: var(--sg-text); }
+.sg-about-links { display: flex; flex-wrap: wrap; gap: var(--sg-space-s); }
+/* 24px more under every page's title before what the page shows (the owner's, 1 December 2026) */
+.sg-main .sg-section > h2, .sg-main .pg-header > .pg-head { margin-bottom: var(--sg-space-xl); }
+
+/* A component's page: its name 32px closer to its tabs, and its version a small chip beside the name (the owner's,
+   1 December 2026) */
+.sg-main .pg-header > .pg-head { margin-bottom: calc(var(--sg-space-xl) - var(--sg-space-xxl)); }
+.pg-head > .sg-comp-code { flex-basis: 100%; order: 3; display: flex; align-items: center; gap: var(--sg-space-s); margin: 0; font-size: var(--sg-s); color: var(--sg-text-2); }
+.sg-comp-code > .sg-version { margin-left: 0; font-family: var(--sg-font-mono); }
+.sg-comp-code > code { font-family: var(--sg-font-mono); font-size: var(--sg-s); color: var(--sg-text-2); }
+.pg-head > .pg-status { flex-basis: 100%; order: 4; margin: var(--sg-space-s) 0 0; font-size: var(--sg-s); color: var(--sg-text-2); }   /* a part, or only in the code: a line of the head, under the class */
+/* About a page beside it on a large screen (the owner's, 1 December 2026): a slim column at the page's right that the
+   page makes room for, opening and closing with the page's overlay timings, never over the page; a smaller screen
+   opens it as the side panel */
+.sg-about-dock { display: none; }
+@media (min-width: 1101px) {
+
+  .sg-about-dock { display: block; flex: none; position: sticky; top: 0; align-self: flex-start; height: 100vh; width: 0; overflow: hidden; background: var(--sg-bg); transition: width var(--sg-overlay-out); }
+  .sg-about-dock.is-open { width: var(--sg-about-w); transition: width var(--sg-overlay-in); }
+  .sg-about-dock-in { position: relative; box-sizing: border-box; width: var(--sg-about-w); height: 100%; overflow-y: auto; border-left: var(--sg-line); padding: 0 var(--sg-space-xl) var(--sg-space-xxl); }
+  .sg-about-dock .sg-about-close { position: absolute; top: var(--sg-space-xl); right: var(--sg-space-xl); z-index: 8; }
+  .sg-about-dock .sg-panel-head { padding-right: calc(var(--sg-control-h) + var(--sg-space-s)); }
+  .sg-about-dock .sg-panel-head > h2, .sg-about-dock .sg-panel-head > h1 { font-size: var(--sg-xl); }
+  .sg-about-btn[aria-expanded="true"] { background: var(--sg-nav-chosen, var(--sg-a2)); color: var(--sg-text); }
+  /* One scroll, the page's: the dock as tall as what it says (never less than the window), scrolling with the page
+     until its end is in view, then staying (--sg-dock-h, 38-about-a-page.js). Never a second scrollbar. */
+  .sg-about-dock:not(#sg-none) { height: auto; min-height: 100vh; top: min(0px, calc(100vh - var(--sg-dock-h, 100vh))); }
+  .sg-about-dock-in:not(#sg-none) { height: auto; min-height: 100vh; overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-about-dock, .sg-about-dock.is-open { transition: none; } }
+/* About a page, written as the page writes itself (the owner's, 1 December 2026): on the page's own ground, its label
+   and title as the page's, and its parts one under another with a line between them, as a table's rows, no boxes */
+.sg-about-dock { --sg-bg: color-mix(in srgb, var(--sg-bg-page), var(--sg-surface) 60%); }
+[data-sg-scheme="dark"] .sg-about-dock { --sg-bg: var(--sg-bg-page); }
+@media (min-width: 1101px) { .sg-about-dock, .sg-about-dock-in { background: var(--sg-bg); } }
+.sg-about-head { display: flex; flex-direction: column; gap: var(--sg-space-xs); padding: var(--sg-space-xl) 0 var(--sg-space-l); }
+.sg-about-head > .sg-section-badge { margin: 0; }
+.sg-about-title { margin: 0; font-size: var(--sg-xl); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: normal; }
+.sg-about { display: flex; flex-direction: column; }
+.sg-about-part { display: flex; flex-direction: column; gap: var(--sg-space-s); padding: var(--sg-space-l) 0; border-top: var(--sg-line); }
+.sg-about-label { margin: 0; font-family: var(--sg-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--sg-xs); font-weight: var(--sg-control-weight); color: var(--sg-label-colour); }
+.sg-about .sg-about-text { color: var(--sg-text); }
+#sg-about-panel .sg-about-part:first-child { border-top: 0; padding-top: 0; }
+.sg-about-title.sg-about-title { font-size: var(--sg-display-s); }   /* the page's next text size up from 20px: its small display size (the owner's, 1 December 2026) */
+/* The Info panel 40px wider, and a component's details as one list, each name and value on its own line, left aligned
+   (the owner's, 1 December 2026) */
+@media (min-width: 1101px) { :root { --sg-about-w: 416px; } }
+
+.sg-about-part > .sg-about-text + .sg-about-text { margin-top: var(--sg-space-xs); }
+.sg-about-text > b { font-weight: var(--sg-heading-weight); color: var(--sg-text); }
+/* The Info panel's close: still the borderless icon button, at the page's 40px control size so it is easy to hit (the owner's, 1 December 2026) */
+.sg-about-dock .sg-btn.sg-about-close { width: var(--sg-control-h); height: var(--sg-control-h); min-width: 0; min-height: 0; top: calc(var(--sg-space-xl) - var(--sg-space-s)); right: calc(var(--sg-space-xl) - var(--sg-space-s)); border-radius: var(--sg-control-radius); }
+.sg-about-close > svg { width: calc(var(--sg-mark) * 1.25); height: calc(var(--sg-mark) * 1.25); }
+/* A card's ? is never drawn, not even for the moment before the page's script moves what it says into the Info panel
+   (the owner's, 1 December 2026: it flashed on reload) */
+.sg-health-tile .sg-health-top .sg-tip { display: none; }
+/* Icons and Tokens without boxes, as the other pages' tables (the owner's, 1 December 2026): each icon size and the
+   stroke widths run the page's whole width under a line, their heads in the label style on the page's padding; the
+   tokens' collections and groups a plain column beside the table, the table open to the page's right edge */
+.sg-main .sg-token-cards > .pg-inspect { margin-inline: calc(-1 * var(--sg-main-pad)); border: 0; border-radius: 0; box-shadow: none; background: var(--sg-bg); overflow: visible; }
+.sg-main .sg-token-cards > .pg-inspect > .pg-inspect-head { padding-left: var(--sg-main-pad); padding-right: var(--sg-main-pad); }
+.sg-main .sg-token-cards > .pg-inspect > :not(.pg-inspect-head):not(table) { padding-left: var(--sg-main-pad); padding-right: var(--sg-main-pad); }
+.sg-main .sg-token-cards > .pg-inspect table :is(th, td):first-child { padding-left: var(--sg-main-pad); }
+.sg-main .sg-token-cards > .pg-inspect table :is(th, td):last-child { padding-right: var(--sg-main-pad); }
+
+.sg-main .sg-tk-table.pg-inspect { border: 0; border-radius: 0; background: var(--sg-bg); }
+.sg-main .sg-tk-table.pg-inspect > .pg-inspect-head { border-top: var(--sg-line); }
+
+/* Icons on a true grid (the owner's, 1 December 2026): every cell square-cornered and ruled on its right and below, the
+   grid the page's whole width; a stroke width shown as a line drawn that thick */
+.sg-main .sg-token-cards > .pg-inspect > .sg-icon-grid { gap: 0; }
+.sg-icon-grid > .icon-chip { border-radius: 0; }
+
+/* The Info panel's head never covers its close button: its label is not lifted as a page's label is, its words keep
+   clear of the button, and the button sits above everything in the panel (the owner's, 1 December 2026: the label took
+   the middle of the button's clicks) */
+.sg-about-head > .sg-section-badge { position: static; z-index: auto; }
+.sg-about-head { padding-right: calc(var(--sg-control-h) + var(--sg-space-s)); }
+.sg-about-dock .sg-btn.sg-about-close { z-index: 30; }
+/* No corner anywhere on a page's tables (the owner's, 1 December 2026, said more than once): a table's card, its head
+   and the pieces that drew a stuck head's corners are all square, on every page and in every card that holds a table */
+.sg-main .pg-inspect:not(.sg-lead-card):not(#sg-none), .sg-main :is(.pg-inspect-head, .pg-code-head):not(#sg-none) { border-radius: 0; }
+.sg-main :is(.pg-inspect-head, .pg-code-head):not(#sg-none)::before, .sg-main :is(.pg-inspect-head, .pg-code-head):not(#sg-none)::after { content: none; }
+.sg-main .pg-par-table tr:first-child > th:not(#sg-none) { border-radius: 0; }
+/* The icons' grid runs from the page's left edge to its right: no padding before its first column, so every row's
+   line is whole */
+
+.sg-icon-grid > .icon-chip.icon-chip { padding: calc(var(--sg-space-xl) + var(--sg-space-s)) calc(var(--sg-space-m) + var(--sg-space-s)); }   /* 8px more room around each icon on every side (the owner's, 1 December 2026) */
+/* The icons' grid is a table: no line above its head, one under it, as every table on the page */
+/* The icons' grid keeps to the page's padding, so its first and last columns line up with everything else, and each
+   row's line still runs the whole width, past the padding to both edges (the owner's, 1 December 2026). Drawn solid
+   so the extensions never show a darker overlap. */
+.sg-main .sg-token-cards > .pg-inspect > .sg-icon-grid:not(#sg-none) { padding: 0 var(--sg-main-pad); }
+/* No line above any table head on a page, a card's head included (the icons' sizes, Code's Details, Tokens): as the
+   other tables, only the line under it (the owner's, 1 December 2026) */
+.sg-main .pg-inspect:not(.sg-lead-card) > .pg-inspect-head:not(#sg-none) { box-shadow: none; }
+.sg-main .sg-token-cards > .pg-inspect:not(#sg-none) { border-top: 0; }
+/* Each icon cell is ruled on its (a line, never a shadow, which drew grey blocks by copying the whole cell)
+   right, and its bottom line is a line of its own that runs past the page's padding to both edges */
+.sg-icon-grid > .icon-chip.icon-chip.icon-chip { position: relative; box-shadow: inset calc(-1 * var(--sg-line-width, 1px)) 0 0 0 var(--sg-line-solid); gap: calc(var(--sg-space-xs) + var(--sg-space-s)); }   /* 8px more between an icon and its name (the owner's, 1 December 2026) */
+.sg-icon-grid > .icon-chip::after { content: ''; position: absolute; left: calc(-1 * var(--sg-main-pad)); right: calc(-1 * var(--sg-main-pad));  border-bottom: var(--sg-line-width, 1px) solid var(--sg-line-solid); pointer-events: none; }
+/* Buttons side by side are 16px apart wherever they sit: a title line's actions, the Info panel's links, a page's head
+   links (the owner's, 1 December 2026: twice the 8px they had) */
+.sg-section > h2 > .sg-section-actions:not([hidden]):not(#sg-none), .sg-about-links:not(#sg-none), .pg-head-links:not(#sg-none), .pg-head:not(#sg-none) { column-gap: var(--sg-space-l); }
+/* The icons' grid closed on both sides: a line down the left of its first column, as its last column has on its right,
+   and its last line running to both edges even under a row that is not full (the owner's, 1 December 2026) */
+.sg-main .sg-token-cards > .pg-inspect > .sg-icon-grid { background: linear-gradient(var(--sg-line-solid), var(--sg-line-solid)) var(--sg-main-pad) 0 / var(--sg-line-width, 1px) 100% no-repeat; }
+.sg-main .sg-token-cards > .pg-inspect:has(> .sg-icon-grid):not(#sg-none) { border-bottom: var(--sg-line-width, 1px) solid var(--sg-line-solid); }
+/* A row's line sits on the boundary below it, so under the last row it falls exactly on the grid's closing line: one
+   line, never two (the owner's, 1 December 2026) */
+.sg-icon-grid > .icon-chip::after { bottom: calc(-1 * var(--sg-line-width, 1px)); }
+/* Every row's side panel (Rules, Accessibility, Documentation, Requests, Decisions, Activity, a token) written as the
+   Info panel is (the owner's, 1 December 2026): no boxed cards, each part a small label and what it holds, a line
+   between parts. The theme editor keeps its own layout. */
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body:not(#sg-none) { gap: 0; }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card):not(#sg-none) { border: 0; border-top: var(--sg-line); border-radius: 0; box-shadow: none; background: none; overflow: visible; padding: var(--sg-space-l) 0; }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card):first-child:not(#sg-none) { border-top: 0; }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card) > .pg-inspect-head:not(#sg-none) { padding: 0 0 var(--sg-space-s); border: 0; box-shadow: none; border-radius: 0;
+  font-family: var(--sg-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); color: var(--sg-label-colour); }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card) > .pg-inspect-head::before, .sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card) > .pg-inspect-head::after { content: none; }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card) > .sg-row-detail-body:not(#sg-none) { padding: 0; }
+/* Scrolled: a page's title at the page's 20px heading size, its i button hidden (the owner's, 1 December 2026) */
+.sg-scrolled .sg-main .sg-section > h2:not(#sg-none), .sg-scrolled .sg-main .pg-head > h2:not(#sg-none) { font-size: var(--sg-display-s); }   /* the page's small display size, 30px: still a title (the owner's, 1 December 2026: 20px was too small) */
+.sg-scrolled .sg-main .sg-about-btn { opacity: 0; visibility: hidden; pointer-events: none; }
+/* A row under the pointer nudges its arrow 4px toward where it leads, and eases it back on leaving: on a device that
+   can point only (the owner's, 1 December 2026) */
+@media (hover: hover) and (pointer: fine) {
+  .sg-main tr :is(.sg-mx-go, .sg-row-go, .sg-tk-open-cell) svg { transition: transform var(--sg-move); }
+  .sg-main tr:hover :is(.sg-mx-go, .sg-row-go, .sg-tk-open-cell) svg { transform: translateX(var(--sg-space-xs)); }
+}
+@media (prefers-reduced-motion: reduce) { .sg-main tr :is(.sg-mx-go, .sg-row-go, .sg-tk-open-cell) svg { transition: none; transform: none; } }
+/* The same room around every divider as the menu's: 24px above the line and 24px under it, in the menu, a row's side
+   panel and the Info panel alike, and no divider straight under a panel's title (the owner's, 1 December 2026) */
+.sg-about-part:not(#sg-none) { padding: var(--sg-space-xl) 0; gap: var(--sg-space-s); }
+.sg-about > .sg-about-part:first-child:not(#sg-none) { border-top: 0; padding-top: var(--sg-space-s); }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card):not(#sg-none) { padding: var(--sg-space-xl) 0; }
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card):first-child:not(#sg-none):not(#sg-none-2) { padding-top: var(--sg-space-s); }
+/* A panel's list of changes spreads over the panel's width, its columns sharing it evenly, its head in the table head's
+   label style and stuck at the panel's top as a table's head is (the owner's, 1 December 2026) */
+@media (min-width: 601px) {
+  .sg-row-detail-body .sg-cx-rows:not(#sg-none) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sg-space-l); }
+  .sg-row-detail-body .sg-cx-rows--3:not(#sg-none) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.sg-row-detail-body .sg-cx-row--head:not(#sg-none) > span { font-family: var(--sg-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--sg-xs); color: var(--sg-label-colour); }
+/* What to do keeps its card: the panel's call to action stands out from the lined parts under it, which start right after
+   it with no line of their own; every part's content in the page's text colour, brighter than its label (the owner's,
+   1 December 2026) */
+.sg-comp-panel .sg-row-detail-body:not(#sg-none) { color: var(--sg-text); }
+/* A page's title box is exactly its text's height, so the room under it is its own fixed padding whatever its size:
+   the filters stuck under it keep one gap, large title or small (the owner's, 1 December 2026) */
+:root { --sg-title-lh: 1; }   /* the page's titles set solid: their box their text's height */
+.sg-main .sg-section > h2:not(#sg-none), .sg-main .pg-head > h2:not(#sg-none) { line-height: var(--sg-title-lh); }
+.sg-scrolled .sg-main .sg-section > h2:not(#sg-none) { padding-bottom: var(--sg-space-xl); }   /* 24px under a stuck title, with or without filters under it (the owner's, 1 December 2026) */
+.sg-scrolled .sg-main .sg-section:has(> :is(.sg-todo-head, .sg-todo, .sg-tokens-chips, .sg-chips)) > h2:not(#sg-none) { padding-bottom: var(--sg-space-xl); }   /* 16px more only where filters stick under it; a title alone keeps 8px */   /* 16px more between the scrolled title and the filters (the owner's, 1 December 2026) */
+/* What the agents read, written clearly (the owner's, 1 December 2026): each source (Figma, Contract) a small heading
+   with room above it, under it each thing it holds as a name and its value side by side, and a list of names inside a
+   sentence flowing with the sentence, its full stop and what follows staying on the line */
+.sg-row-detail-body > p.sg-il-line:has(> strong:only-child) { margin: var(--sg-space-l) 0 var(--sg-space-s); font-size: var(--sg-s); }
+.sg-row-detail-body > p.sg-il-line:has(> strong:only-child):first-child { margin-top: 0; }
+.sg-row-detail-body > p.sg-il-line > strong:only-child { font-weight: var(--sg-heading-weight); color: var(--sg-text); }
+.sg-row-detail-body .sg-il-group:not(#sg-none) {  grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: var(--sg-space-l); align-items: baseline; margin: 0 0 var(--sg-space-s); }
+.sg-row-detail-body .sg-il-group > .sg-il-head { margin: 0; font-size: var(--sg-s); color: var(--sg-muted); }
+.sg-row-detail-body .sg-il-group > :not(.sg-il-head) { grid-column: 2;   line-height: var(--sg-lh-read);  }
+.sg-row-detail-body > p .sg-il-codes:not(#sg-none) { display: inline; margin: 0; }
+.sg-row-detail-body > p .sg-il-codes > .sg-name { display: inline-block; margin: 0 var(--sg-space-xxs) var(--sg-space-xxs) 0; vertical-align: baseline; }
+@media (max-width: 600px) { .sg-row-detail-body .sg-il-group:not(#sg-none) { grid-template-columns: minmax(0, 1fr); } .sg-row-detail-body .sg-il-group > :not(.sg-il-head) { grid-column: 1; } }
+.sg-about-head > .sg-panel-crumbs { margin: 0; position: static; }
+/* A row's side panel titles at the page's small display size (30px), as the Info panel's: a long title (a rule's
+   sentence) never fills the panel (the owner's, 1 December 2026) */
+/* In a side panel each part's label stays in view under the panel's title as it scrolls, as a page's stuck heads do
+   (the owner's, 1 December 2026), on the panel's own ground so what scrolls under it is hidden */
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card) > .pg-inspect-head:not(#sg-none):not(#sg-none-2) { position: sticky; top: var(--sg-panel-head-h, 0px); z-index: 6; background: var(--sg-bg); padding-top: var(--sg-space-s); margin-top: calc(-1 * var(--sg-space-s)); }
+/* A table's last row has its line under it too, as every row above it (the owner's, 1 December 2026) */
+.sg-main .pg-par-card .pg-par-table > tbody > tr:last-child > td:not(#sg-none) { border-bottom: var(--sg-line); }
+.sg-main .sg-tk-table table > tbody > tr:last-child > :is(td, th):not(#sg-none) { border-bottom: var(--sg-line); }
+/* A phone's or tablet's menu closes with the same fold button as a large screen's, at its head's right; no cross */
+@media (max-width: 1100px) {
+  .sg-sidebar .sg-side-fold:not(#sg-none) { display: inline-flex; width: var(--sg-control-h); height: var(--sg-control-h); }
+  .sg-sidebar .sg-nav-close:not(#sg-none) { display: none; }
+}
+/* Scrolled, a title line's actions (Export, Download, i) step away with the title's size change: only the title stays
+   stuck (the owner's, 1 December 2026) */
+.sg-scrolled .sg-main .sg-section > h2 > .sg-section-actions:not(#sg-none), .sg-scrolled .sg-main .pg-head > .sg-btn:not(#sg-none) { opacity: 0; visibility: hidden; pointer-events: none; }
+/* The system's name 8px smaller at its largest: 20px, the page's own size, still fitted to one line (the owner's,
+   1 December 2026) */
+.sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header .sg-title.sg-wordmark:not(#sg-none) { font-size: calc(var(--sg-xl) * var(--sg-wordmark-fit, 1)); }
+/* Folding and opening use one button size and one icon size, and the fold button rides the menu's narrowing edge to
+   the very spot the open button takes, so nothing jumps or blinks as they swap (the owner's, 1 December 2026) */
+@media (min-width: 1101px) {
+  .sg-sidebar:has(> .sg-side-body) > .sg-sidebar-header { position: static; }
+  .sg-sidebar .sg-btn.sg-side-fold:not(#sg-none) { position: absolute; z-index: 9; top: calc(var(--sg-stripe-h, 96px) / 2); right: calc((var(--sg-rail-w) - var(--sg-control-h)) / 2); transform: translateY(-50%); width: var(--sg-control-h); height: var(--sg-control-h); border-radius: var(--sg-control-radius); }
+}
+@media (min-width: 1101px) { html:not(.sg-menu-folded) .sg-sidebar:not(.is-single-area):has(> .sg-side-body) > .sg-sidebar-header:not(#sg-none), html.sg-menu-folded .sg-sidebar.is-folding:has(> .sg-side-body) > .sg-sidebar-header:not(#sg-none) { padding-right: calc((var(--sg-rail-w) - var(--sg-control-h)) / 2 + var(--sg-control-h) + var(--sg-space-s)); } }   /* the name keeps clear of the fold button */
+/* The part after What to do has its line above it too, and a list's own column heads stay stuck under the part's
+   label, the two together, as a table's head under a page's title (the owner's, 1 December 2026) */
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect:not(.sg-lead-card) > .pg-inspect-head { line-height: var(--sg-lh); }
+.sg-comp-panel .sg-row-detail-body .sg-cx-row--head:not(#sg-none) { position: sticky; top: calc(var(--sg-panel-head-h, 0px) + 2 * var(--sg-space-s) + var(--sg-xs) * var(--sg-lh)); z-index: 5; background: var(--sg-bg); padding-top: var(--sg-space-s); padding-bottom: var(--sg-space-s); }
+.sg-comp-panel .sg-panel-head > :is(h1, h2):not(#sg-none):not(#sg-none-2) { font-size: calc(var(--sg-display-s) + var(--sg-space-l)); }   /* 16px more than the small display size (the owner's, 1 December 2026) */
+/* Who owns or acts on a row is said on one line ("Design and engineering"): its column takes the width it needs
+   (the owner's, 1 December 2026) */
+.sg-main td:is([data-label="Owned by"], [data-label="Who acts"]):not(#sg-none) { white-space: nowrap; }
+/* The page's own text rendering, whatever the system's stylesheet sets on html and body (a system that turns on
+   antialiased smoothing drew the whole page thinner): the browser's default, as on any system that sets none. What
+   the system draws (its previews) keeps the system's own (the owner's, 1 December 2026) */
+.sg-layout, .sg-comp-panel, .sg-dialog, .sg-select-list, .sg-menu, .sg-tip-bubble, .sg-token-pop, .sg-about-dock { -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; }
+:is(.pg-preview, .pg-frame, .pg-story, .sg-bk) { -webkit-font-smoothing: inherit; }
+/* Half the room between a page's filters and the table under them (16px, was 32px), stuck or not (the owner's,
+   1 December 2026) */
+.sg-main .sg-todo-head:not(#sg-none) { padding-bottom: var(--sg-space-l); }
+/* The title changes size smoothly as the page scrolls, the bars stuck under it following it frame by frame */
+.sg-main .sg-section > h2, .sg-main .pg-head > h2 { transition: font-size var(--sg-move), padding var(--sg-move); }
+@media (prefers-reduced-motion: reduce) { .sg-main .sg-section > h2, .sg-main .pg-head > h2 { transition: none; } }
+/* The title line's buttons fade out as the page scrolls and back in at the top, on the page's own easing, never
+   vanishing at once (the owner's, 1 December 2026: it jumped) */
+.sg-main .sg-section > h2 > .sg-section-actions, .sg-main .sg-about-btn, .sg-main .pg-head > .sg-btn { transition: opacity var(--sg-move), visibility 0s linear 0s; }
+.sg-scrolled .sg-main .sg-section > h2 > .sg-section-actions, .sg-scrolled .sg-main .sg-about-btn, .sg-scrolled .sg-main .pg-head > .sg-btn { transition: opacity var(--sg-move), visibility 0s linear 0.3s; }
+@media (prefers-reduced-motion: reduce) { .sg-main .sg-section > h2 > .sg-section-actions, .sg-main .sg-about-btn, .sg-main .pg-head > .sg-btn { transition: none; } }
+/* One spacing rule around every divider in a panel: 24px, What to do's card included (the owner's, 1 December 2026) */
+.sg-comp-panel:not(#sg-theme-panel) .sg-panel-body > .pg-inspect.sg-lead-card:not(#sg-none) { margin-bottom: var(--sg-space-xl); }
+/* Two side panel sizes only (the owner's, 1 December 2026): a component's page at the panel's own width, and every
+   other panel (a row's details, a token, Info on a smaller screen) at most 900px */
+@media (min-width: 721px) {
+  .sg-comp-panel:is(.sg-comp-panel--wide, .sg-comp-panel--narrow) .sg-comp-panel-box:not(#sg-none) { width: min(var(--sg-panel-w), 900px); max-width: 900px; }
+}
+/* What the check found, read at a glance (the owner's, 1 December 2026): one finding a line, its mark first in its
+   status colour (passed, failed, still to try), the names it lists flowing in the sentence, and the note on which
+   browser tried it set apart, smaller and quieter, under them */
+.sg-row-detail-body > .pg-a11y-item:not(#sg-none) { display: flex; align-items: baseline; gap: var(--sg-space-s); padding: var(--sg-space-xs) 0; }
+.sg-row-detail-body > .pg-a11y-item > span:first-child:has(> .pg-par-sign) { flex: none; width: var(--sg-space-l); text-align: center; }
+.sg-row-detail-body > .pg-a11y-item .pg-par-sign:not(#sg-none) { display: inline; font-weight: var(--sg-heading-weight); }
+.sg-row-detail-body > .pg-a11y-item .pg-par--match .pg-par-sign { color: var(--sg-positive); }
+.sg-row-detail-body > .pg-a11y-item .pg-par--differs .pg-par-sign { color: var(--sg-negative); }
+.sg-row-detail-body > .pg-a11y-item .pg-par--figma .pg-par-sign { color: var(--sg-warning-ink); }
+.sg-row-detail-body > .pg-a11y-item .sg-il-codes:not(#sg-none) { display: inline; margin: 0; }
+.sg-row-detail-body > .pg-a11y-item .sg-il-codes > .sg-name { display: inline-block; margin: 0 var(--sg-space-xxs) var(--sg-space-xxs) 0; }
+.sg-row-detail-body > .pg-a11y-item.pg-a11y-quiet:not(#sg-none) { display: block;  padding-left: calc(var(--sg-space-l) + var(--sg-space-s));   }
+/* What is a button and what is a name, told apart at a glance (the owner's, 1 December 2026):
+   - A button acts: a clear fill (8% of the text over the ground, twice the old 4%) inside its border.
+   - A name is data (a token's, a component's, a value): JetBrains Mono, no border, a light tint, smaller and
+     lower than a button, so it never reads as something to press. */
+:root { --sg-control-fill: color-mix(in srgb, var(--sg-text) 8%, var(--sg-bg)); }
+.sg-name:not(#sg-none) { border-color: transparent; background: color-mix(in srgb, var(--sg-text) 7%, transparent); font-family: var(--sg-font-mono); font-size: var(--sg-xs); padding: var(--sg-space-xxs) var(--sg-space-s); }
+.sg-name:not(#sg-none) * { font: inherit; }
+/* A component's Code inside Info: its lines one under another, the panel's width, nothing boxed */
+
+.sg-tab[hidden]:not(#sg-none) { display: none; }   /* a tab moved elsewhere (a component's Code, now in Info) is gone, not drawn */
+/* While accessibility is tested: a band across the very top of the page, above the bar's search, with room around its
+   words, a pulsing dot and a Pause / Resume button (the owner's, 1 December 2026) */
+.sg-controlbar:has(> .sg-running:not([hidden])) { flex-wrap: wrap; }
+.sg-running:not([hidden]) { order: -1; flex: 0 0 calc(100% + 2 * var(--sg-main-pad, var(--sg-space-l))); box-sizing: border-box; display: flex; align-items: center; gap: var(--sg-space-m); margin: calc(-1 * var(--sg-space-s)) calc(-1 * var(--sg-main-pad, var(--sg-space-l))) var(--sg-space-s); padding: var(--sg-space-m) var(--sg-main-pad, var(--sg-space-l)); font-size: var(--sg-s); color: var(--sg-text); background: color-mix(in srgb, var(--sg-warning-ink) 12%, var(--sg-bg)); border-bottom: var(--sg-line); }
+@media (min-width: 1280px) { .sg-running:not([hidden]) { margin-top: calc(-2 * var(--sg-space-s)); } }
+.sg-running-text { flex: 1; min-width: 0; display: flex; gap: var(--sg-space-xxs); }
+.sg-running-pause { flex: none; }
+.sg-running-dot { flex: none; width: var(--sg-space-s); height: var(--sg-space-s); border-radius: var(--sg-dot-radius); background: var(--sg-warning-ink); animation: sg-running-pulse 1.2s ease-in-out infinite; }
+.sg-running.is-paused .sg-running-dot { animation: none; opacity: 0.5; }
+@keyframes sg-running-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .sg-running-dot { animation: none; } }
+/* In every panel the words of a part are the page's main text colour, brighter than the part's label; only a name
+   beside a value (dt, a group's name) and a small note stay quieter (the owner's, 1 December 2026, a rule for all
+   panels) */
+@scope (:is(.sg-comp-panel, .sg-about-dock) :is(.sg-row-detail-body, .sg-about-part)) to (:is(.pg-preview, .pg-frame, dt, .sg-il-head, .pg-a11y-quiet, .sg-il-source, .sg-il-quiet-head, .sg-about-label, .sg-hidden-text, .pg-par-sign) > *) {
+  :scope :is(p, li, span, div, dd, td, em, small):not(:is(dt, .sg-il-head, .pg-a11y-quiet, .sg-il-source, .sg-il-quiet-head, .sg-about-label, .pg-par-sign)):not(#sg-none):not(.sg-none):not(.sg-none-2):not(.sg-none-3) { color: var(--sg-text); }   /* a scope, as the page's weights are: weighs what it did (1,5,1) */
+}
+:root { --sg-panel-title-lh: 1.15; }   /* a panel's title of two lines sits close, as a title should */
+.sg-comp-panel .sg-panel-head > :is(h1, h2):not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-about-title:not(#sg-none) { line-height: var(--sg-panel-title-lh); }
+.sg-running-text { flex-direction: column; }
+.sg-running-where { font-size: var(--sg-xs); color: var(--sg-text-2); font-variant-numeric: tabular-nums; }
+.sg-running-where[hidden] { display: none; }
+/* As the page opens, the menu shows only once it is built (its rail in place, its Mode button at the foot), at its
+   own width: no first draw of the plain list that then jumps (the owner's, 1 December 2026) */
+.sg-sidebar:not(:has(.sg-rail)) { visibility: hidden; }
+@media (min-width: 1101px) and (hover: hover) { .sg-sidebar:not(:has(.sg-rail)) { width: var(--sg-side-w, 304px); } html.sg-menu-folded .sg-sidebar:not(:has(.sg-rail)) { width: calc(var(--sg-space-xxl) * 3.5); } }
+/* The accessibility band comes and goes softly: it fades in, and on leaving fades out as it slides up out of sight */
+.sg-running:not([hidden]) { animation: sg-running-in var(--sg-move); }
+.sg-running.is-leaving { animation: sg-running-out 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; }
+@keyframes sg-running-in { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes sg-running-out { to { opacity: 0; transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .sg-running, .sg-running.is-leaving { animation: none; } }
+/* Decisions, empty (the owner's, 1 December 2026): its icon at the top, the four pages where decisions are made in a
+   row under it, a dashed line from each up to the icon, the dashes flowing toward it */
+.sg-dec-flow { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--sg-space-xxl) * 2); margin-bottom: var(--sg-space-xl); }
+.sg-dec-hub { position: relative; z-index: 1; display: grid; place-items: center; }
+.sg-dec-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.sg-dec-lines path { fill: none; stroke: var(--sg-muted); stroke-opacity: 0.6; stroke-width: 1; stroke-dasharray: 4 5; animation: sg-dec-flow 1.6s linear infinite; }
+.sg-dec-lines circle { fill: var(--sg-muted); }
+.sg-dec-lines .sg-dec-hub-dot { fill: var(--sg-text); animation: sg-dec-pulse 1.6s ease-in-out infinite; }
+@keyframes sg-dec-flow { to { stroke-dashoffset: -18; } }
+@keyframes sg-dec-pulse { 50% { opacity: 0.35; } }
+.sg-dec-from { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sg-space-l); }
+.sg-dec-from > a { width: auto; flex: none; }
+@media (prefers-reduced-motion: reduce) { .sg-dec-lines path, .sg-dec-lines .sg-dec-hub-dot { animation: none; } }
+@media (max-width: 600px) { .sg-dec-flow { gap: var(--sg-space-xxl); } .sg-dec-from { gap: var(--sg-space-s); } }
+/* A page coming soon: amber ground, its badge, three steps, a faded peek, nothing to press */
+.sg-soon-page { padding: calc(var(--sg-space-xxl) + var(--sg-space-s)); }
+.sg-soon-page > .sg-soon { align-self: flex-start; }
+.sg-soon-head { margin: 0; color: var(--sg-text); }
+
+@media (max-width: 600px) { .sg-soon-page { padding: var(--sg-space-l); } }
+/* Coming soon, in the page's own look (the owner's, 1 December 2026): the page's ground and line, square-ish corners
+   as everywhere else, the badge alone in yellow; its peek three example screens, each named as an example */
+
+.sg-soon-page .sg-soon:not(#sg-none) { border: 0; border-radius: var(--sg-dot-radius); background: color-mix(in srgb, var(--sg-warning-ink) 16%, transparent); color: var(--sg-warning-ink); font-family: var(--sg-font-mono); font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); text-transform: uppercase; letter-spacing: 0.05em; padding: var(--sg-space-xxs) var(--sg-space-s); }
+
+/* Coming soon, drawn: the words at the left (the page's icon, its badge, title and steps), what it will do at the right */
+/* An empty page's card is two full-width lines, above and below, and nothing round it (the owner's, 1 December 2026) */
+.sg-page-none:not(#sg-none) { overflow: hidden; }
+.sg-page-none > :not(.sg-dec-skel) { position: relative; z-index: 1; }
+/* A page coming soon is framed like a target: marks at its corners and at the middle of each side, no outline */
+
+/* Decisions' icon is not a button: a thin icon in a circle that keeps sending out rings, as if taking things in */
+.sg-dec-hub:not(#sg-none) { width: calc(var(--sg-space-xxl) * 1.5); height: calc(var(--sg-space-xxl) * 1.5); border: var(--sg-line); border-radius: 50%; }
+.sg-dec-hub::before, .sg-dec-hub::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: var(--sg-line-width, 1px) solid var(--sg-muted); animation: sg-dec-ring 2.4s ease-out infinite; pointer-events: none; border-color: var(--sg-text); }
+.sg-dec-hub::after { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) { .sg-dec-hub::before, .sg-dec-hub::after { animation: none; opacity: 0; } }
+.sg-page-none:not(#sg-none):not(#sg-none-2) { display: flex; flex-direction: column; justify-content: center; }
+
+/* A page coming soon: its steps on the left, a scene on the right with a cursor that moves, clicks and makes things */
+.sg-soon-page:not(#sg-none) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: calc(var(--sg-space-xxl) * 1.5); }
+.sg-soon-copy { display: flex; flex-direction: column; justify-content: center; gap: var(--sg-space-m); min-width: 0; }
+.sg-soon-copy > .sg-soon { align-self: flex-start; }
+
+  
+
+@media (max-width: 860px) { .sg-soon-page:not(#sg-none):not(#sg-none-2) { grid-template-columns: minmax(0, 1fr); }  }
+/* Decisions, empty: no lines above or below, the table's texture reaching the page's edges and a little stronger */
+.sg-dec-none:not(#sg-none):not(#sg-none-2) { border: 0; overflow: visible; }
+
+/* Decisions' icon bright, and its rings start bright and fade */
+.sg-dec-hub:not(#sg-none) { color: var(--sg-text); }
+@keyframes sg-dec-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2); opacity: 0; } }
+
+/* The icon in Decisions' circle, larger and bolder so it reads at a glance */
+.sg-dec-hub > svg:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { width: calc(var(--sg-space-l) + var(--sg-space-xs)); height: calc(var(--sg-space-l) + var(--sg-space-xs)); stroke-width: 1.8; color: var(--sg-text); opacity: 1; }
+.sg-dec-hub:not(#sg-none):not(#sg-none-2) { background: var(--sg-control-fill); border-color: color-mix(in srgb, var(--sg-text) 60%, transparent); }
+/* Prototypes coming soon (the owner's, 1 December 2026): the steps lead and the screens step back. The steps are larger,
+   the engine's checks marked as deterministic, each screen ticked once built, and a canvas's dot grid behind it all,
+   no texture behind it (the owner's, 1 December 2026: the dots read as generated). */
+.sg-soon-page .sg-soon-head:not(#sg-none) { font-size: var(--sg-display-s); line-height: var(--sg-title-lh); }
+
+.sg-soon-page--prototypes:not(#sg-none) { position: relative; overflow: visible; }
+
+/* A long decision's panel: the leading card's label sits inside its box, so the box's outline is never cut */
+.sg-comp-panel .sg-panel-body > .pg-inspect.sg-lead-card > .pg-inspect-head:not(#sg-none):not(#sg-none-2) { position: static; background: none; box-shadow: none; }
+.sg-soon-page:not(#sg-none) { position: relative; overflow: visible; }
+
+.sg-soon-say { max-width: 32rem; font-size: var(--sg-l); color: var(--sg-muted); line-height: var(--sg-lh); }
+/* Coming soon is said with the page's own name tag (as Activity names a component), in amber, with no dot */
+.sg-soon-copy > .sg-soon-name:not(#sg-none):not(#sg-none-2) { background: color-mix(in srgb, var(--sg-warning-ink) 16%, transparent); color: var(--sg-warning-ink); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* The menu in a light scheme: what is not chosen steps back, so the chosen fill can be quiet and still stand out */
+:root:not([data-sg-scheme="dark"]) .sg-sidebar { --sg-nav-chosen: color-mix(in srgb, var(--sg-text) 7%, transparent); --sg-nav-hover: color-mix(in srgb, var(--sg-text) 4%, transparent); }
+:root:not([data-sg-scheme="dark"]) .sg-area-list.sg-nav a:not(.active):not(:hover) { color: var(--sg-muted); }
+:root:not([data-sg-scheme="dark"]) .sg-area-list.sg-nav a:not(.active):not(:hover) .sg-nav-mark { opacity: 0.45; }
+:root:not([data-sg-scheme="dark"]) .sg-area-list.sg-nav a.active { color: var(--sg-text); }
+/* Every side panel, the Info panel among them, has the page's own side margins (the owner's, 1 December 2026) */
+.sg-tk-detail:not(#sg-none):not(#sg-none-2) { padding-left: var(--sg-page-x); padding-right: var(--sg-page-x); }
+.sg-about-dock-in:not(#sg-none):not(#sg-none-2) { padding-left: var(--sg-page-x); padding-right: var(--sg-page-x); }
+/* The menu scrolls on its own: reaching its end never carries the scroll on to the page (the owner's, 1 December 2026) */
+.sg-areas-col, .sg-area, .sg-sidebar { overscroll-behavior: contain; }
+
+/* Under construction (the owner's, 1 December 2026): the coming-soon frame's marks plainer and more of them, at the
+   corners, the middle and the quarters of each side */
+
+/* Under construction, seen at once (the owner's, 1 December 2026): every page coming soon sits on a sheet of
+   registration marks reaching the page's edges, crossed by two dashed guides, as a drawing being set up does */
+.sg-soon-page > * { position: relative; z-index: 1; }
+.sg-soon-page::before, .sg-soon-page::after { content: ''; position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(-1 * var(--sg-main-pad)); right: calc(-1 * var(--sg-main-pad)); pointer-events: none; }
+.sg-soon-page::after { --g: var(--sg-muted); opacity: 0.5;
+background:
+    repeating-linear-gradient(to right, var(--g) 0 var(--sg-space-xs), transparent var(--sg-space-xs) calc(var(--sg-space-xs) * 2)) 0 12% / 100% 1px no-repeat,
+    repeating-linear-gradient(to right, var(--g) 0 var(--sg-space-xs), transparent var(--sg-space-xs) calc(var(--sg-space-xs) * 2)) 0 88% / 100% 1px no-repeat;
+   }
+/* A card under the pointer lifts gently, its arrow following in the same breath (the owner's, 1 December 2026: the
+   lift was abrupt) */
+a.sg-card:not(#sg-none) { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), border-color 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.5s cubic-bezier(0.25, 0.1, 0.25, 1); }
+a.sg-card:hover { transform: translateY(calc(var(--sg-space-xxs) * -1)); }
+a.sg-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.5s, background-color 0.5s; }
+/* Coming soon, settled (the owner's, 1 December 2026): nothing moves, its words centred on the page as Decisions' are,
+   on the ground of guides and crosses, the crosses some strong, some faint and some left out, as marks on a sheet */
+.sg-soon-page:not(#sg-none):not(#sg-none-2):not(#sg-none-5) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sg-soon-page .sg-soon-copy:not(#sg-none) { align-items: center; max-width: 36rem; }
+.sg-soon-page .sg-soon-copy > .sg-soon-name { align-self: center; }
+.sg-soon-page .sg-soon-say:not(#sg-none) { margin: 0 auto; }
+
+.sg-soon-page::before { --t: calc((var(--sg-space-xxl) + var(--sg-space-l)) * 3); 
+  }
+/* The guides frame the centred words rather than cross them */
+/* What the check found: each finding one line of running words, its mark hanging in the margin before it, so a name
+   in bold or a pill never splits the sentence into columns (the owner's, 1 December 2026) */
+.sg-row-detail-body > .pg-a11y-item:not(#sg-none):not(#sg-none-2) { display: block; position: relative; padding: var(--sg-space-xs) 0 var(--sg-space-xs) var(--sg-space-xl); }
+.sg-row-detail-body > .pg-a11y-item > span:first-child:has(> .pg-par-sign):not(#sg-none) { position: absolute; left: 0; width: var(--sg-space-l); text-align: center; }
+.sg-row-detail-body > .pg-a11y-item.pg-a11y-quiet:not(#sg-none) { margin-top: var(--sg-space-s); color: var(--sg-muted); font-size: var(--sg-s); }
+/* Variants drawn as the page's tables are (the owner's, 1 December 2026): no box round a group, its name a column
+   head's label, a line under it and between its rows, the last row ruled too */
+.pg-variants > .pg-inspect.pg-variant-group:not(#sg-none):not(#sg-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.pg-variant-group > .pg-inspect-head:not(#sg-none):not(#sg-none-2) { background: none; border: 0; border-bottom: var(--sg-line); border-radius: 0; box-shadow: none; padding: 0 var(--sg-cell-x) var(--sg-space-m); }
+.pg-variant-group > .pg-inspect-head > h3:not(#sg-none) { margin: 0; font-family: var(--sg-font-mono); font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sg-muted); }
+.pg-variant-group > .pg-variant-row:not(#sg-none) { border-bottom: var(--sg-line); }
+/* Every area of a component starts the same distance under its tabs, Parity's filters being the measure */
+.pg-area[data-area="play"] > .pg-stage:first-child, .pg-area[data-area="variants"] .pg-variants { margin-top: var(--sg-space-s); }
+/* Coming soon, quieter (the owner's, 1 December 2026): the crosses fainter, the frame only its four corners and a mark
+   at the middle of each side, and the steps centred as the rest is, each its number then its words */
+
+/* One distance under a component's tabs for every area (the owner's, 1 December 2026): 24px, as Parity's filters sit.
+   Parity's filter bar has its own 8px above it (kept for when it sticks), so an area that opens on one adds nothing */
+.pg-area[data-area="variants"] .pg-variants:not(#sg-none) { margin-top: 0; }
+
+/* Coming soon's steps as a connected row (the owner's choice, 1 December 2026) */
+.sg-soon-flow { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--sg-space-l) 0 0; padding: 0; list-style: none; align-self: stretch; }
+.sg-soon-flow::before { content: ''; position: absolute; top: calc(var(--sg-control-h-s) / 2); left: calc(100% / 6); right: calc(100% / 6); border-top: var(--sg-line-width, 1px) dashed var(--sg-muted); opacity: 0.6; }
+.sg-soon-flow > li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 var(--sg-space-s); text-align: center; z-index: 1; }
+.sg-soon-n { display: grid; place-items: center; width: var(--sg-control-h-s); height: var(--sg-control-h-s); margin-bottom: var(--sg-space-s); border: var(--sg-line-width, 1px) solid var(--sg-muted); background: var(--sg-bg); font-family: var(--sg-font-mono); font-size: var(--sg-s); color: var(--sg-text); position: relative; }
+.sg-soon-flow strong { color: var(--sg-text); }
+.sg-soon-flow > li > span:last-child:not(.sg-soon-n) { color: var(--sg-muted); }
+@media (max-width: 600px) { .sg-soon-flow { grid-template-columns: minmax(0, 1fr); gap: var(--sg-space-xl); } .sg-soon-flow::before { display: none; } }
+/* The steps' numbers take the page's own corners, not a circle; a step's line sits right under its name; the guides
+   leave more room above and below; and the steps light up 1, 2, 3 in turn, a line drawing from one to the next
+   (the owner's, 1 December 2026) */
+.sg-soon-n:not(#sg-none) { border-radius: var(--sg-control-radius); transition: none; animation: sg-soon-step 6s ease-in-out infinite; }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n { animation-delay: 1.5s; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n { animation-delay: 3s; }
+@keyframes sg-soon-step { 0%, 30%, 100% { background: var(--sg-bg); color: var(--sg-text); border-color: var(--sg-muted); } 8%, 22% { background: var(--sg-text); color: var(--sg-bg); border-color: var(--sg-text); } }
+.sg-soon-flow > li:not(#sg-none) { gap: 0; }
+.sg-soon-flow > li > strong { margin-bottom: var(--sg-space-xxs); }
+.sg-soon-flow::after { content: ''; position: absolute; top: calc(var(--sg-control-h-s) / 2); left: calc(100% / 6); width: 0; border-top: var(--sg-line-width, 1px) solid var(--sg-text);  }
+@keyframes sg-soon-line { 0%, 5% { width: 0; opacity: 1; } 55% { width: calc(100% * 2 / 3); opacity: 1; } 75%, 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-soon-n:not(#sg-none) { animation: none; } .sg-soon-flow::after { display: none; } }
+@media (max-width: 600px) { .sg-soon-flow::after { display: none; } }
+/* A step says its line only while it is lit, its number and name the rest of the time (the owner's, 1 December 2026) */
+.sg-soon-flow > li > span:last-child:not(.sg-soon-n) { opacity: 0; animation: sg-soon-say 6s ease-in-out infinite; }
+.sg-soon-flow > li:nth-child(2) > span:last-child:not(.sg-soon-n) { animation-delay: 1.5s; }
+.sg-soon-flow > li:nth-child(3) > span:last-child:not(.sg-soon-n) { animation-delay: 3s; }
+@keyframes sg-soon-say { 0%, 30%, 100% { opacity: 0; } 8%, 22% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sg-soon-flow > li > span:last-child:not(.sg-soon-n) { opacity: 1; animation: none; } }
+@media (max-width: 600px) { .sg-soon-flow > li > span:last-child:not(.sg-soon-n) { animation: none; } }
+/* Coming soon has no texture behind it any more, only its guides */
+/* Every empty page, a coming-soon one alike, is framed the same way: crop marks at its four corners and at the middle
+   of each side, no outline and no lines above or below (the owner's, 1 December 2026) */
+.sg-page-none:not(#sg-none):not(#sg-none-2), .sg-soon-page:not(#sg-none):not(#sg-none-4) {
+  --c: var(--sg-muted); --sg-crop: var(--sg-space-l); --q: var(--sg-space-m); border: 0; border-radius: 0;
+  }
+/* The steps in turn, slower: only the step now lit is filled, its name full and its line shown; the others keep their
+   outline and a dimmer name (the owner's, 1 December 2026) */
+.sg-soon-n:not(#sg-none):not(#sg-none-2) { animation: sg-soon-step2 9s ease-in-out infinite; }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n:not(#sg-none) { animation-delay: 3s; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n:not(#sg-none) { animation-delay: 6s; }
+@keyframes sg-soon-step2 { 0%, 36%, 100% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--sg-muted); } 4%, 30% { background: var(--sg-text); color: var(--sg-bg); border-color: var(--sg-text); } }
+.sg-soon-flow > li > strong { animation: sg-soon-name 9s ease-in-out infinite; }
+.sg-soon-flow > li:nth-child(2) > strong { animation-delay: 3s; }
+.sg-soon-flow > li:nth-child(3) > strong { animation-delay: 6s; }
+@keyframes sg-soon-name { 0%, 36%, 100% { color: var(--sg-muted); } 4%, 30% { color: var(--sg-text); } }
+.sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none) { animation: sg-soon-say2 9s ease-in-out infinite; }
+.sg-soon-flow > li:nth-child(2) > span:last-child:not(.sg-soon-n):not(#sg-none) { animation-delay: 3s; }
+.sg-soon-flow > li:nth-child(3) > span:last-child:not(.sg-soon-n):not(#sg-none) { animation-delay: 6s; }
+@keyframes sg-soon-say2 { 0%, 36%, 100% { opacity: 0; } 4%, 30% { opacity: 1; } }
+@keyframes sg-soon-line2 { 0%, 8% { width: 0; opacity: 1; } 70% { width: calc(100% * 2 / 3); opacity: 1; } 96%, 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-soon-n:not(#sg-none):not(#sg-none-2), .sg-soon-flow > li > strong { animation: none; } .sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none) { animation: none; opacity: 1; } }
+@media (max-width: 600px) { .sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none) { animation: none; } .sg-soon-flow > li > strong { animation: none; } }
+/* Each number's own moment in the loop, set where the animation is, so the boxes fill one after another and never at
+   once (their delays were being reset) */
+.sg-soon-flow > li:nth-child(1) .sg-soon-n:not(#sg-none):not(#sg-none-2) { animation-delay: 0s; }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n:not(#sg-none):not(#sg-none-2) { animation-delay: 3s; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n:not(#sg-none):not(#sg-none-2) { animation-delay: 6s; }
+/* Two seconds more on each step (the owner's, 1 December 2026): 5s a step, a 15s loop */
+.sg-soon-n:not(#sg-none):not(#sg-none-2), .sg-soon-flow > li > strong, .sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none), .sg-soon-flow::after { animation-duration: 15s; }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n:not(#sg-none):not(#sg-none-2), .sg-soon-flow > li:nth-child(2) > strong, .sg-soon-flow > li:nth-child(2) > span:last-child:not(.sg-soon-n):not(#sg-none) { animation-delay: 5s; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n:not(#sg-none):not(#sg-none-2), .sg-soon-flow > li:nth-child(3) > strong, .sg-soon-flow > li:nth-child(3) > span:last-child:not(.sg-soon-n):not(#sg-none) { animation-delay: 10s; }
+/* 7s a step, a 21s loop, and the line drawn to the last step stays until that step fades, fading with it (the owner's,
+   1 December 2026). A step's name a size smaller, its line in the mono face. */
+.sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { animation: sg-soon-step3 21s ease-in-out infinite; }
+.sg-soon-flow > li > strong:not(#sg-none) { animation: sg-soon-name3 21s ease-in-out infinite; font-size: var(--sg-s); }
+.sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation: sg-soon-say3 21s ease-in-out infinite; font-family: var(--sg-font-mono); font-size: var(--sg-xs); }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-soon-flow > li:nth-child(2) > strong:not(#sg-none), .sg-soon-flow > li:nth-child(2) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation-delay: 7s; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-soon-flow > li:nth-child(3) > strong:not(#sg-none), .sg-soon-flow > li:nth-child(3) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation-delay: 14s; }
+@keyframes sg-soon-step3 { 0%, 33%, 100% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--sg-muted); } 3%, 30% { background: var(--sg-text); color: var(--sg-bg); border-color: var(--sg-text); } }
+@keyframes sg-soon-name3 { 0%, 33%, 100% { color: var(--sg-muted); } 3%, 30% { color: var(--sg-text); } }
+@keyframes sg-soon-say3 { 0%, 33%, 100% { opacity: 0; } 3%, 30% { opacity: 1; } }
+@keyframes sg-soon-line3 { 0%, 3% { width: 0; opacity: 1; } 67% { width: calc(100% * 2 / 3); opacity: 1; } 96.7% { width: calc(100% * 2 / 3); opacity: 1; } 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-soon-flow > li > strong:not(#sg-none), .sg-soon-flow:not(#sg-none)::after { animation: none; } .sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation: none; opacity: 1; } }
+@media (max-width: 600px) { .sg-soon-flow > li > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2), .sg-soon-flow > li > strong:not(#sg-none) { animation: none; opacity: 1; } }
+/* The steps, tied to the line (the owner's, 1 December 2026): a 21s loop, 7s a step. The line leaves a step the moment
+   it lights and reaches the next as that one lights; a step left behind keeps a check; the last takes its check two
+   seconds after it lights; then all of it starts again. */
+.sg-soon-n > i { font-style: normal; }
+.sg-soon-n > svg { position: absolute; width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.sg-soon-flow > li:nth-child(n) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { animation-delay: 0s; animation-timing-function: linear; animation-iteration-count: infinite; }
+.sg-soon-flow > li:nth-child(1) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { animation-name: sg-st1; }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { animation-name: sg-st2; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { animation-name: sg-st3; }
+/* waiting: outline, dim · lit: filled · done: outline in full colour, a check in place of its number */
+.sg-soon-flow > li .sg-soon-n > i, .sg-soon-flow > li .sg-soon-n > svg { animation: 21s linear infinite; }
+.sg-soon-flow > li:nth-child(1) .sg-soon-n > i { animation-name: sg-num1; } .sg-soon-flow > li:nth-child(1) .sg-soon-n > svg { animation-name: sg-chk1; }
+.sg-soon-flow > li:nth-child(2) .sg-soon-n > i { animation-name: sg-num2; } .sg-soon-flow > li:nth-child(2) .sg-soon-n > svg { animation-name: sg-chk2; }
+.sg-soon-flow > li:nth-child(3) .sg-soon-n > i { animation-name: sg-num3; } .sg-soon-flow > li:nth-child(3) .sg-soon-n > svg { animation-name: sg-chk3; }
+@keyframes sg-num1 { 0%, 33%, 99% { opacity: 1; } 34.5%, 98% { opacity: 0; } }
+@keyframes sg-chk1 { 0%, 33%, 99%, 100% { opacity: 0; } 34.5%, 98% { opacity: 1; } }
+@keyframes sg-num2 { 0%, 66.6%, 99% { opacity: 1; } 68%, 98% { opacity: 0; } }
+@keyframes sg-chk2 { 0%, 66.6%, 99%, 100% { opacity: 0; } 68%, 98% { opacity: 1; } }
+/* A step's name full while it is lit or done, its line only while lit */
+.sg-soon-flow > li:nth-child(n) > strong:not(#sg-none) { animation-delay: 0s; animation-timing-function: linear; }
+.sg-soon-flow > li:nth-child(1) > strong:not(#sg-none) { animation-name: sg-nm1; } .sg-soon-flow > li:nth-child(2) > strong:not(#sg-none) { animation-name: sg-nm2; } .sg-soon-flow > li:nth-child(3) > strong:not(#sg-none) { animation-name: sg-nm3; }
+@keyframes sg-nm1 { 0%, 100% { color: var(--sg-muted); } 1.5%, 96% { color: var(--sg-text); } }
+@keyframes sg-nm2 { 0%, 33.3%, 100% { color: var(--sg-muted); } 34.8%, 96% { color: var(--sg-text); } }
+@keyframes sg-nm3 { 0%, 66.6%, 100% { color: var(--sg-muted); } 68%, 96% { color: var(--sg-text); } }
+.sg-soon-flow > li:nth-child(n) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation-delay: 0s; animation-timing-function: linear; }
+.sg-soon-flow > li:nth-child(1) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation-name: sg-sy1; }
+.sg-soon-flow > li:nth-child(2) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation-name: sg-sy2; }
+.sg-soon-flow > li:nth-child(3) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation-name: sg-sy3; }
+@keyframes sg-sy1 { 0%, 33.3%, 100% { opacity: 0; } 1.5%, 31.8% { opacity: 1; } }
+@keyframes sg-sy2 { 0%, 33.3%, 66.6%, 100% { opacity: 0; } 34.8%, 65.1% { opacity: 1; } }
+@keyframes sg-sy3 { 0%, 66.6%, 96%, 100% { opacity: 0; } 68%, 94% { opacity: 1; } }
+/* The line: from the first step as it lights, at the second as that one lights, at the last as it lights, then held
+   until the loop ends */
+.sg-soon-flow:not(#sg-none)::after { animation: sg-soon-line4 21s linear infinite; }
+@keyframes sg-soon-line4 { 0% { width: 0; opacity: 1; } 33.3% { width: calc(100% / 3); opacity: 1; } 66.6% { width: calc(100% * 2 / 3); opacity: 1; } 96% { width: calc(100% * 2 / 3); opacity: 1; } 100% { width: calc(100% * 2 / 3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-soon-flow > li .sg-soon-n > i, .sg-soon-flow > li .sg-soon-n > svg, .sg-soon-flow > li:nth-child(n) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-soon-flow > li:nth-child(n) > strong:not(#sg-none), .sg-soon-flow:not(#sg-none):not(#sg-none-2)::after { animation: none; } .sg-soon-flow > li:nth-child(n) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2) { animation: none; opacity: 1; } }
+/* An empty page's frame: its corners rounded as a card's are (--sg-radius), drawn as a card's outline kept only at the
+   corners; the marks at the middle of each side stay straight */
+.sg-page-none:not(#sg-none), .sg-soon-page:not(#sg-none) {
+  background:
+    linear-gradient(var(--c), var(--c)) 50% 0 / 1px var(--q) no-repeat, linear-gradient(var(--c), var(--c)) 50% 100% / 1px var(--q) no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 50% / var(--q) 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 50% / var(--q) 1px no-repeat; }
+.sg-page-none:not(#sg-none) { position: relative; }
+.sg-page-none::before, .sg-soon-page:not(#sg-none)::before { content: ''; display: block; position: absolute; z-index: 0; inset: 0; opacity: 1; background: none; border: var(--sg-line-width, 1px) solid var(--c); border-radius: var(--sg-radius); pointer-events: none;
+  mask: linear-gradient(var(--sg-text), var(--sg-text)) top left / var(--sg-crop) var(--sg-crop) no-repeat, linear-gradient(var(--sg-text), var(--sg-text)) top right / var(--sg-crop) var(--sg-crop) no-repeat, linear-gradient(var(--sg-text), var(--sg-text)) bottom left / var(--sg-crop) var(--sg-crop) no-repeat, linear-gradient(var(--sg-text), var(--sg-text)) bottom right / var(--sg-crop) var(--sg-crop) no-repeat; }
+.sg-soon-page:not(#sg-none)::before { left: 0; right: 0; top: 0; bottom: 0; }
+/* One spacing in every component area, Rules' being the measure (the owner's, 1 December 2026): the first thing 32px
+   under the tabs, and a table 24px under its filters. Parity followed its own (24 and 40), Activity started at 24. */
+.pg-area > .pg-footer:not(#sg-none):not(#sg-none-2) { padding-top: var(--sg-space-s); }
+.pg-area > .pg-footer:not(:has(.pg-par-sum)):not(#sg-none):not(#sg-none-2) { padding-top: var(--sg-space-l); }
+.pg-area .pg-doc.pg-par > .pg-par-sum:not(#sg-none) { margin-bottom: var(--sg-space-m); }
+/* The Playground's tokens and code a table's distance under the stage, as the page's sections are spaced */
+/* A lighter check, and a waiting step's box in the dashed line's own colour (the owner's, 1 December 2026) */
+.sg-soon-flow { --w: color-mix(in srgb, var(--sg-muted) 60%, transparent); }
+.sg-soon-n > svg:not(#sg-none) { stroke-width: 1.5; }
+@keyframes sg-st1 { 0% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--w); } 1.5%, 33% { background: var(--sg-text); color: var(--sg-bg); border-color: var(--sg-text); } 34.5%, 96% { background: var(--sg-bg); color: var(--sg-text); border-color: var(--sg-text); } 100% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--w); } }
+@keyframes sg-st2 { 0%, 33.3% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--w); } 34.8%, 66.6% { background: var(--sg-text); color: var(--sg-bg); border-color: var(--sg-text); } 68%, 96% { background: var(--sg-bg); color: var(--sg-text); border-color: var(--sg-text); } 100% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--w); } }
+/* What the check found: no indent. The marks it left room for do not show here, so each finding starts at the card's
+   edge as every other line does (the owner's, 1 December 2026) */
+.sg-row-detail-body > .pg-a11y-item:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { padding-left: 0; }
+.sg-row-detail-body > .pg-a11y-item > span:first-child:has(> .pg-par-sign):not(#sg-none):not(#sg-none-2) { display: none; }
+/* Two seconds less on each step (the owner's, 1 December 2026): 5s a step, a 15s loop; the last step's check still two
+   seconds after it lights (at 12s, 80%) */
+.sg-soon-flow > li:nth-child(n) .sg-soon-n:not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-soon-flow > li .sg-soon-n > i, .sg-soon-flow > li .sg-soon-n > svg, .sg-soon-flow > li:nth-child(n) > strong:not(#sg-none), .sg-soon-flow > li:nth-child(n) > span:last-child:not(.sg-soon-n):not(#sg-none):not(#sg-none-2), .sg-soon-flow:not(#sg-none):not(#sg-none-2)::after { animation-duration: 15s; }
+@keyframes sg-st3 { 0%, 66.6% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--w); } 68.6%, 80% { background: var(--sg-text); color: var(--sg-bg); border-color: var(--sg-text); } 82%, 96% { background: var(--sg-bg); color: var(--sg-text); border-color: var(--sg-text); } 100% { background: var(--sg-bg); color: var(--sg-muted); border-color: var(--w); } }
+@keyframes sg-num3 { 0%, 80%, 99% { opacity: 1; } 82%, 98% { opacity: 0; } }
+@keyframes sg-chk3 { 0%, 80%, 99%, 100% { opacity: 0; } 82%, 98% { opacity: 1; } }
+/* What the agents read, ordered (the owner's, 1 December 2026): each source a small label of its own with room above
+   it, and under it each part its name then its words, stacked, one size throughout */
+.sg-row-detail-body .sg-il-source-head:not(#sg-none) { margin: var(--sg-space-l) 0 var(--sg-space-s); font-family: var(--sg-font-mono); font-size: var(--sg-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sg-muted); }
+.sg-row-detail-body .sg-il-source-head:first-child { margin-top: 0; }
+.sg-row-detail-body .sg-il-source-head strong { font-weight: var(--sg-heading-weight); color: inherit; }
+.sg-row-detail-body .sg-il-source-head .pg-par-val { display: inline; margin-left: var(--sg-space-s); text-transform: none; letter-spacing: 0; }
+.sg-row-detail-body .sg-il-group:not(#sg-none) { display: block; padding: var(--sg-space-s) 0; border-top: var(--sg-line); font-size: var(--sg-s); }
+.sg-row-detail-body .sg-il-source-head + .sg-il-group { border-top: 0; }
+.sg-row-detail-body .sg-il-group > .sg-il-head:not(#sg-none) { margin: 0 0 var(--sg-space-xxs); font-size: var(--sg-s); color: var(--sg-muted); font-weight: var(--sg-text-weight); }
+.sg-row-detail-body .sg-il-group > :not(.sg-il-head) { margin: 0; font-size: var(--sg-s); color: var(--sg-text); }
+/* The filters, set as type (the owner's choice, 1 December 2026): no box at rest, the words in the mono face in capitals,
+   each count a small raised number with no box, a soft fill under the pointer and solid ink when chosen. The hit area
+   stays the control's full height (40px) with room on either side, so a filter is as easy to press as before. A slash
+   parts the groups: All, the lists, then the statuses. */
+.sg-chips .sg-chip:not(#sg-none):not(#sg-none-2) { min-height: var(--sg-control-h); padding: 0 var(--sg-space-m); border: 0; border-radius: var(--sg-control-radius); background: transparent; box-shadow: none; color: var(--sg-muted); transition: background-color var(--sg-fast), color var(--sg-fast); gap: var(--sg-space-s); }
+.sg-chips .sg-chip:not(#sg-none):not(#sg-none-2):hover { background: var(--sg-control-fill); color: var(--sg-text); }
+.sg-chips .sg-chip[aria-pressed="true"]:not(#sg-none):not(#sg-none-2), .sg-chips .sg-chip[aria-pressed="true"]:not(#sg-none):not(#sg-none-2):hover { background: var(--sg-text); color: var(--sg-bg); box-shadow: none; }
+.sg-chips .sg-chip .sg-chip-word:not(#sg-none) { color: var(--sg-text); }
+.sg-chips .sg-chip[aria-pressed="true"] .sg-chip-word:not(#sg-none) { color: inherit; }
+.sg-chips .sg-chip .sg-count:not(#sg-none):not(#sg-none-2), .sg-chips .sg-chip[aria-pressed="true"] .sg-count:not(#sg-none):not(#sg-none-2) { color: inherit; }
+.sg-chips { position: relative; }
+.sg-chips > .sg-chip-dd:first-of-type, .sg-chips > .sg-chip-dd + .sg-chip[data-chip], .sg-chips > [data-f-all] + .sg-chip[data-chip] {  position: relative; margin-left: 0; }
+.sg-chips > .sg-chip-dd:first-of-type::before, .sg-chips > .sg-chip-dd + .sg-chip[data-chip]::before, .sg-chips > [data-f-all] + .sg-chip[data-chip]::before {  position: absolute; left: calc(var(--sg-space-l) / -2 - var(--sg-space-xxs)); top: 50%; transform: translateY(-50%);   color: var(--sg-muted); opacity: 0.6; pointer-events: none; }
+/* A chosen filter is outlined in the text colour, as before, never filled (the owner's, 1 December 2026), and every
+   count sits raised the same way, a list's count included (it is wrapped once more) */
+.sg-chips .sg-chip[aria-pressed="true"]:not(#sg-none):not(#sg-none-2):not(#sg-none-3), .sg-chips .sg-chip[aria-pressed="true"]:not(#sg-none):not(#sg-none-2):not(#sg-none-3):hover { background: transparent; color: var(--sg-text); box-shadow: inset 0 0 0 var(--sg-line-width, 1px) var(--sg-text); }
+.sg-chips .sg-chip > .sg-chip-n:not(#sg-none) { display: inline-flex; align-self: center; margin-top: 0; }
+/* The filters' words in the page's own face, as they were (the owner's, 1 December 2026): no capitals, the controls'
+   size and weight. Only their counts keep the mono face. */
+.sg-chips .sg-chip:not(#sg-none):not(#sg-none-2):not(#sg-none-4) { font-family: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); text-transform: none; letter-spacing: 0; }
+.sg-chips > .sg-chip-dd:first-of-type::before, .sg-chips > .sg-chip-dd + .sg-chip[data-chip]::before, .sg-chips > [data-f-all] + .sg-chip[data-chip]::before { font-family: inherit; font-size: var(--sg-control-text); }
+/* A filter's list says its counts as the filters do (the owner's, 1 December 2026): a small raised number in the mono
+   face right after each name, no box */
+.sg-select-list .sg-dd-option:not(#sg-none) { gap: var(--sg-space-xs); }
+.sg-select-list .sg-dd-option .sg-count { background: none; }
+/* No slashes between the filter groups (the owner's, 1 December 2026), and every count at full strength, so it passes
+   contrast like any other text */
+.sg-chips > .sg-chip-dd:first-of-type::before, .sg-chips > .sg-chip-dd + .sg-chip[data-chip]::before, .sg-chips > [data-f-all] + .sg-chip[data-chip]::before { content: none; display: none; }
+.sg-chips .sg-chip .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-5), .sg-chips .sg-chip[aria-pressed="true"] .sg-count:not(#sg-none):not(#sg-none-2) { color: var(--sg-muted); }
+.sg-chips .sg-chip:hover .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-5), .sg-chips .sg-chip[aria-pressed="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-6) { color: var(--sg-text); }
+/* Every word in a filter one weight, the controls' own: a list filter's name and value were set lighter than a status
+   filter's word (the owner's, 1 December 2026) */
+.sg-chips .sg-chip :not(.sg-count):not(#sg-none):not(#sg-none-2) { font-weight: inherit; }
+/* A status reads the same in a table and in a filter: the same mark, the same room between it and its word */
+.pg-par-status:not(#sg-none) { gap: var(--sg-space-s); }
+.sg-chips .sg-chip .pg-par-status .pg-par-sign:not(#sg-none):not(#sg-none-2), td .pg-par-status .pg-par-sign:not(#sg-none) { width: var(--sg-space-s); height: var(--sg-space-s); }
+/* Accessibility's columns, shared out again (the owner's, 1 December 2026): the criterion's name wide enough for one
+   line, the task number room for four digits, the short, steady columns (status, last checked) narrower */
+.sg-a11y-table col.sg-a11y-no { width: 8%; }
+.sg-a11y-table col.sg-a11y-comp { width: 17%; }
+.sg-a11y-table col.sg-a11y-sc { width: 33%; }
+.sg-a11y-table col.sg-a11y-who { width: 16%; }
+.sg-a11y-table col.sg-a11y-st { width: 10%; }
+.sg-a11y-table col.sg-a11y-at { width: 10%; }
+/* The filters on a steady strip (the owner's, 1 December 2026): a line under the bar from edge to edge, and a thin
+   vertical divider between one filter and the next */
+.pg-par-sum:has(> .sg-chips):not(#sg-none) { border-bottom: var(--sg-line); padding-bottom: var(--sg-space-s); }
+.sg-chips:not(#sg-none) { gap: var(--sg-space-m); }
+.sg-chip-sep { flex: none; align-self: center; width: var(--sg-line-width, 1px); height: var(--sg-space-l); background: var(--sg-line-colour); }
+
+/* Every count, in a filter, a list or the menu, set the same way (the owner's, 1 December 2026): the mono figures on
+   the line, at the end of their row in a list, on a soft grey ground, never a box */
+.sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7) { --kl: var(--sg-space-xs); align-self: center; margin: 0; min-width: 0; height: auto; border: 0; box-shadow: none; opacity: 1; color: var(--sg-muted); font-family: var(--sg-font-mono); font-size: var(--sg-xs); line-height: var(--sg-title-lh); font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(var(--k), var(--k)) top left / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) top left / 1px var(--kl) no-repeat,
+    linear-gradient(var(--k), var(--k)) top right / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) top right / 1px var(--kl) no-repeat,
+    linear-gradient(var(--k), var(--k)) bottom left / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) bottom left / 1px var(--kl) no-repeat,
+    linear-gradient(var(--k), var(--k)) bottom right / var(--kl) 1px no-repeat, linear-gradient(var(--k), var(--k)) bottom right / 1px var(--kl) no-repeat; }
+.sg-chip[aria-pressed="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7), .sg-chip:hover .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7), .sg-dd-option[aria-selected="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7) { color: var(--sg-text); }
+.sg-select-list .sg-dd-option:not(#sg-none):not(#sg-none-2) { justify-content: space-between; }
+
+/* Tokens: the left column's lines run out to the page's left edge, and the two columns meet at one vertical line, the
+   tables' lines reaching it, so the page has no loose gaps (the owner's, 1 December 2026) */
+@media (min-width: 901px) {
+  .sg-tk:not(#sg-none) { gap: 0; grid-template-columns: calc(16rem + var(--sg-main-pad)) minmax(0, 1fr); }
+  
+  
+}
+/* Tokens: the name has the room, every mode's value sits close to the next, so all the modes fit and none is dropped
+   (the owner's, 1 December 2026: breakpoints were missing and far apart) */
+.pg-inspect.sg-token-card.sg-tk-table table { table-layout: auto; }
+.pg-inspect.sg-token-card.sg-tk-table .sg-token-name-col:not(#sg-none) { width: auto; min-width: 14rem; }
+.pg-inspect.sg-token-card.sg-tk-table thead th:not(.sg-token-name-col):not(.sg-tk-open-cell), .pg-inspect.sg-token-card.sg-tk-table tbody td:not(:first-child):not(:last-child) { width: 1%; white-space: nowrap; padding-right: var(--sg-space-xxl); }
+/* Tokens: each column scrolls on its own (the owner's, 1 December 2026): the left list stays in place and scrolls inside
+   itself, never passing its scroll on to the page; the right one moves with the page. The line between them is the
+   right column's left edge, so the left one can stay put. */
+@media (min-width: 901px) {
+  
+  .sg-tk-main:not(#sg-none) { min-height: 100%; }
+}
+/* Counts: their corner marks faint, a quarter of the muted colour; every count sits at the right end of its row, the
+   Collections label's too */
+.sg-count { --k: color-mix(in srgb, var(--sg-muted) 35%, transparent); }
+.sg-chip[aria-pressed="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7):not(#sg-none-8), .sg-dd-option[aria-selected="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7):not(#sg-none-8) { --k: color-mix(in srgb, var(--sg-text) 45%, transparent); }
+
+/* The left column itself starts at the screen's edge, its contents where they were, so its lines reach the edge while
+   it scrolls on its own (a scroller clips what reaches outside it) */
+/* The Tokens page's left column sticks under the page's own head only: a component's tab bar (--pg-areas-h) is not on
+   this page, and counting it held the column 125px below the table (the owner's, 1 December 2026) */
+
+/* Counts back to what they were: a soft grey ground, small corners, no marks */
+.sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7) { background: var(--sg-a2); border-radius: var(--sg-dot-radius); padding: var(--sg-space-xxs) var(--sg-space-xs); }
+.sg-chip[aria-pressed="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7), .sg-dd-option[aria-selected="true"] .sg-count:not(#sg-none):not(#sg-none-2):not(#sg-none-3):not(#sg-none-7) { background: var(--sg-a3); }
+/* A list of name tags and its "N more" share one height: the tags as tall as the button beside them */
+.sg-name:has(~ .sg-pills-more):not(#sg-none), .sg-pills-more ~ .sg-name:not(#sg-none), :has(> .sg-pills-more) > .sg-name:not(#sg-none):not(#sg-none-2) { min-height: var(--sg-control-h-s); display: inline-flex; align-items: center; box-sizing: border-box; }
+/* The menu's count of components set as every other count (a soft grey ground) */
+.sg-area-count:not(#sg-none) { padding: var(--sg-space-xxs) var(--sg-space-xs); border-radius: var(--sg-dot-radius); background: var(--sg-a2); color: var(--sg-muted); font-family: var(--sg-font-mono); font-size: var(--sg-xs); line-height: var(--sg-title-lh); font-variant-numeric: tabular-nums; }
+/* A token's panel (the owner's, 1 December 2026): its values side by side, each mode's name over its value; the
+   components that use it one line each under Component · Figma · Code; and no indent in a panel's labelled values */
+
+.sg-tk-mode-name { font-family: var(--sg-font-mono); font-size: var(--sg-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sg-muted); }
+.sg-users-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+.sg-users-head, .sg-users-row { display: contents; }
+.sg-users-head > span { padding: 0 0 var(--sg-space-s); border-bottom: var(--sg-line); font-family: var(--sg-font-mono); font-size: var(--sg-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sg-muted); }
+.sg-users-row > span { padding: var(--sg-space-s) 0; border-bottom: var(--sg-line); font-size: var(--sg-s); }
+.sg-users-row:last-child > span { border-bottom: 0; }
+.sg-row-detail-body .sg-kv:not(#sg-none), .sg-row-detail-body .sg-kv > div:not(#sg-none), .pg-inspect .sg-kv:not(#sg-none) { padding-left: 0; margin-left: 0; }
+/* Tokens (the owner's choice, 1 December 2026): each collection a row with its chevron before its name, the
+   chosen one's groups nested under it; each token named as the export writes it, Figma's path on a quiet line under it */
+
+.sg-tk-names { display: flex; flex-direction: column; min-width: 0; }
+.sg-tk-export { font-family: var(--sg-font-mono); color: var(--sg-text); }
+.sg-tk-figma { display: inline-flex; align-items: center; gap: var(--sg-space-xs); margin-top: var(--sg-space-xxs); font-size: var(--sg-xs); color: var(--sg-muted); }
+.sg-tk-figma > svg { width: var(--sg-space-m); height: var(--sg-space-m); flex: none; }
+.sg-tk-switch { font-family: var(--sg-font-mono); text-transform: none; letter-spacing: 0; color: var(--sg-text); }
+.sg-tk-code-line:not(#sg-none) { display: inline-flex; align-items: center; gap: var(--sg-space-s); flex-wrap: wrap; }
+
+/* A colour's swatch in a panel's values keeps its size beside its value */
+
+.sg-tk-more { padding: var(--sg-space-m) var(--sg-cell-x); }
+/* Tokens: no title row over the table (the collection, its count and its switch are in the list beside it), no line on
+   top, and the two columns start level, the list's first label as tall as the table's head */
+#tokens .sg-tk-table > .pg-inspect-head:not(#sg-none) { display: none; }
+#tokens .sg-tk-table:not(#sg-none) { border-top: 0; box-shadow: none; }
+
+/* One swatch shape everywhere a colour is shown, the template's own small corner (the owner's, 1 December 2026: some
+   were round, some square) */
+.sg-token-swatch:not(#sg-none):not(#sg-none-2), .sg-bk-swatch:not(#sg-none), .sg-ts-chip-swatch:not(#sg-none) { border-radius: var(--sg-dot-radius); }
+/* Tokens: the token's name has the room and stays on one line; the modes take only what their values need */
+.pg-inspect.sg-token-card.sg-tk-table .sg-tk-export, .pg-inspect.sg-token-card.sg-tk-table .sg-tk-figma { white-space: nowrap; }
+.pg-inspect.sg-token-card.sg-tk-table .sg-token-name-col:not(#sg-none) { width: 60%; }
+/* Tokens: the table's head has no fill, the page's own ground; a collection closed by its chevron hides its groups (a
+   display set elsewhere kept them showing); a line between one collection and the next */
+.sg-token-card.sg-tk-table thead th:not(#sg-none), .sg-token-card.sg-tk-table thead tr { background: var(--sg-bg); }
+
+/* A menu's items stay on the left, icon then words (the counts' right alignment is for options that carry a count);
+   a file name under an item in the mono face (the owner's, 1 December 2026) */
+.sg-select-list .sg-dd-option.sg-menu-item:not(#sg-none):not(#sg-none-2) { justify-content: flex-start; text-align: left; }
+.sg-menu-item .sg-menu-text:not(#sg-none) { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.sg-menu-item .sg-menu-text > .pg-par-val:not(#sg-none) { font-family: var(--sg-font-mono); font-size: var(--sg-xs); }
+
+/* The lines between collections run the column's whole width, from the screen's edge to the line between the columns */
+
+/* A list of names shows its first five until "N more": a tag put away stays away, whatever else sets how tags show */
+.sg-name[hidden]:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { display: none; }
+/* A filter's list is as wide as its longest name and count need, with at least 24px between a name and its count,
+   never held to the width of the filter that opens it (the owner's, 1 December 2026) */
+.sg-select-list:not(#sg-none) { min-width: max-content; }
+.sg-select-list .sg-dd-option:has(> .sg-count):not(#sg-none) { gap: var(--sg-space-l); }
+.pg-inspect .sg-cx-follow-bar { display: block; max-width: 20rem; margin-top: var(--sg-space-s); }
+/* The list's highlights (the owner's, 1 December 2026): a chosen collection's highlight takes in its chevron, and every
+   highlight in the list, a collection's and a group's, shares the same left and right edges; a group's indent is inside
+   its highlight, its words moved in, never the highlight */
+
+/* A colour's swatch sits as close to its value as an alias's swatch to its name */
+.sg-token-value > .sg-token-swatch:not(#sg-none) { margin: 0 var(--sg-space-xxs) 0 0; vertical-align: -0.2em; }
+/* The list's hover is the selection's own box, never wider (the owner's, 1 December 2026): the line between two
+   collections is drawn on its own, out to the screen's edge, and the row keeps its box; a collection's groups share
+   its width, their highlights its edges */
+
+/* Tokens (the owner's, 1 December 2026): the list's Collections label stays at its top as the list scrolls, as the
+   table's head does; the line between the columns is a border, so the table's head never covers it; a collection not
+   chosen is dimmer, as the menu's pages are, full on hover */
+
+
+/* Tokens: one scroll for the list, the column's own; the groups no longer scroll inside it (the owner's, 1 December
+   2026). Its scroll bar is the system's own. */
+
+/* A menu item's icon 16px from its words, every icon at one width so the words line up (the owner's, 1 December 2026) */
+.sg-select-list .sg-dd-option.sg-menu-item:not(#sg-none):not(#sg-none-2) { gap: var(--sg-space-m); }
+.sg-menu-item > svg:first-child { flex: none; width: var(--sg-space-l); }
+/* Tokens as one table with its filters above (the owner's choice, 1 December 2026): no list beside it */
+#tokens .sg-tk:not(#sg-none):not(#sg-none-2) { display: block; }
+
+#tokens .sg-tk-main:not(#sg-none) { border-left: 0; box-shadow: none; }
+.sg-tk-filter:not(#sg-none) { display: flex; align-items: center; gap: var(--sg-space-m); }
+
+.sg-tk-find { display: block; padding: var(--sg-space-xs) var(--sg-space-xs) var(--sg-space-s); }
+.sg-tk-find > input { width: 100%; }
+.sg-tk-up { color: var(--sg-muted); }
+
+.sg-soon-page::after { display: none; }
+/* Tokens: the table's lines and its filter bar's line run the full width, out to the page's edges; the words keep their
+   place, the first and last cells padded by the page's own margin (the owner's, 1 December 2026) */
+#tokens .sg-tk-tables:not(#sg-none), #tokens .sg-tk-main > .sg-todo-head:not(#sg-none) { margin-left: calc(-1 * var(--sg-main-pad)); margin-right: calc(-1 * var(--sg-main-pad)); }
+#tokens .sg-tk-main > .sg-todo-head::before { left: 0; right: 0; }   /* the bar already reaches the edges: its backing stays inside it (it ran a margin past the window, and the page scrolled sideways) */
+#tokens .sg-tk-main > .sg-todo-head > .sg-tk-filter:not(#sg-none) { padding-left: var(--sg-main-pad); padding-right: var(--sg-main-pad); }
+#tokens .sg-tk-table :is(th, td):first-child:not(#sg-none):not(#sg-none-2) { padding-left: var(--sg-main-pad); }
+#tokens .sg-tk-table :is(th, td):last-child:not(#sg-none):not(#sg-none-2) { padding-right: var(--sg-main-pad); }
+#tokens .sg-tk-more:not(#sg-none) { padding-left: var(--sg-main-pad); }
+#tokens .pg-inspect.sg-token-card.sg-tk-table:not(#sg-none) { border-left: 0; border-right: 0; border-radius: 0; }
+.sg-tk-find > .sg-search-field { width: 100%; }
+/* A token's values in its panel, one mode a line, its name over its value, the value at its full length */
+
+/* Every modifier at once: its name over its first context, a quiet line where a modifier's columns begin */
+.sg-tk-th-mod { display: block; margin-bottom: var(--sg-space-xxs); color: var(--sg-text); }
+.sg-tk-table :is(th.sg-tk-mod-start, td[data-mod-start]):not(:first-child) { box-shadow: inset var(--sg-line-width, 1px) 0 0 var(--sg-line-colour); }
+#tokens .sg-tk-table :is(thead th, tbody td):not(:first-child):not(:last-child) { width: auto; }
+#tokens .pg-inspect.sg-token-card.sg-tk-table .sg-token-name-col { width: auto; }
+#tokens .pg-inspect.sg-token-card.sg-tk-table .sg-tk-export:not(#sg-none):not(#sg-none-2) { white-space: normal; overflow-wrap: anywhere; }
+/* A list opened from a page's title (Tokens' export) shows over the filter bar that sticks under it: the title rises
+   above the bar while its list is open (the owner's, 1 December 2026: the bar covered the list) */
+.sg-section > h2:has(.sg-select-list:not([hidden])), .sg-section > h2:has([aria-expanded="true"]) { z-index: 40; }
+.sg-section > h2 .sg-select-list:not([hidden]) { z-index: 41; }
+.sg-tk-opt-sub { display: block; margin-top: var(--sg-space-xxs); font-family: var(--sg-font-mono); font-size: var(--sg-xs); color: var(--sg-muted); }
+.sg-select-list .sg-dd-option:has(.sg-tk-opt-sub) { align-items: flex-start; }
+/* A filter's open list in the dark scheme sits close to the page's ground, not a light card over it (the owner's,
+   1 December 2026) */
+[data-sg-scheme="dark"] .sg-select-list:not(#sg-none) { background: color-mix(in srgb, var(--sg-text) 5%, var(--sg-bg)); }
+/* The menu in a light scheme: the chosen area on the rail has the chosen page's own quiet fill */
+:root:not([data-sg-scheme="dark"]) .sg-rail-btn.is-on .sg-rail-ic:not(#sg-none), :root:not([data-sg-scheme="dark"]) .sg-rail-btn.is-peeked .sg-rail-ic:not(#sg-none) { background: var(--sg-nav-chosen); }
+/* Every panel straight-edged, its edge the dividers' own colour, its running text a little tighter. A card leading it
+   (Ruled out, What to do) keeps its corners, twice the buttons' (the owner's, 1 December 2026). */
+.sg-comp-panel-box::before { border-left-color: var(--sg-line-colour); }
+.sg-comp-panel .sg-row-detail-body > p:not(#sg-none), .sg-comp-panel .sg-il-line:not(#sg-none) { line-height: var(--sg-lh); }
+.sg-comp-panel .pg-inspect.sg-lead-card :is(div, li) > p:not(#sg-none):not(#sg-none-2) { line-height: var(--sg-lh); }
+/* Opening a panel never moves the page under it: the scroll bar's room stays as it was */
+.sg-panel-open { scrollbar-gutter: stable; }
+.sg-panel-open body:not(#sg-none) { padding-right: 0; }
+/* Coming soon: the line under the title a weight heavier */
+/* A token's values as the components under them are: one row a mode, its name beside its value, a line between rows */
+.sg-tk-vgrid:not(#sg-none) { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+.sg-tk-vgrid > .sg-users-row > *:not(#sg-none) { display: flex; align-items: center; min-width: 0; padding: var(--sg-space-s) 0; border-bottom: var(--sg-line); }
+.sg-tk-vgrid > .sg-users-row:last-child > *:not(#sg-none) { border-bottom: 0; }
+.sg-tk-vgrid .sg-tk-mode-name:not(#sg-none) { margin: 0; }
+/* Tokens on a larger screen: a name with no room for all of it is cut at its start, its end (what tells one token from
+   the next) kept (the owner's, 1 December 2026); the table holds to the page's width, the name column the widest */
+@media (min-width: 901px) {
+  #tokens .pg-inspect.sg-token-card.sg-tk-table table { table-layout: fixed !important; width: 100% !important; }   /* over the fitting tables' own (table.sg-fit) */
+  #tokens .pg-inspect.sg-token-card.sg-tk-table .sg-token-name-col:not(#sg-none) { width: 36%; }
+  #tokens .sg-tk-table .sg-tk-open-cell:not(#sg-none) { width: calc(var(--sg-space-xxl) + var(--sg-main-pad)); }
+  #tokens .sg-tk-table :is(th, td):not(#sg-none) { overflow: hidden; }
+  #tokens .sg-tk-table .sg-tk-name, #tokens .sg-tk-table .sg-tk-names, #tokens .sg-tk-table .sg-token-value, #tokens .sg-tk-table .sg-tk-alias { min-width: 0; max-width: 100%; }
+  #tokens .sg-tk-table .sg-trunc-start:not(#sg-none):not(#sg-none-2) { display: block; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  #tokens .sg-tk-table .sg-tk-alias:not(#sg-none) { display: inline-flex; overflow: hidden; }
+  #tokens .sg-tk-table .sg-tk-alias .sg-trunc-start { flex: 1; min-width: 0; }
+}
+/* One column now: the table's column sits in the page as every page's content does; only its rows reach the edges */
+#tokens .sg-tk-main:not(#sg-none) { margin-right: 0; margin-left: 0; }
+/* Tokens: every column head one label style, the modes' as the name's (the owner's, 1 December 2026: the modes' heads,
+   not sortable, fell back to a bigger, brighter heading) */
+#tokens .sg-tk-table thead th:not(#sg-none):not(#sg-none-2), #tokens .sg-tk-table thead th button:not(#sg-none) { font-family: var(--sg-font-mono); font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--sg-muted); }
+/* The Playground, layout A (the owner's choice, 1 December 2026): no boxes. The preview and its controls between two
+   lines that run the full width, one vertical line between them; under them the tokens and the code side by side, their
+   tables' lines from edge to edge as every table's are. */
+.pg-preview-card:not(#sg-none):not(#sg-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; border-top: var(--sg-line); border-bottom: var(--sg-line); margin-left: calc(-1 * var(--sg-main-pad)); margin-right: calc(-1 * var(--sg-main-pad));  }
+.pg-preview-card > .pg-preview-col:not(#sg-none) { border-right: var(--sg-line); }
+.pg-code-row:not(#sg-none):not(#sg-none-2) { margin-left: calc(-1 * var(--sg-main-pad)); margin-right: calc(-1 * var(--sg-main-pad)); }
+.pg-code-row > .pg-inspect:not(#sg-none):not(#sg-none-2), .pg-code-row > .pg-code:not(#sg-none):not(#sg-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; min-width: 0; }
+.pg-code-row > .pg-inspect > .pg-inspect-head:not(#sg-none):not(#sg-none-2) { display: none; }
+.pg-code-row .pg-tokens :is(th, td):first-child:not(#sg-none) { padding-left: var(--sg-main-pad); }
+
+.pg-code-row > .pg-code > .pg-code-head:not(#sg-none), .pg-code-row > .pg-code > pre:not(#sg-none) { background: none; border: 0; border-radius: 0; }
+.pg-area[data-area="play"] .pg-code-row:not(#sg-none):not(#sg-none-2) { margin-top: 0; }
+@container (max-width: 720px) { .pg-preview-card > .pg-preview-col:not(#sg-none) { border-right: 0; } }
+.sg-mode-ctl--select .sg-select-wrap { position: relative; }
+.sg-mode-ctl--select .sg-select-trigger { gap: var(--sg-space-s); }
+.sg-dev-mark { width: var(--sg-space-m); height: var(--sg-space-m); flex: none; }
+.pg-tokens td .sg-tk-alias { max-width: 100%; }
+.sg-pg-tok-val { margin-left: var(--sg-space-s); font-family: var(--sg-font-mono); font-size: var(--sg-xs); color: var(--sg-muted); }
+/* A component's version and code name under its title go as the page scrolls, as the title's other extras do */
+.sg-scrolled .sg-main section[id^="c-"] :is(.sg-comp-code, .pg-head > .pg-status):not(#sg-none) { display: none; }
+/* The Playground's preview from the window's left edge, its checkered stage and its bars with it, the bars' buttons
+   still on the page's left line; the props' lines to the right edge, their words on the page's right line (the
+   owner's, 1 December 2026). */
+.pg-preview-card:not(#sg-none):not(#sg-none-2) { padding: 0; }
+.pg-preview-card .pg-stage-bar:not(#sg-none) { padding-left: var(--sg-main-pad); }
+.pg-preview-card > .pg-panel:not(#sg-none) { padding-right: 0; gap: 0; min-height: 0; max-height: none; overflow-y: auto; }
+.pg-preview-card > .pg-panel > :not(.pg-controls):not(.pg-panel-grip):not(#sg-none), .pg-preview-card > .pg-panel .pg-controls > *:not(#sg-none) { padding-right: var(--sg-main-pad); }
+@container (max-width: 720px) { .pg-preview-card > .pg-panel:not(#sg-none) { padding-left: var(--sg-main-pad); } }
+/* A preview's stage follows the mode chosen for it, not the page's (the owner's, 1 December 2026): the mode switch sets
+   the preview's color-scheme, and light-dark() picks the stage and its checker by it. */
+.pg-preview:not(#sg-none), .pg-frame:not(#sg-none), .pg-compare-stage:not(#sg-none) { background-color: light-dark(var(--sg-stage-light), var(--sg-stage-dark)); --sg-checker: light-dark(color-mix(in srgb, var(--sg-stage-dark) 7%, transparent), color-mix(in srgb, var(--sg-stage-light) 7%, transparent)); }
+/* Every button in the Playground's bars one height: the mode's icon button as tall and wide as the others. */
+.pg-stage-bar .sg-btn--icon:not(#sg-none):not(#sg-none-2) { width: var(--sg-control-h); height: var(--sg-control-h); min-height: var(--sg-control-h); }
+/* The Playground's Tokens: a table with its head, in the Tokens page's label style, in view as it scrolls. */
+.pg-code-row .pg-tokens thead th:not(#sg-none):not(#sg-none-2) { position: sticky; z-index: 5; top: calc(var(--sg-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--sg-stick-gap)); background: var(--sg-bg); text-align: left; padding-top: var(--sg-space-s); padding-bottom: var(--sg-space-s); box-shadow: inset 0 calc(-1 * var(--sg-line-width, 1px)) 0 var(--sg-line-solid); border-bottom-width: 0; font-family: var(--sg-font-mono); font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--sg-muted); white-space: nowrap; }
+/* The props panel: a name on the left, its control on the right, every input and select one width that fills what the
+   panel leaves, so they line up and grow and shrink together as the panel is resized; a switch at the right end. Every
+   row one height (the owner's, 1 December 2026). */
+.pg-preview-card > .pg-panel .pg-ctl:is(.pg-width, .pg-controls > *):not(#sg-none):not(#sg-none-2) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); flex-direction: row; align-items: center; column-gap: var(--sg-space-m); min-height: calc(var(--sg-control-h) + var(--sg-space-m)); padding-top: var(--sg-space-s); padding-bottom: var(--sg-space-s); box-sizing: border-box; border-bottom: var(--sg-line); }
+.pg-preview-card > .pg-panel .pg-controls > .pg-ctl:last-child:not(#sg-none):not(#sg-none-2) { border-bottom: 0; }
+.pg-preview-card > .pg-panel .pg-ctl > .pg-ctl-label:not(#sg-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-preview-card > .pg-panel .pg-ctl > :is(.sg-select-wrap, .sg-input, input):not(#sg-none):not(#sg-none-2) { width: 100%; min-width: 0; max-width: none; flex: none; min-height: var(--sg-control-h); }
+.pg-preview-card > .pg-panel .pg-ctl .sg-select-trigger:not(#sg-none) { width: 100%; min-height: var(--sg-control-h); }
+.pg-preview-card > .pg-panel .pg-ctl > .pg-switch { justify-self: end; }
+.pg-preview-card > .pg-panel:not(#sg-none) { padding-top: 0; padding-bottom: 0; }
+.pg-preview-card > .pg-panel .pg-controls > .pg-empty:not(#sg-none) { padding-top: var(--sg-space-m); }
+/* The Code tab's Import and Script lines as rows of the table under them (the owner's, 1 December 2026: they read as
+   scattered): its name in the Details' first column, the line and where it is from in the second, its Copy button at the
+   row's right end, a line under each row from edge to edge. */
+.pg-doc.pg-code-import:not(#sg-none):not(#sg-none-2) { display: block; margin-left: calc(-1 * var(--sg-main-pad)); margin-right: calc(-1 * var(--sg-main-pad)); border-top: var(--sg-line); }
+.pg-code-import > .pg-import:not(.pg-links):not(#sg-none):not(#sg-none-2) { display: grid; grid-template-columns: 38% minmax(0, 1fr) auto; column-gap: var(--sg-space-m); row-gap: var(--sg-space-xxs); align-items: center; min-height: var(--sg-row-h); box-sizing: border-box; padding: var(--sg-space-s) var(--sg-main-pad); border-bottom: var(--sg-line); margin: 0; }
+.pg-code-import > .pg-import:not(.pg-links) > .pg-usage-label { grid-column: 1; grid-row: 1 / span 2; }
+.pg-code-import > .pg-import:not(.pg-links) > code:not(#sg-none) { grid-column: 2; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+.pg-code-import > .pg-import:not(.pg-links) > .pg-selector:not(#sg-none) { grid-column: 2; grid-row: 2; color: var(--sg-muted); font-size: var(--sg-s); }
+.pg-code-import > .pg-import:not(.pg-links) > .sg-btn { grid-column: 3; grid-row: 1 / span 2; justify-self: end; }
+.pg-code-import > .pg-import:not(.pg-links) > .sg-btn ~ .sg-btn { grid-column: 4; }
+.pg-code-import > .pg-import.pg-links:not(#sg-none):not(#sg-none-2) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-s); min-height: var(--sg-row-h); box-sizing: border-box; padding: var(--sg-space-s) var(--sg-main-pad); border-bottom: var(--sg-line); margin: 0; }
+.pg-code-import > .pg-import.pg-links > .pg-usage-label:not(#sg-none) { flex: 0 0 calc(38% - var(--sg-space-s)); }
+.pg-code-import + .pg-doc > .pg-doc-card:not(#sg-none) { border-top: 0; }
+.pg-code-import > .pg-import:not(.pg-links):not(:has(.pg-selector)) > code:not(#sg-none) { grid-row: 1 / span 2; }
+/* A Playground value with several tokens (a text style's): its pills and words in a row that wraps, evenly spaced. */
+.sg-pg-toks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-xs) var(--sg-space-m); }
+.sg-pg-tok { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+/* Under the preview, one table of two halves with no room between (the owner's, 1 December 2026, the Tokens or Code
+   switch gone): the tokens on the left, the code on the right, a line between, each head on one line. On a narrow
+   screen the tokens above and the code under them. */
+.pg-code-row:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 0; }
+.pg-code-row > .pg-inspect:not(#sg-none):not(#sg-none-2), .pg-code-row > .pg-code:not(#sg-none):not(#sg-none-2) { display: block; margin: 0; }
+.pg-code-row > .pg-code:not(#sg-none):not(#sg-none-2) { border-left: var(--sg-line); }
+.pg-code-row > .pg-code > .pg-code-head:not(#sg-none):not(#sg-none-2) { display: flex; align-items: center; box-sizing: border-box; height: var(--sg-control-h); justify-content: space-between; border-bottom: var(--sg-line); }
+.pg-code-row .pg-tokens :is(th, td):last-child:not(#sg-none) { padding-right: var(--sg-space-m); }
+@container (max-width: 720px) {
+  .pg-code-row:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { grid-template-columns: minmax(0, 1fr); }
+  .pg-code-row > .pg-code:not(#sg-none):not(#sg-none-2) { border-left: 0; border-top: var(--sg-line); }
+  .pg-code-row > .pg-code > :is(.pg-code-head, pre):not(#sg-none):not(#sg-none-2) { padding-left: var(--sg-main-pad); }
+}
+/* Stuck at the top, a component's name and its tabs 24px closer (the owner's, 1 December 2026): the head's room under
+   the name (16px) and the tabs' room over them (8px) go. */
+.sg-scrolled .sg-main section[id^="c-"] .pg-head:not(#sg-none):not(#sg-none-2) { padding-bottom: 0; }
+.sg-scrolled .sg-main section[id^="c-"] .pg-areas:not(#sg-none):not(#sg-none-2) { padding-top: 0; }
+/* Room between the preview and the tables under it (the stage's own gap), the tables opening with their own line. */
+.pg-code-row:not(#sg-none):not(#sg-none-2) { border-top: var(--sg-line); }
+/* The stage one height (as tall as the component and its props need when it opens, until it is dragged), whatever the props draw: the component scrolls inside it, the
+   props panel beside it too; a handle on its bottom edge makes it taller or shorter. */
+.pg-preview-card:not(#sg-none) { position: relative; height: var(--pg-stage-h, 360px); grid-template-rows: minmax(0, 1fr); }
+.pg-preview-card > .pg-preview-col:not(#sg-none):not(#sg-none-2) { display: flex; flex-direction: column; min-height: 0; max-height: none; }
+.pg-preview-card > .pg-preview-col > :is(.pg-preview, .pg-frame, .pg-anatomy):not(#sg-none):not(#sg-none-2) { flex: 1 1 0; min-height: 0; max-height: none; }
+.pg-stage-grip { position: absolute; left: 0; right: 0; bottom: calc(var(--sg-space-s) * -1); height: var(--sg-space-l); z-index: 3; display: flex; align-items: center; justify-content: center; cursor: row-resize; touch-action: none; }
+.pg-stage-grip::before { content: ''; width: var(--sg-space-xxl); height: var(--sg-space-xs); border-radius: var(--sg-radius-pill); background: var(--sg-a3); transition: background-color 0.15s, width 0.15s; }
+.pg-stage-grip:hover::before, .pg-stage-grip.is-dragging::before { background: var(--sg-a5); width: calc(var(--sg-space-xxl) * 2); }
+.pg-stage-grip:focus-visible { outline: none; }
+.pg-stage-grip:focus-visible::before { background: var(--sg-accent); width: calc(var(--sg-space-xxl) * 2); }
+.sg-stage-dragging, .sg-stage-dragging * { cursor: row-resize !important; user-select: none; }   /* set on the page while the stage's grip is dragged: a class, never a :has() on the whole page, which made every change on the page check it again */
+@container (max-width: 720px) {
+  .pg-preview-card:not(#sg-none) { height: auto; grid-template-rows: none; }
+  .pg-preview-card > .pg-preview-col { height: var(--pg-stage-h, 360px); }
+  .pg-preview-card > .pg-panel:not(#sg-none) { overflow: visible; }
+  .pg-stage-grip { bottom: auto; top: calc(var(--pg-stage-h, 360px) - var(--sg-space-s)); }
+}
+/* Every select looks and answers as the page's buttons do (the owner's, 1 December 2026: in Dark they were brighter):
+   the button's fill, a step brighter on hover, its line. */
+.sg-select-trigger:not(#sg-none) { --sg-btn-step: 4%; background: color-mix(in srgb, var(--sg-text) var(--sg-btn-step), var(--sg-bg)); }
+.sg-select-trigger:hover:not(#sg-none) { --sg-btn-step: 7%; background: color-mix(in srgb, var(--sg-text) var(--sg-btn-step), var(--sg-bg)); border-color: var(--sg-border-hover); }
+.sg-select-trigger[aria-expanded="true"]:not(#sg-none) { background: var(--sg-bg); }
+/* The two halves' heads one row: as tall, the code's name in the tokens' label style, both on the same line; the line
+   between the halves from the top, and a line that closes them at the bottom (the owner's, 1 December 2026). */
+.pg-code-row:not(#sg-none):not(#sg-none-2) { border-bottom: var(--sg-line); }
+.pg-code-row .pg-tokens thead th:not(#sg-none) { height: var(--sg-control-h); box-sizing: border-box; vertical-align: middle; }
+.pg-code-row > .pg-code > .pg-code-head:not(#sg-none):not(#sg-none-2) { min-height: 0; padding: 0 var(--sg-main-pad) 0 var(--sg-space-m); }
+.pg-code-row > .pg-code > .pg-code-head .pg-code-title:not(#sg-none) { font-family: var(--sg-font-mono); font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--sg-muted); }
+.pg-code-row .pg-tokens thead th:first-child:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { padding-left: var(--sg-main-pad); }
+/* Stacked on a narrow screen, the stage's bars on the page's margins both sides: the mode button on the props' line. */
+@container (max-width: 720px) { .pg-preview-card .pg-stage-bar:not(#sg-none):not(#sg-none-2) { padding-right: var(--sg-main-pad); } }
+/* The code half with more room inside (the owner's, 1 December 2026). */
+.pg-code-row > .pg-code > pre:not(#sg-none):not(#sg-none-2):not(#sg-none-3) { padding: var(--sg-space-l) var(--sg-main-pad) var(--sg-space-l) var(--sg-space-l); }
+.pg-code-row > .pg-code > .pg-code-head:not(#sg-none):not(#sg-none-2) { padding-left: var(--sg-space-l); }
+.sg-chev-back { transform: scaleX(-1); }   /* the side panels' chevrons, pointing back */
+/* Side panels: straight on every side, their edge the page's own soft line (the owner's, 1 December 2026). */
+.sg-comp-panel-box:not(#sg-none):not(#sg-none-2) { border-radius: 0; border-left: var(--sg-line); }
+/* The panels' and the menu's fold mark: one icon, one size (16px) and one stroke everywhere. */
+:is(.sg-comp-panel-close, .sg-side-fold, .sg-rail-unfold, #sg-menu) svg:not(#sg-none) { width: 16px; height: 16px; stroke-width: 1.5; }
+/* A boxed card in a panel (What to do): its corners twice the buttons' (the owner's, 1 December 2026). */
+.pg-inspect.sg-lead-card:not(#sg-none):not(#sg-none-2) { border-radius: calc(var(--sg-control-radius) * 2); }
+/* The menu's names cut with … when the menu is narrowed, never under its edge. */
+.sg-sidebar a:has(> .sg-nav-words) { min-width: 0; }
+.sg-nav-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A token's value beside its pill on one line; the pill gives way first. */
+.sg-pg-tok-val:not(#sg-none) { white-space: nowrap; flex: none; }
+.pg-tokens td:has(> .sg-tk-alias, > .sg-pg-toks) { white-space: nowrap; }
+.pg-tokens td > .sg-tk-alias:not(#sg-none) { display: inline-flex; max-width: calc(100% - 5.5em); overflow: hidden; vertical-align: middle; }
+.pg-tokens td > .sg-tk-alias .sg-link-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The props panel with nothing to set: its note as an empty state, centred in the room the panel has. */
+.pg-preview-card > .pg-panel:has(.pg-empty--state) { display: flex; flex-direction: column; }
+.pg-preview-card > .pg-panel .pg-controls:has(> .pg-empty--state) { flex: 1 1 auto; display: flex; }
+.pg-empty--state:not(#sg-none):not(#sg-none-2) { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sg-space-m); text-align: center; padding: var(--sg-space-l) var(--sg-main-pad) var(--sg-space-l) var(--sg-space-l); color: var(--sg-muted); }
+.pg-empty--state > p { margin: 0; max-width: 32ch; }
+/* The info button that opens a page's About panel: its icon 2px bigger (the owner's, 1 December 2026). */
+.sg-about-btn svg:not(#sg-none):not(#sg-none-2) { width: 18px; height: 18px; }
+/* The bold bar (the owner's, 1 December 2026): every summary card's one chart, Status and the pages alike. As tall as a
+   control, its states side by side, drawn at once (the owner's, 1 December 2026: no animation on entering a page). */
+.sg-bold-bar { display: flex; gap: var(--sg-space-xs); width: 100%; }
+.sg-bold-bar > span { min-width: 0; border-radius: var(--sg-dot-radius); }   /* a state, nothing inside it */
+.sg-bold-bar > .is-done { background: var(--sg-positive); } .sg-bold-bar > .is-check { background: var(--sg-warning-ink); } .sg-bold-bar > .is-fix { background: var(--sg-negative); }
+.sg-bold-words { display: flex; flex-wrap: wrap; gap: var(--sg-space-xs) var(--sg-space-m); margin: 0; font-size: var(--sg-s); color: var(--sg-muted); }
+.sg-bold-words > span { display: inline-flex; align-items: center; gap: var(--sg-space-s); }
+.sg-bold-words i { width: 8px; height: 8px; border-radius: var(--sg-dot-radius); }
+.sg-bold-words .is-done i { background: var(--sg-positive); } .sg-bold-words .is-check i { background: var(--sg-warning-ink); } .sg-bold-words .is-fix i { background: var(--sg-negative); }
+/* Every summary card's big number and its % in JetBrains Mono (the owner's, 1 December 2026). */
+.sg-health-num:not(#sg-none), .sg-health-pct:not(#sg-none), .sg-health-unit:not(#sg-none) { font-family: var(--sg-font-mono); }
+.sg-health-out:not(#sg-none) { font-family: var(--sg-font-text); }   /* the word beside the number stays in the page's text font */
+
+.sg-health-tile > .sg-bold-bar { margin-top: calc(var(--sg-space-l) * -1 + var(--sg-space-s)); }
+.sg-health-tile > :is(.sg-bold-words, .sg-health-legend) { margin-top: calc(var(--sg-space-s) * -1); }   /* the words 16px under the bar (the owner's, 1 December 2026) */
+:is(.sg-health-legend, .sg-bold-words):not(#sg-none) { column-gap: calc(var(--sg-space-m) + var(--sg-space-s)); }   /* the words under a bar 8px further apart (the owner's, 1 December 2026) */
+.sg-health-pct > .sg-health-side:not(#sg-none) { margin-left: calc(0.08em + var(--sg-space-s)); }   /* the % and its word 8px further from the big number */
+/* Status's legend is the pages' words exactly: same colour, size and markers. */
+.sg-health-legend.sg-bold-words:not(#sg-none) { color: var(--sg-muted); font-size: var(--sg-s); }
+.sg-bold-words .is-none i { background: var(--sg-status-grey); }
+/* A card's count at its foot quieter than the words under its bar (the owner's, 1 December 2026). */
+.sg-health-done:not(#sg-none), .sg-health-done b:not(#sg-none) { color: var(--sg-label-colour); }   /* the labels' grey: quieter than the words over it, one grey fewer */
+.sg-health-done:not(#sg-none) { font-size: var(--sg-xs); }
+.sg-health-unit:not(#sg-none) { font-size: calc(var(--sg-h1) * 1.2 * var(--sg-size-step) + var(--sg-space-s)); }   /* the % 8px bigger (the owner's, 1 December 2026) */
+.sg-bold-bar:not(#sg-none) { height: calc(var(--sg-space-l) + var(--sg-space-xs)); }   /* the bar 20px tall (the owner's, 1 December 2026) */
+.sg-soon-head:not(#sg-none):not(#sg-none-2) { font-weight: var(--sg-heading-weight); }   /* the coming-soon titles with the headings' weight (the owner's, 1 December 2026) */
+.sg-health-pct > .sg-health-side:not(#sg-none) { margin-top: calc(var(--sg-cap-top) + var(--sg-space-xs)); }   /* the % and its word 4px lower, level with the mono number (the owner's, 1 December 2026) */
+.sg-page-none-head:not(#sg-none):not(#sg-none-2) { font-size: var(--sg-display-s); line-height: var(--sg-title-lh); font-weight: var(--sg-heading-weight); color: var(--sg-text); }   /* an empty page's title in the coming-soon title's style (the owner's, 1 December 2026) */
+.sg-health-tile:not(#sg-none):not(#sg-none-2) { padding: calc(var(--sg-cell-x) + var(--sg-space-xs)); }   /* the summary cards 4px more room inside on every side than before (the owner's, 1 December 2026) */
+/* A task with one item alone: no bullet, and no head line, which only said again what the card's title says (the
+   owner's, 1 December 2026). Its description, then the names. */
+.sg-il-points--one:not(#sg-none):not(#sg-none-2) { list-style: none; padding-left: 0; margin-left: 0; }
+.sg-il-points--one > li > strong:first-child:not(#sg-none):not(#sg-none-2) { display: none; }
+/* The folded menu's card, as the hover panel: up to the top of the window, over the strip above it, its contents
+   where they were (the owner's, 1 December 2026) */
+@media (min-width: 1101px) {
+  .sg-menu-folded .sg-area-fly.is-open:not(#sg-none):not(#sg-none-2) { top: calc(var(--sg-side-head-h, 0px) * -1); padding-top: var(--sg-side-head-h, 0px); z-index: 3; }
+  /* The rail always over the card, as it slides in and out from behind it (the owner's, 1 December 2026) */
+  .sg-menu-folded .sg-rail:not(#sg-none) { z-index: 4; }
+  /* The expand button over the rail is the rail's too: the card never slides over it (the owner's, 1 December 2026) */
+  .sg-menu-folded .sg-sidebar:not(.is-folding) > .sg-sidebar-header { z-index: 4; background: var(--sg-bg-2); }
+  .sg-menu-folded .sg-area-fly.is-open .sg-area-head:not(#sg-none) { top: 0; }
+}
+/* With less motion asked for, the page's own animations and transitions end at once, whatever rule started them; a
+   component in a preview keeps the system's own rules for it. One net under the specific rules above, which also set
+   what stays shown. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame, .pg-variants .pg-preview) *), :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame) *)::before, :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame) *)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
+/* One look for the page's small controls (the owner's, 1 December 2026: fewer values): a name tag's corners the
+   markers' (2px), and a button with only an icon in it sized from the page's text, never the browser's own 13.3px. */
+.sg-name:not(#sg-none) { border-radius: var(--sg-dot-radius); }
+:is(.sg-mx-go, .pg-switch, .sg-row-go):not(#sg-none) { font: inherit; }
+.pg-stage-bar:not(#sg-none) { background: var(--sg-a1); }
+:root:not([data-sg-scheme="dark"]) .sg-soon-copy > .sg-soon-name:not(#sg-none):not(#sg-none-2) { color: color-mix(in srgb, var(--sg-warning-ink) 55%, var(--sg-text)); }   /* Coming soon readable in light (WCAG AA): its amber darkened toward the text, its ground unchanged (was 3.05:1) */

@@ -27,9 +27,9 @@ test('every criterion says what it depends on, and the three kinds are what they
 
 test('what a row says about where it was tried, by what the criterion depends on, the same on every machine', () => {
   assert.match(triedIn({ browser: 'same' }), /^Same in every browser/);
-  assert.match(triedIn({ browser: 'chrome' }), /^Chrome only: the other engines expose nothing/);
+  assert.match(triedIn({ browser: 'chrome' }), /^Chrome only, since the other engines expose nothing/);
   assert.match(triedIn({ browser: 'each' }), /^Tried in Chrome alone\. This is one a browser decides, so Firefox and WebKit can differ, and the pass in them does not try it yet\.$/);
-  assert.match(triedIn({ browser: 'each', pass: true }), /^Tried in Chrome\. This is one a browser decides: Firefox and WebKit try it on the control center's components/);
+  assert.match(triedIn({ browser: 'each', pass: true }), /^Tried in Chrome\. This is one a browser decides, and Firefox and WebKit try it on the control center's components/);
   // A criterion with nothing said about it is read as the same everywhere, never as tried in all of them.
   assert.match(triedIn({}), /^Same in every browser/);
   // What is installed changes nothing a run answered, so it changes nothing the row says: one page built here and one

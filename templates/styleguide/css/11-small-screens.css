@@ -12,10 +12,10 @@
 @media (max-width: 720px) { :root { --sg-size-step: 0.6; --sg-cell-x: var(--sg-space-m); --sg-card-gap: calc(var(--sg-space-l) + var(--sg-space-xs)); } }
 @media (max-width: 1100px) {
   /* Every tip placed over the page by its script (03-a-tip.js), never past the screen's edge. */
-  .sg-tip-bubble { position: fixed; left: 8px; top: 8px; right: auto; white-space: normal; max-width: min(18rem, calc(100vw - 16px)); }
+  .sg-tip-bubble { left: 8px; top: 8px; max-width: min(18rem, calc(100vw - 16px)); }
   .sg-tip--wide > .sg-tip-bubble { max-width: min(24rem, calc(100vw - 16px)); }
   /* A chip's list in a row that scrolls, placed under its chip by the page. */
-  .sg-select-list.sg-list-placed { position: fixed; right: auto; z-index: 35; }
+  .sg-select-list.sg-list-placed { position: fixed; right: auto; z-index: 35; max-width: calc(100vw - var(--sg-space-l)); box-sizing: border-box; }   /* never wider than the screen, 8px clear each side */
 }
 @media (max-width: 720px) {
   /* The filters over a table on one line that swipes, from the screen's edge to the other. */

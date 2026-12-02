@@ -278,5 +278,24 @@
       return k.href ? sysButton('a', k.name, ' href="' + esc(k.href) + '" target="_blank" rel="noopener"', 'pg-usage-name') : '<span class="pg-usage-name">' + esc(k.name) + '</span>';
     }).join('');
   }
-  function rowsHTML(rows) { return rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + linkVars(r[1]) + '</td></tr>'; }).join(''); }
+  // The tokens behind what is drawn, each as the Tokens page shows a token it points at (the owner's, 1 December 2026):
+  // its chip, a colour's swatch in it, its exported name, and the value beside it; the chip opens the token's panel.
+  function tokChip(v, rest) {
+    var hex = (rest.match(/#[0-9a-f]{3,8}\b/i) || [])[0], name = window.SG_TK ? window.SG_TK.name(v) : v;
+    return '<button type="button" class="sg-btn sg-btn--s sg-tk-alias" data-tk-var="' + esc(v) + '" title="' + esc(v) + '">' + (hex ? '<span class="sg-token-swatch" style="background:' + esc(hex) + '"></span>' : '') + '<span class="sg-link-words">' + esc(name) + '</span>' + (window.SG_TK && window.SG_TK.go ? window.SG_TK.go() : '') + '</button>';   // the Tokens page's arrow: it opens
+  }
+  // A value as the Tokens page writes it: every token in it a pill that opens its panel, its own value after it in grey,
+  // any other words (a style's name, its sizes) as they are (the owner's, 1 December 2026: a text style's several
+  // tokens were left as plain links).
+  function tokValueHTML(text) {
+    var parts = String(text || '').trim().split(/\s*\u00b7\s*/), out = [], isVar = function (x) { return /^--[\w-]+$/.test(x); };
+    if (!parts.some(isVar)) return linkVars(text);
+    for (var k = 0; k < parts.length; k++) {
+      if (isVar(parts[k])) { var val = parts[k + 1] && !isVar(parts[k + 1]) && /^(#[0-9a-f]{3,8}|-?[\d.]+(px|rem|em|ms|s|%)?|rgba?\(.*\))$/i.test(parts[k + 1]) ? parts[++k] : ''; out.push('<span class="sg-pg-tok">' + tokChip(parts[k - (val ? 1 : 0)], val) + (val ? '<span class="sg-pg-tok-val">' + esc(val) + '</span>' : '') + '</span>'); }
+      else out.push('<span class="sg-pg-tok-txt">' + esc(parts[k]) + '</span>');
+    }
+    return '<span class="sg-pg-toks">' + out.join('') + '</span>';
+  }
+  function rowsHTML(rows) { return rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + tokValueHTML(r[1]) + '</td></tr>'; }).join(''); }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk-var]'); if (!b || !window.SG_TK) return; if (window.SG_TK.open(b.getAttribute('data-tk-var'), b)) e.preventDefault(); });
 

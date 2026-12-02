@@ -7,20 +7,19 @@
 @media (min-width: 1280px) { .sg-switch.sg-switch--default > button { padding-left: calc(var(--sg-space-m) + var(--sg-space-s)); padding-right: calc(var(--sg-space-m) + var(--sg-space-s)); } .sg-showroom-filter .sg-switch.sg-switch--default > button { padding-left: var(--sg-space-m); padding-right: var(--sg-space-m); } }   /* a large window: 8px more room each side of a switch's words */
 @media (max-width: 720px) { .sg-switch { flex-wrap: wrap; } }   /* a narrow window: the choices wrap rather than spill */
 .sg-switch button { font: inherit; font-weight: var(--sg-control-weight); }
-.sg-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: calc(var(--sg-space-l) + var(--sg-space-xs)); height: calc(var(--sg-space-l) + var(--sg-space-xs)); margin-left: var(--sg-space-s); padding: 0 var(--sg-space-xs); border-radius: var(--sg-count-radius); background: var(--sg-a2); color: var(--sg-text); font-size: var(--sg-xs); font-weight: var(--sg-text-weight); line-height: normal; }   /* a count in its own small round badge, apart from the name before it */
+.sg-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: var(--sg-a2); color: var(--sg-text); }   /* a count in its own small round badge, apart from the name before it */
 [aria-pressed="true"] > .sg-count, .selected > .sg-count { background: color-mix(in srgb, var(--sg-surface) 50%, transparent); color: var(--sg-text); }   /* the chosen option's number on half the surface, never a bright white disc */
-[data-sg-scheme="dark"] .sg-count { background: var(--sg-a3); color: var(--sg-muted); }   /* quieter than the words beside it, still 4.5:1 on its disc */
+[data-sg-scheme="dark"] .sg-count { background: var(--sg-a3); }   /* quieter than the words beside it, still 4.5:1 on its disc */
 [data-sg-scheme="dark"] [aria-pressed="true"] > .sg-count, [data-sg-scheme="dark"] .selected > .sg-count { background: var(--sg-a3); color: var(--sg-text-2); }   /* grey at rest, light on the chosen option in light mode; a step brighter in dark */   /* a switch's words in the page's text weight, chosen or not */
 /* The page's default button, where the system has no text button of its own: a soft fill of the page's text colour
    (lighter on a dark page, darker on a light one), the tables' line and corners, its words in the page's text colour. */
-.sg-btn { display: inline-flex; align-items: center; gap: var(--sg-space-xs); padding: var(--sg-space-xs) calc(var(--sg-space-m) + var(--sg-space-xxs) + var(--sg-space-s)); border: var(--sg-line); border-radius: var(--sg-control-radius); --sg-btn-step: 4%; --sg-btn-fill: color-mix(in srgb, var(--sg-text) var(--sg-btn-step), var(--sg-bg)); background: var(--sg-btn-fill); color: var(--sg-text); font: inherit; font-size: var(--sg-control-text); text-decoration: none; cursor: pointer; white-space: nowrap; box-sizing: border-box; min-height: var(--sg-control-h); justify-content: center; }
+.sg-btn { display: inline-flex; align-items: center; gap: var(--sg-space-xs); padding: var(--sg-space-xs) calc(var(--sg-space-m) + var(--sg-space-xxs) + var(--sg-space-s)); border: var(--sg-line); border-radius: var(--sg-control-radius); --sg-btn-step: 4%; --sg-btn-fill: color-mix(in srgb, var(--sg-text) var(--sg-btn-step), var(--sg-bg)); background: var(--sg-btn-fill); color: var(--sg-text); font: inherit; font-size: var(--sg-control-text); text-decoration: none; cursor: pointer; white-space: nowrap; box-sizing: border-box; min-height: var(--sg-control-h); justify-content: center; font-weight: var(--sg-control-weight); }   /* every button the page draws at the controls' weight, wherever it sits (a modal outside the page's main area too) */
 .sg-link-mark { width: var(--sg-mark); height: var(--sg-mark); flex: none; }
 .pg-code-import { display: flex; flex-direction: column; gap: var(--sg-space-s); }   /* its import and file, first in its Code area */
 .sg-overlay-host { position: fixed; inset: 0; z-index: 1000; }   /* a dialog opened over the whole window, as its app's own layer holds it */
 /* The shared hover: a button, a typed field and a select alike (a switch's options take the fill alone, a card the line). */
 .sg-btn, .sg-input { transition: background-color var(--sg-fast), border-color var(--sg-fast); }
-.sg-btn { font-weight: var(--sg-control-weight); }   /* every button the page draws at the controls' weight, wherever it sits (a modal outside the page's main area too) */
-.sg-input:hover, #sg-search .sg-input:hover { background-color: var(--sg-hover-fill); border-color: var(--sg-border-hover); }
+.sg-input:hover, :is(#sg-search, .sg-search-field) .sg-input:hover { background-color: var(--sg-hover-fill); border-color: var(--sg-border-hover); }
 /* A button is solid: the same steps as the see-through fills, mixed into the background it sits on, so no line or
    picture behind it shows through. */
 .sg-btn:hover { --sg-btn-step: 7%; border-color: var(--sg-border-hover); }
@@ -46,12 +45,11 @@
 .sg-btn--icon svg { width: var(--sg-mark); height: var(--sg-mark); }
 /* The page's own tabs, when the system has none: words in a row, the chosen one in the text colour with a line under it. */
 .sg-tabs { display: flex; gap: var(--sg-space-xs); box-shadow: inset 0 calc(-1 * var(--sg-line-width, 1px)) 0 var(--sg-a5); }   /* tabs 4px apart over one line that runs the row's whole width, clearer than a table's: a line of each tab's own broke between them and read as a line down each side (the owner's, 22 November 2026) */
-.sg-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--sg-cell-x); border-radius: var(--sg-radius-s) var(--sg-radius-s) 0 0; font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); color: var(--sg-muted); white-space: nowrap; cursor: pointer; }
+.sg-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--sg-cell-x); border-radius: var(--sg-radius-s) var(--sg-radius-s) 0 0; font: inherit; font-size: var(--sg-control-text); color: var(--sg-muted); white-space: nowrap; cursor: pointer; }
 .sg-tab:hover, .sg-tab.is-on { color: var(--sg-text); }
 .sg-tab:hover { background: var(--sg-hover-fill); }   /* under the pointer, the shared hover: a button of its own */
 .sg-tab { position: relative; }
 .sg-tab-state { display: inline-flex; margin-left: var(--sg-space-s); }
 .sg-area-na { margin-bottom: var(--sg-space-m); }
 .sg-tab.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var(--sg-radius-pill); background: var(--sg-text); pointer-events: none; }   /* the chosen tab's line, its ends rounded */
-/* The chosen one is shown by its fill and line, never a heavier weight: the words of a switch never change weight. */
 

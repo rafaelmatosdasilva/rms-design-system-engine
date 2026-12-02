@@ -35,7 +35,7 @@ test('the Showroom as the last full build measured it is kept for a quick build'
 });
 
 test('a change the build writes itself, or nothing is built from, starts no build', () => {
-  for (const p of [`${OUT}/styleguide/index.html`, 'node_modules/vue/index.js', '.git/index', 'design-system-engine-check-result.json', 'component-prop-result.json', 'src/.#Button.vue', 'src/Button.vue~', '.DS_Store'])
+  for (const p of [`${OUT}/styleguide/index.html`, 'node_modules/vue/index.js', '.git/index', 'design-system-engine-check-result.json', 'component-prop-result.json', '.gitlab-history.json', 'src/.#Button.vue', 'src/Button.vue~', '.DS_Store'])
     assert.equal(ignored(p), true, p);
   for (const p of ['src/components/Button.vue', 'styles/tokens.css', 'ds-config.json', 'contract.authored.json', 'design-system-engine-map.mjs', 'figma/vars.snapshot.json'])
     assert.equal(ignored(p), false, p);

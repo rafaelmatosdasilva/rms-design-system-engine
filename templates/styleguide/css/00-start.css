@@ -4,24 +4,31 @@
    white in a dark mode, never pure) and font, and a small
    type scale of its own (12, 14, 16 and 20px, and three display sizes); the control center check lists it. ──────────────────────────────────── */
 :root {
+  /* The page's own two faces, the same on every system (the owner's, 1 December 2026): its words in Schibsted Grotesk,
+     its labels, names, values, numbers and code in JetBrains Mono. */
+  --sg-font-text: "Schibsted Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+  --sg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light dark;
-  --sg-stick-gap: var(--sg-card-gap);   /* every page: the room between its stuck bars and a card's or table's stuck head, painted with the page so what scrolls under it is hidden (one value, set here) */
+  --sg-stick-gap: 0px;   /* every page: the room between its stuck bars and a card's or table's stuck head, painted with the page so what scrolls under it is hidden (one value, set here) */   /* 0: a table runs edge to edge, so its stuck head meets the stuck bar above it with no gap (the owner's, 1 December 2026) */
   /* The page's own colours for a system with no token for a role: neutral greys that pass WCAG 2.2 AA in both modes
      (body text over 12:1, the muted text over 4.5:1 even on a tinted tag, the accent over 4.5:1 as text). Never the
      browser's system colours: inside a link Chrome resolves them in the light scheme, black text on a dark menu. In a
      dark mode, never pure black behind it nor pure white on it: a near black and a near white instead. */
   --sg-bg: #ffffff; --sg-bg-2: #f7f7f8; --sg-surface: #ffffff; --sg-stage: var(--sg-bg);
+  /* A preview's stage in each mode, whatever the page's: the page's own light and dark backgrounds. */
+  --sg-stage-light: #ffffff; --sg-stage-dark: #161618;
   --sg-text: #1c1c1e; --sg-text-2: #3a3a3c; --sg-muted: #5f5f64; --sg-border: #8e8e93; --sg-accent: #0a5fb4;
   --sg-danger: #c62828; --sg-on-danger: #ffffff;   /* the page's own red for what cannot be undone (a delete): never the system's nor a theme's */
   /* The status colours: green done, yellow to check, red to fix, the page's own when the system has no token for one
      (its success, warning and error tokens win where it has them). Never the accent or the text colour: a bar or a dot
      must read as its status in any brand. Each passes 3:1 as a mark on the page, the green and red 4.5:1 as words. */
-  --sg-positive: #1a7f37; --sg-warning: #b07800; --sg-negative: var(--sg-danger);
+  --sg-positive: #1a7f37; --sg-warning: #b07800; --sg-negative: var(--sg-danger); --sg-status-grey: #8e8e93;   /* every status colour the template's own, the same on every system (the owner's, 1 December 2026) */
+  --sg-cap: 0.727; --sg-cap-top: 0.242em;   /* where a big number's capitals and digits stand: 0.727 of its size, 0.242 under the top of a normal line (set by eye for the mono numbers) */
   --sg-line: var(--sg-line-width, 1px) solid var(--sg-line-colour);
   /* The page's lines: the system's border in light; in dark the text's colour, faint and see-through, so a line keeps
      its edge and blends with whatever background a brand gives the page. */
-  --sg-line-colour: color-mix(in srgb, var(--sg-border), var(--sg-text) 10%);
-  --sg-line-solid: var(--sg-line-colour);   /* in light, the system's border a tenth of the way to the text, so lines read; in dark, see-through */
+  --sg-line-colour: color-mix(in srgb, var(--sg-text) 12%, transparent);   /* light: a quiet line, 12% of the text, see-through as in dark (the owner's, 1 December 2026) */
+  --sg-line-solid: color-mix(in srgb, var(--sg-text) 12%, var(--sg-bg));   /* in light, the system's border a tenth of the way to the text, so lines read; in dark, see-through */
   --sg-chevron-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");   /* a select's chevron */
   --sg-info-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 7.5V11M8 4.75h.01'/%3E%3C/svg%3E");   /* the info box's mark */
   /* The page's see-through fills: the text's colour at five strengths, and nothing between them. 1: a resting field or
@@ -45,13 +52,13 @@
   --sg-hover-fill: var(--sg-a2);
   --sg-switch-hover: var(--sg-hover-fill);   /* a switch's option under the pointer, a step under the chosen one */   /* a switch's choice: the text's colour a little, over whatever background the brand gives */
   --sg-border-hover: var(--sg-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
-  /* The default type: its text a step above the browser's (500), its headings 800, its lines 1.4 apart. The page has
+  /* The default type: its lines 1.4 apart. The page has
      two weights only: the text weight (--sg-m-weight) for every word, the heading weight for titles, tabs and names. */
-  --sg-xs: 0.75rem; --sg-s: 0.875rem; --sg-s-weight: 500; --sg-m: var(--sg-s); --sg-m-weight: 500; --sg-l: 1rem; --sg-l-weight: 800; --sg-xl: 1.25rem;
-  --sg-h1: var(--sg-l); --sg-h2: var(--sg-l); --sg-heading-weight: 800; --sg-lh: 1.4; --sg-lh-read: 1.6;
+  --sg-xs: 0.75rem; --sg-s: 0.875rem;  --sg-m: var(--sg-s);  --sg-l: 1rem; --sg-xl: 1.25rem;
+  --sg-h1: var(--sg-l); --sg-h2: var(--sg-l);  --sg-lh: 1.4; --sg-lh-read: 1.6;
   /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
      names in its heading weight. */
-  --sg-text-weight: calc(var(--sg-m-weight) + 100);
+  
   /* A page's title: the system's largest text style, scaled up, so the guide has its own hierarchy above any system's
      text styles while every size still comes from the system ("title-scale" in styleguide.chrome, ds-config.json, changes it). */
   --sg-title-scale: 3; --sg-title: calc(var(--sg-h1) * var(--sg-title-scale) * var(--sg-size-step));
@@ -77,26 +84,29 @@
   --sg-overlay-out: 0.2s cubic-bezier(0.4, 0, 1, 1);   /* 200ms: the panels are parked and the dialogs removed after it (32-a-component-s-state-in-parity.js, 36-theme-editor.js) */
   --sg-cell-x: var(--sg-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value on every screen but a phone (12px there, 11-small-screens.css), the same a card pads itself with, so a table's words start where a card's do. */
   --sg-mark: 1rem;   /* every mark the page draws itself (the menu's, a button's, the search's, the way back): one size, so their 1.5 lines read one weight */
-  --sg-dot: calc(var(--sg-space-xs) * 1.5);   /* every status dot (a parity sign, a chip's, a legend's): one size, 6px on an 8px system */
+  --sg-dot: calc(var(--sg-space-xs) * 1.5 + 2px);   /* every status dot (a parity sign, a chip's, a legend's): one size, 8px on an 8px system (2px bigger: the owner's, 1 December 2026) */
+  --sg-dot-radius: 2px;   /* a status dot is a small square with softened corners, never a circle (the owner's, 1 December 2026) */
   --sg-underline-offset: 3px;   /* every underline the page draws (a link, a hovered action): one distance under its words */
   --sg-focus-offset: 1px;   /* every focus ring's distance from what it rings */
   --sg-panel-w: min(80vw, 72rem);
   --sg-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
   --sg-card-gap: calc(var(--sg-space-xl) + var(--sg-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */
   --sg-control-h: calc(var(--sg-space-xxl) + var(--sg-space-s));   /* every capsule control's height: a switch, a select, a search, a button (40px on an 8px system) */   /* every table row at least this tall, from the system's spacing */
-  --sg-control-text: var(--sg-s); --sg-control-weight: 600;   /* every control's words: one size and one weight, whatever control it is, tabs too (14px, 600: the owner's, 30 November 2026) */
-  --sg-control-fill: color-mix(in srgb, var(--sg-text) 4%, var(--sg-bg));   /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
+  --sg-control-text: var(--sg-s);    /* every control's words: one size and one weight, whatever control it is, tabs too (14px, 560: the owner's, 30 November and 1 December 2026) */
+     /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
   --sg-control-h-xs: calc(var(--sg-control-h) - 2 * var(--sg-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
   --sg-control-h-s: calc(var(--sg-control-h) - var(--sg-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
   --sg-control-h-l: calc(var(--sg-control-h) + var(--sg-space-s));   /* the large control: a tab, a large button (48px on an 8px system). The three heights the owner set, 30 November 2026 */
   --sg-icon-btn: var(--sg-control-h-s);   /* the page's icon button: square, the small control's height, which fits inside a control's 4px inset */
-  --sg-radius-s: 12px; --sg-radius: 16px; --sg-radius-l: 20px; --sg-radius-pill: 999px;   /* the template's own corners, whatever the system's */
+  --sg-radius-s: 6px; --sg-radius: 8px; --sg-radius-l: 10px; --sg-radius-pill: 999px;   /* half what they were (the owner's, 1 December 2026) */   /* the template's own corners, whatever the system's */
   /* A control's corners (a button, a chip, a field), and a count's inside one: the control's less the room around it,
      so the two curves run side by side. Every count is drawn so, in a chip or not. */
-  --sg-control-radius: calc(var(--sg-radius) - var(--sg-space-xs));
-  --sg-count-radius: calc(var(--sg-control-radius) - var(--sg-space-xs) * 2);
+  /* Both half what they were, as the card's corner now is: (card × 2 − room) ÷ 2. */
+  --sg-control-radius: calc((var(--sg-radius) * 2 - var(--sg-space-xs)) / 2);
+  --sg-count-radius: calc((var(--sg-radius) * 2 - var(--sg-space-xs) * 3) / 2);
   --sg-shadow: none; --sg-shadow-lift: none; --sg-icon: 1em;
   --sg-ease: 0s;
+  --sg-label-colour: color-mix(in srgb, var(--sg-muted), var(--sg-bg) 10%);   /* about 5:1 on white */
 }
 /* The dark scheme, by the page's own attribute (data-sg-scheme, set from the device and on every switch): a change of
    attribute makes the browser work every colour out again, where light-dark() left some (a link, a line) in the old
@@ -105,7 +115,7 @@
   --sg-bg: #161618; --sg-bg-2: #1e1e21; --sg-surface: #161618;
   --sg-text: #e6e6e8; --sg-text-2: #d4d4d8; --sg-muted: #a1a1aa; --sg-border: #52525b; --sg-accent: #6cb4ff;
   --sg-danger: #f47174; --sg-on-danger: #1b0a0a;
-  --sg-positive: #3fb950; --sg-warning: #d29922;   /* the page's own status colours in dark (red is its danger's) */
+  --sg-positive: #3fb950; --sg-warning: #d29922; --sg-status-grey: #6e6e73;   /* the page's own status colours in dark (red is its danger's) */
   --sg-line-colour: color-mix(in srgb, var(--sg-text) 18%, transparent);
   --sg-line-solid: color-mix(in srgb, var(--sg-text) 18%, var(--sg-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
   --sg-warning-ink: var(--sg-warning);

@@ -1,4 +1,29 @@
   // A component the build went through with nothing to try in a browser is kept too (live: null), so it is not tried here.
+
+// A select in the Playground's props panel opens its list over the page, under its button (or over it when the window
+// has no room below), not inside the panel that scrolls: the list held to the window while open, placed again as the
+// page or the panel scrolls (the owner's, 1 December 2026: a list opened at the page's bottom). One listener for every
+// list, once a frame, placing only the lists open.
+var pinned = [], pinQueued = false;
+var pinAll = function () { if (pinQueued) return; pinQueued = true; requestAnimationFrame(function () { pinQueued = false; pinned.forEach(function (place) { place(); }); }); };
+window.addEventListener('scroll', pinAll, { capture: true, passive: true }); window.addEventListener('resize', pinAll); window.addEventListener('sg:bars', pinAll);
+function pinList(wrap) {
+  var btn = wrap && wrap.querySelector('.sg-select-trigger'), list = wrap && wrap.querySelector('.sg-select-list');
+  if (!btn || !list || list._pinned) return;
+  list._pinned = true;
+  var place = function (force) {
+    if (list.hidden && force !== true) return;
+    if (!list.isConnected) { pinned.splice(pinned.indexOf(place), 1); return; }   // gone with its page: no longer placed
+    var r = btn.getBoundingClientRect(), gap = 4, h = list.offsetHeight, below = window.innerHeight - r.bottom - gap;
+    list.style.position = 'fixed'; list.style.left = r.left + 'px'; list.style.width = r.width + 'px'; list.style.right = 'auto';
+    list.style.top = (below < h && r.top > below ? Math.max(gap, r.top - gap - h) : r.bottom + gap) + 'px';
+  };
+  var first = function () { place(true); requestAnimationFrame(place); };
+  btn.addEventListener('click', first, true); btn.addEventListener('keydown', first, true);
+  pinned.push(place);
+}
+// The Playground's selects, numbered for their labels' ids.
+var pgSelN = 0;
   function useKept(c, k, baked) {
     if (!k || k.sig !== compSig(c) || !(k.live || baked)) return;
     c.__a11y = { items: (c.a11y ? a11yStaticItems(c) : []).concat(k.items || []), live: k.live || null, liveItems: k.items || [], baked: !!baked };
@@ -32,10 +57,17 @@
   // What this page tried, for the build to keep in the page: { name: { sig, live, items } }.
   window.__sgA11yResults = function () { var o = {}; COMPONENTS.forEach(function (c) { if (c.__a11y) o[c.name] = { sig: compSig(c), live: c.__a11y.live || null, items: c.__a11y.liveItems || [], parts: c.__textParts || [] }; }); return o; };
   fillTodo();
-  if (fillDocs) { fillDocs(); fillDocs = null; }
+  // The Documentation page drawn when it opens (a component's area, or a link to one of its panels, draws it first if
+  // it needs it): drawn at every load, out of sight, it was 1,900 elements and a fifth of a second on a large system.
+  if (fillDocs) { var docSec = document.getElementById('documentation'); if (docSec) lazyDraw(docSec, function () { if (fillDocs) { fillDocs(); fillDocs = null; } })(); else { fillDocs(); fillDocs = null; } }
   // Every component not tried yet in this browser, one after another, while the Status page is open: each built out of
   // sight, its Accessibility check run as its own area runs it, kept, then the list drawn again with what it found.
-  var sweepAt = 0, sweeping = false, sweepMissed = [], partFailed = {};
+  // What the sweep found is kept and drawn at most every 1.5s, and once more when it ends: drawn after every component,
+  // the Status page and the Accessibility tables were drawn again 140 times on a large system, and the page never rested.
+  var sweepAt = 0, sweeping = false, sweepMissed = [], partFailed = {}, sweepPainted = 0;
+  // The next component is tried when the browser has nothing else to do, so a click or a page opening always comes
+  // first (the owner's, 1 December 2026: the page felt slow while the sweep ran); within a second whatever happens.
+  var idleNext = function (fn) { if (window.requestIdleCallback && !BAKING) requestIdleCallback(function () { fn(); }, { timeout: 1000 }); else setTimeout(fn, 30); };
   // How many tries are running on the page (data-sg-trying): a component's page being tried, and the sweep of every
   // component the Status and Accessibility pages wait on. The build's pictures of the guide wait for none, so neither a
   // hover a try leaves showing nor a count the sweep has not finished is taken for a change in the layout.
@@ -80,6 +112,8 @@
     sweeping = true; pageTrying(true);
     (function next() {
       if (sweepAt >= list.length || !SWEEP_PAGES[hashParts().id]) { sweeping = false; pageTrying(false); if (sweepAt >= list.length) { sweepAt = 0; window.__sgSweepDone = true; } keepA11y(); fillTodo(); return; }
+      window.__sgSweepProgress = { done: sweepAt, total: list.length };   // for the page's notice: how far the test has come
+      if (window.__sgSweepPaused) return setTimeout(next, 500);   // paused from the page's notice: it waits, then goes on where it stopped (the owner's, 1 December 2026)
       if (personBusy() && !(list[sweepAt].__a11y && (list[sweepAt].__a11y.live || list[sweepAt].__a11y.baked))) return setTimeout(next, 500);
       var c = list[sweepAt++], id = cid(c.name);
       if (c.__a11y && (c.__a11y.live || c.__a11y.baked)) return setTimeout(next, 0);
@@ -96,7 +130,7 @@
         var here = document.getElementById(hashParts().id || homeId()); if (!here || !here.matches('main > section')) here = document.getElementById('index');
         Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .sg-hr')) k.hidden = k !== here; });
         // The next one is tried whatever happens here: one component's error never stops the rest.
-        try { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (!c.__a11y.live && sec.querySelector('.pg-a11y-rows') && sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); keepA11y(); fillTodo(); } finally { setTimeout(next, 30); }
+        try { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (!c.__a11y.live && sec.querySelector('.pg-a11y-rows') && sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); if (Date.now() - sweepPainted > 1500) { sweepPainted = Date.now(); keepA11y(); fillTodo(); } } finally { idleNext(next); }
       };
       try { sec._a11yRun(finish); } catch (e) { finish(); }
     })();
@@ -398,16 +432,16 @@
     var compDec = DEC_PAGE ? DEC_PAGE.of(c.name) : [];   // what the team decided about it (the Decisions page's rows)   // what teams ask for that names it (the Requests page's rows)
     // An area is shown only with something to show: Parity once something is compared (built from the code alone,
     // nothing is), Documentation once it has a row or a state, Used in once products' pages are read (USAGE_READ). The
-    // History area leaves itself out when nothing names the component (fillHistoryArea).
+    // Activity area leaves itself out when nothing names the component (fillHistoryArea).
     var areaShown = function (k) { return k === 'parity' ? states.par.say !== 'N/A' : k === 'docs' ? !!compDocs.length || states.doc.say !== 'N/A' : k === 'used' ? USAGE_READ : true; };
     sec.innerHTML =
-      '<div class="pg-header"><div class="sg-section-badge">Component</div>' +
+      '<div class="pg-header"><div class="sg-section-badge">Components</div>' +
         // Its name, and at its top right where else it lives (its Figma node, its code, the team's pages).
         '<div class="pg-head"><h2>' + esc(c.name) + '</h2>' + headLinksHTML(c.links) + '</div>' +
         // A part: placed only inside its root, documented in the root's page.
         (parentOf(c.name) && COMPONENTS.some(function (x) { return x.name === parentOf(c.name); }) ? '<p class="pg-status"><span class="sg-status">Part</span><span>Of <a class="sg-uses-link" href="#' + esc(cid(parentOf(c.name))) + '/parts">' + esc(parentOf(c.name)) + '</a>, placed only inside it. Its documentation is in ' + esc(parentOf(c.name)) + '\'s page.</span></p>' : '') +
         // A component only the code has: said at its top, so nothing on its page reads as agreed with Figma.
-        (c.codeOnly ? '<p class="pg-status pg-code-only"><span class="sg-status sg-status--code-only">Only in the code</span><span>' + (c.codeOnly.figma ? 'Figma has no component for it: compared with nothing in Figma.' : 'No Figma data yet: compared with nothing in Figma.') + '</span></p>' : '') +
+        (c.codeOnly ? '<p class="pg-status pg-code-only"><span class="sg-status sg-status--code-only">Only in the code</span><span>' + (c.codeOnly.figma ? 'Figma has no component for it, so nothing on this page is compared with Figma.' : 'Figma has not been read yet, so nothing on this page is compared with Figma.') + '</span></p>' : '') +
         // One the code has only as a CSS class: said at its top, so its preview and its missing props read for what they are.
         (cssOnly(c) ? '<p class="pg-status pg-code-only"><span class="sg-status sg-status--code-only">Missing in the code</span><span>' + esc('The code has only its CSS class' + (c.cls ? ' (.' + c.cls + ')' : '') + ', no component file: it is not a component of the code yet, so it has no props to read or try, and its preview is drawn from Figma.') + '</span></p>' : '') +
         // Connected by the project's own Code Connect: a badge, its file named on hover.
@@ -432,17 +466,22 @@
         if (a[0] === 'rules') { var nf = compRules.filter(function (r) { return r.status === 'fix'; }).length; return { v: a[0], label: a[1], state: nf ? { cls: 'differs', say: nf + ' to fix' } : { cls: 'figma', say: compRules.length + ' to decide' } }; }
         var f = a[0] === 'motion' ? motionOpen(c) : null;
         if (f && f.todo) return { v: a[0], label: a[1], state: { cls: 'differs', say: f.say } };
-        return { v: a[0], label: a[1], state: f && motionIssueRows(c).length ? { cls: 'match', say: 'Match' } : null };
+        // Green only when something it has matches. When every motion is Not needed (only in the code, nothing to compare)
+        // the tab has no dot, so it never says Match over a table that says Not needed (the owner's, 1 December 2026).
+        return { v: a[0], label: a[1], state: f && motionIssueRows(c).some(function (r) { return r.st === 'done'; }) ? { cls: 'match', say: 'Match' } : null };
       })) + '</div></div>' +
       // Playground: the component drawn, its controls, the tokens behind what is drawn and its code.
       '<div class="pg-area" data-area="play">' +
       '<div class="pg-stage"><div class="pg-preview-card' + (isBig(c) ? ' pg-preview-card--tall' : '') + '"><div class="pg-preview-col"><div class="pg-stage-bar pg-stage-bar--top"><div class="pg-stage-mode"></div><div class="pg-stage-tools"></div></div><div class="pg-preview"></div><div class="pg-frame" hidden></div><div class="pg-anatomy" hidden></div><div class="pg-stage-bar pg-stage-bar--bottom"><div class="pg-actions"></div><p class="pg-anat-line" hidden></p><div class="pg-stage-mode"></div></div><div class="pg-panel-grip" role="separator" aria-orientation="vertical" aria-label="Controls width" tabindex="0" title="Drag to resize the controls. Double-click to reset."></div></div><div class="pg-panel">' +
-        (ALL ? '' : '<div class="pg-ctl pg-width"><div class="pg-ctl-label">Width</div>' + segHTML(WIDTHS.map(function (w) { return { v: w[0], label: w[1] }; }), 'Width') + '</div>') +
+        // Width as the page's own select (the owner's, 1 December 2026: a row of buttons could not grow).
+        (ALL ? '' : '<div class="pg-ctl pg-width"><div class="pg-ctl-label" id="pg-w-' + esc(cid(c.name)) + '">Width</div><div class="sg-select-wrap"><select id="pg-ws-' + esc(cid(c.name)) + '" hidden>' + WIDTHS.map(function (w) { return '<option value="' + esc(w[0]) + '">' + esc(w[1]) + '</option>'; }).join('') + '</select></div></div>') +
         '<div class="pg-controls"></div></div></div>' +
         (ALL || !(c.figmaShots || []).length ? '' : '<div class="pg-inspect pg-compare" hidden><div class="pg-inspect-head">Figma beside the code</div><div class="pg-compare-bar">' + segHTML([{ v: 'side', label: 'Side by side' }, { v: 'over', label: 'Over' }], 'Figma beside the code') +
           '<label class="pg-ctl-label pg-compare-amount">How much of Figma shows <input type="range" min="0" max="100" value="50"></label></div><div class="pg-compare-body"></div></div>') +
         // The tokens behind what is drawn now, following every change made here, its code on their right. Every token the
         // component has is in Parity.
+        // One of the two at a time, chosen with the page's own switch (the owner's choice of layout A, 1 December 2026): the
+        // tokens behind what is drawn, or its code.
         '<div class="pg-code-row"><div class="pg-inspect"><div class="pg-inspect-head">Tokens</div><table class="pg-tokens"></table></div>' +
         '<div class="pg-code"><div class="pg-code-head"><span class="pg-code-title">' + (c.api && c.api.tag ? 'Code' : 'HTML') + '</span>' + '<button type="button" class="sg-token-link" data-copy>Copy code</button>' + '<span class="sg-hidden-text" role="status"></span></div><pre><code></code></pre></div></div>' + '</div>' +
       '</div>' +
@@ -478,8 +517,8 @@
       // each row opening the same card (DEC_PAGE, 07-second-in-the-list.js).
       (compDec.length ? '<div class="pg-area" data-area="decisions"><div class="pg-footer"><div class="pg-doc pg-par">' + DEC_PAGE.tableHTML(compDec) + '</div></div></div>' : '') +
       (copyRows(c).length ? '<div class="pg-area" data-area="products"><div class="pg-footer"><div class="pg-doc pg-par">' + issueTableHTML(byStatus(copyRows(c)), '', '', 'Products') + '</div></div></div>' : '') +
-      '<div class="pg-area" data-area="log"><div class="pg-footer"><div class="pg-doc">' + changelogHTML(c) + '</div></div></div>';
-    // Its Rules, Documentation, Requests, Decisions and History areas: the pages' own tables, wired as the pages wire them.
+      '<div class="pg-area" data-area="log"><div class="pg-footer"><div class="pg-doc"></div></div></div>';
+    // Its Rules, Documentation, Requests, Decisions and Activity areas: the pages' own tables, wired as the pages wire them.
     if (compRules.length) RULES_PAGE.wire(sec.querySelector('.pg-area[data-area="rules"] .pg-doc'), compRules);
     if (compDocs.length) DOC_PAGE.wire(sec.querySelector('.pg-area[data-area="docs"] .pg-doc'), compDocs);
     if (compReq.length) REQ_PAGE.wire(sec.querySelector('.pg-area[data-area="requests"] .pg-doc'), compReq);
@@ -694,16 +733,47 @@
       if (window.ResizeObserver) { var ro = new ResizeObserver(fit); ro.observe(st); ro.observe(frame); }
       ifr.addEventListener('load', fit);
     }
+    // The stage one height whatever its props show, so a change never moves the page under the pointer: when it opens, as
+    // tall as the component and its props need (up to most of the window), then fixed. Its bottom edge dragged (or its
+    // handle moved with the arrow keys) makes it taller or shorter, that height kept for this component (the owner's,
+    // 1 December 2026).
+    (function () {
+      var card = sec.querySelector('.pg-preview-card'); if (!card || card.querySelector('.pg-stage-grip')) return;
+      // TALL: the most of the window the stage takes, dragged or as it opens.
+      var KEY = 'sg-stage-h:' + location.pathname + ':' + c.name, MIN = 200, TALL = 0.9, max = function () { return Math.max(MIN, Math.round(window.innerHeight * TALL)); };
+      var grip = document.createElement('div'); grip.className = 'pg-stage-grip'; grip.tabIndex = 0;
+      grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'horizontal'); grip.setAttribute('aria-label', 'Preview height'); grip.setAttribute('aria-valuemin', String(MIN));
+      card.appendChild(grip);
+      var set = function (h, keep) { h = Math.max(MIN, Math.min(max(), Math.round(h))); card.style.setProperty('--pg-stage-h', h + 'px'); grip.setAttribute('aria-valuenow', String(h)); if (keep) { try { localStorage.setItem(KEY, String(h)); } catch (e) {} } };
+      // What the stage and the panel need, whatever height they have now: their bars as they are, the part that grows by
+      // what it holds.
+      var need = function () {
+        var col = card.querySelector('.pg-preview-col'), panel = card.querySelector('.pg-panel'), h = 0;
+        if (col) Array.prototype.forEach.call(col.children, function (k) { if (k.hidden || !k.offsetParent || k.classList.contains('pg-panel-grip')) return; h += /\bpg-(preview|frame|anatomy)\b/.test(k.className) ? k.scrollHeight : k.offsetHeight; });
+        return Math.min(Math.max(h, panel ? panel.scrollHeight : 0), max());
+      };
+      var saved = null; try { saved = parseFloat(localStorage.getItem(KEY)); } catch (e) {}
+      if (saved) set(saved);
+      else { var fit = function () { if (!card.dataset.sized && card.offsetParent) { set(need()); card.dataset.sized = '1'; } }; setTimeout(fit, 250); setTimeout(fit, 1200); sec.addEventListener('pg:shown', fit); new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { setTimeout(fit, 150); o.disconnect(); } }).observe(card); }
+      grip.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return; e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('is-dragging'); document.documentElement.classList.add('sg-stage-dragging');
+        var y0 = e.clientY, h0 = card.getBoundingClientRect().height;
+        var move = function (ev) { set(h0 + ev.clientY - y0); };
+        var up = function () { grip.classList.remove('is-dragging'); document.documentElement.classList.remove('sg-stage-dragging'); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); set(card.getBoundingClientRect().height, true); };
+        grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+      });
+      grip.addEventListener('keydown', function (e) { var d = e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0; if (!d) return; e.preventDefault(); set(card.getBoundingClientRect().height + d, true); });
+    })();
     var widthBar = sec.querySelector('.pg-width');
     var compareBtn = null, compareOn = false;
     function showWidth(v) {
       WIDTH = v; writeLink();
       if (v !== 'fit' && compareOn) { compareOn = false; if (compareBtn) compareBtn.setAttribute('aria-pressed', 'false'); }
-      if (widthBar) segItems(widthBar).forEach(function (b) { segSelect(b, b.dataset.v === v); });
+      if (wSel) { wSel.value = v; if (wApi) wApi.sync(); }
       renderFrame();
     }
-    if (widthBar) segItems(widthBar).forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.v !== WIDTH) showWidth(b.dataset.v); }); });
-    if (widthBar) segItems(widthBar).forEach(function (b) { segSelect(b, b.dataset.v === WIDTH); });   // the width last chosen
+    var wSel = widthBar && widthBar.querySelector('select'), wApi = null;
+    if (wSel) { wSel.value = WIDTH; wSel.addEventListener('change', function () { if (wSel.value !== WIDTH) showWidth(wSel.value); }); setTimeout(function () { wApi = customSelect(wSel, widthBar.querySelector('.pg-ctl-label').id); pinList(wSel.parentElement); }, 0); }   // the width last chosen
     docCards(sec);
     labelCells(sec);
     var tTokens = sec.querySelector('.pg-tokens');
@@ -1105,7 +1175,7 @@
       var meets = !n.todo && !n.check && !n.pending && n.done ? esc('Meets WCAG 2.2 at level A and AA' + saidRest(a11yRows) + '.') : '';
       var ch = c.a11y && c.a11y.checked;
       // Only what a row cannot say: when each check ran is in its own row.
-      a11yNote.innerHTML = [meets, !ch ? esc('The audit has not run in a browser yet: it adds real key presses, zoom, text spacing and a keyboard trap.') : ch.notRead ? '<span class="sg-mx-why">' + esc('The last audit (' + when(ch.at) + ') could not try it: ' + plainWhy(ch.why) + '. Run the audit again once that is fixed.') + whyTip(ch.why) + '</span>' : '',
+      a11yNote.innerHTML = [meets, !ch ? '' : ch.notRead ? '<span class="sg-mx-why">' + esc('The last audit (' + when(ch.at) + ') could not try it: ' + plainWhy(ch.why) + '. Run the audit again once that is fixed.') + whyTip(ch.why) + '</span>' : '',
         (c.a11y && c.a11y.excused || []).length ? esc('Not asked of it, ' + c.a11y.excused.map(function (x) { return x.says + ' (' + x.reason + ')'; }).join(' · ') + '.') : ''].filter(Boolean).join(' ');
       a11yNote.hidden = !a11yNote.textContent;
       stickHeight(sec);   // its chips, now filled, measured for the table's head under them
@@ -1554,7 +1624,7 @@
     function inspect(e) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;
-      tTokens.innerHTML = rowsHTML(lookRows(el, true).concat(partRows(el, c.name)));
+      tTokens.innerHTML = '<thead><tr><th scope="col">Property</th><th scope="col">Value</th></tr></thead><tbody>' + rowsHTML(lookRows(el, true).concat(partRows(el, c.name))) + '</tbody>';   // a table with its columns named, its head in view as it scrolls (the owner's, 1 December 2026)
       writeLink(); checkLive(); codeHeight();
       showCode(e);
       nudge();
@@ -1833,7 +1903,7 @@
       var when = (p.onlyWith || []).length ? 'Applies only with ' + p.onlyWith.map(function (w) { return w.label + (w.on ? ' on' : ' off'); }).join(' and ') : '';
       var tip = [p.fromCode ? 'From the code\'s API: Figma has no prop for it' : '', when].filter(Boolean).join('. ');
       // The page's own tooltip, its round "i" beside the name, says it (its bubble placed over the panel, never cut).
-      var name = esc(p.label) + (p.prop !== p.label ? '<code>' + esc(p.prop) + '</code>' : '');
+      var name = p.prop !== p.label ? '<span title="' + esc(p.prop + ' in the code') + '">' + esc(p.label) + '</span>' : esc(p.label);   // one font in every row: the code's name in its title, not a second face beside it (the owner's, 1 December 2026)
       // What the team decided about it, beside its name: a mark that opens the decision's card (DEC_MARK).
       var label = '<div class="pg-ctl-label">' + (tip ? '<span class="sg-mx-why"><span>' + name + '</span>' + tipHTML(tip, 'About ' + p.label) + '</span>' : name) + DEC_MARK.html(DEC_MARK.forProp(c.name, p)) + '</div>';
       if (p.type === 'TEXT') {
@@ -1867,17 +1937,15 @@
           var sw = ctl.querySelector('.pg-switch');
           sync = function () { sw.setAttribute('aria-checked', String(state[p.label]) === 'true' ? 'true' : 'false'); };
           sw.addEventListener('click', function () { if (sw.disabled) return; choose(String(state[p.label]) === 'true' ? 'false' : 'true'); });
-        } else if (opts.length <= 3 && opts.reduce(function (n, o) { return n + String(o.v).length; }, 0) <= 18) {
-          // A few short options: a small segmented control on the row's right.
-          ctl.innerHTML = label + segHTML(opts.map(function (o) { return { v: o.v, label: o.v, off: o.off, title: titleOf(o) }; }), p.label);
-          sync = function () { segItems(ctl).forEach(function (b) { segSelect(b, b.dataset.v === String(state[p.label])); }); nudge(); };
-          segItems(ctl).forEach(function (b) { b.addEventListener('click', function () { if (b.disabled || b.getAttribute('aria-disabled') === 'true') return; choose(b.dataset.v); }); });
         } else {
-          // More, or longer: a dropdown on the row's right, an option the page cannot draw listed but disabled.
-          ctl.innerHTML = label + '<span class="sg-select"><select class="sg-input" aria-label="' + esc(p.label) + '">' + opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.off ? ' disabled' : '') + (o.off ? ' title="' + esc(titleOf(o)) + '"' : '') + '>' + esc(o.v) + '</option>'; }).join('') + '</select></span>';
-          var sel = ctl.querySelector('select');
-          sync = function () { sel.value = String(state[p.label]); };
+          // Every prop with options: the page's own select (customSelect), as the Theme one, so it can hold many (the owner's,
+          // 1 December 2026); an option the page cannot draw listed but disabled.
+          var lid = 'pg-p-' + (++pgSelN);
+          ctl.innerHTML = label.replace('class="pg-ctl-label"', 'class="pg-ctl-label" id="' + lid + '"') + '<div class="sg-select-wrap"><select id="' + lid + '-s" hidden>' + opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.off ? ' disabled title="' + esc(titleOf(o)) + '"' : '') + '>' + esc(o.v) + '</option>'; }).join('') + '</select></div>';
+          var sel = ctl.querySelector('select'), sApi = null;
+          sync = function () { sel.value = String(state[p.label]); if (sApi) sApi.sync(); };
           sel.addEventListener('change', function () { choose(sel.value); });
+          setTimeout(function () { sApi = customSelect(sel, lid); pinList(sel.parentElement); sync(); }, 0);
         }
         syncs[p.label] = sync;
         sync();
@@ -1895,7 +1963,19 @@
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'pg-empty'; none.textContent = c.codeOnly ? ((c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.') : 'No agreed props yet.'; controlsEl.appendChild(none); }
+    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'pg-empty'; if (c.codeOnly) none.textContent = (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.';
+      else {
+        // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
+        // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).
+        var pr = ((c.parity && c.parity.rows) || []).filter(function (r) { return r.type === 'Prop'; }), st = { differs: 0, figma: 0, code: 0 };
+        pr.forEach(function (r) { if (r.status in st) st[r.status]++; });
+        var gaps = [st.differs ? st.differs + (st.differs === 1 ? ' differs' : ' differ') : '', st.figma ? st.figma + ' only in Figma' : '', st.code ? st.code + ' only in the code' : ''].filter(Boolean);
+        // Shown as an empty state: centred in the panel, its words and a real button (the owner's, 1 December 2026).
+        none.classList.add('pg-empty--state');
+        none.innerHTML = !pr.length ? '<p>' + esc('Figma gives it no props, so there is nothing to set here.') + '</p>'
+          : '<p>' + esc('A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.') + '</p>' + sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"');
+      }
+      controlsEl.appendChild(none); }
     return sec;
   }
 

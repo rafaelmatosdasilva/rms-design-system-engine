@@ -57,6 +57,17 @@
     if (asked) setQuery('mode', '');   // honoured once: a reload goes back to the device's mode
     AXES.forEach(function (a) { if (!a.colour || !asked || asked === 'auto') return; var v = a.values.filter(function (x) { return String(x.label).toLowerCase() === asked || String(x.value).toLowerCase() === asked; })[0]; if (!v) return; fixed[a.attr] = true; if (v.value) html.setAttribute(a.attr, v.value); else html.removeAttribute(a.attr); html.style.colorScheme = schemeOf(a, v.value); });
     AXES.forEach(function (a) { if (darkOf(a) && !html.hasAttribute(a.attr) && !fixed[a.attr]) AUTO[a.attr] = true; });
+    // A page shown inside another (a panel's ?embed copy) takes its modes from the page around it, and follows them as
+    // they change: never the device's own, so a Light page never opens a Dark panel (the owner's, 1 December 2026).
+    if (html.classList.contains('sg-embed') && window.parent !== window) {
+      try {
+        var outer = window.parent.document.documentElement;
+        var takeOuter = function () { AXES.forEach(function (a) { if (a.classes) return; var v = outer.getAttribute(a.attr); if (v != null && v !== html.getAttribute(a.attr)) { AUTO[a.attr] = false; apply(html, a, v); } }); };
+        // Only the axes' own attributes are watched: the outer page's other attributes change often and say nothing here.
+        var outerAttrs = AXES.filter(function (a) { return !a.classes && a.attr; }).map(function (a) { return a.attr; });
+        takeOuter(); if (outerAttrs.length) new MutationObserver(takeOuter).observe(outer, { attributes: true, attributeFilter: outerAttrs });
+      } catch (e) {}
+    }
     function apply(scope, axis, value) {
       if (axis.classes) { axis.values.forEach(function (v) { if (v.value) scope.classList.remove(v.value); }); if (value) scope.classList.add(value); }
       else if (!value) scope.removeAttribute(axis.attr); else scope.setAttribute(axis.attr, value);
@@ -78,7 +89,43 @@
       var a = scope.closest('[' + axis.attr + ']');
       return (a && a.getAttribute(axis.attr)) || base(axis);
     }
+    // The page's own light and dark: one icon button that switches to the other mode, when the system's colour modes are
+    // exactly those two. More colour modes keep the switch.
+    var SCHEME_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8h6.9M12 12h8M12 16h6.9" stroke-linecap="round"/></svg>';   // its dark half shaded with three lines, never a fill (the owner's, 1 December 2026)
+    function schemeButton(axis, scope, onChange) {
+      var wrap = document.createElement('div'); wrap.className = 'sg-mode-ctl sg-mode-ctl--toggle';
+      // The system's own button, as every action on the page is (sysButton), its icon as the mark and no words, as the
+      // theme editor's Full screen button is.
+      // The page's own icon button (sg-btn--icon), the kind it already draws for an icon alone (the owner's, 1 December 2026).
+      wrap.innerHTML = '<button type="button" class="sg-btn sg-btn--icon" data-scheme-toggle>' + SCHEME_ICON + '</button>';
+      var b = wrap.querySelector('[data-scheme-toggle]');
+      var other = function () { var c = effective(axis, scope); return axis.values.filter(function (v) { return v.value !== c; })[0]; };
+      wrap._sync = function () { var o = other(), say = 'Switch to ' + (o ? o.label : ''); b.setAttribute('aria-label', say); b.title = say; nudge(); };
+      b.addEventListener('click', function () { var o = other(); if (!o) return; if (scope === html) AUTO[axis.attr] = false; apply(scope, axis, o.value); wrap._sync(); if (onChange) onChange(axis); });
+      wrap._sync();
+      return wrap;
+    }
+    var MODE_SEL_NO = 0;
     function control(axis, scope, onChange) {
+      // The page's light and dark, and a preview's alike: the menu's one icon toggle (the owner's, 1 December 2026: the
+      // Playground's Dark and Light switch is now that icon).
+      if (axis.colour && axis.values.length === 2 && schemeOf(axis, axis.values[0].value) && !axis.values.some(function (v) { return v.notInCode; })) return schemeButton(axis, scope, onChange);
+      // A preview's breakpoint: the page's own select, as the Theme one (customSelect), the device's icon before its name
+      // (the owner's, 1 December 2026), not a row of buttons.
+      if (scope !== html && !axis.colour && typeof customSelect === 'function') {
+        var sw = document.createElement('div'); sw.className = 'sg-mode-ctl sg-mode-ctl--select';
+        var lid = 'sg-mode-l' + (++MODE_SEL_NO), sid = 'sg-mode-s' + MODE_SEL_NO;
+        sw.innerHTML = '<span class="sg-hidden-text" id="' + lid + '">' + esc(axis.label) + '</span><div class="sg-select-wrap"><select id="' + sid + '" hidden>' + axis.values.map(function (v) { return '<option value="' + esc(v.value) + '"' + (v.notInCode ? ' disabled' : '') + '>' + esc(v.label) + '</option>'; }).join('') + '</select></div>';
+        var sel = sw.querySelector('select'), api = null, trig = null;
+        var DEV = { phone: '<path d="M8 2.5h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.5h2"/>', tablet: '<path d="M6 2.5h12a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.5h2"/>', desktop: '<path d="M3.5 4.5h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1zM9 20.5h6M12 16.5v4"/>' };
+        var devOf = function (label) { var l = String(label).toLowerCase(); return /phone|mobile|small|xs/.test(l) ? 'phone' : /tablet|ipad|medium|md/.test(l) ? 'tablet' : 'desktop'; };
+        var mark = function () { if (!trig) return; var o = sel.options[sel.selectedIndex], ic = trig.querySelector('.sg-dev-mark'); if (!ic) { trig.insertAdjacentHTML('afterbegin', '<svg class="sg-dev-mark" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></svg>'); ic = trig.querySelector('.sg-dev-mark'); } ic.innerHTML = DEV[devOf(o ? o.textContent : '')]; };
+        sw._sync = function () { sel.value = effective(axis, scope); if (api) api.sync(); mark(); nudge(); };
+        sel.addEventListener('change', function () { apply(scope, axis, sel.value); mark(); if (onChange) onChange(axis); });
+        // Drawn into the select once it is in the page, so its list can open over what is around it.
+        setTimeout(function () { api = customSelect(sel, lid); trig = sw.querySelector('.sg-select-trigger'); sw._sync(); }, 0);
+        return sw;
+      }
       var wrap = document.createElement('div'); wrap.className = 'sg-mode-ctl';
       // Two choices, no Auto: the page starts in the mode this device asks for (and follows it until a mode is picked by
       // hand), its switch showing that mode. Each component's switch shows the mode it is in.

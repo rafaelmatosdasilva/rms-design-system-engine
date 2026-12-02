@@ -715,7 +715,7 @@
       stage.style.height = zoom > 1 ? Math.floor(Math.round(roomH / kFit) * kFit) + bs + 'px' : '';
       if (typeof placeLabel === 'function') placeLabel();   // the labels follow the zoom
     };
-    window.addEventListener('resize', function () { fit(); });
+    window.addEventListener('resize', function () { fit(); }); window.addEventListener('sg:bars', function () { fit(); });   // sg:bars: the stuck title eased to its new size (38)
     // Full screen: the preview alone, at its own size, to judge the theme as a person will see it; the button or Escape
     // brings the form back, and the theme and the mode chosen stay as they were.
     root.addEventListener('input', function (e) {

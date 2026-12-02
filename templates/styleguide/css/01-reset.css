@@ -1,14 +1,18 @@
 /* ── Reset ───────────────────────────────────────────────────────────────── */
 /* The page's own boxes only: inside a preview or a Showroom screen the system's own reset decides (it leaves icons,
    buttons and table cells content-box, and a component's padding counts on that). */
-.sg-page, .sg-page :where(*:not(:is(.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .sg-thumb, .sg-showroom) *)), .sg-page :where(*:not(:is(.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .sg-thumb, .sg-showroom) *))::before, .sg-page :where(*:not(:is(.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .sg-thumb, .sg-showroom) *))::after { box-sizing: border-box; }
+/* One scope, not a test of every element's parents: the browser keeps the boundary as it walks down (a large system's 90,000
+   elements each checked their whole chain, 230ms of every full restyle). :scope weighs the class .sg-page did. */
+@scope (.sg-page) to (:is(.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .sg-thumb, .sg-showroom) > *) {
+  :scope, :scope *, :scope *::before, :scope *::after { box-sizing: border-box; }
+}
 .sg-page { margin: 0; }
 /* The page's own buttons (a list's rows, a menu's options, its tabs) as tall as their words and padding make them, the
    same in every system: a system's own button height (button { height: 24px }) is for its components, never the page's.
    It weighs one class, so a rule of the page's that gives a button its height still wins. */
 :where(button)[class*="sg-"], :where(button)[class*="pg-"] { height: auto; }
 /* Only the page's own headings and paragraphs: a rule that reached into a preview would restyle the component. */
-:where(.sg-sidebar-header, .sg-hero, .sg-section, .sg-subsection, .sg-card, .pg-header, .pg-head) > :where(h1, h2, h3, p, figure) { margin: 0; }
+:where(.sg-sidebar-header, .sg-hero, .sg-section, .sg-card, .pg-header, .pg-head) > :where(h1, h2, h3, p, figure) { margin: 0; }
 /* The page's text (font, size, weight, line height, colour) is the system's own: its body rule, which the components
    inherit in the product too. The template sets only the background. */
 html, body.sg-page { background: var(--sg-bg); }
@@ -17,7 +21,7 @@ html { overflow: visible; height: auto; }
 /* The page's text in the page's own colour: a system's body rule that sets one still wins (this one weighs nothing). */
 :where(html) { color: var(--sg-text); }
 /* The page's own words with room between their lines; a component drawn on it keeps the line height its system gives. */
-.sg-main, .sg-sidebar, .sg-comp-panel-box { font-size: var(--sg-s); line-height: var(--sg-lh); font-weight: var(--sg-text-weight); }   /* its words in the system's text weight, never the browser's thinner one */
+.sg-main, .sg-sidebar, .sg-comp-panel-box { font-size: var(--sg-s); line-height: var(--sg-lh); }   /* its words in the system's text weight, never the browser's thinner one */
 /* While the page is being drawn (a reload of a large guide), nothing shows but its background: never the empty shell
    with its placeholder words. Shown once drawn, on a script error, or after a few seconds whatever happens. */
 html:not(.sg-ready) body.sg-page > * { visibility: hidden; animation: sg-reveal 0s 6s forwards; }
@@ -29,3 +33,8 @@ html:not(.sg-ready) body.sg-page > * { visibility: hidden; animation: sg-reveal 
 .pg-preview > * { max-width: 100%; }   /* the stage is the room a component has: one that takes 100% at most (a toast) fits it at its own size */
 body.sg-page { height: auto; min-height: 100vh; overflow: visible; display: block; padding: 0; }
 
+/* The page's own typeface on every system and theme (the owner's, 1 December 2026): its words in Schibsted Grotesk, whatever font the
+   system's page sets. What the page shows of the system (its previews) keeps the system's own font, read from the page's
+   body when it loads (--sg-system-font, 00-start.js). */
+.sg-layout, .sg-comp-panel, .sg-dialog, .sg-tip-bubble, .sg-select-list, .sg-menu, .sg-token-pop { font-family: var(--sg-font-text); }
+:is(.sg-layout, .sg-comp-panel) :is(.pg-preview, .pg-frame, .sg-scope) { font-family: var(--sg-system-font, inherit); }

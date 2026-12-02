@@ -16,7 +16,7 @@
 .type-list { display: grid; grid-template-columns: 1fr; gap: var(--sg-card-gap); }   /* tables one under another: twice a card's own spacing */
 .spacing-row { display: flex; align-items: center; gap: var(--sg-space-m); padding: var(--sg-space-xs) 0; border-bottom: var(--sg-line); }
 .spacing-row:last-child { border-bottom: none; }
-.spacing-bar { height: 8px; background: var(--sg-accent); border-radius: var(--sg-radius-s); min-width: 1px; }
+
 /* Colours, spacing and radii as lists: one card per group, its name as the head, the columns lined up from card to card. */
 .sg-token-cards { display: grid; grid-template-columns: 1fr; gap: var(--sg-card-gap); }
 .sg-token-cards + .sg-token-cards { margin-top: var(--sg-card-gap); }   /* one group of cards under another keeps the same gap as the cards in it */
@@ -28,7 +28,7 @@
    The cell has no bottom border at all, so the line is its last pixel: a border left under it, even a transparent one,
    is a pixel the rows show through as they scroll. */
 :is(.pg-inspect.sg-token-card thead th, .pg-inspect.sg-token-card :is(.sg-tk-group, .sg-tk-collhead) > th, .pg-par-table th) { --sg-th-line: inset 0 calc(-1 * var(--sg-line-width, 1px)) 0 var(--sg-line-solid); border-bottom-width: 0; box-shadow: var(--sg-th-line); }
-/* Every table's head that stays in view (a page's table, a component's areas, History, a token card) sits over its rows:
+/* Every table's head that stays in view (a page's table, a component's areas, Activity, a token card) sits over its rows:
    above anything a cell holds (a pill, a name, a date that sticks), on a solid fill, so no row's content paints over it as
    it scrolls under. One rule for all; only its top differs, by what sticks above the table. */
 :is(.pg-par-table th, .pg-inspect.sg-token-card thead th) { position: sticky; z-index: 5; background: var(--sg-bg-2); }
@@ -38,7 +38,7 @@
 /* Every token table alike: its columns named, as every table with columns is, and its rows one height whatever the
    preview (a swatch, a radius, a bar), the preview's 32px and the cell's room. */
 :is(.pg-par-table, .pg-inspect.sg-token-card) th { text-align: left; font-size: var(--sg-s); font-weight: var(--sg-text-weight); color: var(--sg-muted); padding: var(--sg-space-s) var(--sg-space-m); border-bottom: var(--sg-line); white-space: nowrap; }   /* every table's head alike: its words, colour and room */
-.pg-inspect.sg-token-card :is(th, td):first-child { padding-left: var(--sg-cell-x); } .pg-inspect.sg-token-card :is(th, td):last-child { padding-right: var(--sg-cell-x); }   /* as the tables above: in line with the card's head */
+/* as the tables above: in line with the card's head */
 .pg-inspect.sg-token-card td { height: calc(var(--sg-space-xxl) + var(--sg-space-l)); }
 .pg-inspect.sg-token-card td.sg-token-value { overflow-wrap: normal; }
 /* Where the cards are narrow (a phone, or a tablet beside the menu), columns as wide as what they hold: the names wrap,
@@ -49,10 +49,10 @@
   .sg-token-value > .sg-token-swatch { display: block; margin: 0 0 var(--sg-space-xxs); }   /* a colour above its value */
 }
 .sg-token-sample > span { display: block; }
-.sg-token-swatch { box-sizing: border-box; width: var(--sg-space-xxl); height: var(--sg-space-xxl); border: var(--sg-line); border-radius: var(--sg-radius-s); }
-.sg-token-value > .sg-token-swatch { display: inline-block; vertical-align: middle; width: calc(var(--sg-space-l) + var(--sg-space-xs)); height: calc(var(--sg-space-l) + var(--sg-space-xs)); margin-right: var(--sg-space-s); border-radius: var(--sg-radius-s); }   /* a mode's colour beside its value */
+.sg-token-swatch { box-sizing: border-box; width: var(--sg-space-xxl); height: var(--sg-space-xxl); border: var(--sg-line); }
+/* a mode's colour beside its value */
 .sg-token-cards.sg-type-family { margin-bottom: var(--sg-card-gap); }   /* the family's table as far from the styles' as they are from each other */
-.sg-token-sample > .spacing-bar { height: var(--sg-space-xxl); border-radius: 0; }   /* every sample as tall as the others, so a space reads as its width */
+
 /* Motion: a track a dot crosses when played, an easing's curve drawn before it in the text colour. */
 .pg-inspect.sg-token-card table:has(.sg-motion-sample) .sg-token-sample { width: 30%; }
 .pg-inspect.sg-token-card table:has(.sg-motion-sample) :is(td, th):nth-child(2), .pg-inspect.sg-token-card table:has(.sg-motion-sample) :is(td, th):nth-child(3) { width: 25%; }
@@ -80,8 +80,8 @@
   .sg-motion-sample > .sg-motion-track { flex: none; min-width: 48px; }
   .pg-inspect.sg-token-card table:has(.sg-motion-sample) :is(td, th):nth-child(2), .pg-inspect.sg-token-card table:has(.sg-motion-sample) :is(td, th):nth-child(3) { width: auto; }
 }
-.icon-chip { display: flex; flex-direction: column; align-items: center; gap: var(--sg-space-xs); padding: var(--sg-space-l) var(--sg-space-m); min-width: 0; text-align: center; }
+.icon-chip { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .sg-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--sg-space-xxl) * 6), 1fr)); }   /* equal cells: every icon lines up across and down */
-.sg-icon-strokes { margin-bottom: var(--sg-space-m); }
+
 .icon-chip svg { width: var(--sg-icon); height: var(--sg-icon); color: var(--sg-text); }
 

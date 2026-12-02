@@ -1,7 +1,7 @@
 /* ── Health: the dashboard ───────────────────────────────────────────────── */
 /* Tiles for each area's number, then cards for where what is left gathers. Every box is the system's card (its line,
    corners and shadow), every bar a track and a fill in the system's own colours. */
-:where(.sg-health-tile, .sg-health-top, .sg-health-card, .sg-health-list > li, .sg-health) > :where(p, h3, ol) { margin: 0; }
+:where(.sg-health-tile, .sg-health-top, .sg-health) > :where(p, h3, ol) { margin: 0; }
 /* Each card's label, and at its top right the system's own tip trigger saying how its number is counted. Its fill is the
    index cards' (the text's colour, faintly). */
 .sg-health-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sg-space-s); }
@@ -9,11 +9,11 @@
 /* The page's default tooltip, where the system has none (or none read yet): a round trigger and its words in a bubble,
    shown on hover and focus, kept while the pointer is on it and closed with Escape (WCAG 1.4.13). */
 .sg-tip { position: relative; display: inline-flex; }
-.sg-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--sg-control-h-xs); height: var(--sg-control-h-xs); min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--sg-line); border-radius: var(--sg-control-radius); background: var(--sg-control-fill); transition: background-color var(--sg-fast), border-color var(--sg-fast); color: var(--sg-text-2); font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); line-height: normal; cursor: help; }
+.sg-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--sg-line); border-radius: var(--sg-control-radius); background: var(--sg-control-fill); transition: background-color var(--sg-fast), border-color var(--sg-fast); color: var(--sg-text-2); font: inherit; line-height: normal; cursor: help; }
 .sg-btn--info:hover, .sg-btn--info:focus-visible { color: var(--sg-text); }
 .sg-btn--info:hover { background-color: var(--sg-hover-fill); border-color: var(--sg-border-hover); }   /* the shared hover */
 .sg-btn--info:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
-.sg-tip-bubble { position: absolute; top: calc(100% + var(--sg-space-xs)); right: 0; z-index: 20; width: max-content; max-width: min(18rem, 70vw); padding: var(--sg-space-s) var(--sg-space-m); border-radius: calc(var(--sg-radius-s) - var(--sg-space-xs)); background: var(--sg-text); color: var(--sg-bg); font-size: var(--sg-s); font-weight: var(--sg-text-weight); line-height: var(--sg-lh); text-align: left; box-shadow: var(--sg-shadow-lift); visibility: hidden; }
+.sg-tip-bubble { top: calc(100% + var(--sg-space-xs)); z-index: 20; width: max-content; max-width: min(18rem, 70vw); padding: var(--sg-space-s) var(--sg-space-m); border-radius: calc(var(--sg-radius-s) - var(--sg-space-xs)); background: var(--sg-text); color: var(--sg-bg); font-size: var(--sg-s); line-height: var(--sg-lh); text-align: left; box-shadow: var(--sg-shadow-lift); visibility: hidden; }
 .sg-mx-why { display: inline-flex; align-items: center; gap: var(--sg-space-s); }   /* a word and the ? that says why */
 .sg-mx-why .sg-btn--info { width: calc(var(--sg-space-l) + var(--sg-space-xxs)); height: calc(var(--sg-space-l) + var(--sg-space-xxs)); font-size: var(--sg-xs); }
 :is(.sg-mx-why, td) .sg-tip-bubble { position: fixed; right: auto; white-space: normal; }   /* placed by script over the table, never cut by its scroll */
@@ -25,45 +25,46 @@
 .sg-tip:hover > .sg-tip-bubble, .sg-tip:focus-within > .sg-tip-bubble { visibility: visible; }
 .sg-tip.is-dismissed > .sg-tip-bubble { visibility: hidden; }
 .sg-health-count { display: flex; flex-direction: column; gap: 0; }
-.sg-health-count > .sg-health-desc { margin-top: calc(-1 * var(--sg-space-xs)); }   /* the label close under the count, into its line's own space */
+
 .sg-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--sg-space-s); }
 .sg-health-top + .sg-health-count { margin-top: calc(-1 * var(--sg-space-s)); }   /* the big number 8px closer to its card's title */
 .sg-health-count > .sg-health-num:has(.sg-health-dot) { flex-wrap: wrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, on one line while the card has room; the word under the number when it has not, never past the card */
 .sg-health-num > .sg-health-dot { align-self: center; margin-right: calc(var(--sg-space-xs) + var(--sg-space-xxs)); }
 .sg-health-num > .sg-health-dot ~ .sg-health-out { margin-left: var(--sg-space-s); }
-.sg-health-dot { flex: none; width: calc(var(--sg-dot) * 1.5); height: calc(var(--sg-dot) * 1.5); border-radius: var(--sg-radius-pill); background: var(--sg-positive); }   /* green, as the done part of the bar: the big number is that part */
+.sg-health-dot { flex: none; width: calc(var(--sg-dot) * 1.5); height: calc(var(--sg-dot) * 1.5); border-radius: var(--sg-dot-radius); background: var(--sg-positive); }   /* green, as the done part of the bar: the big number is that part */
 .sg-health-out { font-size: var(--sg-xl); font-weight: var(--sg-heading-weight); color: var(--sg-muted); }   /* of 133, 8px over the text size */
-.sg-health-desc { font-size: var(--sg-s); color: var(--sg-text-2); }   /* what the count counts, under it, 1px over the text size */
+
 .sg-health-num, .sg-health-num.sg-health-num { line-height: normal; }
-.sg-health-count + .sg-health-bar { margin-top: calc(-1 * var(--sg-space-l)); }   /* the bar half as far under the big number: its line keeps room below the digits (and a wrapped word) that they never use */   /* the big count's own line, so a wrapped "of" line never runs into it */   /* the count, then what it is out of on its baseline; wrapped, under it */
+.sg-health-count + .sg-health-bar { margin-top: 0; }   /* 16px further from the number than before (the owner's, 1 December 2026) */   /* the bar half as far under the big number: its line keeps room below the digits (and a wrapped word) that they never use */   /* the big count's own line, so a wrapped "of" line never runs into it */   /* the count, then what it is out of on its baseline; wrapped, under it */
 .sg-health-num > .sg-health-out { margin-bottom: var(--sg-space-l); }   /* a word wrapped under the number takes back the room the bar is pulled up by (on the number's own line it changes nothing: the digits are taller) */
 .sg-health-tiles { display: grid; grid-template-columns: repeat(var(--sg-tiles, 4), minmax(0, 1fr)); gap: calc(var(--sg-space-l) + var(--sg-space-s)); margin-bottom: calc(var(--sg-space-l) + var(--sg-space-s)); }
 /* How many a row is measured by the page (fitTiles): the cards' size is the system's own, so no window width can say it. */
 @media (max-width: 600px) { .sg-health-tiles { grid-template-columns: minmax(0, 1fr); } }
-.sg-health-tile, .sg-health-card { border: var(--sg-line); border-radius: var(--sg-radius); box-shadow: var(--sg-shadow); background: var(--sg-a1); padding: var(--sg-cell-x); display: flex; flex-direction: column; gap: var(--sg-space-l); min-width: 0; }
-:root[data-sg-scheme="light"] :is(.sg-health-tile, .sg-health-card) { background: var(--sg-bg); }   /* in light mode a raised card is lighter than the page, never a shade darker */
-.sg-health-card > h3 { font-size: var(--sg-s); font-weight: var(--sg-heading-weight); color: var(--sg-muted); }
-.sg-health-card + .sg-health-card { margin-top: var(--sg-space-l); }
-.sg-health-label { font-size: var(--sg-l); color: var(--sg-muted); }
-.sg-health-num { font-size: var(--sg-display-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); line-height: var(--sg-lh); font-variant-numeric: tabular-nums; }
+.sg-health-tile { border: var(--sg-line); border-radius: var(--sg-radius); box-shadow: var(--sg-shadow); background: var(--sg-a1); display: flex; flex-direction: column; gap: var(--sg-space-l); min-width: 0; }
+:root[data-sg-scheme="light"] :is(.sg-health-tile) { background: var(--sg-bg); }   /* in light mode a raised card is lighter than the page, never a shade darker */
+
+.sg-health-num { font-size: var(--sg-display-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); font-variant-numeric: tabular-nums; }
 .sg-health-num small { font-size: var(--sg-s); font-weight: var(--sg-text-weight); color: var(--sg-muted); }
-.sg-health-sub { font-size: var(--sg-s); color: var(--sg-text-2); }
-.sg-health-bar { display: flex; height: calc(var(--sg-space-xs) * 2); border-radius: var(--sg-radius-pill); background: var(--sg-a4);   /* the empty track, clear enough to read as one */ overflow: hidden; }
+
+.sg-health-bar { display: flex; background: var(--sg-a4);   /* the empty track, clear enough to read as one */ overflow: hidden; }
 .sg-health-bar > span { display: block; height: 100%; background: var(--sg-text); }
-.sg-health-bar { gap: var(--sg-space-xxs); }
-.sg-health-bar > .is-none { background: none; }   /* N/A: no colour, the bar's empty track; its legend word has no dot */
+.sg-health-pct { display: inline-flex; align-items: flex-start; }
+.sg-health-side { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; height: calc(var(--sg-cap) * 1em); margin: var(--sg-cap-top) 0 0 0.08em; }   /* the % over the word, exactly the digits' height: the % at their top, the word on their baseline (the owner's, 1 December 2026) */
+.sg-health-unit { display: block; line-height: var(--sg-cap); }   /* a line exactly its capitals' height, so its top is theirs */
+.sg-health-side > .sg-health-out { display: block; line-height: var(--sg-cap); letter-spacing: 0; }   /* the same, so its bottom is its baseline */
+.sg-health-bar { gap: var(--sg-space-xs); border-radius: calc(var(--sg-space-xs) / 2); }   /* 1px more between its colours, and its ends half as round as a pill of its height (the owner's, 1 December 2026) */
+
 /* Untested is for now only (the browser is still trying it): diagonal stripes, in the bar, its legend, the table and a tab alike. */
-.sg-health-bar > .is-untested, .is-untested > .pg-par-sign { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sg-muted) 55%, transparent) 0 1px, transparent 1px 2.5px), color-mix(in srgb, var(--sg-muted) 22%, transparent); }   /* dim fill, tight lines */
+.sg-health-bar > .is-untested, .is-untested > .pg-par-sign { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sg-status-grey) 55%, transparent) 0 1px, transparent 1px 2.5px), color-mix(in srgb, var(--sg-status-grey) 22%, transparent); }   /* dim fill, tight lines */
 .sg-health-bar > .is-done { background: var(--sg-positive); } .sg-health-bar > .is-check { background: var(--sg-warning-ink); } .sg-health-bar > .is-fix { background: var(--sg-negative); }   /* done, to check, to fix: the status dots' colours */
 /* A table a filter left with no row: the head is hidden with the rows, so this stands alone in the card. Shared, as the
    sort and filter marks are: every page that filters a table uses it. */
 .sg-none { margin: 0; padding: calc(var(--sg-space-xxl) + var(--sg-space-l)) var(--sg-cell-x); text-align: center; color: var(--sg-muted); font-size: var(--sg-s); line-height: var(--sg-lh); }
 .sg-none > strong { display: block; margin-bottom: var(--sg-space-xs); font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); }
-th:is([data-sort], [data-sort-col]) .sg-mx-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }   /* a column head sorts by it, on every table (data-sort-col: the page's one sorter) */
+th:is([data-sort], [data-sort-col]) .sg-mx-sort { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }   /* a column head sorts by it, on every table (data-sort-col: the page's one sorter) */
 th:is([data-sort], [data-sort-col]) .sg-mx-sort { display: inline-flex; align-items: center; gap: var(--sg-space-xs); }
 .sg-mx-tri { flex: none; width: calc(0.6em + var(--sg-space-xs)); height: calc(0.6em + var(--sg-space-xs)); opacity: 0; transition: opacity var(--sg-fast), transform var(--sg-fast); }   /* the sorted column: a triangle, down or up */
 th:is([data-sort], [data-sort-col]) .sg-mx-sort:hover .sg-mx-tri { opacity: 0.5; }
-th:is([aria-sort="descending"], [aria-sort="ascending"]) .sg-mx-sort { color: var(--sg-text); }
 th:is([aria-sort="descending"], [aria-sort="ascending"]) .sg-mx-tri { opacity: 1; }
 th[aria-sort="ascending"] .sg-mx-tri { transform: rotate(180deg); }
 .sg-mx-cell, .sg-todo td > a.sg-mx-cell[href] { color: inherit; text-decoration: none; display: inline-flex; border-radius: var(--sg-radius-s); }   /* a status that opens its area, not underlined until pointed at */
@@ -82,11 +83,10 @@ th[aria-sort="ascending"] .sg-mx-tri { transform: rotate(180deg); }
 .sg-mx-sys-head { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: var(--sg-card-gap) 0 var(--sg-space-l); }
 .sg-mx-sys { display: flex; flex-direction: column; gap: var(--sg-card-gap); }
 .sg-todo > .pg-par-card { margin-bottom: 0; }
-.sg-health-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sg-space-xs) var(--sg-space-s); }   /* how many are complete at the left, the link at the right, one line while the card has room; the link under the count when it has not, never past the card */
-.sg-health-done { display: inline-flex; align-items: center; gap: var(--sg-space-xs); margin: 0; font-size: var(--sg-m); color: var(--sg-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sg-health-go { display: flex;  align-items: center; justify-content: space-between; gap: var(--sg-space-xs) var(--sg-space-s); padding-top: var(--sg-cell-x); border-top: var(--sg-line); }   /* how many are complete at the left, the link at the right, one line while the card has room; the link under the count when it has not, never past the card */
+.sg-health-done { display: inline-flex; align-items: center; gap: var(--sg-space-xs); margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sg-health-done > svg { flex: none; width: var(--sg-mark); height: var(--sg-mark); }
-.sg-health-done > b { font-weight: var(--sg-heading-weight); color: var(--sg-text); }
-.sg-health-go { margin-top: auto; padding-top: var(--sg-cell-x); border-top: var(--sg-line); }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
+.sg-health-go { margin-top: auto; }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
 .sg-btn--text { display: inline-flex; align-items: center; gap: var(--sg-space-xs); box-sizing: border-box; min-height: var(--sg-control-h-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--sg-text); font: inherit; font-size: var(--sg-control-text); font-weight: var(--sg-control-weight); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
 .sg-btn--text > svg { width: var(--sg-mark); height: var(--sg-mark); transition: transform var(--sg-fast); }
 .sg-btn--text:hover { text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
@@ -98,12 +98,18 @@ th[aria-sort="ascending"] .sg-mx-tri { transform: rotate(180deg); }
 .sg-health-legend .pg-par-status { font-weight: var(--sg-text-weight); color: var(--sg-text-2); }
 .sg-health-bar > span + span { background: var(--sg-a5); }
 .sg-health-bar > span + span + span { background: repeating-linear-gradient(135deg, var(--sg-a5) 0 2px, transparent 2px 4px); }
-.sg-health-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--sg-space-m); }
-.sg-health-list > li { display: flex; flex-direction: column; gap: var(--sg-space-xs); }
-.sg-health-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sg-space-s); font-size: var(--sg-m); color: var(--sg-text); }
-.sg-health-row > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--sg-text-2); }
-.sg-health-note { margin-top: var(--sg-space-l); font-size: var(--sg-s); line-height: var(--sg-lh); color: var(--sg-text-2); }   /* the page's note size, never the body's 16px */
-.sg-health .sg-health-head { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: var(--sg-space-xl) 0 var(--sg-space-s); }
-.sg-health-cell { display: flex; flex-direction: column; gap: var(--sg-space-xxs); min-width: calc(var(--sg-space-xxl) * 2); font-variant-numeric: tabular-nums; }
-.sg-health-comps td { font-variant-numeric: tabular-nums; }
-/* Where nobody is named to decide: a quiet note under the numbers, the same type as a card's lines. */
+
+/* Never wider than the page (the owner's, 1 December 2026): a card's foot wraps its button under its count when they
+   cannot share a line, and four cards sit two by two where the page is too narrow for four side by side */
+.sg-health-go { flex-wrap: wrap; row-gap: var(--sg-space-xs); min-width: 0; }
+@media (max-width: 1320px) { .sg-health-tiles:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The big numbers set tight (the owner's, 1 December 2026) */
+.sg-health-num { letter-spacing: -0.04em; }
+.sg-health-side { letter-spacing: 0; }
+/* The bar 8px closer to the big number and its word (the owner's, 1 December 2026) */
+.sg-health-count + .sg-health-bar.sg-health-bar { margin-top: calc(-1 * var(--sg-space-s)); }
+/* The gaps between a bar's colours are the card itself, light or dark (the owner's, 1 December 2026: in light they read
+   as a third colour): the bar has no ground of its own, its pieces always fill it; an N/A piece, or a bar with no
+   pieces yet, shows the track's colour. */
+.sg-health-bar.sg-health-bar:not(:empty) { background: none; }
+.sg-health-bar > .is-none { background: var(--sg-a4); }

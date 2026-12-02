@@ -1,6 +1,6 @@
 /* The theme editor (36-theme-editor.js): the page's own controls, laid out for its panel: the form on the left, the preview on the right. */
 .sg-ts-split { display: grid; grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr); gap: var(--sg-space-xl); align-items: start; }
-.sg-ts-preview { position: sticky; top: var(--sg-space-l); min-width: 0; }
+.sg-ts-preview { position: sticky;  min-width: 0; }
 .sg-ts-preview-head { display: flex; align-items: center; gap: var(--sg-space-m); flex-wrap: wrap; }
 /* The editor's card heads one height, the preview's: a control's height and 4px above and below it, whatever they hold. */
 #sg-theme-panel :is(.sg-ts-preview-head, .sg-ts-pick-head) { box-sizing: border-box; min-height: calc(var(--sg-control-h) + 2 * var(--sg-space-xs) + var(--sg-line-width, 1px)); padding-block: var(--sg-space-xs); display: flex; align-items: center; }
@@ -30,7 +30,7 @@
 
 /* Wider than a row's panel: the form and a whole screen side by side. */
 #sg-theme-panel .sg-comp-panel-box { width: min(100vw, 96vw); }
-.sg-ts-ramps { display: flex; flex-direction: column; gap: var(--sg-space-xxs); margin-top: var(--sg-space-xs); }
+
 .sg-ts-ramp { display: flex; align-items: center; gap: 2px; }
 .sg-ts-ramp-label { flex: 0 0 2.5rem; font-size: var(--sg-xs); color: var(--sg-muted); }
 .sg-ts-step { flex: 1 1 0; height: 1.25rem; border-radius: calc(var(--sg-radius-s) / 4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sg-text) 12%, transparent); }
@@ -38,7 +38,7 @@
 .sg-ts-link code { font-size: var(--sg-xs); overflow-wrap: anywhere; }
 .sg-ts-frame { position: absolute; top: 0; left: 0; border: 0; display: block; transform-origin: 0 0; background: transparent; }
 /* A colour: light and dark side by side, each a field with its swatch inside (a square with round corners). */
-.sg-ts-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sg-space-s); }
+.sg-ts-pair { display: grid;  gap: var(--sg-space-s); }
 .sg-ts-colour input[type="color"] { flex: none; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: calc(var(--sg-control-radius) / 2); background: transparent; cursor: pointer; overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sg-text) 16%, transparent); }
 .sg-ts-colour input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .sg-ts-colour input[type="color"]::-webkit-color-swatch { border: var(--sg-line-width, 1px) solid color-mix(in srgb, var(--sg-text) 22%, transparent); border-radius: calc(var(--sg-control-radius) / 2); }   /* a hairline round the colour: it shows on a background of the same colour */
@@ -68,7 +68,7 @@
 .sg-dd-option.sg-ts-saved { display: flex; align-items: center; gap: var(--sg-space-s); }
 .sg-ts-saved-name { flex: 1 1 auto; min-width: 0; }
 .sg-ts-saved-acts { flex: none; display: flex; gap: var(--sg-space-xxs); margin-block: calc(-1 * var(--sg-space-xs)); }   /* its buttons never make the row taller than the others */
-.sg-ts-act svg { width: var(--sg-mark); height: var(--sg-mark); }
+
 #sg-brand-select-list { min-width: 15rem; }
 #sg-brand-select-list .sg-dd-option { white-space: nowrap; }
 .sg-ts-saved-name { overflow: hidden; text-overflow: ellipsis; }
@@ -97,7 +97,7 @@
 .sg-ts-trail { padding: 0; border: 0; background: none; color: var(--sg-muted); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: var(--sg-underline-offset); }
 .sg-ts-trail:hover { color: var(--sg-text); }
 .sg-ts-trail-sep { color: var(--sg-muted); }
-.sg-ts-tok-field > .sg-ts-pair { flex: 1 1 auto; }
+
 .sg-ts-tok-group { margin: var(--sg-space-xl) 0 var(--sg-space-xs); padding-top: var(--sg-space-l); font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); text-transform: none; }   /* each part of the component a section of its own */
 .sg-ts-tok-group:first-child { margin-top: var(--sg-space-s); padding-top: 0; border-top: 0; }
 .sg-ts .pg-controls > .pg-ctl.sg-ts-tok > .sg-mode-label { flex: 0 0 8rem; font-size: var(--sg-s); overflow-wrap: anywhere; }
@@ -112,7 +112,7 @@
   #sg-theme-panel .sg-tk-detail > .sg-panel-head { flex: none; }
   #sg-theme-panel .sg-tk-detail > .sg-panel-body { flex: 1 1 auto; min-height: 0; }
   #sg-theme-panel .sg-ts-split { height: 100%; min-height: 0; align-items: stretch; }
-  #sg-theme-panel .sg-ts { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sg-space-xs); }
+  #sg-theme-panel .sg-ts { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain;  }
   #sg-theme-panel .sg-ts-preview { position: static; align-self: start; }
   #sg-theme-panel .sg-panel-body .pg-inspect-head.sg-ts-pick-head { top: 0; }
 }
@@ -149,7 +149,7 @@
 .sg-ts-preview:fullscreen > .sg-ts-preview-head { position: static; top: auto; }   /* the page's sticky heads stop under its own bar, which full screen has not */
 /* A colour's hex in full, light and dark alike: each field as wide as seven characters and its tags, the pair one above
    the other where the row is too narrow for both side by side. */
-.sg-ts-pair { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+
 .sg-ts-colour .sg-ts-hex { min-width: 7.5ch; font-variant-numeric: tabular-nums; }
 /* A colour field: its swatch, then its hex with Light or Dark small under it, then its reset; the hex has the field's
    whole width, so it is read and selected in full. */
@@ -185,13 +185,12 @@
 .sg-ts-bps { justify-items: stretch; }
 /* A token linked to another: what it follows under its name, and the button that detaches it (or links it again). */
 .sg-ts-alias { display: flex; align-items: center; gap: var(--sg-space-xxs); margin-top: var(--sg-space-xxs); font-size: var(--sg-xs); color: var(--sg-muted); }
-.sg-ts-tok.is-linked .sg-ts-tok-field { opacity: 0.55; }
+
 .sg-ts .pg-controls > .pg-ctl.sg-ts-tok > .sg-mode-label { display: flex; flex-direction: column; }
 /* A breakpoint's number as a colour's hex is laid out: the value, its breakpoint small under it, − and + at either side. */
-.sg-ts-bps > .sg-ts-bp.sg-ts-num { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--sg-space-xs); row-gap: 0; align-items: center; height: auto; min-height: var(--sg-control-h); padding-block: var(--sg-space-xxs); }
-.sg-ts-bp > .sg-ts-step-btn[data-step="-1"] { grid-column: 1; grid-row: 1 / 3; }
-.sg-ts-bp > .sg-ts-step-btn[data-step="1"] { grid-column: 3; grid-row: 1 / 3; }
-.sg-ts-bp > .sg-ts-hex { grid-column: 2; grid-row: 1; align-self: end; text-align: left; width: auto; }
+.sg-ts-bps > .sg-ts-bp.sg-ts-num { display: grid;  grid-template-rows: auto auto;  row-gap: 0; align-items: center; height: auto; min-height: var(--sg-control-h); padding-block: var(--sg-space-xxs); }
+
+.sg-ts-bp > .sg-ts-hex { grid-column: 2; grid-row: 1; align-self: end; text-align: left;  }
 .sg-ts-bp > .sg-ts-mode-tag { grid-column: 2; grid-row: 2; align-self: start; margin-top: calc(-1 * var(--sg-space-xs)); font-size: var(--sg-xs); line-height: var(--sg-lh); }
 /* In a field that fills its row, the value (its number, unit and reset) sits in the middle, − and + at the ends. */
 .sg-ts-num:not(.sg-ts-bp) .sg-ts-hex { flex: none; field-sizing: content; min-width: 1ch; width: auto; text-align: center; }

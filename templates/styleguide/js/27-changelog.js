@@ -9,22 +9,13 @@
       return '<div class="pg-example"><div class="pg-ctl-label">' + (e.kind === 'do' ? 'Do' : 'Don\'t') + '</div><div class="pg-example-stage"><img loading="lazy" alt="' + esc((e.kind === 'do' ? 'Do: ' : 'Don\'t: ') + (e.caption || c.name)) + '" src="' + esc(e.src) + '" width="' + Math.round(e.w) + '" height="' + Math.round(e.h) + '"></div>' + (e.caption ? '<p class="pg-example-caption">' + esc(e.caption) + '</p>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  // A component's History is the History page's own table, filtered to the changes that affect it (historyTable,
-  // 07-second-in-the-list.js), drawn once its page is (33). Under it, what that table does not list: when Figma was
-  // last read for it, and code not committed yet. Labelled values, never a table of their own. The changes made to it
-  // in Figma were listed here too until 23 November 2026 (the owner's): the table holds them now, a row each, so
-  // saying them twice on one page said nothing more.
-  function changelogHTML(c) {
-    var u = c.updated || {};
-    var now = [['Figma last read', u.figmaRead ? esc(when(u.figmaRead)) : ''], ['Its code', u.uncommitted ? 'Has changes not committed yet' : '']];
-    return u.figmaRead || u.uncommitted ? panelCard('Now', kvOne(now)) : '';
-  }
-  // Its History area, once its page is drawn: the History page's table above what changelogHTML put there. With nothing
-  // known to have changed it, the area and its tab are left out: the page shows what it knows.
+  // A component's Activity is the Activity page's own table, filtered to the changes that affect it (historyTable,
+  // 07-second-in-the-list.js), drawn once its page is (33). Nothing under it: the table already says the latest change,
+  // so a Now card under it said nothing more (the owner's, 1 December 2026). With nothing known to have changed it,
+  // the area and its tab are left out: the page shows what it knows.
   function fillHistoryArea(sec, c) {
     var area = sec.querySelector('.pg-area[data-area="log"]'), box = area && area.querySelector('.pg-doc'); if (!box) return;
     if (!historyTable(box, c.name, box.firstChild)) {
-      if (box.firstChild) return;   // when Figma was last read for it, its changes in Figma: known, so shown
       var tab = sec.querySelector('.pg-areas [data-v="log"]');
       if (tab) tab.parentNode.removeChild(tab);
       area.parentNode.removeChild(area);
@@ -51,13 +42,16 @@
     var h = location.hash.slice(1), i = h.indexOf('?'), path = i < 0 ? h : h.slice(0, i), q = new URLSearchParams(i < 0 ? '' : h.slice(i + 1));
     Object.keys(o).forEach(function (k) { if (o[k] == null || o[k] === '' || o[k] === 'all') q.delete(k); else q.set(k, o[k]); });
     var str = q.toString().replace(/%2F/g, '/').replace(/%3A/g, ':'), nh = '#' + path + (str ? '?' + str : '');
-    if (nh !== location.hash) history.replaceState(null, '', location.search + nh);
+    // A panel opened is a step of its own in the browser's history, so Back closes it and goes to what was open before
+    // (the owner's, 1 December 2026); every other change of the address (a filter, a panel closing) rewrites this step.
+    var was = new URLSearchParams(i < 0 ? '' : h.slice(i + 1)).get('panel');
+    if (nh !== location.hash) { if (o.panel && o.panel !== was) history.pushState(null, '', location.search + nh); else history.replaceState(null, '', location.search + nh); }
   }
   // Something the address names that is drawn a moment later (a table's rows, an area's chips): tried again until it is.
   function whenThere(find, act, n) { var x = find(); if (x) act(x); else if ((n || 0) < 40) setTimeout(function () { whenThere(find, act, (n || 0) + 1); }, 100); }
   function hashParts() {
     var h = location.hash.slice(1), i = h.indexOf('?'), path = decodeURIComponent(i < 0 ? h : h.slice(0, i)), j = path.indexOf('/');
-    var slug = j < 0 ? '' : path.slice(j + 1), area = slug === 'changelog' ? 'log' : Object.keys(AREA_SLUG).find(function (k) { return AREA_SLUG[k] === slug; }) || null;   // a component's History was once its Changelog
+    var slug = j < 0 ? '' : path.slice(j + 1), area = slug === 'changelog' ? 'log' : Object.keys(AREA_SLUG).find(function (k) { return AREA_SLUG[k] === slug; }) || null;   // a component's Activity was once its Changelog
     var id = j < 0 ? path : path.slice(0, j);
     // Documentation was once Coverage, then the Intent layer page: their links open it; with no page of its own (no
     // intent layer), the Status page's Documentation.
@@ -123,7 +117,7 @@
   // width, where the system's own media queries apply. The one chosen stays for the next component.
   // The widths Figma sets for each breakpoint mode (a viewport width variable), else the common phone, tablet and desktop.
   var WIDTHS = [['fit', 'Fit']].concat((DATA.widths || []).length ? DATA.widths.map(function (w) { return [w.value, w.label, w.px]; }) : [['phone', 'Phone', 375], ['tablet', 'Tablet', 768], ['desktop', 'Desktop', 1280]]), WIDTH = 'fit';
-  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['built', 'Built with'], ['parts', 'Parts'], ['used', 'Used in'], ['requests', 'Requests'], ['decisions', 'Decisions'], ['products', 'Products'], ['log', 'History']], AREA = 'play';
+  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['built', 'Built with'], ['parts', 'Parts'], ['used', 'Used in'], ['requests', 'Requests'], ['decisions', 'Decisions'], ['products', 'Products'], ['log', 'Activity']], AREA = 'play';
   // The props whose options are its variants (two or more built), in Figma's order.
   function variantProps(c) { return (c.controls || []).filter(function (p) { return p.type === 'VARIANT' && (p.options || []).filter(function (o) { return !o.unbuilt; }).length > 1; }); }
   // What the Variants area shows: each variant prop's options, and each on/off prop the code builds as off and on.

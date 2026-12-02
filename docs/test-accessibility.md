@@ -143,8 +143,8 @@ The control center has a page of its own for accessibility, under Documentation 
 - **Level AA.** The level A and level AA criteria met ÷ all of them. Levels build on each other, as WCAG conformance does: a system meets AA only when it meets every criterion of both, so the AA card counts both. 100% there means the system meets AA.
 - **On the Status page.** Its Accessibility card is the same number as Level AA here, worked out by the same code.
 - **Rounded down.** Every number, so 100% only ever means all of them are met.
-- **In each card's tip.** The sum in plain words, such as *Level A criteria met ÷ all level A criteria, rounded down*. The counts themselves are under each percentage (12 of 22).
-- **The ring and the bars.** A ring splits its criteria into met, to review and failing. Each principle's bar does the same for its own criteria, with no number of its own.
+- **In each card's tip.** The sum in plain words, such as *Level A criteria met ÷ all level A criteria, rounded down*. The counts themselves are at each card's foot (12 of 22 met).
+- **The bold bar.** One bar a card splits its criteria into met, to review and failing, each as wide as its share. Under it, a line for each state with anything left.
 - **Why not rows.** A row is one criterion on one component. Counted that way, the many simple components that pass would hide the few that fail, and a system with no component meeting level A could still read 75%.
 - **What is left out.** A criterion that does not apply to a component (video and sound on a button) is not counted for it. What is looked at beyond A and AA (high contrast mode, reduced motion, AAA advice) is on each component's own Accessibility area, never on this page or in its numbers.
 
@@ -473,7 +473,7 @@ look at, **how to look at it**, and keeps the answer only while it is still true
 - **A change to the control center's own screens keeps every result.** The Status table, the Documentation panel and the other screens around the components never reach what the check measures. When only that CSS changed, each part's page is opened just long enough to read what surrounds its components, and its results are put back. A change around a component (its stage, the page behind it) still tries it again.
 - **The report says why a page was tried again:** the check changed, the CSS every component shares changed, which components changed and the tokens that moved them, or it was never checked before.
 - **Several pages are tried at once.** When many need trying, a few browsers share them out (`a11y.parallel`, by default a quarter of the computer's cores), and the report is the same as one browser's.
-- **Each part lays out only its own components.** The control center's own screens (Status, History, Documentation) are left out of a part's page. They hold a copy of every component, and on a big guide laying them out made each part slow, until the browser stopped answering.
+- **Each part lays out only its own components.** The control center's own screens (Status, Activity, Documentation) are left out of a part's page. They hold a copy of every component, and on a big guide laying them out made each part slow, until the browser stopped answering.
 - **A run stays inside its time.** The browsers that share the parts, and then the run itself, each stop on their own before `a11y.timeoutSec` runs out. What they checked is kept, so the next run goes on from there.
 - **Each page gets time for each component it draws.** That holds for a part of the control center, and for the page your own build draws with every component in each variant. On a large system that page used to get one page's time, so it was stopped halfway on every run, even a run of one component.
 - **Your build's page is checked beside the parts.** It gets a browser of its own and its own time, while the parts are shared out. Your build is started once, never once per browser.

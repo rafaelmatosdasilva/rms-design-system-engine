@@ -16,8 +16,7 @@
 .sg-save-line { margin: 0 0 var(--sg-space-s); }
 .sg-save-acts { display: flex; flex-wrap: wrap; gap: var(--sg-space-s); }
 .sg-info[hidden], .sg-pending[hidden] { display: none; }
-.sg-usage-count { font-size: var(--sg-m); color: var(--sg-text-2); margin: 0 0 var(--sg-space-l); max-width: 720px; }
-.sg-gap ul { margin: var(--sg-space-xs) 0 0; padding-left: var(--sg-space-l); }
+
 /* Four to a row, with room around each; fewer on a narrower window. */
 .sg-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sg-card-gap); margin-bottom: var(--sg-space-xxl); }
 @media (max-width: 1100px) { .sg-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -37,19 +36,18 @@
 /* Each overview link is the system's own card (DATA.ui.card); with none (or none read yet), the page's default card: the
    tables' border, corners and shadow, on the page's own cards only (sg-card--own), so neither the system's card nor its
    reset (div { border: 0 }) takes them away. */
-.sg-card { display: flex; flex-direction: column; gap: var(--sg-space-m); text-decoration: none; color: inherit; min-width: 0; }
-.sg-card.sg-card--own { border: var(--sg-line); border-radius: var(--sg-radius); box-shadow: var(--sg-shadow); background: var(--sg-bg); overflow: hidden; }
+.sg-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; }
+.sg-card.sg-card--own { border: var(--sg-line); border-radius: var(--sg-radius); box-shadow: var(--sg-shadow); background: var(--sg-bg); }
 /* A card that opens a page answers the pointer: it rises on hover and settles back, a step smaller, while pressed;
    still for a person who asks for less motion, the border alone answering. */
-a.sg-card { transition: transform var(--sg-move), border-color var(--sg-move); }
 a.sg-card:hover { transform: translateY(-2px); }
 a.sg-card.sg-card--own:hover { border-color: var(--sg-border-hover); }   /* a step brighter than its line, never a heavy one */
-a.sg-card:active { transform: translateY(0) scale(0.985); transition-duration: 0.15s; }
+a.sg-card:active { transform: translateY(0) scale(0.985); }
 a.sg-card:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: var(--sg-focus-offset); }
 @media (prefers-reduced-motion: reduce) { a.sg-card, a.sg-card:hover, a.sg-card:active { transform: none; transition: border-color var(--sg-fast); } }
 /* A card that opens a page says so: an arrow at its bottom right that moves on toward it under the pointer. */
 a.sg-card { position: relative; }
-a.sg-card::after { content: ''; position: absolute; right: var(--sg-space-l); bottom: calc(var(--sg-space-m) + var(--sg-space-s)); width: var(--sg-mark); height: var(--sg-mark); background: var(--sg-muted); opacity: 0.4; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform var(--sg-move), background-color var(--sg-fast), opacity var(--sg-fast); pointer-events: none; }
+a.sg-card::after { content: ''; position: absolute; right: var(--sg-space-l); bottom: calc(var(--sg-space-m) + var(--sg-space-s)); width: var(--sg-mark); height: var(--sg-mark); background: var(--sg-muted); opacity: 0.4; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
 a.sg-card:hover::after, a.sg-card:focus-visible::after { transform: translateX(4px); background: var(--sg-text); opacity: 1; }   /* quiet at rest, full under the pointer */
 a.sg-card > h3, a.sg-card > h3 + p { padding-right: calc(var(--sg-space-l) * 2 + var(--sg-space-s)); }   /* its words never under the arrow */
 @media (prefers-reduced-motion: reduce) { a.sg-card:hover::after { transform: none; } }
@@ -64,7 +62,7 @@ a.sg-card > h3, a.sg-card > h3 + p { padding-right: calc(var(--sg-space-l) * 2 +
 @media (max-width: 720px) { .sg-card-grid.sg-showroom-grid { grid-template-columns: minmax(0, 1fr); } }
 .sg-showroom-thumb { display: block; padding: 0; }   /* the screen from its top left corner, its whole width in the card */
 .sg-showroom-thumb > .sg-showroom-screen, .sg-showroom-thumb > .sg-showroom-frame { pointer-events: none; }
-.sg-card > h3 + .sg-showroom-meta { margin: 0; }
+
 .sg-crumb { margin-left: var(--sg-space-s); font-size: var(--sg-s); color: var(--sg-muted); text-decoration: none; }   /* the tag's page beside it, back to the grid */
 .sg-crumb::before { content: '›'; margin-right: var(--sg-space-s); }
 .sg-crumb:hover { color: var(--sg-text); text-decoration: underline; }
@@ -72,16 +70,14 @@ a.sg-card > h3, a.sg-card > h3 + p { padding-right: calc(var(--sg-space-l) * 2 +
 .sg-screen-title { display: flex; align-items: center; gap: var(--sg-space-m); }   /* the back button, then the screen's name */
 .sg-screen-title > a { flex: none; box-sizing: border-box; width: var(--sg-control-h); height: var(--sg-control-h); padding: 0; justify-content: center; }   /* a square back beside the title */
 .sg-screen-title > a .sg-showroom-back-mark { width: var(--sg-mark); height: var(--sg-mark); }
-#showroom > .sg-showroom-detail > .sg-showroom-meta { margin: 0 0 var(--sg-space-l); }
+
 .sg-showroom-back-mark { width: var(--sg-mark); height: var(--sg-mark); flex: none; }
 .sg-showroom-grid[hidden], .sg-showroom-detail[hidden], .sg-section > p[hidden] { display: none; }
-.sg-showroom-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sg-space-m); margin: 0 0 var(--sg-space-m); }
-.sg-showroom-head > div > h3 { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: 0; }
-.sg-showroom-meta { font-size: var(--sg-s); color: var(--sg-muted); margin: var(--sg-space-xxs) 0 0; }
+
 .sg-showroom-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--sg-space-l) + var(--sg-space-s)); align-items: start; }   /* the screen alone, as wide as the page */
 .sg-showroom-body.is-open { grid-template-columns: minmax(0, 1fr) minmax(340px, auto); }   /* its differences beside it, asked for: at least 340px, wider when its filter needs it to stay on one line */
 .sg-showroom-gaps > .sg-notes, .sg-showroom-gaps > p { contain: inline-size; }   /* the notes wrap to the panel; only the filter and its legend set its width */
-.sg-showroom-actions { display: flex; align-items: center; gap: var(--sg-space-s); flex: none; }
+
 .sg-section-actions:not([hidden]) { display: flex; align-items: center; gap: calc(var(--sg-space-s) * 2); }   /* a page's actions in a row, a gap between each (Showroom's, the Tokens downloads) */
 .sg-showroom-frames:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sg-space-s) var(--sg-space-l); }   /* the breakpoint, and beside it the screen's own buttons */
 .sg-showroom-tools { display: inline-flex; align-items: center; gap: var(--sg-space-s); }   /* a screen's page only: never on the grid */
@@ -109,7 +105,7 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-showroom-notes { display: flex; flex-direction: column; gap: var(--sg-space-l); }
 .sg-showroom-gaps > h4 { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: 0 0 var(--sg-space-xs); }   /* two steps over its notes */
 .sg-acc-title { display: flex; flex-direction: column; gap: var(--sg-space-xxs); min-width: 0; }   /* the name, its kind under it */
-.sg-showroom-gaps ul { list-style: none; margin: 0 0 var(--sg-space-m); padding: 0; display: flex; flex-direction: column; gap: var(--sg-space-s); }
+.sg-showroom-gaps ul { list-style: none; margin: 0 0 var(--sg-space-m); padding: 0; display: flex; flex-direction: column;  }
 .sg-showroom-gaps li b { color: var(--sg-text); font-weight: var(--sg-heading-weight); }
 .sg-showroom-gaps .sg-acc > p { margin: var(--sg-space-xs) 0 0; }
 .sg-showroom-gaps ul { gap: 0; }
@@ -134,7 +130,7 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-showroom-review > p { margin: 0 0 var(--sg-space-s); }
 .sg-showroom-review .sg-acc > p + p { margin-top: var(--sg-space-xs); }
 .sg-notes-top { position: sticky; top: 0; z-index: 2; border-radius: calc(var(--sg-radius) - var(--sg-line-width, 1px)) calc(var(--sg-radius) - var(--sg-line-width, 1px)) 0 0; margin: calc(-1 * var(--sg-space-m)) calc(-1 * var(--sg-space-m)) 0; padding: var(--sg-space-m) var(--sg-space-m) var(--sg-space-xs); background: var(--sg-bg-2); border-bottom: var(--sg-line); }   /* the filter and its key stay at the panel's top as its notes scroll */
-.sg-chip-dot { flex: none; width: var(--sg-dot); height: var(--sg-dot); border-radius: var(--sg-radius-pill); }   /* a chip's dot in its pins' colour, 8px from its words as every dot is */
+.sg-chip-dot { flex: none; width: var(--sg-dot); height: var(--sg-dot); border-radius: var(--sg-dot-radius); }   /* a chip's dot in its pins' colour, 8px from its words as every dot is */
 .sg-pins { position: absolute; inset: 0; pointer-events: none; }
 .sg-pin { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 var(--sg-space-xxs); border-radius: var(--sg-radius-pill); border: 2px solid var(--sg-bg); box-shadow: var(--sg-shadow); font-size: var(--sg-xs); font-weight: var(--sg-heading-weight); color: var(--sg-bg); transition: transform 0.15s var(--sg-ease, ease); }
 .sg-pin.is-on { transform: translate(-50%, -50%) scale(1.2); z-index: 2; }
@@ -159,14 +155,14 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-note--away .sg-note-no { background: transparent; color: var(--sg-muted); box-shadow: inset 0 0 0 1px var(--sg-line-colour); }   /* not on the screen: no pin for it */
 .sg-note[hidden] { display: none; }
 .sg-overview-group { margin-bottom: var(--sg-space-xl); }
-.sg-status { display: inline-flex; align-items: center; padding: var(--sg-space-xxs) var(--sg-space-s); border-radius: var(--sg-radius-pill); font-size: var(--sg-xs); font-weight: var(--sg-text-weight); color: var(--sg-text); background: color-mix(in srgb, var(--sg-muted) 14%, transparent); vertical-align: middle; }
+.sg-status { display: inline-flex; align-items: center; padding: var(--sg-space-xxs) var(--sg-space-s); border-radius: var(--sg-radius-pill); font-size: var(--sg-xs); color: var(--sg-text); background: color-mix(in srgb, var(--sg-muted) 14%, transparent); vertical-align: middle; }
 .sg-status--beta { background: color-mix(in srgb, var(--sg-accent) 16%, transparent); }
 .sg-status--deprecated { background: color-mix(in srgb, var(--sg-warning) 24%, transparent); }
 .sg-status--stable { background: color-mix(in srgb, var(--sg-positive) 20%, transparent); }
 .sg-status--code-only { background: color-mix(in srgb, var(--sg-text-2) 16%, transparent); }
 .sg-status--connected { background: color-mix(in srgb, var(--sg-accent) 16%, transparent); gap: var(--sg-space-xxs); }
 .sg-status-mark { width: var(--sg-mark); height: var(--sg-mark); flex: none; }   /* the project's Code Connect pairs it with Figma */
-.pg-status { display: flex; align-items: center; gap: var(--sg-space-s); flex-wrap: wrap; margin: var(--sg-space-xs) 0 0; font-size: var(--sg-s); color: var(--sg-text-2); }
+.pg-status { display: flex; align-items: center; gap: var(--sg-space-s); flex-wrap: wrap; }
 /* What a component's page says first, and its overview card under its name: its version, when it last changed, how it
    stands with Figma and with accessibility, and where it is used. A fact that needs work is marked, never coloured alone. */
 .pg-facts { display: flex; flex-wrap: wrap; gap: var(--sg-space-xs) var(--sg-space-l); margin: var(--sg-space-s) 0 0; font-size: var(--sg-s); color: var(--sg-text-2); }
@@ -178,18 +174,18 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-overview-group > h3 { position: sticky; top: calc(var(--sg-sticky-top, 0px) + var(--pg-areas-h, 0px)); z-index: 14; background: var(--sg-bg); padding: 0 0 var(--sg-space-s); }   /* each group's name stays in view under the title while its cards scroll */
 .sg-overview-group > h3 { font-size: var(--sg-l); font-weight: var(--sg-heading-weight); color: var(--sg-text); margin: 0 0 calc(var(--sg-space-l) - var(--sg-space-s)); }   /* 16px to its cards, its own 8px padding counted */
 /* Each card's thumbnail: a few of the real tokens, or the component itself, drawn small on the system's own surface. */
-.sg-thumb { position: relative; height: 180px; overflow: hidden; contain: layout paint; display: flex; align-items: center; justify-content: center; gap: var(--sg-space-s); background: var(--sg-a1); border-radius: var(--sg-radius); pointer-events: none; }
+.sg-thumb { position: relative; height: 180px; overflow: hidden; contain: layout paint; display: flex; align-items: center; justify-content: center; gap: var(--sg-space-s); background: var(--sg-a1); pointer-events: none; }
 .sg-thumb-dot { width: 32px; height: 32px; border: var(--sg-line); flex-shrink: 0; }   /* square, as each colour is on its page */
 .sg-thumb-bar { height: var(--sg-space-s); background: var(--sg-text-2); border-radius: var(--sg-radius-s); }
 .sg-thumb-col { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sg-space-xs); }
 .sg-thumb-box { width: 36px; height: 36px; border: var(--sg-line); background: var(--sg-bg); flex-shrink: 0; }
 .sg-thumb-live { transform-origin: center; flex-shrink: 0; align-self: center; margin: 0; }   /* centred in its card, whatever its own rule says of where it sits in a row */
 #sg-search { margin-left: auto; width: 280px; flex: none; }   /* at the bar's right end */
-#sg-search > input { font: inherit; width: 100%; }
-#sg-search { position: relative; }   /* the search mark inside the field, before its words */
+:is(#sg-search, .sg-search-field) > input { font: inherit; width: 100%; }
+:is(#sg-search, .sg-search-field) { position: relative; }   /* the search mark inside the field, before its words (the page's search, and every field made like it) */
 .sg-search-mark { position: absolute; left: var(--sg-space-m); top: 50%; transform: translateY(-50%); width: var(--sg-mark); height: var(--sg-mark); color: var(--sg-muted); pointer-events: none; }
-#sg-search input.sg-input, #sg-search input { padding-inline-start: calc(var(--sg-space-m) * 2 + var(--sg-mark)); padding-inline-end: var(--sg-control-h); }
-#sg-search input::-webkit-search-cancel-button, #sg-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }   /* the page's own clear button instead */
+:is(#sg-search, .sg-search-field) input.sg-input, :is(#sg-search, .sg-search-field) input { padding-inline-start: calc(var(--sg-space-m) * 2 + var(--sg-mark)); padding-inline-end: var(--sg-control-h); }
+:is(#sg-search, .sg-search-field) input::-webkit-search-cancel-button, :is(#sg-search, .sg-search-field) input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }   /* the page's own clear button instead */
 .sg-search-clear { position: absolute; right: var(--sg-space-xs); top: 50%; transform: translateY(-50%); box-sizing: border-box; width: calc(var(--sg-control-h) - var(--sg-space-s)); height: calc(var(--sg-control-h) - var(--sg-space-s)); min-height: 0; padding: 0; }   /* a button of the page's, 32px square in the 40px field */
 .sg-search-clear[hidden] { display: none; }
 .sg-search-none { font-size: var(--sg-s); color: var(--sg-muted); padding: var(--sg-space-xs) var(--sg-space-l); }
@@ -200,9 +196,9 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-search-flyout[hidden] { display: none; }
 .sg-searching .sg-main *:not(#sg-search *) { animation-play-state: paused !important; }
 .sg-searching .sg-main > *:not(.sg-controlbar) { pointer-events: none; }   /* the page under the search holds still and does not react */
-.sg-search-flyout > .sg-chips { position: sticky; top: calc(-1 * var(--sg-space-s)); z-index: 1; margin: calc(-1 * var(--sg-space-s)) calc(-1 * var(--sg-space-s)) 0; padding: var(--sg-space-s); background: var(--sg-bg); }   /* what to search in stays in view as the results scroll */
+.sg-search-flyout > .sg-chips { position: sticky; top: calc(-1 * var(--sg-space-s)); z-index: 1; margin: calc(-1 * var(--sg-space-s)) calc(-1 * var(--sg-space-s)) 0; padding: var(--sg-space-s); background: var(--sg-bg); display: flex; overflow-x: auto; scrollbar-width: none; }   /* what to search in stays in view as the results scroll */
 .sg-search-flyout > .sg-chips.sg-sticky-edge::after { left: 0; right: 0; }
-.sg-search-flyout > .sg-chips { flex: none; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .sg-search-flyout > .sg-chips > * { flex: none; } .sg-search-flyout > .sg-chips::-webkit-scrollbar { display: none; }   /* one row always; on a narrow screen it scrolls sideways */   /* its line the flyout's whole width */
+.sg-search-flyout > .sg-chips { flex: none; flex-wrap: nowrap; } .sg-search-flyout > .sg-chips > * { flex: none; } .sg-search-flyout > .sg-chips::-webkit-scrollbar { display: none; }   /* one row always; on a narrow screen it scrolls sideways */   /* its line the flyout's whole width */
 .sg-search-flyout .sg-results { margin: 0 calc(-1 * var(--sg-space-s)); }
 .sg-results > a { position: relative; }
 .sg-results > a + a { margin-top: var(--sg-space-l); }
@@ -233,7 +229,6 @@ html:has(.sg-showroom-full) { overflow: hidden; }   /* the page under it never s
 .sg-template-parts > li { display: flex; align-items: center; justify-content: space-between; gap: var(--sg-space-s); padding: var(--sg-space-s) var(--sg-space-m); font-size: var(--sg-s); color: var(--sg-text); }
 .sg-template-parts > li + li { border-top: var(--sg-line); }
 .sg-template-note { font-size: var(--sg-s); color: var(--sg-muted); margin: var(--sg-space-s) 0 0; }
-
 
 /* A Figma prototype's page, opened on the Prototypes page: its screen's own parts alone, the page's list hidden around
    them until it is closed (sg-at-screen, 06-overview.js), never by setting each one's hidden. */

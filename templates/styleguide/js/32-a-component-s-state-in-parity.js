@@ -141,8 +141,7 @@
         var cs = getComputedStyle(c), edge = c.getBoundingClientRect().right - parseFloat(cs.paddingRight);
         var num = c.querySelector('.sg-health-num');
         if ([].some.call(c.querySelectorAll('.sg-health-top > *, .sg-health-num > *, .sg-health-legend > *, .sg-health-go > *'), function (k) { return k.getBoundingClientRect().right > edge + 0.5; })) return true;
-        if ((num && num.querySelector('.sg-health-dot') && !oneLine(num)) || !oneLine(c.querySelector('.sg-health-go'))) return true;
-        return [].some.call(c.querySelectorAll('[data-go-area]'), function (b) { var lh = parseFloat(getComputedStyle(b).lineHeight) || parseFloat(getComputedStyle(b).fontSize) * 1.4; return b.getClientRects().length > 0 && b.getBoundingClientRect().height > lh * 1.5; });
+        return !!(num && num.querySelector('.sg-health-dot') && !oneLine(num)) || !oneLine(c.querySelector('.sg-health-go'));
       });
     };
     var set = function () {
@@ -169,8 +168,6 @@
       return out.sort(function (p, q) { var a = MX_ORDER.indexOf(p.word), b = MX_ORDER.indexOf(q.word); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b) || ORDER_[p.cls] - ORDER_[q.cls]; }).map(function (x) { return { cls: x.cls, n: x.n, word: x.word, say: x.n + ' ' + (x.word === 'N/A' ? (na || 'with nothing to compare') : /^[A-Z]{2}/.test(x.word) ? x.word : x.word.charAt(0).toLowerCase() + x.word.slice(1)) }; });   // N/A said in words: only one side has it, or nothing of this kind to check
     };
     var countOf = function (parts, word) { return (parts.filter(function (x) { return x.word === word; })[0] || { n: 0 }).n; };
-    // Each link in the table's own word for the rows it opens (See Differs), with no count.
-    var nx = function (n, word, area) { return n ? { n: n, area: area, say: 'See ' + word } : null; };
     // Rows of checks, each done, to check (it waits for a person) or to fix: how many of each.
     var rowsSplit = function (rows) { var s = { all: 0, fix: 0, dec: 0 }; rows.forEach(function (r) { s.all++; if (r.st === 'todo') s.fix++; else if (r.st === 'check') s.dec++; }); return s; };
     // Of every check a column's rows count (never one N/A or not tried yet), how many are to check and to fix.
@@ -178,8 +175,8 @@
     // A card in shares of 100: what is done, the big number, rounded down so 100% is all done, and the rest split between
     // to check and to fix so the three always add up to 100. The bar draws these shares and its legend says them, so
     // what the bar shows is what the numbers say. words: the table's words for what is done, to check and to fix.
-    var card = function (title, s, words, next) {
-      var o = { title: title, pct: null, pctWord: words[0], rest: [], next: next };
+    var card = function (title, s, words) {
+      var o = { title: title, pct: null, pctWord: words[0], rest: [] };
       if (!s.all) return o;
       var pct = Math.floor((s.all - s.fix - s.dec) / s.all * 100), rest = 100 - pct, fix = s.fix + s.dec ? Math.round(rest * s.fix / (s.fix + s.dec)) : 0;
       o.pct = pct;
@@ -190,21 +187,24 @@
     var tile = function (o) {
       var tip = o.how ? tipHTML(o.how, 'How ' + o.title + ' is counted', o.howParts ? { parts: o.howParts } : undefined) : '';
       var parts = o.pct == null ? [] : [{ cls: 'done', pct: o.pct, any: o.pct > 0 }].concat(o.rest);
-      var barHTML = '<span class="sg-health-bar" aria-hidden="true">' + parts.filter(function (x) { return x.any; }).map(function (x) { return '<span class="is-' + x.cls + '" style="width:' + Math.max(1, x.pct) + '%"></span>'; }).join('') + '</span>';
+      // The bold bar every card on the page draws (boldBar, 00-start.js), each state as wide as its share.
+      var barHTML = boldBar(parts.filter(function (x) { return x.any; }).map(function (x) { return { cls: x.cls, n: Math.max(1, x.pct) }; }));
       // Only what is left, side by side: its share, in the table's word. What a browser has not tried yet is said apart,
       // with no share: none of it is counted yet.
-      var items = o.rest.map(function (x) { return '<span class="pg-par-status pg-par--' + (x.cls === 'fix' ? 'differs' : 'figma') + '"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(share(x.pct) + ' ' + x.word) + '</span>'; }).join('') +
-        (o.untested ? '<span class="pg-par-status pg-par--none is-untested"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(o.untested + ' Untested') + '</span>' : '') +
-        (o.byBrowser ? '<a class="sg-btn sg-btn--s sg-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>' : '');
-      var legend = items ? '<p class="sg-health-legend">' + items + '</p>' : '';
+      // The same words, markers and colour as every page's cards (boldWords, 00-start.js, the owner's, 1 December 2026),
+      // and after them the link to what differs by browser.
+      var legend = boldWords(o.rest.map(function (x) { return { cls: x.cls, n: 1, line: share(x.pct) + ' ' + x.word }; }).concat(o.untested ? [{ cls: 'none is-untested', n: 1, line: o.untested + ' Untested' }] : []));
+      if (o.byBrowser) {
+        var bb = '<a class="sg-btn sg-btn--s sg-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>';
+        legend = legend ? legend.replace(/<\/p>$/, bb + '</p>') : '<p class="sg-bold-words">' + bb + '</p>';
+      }
+      legend = legend.replace('<p class="sg-bold-words">', '<p class="sg-health-legend sg-bold-words">');
       // At its foot, on one line: how many of everything in the system are done in full here (complete, never the big
       // number's word, which counts the work), and the link down to the table with that filter on (its arrow points down).
       var done = '<p class="sg-health-done"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8.2l1.7 1.7 3.3-3.4"/></svg><b>' + o.doneN + '</b> of ' + o.total + ' complete</p>';
-      var next = o.next && o.next.area ? '<button type="button" class="sg-btn sg-btn--text" data-go-area="' + esc(o.next.area) + '">' + esc(o.next.say) +
-        '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button>' : '';
       // The share done, big, after a green dot that ties it to the green of the bar, and its word beside it (51% Match).
-      var count = '<div class="sg-health-count"><p class="sg-health-num">' + (o.pct == null ? '–' : '<span class="sg-health-dot" aria-hidden="true"></span><span class="sg-health-pct">' + o.pct + '%</span><span class="sg-health-out">' + esc(o.pctWord) + '</span>') + '</p></div>';
-      return '<div class="sg-health-tile"><div class="sg-health-top"><p class="sg-health-label">' + esc(o.title) + '</p>' + tip + '</div>' + count + barHTML + legend + '<div class="sg-health-go">' + done + next + '</div></div>';
+      var count = '<div class="sg-health-count"><p class="sg-health-num">' + (o.pct == null ? '–' : (o.pct ? '<span class="sg-health-dot" aria-hidden="true"></span>' : '') + '<span class="sg-health-pct">' + o.pct + '<span class="sg-health-side"><span class="sg-health-unit">%</span><span class="sg-health-out">' + esc(o.pctWord) + '</span></span></span>') + '</p></div>';
+      return '<div class="sg-health-tile"><div class="sg-health-top"><p class="sg-health-label">' + esc(o.title) + '</p>' + tip + '</div>' + count + barHTML + legend + '<div class="sg-health-go">' + done + '</div></div>';
     };
     // Every card counts over the same whole: everything the table lists, as its All filter does. Parity compares only
     // what the code has built; Accessibility tries only that, in a browser.
@@ -225,19 +225,18 @@
       });
     });
     var bySc = a11yCriteria(a11yAll), scSplit = rowsSplit(Object.keys(bySc).map(function (k) { return { st: bySc[k].st }; }));
-    // Each tile's link goes to what is most urgent: what fails first, then what is only part done.
-    var pT = card('Parity', checksSplit(builtRows, 'par'), ['Match', 'Unsure', 'Differs'], nx(countOf(parP, 'Differs'), 'Differs', 'Parity') || nx(countOf(parP, 'Partial'), 'Partial', 'ParityPartial') || nx(countOf(parP, 'Unsure'), 'Unsure', 'ParityUnsure'));
+    var pT = card('Parity', checksSplit(builtRows, 'par'), ['Match', 'Unsure', 'Differs']);
     // Code's checks are the rows themselves: built, the rest unsure (or only its CSS class) or missing.
     var unsureN = countOf(codeP, 'Unsure'), cssN = countOf(codeP, 'CSS only'), missingN = countOf(codeP, 'Missing');
-    var iT = card('Code', { all: mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing'], missingN ? nx(missingN, 'Missing', 'Implementation') : nx(unsureN, 'Unsure', 'Unsure'));
-    var aT = card('Accessibility', scSplit, ['Met', 'Review', 'Issues'], nx(countOf(accP, 'Issues'), 'Issues', 'Accessibility') || nx(countOf(accP, 'Review'), 'Review', 'AccessibilityReview'));
+    var iT = card('Code', { all: mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing']);
+    var aT = card('Accessibility', scSplit, ['Met', 'Review', 'Issues']);
     aT.untested = countOf(accP, 'Untested');
     // The criteria that pass in one browser and fail in another (the browsers pass, a11y-browsers.mjs), counted once
     // each however many components they differ on, a link to the Accessibility page with that filter on.
     var bbC = WCAG && WCAG.byBrowser ? WCAG.byBrowser.components : null, bbSc = {};
     if (bbC) Object.keys(bbC).forEach(function (n) { Object.keys(bbC[n]).forEach(function (sc) { var l = bbC[n][sc].line || ''; if (/✓/.test(l) && /✕/.test(l)) bbSc[sc] = 1; }); });
     aT.byBrowser = a11ySec ? Object.keys(bbSc).length : 0;
-    var dT = card('Documentation', rowsSplit(docOwn), ['Done', 'Review', 'Missing'], nx(countOf(docP, 'Missing'), 'Missing', 'Documentation') || nx(countOf(docP, 'Review'), 'Review', 'DocumentationPartial'));
+    var dT = card('Documentation', rowsSplit(docOwn), ['Done', 'Review', 'Missing']);
     [[pT, parP], [iT, codeP], [aT, accP], [dT, docP]].forEach(function (x) { x[0].total = mx.length; x[0].doneN = countOf(x[1], x[0].pctWord); });
     // What each card counts, said simply: one or two fixed sentences a person reads at a glance (25 words at most, nothing
     // made from data: test/styleguide-template.test.mjs holds them to it).
@@ -274,9 +273,6 @@
     var box = hl.querySelector('.sg-health-box') || hl.appendChild(document.createElement('div'));
     box.className = 'sg-health-box';
     if (box._drawn !== html) { box.innerHTML = html; box._drawn = html; fitTiles(box.querySelector('.sg-health-tiles')); }
-    // Each link filters the table to the rows its card counted: Documentation counts every Figma component, built in the
-    // code or not, so its links never add Code: Built (the components not built yet are documented too, or missing).
-    if (!box._go) { box._go = true; box.addEventListener('click', function (e) { var b = e.target.closest('[data-go-area]'); if (b) goTask.apply(null, ({ Implementation: [null, { code: 'Missing' }, 'Code'], Unsure: [null, { code: 'Unsure' }, 'Code'], Parity: ['Parity', { figma: 'Found', code: 'Built', par: 'Differs' }], Accessibility: ['Accessibility', { figma: 'Found', code: 'Built', acc: 'Issues' }], Documentation: ['Documentation', { figma: 'Found', doc: 'Missing' }], ParityPartial: ['Parity', { figma: 'Found', code: 'Built', par: 'Partial' }], ParityUnsure: ['Parity', { figma: 'Found', code: 'Built', par: 'Unsure' }], AccessibilityReview: ['Accessibility', { figma: 'Found', code: 'Built', acc: 'Review' }], DocumentationPartial: ['Documentation', { figma: 'Found', doc: 'Review' }] })[b.getAttribute('data-go-area')] || [b.getAttribute('data-go-area')]); }); }
   }
   // Only the kind chosen, its own tables, and its own count of what is to fix and to check; the numbers stay as they are.
   // Accessibility last: what a browser still has to try is numbered after the rest, so no other number moves.
@@ -323,8 +319,6 @@
     var h = '#status' + (todoArea ? '/' + todoArea.toLowerCase() : '') + (q.length ? '?' + q.join('&') : '');
     if (h !== location.hash) history.replaceState(null, '', h);
   }
-  // A card's next step: the table sorted by its area, only the components with work left, brought up under the bar.
-  // key: the column to sort by when it is not the area's own (the Code column for what the code lacks).
   // A chip's list, as the Brand selector's: open on a click or the arrow keys, the arrow keys, Home and End move, Enter
   // or Space picks, Escape or Tab closes, a click outside closes.
   function mxMenu(btn, open, back) {
@@ -356,21 +350,12 @@
       if (back) btn.focus();
     }
   }
-  function goTask(area, chip, key) {
-    var box = td.querySelector('.sg-todo'); if (!box) return;
-    todoArea = area || null; todoKey = key || todoArea; todoDir = -1;
-    // The chips a card's count is made of (Documentation's: in Figma, in the code, documentation Missing), the rest cleared.
-    MX_FILTERS = {}; if (chip && typeof chip === 'object') Object.keys(chip).forEach(function (k) { MX_FILTERS[k] = chip[k]; }); else if (chip) MX_FILTERS[chip.split(':')[0]] = chip.split(':').slice(1).join(':');
-    showTodoArea(box); todoLink();
-    var table = box.querySelector('.sg-matrix'), head = box.querySelector('.sg-todo-head');
-    if (table) window.scrollTo({ top: table.getBoundingClientRect().top + window.scrollY - (head ? head.offsetHeight + (parseFloat(getComputedStyle(head).top) || 0) : 0), behavior: 'smooth' });
-  }
   // A row's arrow opens the component's own page in a panel over the Status page, the same view as its page (loaded
   // whole, without the menu and the bar: ?embed); a cell's arrow opens it on that area, filtered to what is to fix or
   // to decide. The X, Escape or a click outside closes it, the focus going back to the arrow.
   var MX_X = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   // Close the panel: two arrows pointing back to the right, the way it came.
-  var MX_COLLAPSE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5 7.5 8 4 11.5M8.5 4.5 12 8l-3.5 3.5"/></svg>';
+  var MX_COLLAPSE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="0.75" y="0.75" width="14.5" height="14.5" rx="2.5"/><path d="M5.25 5.5 7.5 8l-2.25 2.5M8.5 5.5 10.75 8 8.5 10.5"/></svg>';
   // Open on that area: a diagonal arrow, drawn as the page's other marks are.
   var MX_DIAG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
   var LINK_GO = MX_DIAG.replace('<svg ', '<svg class="sg-link-go" ');   // the arrow after a link pill's words

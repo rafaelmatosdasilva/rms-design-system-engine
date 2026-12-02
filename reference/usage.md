@@ -597,22 +597,19 @@ its overview; a name that is no component of the system is said, and left out.
 
 What the engine's template shows (`styleguide-data.mjs` decides it):
 
-- **Its look is the system's.** The template is the layout only. Every colour, text size and weight, corner radius,
-  space and the icon size on the page is a role the engine fills with one of the system's own tokens: the
-  background and text colour the system's own page uses (its `html`/`body` rule), a shared token before one a
-  component owns, its text styles, radii and spacing scale, its icons' Figma size (`controlCenter.chrome` names a role
-  by hand: `{ "accent": "--brand" }`). Every box (the Playground, its tables, the code, each section of the documentation)
-  has the look of the system's own card (`cardLook`: its border colour and width, its radius and shadow), as the
-  overview's cards are that card. The page's text is the system's body rule, which the components inherit as in
-  the product. Its switches are the system's own segmented control and its text inputs its own text field, read from
+- **Its look is the template's own.** The page looks the same on every system and theme (the owner's, 1 December 2026):
+  its colours, text sizes, weights, line heights, lines, corners, spacing and status colours never come from a system's
+  tokens or a setting. Its words are in Schibsted Grotesk, and its labels, names, values and numbers in JetBrains Mono.
+  What comes from the system is its icons' size (the width most of its icons are drawn at in Figma, else in its icon
+  sheet), its logo or name, and every component, token and preview the page shows, drawn in the system's own font and
+  look. The system's accent is kept apart (`--sg-system-accent`, `chromeRoles` in `styleguide-data.mjs`) for what the
+  page draws of the system itself, never the page's own accent. Its switches are the system's own segmented control and its text inputs its own text field, read from
   their markup (a row of the same element where one carries the selected class). A control the system lacks (or that
-  is not read yet) gets the template's default, drawn with the system's tokens: a segmented control (options in a
+  is not read yet) gets the template's default, drawn in the page's own look: a segmented control (options in a
   track, the chosen one raised), a tooltip (a round trigger and a bubble, on the Status page's cards) and a card (the
   tables' border, corners and shadow); a text field gets its search field as a stand-in, else a plain input. These
   are the template's own controls, not the system's work: never a task on the Status page (`ui.gaps` lists them for
-  whoever reads the data). Each text size is the template's own (12, 14, 16 and 20px) and
-  takes the weight of the system's text style nearest to it when one is within 2px, else the default weight stays; a colour role the
-  system has no token for is left to the browser's own and listed.
+  whoever reads the data).
 - **Foundations**: colours, typography, spacing, radii and other sizes, each the CSS variable itself, shown only
   when the token check (`parity-check.mjs --json` → `passVars`) finds it equal to Figma in every mode; a size that
   changes with a mode shows the value of the mode its section's size switch picks (the switch, with no visible label
@@ -667,7 +664,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   library is read, and a file counts when it carries a class of its own **or** declares the component it is named for.
   A React library that styles itself with CSS modules, styled components or `clsx` carries no class on any file, and
   read the paired way its page listed one internal file and nothing else. Its controls are the props Gate [15] (Component props match Figma)
-  matched, labelled with Figma's names; an option applies what the contract's `propertyMap` says it adds (a class,
+  matched, labelled with Figma's names, each prop with options a dropdown of them; an option applies what the contract's `propertyMap` says it adds (a class,
   an attribute; a live state such as `:hover` is offered but disabled); a switch shows or hides the part it names.
   When an option's look is drawn on the component but a screen reader hears it on a part (a field's wrapper takes
   `.field--disabled` while the field itself is disabled), the contract's `heardOn` names the part and its state per
@@ -696,7 +693,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   marks something (a row that differs, one only in Figma or only in code, a prop not built), Accessibility while a
   problem stands (the last browser check's or the audit's), and Documentation while a kind is not written yet (`docOpen`),
   what each marks said to a screen reader. Each section of rows (Anatomy in the Playground, Details in Documentation) is one of the
-  Playground's tables, its title the head; the History is one table, a row per change; Parity is one table of everything the
+  Playground's tables, its title the head; Activity is one table, a row per change; Parity is one table of everything the
   component has, whatever the Playground shows (each prop, each variable, each value the audit compares), the same
   table as the Status page's Parity (`issueTableHTML`, `ISSUE_COLS`): Task nr (the Status page's number, open rows
   only), Type, Figma (its name and value), Code (its name and value, and where in the
@@ -765,10 +762,10 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   chosen while inspecting (Phone, Tablet, Desktop) draws it at that width, never beside the width's frame. Done inspecting
   brings the live component back and leaves nothing of the anatomy beside it. A component
   shown in an overlay is drawn as its own element.
-- **Width**, in the Playground (none on the measuring page): Fit (the live preview), Phone (375px), Tablet (768px) or
+- **Width**, a dropdown in the Playground (none on the measuring page): Fit (the live preview), Phone (375px), Tablet (768px) or
   Desktop (1280px), a frame of that width written with the page's own stylesheets, its icon sheet, the component as
   drawn now and the system's own scripts (`systemScripts`), so its media queries apply and it works there (a click
-  moves a selection, as in the live preview), scaled down to fit the room.
+  moves a selection, as in the live preview), scaled down to fit the room. The stage has a fixed height, and a grip at its foot drags it taller or shorter.
 - **Figma beside the code**, off unless `controlCenter.figmaCompare` is `true` (no variant image is read without it), in the Playground (a Figma button, only for a component with a Figma image; none on the
   measuring page): the Figma image of the variant set (its variant props equal to the Playground's; the default image
   only while every variant prop is at its default) beside a still, inert copy of the component as drawn, or over it,
@@ -784,7 +781,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   "nodeId", "caption" }]`, fetched with `FIGMA_TOKEN`). Within the page's Figma image budget. A variant image of another
   scale says so in its name (`Size=L@1x.png`); 2x by default. The Figma panel says its image is in the mode its frame
   uses in Figma.
-- **History** (view `#history`, when the code has history or a decision is recorded; an old `#changelog` or `#whats-new` link opens it): every change in one
+- **Activity** (view `#history`, when the code has history or a decision is recorded; an old `#changelog` or `#whats-new` link opens it): every change in one
   table, newest first, in the card every table of the guide has (its head sticks with the card's corners). Columns: Date (the day and the time as the
   reader's clock says it, on one line, its release under them), Source (Code, Figma, Intent layer, Contracts, Decisions, as its chips; a contract changed by a build Done by a person: kept in a GitLab store (`stores.contracts`), the author of the store's newest commit on its path (`lastWriterOf`); else who started the pipeline, else the GitLab account of the token (which needs `read_user`), else their git name; a scheduled build, the schedule; the kind of a decision
   or note, Lesson or Comment, the first line of What), What, Affects, Done by. A row per commit to the code (the issues it names, what it says, its commit, and "Released in
@@ -855,7 +852,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   description or annotations, or `@deprecated` / `@beta` / `@status x` in its code; never guessed. Coverage is its own
   file's line coverage from Istanbul's json-summary (`controlCenter.coverage`, else `coverage/coverage-summary.json`).
   The overview counts each status and says what each group holds (`controlCenter.groups: { foundations, components }`).
-- **History**, an area of its own (`#c-chip/history`; an old `/changelog` link opens it): what the team decided about it first, then when Figma was last read for it, then each commit that changed it (its own file,
+- **Activity**, an area of its own (`#c-chip/history`; an old `/changelog` link opens it): what the team decided about it first, then when Figma was last read for it, then each commit that changed it (its own file,
   or a line of the shared stylesheet holding its class; the project's own files only), grouped by the release tag
   (`v*`) that holds it, each linked to its commit and its pull request.
 - **Parts** (`#c-<root>/parts`): the components placed only inside it (`component-parts.mjs`), each a card to its own
@@ -993,8 +990,9 @@ page's own address to open it alone and, for a text file, a button to copy it in
 user.name`); the Documentation page says who declined a proposal and when.
 
 **The page is checked against the system it shows.** After building it, `--control-center` checks the page's own CSS
-(every `<style>` but the system's, which the template marks `data-system`): a colour, font, text size, weight, line
-height, corner radius or space that is not one of the system's tokens fails it, and so does what the static
+(every `<style>` but the system's, which the template marks `data-system`): a colour, text size, weight, line height,
+corner radius or space written outside the template's own values fails it, and so does a font that is neither the
+page's two (Schibsted Grotesk, JetBrains Mono) nor the system's own, and so does what the static
 accessibility check finds in its markup; the run exits 1. `--control-center-check [page]` runs the same check on a page
 already built, after a project added its own links to it.
 
@@ -1432,7 +1430,7 @@ Figma keeps a version of the file at every save, autosaves included, each with i
 changed. With `FIGMA_TOKEN` set (the environment or `.env`), the engine reads them (`figma-versions.mjs`):
 
 - **At each read of Figma.** The authors of the versions saved since the read before are kept with the read (the props
-  snapshot's `_editors`) and named on its row on History, beside whoever ran it. The first read has none to compare.
+  snapshot's `_editors`) and named on its row on Activity, beside whoever ran it. The first read has none to compare.
 - **`--figma-history <component…> [--from <version id | YYYY-MM-DD>] [--to <version id>]`.** What changed in each
   component between two versions (its properties, variants, layers, description and the values bound to variables),
   the file's pages added, removed or renamed, and how many versions were saved between and by whom. With no `--from`, since the last read; `--to` is the file as
@@ -1441,7 +1439,7 @@ changed. With `FIGMA_TOKEN` set (the environment or `.env`), the engine reads th
   layer, with its day and author, found by a binary search over the versions (about log2 of them are read).
 
 The token needs the scopes File content (read) and File versions (read); with File comments (read) too, each read
-also keeps the comments left in the file (`figma-comments.snapshot.json`, beside the variables snapshot), and History
+also keeps the comments left in the file (`figma-comments.snapshot.json`, beside the variables snapshot), and Activity
 shows each thread pinned on a component. A read through the session's Figma tool has no token: it names nobody, never a guess. Components are named as the
 props snapshot names them, which holds their node ids.
 
@@ -1509,9 +1507,9 @@ them, opacity, flex-wrap with the row and column gap and the minimum width, whet
 and the custom properties it declares and reads (its own API, safe to override) against those it inherits from the
 theme. It reads the code capture's API when there is one, else the component files (a Vue or Svelte file's own styles,
 the stylesheets a React file imports); nothing is written to the code. The Rules
-page opens with a card a side, Figma and Code (`doneCard` in the template's `00-start.js`, the Status page's own card and
-bars): a ring of every rule in the colour of its state (done, to decide, to fix) with the share done in its middle, and a bar
-per area in the same colours, weakest first. The Documentation page draws the same card, one a source (intent layer, Figma,
+page opens with a card a side, Figma and Code (`doneCard` in the template's `00-start.js`, the Status page's own card):
+the share done, big, one bold bar in the colour of each state (done, to decide, to fix), a line under it for each
+state with anything left, and at its foot how many are done (20 of 37 done). The Documentation page draws the same card, one a source (intent layer, Figma,
 contract, code), each page judged on what belongs in that source (`docIssueRows`); a change to the card changes both. The
 library's score (`library-score.mjs`, `library-score.json` in the engine's output) is still kept, each area once. A rule that
 reads what the last capture does not keep (each layer's bindings, its opacity and border, a nested component's exposure,
@@ -1834,11 +1832,11 @@ person says yes.
 **--change-report.** `--change-report <component>`, once Figma is read again: the read before beside the read after,
 section by section, and each place where it is not what the change said (warned when Figma was last read before the
 change). Each report is kept in the change's file (`done`) and, once made, in `changes/done/`. The control center reads them
-in **History**, with every other change: a row a change (what was asked, waiting, made as said or not as said, and the
+in **Activity**, with every other change: a row a change (what was asked, waiting, made as said or not as said, and the
 component it changes), under its own chip and with Figma as its source, each opening its before and after in the side
 panel (what the change said it does, what Figma shows once read again, where it is used, what it breaks and adds, who
-signed it off, the faults it already had); each component's own History lists its changes, linked to that panel. They
-had a page of their own until 23 November 2026; its address opens History.
+signed it off, the faults it already had); each component's own Activity lists its changes, linked to that panel. They
+had a page of their own until 23 November 2026; its address opens Activity.
 #### A scheduled pipeline (`--ci-changed`)
 
 `rms-design-system-engine --ci-changed` says whether anything a build is made from moved since the last build, for a
@@ -2533,7 +2531,7 @@ whatever surface the project serves, in this order:
    for free** (a disabled/checked/error instance is measured directly). The checks that press keys, click or type act
    only on components drawn in a preview (`.pg-preview`), never on the page's own controls built from them. A guide with more than six components is
    checked in parts of six, the same page drawing only its own (`?all&only=a,b`) and none of the guide's own pages
-   (Status, History, Documentation hold a copy of every component, and laying them out made a big guide's part stop
+   (Status, Activity, Documentation hold a copy of every component, and laying them out made a big guide's part stop
    answering), each finding named as the guide's; `--component` opens only the parts that draw those components:
    on one page with every component its whole-page checks (the Tab walk, text spacing, reflow, zoom) outlasted any
    time limit, and nothing it found was kept. `a11y.controlCenter:false` opts out;

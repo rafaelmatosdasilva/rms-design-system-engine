@@ -76,7 +76,7 @@ test('the Identity and Status pages at laptop widths: nothing drawn over anythin
     const status = await look(1280, 720, '#status', `(() => [...document.querySelectorAll('#status .sg-health-tiles > *')].map((c) => {
       const edge = c.getBoundingClientRect().right, num = c.querySelector('.sg-health-num');
       const spill = !!num && [...num.children].some((k) => k.getBoundingClientRect().right > edge + 0.5);
-      const wrap = [...c.querySelectorAll('[data-go-area]')].some((b) => b.getBoundingClientRect().height > (parseFloat(getComputedStyle(b).lineHeight) || 20) * 1.5);
+      const wrap = [...c.querySelectorAll('.sg-health-done, .sg-bold-words > span')].some((b) => b.getBoundingClientRect().height > (parseFloat(getComputedStyle(b).lineHeight) || 20) * 1.5);
       return (spill ? 'spills' : '') + (wrap ? 'wraps' : '') || 'ok';
     }))()`);
     assert.ok(status.length && status.every((s) => s === 'ok'), `every Status card holds its words at 1280: ${status.join(', ')}`);
