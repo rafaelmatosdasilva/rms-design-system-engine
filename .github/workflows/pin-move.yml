@@ -149,9 +149,17 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
           git commit -am "$ID $LATEST: the pin and its hash moved"
-          git push origin "$branch"
+          # The branch may be there from an earlier run that pushed it and then could not open the pull request:
+          # GitHub refused that for weeks while this job did all its work and died on the last line. A step that may
+          # already have run has to be able to run again, so the branch is replaced rather than pushed onto, and the
+          # pull request is opened only when there is not one already.
+          git push --force-with-lease origin "$branch"
           draft=''
           [ "$(cat "$RUNNER_TEMP/out/tests")" = success ] || draft='--draft'
-          gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main $draft \
-            --title "$ID $LATEST" --body-file "$RUNNER_TEMP/out/report.md" --label 'release: patch' --label 'after: nothing'
+          if [ -z "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main $draft \
+              --title "$ID $LATEST" --body-file "$RUNNER_TEMP/out/report.md" --label 'release: patch' --label 'after: nothing'
+          else
+            echo "a pull request for $branch is already open: the branch is up to date and nothing more is opened"
+          fi
           gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"

@@ -54,3 +54,13 @@ test('the workflow runs the new version only where nothing can be written, and p
   assert.match(job('propose'), /gh workflow run tests\.yml/);
   assert.match(job('propose'), /--draft/, 'a move whose tests failed opens as a draft');
 });
+
+test('the proposing step can run again: a branch it already pushed, and a pull request already open', () => {
+  // GitHub refused Actions the right to open a pull request for weeks. The job did all its work each Monday, pushed
+  // its branch, and died on the last line, so the branch was there and the pull request never was. The next run then
+  // could not push at all ("failed to push some refs") and the pin stayed behind with nobody told why.
+  const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'pin-move.yml'), 'utf8');
+  assert.match(yml, /git push --force-with-lease origin "\$branch"/, 'the branch is replaced, never pushed onto');
+  assert.doesNotMatch(yml, /\n {10}git push origin "\$branch"\n/, 'and never the plain push that a left-behind branch refuses');
+  assert.match(yml, /gh pr list .*--head "\$branch" --state open/, 'a pull request is only opened when there is not one already');
+});
