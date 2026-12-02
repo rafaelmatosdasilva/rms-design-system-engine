@@ -1220,9 +1220,11 @@ a.sg-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 }
 /* With less motion asked for, the page's own animations and transitions end at once, whatever rule started them; a
    component in a preview keeps the system's own rules for it. One net under the specific rules above, which also set
-   what stays shown. */
+   what stays shown. Transitions none at all (0s), never a short one: every element's transition is "all" by default, so a
+   0.01ms one gave every property a transition, and a value read just after it changed (a sticky head's top, a radio
+   drawn again) was still the old one. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame, .pg-variants .pg-preview) *), :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame) *)::before, :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame) *)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame, .pg-variants .pg-preview) *), :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame) *)::before, :is(.sg-layout, .sg-comp-panel, .sg-about-dock) :not(:is(.pg-preview, .pg-frame) *)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
 /* One look for the page's small controls (the owner's, 1 December 2026: fewer values): a name tag's corners the
    markers' (2px), and a button with only an icon in it sized from the page's text, never the browser's own 13.3px. */

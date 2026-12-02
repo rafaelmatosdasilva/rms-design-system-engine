@@ -525,7 +525,7 @@ input.sg-input, textarea.sg-input, :is(#sg-search, .sg-search-field) input.sg-in
 .sg-bk-pers-svg .sg-bk-pers-dot { r: calc(1.5px + var(--pers-w) * 0.9); }   /* the points grow with the line, so they still show on it */
 .sg-bk-pers-svg .sg-bk-pers-ring { stroke-linecap: round; stroke-dasharray: 0 calc(max(1px, var(--pers-w) / 2) * 3); }   /* the balance ring dotted, its gaps as small as the line allows */
 .sg-bk-pers-kl.is-dark line, .sg-bk-pers-svg .sg-bk-pers-shape.is-dark { stroke-dasharray: max(var(--sg-space-xs), calc(var(--pers-w) * 4)) calc(var(--pers-w) * 2); }   /* the dash grows with the line, so it reads however thick */
-.sg-bk-pers-t { margin: 0; font-size: var(--sg-display-m); line-height: normal; text-wrap: balance; color: var(--sg-text); }   /* the claim */
+.sg-bk-pers-t { margin: 0; font-size: var(--sg-display-m); line-height: 1.15; font-weight: 500; text-wrap: balance; color: var(--sg-text); }   /* the claim: its lines close, a step heavier than the text (the owner's, 2 December 2026) */
 .sg-bk-pers-words { display: flex; flex-direction: column; gap: var(--sg-space-l); min-width: 0; }
 .sg-bk-pers-w { margin: 0; font-size: max(var(--sg-xs), calc(var(--sg-title) * 0.42)); line-height: normal; color: var(--sg-text); text-wrap: balance; }   /* what it does, each part as heavy as it leans */
 .sg-bk-pers-ev { margin-top: var(--sg-space-s); }   /* 24px under the line above, with the column's gap */

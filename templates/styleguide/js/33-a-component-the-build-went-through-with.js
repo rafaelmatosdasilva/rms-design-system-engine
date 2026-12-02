@@ -1183,6 +1183,10 @@ var pgSelN = 0;
     a11yRender(liveNow);
     // Every variant tried in the browser (checkLive, below), its rows in the Accessibility table.
     var liveSig = null, checking = false, areaNow = null;
+    // The page's modes and settings, as the attributes of its root say them. Not its style, which holds sizes measured as
+    // the page lays out (its gutter, its bars): a size measured again mid-try (in Chrome with reduced motion, as on
+    // Windows) was taken for a new mode, ended the try and started another on a page the sweep had put away.
+    var modesSig = function () { return Array.prototype.filter.call(document.documentElement.attributes, function (x) { return x.name !== 'style'; }).map(function (x) { return x.name + x.value; }).join(); };
     // Whether this component's page is being tried, counted on the page (pageTrying).
     var setChecking = function (on) { if (checking === on) return; checking = on; pageTrying(on); };
     // Every variant, as Parity lists everything the component has: each one tried on the live component whenever the
@@ -1218,10 +1222,14 @@ var pgSelN = 0;
       // added during a hover would be taken for what the hover shows.
       if (document.readyState !== 'complete') { if (!checkLive.waiting) { checkLive.waiting = true; window.addEventListener('load', function () { setTimeout(function () { checkLive.waiting = false; checkLive(); }, 50); }); } return; }
       // A mode or a setting changed while what it does was being tried: that try ends, and every variant is tried again.
-      var sig0 = Array.prototype.map.call(document.documentElement.attributes, function (x) { return x.name + x.value; }).join();
+      var sig0 = modesSig();
       if (wcagStop && sig0 !== liveSig) wcagStop();
+      // A page not shown is tried only by the sweep (bgRun). Ending that try handed the page back to the sweep, which put
+      // it away, and a new try started here on a page with no box: every control in it read as not focusable, with no
+      // role (in Chrome with reduced motion, as on Windows).
+      if (!bgRun && (sec.hidden || !sec.getClientRects().length)) return;
       if (checking) return;
-      var sig = Array.prototype.map.call(document.documentElement.attributes, function (x) { return x.name + x.value; }).join();
+      var sig = modesSig();
       if (sig === liveSig) return;
       setChecking(true); liveSig = sig;
       var play = sec.querySelector('[data-area="play"]'), keep = {}, wasPreview = preview.hidden, wasPlay = play.hidden;

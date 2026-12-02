@@ -638,8 +638,9 @@
       // A system with no light-to-dark ramp of its own (its colours all one side): the page's own ground and text, which
       // always read on each other.
       if ((bkRatio(ink, paper) || 0) < 4.5) {
-        var bkToHex = function (c) { var m = String(c).match(/[\d.]+/g); return m && m.length >= 3 ? '#' + m.slice(0, 3).map(function (n) { return ('0' + Math.round(+n).toString(16)).slice(-2); }).join('') : null; };
-        var pgBg = bkToHex(bkRead('color', 'var(--sg-bg)')), pgTx = bkToHex(bkRead('color', 'var(--sg-text)'));
+        // Read as the browser writes them, color(srgb 0.95 …) included: read as 0 to 255, a white page counted as dark
+        // and its white was taken for the ink (a white bar on a light tile).
+        var pgBg = bkCssHexProbe('var(--sg-bg)'), pgTx = bkCssHexProbe('var(--sg-text)');
         if (pgBg && pgTx) { var bgDark = (bkLum(pgBg) || 0) < (bkLum(pgTx) || 0); ink = bgDark ? pgBg : pgTx; paper = bgDark ? pgTx : pgBg; INK = bgDark ? 'var(--sg-bg)' : 'var(--sg-text)'; PAPER = bgDark ? 'var(--sg-text)' : 'var(--sg-bg)'; }
       }
       var inkOrPaper = function (h) { return (bkRatio(h, ink) || 0) >= (bkRatio(h, paper) || 0) ? INK : PAPER; };
@@ -686,7 +687,14 @@
       var own = bkCols.filter(function (t) { return !ofComponent(t); });
       var hues = prim.filter(function (t) { return bkChroma(bkHex(t)) > 0.15 && !ofComponent(t) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (used[b.figma] || 0) - (used[a.figma] || 0); });
       var differs = function (t, from) { return from.every(function (f) { return !f || (t !== f && String(bkHex(t)).toLowerCase() !== String(bkHex(f)).toLowerCase()); }); };
-      var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); }) || hues[0];
+      // A system whose colour lives only on its components (its primary button, what it marks as chosen) and nowhere of
+      // its own: that colour, the most used, before a token named primary that is grey (panel/background/primary) - a
+      // theme that turns those blue showed a grey Identity (the owner's, 2 December 2026).
+      // Only a component colour whose name says it is the brand's (primary, chosen, accent, focus, active): a highlight's red is no brand.
+      var compHues = hues.length ? [] : bkCols.filter(function (t) { return ofComponent(t) && /primary|selected|accent|focus|active/i.test(t.figma) && bkChroma(bkHex(t)) > 0.15 && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (/primary/i.test(b.figma) ? 1 : 0) - (/primary/i.test(a.figma) ? 1 : 0) || (used[b.figma] || 0) - (used[a.figma] || 0); });
+      var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
+      var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
+      var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || (colourOf(named) ? named : null) || hues[0] || compHues[0] || named;
       var second = own.find(function (t) { return differs(t, [hero]) && /secondary-?hue/i.test(t.figma); }) || own.find(function (t) { return differs(t, [hero]) && /(^|\/)secondary/i.test(t.figma); }) || hues.filter(function (t) { return differs(t, [hero]); })[0];
       if (hero) { var h1 = bkHex(hero), h2 = second ? bkHex(second) : h1; bkOut.style.setProperty('--bk-1', bkCss(hero)); bkOut.style.setProperty('--bk-1-on', onOf(h1, 3)); bkOut.style.setProperty('--bk-2', second ? bkCss(second) : bkCss(hero)); bkOut.style.setProperty('--bk-2-on', second ? onOf(h2) : onOf(h1)); }
       // The family: the system's text style family (the brand's own), else a family token.
@@ -822,9 +830,10 @@
       // Geometry and motion: the radii drawn with their construction lines, the depth of a shadow with its offsets, the
       // card's radius, the easings as curves with their handles (a dot running each, in its own time) and the durations
       // as bars that fill in theirs. Every number is the brand's token.
-      // Two accents that read on these tiles' ground (3:1 at least), in any brand and mode: the hues first, then the
-      // ramp's ends.
-      var bg2 = groundTile, ac1 = markOn(bg2x);
+      // Two accents on these tiles' ground: the first the primary colour itself whenever it shows on it (2:1, as the type
+      // card's letters), so what each tile picks out (the radius, the corner, the border, the personality) is in the
+      // theme's own colour, as a theme shows it, else a hue that reads (3:1); the second another that reads.
+      var bg2 = groundTile, ac1 = (bkRatio(bg2x, h1x) || 0) >= 2 ? HUE1 : markOn(bg2x);
       var ac2 = [[HUE2, h2x], [PAPER, paper], [INK, ink], [HUE1, h1x]].filter(function (c) { return c[0] !== ac1 && (bkRatio(bg2x, c[1]) || 0) >= 3; }).map(function (c) { return c[0]; })[0] || readOn(bg2x);
       // Radius and border, read as one: three cards in one language. A line is solid where the component has a border
       // (the theme's width) and dashed where it has none; only the component in focus is in the hue, the rest neutral.
@@ -1164,7 +1173,7 @@
         var fontStr = disp.w + ' 100px ' + famFont;
         if (document.fonts && !document.fonts.check(fontStr) && !bkOut._fontWait) { bkOut._fontWait = 1; document.fonts.load(fontStr).then(function () { if (document.fonts.check(fontStr)) bkDraw(); }); }
         var capR = metric('H') || 0.7, xR = metric('x') || 0.5;
-        var F = 250, BASE = 250, W2 = 420;   // the drawing: letters 250 units tall on a baseline at 250
+        var F = 250, BASE = 250, W2 = 480, aaX = W2 - 4;   // the drawing: letters 250 units tall on a baseline at 250, wide enough that the guides' names (on the left) never reach the letters (on the right)
         // The weights the text styles use, each named as the styles name it (m/regular: regular): the letters and the
         // scale step through them together, one after the other.
         var WTS = [], wName = {}; STY.forEach(function (x) { if (WTS.indexOf(x.w) < 0) WTS.push(x.w); var nm = String(x.name).split('/').slice(-1)[0]; if (!wName[x.w] && nm !== String(x.name)) wName[x.w] = nm; }); WTS.sort(function (a, b) { return a - b; });
@@ -1190,16 +1199,19 @@
         // The drawing at this breakpoint's largest size, relative to the largest of all, so a smaller one draws smaller.
         var fNow = F * xxlNow / maxAll, guide = function (cls, y, label, muted) { return '<g class="' + cls + '" style="transform:translateY(' + Math.round(y) + 'px)"><line x1="0" y1="0" x2="' + W2 + '" y2="0" class="' + (muted ? 'is-mute is-dash' : cls === 'sg-tm-x' ? 'is-acc is-dash' : 'is-acc') + '"/><text x="4" y="-6" class="' + (muted ? 'is-mute' : 'is-acc') + '">' + label + '</text></g>'; };
         var lhY = function (b, f) { return BASE + (b.lh / b.px[0] - 1) * f + f * 0.22; };
+        // Tall enough for its lowest guide at every breakpoint: a line height below the drawing (17px on 13px letters) spilled
+        // out of it, over the weights under it.
+        var tmH = Math.max(330, Math.ceil(Math.max.apply(null, BPV.map(function (b) { return lhY(b, F * b.px[0] / maxAll); })) + 12));
         var bpChips = bpList.length > 1 ? '<span class="sg-bk-tm-ws sg-bk-tm-bps">' + bpList.map(function (m, i) { return '<i data-bp="' + i + '" role="button" tabindex="0" class="' + (i === bpAt ? 'is-on' : '') + '">' + esc(m.label) + '</i>'; }).join('') + '</span>' : '';
         var wChips = WTS.length > 1 ? '<span class="sg-bk-tm-ws sg-bk-tm-wts">' + WTS.map(function (w) { return '<i data-w="' + w + '" role="button" tabindex="0">' + w + (wName[w] ? '  ·  ' + esc(wName[w]) : '') + '</i>'; }).join('') + '</span>' : '';
         var left = '<div class="sg-bk-tm-left">' + bpChips +
-          '<svg class="sg-bk-tm-svg" viewBox="0 0 ' + W2 + ' 330" preserveAspectRatio="xMinYMid meet" aria-hidden="true">' +
+          '<svg class="sg-bk-tm-svg" viewBox="0 0 ' + W2 + ' ' + tmH + '" preserveAspectRatio="xMinYMid meet" aria-hidden="true">' +
           '<text x="4" y="22" class="is-mute sg-tm-size">' + esc(String(disp.name).split('/')[0]) + '  ·  ' + xxlNow + 'px</text>' +
           guide('sg-tm-cap', BASE - capR * fNow, 'cap height  ·  ' + Math.round(capR * xxlNow) + 'px') +
           guide('sg-tm-x', BASE - xR * fNow, 'x-height  ·  ' + Math.round(xR * xxlNow) + 'px') +
           guide('sg-tm-base', BASE, 'baseline') +
           guide('sg-tm-lh', lhY(now, fNow), 'line height  ·  ' + now.lh + 'px', true) +
-          '<text x="100" y="' + BASE + '" class="sg-bk-tm-aa" style="font-size:' + Math.round(fNow) + 'px;' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:var(--tm-w, ' + disp.w + ');letter-spacing:' + disp.ls + 'em">Aa</text></svg>' + wChips + '</div>';
+          '<text x="' + aaX + '" y="' + BASE + '" text-anchor="end" class="sg-bk-tm-aa" style="font-size:' + Math.round(fNow) + 'px;' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:var(--tm-w, ' + disp.w + ');letter-spacing:' + disp.ls + 'em">Aa</text></svg>' + wChips + '</div>';
         // The system talking about itself, one line a size, largest first: its own counts, family and sizes, so no row
         // claims a role (a size is a heading in one product and a number in another); one line each, cut where the tile ends.
         var nComp = typeof COMPONENTS !== 'undefined' ? menuCount() : 0,   // as the menu counts them: no parts (a family once), the same number as the Code card's Built
@@ -1225,7 +1237,7 @@
             BPV.map(function (b, j) { return '<s data-bp="' + j + '" style="bottom:' + Math.round(b.px[k] / maxAll * 100) + '%"' + (j === bpAt ? ' hidden' : '') + '></s>'; }).join('') + '</span>'; }).join('') +
           '</div><span class="sg-bk-tm-ends"><span class="sg-tm-min">' + now.px[nS - 1] + '</span><span class="sg-tm-max">' + now.px[0] + '</span></span></div>';
         var tmData = { bp: BPV.map(function (b) { return { px: b.px, lh: b.lh }; }), at: bpAt, max: maxAll, w: WTS, cap: capR, x: xR, F: F, base: BASE, reg: regAt, dw: disp.w - reg.w };
-        MORPH = '<div class="sg-bk-bento"><div class="sg-bk-t w6 h5 sg-bk-block sg-bk-tm" data-weights="' + WTS.join(',') + '" data-tm="' + esc(JSON.stringify(tmData)) + '" ' + groundTile.replace('style="', 'style="--bk-1:' + esc(markOn(darkPage ? ink : paper)) + ';') + ' >'   /* the letters and guides in a hue that reads on this ground, else its text colour */ + left + mid + bars + '</div></div>';
+        MORPH = '<div class="sg-bk-bento"><div class="sg-bk-t w6 h5 sg-bk-block sg-bk-tm" data-weights="' + WTS.join(',') + '" data-tm="' + esc(JSON.stringify(tmData)) + '" ' + groundTile.replace('style="', 'style="--bk-1:' + esc((bkRatio(bg2x, h1x) || 0) >= 2 ? HUE1 : markOn(darkPage ? ink : paper)) + ';') + ' >'   /* the letters, guides and chosen chips in the primary colour itself, as a theme shows it (a specimen, set large), unless it all but vanishes on this ground (under 2:1, a white primary): then a hue that reads */ + left + mid + bars + '</div></div>';
       }
       // Depth: the system's surfaces, each only its background, its border where it has one and its shadow, lifted only
       // where its own switch is on (a shadow's values do not lift it, its display does). A stacked preview of a page built
@@ -1454,8 +1466,8 @@
         // type and thick lines keep a round interface from reading soft.
         var shSoft = share ? (faded * 2 - 1) * Math.min(1, share * 2) - (1 - Math.min(1, share * 2)) : -1;
         // Type: the family's kind; thin type reads premium, soft, serene; heavy type heavy, graphic, present.
-        var fam = String(famName || '').toLowerCase();
-        var kind = /mono|code|courier/.test(fam) ? ['monospace', 1] : /serif|times|georgia|garamond|playfair|merriweather|lora|baskerville|caslon|didot|bodoni|fraunces|crimson|cormorant|spectral|tiempos|freight|canela|ivar|recoleta|minion|sabon|bembo|cardo/.test(fam) && !/sans/.test(fam) ? ['serif', -0.7] : /rounded|nunito|quicksand|varela|comfortaa/.test(fam) ? ['rounded sans', -0.9] : /futura|poppins|montserrat|avenir|gotham|circular|manrope|outfit|geometric|product sans|urbanist/.test(fam) ? ['geometric sans', 0.4] : /open sans|source sans|fira sans|lato|segoe|frutiger|myriad|noto sans|calibri|gill/.test(fam) ? ['humanist sans', -0.4] : ['grotesque sans', 0.3];
+        var famLow = String(famName || '').toLowerCase();   // its own name: the outer fam is the family as a style, used by the claim below
+        var kind = /mono|code|courier/.test(famLow) ? ['monospace', 1] : /serif|times|georgia|garamond|playfair|merriweather|lora|baskerville|caslon|didot|bodoni|fraunces|crimson|cormorant|spectral|tiempos|freight|canela|ivar|recoleta|minion|sabon|bembo|cardo/.test(famLow) && !/sans/.test(famLow) ? ['serif', -0.7] : /rounded|nunito|quicksand|varela|comfortaa/.test(famLow) ? ['rounded sans', -0.9] : /futura|poppins|montserrat|avenir|gotham|circular|manrope|outfit|geometric|product sans|urbanist/.test(famLow) ? ['geometric sans', 0.4] : /open sans|source sans|fira sans|lato|segoe|frutiger|myriad|noto sans|calibri|gill/.test(famLow) ? ['humanist sans', -0.4] : ['grotesque sans', 0.3];
         var wNums = weights.map(function (t) { var n = parseFloat(bkNow(t)); return isFinite(n) && n >= 100 && n <= 1000 ? n : null; }).filter(function (n) { return n != null; });
         var wMax = wNums.length ? Math.max.apply(null, wNums) : 400, wMin = wNums.length ? Math.min.apply(null, wNums) : 400, typeW = cl((wMax - 500) / 200);   // 400 thin-ish, 600 already thick
         // Motion: slow reads premium, fast reads a startup's agility; an overshoot adds speed.
@@ -1568,7 +1580,7 @@
         PMAP = '<div class="sg-bk-bento sg-bk-bento--fit"><div class="sg-bk-t w6 sg-bk-pers" ' + bg2 + ' role="group" aria-label="' + esc('Personality: ' + (head || 'balanced')) + '" data-axes="' + esc(JSON.stringify(AX.map(function (ax) { return [ax[0], ax[1], Math.round(ax[2] * 100), ax[3]]; }))) + '">' +
           '<div class="sg-bk-pers-top"><span class="sg-bk-pers-h">Personality · read from ' + BK_ALL.length + ' tokens' + (two ? ', in light and dark' : '') + '</span></div>' +
           '<div class="sg-bk-pers-body"><div class="sg-bk-pers-words">' +
-          '<p class="sg-bk-pers-t" style="' + fam + strong + 'color:' + esc(ac1) + '">' + esc(claim) + '</p>' +
+          '<p class="sg-bk-pers-t" style="' + fam + 'color:' + esc(ac1) + '">' + esc(claim) + '</p>' +
           (words ? '<p class="sg-bk-pers-w" style="' + fam + '">' + words + '</p>' : '') +
           '<div class="sg-bk-pers-ev">' + proof + '</div></div>' +
           '<div class="sg-bk-pers-chart" role="img" aria-label="' + esc('Personality: ' + lean.map(function (x) { return x.pole + ' ' + Math.round(x.k * 100) + '%'; }).join(', ')) + '"><svg class="sg-bk-pers-svg" viewBox="0 0 340 340" aria-hidden="true">' + grid + shape + '</svg><div class="sg-bk-pers-labs" aria-hidden="true">' + lab + '</div></div></div>' +

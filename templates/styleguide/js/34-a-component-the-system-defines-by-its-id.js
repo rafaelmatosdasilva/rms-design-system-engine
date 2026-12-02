@@ -286,6 +286,8 @@
     var brandOf = function (k) { return BRANDS.list.filter(function (b) { return b.key === k; })[0] || null; };
     // A brand's own family is drawn when this computer has it, or Google Fonts serves it (asked for once); when neither
     // does, the switch says so: its components are then drawn in the fallback, not the brand's font.
+    // Its weights asked as a list, never a range: Google refuses a range wider than the family has (Space Grotesk is
+    // 300 to 700, so 100..900 was refused and the theme drew in the fallback), and serves what a list names that it has.
     var asked = {};
     var fontNote = document.createElement('p'); fontNote.className = 'sg-mode-diff'; fontNote.setAttribute('aria-live', 'polite'); fontNote.hidden = true;
     var checkFonts = function (k) {
@@ -296,7 +298,7 @@
       fams.forEach(function (f) {
         if (has(f) || asked[f] || (BRANDS.embedded || []).indexOf(f) >= 0) return;
         asked[f] = true;
-        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@100..900&display=swap'; document.head.appendChild(l);
+        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@100;200;300;400;500;600;700;800;900&display=swap'; document.head.appendChild(l);
       });
       setTimeout(function () {
         var missing = fams.filter(function (f) { return !has(f) && (BRANDS.embedded || []).indexOf(f) < 0; });
