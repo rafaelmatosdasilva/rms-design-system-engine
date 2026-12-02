@@ -19,10 +19,13 @@
 # what makes the queue move whoever did the merging. Fifteen minutes bounds how long the front of the queue waits; the
 # job itself is one API call and a rebase, and does nothing at all when nothing is behind.
 #
-# The same rule bites the update itself: the merge commit update-branch makes is pushed with this job's GITHUB_TOKEN,
-# so it starts no checks, and the branch sat current, checkless and unmergeable (#863, 2 December 2026). The job starts
-# them with workflow_dispatch, the one start that token may make (actions: write), and starts the missing ones on any
-# open pull request it finds current without them.
+# The update is made with UPDATE_BEHIND_TOKEN, a token of the owner's own (a fine-grained one with Contents and Pull
+# requests read and write on this repository alone). Made with the default GITHUB_TOKEN, the merge commit it pushes is
+# the bot's: the pull request's own runs were created but held for an approval nobody gives, and runs this job started
+# itself by workflow_dispatch passed and were not counted, since the branch rules count only the pull request's own
+# (#863 sat green and unmergeable through both, 2 December 2026; #866 tried the second and was taken back out). Pushed
+# as the owner, the update starts the pull request's runs like any push of theirs. Without the secret the job still
+# moves the queue with the default token, and says in the run's summary that the branch it moved will wait.
 name: Update behind
 
 on:
@@ -47,14 +50,14 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Bring the pull request at the front of the queue up to date, and start its checks
+      - name: Bring the pull request at the front of the queue up to date
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
+          UPDATE_BEHIND_OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node lib/update-behind.mjs update
