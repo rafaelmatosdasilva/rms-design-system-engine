@@ -68,3 +68,10 @@ test('blockers are added up only when every component on the page was checked', 
   assert.equal(shownBy(all).a11yBlockers, 2);
   assert.deepEqual(numbersFindings(all, { a11yBlockers: 3 }).map((f) => f.figure), ['a11yBlockers']);
 });
+
+test('a page whose issues carry no count of blockers shows no such figure, and nothing is compared for it', () => {
+  // The control center groups a component's issues by kind ({ kind, fix, details }), with no blockers on them.
+  const view = { components: [{ a11y: { checked: { issues: [{ kind: 'name', details: ['<button>'] }] } } }, { a11y: { checked: { issues: [] } } }] };
+  assert.equal(shownBy(view).a11yBlockers, undefined);
+  assert.deepEqual(numbersFindings(view, { a11yBlockers: 13 }), []);
+});
