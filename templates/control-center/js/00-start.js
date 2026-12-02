@@ -2,6 +2,9 @@
   // How wide the window's scroll bar is (none where it floats over the page): a panel gives that room back while open.
   var gutter = function () { var de = document.documentElement; if (de.classList.contains('cc-panel-open')) return; de.style.setProperty('--cc-gutter', Math.max(0, window.innerWidth - de.clientWidth) + 'px'); };
   gutter(); window.addEventListener('resize', gutter);
+  // The system's own font, read from its page's body, given back to what the page shows of the system (its previews):
+  // the page's own words are the template's Schibsted Grotesk on every system (the owner's, 1 December 2026).
+  try { var sysFont = getComputedStyle(document.body).fontFamily; if (sysFont) document.documentElement.style.setProperty('--cc-system-font', sysFont); } catch (e) {}
   // A component that draws into its shadow root (a Lit one) comes as a declarative one, <template shadowrootmode>,
   // which a browser attaches only while it parses a page: markup put in later (a case, a thumbnail, a drawing in a
   // panel) keeps it inert, and the component shows its bare text. Each is attached as it arrives, wherever the page
@@ -158,29 +161,41 @@
   // A share as the Status page draws it (06-health.css): its track, filled in the colour of how far along it is (done,
   // to check, to fix), or the colour given. Nothing done: the empty track, no colour.
   function healthBar(v, lv) { return '<span class="cc-health-bar" aria-hidden="true">' + (v > 0 ? '<span class="is-' + (lv || (v >= 90 ? 'done' : v >= 75 ? 'check' : 'fix')) + '" style="width:' + Number(v) + '%"></span>' : '') + '</span>'; }
-  // How far along a list is, as one card: a ring of all its items, each in the colour of its state (done, to check,
-  // to fix: the filters' own colours below it), the share done in its middle; and each area's bar beside it, weakest
-  // first, the same states in the same order. An area with nothing done still shows what is under way and what is
-  // missing, never an empty track. The Rules page and the Documentation page draw it alike, from this one function and
-  // one set of styles (cc-cx-score in 09-component-playground.css), so a change to it changes both.
-  // items: [{ area, state: 'done' | 'check' | 'fix' }].
+  // How far along a list is, as one card (doneCard below): how much is done, big, then one bold bar of its states
+  // (done, to check, to fix: the filters' own colours below it) side by side, each as wide as its share. The Rules
+  // page, the Documentation page and the Accessibility page draw it alike, from this one function and one set of
+  // styles (cc-cx-score in 09-component-playground.css), so a change to it changes all of them.
+  // items: [{ state: 'done' | 'check' | 'fix' }].
   var DONE_STATES = ['done', 'check', 'fix'];
-  function stateBar(n) { var t = n.done + n.check + n.fix; return '<span class="cc-health-bar" aria-hidden="true">' + DONE_STATES.map(function (k) { return n[k] ? '<span class="is-' + k + '" style="width:' + (n[k] / t * 100) + '%"></span>' : ''; }).join('') + '</span>'; }
   // how: what the number counts, in a few plain sentences, in the tip at the card's top right as the Status page's cards have it.
-  function doneCard(title, items, how) {
+  // One bold bar for a card (the owner's, 1 December 2026, in place of a ring and a bar per area): its states side by
+  // side, each as wide as its share (never too narrow for its number), the number inside. parts: [{ cls: 'done' |
+  // 'check' | 'fix', n }]. And under it what is left, each state that has anything in the page's own word, so no
+  // legend is needed; a state with nothing is not said, and done is the big number's (the owner's, 1 December 2026).
+  function boldBar(parts) {
+    var t = parts.reduce(function (k, x) { return k + x.n; }, 0), on = parts.filter(function (x) { return x.n > 0; });
+    if (!t) return '';
+    return '<span class="cc-bold-bar" aria-hidden="true">' + on.map(function (x) { return '<span class="is-' + x.cls + '" style="flex:' + Math.max(x.n / t, 0.015).toFixed(3) + '"></span>'; }).join('') + '</span>';   // no number inside: the words under it say them (the owner's, 1 December 2026)
+  }
+  function boldWords(parts) {
+    if (!parts.some(function (x) { return x.n > 0; })) return '';   // nothing left: no line
+    return '<p class="cc-bold-words">' + parts.filter(function (x) { return x.n > 0; }).map(function (x) { return '<span class="is-' + x.cls + '"><i aria-hidden="true"></i>' + esc(x.line) + '</span>'; }).join('') + '</p>';
+  }
+  // A page's card: how much is done, big, then the bold bar and its words. words: the page's own for what is done, to
+  // check and to fix (Done, Review, Missing on Documentation, Met, Review, Issues on Accessibility, Done, Decide, Fix on
+  // Rules). items: [{ state: 'done' | 'check' | 'fix' }]. how: what the number counts, in the tip at the card's top right.
+  function doneCard(title, items, how, words) {
     if (!items.length) return '';
-    var R = 51.25, C = 2 * Math.PI * R, by = {}, order = [], all = { done: 0, check: 0, fix: 0 };
-    items.forEach(function (x) { if (!by[x.area]) { by[x.area] = { a: x.area, done: 0, check: 0, fix: 0 }; order.push(x.area); } by[x.area][x.state]++; all[x.state]++; });
-    var tot = function (n) { return n.done + n.check + n.fix; };
-    var areas = order.map(function (k) { return by[k]; }).sort(function (x, y) { return x.done / tot(x) - y.done / tot(y) || tot(y) - tot(x); });
-    var t = tot(all), pct = Math.floor(all.done / t * 100), at = 0;   // rounded down, as the Status page's cards are: 100% is all done, never 99.6%
-    // A gap between two states, as the bars have (their 2px at the ring's default size); none when there is one state.
-    var GAP = DONE_STATES.filter(function (k) { return all[k]; }).length > 1 ? 1.5 : 0;
-    var arcs = DONE_STATES.map(function (k) { if (!all[k]) return ''; var len = C * all[k] / t, draw = Math.max(0.5, len - GAP), a = '<circle class="cc-cx-ring-' + k + '" cx="54" cy="54" r="' + R + '" stroke-dasharray="' + draw.toFixed(2) + ' ' + (C - draw).toFixed(2) + '" stroke-dashoffset="' + (-(at + GAP / 2)).toFixed(2) + '"/>'; at += len; return a; }).join('');
-    var ring = '<span class="cc-cx-ring"><svg viewBox="0 0 108 108" aria-hidden="true"><circle class="cc-cx-ring-track" cx="54" cy="54" r="' + R + '"/>' + arcs
-      + '</svg><span class="cc-cx-ring-text"><span class="cc-health-num">' + esc(String(pct)) + '<small>%</small></span><span class="cc-health-sub">' + esc(all.done + ' of ' + t) + '</span></span></span>';
+    words = words || ['Done', 'Review', 'Fix'];
+    var all = { done: 0, check: 0, fix: 0 };
+    items.forEach(function (x) { all[x.state]++; });
+    var t = all.done + all.check + all.fix, pct = Math.floor(all.done / t * 100);   // rounded down, as the Status page's cards are: 100% is all done
+    var parts = DONE_STATES.map(function (k, i) { return { cls: k, n: all[k], line: all[k] + ' ' + words[i].toLowerCase() }; });
     return '<div class="cc-health-tile cc-cx-score"><div class="cc-health-top"><p class="cc-health-label">' + esc(title) + '</p>' + (how ? tipHTML(how, 'How ' + title + ' is counted') : '') + '</div>'
-      + '<div class="cc-cx-score-body">' + ring + '<ul class="cc-cx-score-areas">' + areas.map(function (x) { return '<li class="cc-health-sub"><span>' + esc(x.a) + '</span>' + stateBar(x) + '</li>'; }).join('') + '</ul></div></div>';
+      + '<div class="cc-health-count"><p class="cc-health-num">' + (all.done ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(words[0]) + '</span></span></span></p></div>'   // beside the number its word only, as Status's Match is (the owner's, 1 December 2026)
+      + boldBar(parts) + boldWords(parts.slice(1))
+      // At its foot the count, on the line and in the look Status's cards have it (14 of 36 complete).
+      + '<div class="cc-health-go"><p class="cc-health-done"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8.2l1.7 1.7 3.3-3.4"/></svg><b>' + all.done + '</b> of ' + t + ' ' + esc(words[0].toLowerCase()) + '</p></div></div>';   // what is done is the big number, with its dot: the words say only what is left
   }
   // The cards above a page's filters, half the width each, as far over the chips as the Status page's cards are.
   function doneCards(sec, cards) {
@@ -267,9 +282,18 @@
   }
   // In place of a request's copy button while what it asks for is coming soon (the owner's, 23 November 2026): a label
   // that copies nothing, so nobody pastes a request the engine cannot answer yet. Its request is not shown either.
+  // A page not built yet looks unlike an empty one (the owner's, 1 December 2026): an amber ground, its Coming soon
+  // badge, and what it will do in three steps. Nothing to press, since nothing works yet. An empty page that works keeps
+  // the plain dashed look (pageNone).
+  function soonPage(id, head, steps, say) {
+    return '<div class="cc-soon-page cc-soon-page--' + id + '" role="note"><div class="cc-soon-copy">' + '<span class="cc-name cc-soon-name">Coming soon</span>' + '<p class="cc-soon-head">' + esc(head) + '</p>' + (say ? '<p class="cc-soon-say">' + esc(say) + '</p>' : '')
+      // Its three steps as a connected row (the owner's choice, 1 December 2026): a number in a circle on one dashed line,
+      // a short name under it and a line that says it, each step written "name|line".
+      + '<ol class="cc-soon-flow">' + steps.slice(0, 3).map(function (t, i) { var p = String(t).split('|'); return '<li><span class="cc-soon-n"><i>' + (i + 1) + '</i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><strong>' + esc(p[0]) + '</strong>' + (p[1] ? '<span>' + esc(p[1]) + '</span>' : '') + '</li>'; }).join('') + '</ol></div></div>';   // no scene and nothing moving: the page's ground says it is being built (the owner's, 1 December 2026)
+  }
   function soonLabel() { return '<span class="cc-soon" role="note"><span class="cc-soon-dot" aria-hidden="true"></span>Coming soon</span>'; }
   // A page's name starts with a capital (Status, Identity, In use); a component's is written as the system names it.
-  function navLink(id, label, parent) { var a = document.createElement('a'); a.href = '#' + id; var l = String(label); if (!/^c-/.test(id)) l = l.charAt(0).toUpperCase() + l.slice(1); a.innerHTML = navMark(id) + esc(l); (parent || nav).appendChild(a); }
+  function navLink(id, label, parent) { var a = document.createElement('a'); a.href = '#' + id; var l = String(label); if (!/^c-/.test(id)) l = l.charAt(0).toUpperCase() + l.slice(1); a.innerHTML = navMark(id) + '<span class="cc-nav-words">' + esc(l) + '</span>'; a.title = l; (parent || nav).appendChild(a); }   // its name in a box of its own, cut with … when the menu is narrow
   // The foundations in the menu under their own label, as the components are under theirs.
   function foundationLink(id, label) {
     if (!foundationLink.labelled) { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Foundations'; nav.appendChild(lab); foundationLink.labelled = true; }
@@ -389,6 +413,8 @@
   function panelCard(head, html, opts) {
     opts = opts || {};
     if (!html) return '';
+    // A card with nothing to say (a dash, or no words at all) is left out, never shown empty (the owner's, 1 December 2026).
+    if (!opts.see && /^\s*(—|-|–)?\s*$/.test(String(html).replace(/<[^>]*>/g, ''))) return '';
     return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + esc(head) + '</div>' +
       (opts.bare ? html + (opts.see || '') : '<div class="cc-row-detail-body">' + html + (opts.see || '') + '</div>') + '</div>';
   }
@@ -415,9 +441,11 @@
   // yet: { head, say } for a table that never had a row; without it, such a table is left as it is.
   function tableNone(table, said, yet) {
     if (!table || !table.tBodies.length) return;
-    var rows = table.tBodies[0].rows;
+    var rows = allRows(table.tBodies[0]);   // every row, those parked outside the page too (filterBar)
     var bare = rows.length === 0;
-    var none = bare ? !!yet : !Array.prototype.some.call(rows, function (tr) { return !tr.hidden; });
+    // Nothing shown is counted on the rows in the table: a filter parks the rows it leaves out outside the page, never
+    // hidden, so counted with them a table filtered to nothing kept its head and said nothing.
+    var none = bare ? !!yet : !Array.prototype.some.call(table.tBodies[0].rows, function (tr) { return !tr.hidden; });
     if (table.tHead) table.tHead.hidden = none;
     var note = table.nextElementSibling;
     if (!note || note.className !== 'cc-none') {
@@ -437,7 +465,9 @@
   // each name a pill (.cc-name), the first five shown, the rest behind one chevron pill ("9 more") that opens them.
   // A name in a sentence is namePill. One handler opens every list's rest.
   // A date and time in the reader's own clock (two changes on one day read apart).
-  var when = function (iso) { var d = new Date(iso); if (isNaN(d)) return String(iso || ''); var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  // One way to say a date and time on the whole page, a row's: 16 Oct, 22:11, the year only when it is not this one
+  // (the owner's, 1 December 2026: the page said 2026-10-12 22:15 in some places and 1 Dec, 16:22 in others).
+  var when = function (iso) { return whenShort(iso); };
   // A date as a row says it, short: 16 Oct, 22:11 (the year only when it is not this one).
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var whenShort = function (iso) { var d = new Date(iso); if (isNaN(d)) return String(iso || ''); var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
@@ -445,9 +475,12 @@
   var dayShort = function (iso) { var d = new Date(iso); if (isNaN(d)) return String(iso || ''); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
   var PILLS_SHOWN = 5;
   // A table's rows shown at first: the rest behind the same chevron, so a page of thousands opens at once, and one click
-  // on it shows every row left, never another batch (the owner's, 17 November 2026). History opens the same way.
+  // on it shows every row left, never another batch (the owner's, 17 November 2026). Activity opens the same way.
   var ROWS_SHOWN = 100;
-  // The one "N more" under a long table, on every page and on History alike: hidden when nothing is left.
+  // Every row of a table body, those a long table keeps out of the page too (filterBar): what counts or sorts rows
+  // reads them all, never only the ones shown.
+  function allRows(tb) { return tb ? (tb._order ? tb._order.slice() : Array.prototype.slice.call(tb.rows)) : []; }
+  // The one "N more" under a long table, on every page and on Activity alike: hidden when nothing is left.
   function rowsFoot(t, rest, attr) {
     if (!t) return;
     var foot = t.querySelector(':scope > tfoot.cc-rows-more');
@@ -458,7 +491,7 @@
   }
   // A table's rows put in another order: its filter bar shows the first ones again.
   function rowsMoved(el) { if (el) el.dispatchEvent(new CustomEvent('cc-sorted', { bubbles: true })); }
-  var PILLS_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
+  var PILLS_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5v9M3.5 8h9"/></svg>';   // a plus: every "N more" adds the rest (the owner's choice, 1 December 2026)
   function pillsMore(n, attr) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" ' + (attr || 'data-pills-more') + '>' + PILLS_CHEV + esc(n.toLocaleString('en') + ' more') + '</button>'; }
   function namePill(n) { return '<code class="cc-name">' + esc(n) + '</code>'; }
   function namePills(names) { names = names || []; return '<span class="cc-il-codes">' + names.map(function (n, i) { return '<code class="cc-name"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(n) + '</code>'; }).join('') + (names.length > PILLS_SHOWN ? pillsMore(names.length - PILLS_SHOWN) : '') + '</span>'; }
@@ -471,8 +504,10 @@
   // The components that use a token: each its name (its page when it has one) and where it is, in Figma and in the code.
   function usersTable(names) {
     if (!names.length) return '<p class="cc-tk-none">No component uses it.</p>';
-    return kvList(names.map(function (n) { var c = HAS_PAGE[n], inFigma = c ? !c.codeOnly : true, inCode = !!c;
-      return [['Component', c ? '<a class="cc-uses-link" href="#' + esc(cid(n)) + '">' + esc(n) + '</a>' : esc(n)], ['Figma', STATUS_PILL(inFigma)], ['Code', STATUS_PILL(inCode, 'Built')]]; }), 'cc-tk-users');
+    // One line a component, its name then where it is in Figma and in the code, the three named once above (the owner's,
+    // 1 December 2026: the same three labels on every component read as a long list).
+    return '<div class="cc-users-grid" role="list"><div class="cc-users-head" aria-hidden="true"><span>Component</span><span>Figma</span><span>Code</span></div>' + names.map(function (n) { var c = HAS_PAGE[n], inFigma = c ? !c.codeOnly : true, inCode = !!c;
+      return '<div class="cc-users-row" role="listitem"><span>' + (c ? '<a class="cc-uses-link" href="#' + esc(cid(n)) + '">' + esc(n) + '</a>' : esc(n)) + '</span><span>' + STATUS_PILL(inFigma) + '</span><span>' + STATUS_PILL(inCode, 'Built') + '</span></div>'; }).join('') + '</div>';
   }
   function usesOf(v, figma) {
     var u = (v && USES[v]) || { direct: [], via: [] }, f = USES_F[String(figma || '').replace(/\/colou?r$/i, '')] || [], direct = (u.direct || []).slice();
@@ -572,12 +607,9 @@
   // the code says nothing about the Figma file the same guide shows, so one number over both would be a claim the guide
   // cannot make. The changelog still carries it, per component and per release.
   var lhead = document.querySelector('.cc-sidebar-header'), lfirst = lhead && lhead.querySelector('#cc-title');
-  if (lhead && DATA.logo && DATA.logo.svg) {
-    Array.prototype.forEach.call(lhead.querySelectorAll('p'), function (p) { p.classList.add('cc-hidden-text'); });
-    var la = document.createElement('a'); la.className = 'cc-logo'; la.href = '#status'; la.setAttribute('aria-label', (DATA.title || 'Design system') + ', status');
-    la.innerHTML = DATA.logo.svg; var lsvg = la.querySelector('svg'); if (lsvg) { lsvg.setAttribute('aria-hidden', 'true'); lsvg.setAttribute('focusable', 'false'); }
-    lhead.insertBefore(la, lhead.firstChild); lfirst = la;
-  } else if (lfirst) {
+  // Always the system's name in the template's own text style, never a logo file it gives (the owner's, 1 December
+  // 2026): the page's look is the template's, the same on every system.
+  if (lfirst) {
     lfirst.classList.add('cc-wordmark');
     var full = DATA.title || 'Design system';
     lfirst.textContent = full;   // the system's own name
@@ -587,13 +619,16 @@
   // menu gives it. Measured again once the page's own font is in, and on every resize (the menu is narrower on a phone).
   function fitOneLine(el) {
     var set = function () {
+      if (!el.offsetParent) return;   // hidden (a folded menu): keep the fit it had, so it never starts again from nothing
       el.style.removeProperty('--cc-wordmark-fit');
       var room = el.clientWidth, drawn = el.scrollWidth;
       if (room > 0 && drawn > room) el.style.setProperty('--cc-wordmark-fit', String(Math.floor(room / drawn * 1000) / 1000));
     };
     set();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(set);
-    addEventListener('resize', set);
+    addEventListener('resize', set); addEventListener('cc:bars', set);   // cc:bars: the menu settled in its place (37)
+    // And whenever its own room changes: the menu eases from the phone's drawer to its desktop width after the resize.
+    if (typeof ResizeObserver !== 'undefined') { var w = 0; new ResizeObserver(function () { if (el.clientWidth !== w) { w = el.clientWidth; set(); } }).observe(el); }
   }
   // Whether release a is later than release b (v2.10.01 after v2.9.3): their numbers compared one by one.
   // The releases of a changelog in order: what is not released yet first, then the newest version (v2.12.00 before

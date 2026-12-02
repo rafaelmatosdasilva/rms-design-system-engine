@@ -7,20 +7,19 @@
 @media (min-width: 1280px) { .cc-switch.cc-switch--default > button { padding-left: calc(var(--cc-space-m) + var(--cc-space-s)); padding-right: calc(var(--cc-space-m) + var(--cc-space-s)); } .cc-showroom-filter .cc-switch.cc-switch--default > button { padding-left: var(--cc-space-m); padding-right: var(--cc-space-m); } }   /* a large window: 8px more room each side of a switch's words */
 @media (max-width: 720px) { .cc-switch { flex-wrap: wrap; } }   /* a narrow window: the choices wrap rather than spill */
 .cc-switch button { font: inherit; font-weight: var(--cc-control-weight); }
-.cc-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: calc(var(--cc-space-l) + var(--cc-space-xs)); height: calc(var(--cc-space-l) + var(--cc-space-xs)); margin-left: var(--cc-space-s); padding: 0 var(--cc-space-xs); border-radius: var(--cc-count-radius); background: var(--cc-a2); color: var(--cc-text); font-size: var(--cc-xs); font-weight: var(--cc-text-weight); line-height: normal; }   /* a count in its own small round badge, apart from the name before it */
+.cc-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: var(--cc-a2); color: var(--cc-text); }   /* a count in its own small round badge, apart from the name before it */
 [aria-pressed="true"] > .cc-count, .selected > .cc-count { background: color-mix(in srgb, var(--cc-surface) 50%, transparent); color: var(--cc-text); }   /* the chosen option's number on half the surface, never a bright white disc */
-[data-cc-scheme="dark"] .cc-count { background: var(--cc-a3); color: var(--cc-muted); }   /* quieter than the words beside it, still 4.5:1 on its disc */
+[data-cc-scheme="dark"] .cc-count { background: var(--cc-a3); }   /* quieter than the words beside it, still 4.5:1 on its disc */
 [data-cc-scheme="dark"] [aria-pressed="true"] > .cc-count, [data-cc-scheme="dark"] .selected > .cc-count { background: var(--cc-a3); color: var(--cc-text-2); }   /* grey at rest, light on the chosen option in light mode; a step brighter in dark */   /* a switch's words in the page's text weight, chosen or not */
 /* The page's default button, where the system has no text button of its own: a soft fill of the page's text colour
    (lighter on a dark page, darker on a light one), the tables' line and corners, its words in the page's text colour. */
-.cc-btn { display: inline-flex; align-items: center; gap: var(--cc-space-xs); padding: var(--cc-space-xs) calc(var(--cc-space-m) + var(--cc-space-xxs) + var(--cc-space-s)); border: var(--cc-line); border-radius: var(--cc-control-radius); --cc-btn-step: 4%; --cc-btn-fill: color-mix(in srgb, var(--cc-text) var(--cc-btn-step), var(--cc-bg)); background: var(--cc-btn-fill); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); text-decoration: none; cursor: pointer; white-space: nowrap; box-sizing: border-box; min-height: var(--cc-control-h); justify-content: center; }
+.cc-btn { display: inline-flex; align-items: center; gap: var(--cc-space-xs); padding: var(--cc-space-xs) calc(var(--cc-space-m) + var(--cc-space-xxs) + var(--cc-space-s)); border: var(--cc-line); border-radius: var(--cc-control-radius); --cc-btn-step: 4%; --cc-btn-fill: color-mix(in srgb, var(--cc-text) var(--cc-btn-step), var(--cc-bg)); background: var(--cc-btn-fill); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); text-decoration: none; cursor: pointer; white-space: nowrap; box-sizing: border-box; min-height: var(--cc-control-h); justify-content: center; font-weight: var(--cc-control-weight); }   /* every button the page draws at the controls' weight, wherever it sits (a modal outside the page's main area too) */
 .cc-link-mark { width: var(--cc-mark); height: var(--cc-mark); flex: none; }
 .pg-code-import { display: flex; flex-direction: column; gap: var(--cc-space-s); }   /* its import and file, first in its Code area */
 .cc-overlay-host { position: fixed; inset: 0; z-index: 1000; }   /* a dialog opened over the whole window, as its app's own layer holds it */
 /* The shared hover: a button, a typed field and a select alike (a switch's options take the fill alone, a card the line). */
 .cc-btn, .cc-input { transition: background-color var(--cc-fast), border-color var(--cc-fast); }
-.cc-btn { font-weight: var(--cc-control-weight); }   /* every button the page draws at the controls' weight, wherever it sits (a modal outside the page's main area too) */
-.cc-input:hover, #cc-search .cc-input:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }
+.cc-input:hover, :is(#cc-search, .cc-search-field) .cc-input:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }
 /* A button is solid: the same steps as the see-through fills, mixed into the background it sits on, so no line or
    picture behind it shows through. */
 .cc-btn:hover { --cc-btn-step: 7%; border-color: var(--cc-border-hover); }
@@ -46,12 +45,11 @@
 .cc-btn--icon svg { width: var(--cc-mark); height: var(--cc-mark); }
 /* The page's own tabs, when the system has none: words in a row, the chosen one in the text colour with a line under it. */
 .cc-tabs { display: flex; gap: var(--cc-space-xs); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-a5); }   /* tabs 4px apart over one line that runs the row's whole width, clearer than a table's: a line of each tab's own broke between them and read as a line down each side (the owner's, 22 November 2026) */
-.cc-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--cc-cell-x); border-radius: var(--cc-radius-s) var(--cc-radius-s) 0 0; font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); color: var(--cc-muted); white-space: nowrap; cursor: pointer; }
+.cc-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--cc-cell-x); border-radius: var(--cc-radius-s) var(--cc-radius-s) 0 0; font: inherit; font-size: var(--cc-control-text); color: var(--cc-muted); white-space: nowrap; cursor: pointer; }
 .cc-tab:hover, .cc-tab.is-on { color: var(--cc-text); }
 .cc-tab:hover { background: var(--cc-hover-fill); }   /* under the pointer, the shared hover: a button of its own */
 .cc-tab { position: relative; }
 .cc-tab-state { display: inline-flex; margin-left: var(--cc-space-s); }
 .cc-area-na { margin-bottom: var(--cc-space-m); }
 .cc-tab.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var(--cc-radius-pill); background: var(--cc-text); pointer-events: none; }   /* the chosen tab's line, its ends rounded */
-/* The chosen one is shown by its fill and line, never a heavier weight: the words of a switch never change weight. */
 

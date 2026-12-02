@@ -145,7 +145,7 @@ test('the variant axes already used are a vocabulary, and the grammar reads in a
   assert.match(lines[0], /from its 5 components/);
   assert.ok(lines.includes('- A component is named in camelCase: 4 of 5 follow it, 1 to fix.'));
   assert.ok(lines.includes('- A variant option is written in camelCase (default, inProgress): the rule, every component follows it.'));
-  assert.ok(lines.some((l) => /carries a description in Figma that says what it is for: 3 of 5 follow it; the team decides whether it is the rule \(then 2 to fix\)/.test(l)));
+  assert.ok(lines.some((l) => /Every component has a description in Figma: 3 of 5 follow it; the team decides whether it is the rule \(then 2 to fix\)/.test(l)));
   assert.ok(lines.some((l) => /^- Variant axes it already uses: size \(s \| m \| l\) · state \(default \| selected \| inProgress \| error\)/.test(l)));
   assert.deepEqual(grammarLines({}), []);
 });
@@ -155,7 +155,7 @@ test('the variables a component binds: two ways, put side by side until the team
   const c = rule(g, 'colour-variables');
   assert.equal(c.way, 'shared');
   assert.deepEqual(c.ways.map((w) => [w.way, w.follows]), [['shared', 4], ['own', 1]]);
-  assert.match(c.ways[1].says, /use variables made for it \(advanced\/<component>\/…\), never the shared ones directly/);
+  assert.match(c.ways[1].says, /A component's colours use its own variables \(advanced\/<component>\/…\)/);
   assert.match(fixOf(c, c.toFix[0]).say, /^It binds advanced\/Promo Banner\/background\/color, a variable made for it: bind the shared variable it points at instead$/);
   const own = rule(grammarOf({ props, structure, values }, { answers: { 'colour-variables': 'own' } }), 'colour-variables');
   assert.deepEqual([own.way, own.status, own.by, own.toFix.map((t) => t.component)], ['own', 'fix', 'team', ['cardTile', 'chipFilter', 'listRow', 'tagStatus']]);
@@ -200,7 +200,7 @@ test('architecture, from the skeleton: styles, wiring, nesting, layout, placemen
 test('a yes/no is named by one case rule whether Figma makes it a boolean or a variant of true and false; "show" stays a boolean\'s', () => {
   const g = grammarOf({ props, structure, values });
   const c = rule(g, 'boolean-property-case');
-  assert.equal(c.says, 'A yes/no property (a boolean, or a variant of true and false) is named in camelCase');
+  assert.equal(c.says, 'A yes/no property is named in camelCase');
   assert.equal(c.area, 'naming');
   const p = rule(g, 'boolean-property-prefix');
   assert.match(p.says, /^A boolean property begins with "show"/);

@@ -48,10 +48,10 @@ test('in Chrome: a token\'s panel and an issue\'s panel hold labelled values and
     // A token's panel, from its row's arrow.
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#tokens [data-detail]')`, { attempts: 200 }), true, 'the Tokens table has its rows');
     await run(`document.querySelector('#tokens [data-detail]').click()`);
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tk-panel .cc-tk-detail .cc-kv')`, { attempts: 100 }), true, 'the token\'s panel opens');
-    const tk = await run(`(() => { const d = document.querySelector('#cc-tk-panel .cc-tk-detail'); return { tables: d.querySelectorAll('table').length, labels: [...d.querySelectorAll('.cc-tk-facts dt')].map((x) => x.textContent), modes: d.querySelectorAll('.cc-tk-vals').length }; })()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tk-panel .cc-tk-detail .pg-inspect-head')`, { attempts: 100 }), true, 'the token\'s panel opens');
+    const tk = await run(`(() => { const d = document.querySelector('#cc-tk-panel .cc-tk-detail'); return { tables: d.querySelectorAll('table').length, labels: [...d.querySelectorAll('.pg-inspect-head')].map((x) => x.textContent).slice(0, 3), modes: d.querySelectorAll('.cc-tk-vals').length }; })()`);
     assert.equal(tk.tables, 0, 'no table in a token\'s panel');
-    assert.deepEqual(tk.labels, ['What it styles', 'In the code', 'What it is for']);
+    assert.deepEqual(tk.labels, ['Type', 'In the code', 'Values']);   // each part a card under its own name, as a row's panel is
     assert.ok(tk.modes >= 1, 'a card for each mode, as the table has a column for each');
     // Every issue table on a component's page: each row's panel holds no table.
     await run(`location.hash = '#c-button'`);

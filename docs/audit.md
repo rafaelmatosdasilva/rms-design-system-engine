@@ -136,8 +136,8 @@ Each is a decision for your team in Figma, and keeping it as it is, as a known e
 How your system is built, on both sides, is one page in the control center's menu, called Rules. It is the clean base an AI builds on: what is broken there gets copied into everything built next.
 
 - **How far along each side is.** Above the filters, a card for Figma and one for the code, the Status page's own cards:
-  - A ring of every rule in the colour of its state: done, to decide, to fix. In its middle, the share done.
-  - Beside it, a bar per area in the same colours, the weakest area first, so an area with nothing done still shows what is under way.
+  - The share done, big, and under it one bold bar in the colour of each state: done, to decide, to fix.
+  - Under the bar, a line for each state with anything left (12 decide, 4 fix), and at the card's foot how many are done (20 of 37 done).
 - **One table, a row per rule.** Each row says its side (Figma or Code), how many follow it, and who owns it: Design, Engineering, or both. A rule nothing breaks says so.
 - **Sort it your way.** Every column head sorts by it, and again for the other way round.
 - **Filter by any column.** A chip for each status, with its colour, so what is to fix is one click away; beside them a list for Source and one for Area. Each says how many rules your other choices would leave, they combine, and Clear filters drops them.
@@ -254,10 +254,10 @@ Your Figma library gets one number from the rules your team keeps. Your code now
 
 - **One number a side**, on the Rules page's Figma and Code cards: how closely the rules are followed, across everything they read.
 - **Classified by area**, so you can see which part is weakest.
-- **How it is counted, in its tip.** The mark at each card's top right says what its ring counts: the rules every component already follows, out of all the rules read from that side, rounded down.
+- **How it is counted, in its tip.** The mark at each card's top right says what its bar counts: the rules every component already follows, out of all the rules read from that side, rounded down.
 - **With its trend**: the change since the last day the page was built. Each side keeps its own history.
 
-A rule still to decide, or one your team set aside, counts for nothing. The ring on each card still says how many rules are done, which is a different thing, so neither number stands for the other.
+A rule still to decide, or one your team set aside, counts for nothing. The bar on each card still says how many rules are done, which is a different thing, so neither number stands for the other.
 
 ### In your tokens and themes
 
@@ -507,7 +507,7 @@ Where you see it:
 - **The issues the engine opens.** Each issue's body has one line: "Shared: waits on Cards lead — the reason" or "Local: the product team's own — the reason". A difference in a product's own files is local: a control its screen builds by hand, or anything else whose files are all that product's (the same reading as the usage map). Any other difference is the system's. The list of open issues by the fix each needs counts them too.
 - **The edit check.** After an AI edit, its message ends with whether the file is the product's own or the system's, and on whom a shared one waits.
 - **A change held for sign-off.** The guard says why it is shared and who decides it.
-- **A change in Figma.** `--figma-change` prints it, and the History page shows it, a row a change.
+- **A change in Figma.** `--figma-change` prints it, and the Activity page shows it, a row a change.
 
 #### Instructions for AI agents
 
