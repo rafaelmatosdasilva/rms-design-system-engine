@@ -55,8 +55,19 @@ test('being behind for an hour is the queue working; being behind for half a day
 test('the workflow runs on the thing that puts a branch behind, and asks GitHub for the right rights', () => {
   const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'update-behind.yml'), 'utf8');
   assert.match(yml, /on:\n {2}push:\n {4}branches: \[main\]/, 'a merge into main is what puts the others behind');
-  assert.match(yml, /schedule:/, 'and a daily second pair of eyes for a push event that is missed');
+  // Asked often, not daily: GitHub starts no workflow from a push made with the default GITHUB_TOKEN, and the
+  // automated merges here are made with exactly that, so the push trigger never fires for them.
+  assert.match(yml, /- cron: '\*\/15 \* \* \* \*'/, 'it asks the state every quarter of an hour, whoever did the merging');
   assert.match(yml, /pull-requests: write/);
   assert.match(yml, /cancel-in-progress: false/, 'a run that has asked GitHub to update a branch finishes saying so');
   assert.match(yml, /node lib\/update-behind\.mjs update/);
+});
+
+test('the queue asks the state, because the merge that matters never arrives as an event', () => {
+  // dependabot-auto-merge.yml merges with the default token, and GitHub starts no workflow from a push made with it.
+  // Hung off the push alone this ran once, when a person merged, and never again (1 December 2026).
+  const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'update-behind.yml'), 'utf8');
+  assert.match(yml, /GITHUB_TOKEN/, 'the reason is written where the next person will read it');
+  assert.match(yml, /- cron: '\*\/15 \* \* \* \*'/);
+  assert.match(yml, /push:\n {4}branches: \[main\]/, 'and the push trigger stays, because it is immediate when it fires');
 });
