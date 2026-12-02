@@ -96,6 +96,7 @@ a.pg-usage-name { color: var(--sg-text); }
 .pg-a11y-quiet { color: var(--sg-text-2); }
 .pg-a11y .pg-par-type { white-space: normal; min-width: 12em; }
 .pg-par-status { display: inline-flex; align-items: center; white-space: nowrap; color: var(--sg-text); }   /* the dot 6px from its words */
+td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its line as the words in the next cell are: on the line's baseline it sat 4px lower, off the row's middle (the owner's, 2 December 2026) */
 /* A status is a small dot and its words: colour only on the dot, and only where something is left (red to fix, amber
    to check, green done); what is done or not needed steps back in the quieter text colour. */
 .pg-par-sign { flex: none; width: var(--sg-dot); height: var(--sg-dot); border-radius: var(--sg-dot-radius); font-size: 0; color: transparent; overflow: hidden; background: var(--sg-status-grey); }

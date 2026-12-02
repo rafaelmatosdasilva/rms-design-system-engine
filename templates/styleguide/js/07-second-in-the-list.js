@@ -330,10 +330,15 @@
       var val = sortOf[key]; if (!val || !table) return;
       table._sortDir = table._sortKey === key ? -table._sortDir : 1; table._sortKey = key;
       var tb = table.tBodies[0], dir = table._sortDir;
-      Array.prototype.slice.call(tb.children).sort(function (a, b) {
+      // Every row, those the filters parked outside the table too, and the order they are kept in: sorting only the rows
+      // in the table, the filters drew them again in the order they kept, and nothing moved (the owner's, 2 December
+      // 2026). As the Accessibility table sorts.
+      var sorted = allRows(tb).sort(function (a, b) {
         var x = rows[+a.getAttribute('data-cx-row')], y = rows[+b.getAttribute('data-cx-row')], u = val(x), v = val(y);
         return (u < v ? -1 : u > v ? 1 : 0) * dir || ORDER[x.status] - ORDER[y.status];
-      }).forEach(function (tr) { tb.appendChild(tr); }); rowsMoved(tb);
+      });
+      if (tb._order) { tb._order = sorted; sorted.forEach(function (tr) { if (tr.parentNode === tb) tb.appendChild(tr); }); } else sorted.forEach(function (tr) { tb.appendChild(tr); });
+      rowsMoved(tb);
       Array.prototype.forEach.call(table.querySelectorAll('th[data-sort]'), function (th) { th.setAttribute('aria-sort', th.getAttribute('data-sort') === key ? (dir > 0 ? 'ascending' : 'descending') : 'none'); });
     };
     // A head sorts, a row opens its panel on a click or Enter, and the filters above the table: scoped to where the
