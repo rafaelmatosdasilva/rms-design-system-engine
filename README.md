@@ -10,7 +10,7 @@ Different tools and AI skills generate audits, checks and insights, but their fi
 
 # Features
 
-See what is ready at work in the [live control center](https://rafaelmatosdasilva.github.io/rms-ds-figma-plugins/), which the engine automatically builds.<br>
+See what is ready at work in the [live control center](https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/), which the engine automatically builds.<br>
 
 | Audit |
 |:---|
