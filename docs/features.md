@@ -330,7 +330,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
 
-[5 deterministic checks](collaboration.md#what-the-page-is-checked-for)
+[4 deterministic checks](collaboration.md#what-the-page-is-checked-for)
 
 *Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
 
@@ -339,10 +339,10 @@ Name a component the way your system does (button primary, Button Primary and pr
 - A status page: how far each component is in Figma, code, accessibility and documentation.
 - An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and who acts, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
 - A task list that says who acts and which team owns each component or token layer.
-- A History where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
+- An Activity page where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
 - Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
 - A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma.
-- Every colour and space on the page is one of your tokens, so it looks like your system.
+- One look of its own on every system, with every component, token and preview drawn in your own font and look.
 - Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
 - Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
 - Updates on its own when the intent layer changes: a fix you copy from it into Claude Code is on the published page minutes later, and so is a change made by hand, even in another repository.

@@ -10,11 +10,10 @@
 .pg-footer { display: flex; flex-direction: column; gap: var(--cc-space-m); margin-top: var(--cc-space-xl); }
 /* No title under the areas' tabs: the chosen tab names the area. Its content one card gap under them, the stuck bar's
    own 16px counted. */
-.pg-area { padding-top: var(--cc-space-s); }   /* the tabs bar 24px over it, 8px more: one card gap */
+/* the tabs bar 24px over it, 8px more: one card gap */
 .pg-area > :first-child, .pg-area > [hidden] + * { margin-top: 0; }
-.pg-updated { display: grid; gap: var(--cc-space-l); margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }   /* each section of the documentation clearly apart */
-.pg-updated > div { display: grid; grid-template-columns: 140px 1fr; gap: var(--cc-space-s); }
-.pg-updated dt { font-weight: var(--cc-heading-weight); color: var(--cc-text-2); }
+.pg-updated { display: grid; gap: var(--cc-space-l); }   /* each section of the documentation clearly apart */
+.pg-updated > div { display: grid; gap: var(--cc-space-s); }
 .pg-updated dd { margin: 0; }
 .pg-updated dd > p { margin: 0 0 var(--cc-space-xxs); }
 .pg-doc > h3 { margin: 0 0 var(--cc-space-xs); color: var(--cc-text); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }   /* the size of every other card heading, never the browser's */
@@ -27,7 +26,7 @@
    titles and areas, which sit under it (--cc-sticky-top). */
 .cc-controlbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: var(--cc-space-s); margin: calc(-1 * var(--cc-space-xxl)) calc(-1 * var(--cc-main-pad, var(--cc-space-xxl))) var(--cc-space-xxl); padding: var(--cc-space-s) var(--cc-main-pad, var(--cc-space-xxl)); background: var(--cc-bg); border-bottom: var(--cc-line); }
 @media (min-width: 1280px) { .cc-controlbar { padding-top: calc(var(--cc-space-s) * 2); padding-bottom: calc(var(--cc-space-s) * 2); } }   /* a large window: 8px more above and below its switches */
-.cc-controlbar-label { flex: none; font-size: var(--cc-s); color: var(--cc-muted); margin-right: var(--cc-space-xs); }   /* 12px to its switch, as the Brand label to its select */
+
 #mode-controls { display: flex; align-items: center; gap: var(--cc-space-xl); }   /* 24px between the mode switch and the brand dropdown */
 .cc-controlbar .cc-mode-ctl { flex-direction: row; align-items: center; }
 .cc-controlbar .cc-mode-diff { display: none; }
@@ -40,7 +39,7 @@
 /* The page's own dropdown: a field-like button with the choice and a list mark, the list under it on the page's surface. */
 .cc-dd { position: relative; display: block; }
 .cc-select-native { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.cc-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); width: 100%; min-height: var(--cc-control-h); box-sizing: border-box; margin: 0; padding: 0 var(--cc-cell-x); border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); text-align: left; cursor: pointer; transition: background-color var(--cc-fast), border-color var(--cc-fast); }
+.cc-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); width: 100%; min-height: var(--cc-control-h); box-sizing: border-box; margin: 0; padding: 0 var(--cc-cell-x); border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); text-align: left; cursor: pointer; transition: background-color var(--cc-fast), border-color var(--cc-fast); }
 .cc-select-trigger:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }
 /* Chosen, open or typed in: the page's own background, outlined in the text's colour, as a chosen filter chip is. */
 .cc-select-trigger[aria-expanded="true"], .cc-select-trigger[aria-expanded="true"]:hover { background-color: var(--cc-bg); border-color: var(--cc-text); }
@@ -51,7 +50,7 @@
 .cc-select-trigger[aria-expanded="true"] > .cc-dd-label { display: none; }   /* named at rest; open, only the choice */
 .cc-mode-label.cc-dd-named { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* said for a screen reader; seen inside the dropdown */
 .cc-dd-mark { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); }
-.cc-select-list { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; right: 0; z-index: 30; box-sizing: border-box; max-height: 60vh; overflow: auto; padding: var(--cc-space-xs); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); outline: none; }
+.cc-select-list { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; right: 0; z-index: 30; box-sizing: border-box; max-height: 60vh; overflow: auto; background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); outline: none; }
 .cc-select-list[hidden] { display: none; }
 /* A button's tone, on the system's own button (its shape, size and padding kept): primary inverts it, danger is the
    page's own red, whatever the system or a theme makes of its colours. */
@@ -76,14 +75,14 @@
 .cc-dialog-title.is-danger { color: var(--cc-danger); }
 .cc-dialog-text { margin: 0 0 var(--cc-space-xl); font-size: var(--cc-m); line-height: var(--cc-lh); color: var(--cc-text-2); }
 .cc-dialog-acts { display: flex; justify-content: flex-end; gap: var(--cc-space-s); }
-.cc-dd-option { padding: var(--cc-space-s) var(--cc-space-m); border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); font-size: var(--cc-s); color: var(--cc-text); cursor: pointer; }
+.cc-dd-option { border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); font-size: var(--cc-s); color: var(--cc-text); cursor: pointer; }
 .cc-dd-option.is-active { background: var(--cc-hover-fill); }
 .cc-dd-option + .cc-dd-option { margin-top: var(--cc-space-xxs); }   /* each option a little apart, so two marked ones never touch */
-.cc-dd-option[aria-selected="true"] { background: var(--cc-switch-on); color: var(--cc-text); font-weight: var(--cc-heading-weight); }
+.cc-dd-option[aria-selected="true"] { background: var(--cc-switch-on); color: var(--cc-text); }
 /* A menu button's list (menuButton): each action its icon, then its words. */
 .cc-menu-item { display: flex; align-items: center; gap: var(--cc-space-s); }
 .cc-menu-item > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-text-2); }
-.cc-menu-text { display: flex; flex-direction: column; align-items: flex-start; }   /* its name, and a quieter line under it (a table's status cell) */
+/* its name, and a quieter line under it (a table's status cell) */
 /* The Tokens page's downloads, at the right of its title: the button with a chip menu's sides (.cc-chip), and the list
    opening to the left, under it. CSS's and SCSS's marks are drawn small inside their box, so they are one step larger. */
 .cc-tk-dl > .cc-btn { padding-left: calc(var(--cc-cell-x) + var(--cc-space-xxs)); padding-right: calc(var(--cc-cell-x) + var(--cc-space-xxs)); }
@@ -91,3 +90,10 @@
 .cc-tk-menu > [data-key="css"] > svg, .cc-tk-menu > [data-key="scss"] > svg { width: calc(var(--cc-mark) + var(--cc-space-xxs)); height: calc(var(--cc-mark) + var(--cc-space-xxs)); }
 .cc-brand-ctl > .cc-mode-diff { position: absolute; top: 100%; margin-top: var(--cc-space-xxs); }
 
+/* No line under the top bar: the page's title area runs straight up into it (the owner's, 1 December 2026). Kept
+   transparent, so the bar keeps its height and lines up with the menu's head. */
+.cc-controlbar.cc-controlbar { border-bottom-color: transparent; }
+/* A dropdown list's room (the owner's, 1 December 2026: the menus looked tight): 8px inside its edge, each option
+   10px above and below its words, 12px at its sides */
+.cc-select-list.cc-select-list { padding: var(--cc-space-s); }
+.cc-dd-option.cc-dd-option { padding: calc(var(--cc-space-s) + var(--cc-space-xxs)) var(--cc-space-m); }

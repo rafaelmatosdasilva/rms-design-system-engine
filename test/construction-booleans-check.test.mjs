@@ -31,7 +31,7 @@ const skeleton = {
 
 test('padding sits where most components put it', () => {
   const pad = rule(grammarOf({ props, structure }), 'padding-where');
-  assert.equal(pad.says, 'A component\'s padding sits on its own frame, not on a layer inside it');
+  assert.equal(pad.says, 'Padding sits on the component\'s own frame');
   assert.equal(pad.area, 'layout');
   assert.deepEqual(pad.toFix.map((x) => [x.component, x.value]), [['buttonIcon', 'Content']]);
   assert.equal(fixOf(pad, pad.toFix[0]).say, 'Its padding is on Content: move it to its own frame');
@@ -51,7 +51,7 @@ test('a frame\'s layers come in one order, and each component sits on its family
 
 test('a yes/no variant that only shows a layer is a boolean property in all but name; one that restyles is a variant', () => {
   const r = rule(grammarOf({ props, structure }), 'yes-no-variant-restyles');
-  assert.equal(r.says, 'A yes/no variant changes how the component looks, and one that only shows or hides layers is a boolean property');
+  assert.equal(r.says, 'Showing or hiding a layer is a boolean, not a variant');
   assert.equal(r.area, 'wiring');
   assert.deepEqual(r.toFix.map((x) => [x.component, x.value]), [['buttonGhost', 'showIcon: Icon'], ['buttonTertiary', 'showIcon: Icon']]);
   assert.equal(r.status, 'decide', 'half do: the team says whether it is the rule');
@@ -71,7 +71,7 @@ test('a run fails on the rules the team decided, beside the gates, and says noth
   assert.deepEqual([decided.length, broken.length], [2, 2]);
   const lines = constructionLines(g);
   assert.equal(lines[0], '**Construction.** 2 of the 2 rules the team decided are broken, by 2 components:');
-  assert.equal(lines[1], '- A component\'s padding sits on its own frame, not on a layer inside it: buttonIcon');
+  assert.equal(lines[1], '- Padding sits on the component\'s own frame: buttonIcon');
   const kept = constructionLines(grammarOf({ props, structure, skeleton }, { answers: { 'family-page': true } }));
   assert.equal(kept[0], '**Construction.** 1 of the 1 rules the team decided is broken, by 1 component:');
 });

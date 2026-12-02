@@ -20,10 +20,11 @@ test('every filter that hides rows says so when it hides them all', () => {
   assert.match(tpl, /function tableNone\(table, said, yet\) \{/, 'one helper, shared by every page that filters');
   assert.match(tpl, /if \(table\.tHead\) table\.tHead\.hidden = none;/, 'the head goes with the rows');
   assert.match(tpl, /var bare = rows\.length === 0;/, 'a table that never had a row is a different empty');
-  assert.match(tpl, /var none = bare \? !!yet : !Array\.prototype\.some\.call\(rows, function \(tr\) \{ return !tr\.hidden; \}\);/, 'and says nothing unless its page says what it waits for');
+  assert.match(tpl, /var none = bare \? !!yet : !Array\.prototype\.some\.call\(table\.tBodies\[0\]\.rows, function \(tr\) \{ return !tr\.hidden; \}\);/, 'and says nothing unless its page says what it waits for');
   assert.match(tpl, /note\.innerHTML = bare \? '<strong>' \+ esc\(yet\.head\)/, 'its own words, never the filters ones');
   // The four places rows are hidden: a column filter, a chip, a ticket, the Status page's own filters.
-  assert.match(tpl, /function \(tr\) \{ var ok = passes\(tr\); if \(ok\) n\+\+; tr\.hidden = !ok \|\| n > shown; \}\);\n\s+rowsMore\(n - shown\);\n\s+if \(trs\.length\) tableNone\(trs\[0\]\.closest\('table'\), o\.said\);/, 'a column filter (its first ROWS_SHOWN rows drawn)');
+  // A column filter (its first ROWS_SHOWN rows drawn): the rows it leaves out are parked outside the table, never hidden.
+  assert.match(tpl, /if \(tr\.hasAttribute\('data-f'\)\) \{ var ok = passes\(tr\); if \(ok\) n\+\+; show = ok && n <= shown; \}\n\s+tr\.hidden = false;\n\s+if \(show\) frag\.appendChild\(tr\); else if \(tr\.parentNode\) tr\.parentNode\.removeChild\(tr\);[\s\S]{0,120}rowsMore\(n - shown\);\n\s+if \(trs\.length\) tableNone\(tableOf\(\), o\.said\);/, 'a column filter (its first ROWS_SHOWN rows drawn)');
   assert.match(tpl, /chipped\.forEach\(function \(t\) \{ tableNone\(t, o\.said\); \}\);/, 'a chip');
   assert.match(tpl, /tableNone\(logTable, 'changes'\);/, 'a ticket, on History');
   assert.match(tpl, /tableNone\(body\.parentNode, 'components'\);/, 'the Status page\'s table');

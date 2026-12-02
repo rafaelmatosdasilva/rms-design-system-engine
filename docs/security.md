@@ -96,7 +96,7 @@ With the self-update off (`DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1`) and axe-core 
 
 ### Compliance
 
-- **GDPR.** The engine collects and processes no personal data of its own. What it reads (files, design files, commit authors on History) stays on your computer, under your own access.
+- **GDPR.** The engine collects and processes no personal data of its own. What it reads (files, design files, commit authors on Activity) stays on your computer, under your own access.
 - **SOC 2 and ISO 27001.** Not held: there is no service to certify. The engine is software you run, so your own controls apply to it as to any tool on your machines.
 - **HIPAA.** Not applicable: it is not built to read or store health data.
 - **The AI model.** In Claude Code, the agent's work goes to Anthropic under your own account and its terms, which your organisation's agreement with Anthropic covers.

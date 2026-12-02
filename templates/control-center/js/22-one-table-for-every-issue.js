@@ -54,6 +54,7 @@
     if (r.st === 'pending') return '';   // nothing is known yet of how it is checked
     return (r.st === 'done' ? '' : r.rel) || (r.fresh && isOpen(r) ? 'New in the last audit' : '') || (r.writeTo || r.area === 'Documentation' ? '' : how((r.src || []).filter(Boolean)[0]));   // a Documentation row's Source says where
   }
+  // A status is its colour and its word, nothing more, in a table and in a panel alike (the owner's, 1 December 2026).
   function statusHTML(st, sub, area) { var x = STATUS[st] || STATUS.none; return '<span class="pg-par-status pg-par--' + x[2] + '"><span class="pg-par-sign" aria-hidden="true">' + x[0] + '</span>' + esc(rowWord(st, area)) + '</span>' + (sub ? '<span class="pg-par-val">' + esc(sub) + '</span>' : ''); }
   // Each kind of issue in a table of its own shape: Parity compares Figma with the code, Accessibility a criterion with
   // what Figma states and what was found, Documentation a kind with what is written, and the rest where it is and what
@@ -61,6 +62,9 @@
   var ISSUE_CELL = {
     no: function (r) { var n = isOpen(r) ? TODO_NO[r.key] : null; return '<td class="pg-par-type cc-todo-no" data-todo-key="' + esc(encodeURIComponent(r.key)) + '">' + (n || '') + '</td>'; },
     kind: function (r) { return '<td class="cc-todo-area">' + (r.kindHTML || esc(r.kind || '')) + '</td>'; },
+    // What a motion changes (its background, its colour), a column of its own beside when it happens (the owner's, 1
+    // December 2026).
+    changes: function (r) { return '<td>' + (r.changes || '') + '</td>'; },
     // Figma and the code: the name and its value under it, to compare; a finding written out in full is the row panel's.
     figma: function (r) { return '<td>' + clip(firstLine(r.figma)) + '</td>'; },
     // When it was last updated, in a column of its own: short, the full date and time on hover.
@@ -83,13 +87,13 @@
       // How it was checked, its date left to the Last checked column (one date per row, never two).
       // Then, open, how long it has been open: what is stuck apart from what is new.
       var one = [r.area === 'Documentation' ? (r.st === 'done' ? '' : r.rel || '') : statusLine(r), openFor(r)].filter(Boolean).join(' \u00b7 ');
-      return '<td data-sort-value="' + ({ todo: 1, check: 2, done: 3 }[r.st] || 4) + '"' + (openDays(r) ? ' data-open-days="' + openDays(r) + '"' : '') + '>' + statusHTML(r.st, '', r.area) + (one ? '<span class="pg-par-val cc-one-line" title="' + esc(one) + '">' + esc(one) + '</span>' : '') + '</td>';
+      return '<td data-sort-value="' + ({ todo: 1, check: 2, done: 3 }[r.st] || 4) + '"' + (openDays(r) ? ' data-open-days="' + openDays(r) + '"' : '') + (one ? ' title="' + esc(one) + '"' : '') + '>' + statusHTML(r.st, '', r.area) + '</td>';
     }
   };
   var ISSUE_COLS = {
     Parity: [['Task nr', 'no'], ['Type', 'kind'], ['Figma', 'figma'], ['Code', 'code'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Accessibility: [['Task nr', 'no'], ['WCAG', 'kind'], ['Who acts', 'whoCell'], ['What to do', 'todo'], ['What the Figma notes say', 'figma'], ['What the check found', 'code'], ['Status', 'status'], ['Last checked', 'updated']],
-    Motion: [['Task nr', 'no'], ['What happens', 'kind'], ['Code', 'code'], ['Figma', 'figma'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
+    Motion: [['Task nr', 'no'], ['When', 'kind'], ['What changes', 'changes'], ['Code', 'code'], ['Figma', 'figma'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Documentation: [['Task nr', 'no'], ['Type', 'kind'], ['Source', 'source'], ['What is written', 'written'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Migration: [['Task nr', 'no'], ['Where', 'where'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Products: [['Task nr', 'no'], ['Where', 'where'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
@@ -118,7 +122,16 @@
   function rowWhole(d) { return 'row:' + (d.area || '') + ':' + String(d.r.key || d.r.kind || '').replace(/\u0000/g, '|'); }
   function shortCode(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
   function rowKey(d) { return 'row:' + (d.area || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + ':' + shortCode(rowWhole(d)); }
-  function openRowKey(key) { for (var i = ROW_DETAIL.length - 1; i >= 0; i--) if (rowKey(ROW_DETAIL[i]) === key || rowWhole(ROW_DETAIL[i]) === key) { openRowPanel(i, null); return true; } return false; }
+  // A row's panel by its key: the row on the page showing first (a component's own Accessibility row and the
+  // Accessibility page's can share a key), else the last one drawn. The order rows happen to be drawn in decided it
+  // before, and a page drawn later took the link to its own row, on another page.
+  function openRowKey(key) {
+    var is = function (d) { return d && (rowKey(d) === key || rowWhole(d) === key); }, hit = -1, here = document.getElementById(pageNow());
+    if (here) Array.prototype.some.call(here.querySelectorAll('tr[data-row-detail]'), function (tr) { var i = +tr.getAttribute('data-row-detail'); if (is(ROW_DETAIL[i])) { hit = i; return true; } return false; });
+    for (var i = ROW_DETAIL.length - 1; hit < 0 && i >= 0; i--) if (is(ROW_DETAIL[i])) hit = i;
+    if (hit < 0) return false;
+    openRowPanel(hit, null); return true;
+  }
   function issueRowHTML(r, area) {
     var a = area || r.area, id = ROW_DETAIL.push({ r: r, area: a }) - 1;
     return '<tr class="cc-row-open" data-row-detail="' + id + '" tabindex="0" data-status="' + r.st + '"' + (r.area ? ' data-area="' + esc(r.area) + '"' : '') + (r.whoKey ? ' data-who="' + esc(r.whoKey) + '"' : '') + (r.said ? ' data-said="1"' : '') + (r.type ? ' data-type="' + esc(r.type) + '"' : '') + listAttrs(r, a) + (r.extra ? ' data-extra' : '') + '>' +
@@ -174,7 +187,7 @@
     var colCard = function (col) {
       var k = col[1];
       // Its source, said once: what it was read from, or, still to write, nothing yet and where it belongs.
-      if (k === 'source') return r.writeTo ? '' : card(col[0], srcLines() || '<p class="pg-missing">Nothing.</p>');   // still to write: where is in What to do
+      if (k === 'source') return r.writeTo ? '' : card(col[0], srcLines() || '');   // still to write: where is in What to do
       // Written in two places: what each says, apart, under where it was read.
       if (k === 'written' && (r.writtenParts || []).length > 1) return r.writtenParts.map(function (p) { return card(col[0] + ' · ' + p.where.replace(/\s*\([^()]*\)$/, ''), p.html); }).join('');
       // A criterion's level and the WCAG principle it is under, the Accessibility page's Level and Principle filters, said
@@ -183,10 +196,15 @@
       // principle a card beside it.
       if (k === 'whoCell') return (r.k && r.k.sc ? card('Level', '<p>' + esc(r.k.beyond || !r.k.level ? 'Beyond A and AA' : r.k.level) + '</p>') + (/^(\d)\./.test(r.k.sc) ? card('Principle', '<p>' + esc(A11Y_PRINCIPLE[r.k.sc.charAt(0)]) + '</p>') : '') : '') + card(col[0], r.who ? '<p><span class="cc-todo-who">' + esc(r.who) + '</span></p>' : '');
       if (k === 'todo') return card(col[0], (r.todo ? '<div class="cc-il-line">' + ((r.notes || []).length ? '<span class="cc-il-label">Points to cover</span><ul class="cc-il-points">' + r.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul><span class="cc-il-label">How to write it</span><span class="cc-il-text">' + esc(r.how) + '</span>' : (r.writeTo && srcLines() ? '<span class="cc-il-label">What to do</span>' : '') + '<span class="cc-il-text">' + r.todo + '</span>') + (r.writeTo && srcLines() ? '<span class="cc-il-label">Where</span><span class="cc-il-text">' + srcLines().replace(/<\/?p>/g, ' ').trim() + '</span>' : '') + '</div>' + (r.decide || '') : ''), { see: see });   // nothing to do: no card; a decision to copy after it (a pair to confirm)
-      if (k === 'status') { var line = statusLine(r); return card(col[0], '<p>' + statusHTML(r.st, '', d.area) + '</p>' + (line ? '<p class="pg-par-val">' + esc(line) + '</p>' : '')); }
-      if (k === 'updated') return card(col[0], r.at ? '<p>' + esc(whenShort(r.at)) + '</p>' : '');   // the table's own format, its one date
+      if (k === 'status') return card(col[0], '<p>' + statusHTML(r.st, '', d.area) + '</p>');
+      // What to do says only what to do (the owner's, 1 December 2026): how the row was checked is a card of its own, and
+      // how long it has been open goes with when it was last checked.
+      if (k === 'updated') { var how = statusLine(r), open = openFor(r);
+        return (how ? card('How it was checked', '<p>' + esc(how) + '</p>') : '') + card(col[0], r.at ? '<p>' + esc(whenShort(r.at) + (open ? ' \u00b7 ' + open : '')) + '</p>' : ''); }   // the table's own format, its one date
       var v = k === 'where' ? (r.where || r.code || '') : k === 'written' && r.writtenFull ? r.writtenFull : r[k];
-      return card(col[0], v || '<p class="pg-missing">Nothing.</p>');
+      // A column with nothing to say for this row is left out of its panel, never shown as Nothing (the owner's, 1 December
+      // 2026).
+      return card(col[0], v || '');
     };
     var colsAt = function (keys) { return cols.filter(function (col) { return keys.indexOf(col[1]) >= 0; }).map(colCard).join(''); };
     // What it affects: each place its findings carry (placesTag), as labelled values: the part, what of it, its element,
@@ -279,7 +297,7 @@
     });
   }
   function markEmptyCols(t) {
-    var heads = t.tHead && t.tHead.rows[0] ? Array.prototype.slice.call(t.tHead.rows[0].cells) : [], rows = t.tBodies[0] ? Array.prototype.slice.call(t.tBodies[0].rows) : [];
+    var heads = t.tHead && t.tHead.rows[0] ? Array.prototype.slice.call(t.tHead.rows[0].cells) : [], rows = t.tBodies[0] ? allRows(t.tBodies[0]) : [];
     Array.prototype.forEach.call(t.querySelectorAll('[data-empty-col]'), function (n) { n.removeAttribute('data-empty-col'); });
     if (!rows.length) return;   // nothing drawn yet: nothing is known to be empty
     heads.forEach(function (th, i) {

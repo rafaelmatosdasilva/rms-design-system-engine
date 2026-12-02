@@ -371,7 +371,22 @@
     // What belongs to no one component (the system's tokens, a control the page stands in for): each kind's own table
     // under the components', its rows numbered as before. A component only one side has is a row of the table above.
     var inTable = function (r) { return r.from && (r.from.figmaOnly || r.from.codeOnly || r.from.pairing); };
-    var sysHTML = byKind.map(function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0], rows = g ? g.rows.filter(function (r) { return !inTable(r); }) : []; return rows.length ? issueTableHTML(rows, '', esc(k.area === 'Control center' ? 'Missing components' : k.area === 'System' ? 'Tokens' : k.area), k.area) : ''; }).filter(Boolean).join('');
+    // Status lists the components (the owner's, 1 December 2026): what belongs to no one component goes to the page of
+    // its kind, under the page's own table, Tokens' to Tokens and Accessibility's to Accessibility. Only what has no page
+    // of its own (a component missing on one side, which is still about components) stays here.
+    // Tokens only shows tokens, nothing to do there (the owner's, 1 December 2026): the tokens' tasks go to Rules.
+    var MOVE = { System: 'rules', Accessibility: 'accessibility', Documentation: 'documentation', Rules: 'rules' };
+    var sysRows = function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0]; return g ? g.rows.filter(function (r) { return !inTable(r); }) : []; };
+    byKind.forEach(function (k) {
+      // Accessibility's go into the page's own table, as rows that affect the system.
+      if (k.area === 'Accessibility') { var sr = sysRows(k), was = A11Y_SYS.map(function (r) { return r.key; }).join('|'); A11Y_SYS = sr; if (was !== sr.map(function (r) { return r.key; }).join('|') && typeof fillA11yPage === 'function') setTimeout(fillA11yPage, 0); return; }
+      var to = MOVE[k.area] && document.getElementById(MOVE[k.area]); if (!to) return;
+      var rows = sysRows(k), box2 = to.querySelector(':scope > .cc-sys-moved[data-kind="' + k.area + '"]');
+      var html2 = rows.length ? '<h3 class="cc-mx-sys-head">Across the system</h3><div class="cc-mx-sys">' + issueTableHTML(rows, '', '', k.area) + '</div>' : '';
+      if (!box2 && html2) { box2 = document.createElement('div'); box2.className = 'cc-sys-moved'; box2.setAttribute('data-kind', k.area); to.appendChild(box2); }
+      if (box2 && box2._drawn !== html2) { box2.innerHTML = html2; box2._drawn = html2; box2.hidden = !html2; }
+    });
+    var sysHTML = byKind.filter(function (k) { return !(MOVE[k.area] && document.getElementById(MOVE[k.area])); }).map(function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0], rows = g ? g.rows.filter(function (r) { return !inTable(r); }) : []; return rows.length ? issueTableHTML(rows, '', esc(k.area === 'Control center' ? 'Missing components' : k.area === 'System' ? 'Tokens' : k.area), k.area) : ''; }).filter(Boolean).join('');
     var html = '<div class="cc-todo-head"><p class="pg-par-sum cc-todo-sum">' + chipsRow + '</p></div>' +
       table +
       (sysHTML ? '<h3 class="cc-mx-sys-head">Not tied to one component</h3><div class="cc-mx-sys">' + sysHTML + '</div>' : '');
@@ -469,9 +484,11 @@
   // width. A table can leave a column out by its head (a component's area, every row of which is that component).
   var A11Y_COLS = [
     ['Task nr', function (x) { return TODO_NO[x.r.key] || 1e9; }, function (x) { return ISSUE_CELL.no(x.r); }, 'cc-a11y-no'],
-    ['Component', function (x) { return x.c.name.toLowerCase(); }, function (x) { return '<td><a class="cc-uses-link" href="#' + esc(cid(x.c.name)) + '">' + esc(x.c.name) + '</a></td>'; }, 'cc-a11y-comp'],
+    // What a row affects: a component, linked, or the system as a whole, for what is owed across it (the owner's,
+    // 1 December 2026: those were a table of their own).
+    ['Affects', function (x) { return x.c.system ? '' : x.c.name.toLowerCase(); }, function (x) { return x.c.system ? '<td>System</td>' : '<td><a class="cc-uses-link" href="#' + esc(cid(x.c.name)) + '">' + esc(x.c.name) + '</a></td>'; }, 'cc-a11y-comp'],
     ['WCAG', function (x) { return x.r.k ? x.r.k.sc.split('.').map(function (n) { return ('000' + n).slice(-3); }).join('.') : 'zzz' + x.r.kind; }, function (x) { return ISSUE_CELL.kind(x.r); }, 'cc-a11y-sc'],
-    ['Level', function (x) { return A11Y_LEVELS.indexOf(a11yLevelOf(x.r)); }, function (x) { return '<td>' + esc(a11yLevelOf(x.r)) + '</td>'; }, 'cc-a11y-level'],
+    // No Level column: the criterion's name already says its level, "2.1.1 Keyboard (A)" (the owner's, 1 December 2026).
     ['Who acts', function (x) { return a11yWhoOf(x.r).toLowerCase() || 'zzz'; }, function (x) { return ISSUE_CELL.whoCell(x.r); }, 'cc-a11y-who'],
     ['Status', function (x) { return A11Y_ORDER[x.r.st]; }, function (x) { return ISSUE_CELL.status(x.r); }, 'cc-a11y-st'],
     ['Last checked', function (x) { return x.r.at || ''; }, function (x) { return ISSUE_CELL.updated(x.r); }, 'cc-a11y-at']
@@ -495,11 +512,16 @@
   // The table in scope, drawn the first time with its filters, its sorting and its rows; after that its rows are
   // brought up to date in place (a11yUpdate). only: a component's name, its rows alone and no Component column.
   // Returns true when anything in the table changed.
+  // A component's own rows: the criteria it is tried on, and what is beyond WCAG 2.2 at A and AA, as drawn the first time
+  // and as brought up to date (one list for both, so an update never drops rows and adds them back).
+  function compA11yRows(c) { return a11yPageRows(c).concat(c.stub ? [] : a11yMoreRows(c).map(function (r) { return { r: r, c: c }; })); }
   function a11yTable(scope, only) {
     var key = only || '*', e = A11Y_TABLES[key], c = only ? COMPONENTS.filter(function (k) { return k.name === only; })[0] : null;
-    var fresh = function () { return c ? a11yPageRows(c) : a11yAllRows(); };
+    // A component's own table holds what is beyond WCAG 2.2 at A and AA too (zoom, reduced motion, forced colours, what
+    // no check reads), as rows of the same table, never a second one (the owner's, 1 December 2026).
+    var fresh = function () { return c ? compA11yRows(c) : a11yAllRows(); };
     if (e && e.scope === scope) return a11yUpdate(e, fresh());
-    var cols = a11yColsOf(only ? ['Component'] : []), list = fresh();
+    var cols = a11yColsOf(only ? ['Affects'] : []), list = fresh();
     var card = document.createElement('div'); card.className = 'pg-par-card';
     card.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-a11y-table' + (only ? ' cc-a11y-table--one' : '') + '"><colgroup>' + cols.map(function (col) { return '<col class="' + col[3] + '">'; }).join('') + '<col></colgroup><thead><tr>' + cols.map(function (col) { return '<th data-sort="' + esc(col[0]) + '" aria-sort="none"><button type="button" class="cc-mx-sort">' + esc(col[0]) + MX_TRI + '</button></th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody class="pg-a11y-rows"></tbody></table></div>';
     var table = card.querySelector('table'), tb = table.tBodies[0];
@@ -514,7 +536,8 @@
       var name = th.getAttribute('data-sort'), val = cols.filter(function (col) { return col[0] === name; })[0][1];
       table._sortDir = table._sortKey === name ? -table._sortDir : 1; table._sortKey = name;
       var dir = table._sortDir;
-      Array.prototype.slice.call(tb.rows).sort(function (a, b) { var u = val(a._x), v = val(b._x); return (u < v ? -1 : u > v ? 1 : 0) * dir; }).forEach(function (tr) { tb.appendChild(tr); }); rowsMoved(tb);
+      var sorted = allRows(tb).sort(function (a, b) { var u = val(a._x), v = val(b._x); return (u < v ? -1 : u > v ? 1 : 0) * dir; });
+      if (tb._order) { tb._order = sorted; sorted.forEach(function (tr) { if (tr.parentNode === tb) tb.appendChild(tr); }); } else sorted.forEach(function (tr) { tb.appendChild(tr); }); rowsMoved(tb);
       Array.prototype.forEach.call(table.querySelectorAll('th[data-sort]'), function (h) { h.setAttribute('aria-sort', h.getAttribute('data-sort') === name ? (dir > 0 ? 'ascending' : 'descending') : 'none'); });
     });
     e.bar = filterBar(scope, a11yBarOpts());
@@ -522,9 +545,12 @@
   }
   // Every component's rows, in the page's order: to fix, to check, done, then what is still being tried, each by its
   // task number and its component.
+  var A11Y_SYS = [];   // set by the Status page's count (what belongs to no one component), drawn in this table
   function a11yAllRows() {
     var rows = [];
     COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) { a11yPageRows(c).forEach(function (x) { rows.push(x); }); });
+    // What is owed across the system (no one component), in the same table, its Affects saying System.
+    (A11Y_SYS || []).forEach(function (r) { rows.push({ r: r, c: { name: 'System', system: true } }); });
     return rows.sort(function (p, q) { return A11Y_ORDER[p.r.st] - A11Y_ORDER[q.r.st] || (TODO_NO[p.r.key] || 1e9) - (TODO_NO[q.r.key] || 1e9) || p.c.name.localeCompare(q.c.name); });
   }
   // The table's rows brought up to date where they are: a row whose result changed gets its own cells again, in its
@@ -532,6 +558,10 @@
   // moves. The filters, their counts and what the person chose in them stay.
   function a11yUpdate(e, list) {
     var tb = e.table.tBodies[0], have = {}, changed = false;
+    // The rows the table keeps aside (only the first are in the page, filterBar) come back first, in their order, so a
+    // row out of sight is updated where it is and never drawn a second time; the bar sets them aside again after.
+    var restored = false;
+    if (tb._order) { var back = document.createDocumentFragment(); tb._order.forEach(function (tr) { back.appendChild(tr); }); tb.appendChild(back); tb._order = null; restored = true; }
     // A criterion's row whose key changed (owed to one person, then to two, each a row) keeps its place: matched on the
     // component and the criterion.
     var base = function (k) { return String(k).split('\u0000').slice(0, 2).join('\u0000'); };
@@ -540,7 +570,7 @@
       var n = a11yRowEl(x, e.cols), hid = tr.hidden;
       Array.prototype.slice.call(tr.attributes).forEach(function (a) { tr.removeAttribute(a.name); });
       Array.prototype.forEach.call(n.attributes, function (a) { tr.setAttribute(a.name, a.value); });
-      tr.innerHTML = n.innerHTML; tr.hidden = hid; tr._x = x; tr._sig = n._sig; changed = true;
+      tr.innerHTML = n.innerHTML; tr.hidden = hid; tr._x = x; tr._sig = n._sig; tr._sv = null; changed = true;   // its sort values read again (35)
     };
     var lastOf = {};
     list.forEach(function (x) {
@@ -562,7 +592,8 @@
     });
     // A row that no longer applies goes, a mark left where it was.
     Object.keys(have).forEach(function (k) { var m = document.createComment(''); tb.replaceChild(m, have[k]); e.gone[k] = e.gone[base(k)] = m; changed = true; });
-    if (!changed) return false;
+    // Nothing changed: the rows brought back are set aside again all the same, or the whole table would stay in the page.
+    if (!changed) { if (restored && e.bar && e.bar._refresh) e.bar._refresh(); return false; }
     if (e.bar && e.bar.isConnected && e.bar._refresh) e.bar._refresh();
     else e.bar = filterBar(e.scope, a11yBarOpts());
     tableNone(e.table, 'criteria');
@@ -572,24 +603,24 @@
   // A component's Accessibility area: the page's table limited to it, then what the page leaves out of its own rows.
   function a11yArea(box, c) {
     a11yTable(box, c.name);
-    var more = box.querySelector(':scope > .pg-a11y-more'), extra = a11yMoreRows(c);
-    if (more) more.innerHTML = extra.length ? issueTableHTML(extra, 'pg-a11y-rows', esc('Beyond WCAG 2.2 at A and AA, and what no check reads'), 'Accessibility') : '';
+    var more = box.querySelector(':scope > .pg-a11y-more');
+    if (more) more.innerHTML = '';   // its rows are in the table above now
   }
   // The page: drawn the first time it is asked for, then each table this code drew is brought up to date (every
   // component's area too), and the cards counted again from what is known.
   function fillA11yPage() {
-    Object.keys(A11Y_TABLES).forEach(function (k) { var e = A11Y_TABLES[k]; if (k !== '*') a11yUpdate(e, a11yPageRows(COMPONENTS.filter(function (c) { return c.name === k; })[0] || { name: k })); });
+    Object.keys(A11Y_TABLES).forEach(function (k) { var e = A11Y_TABLES[k]; if (k !== '*') { var cc = COMPONENTS.filter(function (c) { return c.name === k; })[0] || { name: k, stub: true }; a11yUpdate(e, compA11yRows(cc)); } });
     var sec = a11ySec; if (!sec) return;
     var first = !A11Y_TABLES['*'];
     var drawn = a11yTable(sec, null);
     if (!first && !drawn) return;
     // A card a level, counting criteria across the system (a11yCriteria, the Status page's count), with a bar for each
     // principle. Only what is known counts: a row still being tried counts once its try ends.
-    var bySc = a11yCriteria(Array.prototype.map.call(A11Y_TABLES['*'].table.tBodies[0].rows, function (tr) { return tr._x.r; }));
+    var bySc = a11yCriteria(allRows(A11Y_TABLES['*'].table.tBodies[0]).filter(function (tr) { return tr._x; }).map(function (tr) { return tr._x.r; }));
     // Levels build on each other, as WCAG conformance does: Level AA is every criterion of A and of AA, the Status page's
     // number, never the AA criteria alone (the owner's, 15 November 2026).
     var IN_LEVEL = { A: ['A'], AA: ['A', 'AA'] };
-    var levelCard = function (lv) { return doneCard('Level ' + lv, Object.keys(bySc).filter(function (sc) { return IN_LEVEL[lv].indexOf(bySc[sc].level) >= 0 && bySc[sc].principle; }).map(function (sc) { return { area: bySc[sc].principle, state: A11Y_ST[bySc[sc].st] }; }), A11Y_LEVEL_HOW[lv]); };
+    var levelCard = function (lv) { return doneCard('Level ' + lv, Object.keys(bySc).filter(function (sc) { return IN_LEVEL[lv].indexOf(bySc[sc].level) >= 0 && bySc[sc].principle; }).map(function (sc) { return { state: A11Y_ST[bySc[sc].st] }; }), A11Y_LEVEL_HOW[lv], ['Met', 'Review', 'Issues']); };
     Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-health-box'), function (n) { n.remove(); });
     doneCards(sec, levelCard('A') + levelCard('AA'));
     labelCells(sec);

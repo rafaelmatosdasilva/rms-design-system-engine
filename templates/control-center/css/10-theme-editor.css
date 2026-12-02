@@ -1,6 +1,6 @@
 /* The theme editor (36-theme-editor.js): the page's own controls, laid out for its panel: the form on the left, the preview on the right. */
 .cc-ts-split { display: grid; grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr); gap: var(--cc-space-xl); align-items: start; }
-.cc-ts-preview { position: sticky; top: var(--cc-space-l); min-width: 0; }
+.cc-ts-preview { position: sticky;  min-width: 0; }
 .cc-ts-preview-head { display: flex; align-items: center; gap: var(--cc-space-m); flex-wrap: wrap; }
 /* The editor's card heads one height, the preview's: a control's height and 4px above and below it, whatever they hold. */
 #cc-theme-panel :is(.cc-ts-preview-head, .cc-ts-pick-head) { box-sizing: border-box; min-height: calc(var(--cc-control-h) + 2 * var(--cc-space-xs) + var(--cc-line-width, 1px)); padding-block: var(--cc-space-xs); display: flex; align-items: center; }
@@ -30,7 +30,7 @@
 
 /* Wider than a row's panel: the form and a whole screen side by side. */
 #cc-theme-panel .cc-comp-panel-box { width: min(100vw, 96vw); }
-.cc-ts-ramps { display: flex; flex-direction: column; gap: var(--cc-space-xxs); margin-top: var(--cc-space-xs); }
+
 .cc-ts-ramp { display: flex; align-items: center; gap: 2px; }
 .cc-ts-ramp-label { flex: 0 0 2.5rem; font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-ts-step { flex: 1 1 0; height: 1.25rem; border-radius: calc(var(--cc-radius-s) / 4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-text) 12%, transparent); }
@@ -38,7 +38,7 @@
 .cc-ts-link code { font-size: var(--cc-xs); overflow-wrap: anywhere; }
 .cc-ts-frame { position: absolute; top: 0; left: 0; border: 0; display: block; transform-origin: 0 0; background: transparent; }
 /* A colour: light and dark side by side, each a field with its swatch inside (a square with round corners). */
-.cc-ts-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-s); }
+.cc-ts-pair { display: grid;  gap: var(--cc-space-s); }
 .cc-ts-colour input[type="color"] { flex: none; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: calc(var(--cc-control-radius) / 2); background: transparent; cursor: pointer; overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-text) 16%, transparent); }
 .cc-ts-colour input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .cc-ts-colour input[type="color"]::-webkit-color-swatch { border: var(--cc-line-width, 1px) solid color-mix(in srgb, var(--cc-text) 22%, transparent); border-radius: calc(var(--cc-control-radius) / 2); }   /* a hairline round the colour: it shows on a background of the same colour */
@@ -68,7 +68,7 @@
 .cc-dd-option.cc-ts-saved { display: flex; align-items: center; gap: var(--cc-space-s); }
 .cc-ts-saved-name { flex: 1 1 auto; min-width: 0; }
 .cc-ts-saved-acts { flex: none; display: flex; gap: var(--cc-space-xxs); margin-block: calc(-1 * var(--cc-space-xs)); }   /* its buttons never make the row taller than the others */
-.cc-ts-act svg { width: var(--cc-mark); height: var(--cc-mark); }
+
 #cc-brand-select-list { min-width: 15rem; }
 #cc-brand-select-list .cc-dd-option { white-space: nowrap; }
 .cc-ts-saved-name { overflow: hidden; text-overflow: ellipsis; }
@@ -97,7 +97,7 @@
 .cc-ts-trail { padding: 0; border: 0; background: none; color: var(--cc-muted); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
 .cc-ts-trail:hover { color: var(--cc-text); }
 .cc-ts-trail-sep { color: var(--cc-muted); }
-.cc-ts-tok-field > .cc-ts-pair { flex: 1 1 auto; }
+
 .cc-ts-tok-group { margin: var(--cc-space-xl) 0 var(--cc-space-xs); padding-top: var(--cc-space-l); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); text-transform: none; }   /* each part of the component a section of its own */
 .cc-ts-tok-group:first-child { margin-top: var(--cc-space-s); padding-top: 0; border-top: 0; }
 .cc-ts .pg-controls > .pg-ctl.cc-ts-tok > .cc-mode-label { flex: 0 0 8rem; font-size: var(--cc-s); overflow-wrap: anywhere; }
@@ -112,7 +112,7 @@
   #cc-theme-panel .cc-tk-detail > .cc-panel-head { flex: none; }
   #cc-theme-panel .cc-tk-detail > .cc-panel-body { flex: 1 1 auto; min-height: 0; }
   #cc-theme-panel .cc-ts-split { height: 100%; min-height: 0; align-items: stretch; }
-  #cc-theme-panel .cc-ts { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--cc-space-xs); }
+  #cc-theme-panel .cc-ts { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain;  }
   #cc-theme-panel .cc-ts-preview { position: static; align-self: start; }
   #cc-theme-panel .cc-panel-body .pg-inspect-head.cc-ts-pick-head { top: 0; }
 }
@@ -149,7 +149,7 @@
 .cc-ts-preview:fullscreen > .cc-ts-preview-head { position: static; top: auto; }   /* the page's sticky heads stop under its own bar, which full screen has not */
 /* A colour's hex in full, light and dark alike: each field as wide as seven characters and its tags, the pair one above
    the other where the row is too narrow for both side by side. */
-.cc-ts-pair { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+
 .cc-ts-colour .cc-ts-hex { min-width: 7.5ch; font-variant-numeric: tabular-nums; }
 /* A colour field: its swatch, then its hex with Light or Dark small under it, then its reset; the hex has the field's
    whole width, so it is read and selected in full. */
@@ -185,13 +185,12 @@
 .cc-ts-bps { justify-items: stretch; }
 /* A token linked to another: what it follows under its name, and the button that detaches it (or links it again). */
 .cc-ts-alias { display: flex; align-items: center; gap: var(--cc-space-xxs); margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-ts-tok.is-linked .cc-ts-tok-field { opacity: 0.55; }
+
 .cc-ts .pg-controls > .pg-ctl.cc-ts-tok > .cc-mode-label { display: flex; flex-direction: column; }
 /* A breakpoint's number as a colour's hex is laid out: the value, its breakpoint small under it, − and + at either side. */
-.cc-ts-bps > .cc-ts-bp.cc-ts-num { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--cc-space-xs); row-gap: 0; align-items: center; height: auto; min-height: var(--cc-control-h); padding-block: var(--cc-space-xxs); }
-.cc-ts-bp > .cc-ts-step-btn[data-step="-1"] { grid-column: 1; grid-row: 1 / 3; }
-.cc-ts-bp > .cc-ts-step-btn[data-step="1"] { grid-column: 3; grid-row: 1 / 3; }
-.cc-ts-bp > .cc-ts-hex { grid-column: 2; grid-row: 1; align-self: end; text-align: left; width: auto; }
+.cc-ts-bps > .cc-ts-bp.cc-ts-num { display: grid;  grid-template-rows: auto auto;  row-gap: 0; align-items: center; height: auto; min-height: var(--cc-control-h); padding-block: var(--cc-space-xxs); }
+
+.cc-ts-bp > .cc-ts-hex { grid-column: 2; grid-row: 1; align-self: end; text-align: left;  }
 .cc-ts-bp > .cc-ts-mode-tag { grid-column: 2; grid-row: 2; align-self: start; margin-top: calc(-1 * var(--cc-space-xs)); font-size: var(--cc-xs); line-height: var(--cc-lh); }
 /* In a field that fills its row, the value (its number, unit and reset) sits in the middle, − and + at the ends. */
 .cc-ts-num:not(.cc-ts-bp) .cc-ts-hex { flex: none; field-sizing: content; min-width: 1ch; width: auto; text-align: center; }

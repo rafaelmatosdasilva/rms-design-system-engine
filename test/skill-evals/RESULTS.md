@@ -2,6 +2,59 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Merge main: the control center's rename (#805) carried into this branch's work (continuous evaluation)
+
+What changed since the entry below (engine e3df4772): test-tools: bump the framework-tools group across 2 directories with 2 updates (#835); What keeps coming back, ranked, and proof that the guard put on it holds (#841); Control center: right on Windows, Identity in each theme's own colours; web-features and Playwright moved with what passed, since the job that does it cannot open a pull request (#856); Identity: white words on the main tile in Light, every word on a colour readable; The engine's own files, the page's names and its code say control center too (#805). The guide changed in `reference/personality.md`, `reference/usage.md`, `rms-design-system-engine.md`.
+
+Guide set measured: `03651ee7a2e1` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 13a5e25f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 2edb5eb5` `rms-design-system-engine.md c6e8d2dd`
+
+| Haiku, engine b4de10a8 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.049 | 0.049 |
+| Input a run | 81k | 81k |
+| Turns a run | 3.3 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 81k a run against 81k, in 3.3 turns against 3.3. no task changed state, and no run moved: the same result. Records: `records/2026-12-02-merge-main-the-control-center`.
+
+## 2026-12: Control center: a system's themes as stylesheets show on Identity and the Tokens page (continuous evaluation)
+
+What changed since the entry below (engine 3c38bdb7): test-tools: bump cross-spawn from 7.0.6 to 7.1.2 in /test/.cra-tools (#855); test-tools: bump cross-spawn from 7.0.6 to 7.1.2 in /test/.lint-tools (#854); test-tools: bump cross-spawn in /test/.vue-cli-tools (#850); test-tools: bump ws from 7.5.13 to 7.5.14 in /test/.vue-cli-tools (#851); A browser check.s pass, tied to the files it read, and a push held without one (#847); Control center redesign: the page's own look, faster to open, cleaner CSS; Control center: tests brought up to the redesign, two table bugs, steadier page pictures; Control center: the Rules table sorts again, a cell's status sits on the row's middle; Control center: a system's themes as stylesheets show on Identity and the Tokens page. The guide changed in `reference/usage.md`.
+
+Guide set measured: `54fe0a09a061` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 13a5e25f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md b1b92df5` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine e3df4772 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.051 | 0.049 |
+| Input a run | 89k | 81k |
+| Turns a run | 3.6 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 81k a run against 89k, in 3.3 turns against 3.6. no task changed state, and no run moved: the same result. Records: `records/2026-12-02-control-center-a-system-s`.
+
+## 2026-12: Control center redesign: the page's own look (continuous evaluation)
+
+What changed since the entry below (engine 4b783870): A page the control center opens lands at its top on macOS too (#832); Control center: one type scale, tables that fit at every width, one overlay (#822); Media query widths, CSS variable loops, the same files run to run, and a patch that breaks another check held back (#833); The Style Dictionary export built by Style Dictionary itself in the tests (#834); A guideline page's links to Figma followed to the node they name (#836); Each example on a guideline page drawn by the system's own build, and the accessibility count made of checks alone (#837); A pull request merges only once it is up to date with main, so its checks ran on what it lands on (#838); The decision records' chain held together: a missing record, a loop, two decisions in force, superseded by nothing, a status nobody can read (#839); The Playground held to what its controls offer: an option never drawn, a default that is no option, two options that draw the same (#840); A browser a loaded machine could not start is waited out, not failed (#842); The installed engine is a clone of its own, never a link to where it is developed (#844); Every figure the control center shows, counted again from the facts (#846); Every browser the engine starts reads a busy machine the same way (#843); A spec the engine wrote, held to the component it was written from (#845); The pull request at the front of the queue is brought up to date by the merge that put it behind (#849); test-tools: bump cross-spawn from 7.0.6 to 7.1.2 in /test/.eval-tools (#852); A launch that cannot run is counted, not timed (#857); test-tools: bump terser from 5.51.2 to 5.51.4 in /test/.nuxt-tools (#853); test-tools: bump http-proxy-middleware in /test/.vue-cli-tools (#848); Two automations that did all their work and died on the last line (#858); Control center redesign: the page's own look, faster to open, cleaner CSS. The guide changed in `reference/usage.md`.
+
+Guide set measured: `cc4e131a4cd7` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 66fc2449` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e9f0f212` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 13a5e25f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 851bd4e2` `reference/usage.md cc7b6b30` `rms-design-system-engine.md 03bcbbbe`
+
+| Haiku, engine 3c38bdb7 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.053 | 0.051 |
+| Input a run | 95k | 89k |
+| Turns a run | 3.4 | 3.6 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 89k a run against 95k, in 3.6 turns against 3.4. no task changed state, and no run moved: the same result. Records: `records/2026-12-02-control-center-redesign-the-page`.
 ## 2026-12: The rename carried into what main added while this branch waited (continuous evaluation)
 
 What changed since the entry below (engine 4b783870): The rename carried into what main added while this branch waited.

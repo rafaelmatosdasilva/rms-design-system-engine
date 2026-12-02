@@ -846,7 +846,7 @@ Answer with `--lesson-answer <id> yes` or `no`. `--rule "<sentence>"` gives a st
 
 - Every full run ends with one line: how many lessons hold and as what, what waits for your yes, and what came back.
 - `--lessons` lists each lesson with what it became, the proposed rules and the changed lines. `--unlesson <id>` takes one back.
-- The control center shows them with the decisions, on the History page and on each component's History, with what each became.
+- The control center shows them with the decisions, on the Activity page and on each component's Activity, with what each became.
 - Agents are told what a lesson ruled out, the same way they are told every other decision.
 
 The page review reads each screen's structure. How a page looks, rather than how it is built, is judged only when you ask a model to (below), and a lesson about it is kept as a rule for your guidelines.

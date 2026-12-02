@@ -57,10 +57,11 @@ test('in Chrome: the screen\'s task opens its layer in Figma, from the system\'s
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     const row = `[...document.querySelectorAll('tr[data-row-detail]')].find((tr) => /1\\.4\\.3 Contrast \\(Minimum\\), on the "Checkout" screen/.test(tr.textContent))`;
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true, 'the screen\'s problem is a row');
+    // The Who acts cell found by its column's name: the order of the columns is the table's own.
     const seen = await run(`(async () => {
       const tr = ${row}; tr.scrollIntoView(); (tr.cells[2] || tr.cells[0]).click(); await new Promise((r) => setTimeout(r, 400));
       const m = document.querySelector('#cc-row-panel:not([hidden])'), a = m && m.querySelector('a[data-see="cc-cx-figma"]');
-      return { open: !!m, found: m ? m.innerText.includes('"Pay now" (2 times) is 2.96:1') : false, who: tr.cells[2].textContent.trim(), a: a ? [a.getAttribute('target'), a.href, a.textContent.trim(), !!a.querySelector('svg')] : null };
+      return { open: !!m, found: m ? m.innerText.includes('"Pay now" (2 times) is 2.96:1') : false, who: (() => { const i = [...tr.closest('table').querySelectorAll('thead th')].findIndex((th) => /Who acts/.test(th.textContent)); return i >= 0 ? tr.cells[i].textContent.trim() : ''; })(), a: a ? [a.getAttribute('target'), a.href, a.textContent.trim(), !!a.querySelector('svg')] : null };
     })()`);
     assert.equal(seen.open, true, 'its panel opened');
     assert.equal(seen.who, 'You in Figma');

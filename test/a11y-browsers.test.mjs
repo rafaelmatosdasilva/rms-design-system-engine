@@ -67,7 +67,7 @@ test('each browser is named with the version it was, and a run saved without ver
 });
 
 test('what a row and a run say when no other browser tried it', () => {
-  assert.match(triedIn({ browser: 'each', pass: true }), /^Tried in Chrome\. This is one a browser decides: Firefox and WebKit try it/);
+  assert.match(triedIn({ browser: 'each', pass: true }), /^Tried in Chrome\. This is one a browser decides, and Firefox and WebKit try it/);
   assert.match(triedIn({ browser: 'each' }), /^Tried in Chrome alone\. .* the pass in them does not try it yet\.$/);
   assert.match(BROWSER_RUN_LINE, /answered for Chrome alone this run/);
   assert.doesNotMatch(BROWSER_RUN_LINE, /\/|installed|\bhere\b/);
