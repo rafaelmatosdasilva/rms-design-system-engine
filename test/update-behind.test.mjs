@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { nextBehind, movable, queueLines, run } from '../lib/update-behind.mjs';
+import { nextBehind, movable, queueLines, run, NO_OWN_TOKEN } from '../lib/update-behind.mjs';
 import { stalled, BEHIND_HOURS } from '../lib/merge-stalled.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,4 +70,23 @@ test('the queue asks the state, because the merge that matters never arrives as 
   assert.match(yml, /GITHUB_TOKEN/, 'the reason is written where the next person will read it');
   assert.match(yml, /- cron: '\*\/15 \* \* \* \*'/);
   assert.match(yml, /push:\n {4}branches: \[main\]/, 'and the push trigger stays, because it is immediate when it fires');
+});
+
+// Made with the default GITHUB_TOKEN, the update is the bot's push: the pull request's runs wait for an approval, and
+// runs started any other way are not counted by the branch rules (#863, 2 December 2026, green and unmergeable).
+test('the update is made as the owner, and says so plainly when it cannot be', () => {
+  const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'update-behind.yml'), 'utf8');
+  assert.match(yml, /GH_TOKEN: \$\{\{ secrets\.UPDATE_BEHIND_TOKEN \|\| github\.token \}\}/, 'the owner\'s token first, the default only as a fallback');
+  assert.match(yml, /UPDATE_BEHIND_OWN_TOKEN: \$\{\{ secrets\.UPDATE_BEHIND_TOKEN != '' \}\}/);
+  assert.match(yml, /Contents and Pull\n?# ?requests read and write/, 'which token, written where the next person reads it');
+  assert.doesNotMatch(yml, /actions: write/, 'it starts no workflow itself: runs it starts are not counted');
+  const said = [];
+  const log = console.log;
+  console.log = (l) => said.push(l);
+  try {
+    run('update', { prs: [pr(1)], update: () => {}, ownToken: false });
+    run('update', { prs: [pr(2)], update: () => {}, ownToken: true });
+  } finally { console.log = log; }
+  assert.ok(said.some((l) => l.startsWith('::warning') && l.includes('#1') && l.includes(NO_OWN_TOKEN)), 'without the secret the run says the branch will wait');
+  assert.ok(!said.some((l) => l.startsWith('::warning') && l.includes('#2')), 'with it, nothing to warn of');
 });

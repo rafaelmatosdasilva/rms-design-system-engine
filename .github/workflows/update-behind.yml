@@ -18,6 +18,14 @@
 # So it asks every quarter of an hour. The push trigger stays because it is immediate when it does fire, and the ask is
 # what makes the queue move whoever did the merging. Fifteen minutes bounds how long the front of the queue waits; the
 # job itself is one API call and a rebase, and does nothing at all when nothing is behind.
+#
+# The update is made with UPDATE_BEHIND_TOKEN, a token of the owner's own (a fine-grained one with Contents and Pull
+# requests read and write on this repository alone). Made with the default GITHUB_TOKEN, the merge commit it pushes is
+# the bot's: the pull request's own runs were created but held for an approval nobody gives, and runs this job started
+# itself by workflow_dispatch passed and were not counted, since the branch rules count only the pull request's own
+# (#863 sat green and unmergeable through both, 2 December 2026; #866 tried the second and was taken back out). Pushed
+# as the owner, the update starts the pull request's runs like any push of theirs. Without the secret the job still
+# moves the queue with the default token, and says in the run's summary that the branch it moved will wait.
 name: Update behind
 
 on:
@@ -49,6 +57,7 @@ jobs:
           node-version: 22
       - name: Bring the pull request at the front of the queue up to date
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
+          UPDATE_BEHIND_OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node lib/update-behind.mjs update
