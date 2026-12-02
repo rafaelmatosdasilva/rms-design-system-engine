@@ -50,3 +50,31 @@ test('Figma\'s tokens from the capture: each in its own collection, every mode, 
   assert.deepEqual(page.find((x) => x.figma === 'edge/top').aliases, ['edge/left', 'edge/left']);
   assert.equal(page.find((x) => x.figma === 'edge/left').type, 'border', 'what it styles: Figma\'s scope first');
 });
+
+// A token linked to its code variable, the way the page reads a theme's value through it: by the capture's own name
+// with dashes, else by the system's naming convention, else, a token of fixed colours, by the variable with its colours
+// whose name says the same, and a token that points at another through that one.
+test('each token linked to the code variable a theme changes it through', async () => {
+  const { linkCodeVars } = await import('../lib/styleguide-data.mjs');
+  const { modeDeclsOf } = await import('../lib/figma-brands.mjs');
+  const css = ':root { --neutral-100: #0a0a0a; --chrome-bg: #0a0a0a; --node-border-selected: var(--neutral-100); --surface-medium: #f7f7f7; }\n'
+    + '@media (prefers-color-scheme: dark) { :root { --neutral-100: #f5f5f5; --chrome-bg: #2c2c2c; --surface-medium: #212121; } }';
+  const modes = [{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'dark-media' }];
+  const list = [
+    { figma: 'node/border/selected/color', var: null, modes: ['Light', 'Dark'], values: ['#0a0a0a', '#f5f5f5'] },
+    { figma: 'primitives/Neutral 100', var: null, modes: ['Light', 'Dark'], values: ['#0a0a0a', '#f5f5f5'] },
+    { figma: 'panel/background/color', var: null, modes: ['Light', 'Dark'], values: ['#f7f7f7', '#212121'], aliases: ['surface/medium/color', 'surface/medium/color'] },
+    { figma: 'surface/medium/color', var: null, modes: ['Light', 'Dark'], values: ['#f7f7f7', '#212121'] },
+    { figma: 'title/color', var: null, modes: ['Light', 'Dark'], values: ['#0a0a0a', '#f5f5f5'], aliases: ['primitives/Neutral 100', 'primitives/Neutral 100'] },
+    { figma: 'odd/color', var: null, modes: ['Light', 'Dark'], values: ['#0a0a0a', '#f5f5f5'] },
+  ];
+  const toVar = (n) => '--' + String(n).replace(/\/color$/, '').replace(/[/\s]+/g, '-').replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+  linkCodeVars(list, css, { toVar, decls: (m) => modeDeclsOf(css, m, modes) });
+  const at = (n) => list.find((t) => t.figma === n).var;
+  assert.equal(at('node/border/selected/color'), '--node-border-selected', 'the system\'s naming convention');
+  assert.equal(at('surface/medium/color'), '--surface-medium');
+  assert.equal(at('primitives/Neutral 100'), '--neutral-100', 'its colours in every mode and its name: never --chrome-bg, which only shares a colour');
+  assert.equal(at('panel/background/color'), '--surface-medium', 'a token that points at another, through that one');
+  assert.equal(at('title/color'), '--neutral-100', 'pointing at a primitive the list does not hold: the variable with its colours named for it');
+  assert.equal(at('odd/color'), null, 'the same colours and no name in common: left unlinked rather than guessed');
+});

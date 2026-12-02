@@ -136,3 +136,39 @@ test('fontFaces: one file per weight and style, the smallest format the folder h
   assert.match(faces[1], /font\/otf;.*font-weight: 700; font-style: italic/);
   assert.match(faces[2], /font\/woff;.*font-weight: 400; font-style: normal/);
 });
+
+// A system that writes its dark mode as a media query (dark-media): its brands are read as it writes them, each mode on
+// its own, never the dark values folded into the light ones.
+const ACME_THEME = ':root { --neutral-100: #0a0a0a; --neutral-900: #f7f7f7; --surface: var(--neutral-900); --text: var(--neutral-100); --chrome: #ffffff; }\n'
+  + '@media (max-width: 480px) { :root { --gap: 4px; } }\n'
+  + '@media (prefers-color-scheme: dark) { :root { --neutral-100: #f5f5f5; --neutral-900: #212121; } }';
+const ACME_MODES = [{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'dark-media' }];
+test('a stylesheet read block by block, each with the media query it sits in', async () => {
+  const { cssBlocks, modeDeclsOf } = await import('../lib/figma-brands.mjs');
+  const blocks = cssBlocks(ACME_THEME);
+  assert.deepEqual(blocks.map((b) => [b.media, b.sel]), [[null, ':root'], ['(max-width: 480px)', ':root'], ['(prefers-color-scheme: dark)', ':root']]);
+  assert.equal(modeDeclsOf(ACME_THEME, 'Light', ACME_MODES)['--neutral-900'], '#f7f7f7', 'the base mode is the top level alone');
+  assert.equal(modeDeclsOf(ACME_THEME, 'Light', ACME_MODES)['--gap'], undefined, 'a media query of no mode is no mode\'s');
+  assert.equal(modeDeclsOf(ACME_THEME, 'Dark', ACME_MODES)['--neutral-900'], '#212121', 'dark-media: the base, then the dark query over it');
+  assert.equal(modeDeclsOf(ACME_THEME, 'Dark', ACME_MODES)['--surface'], 'var(--neutral-900)');
+});
+test('a brand stylesheet of a dark-media system: its dark block (as the system writes it, or under data-color) is Dark', async () => {
+  const { brandsFromCss } = await import('../lib/figma-brands.mjs');
+  for (const dark of ['@media (prefers-color-scheme: dark) { :root { --neutral-100: #eeeff1; } }', '[data-color="dark"] { --neutral-100: #eeeff1; }']) {
+    const snap = brandsFromCss([{ name: 'blue.css', css: `:root { --neutral-100: #0a0b0f; --surface: var(--neutral-900); }\n${dark}` }], { modes: ACME_MODES });
+    const c = snap.collections[0];
+    assert.deepEqual(c.modes, ['Light', 'Dark']);
+    assert.deepEqual(c.overrides['--neutral-100'], { Light: '#0a0b0f', Dark: '#eeeff1' }, dark);
+    assert.deepEqual(c.overrides['--surface'], { Light: { alias: '--neutral-900' } }, 'an alias kept as one');
+  }
+});
+test('a brand that names the code\'s variables gives each Figma token the value it comes to inside the brand', async () => {
+  const { tokensThrough, modeDeclsOf } = await import('../lib/figma-brands.mjs');
+  const toVar = (n) => ({ 'surface/color': '--surface', 'text/color': '--text', 'chrome/color': '--chrome', 'gone/color': '--gone' })[n] ?? `--${n}`;
+  const overrides = { '--neutral-900': { Light: '#f0f1f5', Dark: '#101217' }, '--neutral-100': { Light: '#0a0b0f' } };
+  const via = tokensThrough(overrides, { names: ['surface/color', 'text/color', 'chrome/color', 'gone/color'], toVar, decls: (m) => modeDeclsOf(ACME_THEME, m, ACME_MODES) });
+  assert.deepEqual(via['surface/color'], { Light: '#f0f1f5', Dark: '#101217' }, 'through its alias, in each mode');
+  assert.deepEqual(via['text/color'], { Light: '#0a0b0f' }, 'only where it differs from the system');
+  assert.equal(via['chrome/color'], undefined, 'a token the brand does not reach keeps the system\'s value');
+  assert.equal(via['gone/color'], undefined, 'nor one the code has no variable for');
+});
