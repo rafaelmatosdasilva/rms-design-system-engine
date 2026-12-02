@@ -367,5 +367,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-11-30-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine d84183ff) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 | `2026-11-30-merge-remote-tracking-branch-origin-2` | The 25 guide tasks on Haiku (engine 4b783870) | "Merge remote-tracking branch 'origin/main' into feat/control-center-type-scale" |
 | `2026-12-02-control-center-redesign-the-page` | The 25 guide tasks on Haiku (engine 3c38bdb7) | "Control center redesign: the page's own look" |
+| `2026-12-02-control-center-a-system-s` | The 25 guide tasks on Haiku (engine e3df4772) | "Control center: a system's themes as stylesheets show on Identity and the Tokens page" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
