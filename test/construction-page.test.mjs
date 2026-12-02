@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import { figmaRules, familyRules, tokenRules, codeRules, constructionView } from '../lib/construction-page.mjs';
 
 const byId = (rules, id) => rules.find((r) => r.id === id);
@@ -104,7 +104,7 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   const tpl = templateText();
   const page = tpl.slice(tpl.indexOf('if (DATA.construction)'), tpl.indexOf('// The changes made in Figma: each change made'));
   assert.deepEqual([...page.matchAll(/\n      \['([^']+)', function \(r\)/g)].map((m) => m[1]), ['Rule', 'Area', 'Source', 'Follow it', 'Owned by', 'Status'], 'one head a column, each sorting by it; no To do column');
-  assert.match(page, /'<th data-sort="' \+ esc\(c\[0\]\) \+ '" aria-sort="none"><button type="button" class="sg-mx-sort">' \+ esc\(c\[0\]\) \+ MX_TRI/, 'every head a button, with the mark of the column sorted by');
+  assert.match(page, /'<th data-sort="' \+ esc\(c\[0\]\) \+ '" aria-sort="none"><button type="button" class="cc-mx-sort">' \+ esc\(c\[0\]\) \+ MX_TRI/, 'every head a button, with the mark of the column sorted by');
   assert.match(page, /table\._sortDir = table\._sortKey === key \? -table\._sortDir : 1;/, 'the same head again sorts the other way round, each table its own order');
   assert.ok(!/data-chip-group=/.test(page), 'which side a rule is on is a column, never a chip');
   assert.ok(!/label: 'In Figma'|label: 'In the code'|label: 'Notes'/.test(page), 'which side a rule is on is a filter of its own, never a chip beside the statuses');
@@ -115,6 +115,6 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   // Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
   assert.match(page, /var body = card\('What to do', lead\) \+ \(r\.detail \? card\('Description', '<p>' \+ esc\(r\.detail\) \+ '<\/p>'\) : ''\) \+ placesCard \+ \(r\.status === 'rule' \? '' : card\(\(byComponent\(r\) \? 'Components it changes \(' : 'Places it changes \('\) \+ n \+ '\)', list\)\)\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, then every component it changes, then each column of the table');
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
-  const gen = readFileSync(new URL('../lib/styleguide-gen.mjs', import.meta.url), 'utf8');
+  const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /const constructionShow = controlCenterOf\(cfg\)\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');
 });

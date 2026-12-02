@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 // Each root entry and the module in lib/ it loads. control-center-files.mjs is control-center-files.mjs by the name it had
 // before the page was called the control center: a publishing job written then still names it (old-names.mjs).
-const LOADS = { 'audit.mjs': 'audit.mjs', 'control-center-files.mjs': 'styleguide-files.mjs', 'guard.mjs': 'guard.mjs', 'mcp.mjs': 'mcp.mjs', 'styleguide-files.mjs': 'styleguide-files.mjs' };
+const LOADS = { 'audit.mjs': 'audit.mjs', 'control-center-files.mjs': 'control-center-files.mjs', 'guard.mjs': 'guard.mjs', 'mcp.mjs': 'mcp.mjs', 'styleguide-files.mjs': 'control-center-files.mjs' };
 const ENTRIES = Object.keys(LOADS).sort();
 
 test('a module goes in lib/: the root holds only the entries people\'s setups name', () => {

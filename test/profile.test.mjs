@@ -12,7 +12,7 @@ const HOST = 'gitlab.acme.test';
 const mine = {
   name: 'Acme DS', figmaFileKey: 'KEY1', paths: { snapshotVars: 'src/figma-vars.snapshot.json' },
   intentLayer: { gitlab: `https://${HOST}/design/intent`, autoFix: 'commit', draftModel: 'small' },
-  codeRoots: ['/Users/someone/acme'], styleguide: { out: 'site/index.html', modules: [{ path: '~/mod' }] },
+  codeRoots: ['/Users/someone/acme'], controlCenter: { out: 'site/index.html', modules: [{ path: '~/mod' }] },
   webhook: { url: 'https://hooks.acme.test/x', secret: 's3' }, figma: { token: 'figd_x', apiKey: 'k' },
   stores: { snapshots: { read: { gitlab: `https://${HOST}/design/snapshots`, tokenEnv: 'ACME_SNAPSHOTS_TOKEN' } } },
 };
@@ -24,7 +24,7 @@ test('an exported profile holds the shared setup and the stores: no token, nothi
   assert.equal(p.project, `https://${HOST}/web/library`);
   assert.equal(p.stores.snapshots.read.tokenEnv, 'ACME_SNAPSHOTS_TOKEN', 'the name of a token variable stays; never its value');
   assert.equal(p.config.figmaFileKey, 'KEY1');
-  assert.equal(p.config.styleguide.out, 'site/index.html');
+  assert.equal(p.config.controlCenter.out, 'site/index.html');
   for (const gone of ['figd_x', 'secret', 's3', 'apiKey', 'autoFix', 'draftModel', 'codeRoots', '/Users/someone', 'webhook', 'modules']) assert.ok(!text.includes(gone), `${gone} is not in the profile`);
   assert.doesNotThrow(() => validate(p));
 });
@@ -100,10 +100,10 @@ test('a part this engine does not know yet is left unused and named, never a ref
 });
 
 test('a store\'s notify survives a profile: the CI to tell and the name of its variable, never a credential', () => {
-  const profile = { profile: 1, name: 'Acme', stores: { styleguide: { write: `https://${HOST}/design/site`, notify: [{ url: 'https://ci.acme.test/job/site/build', authEnv: 'ACME_CI_AUTH', token: 'x' }, 'https://hooks.acme.test/site'] } } };
+  const profile = { profile: 1, name: 'Acme', stores: { controlCenter: { write: `https://${HOST}/design/site`, notify: [{ url: 'https://ci.acme.test/job/site/build', authEnv: 'ACME_CI_AUTH', token: 'x' }, 'https://hooks.acme.test/site'] } } };
   const next = applyProfile({}, profile, { source: 'p.json', sha: 'abc', now: '2026-10-24' });
-  assert.deepEqual(next.stores.styleguide.notify, [{ url: 'https://ci.acme.test/job/site/build', authEnv: 'ACME_CI_AUTH' }, 'https://hooks.acme.test/site']);
-  assert.deepEqual(exportProfile(next).stores.styleguide.notify, next.stores.styleguide.notify);
+  assert.deepEqual(next.stores.controlCenter.notify, [{ url: 'https://ci.acme.test/job/site/build', authEnv: 'ACME_CI_AUTH' }, 'https://hooks.acme.test/site']);
+  assert.deepEqual(exportProfile(next).stores.controlCenter.notify, next.stores.controlCenter.notify);
 });
 
 test('a run with no token where it stands says the folder first, never that the token lacks access; the team\'s command says where to run it', async () => {

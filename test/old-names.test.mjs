@@ -21,7 +21,8 @@ test('the settings are controlCenter, or styleguide in a setup written before, t
   assert.deepEqual(controlCenterOf({ controlCenter: { out: 'a.html' }, styleguide: { out: 'b.html' } }), { out: 'a.html' });
   assert.equal(controlCenterOf({}), undefined);
   assert.equal(ccKeyOf({ styleguide: false }), false, 'an accessibility setting turned off the old way stays off');
-  assert.ok(storesOf({ stores: { controlCenter: { write: { folder: '../public' } } } }).styleguide, 'a store named controlCenter is the control center\'s store');
+  assert.ok(storesOf({ stores: { controlCenter: { write: { folder: '../public' } } } }).controlCenter, 'a store named controlCenter is the control center\'s store');
+  assert.ok(storesOf({ stores: { styleguide: { write: { folder: '../public' } } } }).controlCenter, 'a store named styleguide, as a setup written before has it, is the control center\'s store too');
 });
 
 test('the page is built in control-center/, unless the project built it in the old folder before', () => {
@@ -39,4 +40,14 @@ test('no page for people says the old names', async () => {
     const text = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
     assert.doesNotMatch(text, /--(publish-)?styleguide\b|\bstyle guide\b|`styleguide\.[a-z]/i, f);
   }
+});
+
+// The page's own data and parts once had the sg- prefix: a page built before (in a team's store, or on disk) is still read.
+test('a page built before the page\'s own names were cc- is still read', async () => {
+  const { dataOfScript } = await import('../lib/control-center-files.mjs');
+  assert.equal(dataOfScript('self.SG_DATA={"a":1};'), '{"a":1}');
+  assert.equal(dataOfScript('self.CC_DATA={"a":1};'), '{"a":1}');
+  assert.equal(dataOfScript('self.SG_DATA_JSON=String.raw`{"a":1}`;'), '{"a":1}');
+  const { controlCenterSignatures } = await import('../lib/a11y-check.mjs');
+  for (const id of ['sg-data', 'cc-data']) assert.ok(controlCenterSignatures(`<script type="application/json" id="${id}">{"components":[{"name":"chip"}]}</script>`).comp.chip, id);
 });

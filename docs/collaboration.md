@@ -13,7 +13,7 @@ How the engine publishes the living control center and the playground. What each
 
 **[See an example](https://rafaelmatosdasilva.github.io/rms-ds-figma-plugins/)**, the RMS Design System's control center, built by this engine and published by that design system, so it shows what the engine makes today.
 
-- **One component at a time.** A page for one component checks it first, against Figma and for accessibility, then shows it and the components it nests, `styleguide/modal.html`.
+- **One component at a time.** A page for one component checks it first, against Figma and for accessibility, then shows it and the components it nests, `control-center/modal.html`.
 - **One link for the team.** Publishing writes the CI job that publishes it on every push, to GitHub Pages or GitLab Pages, so everyone opens the same page built from what is merged. A local run stays a preview.
 - **It updates on its own.** The job builds again in three cases, so a change anywhere reaches the page:
   - On every push to the design system's default branch.
@@ -42,8 +42,8 @@ How the engine publishes the living control center and the playground. What each
   - An address that shows one at once (a brand already chosen, `#prototypes`, `#documentation`) loads it with the page.
 - **A large guide is published in parts.** On GitLab, a guide too large for one commit goes as several: its pictures first, then its data, then the page that links them. The page never names a file that is not there yet. If someone else commits in between, the rest waits for the next round, and the run says how many parts landed.
 - **The component panel downloads nothing twice.** The panel is the page again, in a frame. It takes the data the page around it already holds, so a host that sends no cache header costs no second download.
-- **One template for every project.** Every project fills the same template (`templates/styleguide.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`controlCenter.template` in `ds-config.json`).
-- **The template comes in parts.** Its file is the page's frame; its styles and its script are parts of their own under `templates/styleguide/` (`css/` and `js/`, one area of the page each, such as the Overview, the Tokens page or the Status page), joined in order when the page is built. A change is reviewed and tested one area at a time, and the page they make is the same. A project's own template can be one file, or use parts the same way (a line `/*@part …*/` in its styles, `//@part …` in its script).
+- **One template for every project.** Every project fills the same template (`templates/control-center.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`controlCenter.template` in `ds-config.json`).
+- **The template comes in parts.** Its file is the page's frame; its styles and its script are parts of their own under `templates/control-center/` (`css/` and `js/`, one area of the page each, such as the Overview, the Tokens page or the Status page), joined in order when the page is built. A change is reviewed and tested one area at a time, and the page they make is the same. A project's own template can be one file, or use parts the same way (a line `/*@part …*/` in its styles, `//@part …` in its script).
 
 ### Rebuilt when you ask
 

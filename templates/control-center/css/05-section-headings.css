@@ -1,0 +1,18 @@
+/* ── Section headings ────────────────────────────────────────────────────── */
+.cc-section { margin-bottom: var(--cc-space-xxl); scroll-margin-top: var(--cc-page-top, var(--cc-space-xxl)); }   /* as far from the top as the page shown starts (--cc-page-top): the browser's jump to the page the address names (#status) never scrolls it */
+.cc-section-badge { display: inline-flex; align-items: center; padding: 0; font-weight: var(--cc-text-weight); margin-bottom: 0;   /* right over the title on every page: the title's own line height is the gap */ }
+/* Above the title that sticks: the title's room reaches up under the tag, so the tag is drawn over it, never cut;
+   scrolled away, it passes under the bar at the window's top. */
+.cc-section-badge, .cc-crumb { position: relative; z-index: 17; }   /* the crumb beside the tag too: never clipped by the title's room under it */
+.cc-section > h2, .pg-head > h2 { font-size: var(--cc-display-m); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; }
+.cc-section { position: relative; }
+.cc-section-actions { position: absolute; right: 0; z-index: 16; }
+.cc-hero > h1 > .cc-section-actions, .cc-section > h2 > .cc-section-actions { top: 50%; transform: translateY(-50%); font-size: var(--cc-s); line-height: var(--cc-lh); }   /* inside the title, so it stays with it as the page scrolls */   /* a section's own action at its right, level with its title (placed when shown) */
+@media (max-width: 720px) { .cc-section > h2 > .cc-section-actions:not([hidden]):has(> :not(.cc-about-btn)) { position: static; transform: none; flex-wrap: wrap; margin-top: var(--cc-space-s); } }   /* a narrow screen: under the title, wrapping, never over it */
+.cc-section > p { font-size: var(--cc-m); color: var(--cc-text-2); line-height: var(--cc-lh); margin-bottom: var(--cc-space-xl); max-width: 560px; }
+
+.cc-hr { border: none; border-top: var(--cc-line); margin: var(--cc-space-xxl) 0; }
+
+/* On a narrow screen too, a page's Info button stays at its title's right, never under it (the owner's, 1 December
+   2026); the title keeps clear of it. Actions with words (Showroom's, the Tokens downloads) still go under it. */
+@media (max-width: 720px) { .cc-section > h2:has(> .cc-section-actions:not([hidden]):not(:has(> :not(.cc-about-btn)))) { padding-right: calc(var(--cc-control-h) + var(--cc-space-s)); } }

@@ -11,7 +11,7 @@ import { dirname } from 'node:path';
 import { tempDir } from './helpers.mjs';
 
 // The build runs in a process of its own, its paths passed as arguments and never written into the code it runs.
-const RUN_BUILD = 'const [u, d, c, o] = process.argv.slice(1); import(u).then((m) => m.generateStyleguide(d, JSON.parse(c), JSON.parse(o)))';
+const RUN_BUILD = 'const [u, d, c, o] = process.argv.slice(1); import(u).then((m) => m.generateControlCenter(d, JSON.parse(c), JSON.parse(o)))';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -128,12 +128,12 @@ test('the control center is never built without the tokens it bakes into the pag
   // string. The page came out with no font, no spacing and no colour of the system - broken-looking, and silent.
   const d = project({});
   const cfg = { paths: { themeCSS: [HOSTED_FILE] } };
-  const sg = await import('../lib/styleguide-gen.mjs');
-  const engine = join(ENGINE, 'lib', 'styleguide-gen.mjs');
+  const cc = await import('../lib/control-center-gen.mjs');
+  const engine = join(ENGINE, 'lib', 'control-center-gen.mjs');
   // Run it in a process of its own, since a build with nothing to measure against stops the run.
   const r = spawnSync(process.execPath, ['-e', RUN_BUILD, pathToFileURL(engine).href, d, JSON.stringify(cfg), JSON.stringify({ partsOnly: true })], { encoding: 'utf8' });
   assert.equal(r.status, 2, r.stdout + r.stderr);
   assert.match(r.stderr, /❌ The design tokens are read from/);
   assert.match(r.stderr, /NEXT: tell the person which file is missing/);
-  assert.ok(typeof sg.generateStyleguide === 'function');
+  assert.ok(typeof cc.generateControlCenter === 'function');
 });

@@ -587,22 +587,22 @@ re-derivation.
 
 `--control-center` builds the control center HTML on its own; `--docs` builds it right after the design-intent. It is a
 **generated view** of what Figma and the code agree on, never hand-maintained. Every project fills **one
-template, the engine's** (`templates/styleguide.template.html`, the page's frame, with its styles and script in parts
-under `templates/styleguide/`, joined where each `@part` line stands), so an improvement made there reaches every design
+template, the engine's** (`templates/control-center.template.html`, the page's frame, with its styles and script in parts
+under `templates/control-center/`, joined where each `@part` line stands), so an improvement made there reaches every design
 system on its next run; `ds-config.json → controlCenter.template` points a project at a template of its own instead.
 The output goes to `controlCenter.out`, else `.design-system-engine-out/control-center/index.html`. With `--component <name>`
 the page holds that component and the components it nests only (found in its markup's classes and in its own file's
 tags and imports, each nested one followed in turn), is written beside the whole page as `<name>.html`, and says so on
 its overview; a name that is no component of the system is said, and left out.
 
-What the engine's template shows (`styleguide-data.mjs` decides it):
+What the engine's template shows (`control-center-data.mjs` decides it):
 
 - **Its look is the template's own.** The page looks the same on every system and theme (the owner's, 1 December 2026):
   its colours, text sizes, weights, line heights, lines, corners, spacing and status colours never come from a system's
   tokens or a setting. Its words are in Schibsted Grotesk, and its labels, names, values and numbers in JetBrains Mono.
   What comes from the system is its icons' size (the width most of its icons are drawn at in Figma, else in its icon
   sheet), its logo or name, and every component, token and preview the page shows, drawn in the system's own font and
-  look. The system's accent is kept apart (`--sg-system-accent`, `chromeRoles` in `styleguide-data.mjs`) for what the
+  look. The system's accent is kept apart (`--cc-system-accent`, `chromeRoles` in `control-center-data.mjs`) for what the
   page draws of the system itself, never the page's own accent. Its switches are the system's own segmented control and its text inputs its own text field, read from
   their markup (a row of the same element where one carries the selected class). A control the system lacks (or that
   is not read yet) gets the template's default, drawn in the page's own look: a segmented control (options in a
@@ -615,7 +615,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   changes with a mode shows the value of the mode its section's size switch picks (the switch, with no visible label
   and room below it, changes only the samples and their values, never the page around them); icons from the icon sheet. The
   colours sit six a row, each as wide as the room, so its Figma name and variable read whole (three on a phone).
-  Motion (`motionTokens`, `styleguide-data.mjs`): every custom property whose value is a duration or an easing
+  Motion (`motionTokens`, `control-center-data.mjs`): every custom property whose value is a duration or an easing
   curve, named as Figma's motion variable of the same value (`figma.motion.explicit`, else the naming convention),
   each with a dot that crosses its track on Play (a duration at a steady pace, an easing over the longest duration,
   its curve drawn beside it; at once for a person who asks for less motion); where the system answers
@@ -685,7 +685,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   differences list the last full audit wrote.
 - **A component's page in areas**: Playground (with its specs), Variants, Documentation, Accessibility, Parity and Used in, one at a time on
   the system's segmented control (every one at once on the measuring page, `?all`). Above them, its import line
-  (`styleguide-data.mjs` `importOf`: the file's package and path, else `@/` and its path under `src/`, or
+  (`control-center-data.mjs` `importOf`: the file's package and path, else `@/` and its path under `src/`, or
   `controlCenter.importFrom` with `{path}` and `{name}`) and its file to download. The area switch stays at the top as the
   page scrolls, the component's name beside it once its heading has scrolled away (a foundation's title stays at the
   top too), and every table's head under them on every page: the card's head, then the table's own head row
@@ -929,7 +929,7 @@ What the engine's template shows (`styleguide-data.mjs` decides it):
   its check ran and found nothing (the page's run, `ran` in the last audit's `a11y.json` for zoom, spacing, reflow,
   a keyboard trap, a focus hidden under other content and target size, the code read for the rest) and to check when only a person can judge it, with what to look
   at.
-- **What no check reads** (`a11yView().sources`, built in `styleguide-gen.mjs`, `unreadRows`), rows of the same table,
+- **What no check reads** (`a11yView().sources`, built in `control-center-gen.mjs`, `unreadRows`), rows of the same table,
   each with its status (To check when it states accessibility in a way a check could read, else Not needed, read by
   the agents): each Figma annotation on it and on its layers that no check reads (`annotationUses` in
   `a11y-check.mjs` gives it no use: a sizing note, a usage note), with how to write it so one does (its own wording when
@@ -952,9 +952,9 @@ A project's own template is filled through markers:
 - `{{THEME_CSS}}` ← the token CSS inlined verbatim, with its `@media (prefers-color-scheme: dark)` guarded to `:root:not([data-color])` so the manual light/dark toggle wins; `{{COMPONENT_CSS}}` ← the component stylesheets outside the theme.
 
 **Its accessibility is tried while it is built.** After writing the page, `--control-center` opens it in Chrome
-(`styleguide-bake.mjs`, four pages at once, each trying a share of the components, `#status?bake=1/4`) and has it try
+(`control-center-bake.mjs`, four pages at once, each trying a share of the components, `#status?bake=1/4`) and has it try
 every variant of every component as its Accessibility area does, then keeps what each found in the page
-(`<script id="sg-a11y-baked">`, with when it ran and each component's signature). Whoever opens the page reads those
+(`<script id="cc-a11y-baked">`, with when it ran and each component's signature). Whoever opens the page reads those
 results at once on the Status page and in every Accessibility area, the final ones, with nothing running in their
 browser; a component's area never tries again on its own. A component the build could not try (no Chrome there, its
 signature changed) is tried in the viewer's browser and kept there (`localStorage`). Until every component is tried,
@@ -1015,7 +1015,7 @@ publishes itself, where GitLab lets the person write the store, so a pipeline th
 an old page; `--no-publish` builds a preview that is never published. `--guide-status` asks now, and says what
 this folder's last round did. The page records what it was built from (the code's commit, Figma's version, the engine's commit) in its head, never on the page itself.
 
-Config: `styleguide: { template?, out?, iconSource?, plugins?, chrome?, publish? }` (`publish: "auto"`: a build publishes to the control center store when the published page is behind). `plugins` is `[{ key, match, name?, href? }]`, a short usage label per app, a fragment of its source path, its full name and its page; without it each app in `paths.plugins` gets a short label made from its name (the initials of a name with two or more words, `order-history` → `OH`, the name itself for one word, and full names if two apps would share a label). Because it renders **only** what the
+Config: `controlCenter: { template?, out?, iconSource?, plugins?, chrome?, publish? }` (`publish: "auto"`: a build publishes to the control center store when the published page is behind). `plugins` is `[{ key, match, name?, href? }]`, a short usage label per app, a fragment of its source path, its full name and its page; without it each app in `paths.plugins` gets a short label made from its name (the initials of a name with two or more words, `order-history` → `OH`, the name itself for one word, and full names if two apps would share a label). Because it renders **only** what the
 DS actually contains and agrees on, the control center can never invent or drift — the same guarantee Gate 20
 (docs-truth) checks on the output.
 
@@ -2535,8 +2535,8 @@ whatever surface the project serves, in this order:
    answering), each finding named as the guide's; `--component` opens only the parts that draw those components:
    on one page with every component its whole-page checks (the Tab walk, text spacing, reflow, zoom) outlasted any
    time limit, and nothing it found was kept. `a11y.controlCenter:false` opts out;
-   `a11y.regenerateStyleguide:true` rebuilds it first (via `styleguide-gen.mjs`) so a11y never audits a
-   stale one. Falls through to the built plugin UIs (`apps/*/ui.html`) when there is no styleguide.
+   `a11y.regenerateControlCenter:true` rebuilds it first (via `control-center-gen.mjs`) so a11y never audits a
+   stale one. Falls through to the built plugin UIs (`apps/*/ui.html`) when there is no control center.
    **Each product's own page** comes after the guide (a run on the whole guide, no `--component`): the built page
    of each product in `paths.plugins` (`ui.html` beside the `pluginCSS` source, else `<product>/ui.html`), opened
    whole, with every rule, axe-core's page rules (heading order, landmarks) included. Each finding carries its

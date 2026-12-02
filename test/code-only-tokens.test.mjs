@@ -7,9 +7,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { codeVariables } from '../lib/styleguide-data.mjs';
+import { codeVariables } from '../lib/control-center-data.mjs';
 import { rootTokens } from '../lib/css-source.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
@@ -41,7 +41,7 @@ test('its control center has the Tokens page and its Export menu of every format
   spawnSync('git', ['init', '-q'], { cwd: dir });
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(380000) });
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
-  const data = JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)?.[1] ?? 'null');
+  const data = JSON.parse(readPage(file).match(/id="cc-data">([\s\S]*?)<\/script>/)?.[1] ?? 'null');
   assert.ok(data, `${r.stdout}\n${r.stderr}`.slice(-1500));
   assert.equal(data.allVars.length, 5);
   assert.match(data.tokenFiles.dtcg.$description, /from the code's own token files/);
@@ -58,7 +58,7 @@ test('its control center has the Tokens page and its Export menu of every format
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     let seen = null;
-    for (let i = 0; i < 100 && !seen; i++) { if (i) await new Promise((res) => setTimeout(res, 100)); seen = await inPage(`(() => { const s = document.getElementById('tokens'); return s && s.querySelector('[data-menu-open]') ? { label: s.querySelector('[data-menu-open]').getAttribute('aria-label') || s.querySelector('[data-menu-open]').textContent.trim(), files: [...s.querySelectorAll('#sg-tk-files [role=menuitem]')].map((b) => b.getAttribute('data-key') + ' ' + b.querySelector('.pg-par-val').textContent), text: s.textContent } : null; })()`); }
+    for (let i = 0; i < 100 && !seen; i++) { if (i) await new Promise((res) => setTimeout(res, 100)); seen = await inPage(`(() => { const s = document.getElementById('tokens'); return s && s.querySelector('[data-menu-open]') ? { label: s.querySelector('[data-menu-open]').getAttribute('aria-label') || s.querySelector('[data-menu-open]').textContent.trim(), files: [...s.querySelectorAll('#cc-tk-files [role=menuitem]')].map((b) => b.getAttribute('data-key') + ' ' + b.querySelector('.pg-par-val').textContent), text: s.textContent } : null; })()`); }
     close();
     assert.ok(seen, 'the Tokens page is there, with its Export menu');
     assert.equal(seen.label, 'Export the tokens', 'an icon button, named for what it does');

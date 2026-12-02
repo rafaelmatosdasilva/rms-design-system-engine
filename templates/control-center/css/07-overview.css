@@ -1,0 +1,240 @@
+/* ── Overview ────────────────────────────────────────────────────────────── */
+.cc-hero { display: contents; }   /* its title sticks for the whole page, as every page's does */
+.cc-hero > :last-child { margin-bottom: var(--cc-space-s); }   /* what follows the overview's title sits as close as under every page's title */
+#index > .pg-links { margin: 0 0 var(--cc-space-xl); }   /* its links as a page's lead: as far from the groups as a lead from its content */
+.cc-hero > h1 { font-size: var(--cc-display-m); font-weight: var(--cc-heading-weight); color: var(--cc-text); line-height: normal; position: sticky; top: var(--cc-sticky-top, 0px); z-index: 15; background: var(--cc-bg); margin: calc(-2 * var(--cc-space-s)) 0 0; padding: calc(var(--cc-space-s) * 2) 0; }   /* the overview's title as every page's: it sticks */
+.cc-hero > p { font-size: var(--cc-m); color: var(--cc-text-2); line-height: var(--cc-lh); max-width: 500px; }
+/* The page's own info box, for every note it gives (an audit not run yet, a family that differs, what is left off): small
+   words beside an info mark, on a quiet surface. A note that asks for something (cc-pending) carries the warning colour
+   on its mark and its edge only. */
+.cc-info, .cc-pending { position: relative; display: block; font-size: var(--cc-s); line-height: var(--cc-lh); color: var(--cc-text-2); background: var(--cc-tint); border: var(--cc-line); border-radius: var(--cc-radius); padding: var(--cc-cell-x); padding-inline-start: calc(var(--cc-cell-x) + 1.15em + var(--cc-space-s)); margin: 0 0 var(--cc-space-l); max-width: none; }   /* a table row's room: the same padding as its cells; one line while the page has the room */
+.cc-info::before, .cc-pending::before { content: ""; position: absolute; left: var(--cc-cell-x); top: calc(var(--cc-cell-x) + 0.15em); width: 1.15em; height: 1.15em; background: currentColor; -webkit-mask: var(--cc-info-mark) center / contain no-repeat; mask: var(--cc-info-mark) center / contain no-repeat; opacity: 0.8; }
+.cc-pending { border-color: color-mix(in srgb, var(--cc-warning) 45%, var(--cc-bg)); background: color-mix(in srgb, var(--cc-warning) 6%, var(--cc-bg-2)); }   /* a warning: the whole box a touch warm, never a side bar */
+.cc-pending::before { background: var(--cc-warning-ink); opacity: 1; }
+.cc-info b, .cc-pending b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
+.cc-save-note { position: fixed; right: var(--cc-space-l); bottom: var(--cc-space-l); z-index: 60; margin: 0; max-width: min(28rem, calc(100vw - 2 * var(--cc-space-l))); background: var(--cc-bg); }   /* a file this viewer may not have handed over: how else to get it, over the page */
+.cc-save-line { margin: 0 0 var(--cc-space-s); }
+.cc-save-acts { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
+.cc-info[hidden], .cc-pending[hidden] { display: none; }
+
+/* Four to a row, with room around each; fewer on a narrower window. */
+.cc-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cc-card-gap); margin-bottom: var(--cc-space-xxl); }
+@media (max-width: 1100px) { .cc-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .cc-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--cc-space-l) + var(--cc-space-s)); } }
+/* On a phone two cards side by side, each shorter, so more of the system fits the screen; what a picture holds is scaled
+   to fit it (fitThumb), and the foundations' samples shrink with it. */
+@media (max-width: 480px) {
+  .cc-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--cc-space-m) + var(--cc-space-s)); margin-bottom: var(--cc-space-xl); }
+  .cc-card-grid .cc-thumb { height: 104px; gap: var(--cc-space-xs); }
+  .cc-card-grid .cc-card > h3 { padding: var(--cc-space-s) var(--cc-space-m); }
+  .cc-card-grid .cc-card > h3 + p { padding: 0 var(--cc-space-m) var(--cc-space-s); }   /* the line under the name starts where the name does */
+  .cc-card-grid .cc-thumb-dot { width: 20px; height: 20px; }
+  .cc-card-grid .cc-thumb-box { width: 24px; height: 24px; }
+  /* The other grids of cards two side by side too: the icons, the products a component is used in, its pictures in use. */
+  .cc-card-grid.pg-usedin, .cc-main .cc-icon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Each overview link is the system's own card (DATA.ui.card); with none (or none read yet), the page's default card: the
+   tables' border, corners and shadow, on the page's own cards only (cc-card--own), so neither the system's card nor its
+   reset (div { border: 0 }) takes them away. */
+.cc-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; }
+.cc-card.cc-card--own { border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); background: var(--cc-bg); }
+/* A card that opens a page answers the pointer: it rises on hover and settles back, a step smaller, while pressed;
+   still for a person who asks for less motion, the border alone answering. */
+a.cc-card:hover { transform: translateY(-2px); }
+a.cc-card.cc-card--own:hover { border-color: var(--cc-border-hover); }   /* a step brighter than its line, never a heavy one */
+a.cc-card:active { transform: translateY(0) scale(0.985); }
+a.cc-card:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+@media (prefers-reduced-motion: reduce) { a.cc-card, a.cc-card:hover, a.cc-card:active { transform: none; transition: border-color var(--cc-fast); } }
+/* A card that opens a page says so: an arrow at its bottom right that moves on toward it under the pointer. */
+a.cc-card { position: relative; }
+a.cc-card::after { content: ''; position: absolute; right: var(--cc-space-l); bottom: calc(var(--cc-space-m) + var(--cc-space-s)); width: var(--cc-mark); height: var(--cc-mark); background: var(--cc-muted); opacity: 0.4; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+a.cc-card:hover::after, a.cc-card:focus-visible::after { transform: translateX(4px); background: var(--cc-text); opacity: 1; }   /* quiet at rest, full under the pointer */
+a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 + var(--cc-space-s)); }   /* its words never under the arrow */
+@media (prefers-reduced-motion: reduce) { a.cc-card:hover::after { transform: none; } }
+.cc-card[hidden], .cc-section[hidden], .cc-hr[hidden], .cc-nav a[hidden] { display: none; }
+.cc-hero > h1[tabindex="-1"]:focus, .pg-head > h2[tabindex="-1"]:focus, .cc-section > h2[tabindex="-1"]:focus { outline: none; }   /* the heading a new view moves focus to, for a screen reader */
+/* The Showroom: a grid of its screens, each in small; a screen's own page shows it at Figma's size, scaled to fit,
+   beside what it still lacks (stacked on a narrower window). */
+.pg-usedin-title { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0 0 var(--cc-space-m); }
+.pg-usedin + .pg-usedin-title { margin-top: var(--cc-card-gap); }   /* the Showroom's screens a card's gap under the products */
+.cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: minmax(0, 1fr); } }
+.cc-showroom-thumb { display: block; padding: 0; }   /* the screen from its top left corner, its whole width in the card */
+.cc-showroom-thumb > .cc-showroom-screen, .cc-showroom-thumb > .cc-showroom-frame { pointer-events: none; }
+
+.cc-crumb { margin-left: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-muted); text-decoration: none; }   /* the tag's page beside it, back to the grid */
+.cc-crumb::before { content: '›'; margin-right: var(--cc-space-s); }
+.cc-crumb:hover { color: var(--cc-text); text-decoration: underline; }
+.cc-crumb[hidden], .cc-section-actions[hidden], .cc-size-switch[hidden] { display: none; }
+.cc-screen-title { display: flex; align-items: center; gap: var(--cc-space-m); }   /* the back button, then the screen's name */
+.cc-screen-title > a { flex: none; box-sizing: border-box; width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; justify-content: center; }   /* a square back beside the title */
+.cc-screen-title > a .cc-showroom-back-mark { width: var(--cc-mark); height: var(--cc-mark); }
+
+.cc-showroom-back-mark { width: var(--cc-mark); height: var(--cc-mark); flex: none; }
+.cc-showroom-grid[hidden], .cc-showroom-detail[hidden], .cc-section > p[hidden] { display: none; }
+
+.cc-showroom-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--cc-space-l) + var(--cc-space-s)); align-items: start; }   /* the screen alone, as wide as the page */
+.cc-showroom-body.is-open { grid-template-columns: minmax(0, 1fr) minmax(340px, auto); }   /* its differences beside it, asked for: at least 340px, wider when its filter needs it to stay on one line */
+.cc-showroom-gaps > .cc-notes, .cc-showroom-gaps > p { contain: inline-size; }   /* the notes wrap to the panel; only the filter and its legend set its width */
+
+.cc-section-actions:not([hidden]) { display: flex; align-items: center; gap: calc(var(--cc-space-s) * 2); }   /* a page's actions in a row, a gap between each (Showroom's, the Tokens downloads) */
+.cc-showroom-frames:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-l); }   /* the breakpoint, and beside it the screen's own buttons */
+.cc-showroom-tools { display: inline-flex; align-items: center; gap: var(--cc-space-s); }   /* a screen's page only: never on the grid */
+/* A screen full browser: the product alone over the whole window, the way out at its bottom left corner. */
+.cc-showroom-full { position: fixed; inset: 0; z-index: 1000; background: var(--cc-bg); overflow: hidden; }
+.cc-showroom-full > .cc-showroom-screen, .cc-showroom-full > .cc-showroom-frame { position: absolute; top: 0; left: 0; z-index: 0; isolation: isolate; }   /* its own layer: nothing in the product (its menu, a panel) ever covers the way out */
+.cc-showroom-full-exit { position: absolute; left: var(--cc-space-l); bottom: var(--cc-space-l); z-index: 2; line-height: var(--cc-lh); font-weight: var(--cc-text-weight); }   /* the page's buttons' own weight and height, not the screen's */
+.cc-showroom-full-exit > .cc-btn { box-shadow: var(--cc-shadow-lift); }   /* the button is solid already: lifted over the product */
+html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never scrolls, nor shows its scroll bar */
+.cc-showroom-notes[hidden], .cc-pins[hidden] { display: none; }
+/* Beside the screen it stays in view, under the title and switch that stick, and fills the window's height down to its
+   foot (fitNotes sets the height as the page scrolls): its filter stays, only its notes scroll. Under the screen, on a
+   narrow page, it runs its own length with the page. */
+@media (min-width: 901px) {
+  .cc-showroom-notes { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--sr-head-h, 0px) + var(--cc-space-m)); max-height: calc(100vh - var(--cc-sticky-top, 0px) - var(--sr-head-h, 0px) - var(--cc-space-m) - var(--cc-space-xl)); overflow: hidden; }
+  .cc-showroom-notes > .cc-showroom-gaps { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .cc-showroom-gaps > .cc-notes { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+}
+@media (max-width: 900px) { .cc-showroom-body.is-open { grid-template-columns: minmax(0, 1fr); } }   /* a narrow window: the notes under the screen, never over it */
+.cc-showroom-room { min-width: 0; }   /* the column a screen is drawn in */
+.cc-showroom-stage { position: relative; overflow: hidden; border: var(--cc-line); border-radius: var(--cc-radius); box-sizing: content-box; max-width: 100%; }
+.cc-showroom-screen, .cc-showroom-frame { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.cc-showroom-frame { display: block; border: 0; margin: 0; padding: 0; background: transparent; }   /* a screen's own window, as wide as the screen (06-overview.js screenFrame) */
+.cc-showroom-gaps { font-size: var(--cc-s); line-height: var(--cc-lh); color: var(--cc-text-2); border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-tint); padding: var(--cc-space-m); }
+.cc-showroom-notes { display: flex; flex-direction: column; gap: var(--cc-space-l); }
+.cc-showroom-gaps > h4 { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0 0 var(--cc-space-xs); }   /* two steps over its notes */
+.cc-acc-title { display: flex; flex-direction: column; gap: var(--cc-space-xxs); min-width: 0; }   /* the name, its kind under it */
+.cc-showroom-gaps ul { list-style: none; margin: 0 0 var(--cc-space-m); padding: 0; display: flex; flex-direction: column;  }
+.cc-showroom-gaps li b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
+.cc-showroom-gaps .cc-acc > p { margin: var(--cc-space-xs) 0 0; }
+.cc-showroom-gaps ul { gap: 0; }
+.cc-showroom-gaps li + li { border-top: var(--cc-line); }
+/* The page's own accordion: a row that opens on a click (or Enter), a plus that turns into a minus. */
+.cc-acc > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); padding: var(--cc-space-s) 0; cursor: pointer; list-style: none; }
+.cc-acc > summary::-webkit-details-marker { display: none; }
+.cc-acc > summary:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); border-radius: var(--cc-radius-s); }
+.cc-acc > p { padding: 0 0 var(--cc-space-s); }
+.cc-acc-mark { position: relative; flex: none; width: 0.75em; height: 0.75em; }
+.cc-acc-mark::before, .cc-acc-mark::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--cc-muted); }
+.cc-acc-mark::after { transform: rotate(90deg); transition: transform var(--cc-move); }
+.cc-acc[open] .cc-acc-mark::after { transform: rotate(0deg); }
+.cc-showroom-kind { color: var(--cc-muted); }
+/* A screen's differences: numbered pins over its parts, the same numbers in the list beside it, one colour a kind. */
+.cc-showroom-filter { margin: 0 0 var(--cc-space-s); }
+/* A screen's page review, under the screen: what its code shows, then what a model judged on its screenshot, said so. */
+.cc-showroom-room > .cc-showroom-review { margin-top: var(--cc-space-l); }
+.cc-showroom-review > h3 { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0 0 var(--cc-space-xs); }   /* under the page's title, as its notes are */
+.cc-showroom-review > h3 ~ h3 { margin-top: var(--cc-space-l); }
+.cc-showroom-review li.cc-showroom-review-row { padding: var(--cc-space-s) 0; }
+.cc-showroom-review > p { margin: 0 0 var(--cc-space-s); }
+.cc-showroom-review .cc-acc > p + p { margin-top: var(--cc-space-xs); }
+.cc-notes-top { position: sticky; top: 0; z-index: 2; border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; margin: calc(-1 * var(--cc-space-m)) calc(-1 * var(--cc-space-m)) 0; padding: var(--cc-space-m) var(--cc-space-m) var(--cc-space-xs); background: var(--cc-bg-2); border-bottom: var(--cc-line); }   /* the filter and its key stay at the panel's top as its notes scroll */
+.cc-chip-dot { flex: none; width: var(--cc-dot); height: var(--cc-dot); border-radius: var(--cc-dot-radius); }   /* a chip's dot in its pins' colour, 8px from its words as every dot is */
+.cc-pins { position: absolute; inset: 0; pointer-events: none; }
+.cc-pin { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 var(--cc-space-xxs); border-radius: var(--cc-radius-pill); border: 2px solid var(--cc-bg); box-shadow: var(--cc-shadow); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); color: var(--cc-bg); transition: transform 0.15s var(--cc-ease, ease); }
+.cc-pin.is-on { transform: translate(-50%, -50%) scale(1.2); z-index: 2; }
+.cc-pin--missing { background: var(--cc-accent); }
+.cc-pin--fixed { background: var(--cc-warning-ink); }
+.cc-pin--code { background: var(--cc-negative); }
+.cc-pin-box { position: absolute; pointer-events: none; border: 2px solid var(--cc-text); border-radius: var(--cc-radius-s); }
+.cc-pin-box--missing { border-color: var(--cc-accent); }
+.cc-pin-box--fixed { border-color: var(--cc-warning-ink); }
+.cc-pin-box--code { border-color: var(--cc-negative); }
+/* A pin's note on the screen: dark on the light page (the page's own colours turned round), so it reads over any screen. */
+.cc-pin-card { position: absolute; z-index: 3; width: 260px; pointer-events: auto; display: flex; flex-direction: column; gap: var(--cc-space-xxs); padding: var(--cc-space-m); background: var(--cc-text); color: var(--cc-bg); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); font-size: var(--cc-s); line-height: var(--cc-lh); }
+.cc-pin-card > b { font-weight: var(--cc-heading-weight); }
+.cc-pin-card-kind { font-size: var(--cc-xs); color: color-mix(in srgb, var(--cc-bg) 72%, transparent); }
+.cc-pin-card > p { margin: var(--cc-space-xxs) 0 0; }
+.cc-notes { list-style: none; margin: 0; padding: 0; }
+.cc-notes > li + li { border-top: var(--cc-line); }
+.cc-note > .cc-acc > summary { justify-content: flex-start; }
+.cc-note .cc-acc-title { flex: 1; }
+.cc-note-no { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: var(--cc-radius-pill); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); color: var(--cc-bg); }
+.cc-note.is-on > .cc-acc > summary .cc-acc-title > b { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
+.cc-note--away .cc-note-no { background: transparent; color: var(--cc-muted); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }   /* not on the screen: no pin for it */
+.cc-note[hidden] { display: none; }
+.cc-overview-group { margin-bottom: var(--cc-space-xl); }
+.cc-status { display: inline-flex; align-items: center; padding: var(--cc-space-xxs) var(--cc-space-s); border-radius: var(--cc-radius-pill); font-size: var(--cc-xs); color: var(--cc-text); background: color-mix(in srgb, var(--cc-muted) 14%, transparent); vertical-align: middle; }
+.cc-status--beta { background: color-mix(in srgb, var(--cc-accent) 16%, transparent); }
+.cc-status--deprecated { background: color-mix(in srgb, var(--cc-warning) 24%, transparent); }
+.cc-status--stable { background: color-mix(in srgb, var(--cc-positive) 20%, transparent); }
+.cc-status--code-only { background: color-mix(in srgb, var(--cc-text-2) 16%, transparent); }
+.cc-status--connected { background: color-mix(in srgb, var(--cc-accent) 16%, transparent); gap: var(--cc-space-xxs); }
+.cc-status-mark { width: var(--cc-mark); height: var(--cc-mark); flex: none; }   /* the project's Code Connect pairs it with Figma */
+.pg-status { display: flex; align-items: center; gap: var(--cc-space-s); flex-wrap: wrap; }
+/* What a component's page says first, and its overview card under its name: its version, when it last changed, how it
+   stands with Figma and with accessibility, and where it is used. A fact that needs work is marked, never coloured alone. */
+.pg-facts { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs) var(--cc-space-l); margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-text-2); }
+.pg-facts > div { display: flex; gap: var(--cc-space-xs); align-items: baseline; }
+.pg-facts dt { color: var(--cc-muted); }
+.pg-facts dd { margin: 0; color: var(--cc-text); }
+.cc-fact-todo { font-weight: var(--cc-heading-weight); }
+.cc-fact-todo::before { content: "! "; }
+.cc-overview-group > h3 { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px)); z-index: 14; background: var(--cc-bg); padding: 0 0 var(--cc-space-s); }   /* each group's name stays in view under the title while its cards scroll */
+.cc-overview-group > h3 { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0 0 calc(var(--cc-space-l) - var(--cc-space-s)); }   /* 16px to its cards, its own 8px padding counted */
+/* Each card's thumbnail: a few of the real tokens, or the component itself, drawn small on the system's own surface. */
+.cc-thumb { position: relative; height: 180px; overflow: hidden; contain: layout paint; display: flex; align-items: center; justify-content: center; gap: var(--cc-space-s); background: var(--cc-a1); pointer-events: none; }
+.cc-thumb-dot { width: 32px; height: 32px; border: var(--cc-line); flex-shrink: 0; }   /* square, as each colour is on its page */
+.cc-thumb-bar { height: var(--cc-space-s); background: var(--cc-text-2); border-radius: var(--cc-radius-s); }
+.cc-thumb-col { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }
+.cc-thumb-box { width: 36px; height: 36px; border: var(--cc-line); background: var(--cc-bg); flex-shrink: 0; }
+.cc-thumb-live { transform-origin: center; flex-shrink: 0; align-self: center; margin: 0; }   /* centred in its card, whatever its own rule says of where it sits in a row */
+#cc-search { margin-left: auto; width: 280px; flex: none; }   /* at the bar's right end */
+:is(#cc-search, .cc-search-field) > input { font: inherit; width: 100%; }
+:is(#cc-search, .cc-search-field) { position: relative; }   /* the search mark inside the field, before its words (the page's search, and every field made like it) */
+.cc-search-mark { position: absolute; left: var(--cc-space-m); top: 50%; transform: translateY(-50%); width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); pointer-events: none; }
+:is(#cc-search, .cc-search-field) input.cc-input, :is(#cc-search, .cc-search-field) input { padding-inline-start: calc(var(--cc-space-m) * 2 + var(--cc-mark)); padding-inline-end: var(--cc-control-h); }
+:is(#cc-search, .cc-search-field) input::-webkit-search-cancel-button, :is(#cc-search, .cc-search-field) input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }   /* the page's own clear button instead */
+.cc-search-clear { position: absolute; right: var(--cc-space-xs); top: 50%; transform: translateY(-50%); box-sizing: border-box; width: calc(var(--cc-control-h) - var(--cc-space-s)); height: calc(var(--cc-control-h) - var(--cc-space-s)); min-height: 0; padding: 0; }   /* a button of the page's, 32px square in the 40px field */
+.cc-search-clear[hidden] { display: none; }
+.cc-search-none { font-size: var(--cc-s); color: var(--cc-muted); padding: var(--cc-space-xs) var(--cc-space-l); }
+.cc-results { padding-bottom: 0; }
+/* The search's flyout: under the field, over the page, what to look in, then what matches. */
+#cc-search { position: relative; }
+.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); right: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
+.cc-search-flyout[hidden] { display: none; }
+.cc-searching .cc-main *:not(#cc-search *) { animation-play-state: paused !important; }
+.cc-searching .cc-main > *:not(.cc-controlbar) { pointer-events: none; }   /* the page under the search holds still and does not react */
+.cc-search-flyout > .cc-chips { position: sticky; top: calc(-1 * var(--cc-space-s)); z-index: 1; margin: calc(-1 * var(--cc-space-s)) calc(-1 * var(--cc-space-s)) 0; padding: var(--cc-space-s); background: var(--cc-bg); display: flex; overflow-x: auto; scrollbar-width: none; }   /* what to search in stays in view as the results scroll */
+.cc-search-flyout > .cc-chips.cc-sticky-edge::after { left: 0; right: 0; }
+.cc-search-flyout > .cc-chips { flex: none; flex-wrap: nowrap; } .cc-search-flyout > .cc-chips > * { flex: none; } .cc-search-flyout > .cc-chips::-webkit-scrollbar { display: none; }   /* one row always; on a narrow screen it scrolls sideways */   /* its line the flyout's whole width */
+.cc-results > a { position: relative; }
+/* One inset all round the search's panel (the owner's, 2 December 2026): the panel 8px in on every side, its chips and its
+   results on the same left edge, each result padded inside so its highlight holds it, with the menu's corners, at least 4px clear of the line, and the
+   line between two results running exactly as far as their words, gone beside the one under the pointer. */
+.cc-search-flyout .cc-results { margin: 0; padding: 0; }
+.cc-search-flyout .cc-results.cc-nav > a { margin-inline: 0; padding: var(--cc-space-s) var(--cc-space-m); border-radius: var(--cc-control-radius); }   /* the menu's own list (cc-nav): its corners, as the menu's links have them */
+.cc-search-flyout .cc-results > a + a { margin-top: var(--cc-space-m); }   /* room between a highlight and the line: the line in the middle of 12px, at least 4px clear on each side (the owner's, 2 December 2026) */
+.cc-search-flyout .cc-results > a + a::before { content: ''; position: absolute; left: var(--cc-space-m); right: var(--cc-space-m); top: calc(var(--cc-space-m) / -2 - var(--cc-line-width, 1px) / 2); border-top: var(--cc-line); pointer-events: none; }
+.cc-search-flyout .cc-results > a:is(:hover, :focus-visible, [aria-selected="true"])::before, .cc-search-flyout .cc-results > a:is(:hover, :focus-visible, [aria-selected="true"]) + a::before { opacity: 0; }
+.cc-result { display: flex; flex-direction: column; min-width: 0; }
+.cc-result > span:first-child { overflow-wrap: anywhere; }
+.cc-result-kind { font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-found { outline: var(--cc-line); outline-color: var(--cc-accent); outline-offset: var(--cc-space-xxs); }
+/* A card: its picture on the stage above, its name below on the table heads' background, a line between them. */
+.cc-card.cc-card { padding: 0; gap: 0; overflow: hidden; }
+.cc-card > .cc-thumb, .cc-card > .pg-shot { border-radius: 0; border: 0; }   /* the card rounds the picture's top; its bottom stays square */
+.cc-card > h3:not(:last-child) { padding-bottom: var(--cc-space-xxs); }
+.cc-card > h3 + p { margin: 0; padding: 0 var(--cc-space-l) calc(var(--cc-space-m) + var(--cc-space-s)); background: var(--cc-tint); }   /* the line under the name, aligned with it, on its background */
+.cc-card > :last-child:not(.cc-thumb):not(.pg-shot) { flex-grow: 1; }   /* that background down to the card's edge */
+.cc-card > h3 { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0; padding: calc(var(--cc-space-m) + var(--cc-space-s)) var(--cc-space-l); background: var(--cc-tint); border-top: var(--cc-line); overflow-wrap: anywhere; }   /* a long name wraps, never spills, with wider text spacing too (WCAG 1.4.12) */
+.cc-screen { border: var(--cc-line); border-radius: var(--cc-radius); overflow: hidden; background: var(--cc-surface); box-shadow: var(--cc-shadow); }
+.cc-screen img { display: block; width: 100%; height: auto; }
+.cc-screen figcaption { padding: var(--cc-space-s) var(--cc-space-m); font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); border-top: var(--cc-line); }
+/* Templates: each page frame, its Figma picture beside the components it is made of, in Figma's order. */
+.cc-templates { display: grid; gap: calc(var(--cc-space-xl) + var(--cc-space-s)); }
+.cc-template > h3 { margin: 0; font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.cc-template-meta { font-size: var(--cc-s); color: var(--cc-muted); margin: var(--cc-space-xxs) 0 0; }
+.cc-template-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: calc(var(--cc-space-l) + var(--cc-space-s)); align-items: start; margin-top: var(--cc-space-m); }
+.cc-template-body.cc-template-body--parts { grid-template-columns: minmax(0, 1fr); }   /* no picture: the list alone */
+.cc-template-body > figure { margin: 0; }   /* the frame fills its column */
+@media (max-width: 900px) { .cc-template-body { grid-template-columns: minmax(0, 1fr); } }
+.cc-template-parts { list-style: none; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-surface); }
+.cc-template-parts > li { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); padding: var(--cc-space-s) var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-text); }
+.cc-template-parts > li + li { border-top: var(--cc-line); }
+.cc-template-note { font-size: var(--cc-s); color: var(--cc-muted); margin: var(--cc-space-s) 0 0; }
+
+/* A Figma prototype's page, opened on the Prototypes page: its screen's own parts alone, the page's list hidden around
+   them until it is closed (cc-at-screen, 06-overview.js), never by setting each one's hidden. */
+.cc-at-screen > :not([data-screen-part]) { display: none !important; }

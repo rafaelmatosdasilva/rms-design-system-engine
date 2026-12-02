@@ -14,7 +14,7 @@ How the engine makes new themes of your system, and builds prototypes with your 
 
 ## Design themes over your system
 
-The theme editor is built into every control center the engine builds, and needs no extra install. While it is Coming soon on the [features page](features.md#design-themes-over-your-system), a built page does not show it: its New theme button and Create new theme… stay hidden. A page built for showing it turns it on in the page's own data (`enabled: true` in the `sg-theme-editor-data` block).
+The theme editor is built into every control center the engine builds, and needs no extra install. While it is Coming soon on the [features page](features.md#design-themes-over-your-system), a built page does not show it: its New theme button and Create new theme… stay hidden. A page built for showing it turns it on in the page's own data (`enabled: true` in the `cc-theme-editor-data` block).
 
 ### Where it opens
 
@@ -837,6 +837,10 @@ Answer with `--lesson-answer <id> yes` or `no`. `--rule "<sentence>"` gives a st
 - A finding that stays on one screen is counted once. Fixed and made again, it counts again.
 
 **A lesson that comes back is said.** When the same mistake is found again after its guard was written, `--lessons` and the run say so, with the guard that did not hold. A check that caught it held; the agent was still not told before it wrote.
+
+**What keeps coming back, ranked.** `--lessons` also lists the faults seen more than once in the last month, most first: how many times, when each was last seen, and whether that is more or fewer than the month before. A fault first seen inside the window reads as new rather than rising, since there is nothing to compare it with.
+
+**Proof that a guard holds.** For every lesson you turned into a guard, the run counts its fault before the guard was written and since. A guard with nothing after it held; one its fault walked straight past is listed with both counts and the date it was written, so a guard that never stopped anything no longer looks like one that did.
 
 **Where you see them.**
 

@@ -1,6 +1,6 @@
 // Write component specs (codeconnect-check.mjs), Record design decisions (decision-status.mjs, decision-records.mjs)
-// and Publish a living control center (styleguide-check.mjs): each check given a fault planted on purpose and the same
-// input with the fault taken out. decision-records.mjs and styleguide-check.mjs give findings with no kind, so each of
+// and Publish a living control center (control-center-check.mjs): each check given a fault planted on purpose and the same
+// input with the fault taken out. decision-records.mjs and control-center-check.mjs give findings with no kind, so each of
 // their checks is named here by a label of its own, and their findings are mapped to it.
 // Design themes over your system has no check of its own: its specimen is held to the prototype guardrail
 // (ui-catalog.mjs checkUi), and the dark it works out is computed in the page, not checked.
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { parseCodeConnect, codeConnectFindings } from '../../lib/codeconnect-check.mjs';
 import { statusFindings } from '../../lib/decision-status.mjs';
 import { recordFindings } from '../../lib/decision-records.mjs';
-import { checkStyleguidePage, pageFindings } from '../../lib/styleguide-check.mjs';
+import { checkControlCenterPage, pageFindings } from '../../lib/control-center-check.mjs';
 import { tempDir } from '../helpers.mjs';
 
 // ── Code Connect: one Button mapped against its contract ──────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ function records(editInPlace) {
 // ── Control center: its page and the files it links ───────────────────────────────────────────────────────────────
 const page = (css = '', body = '<main><h1>Acme</h1></main>', extra = '') => `<html lang="en"><head><style data-system>.x{color:#f00}</style><style>${css}${extra}</style></head><body>${body}</body></html>`;
 const guide = (f) => (f.warning ? null : f.property === 'file' ? 'missing-file' : f.property === 'accessibility' ? 'page-accessibility' : 'off-system');
-const sg = (html) => checkStyleguidePage(html, { missing: [] }).map(guide).filter(Boolean);
+const sg = (html) => checkControlCenterPage(html, { missing: [] }).map(guide).filter(Boolean);
 function linked(present) {
   const dir = tempDir('proof-guide-');
   mkdirSync(join(dir, 'assets'));
@@ -86,9 +86,9 @@ export const proofs = {
   },
   'decision-records.mjs:edited-in-place': { planted: async () => records(true), clean: async () => records(false) },
 
-  'styleguide-check.mjs:missing-file': { planted: async () => linked(false), clean: async () => linked(true) },
-  'styleguide-check.mjs:off-system': { planted: async () => sg(page('.a { color: #333; }')), clean: async () => sg(page('.a { color: var(--sg-text); }')) },
-  'styleguide-check.mjs:page-accessibility': {
+  'control-center-check.mjs:missing-file': { planted: async () => linked(false), clean: async () => linked(true) },
+  'control-center-check.mjs:off-system': { planted: async () => sg(page('.a { color: #333; }')), clean: async () => sg(page('.a { color: var(--cc-text); }')) },
+  'control-center-check.mjs:page-accessibility': {
     planted: async () => sg(page('', '<main><h1>Acme</h1><img src="a.png"></main>')),
     clean: async () => sg(page('', '<main><h1>Acme</h1><img src="a.png" alt=""></main>')),
   },

@@ -49,8 +49,8 @@ const env = { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME };
 // The control center built first, as a team has it, then the check: it reads the control center and draws the
 // components beside it.
 const checked = (dir) => {
-  const sg = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env, timeout: budget(400000) });
-  assert.ok(existsSync(join(dir, '.design-system-engine-out', 'control-center', 'index.html')), `${sg.stdout}\n${sg.stderr}`.slice(-1500));
+  const cc = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env, timeout: budget(400000) });
+  assert.ok(existsSync(join(dir, '.design-system-engine-out', 'control-center', 'index.html')), `${cc.stdout}\n${cc.stderr}`.slice(-1500));
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', env, timeout: budget(500000) });
   return { r, out: JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8')) };
 };

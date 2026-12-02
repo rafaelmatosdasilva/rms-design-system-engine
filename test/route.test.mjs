@@ -417,7 +417,7 @@ test('a routed command an MCP tool runs is said as that tool too, for an agent w
   assert.match(t, /^RUN: rms-design-system-engine --query radius$/m, 'the shell first, where there is one');
   assert.match(t, /^RUN \(no shell\): the query tool \(terms: radius\)$/m);
   assert.match(t, /^RUN \(no shell\): the summary tool$/m);
-  assert.doesNotMatch(t, /RUN \(no shell\):.*styleguide/, 'a command no tool runs is not offered as one');
+  assert.doesNotMatch(t, /RUN \(no shell\):.*control-center/, 'a command no tool runs is not offered as one');
 });
 
 test('a prototype that names the heading it should have is a prototype, never the wording review', () => {

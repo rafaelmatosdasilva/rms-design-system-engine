@@ -9,7 +9,7 @@ import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
-const PART = readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', '21-its-accessibility-on-the-variant-shown.js'), 'utf8');
+const PART = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '21-its-accessibility-on-the-variant-shown.js'), 'utf8');
 const CHROME = findChrome({ playwright: true });
 
 // Each root a component as a page draws it. The tab is a <div> a framework gave a click handler (Vue keeps it on

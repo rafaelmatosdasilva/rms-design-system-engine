@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'styleguide', 'js');
+const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'control-center', 'js');
 const PARTS = readdirSync(DIR).filter((f) => f.endsWith('.js')).sort();
 const part = (prefix) => readFileSync(join(DIR, PARTS.find((f) => f.startsWith(prefix))), 'utf8');
 // Each line of code with its file and number, comments left out.

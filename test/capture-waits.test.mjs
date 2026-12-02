@@ -42,7 +42,7 @@ test('the summary of the rules says it, last', () => {
 });
 
 test('in Chrome: the Rules page says which checks wait, with the request to copy', { timeout: budget(300000) }, async (t) => {
-  const dir = tempDir('sg-capture-waits-');
+  const dir = tempDir('cc-capture-waits-');
   cpSync(HARBOR, dir, { recursive: true });
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   // A skeleton from before the bindings were kept: three components, no bindings, nothing said of what it keeps.
@@ -62,21 +62,21 @@ test('in Chrome: the Rules page says which checks wait, with the request to copy
     const { sessionId } = await openPage(send, `file://${page}#rules`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .sg-cx-wait')`, { attempts: 200 }), true, 'the note is on the Rules page');
-    const note = await run(`(() => { const n = document.querySelector('#rules .sg-cx-wait'); return { text: n.innerText.replace(/\\s+/g, ' ').trim(), before: n.nextElementSibling && n.nextElementSibling.querySelector('.sg-cx-table') !== null, copy: n.querySelector('[data-copy]').getAttribute('data-copy') }; })()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-wait')`, { attempts: 200 }), true, 'the note is on the Rules page');
+    const note = await run(`(() => { const n = document.querySelector('#rules .cc-cx-wait'); return { text: n.innerText.replace(/\\s+/g, ' ').trim(), before: n.nextElementSibling && n.nextElementSibling.querySelector('.cc-cx-table') !== null, copy: n.querySelector('[data-copy]').getAttribute('data-copy') }; })()`);
     assert.match(note.text, /^17 Figma checks wait on a fresh read of Figma The last capture predates what they read: what each layer binds · /, 'a list joined by · , never ;');
     assert.equal(note.before, true, 'above the rules\' table');
     assert.equal(note.copy, 'rms-design-system-engine refresh the Figma data', 'no agent\'s prefix: every agent routes it');
     // A page with nothing yet (Prototypes, here) is coming soon: what it will hold, in three steps, nothing to copy and no
     // request shown.
-    const none = await run(`(() => { const n = document.querySelector('#prototypes .sg-soon-page'); if (!n) return null; return { steps: n.querySelectorAll('.sg-soon-flow > li').length, head: n.querySelector('.sg-soon-head').textContent, soon: (n.querySelector('.sg-soon-name') || {}).textContent, copies: n.querySelectorAll('button, [data-copy], code').length, tinted: !!n.closest('.sg-decide') }; })()`);
+    const none = await run(`(() => { const n = document.querySelector('#prototypes .cc-soon-page'); if (!n) return null; return { steps: n.querySelectorAll('.cc-soon-flow > li').length, head: n.querySelector('.cc-soon-head').textContent, soon: (n.querySelector('.cc-soon-name') || {}).textContent, copies: n.querySelectorAll('button, [data-copy], code').length, tinted: !!n.closest('.cc-decide') }; })()`);
     assert.deepEqual(none, { steps: 3, head: 'Prototypes your system stands behind', soon: 'Coming soon', copies: 0, tinted: false });
     // Requests too, always in the menu below Prototypes, with the same empty state.
-    const req = await run(`(() => { const n = document.querySelector('#requests .sg-soon-page'); const nav = [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')); return n && { head: n.querySelector('.sg-soon-head').textContent, soon: (n.querySelector('.sg-soon-name') || {}).textContent, below: nav.indexOf('#requests') > nav.indexOf('#prototypes') }; })()`);
+    const req = await run(`(() => { const n = document.querySelector('#requests .cc-soon-page'); const nav = [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')); return n && { head: n.querySelector('.cc-soon-head').textContent, soon: (n.querySelector('.cc-soon-name') || {}).textContent, below: nav.indexOf('#requests') > nav.indexOf('#prototypes') }; })()`);
     assert.deepEqual(req, { head: 'What your prototypes ask for', soon: 'Coming soon', below: true });
     // The Refresh Figma request is copied by the one copy button every page uses, which says what to do once clicked.
-    await run(`document.querySelector('#rules .sg-cx-wait [data-copy]').click()`);
-    assert.ok(await waitForTrue(send, sessionId, `/^(Paste it in your agent|Selected: Press)/.test(document.querySelector('#rules .sg-cx-wait .sg-decide-said').textContent)`, { attempts: 100 }), 'the line under the button says what to do');
+    await run(`document.querySelector('#rules .cc-cx-wait [data-copy]').click()`);
+    assert.ok(await waitForTrue(send, sessionId, `/^(Paste it in your agent|Selected: Press)/.test(document.querySelector('#rules .cc-cx-wait .cc-decide-said').textContent)`, { attempts: 100 }), 'the line under the button says what to do');
     assert.doesNotMatch(await run(`document.body.innerText`), /Claude Code/, 'no agent named anywhere on the page');
     assert.deepEqual(errors, []);
     close();

@@ -1,7 +1,7 @@
-// allVariables (styleguide-data.mjs): every token Figma has, for the Tokens page. Every name below is invented.
+// allVariables (control-center-data.mjs): every token Figma has, for the Tokens page. Every name below is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allVariables } from '../lib/styleguide-data.mjs';
+import { allVariables } from '../lib/control-center-data.mjs';
 
 const snap = {
   _collections: { color: 'Theme', colorModes: ['Light', 'Dark'], sizing: ['Theme'] },
@@ -55,7 +55,7 @@ test('Figma\'s tokens from the capture: each in its own collection, every mode, 
 // with dashes, else by the system's naming convention, else, a token of fixed colours, by the variable with its colours
 // whose name says the same, and a token that points at another through that one.
 test('each token linked to the code variable a theme changes it through', async () => {
-  const { linkCodeVars } = await import('../lib/styleguide-data.mjs');
+  const { linkCodeVars } = await import('../lib/control-center-data.mjs');
   const { modeDeclsOf } = await import('../lib/figma-brands.mjs');
   const css = ':root { --neutral-100: #0a0a0a; --chrome-bg: #0a0a0a; --node-border-selected: var(--neutral-100); --surface-medium: #f7f7f7; }\n'
     + '@media (prefers-color-scheme: dark) { :root { --neutral-100: #f5f5f5; --chrome-bg: #2c2c2c; --surface-medium: #212121; } }';

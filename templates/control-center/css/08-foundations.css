@@ -1,0 +1,87 @@
+/* ── Foundations ─────────────────────────────────────────────────────────── */
+/* Every box on the page is drawn alike: the system card's border and corners, no fill of its own. */
+/* Six colours a row, each as wide as the room allows, so its Figma name and variable have room to read. */
+.color-chip-value { font-size: var(--cc-xs); color: var(--cc-muted); word-break: normal; overflow-wrap: anywhere; }   /* a long variable breaks after a hyphen, never inside a word when it fits */
+/* Every link in the page's words and tables looks the same as a token's in the Playground: the colour around it,
+   underlined, whatever the system's reset does to links (a { text-decoration: none }). A card, a tab or the menu is not one. */
+.cc-uses-link, :is(.cc-todo, .cc-health, .pg-doc, .pg-par, .cc-uses, .cc-pending) :is(td, th, li, dd, dt) > a[href]:not(.cc-card) { color: inherit; text-decoration: underline; cursor: pointer; }
+/* A token's name opens a panel in place: underlined like a link, in the text around it, no box of its own. */
+.cc-token-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; text-align: inherit; }
+.cc-token-pop { position: absolute; z-index: 60; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); padding: var(--cc-space-m); font-size: var(--cc-m); color: var(--cc-text); }
+.cc-token-pop[hidden] { display: none; }
+.cc-token-pop:focus { outline: none; }   /* the panel takes the focus to be read from its start; its controls show theirs */
+.cc-token-pop .pg-updated { margin: var(--cc-space-s) 0; }
+.cc-token-pop .pg-updated > div { grid-template-columns: minmax(max-content, 30%) 1fr; }   /* the names as wide as their words, the values the rest */
+.cc-token-pop-actions { display: flex; gap: var(--cc-space-s); }
+.type-list { display: grid; grid-template-columns: 1fr; gap: var(--cc-card-gap); }   /* tables one under another: twice a card's own spacing */
+.spacing-row { display: flex; align-items: center; gap: var(--cc-space-m); padding: var(--cc-space-xs) 0; border-bottom: var(--cc-line); }
+.spacing-row:last-child { border-bottom: none; }
+
+/* Colours, spacing and radii as lists: one card per group, its name as the head, the columns lined up from card to card. */
+.cc-token-cards { display: grid; grid-template-columns: 1fr; gap: var(--cc-card-gap); }
+.cc-token-cards + .cc-token-cards { margin-top: var(--cc-card-gap); }   /* one group of cards under another keeps the same gap as the cards in it */
+.pg-inspect.cc-token-card table { table-layout: fixed; }   /* one rule for every table: the name a fixed share, the modes' columns sharing the rest equally, so the columns line up from one table to the next */
+.pg-inspect.cc-token-card .cc-token-name-col { width: 34%; }
+.pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col { width: clamp(9rem, 20%, 16rem); }   /* a token's own name is the last part of its path, short: the modes' values get the room */
+/* A table's head that sticks draws its own bottom line, solid and inside the cell, so the line moves with it: a
+   collapsed table border stays in place when the cell sticks, and a see-through one shows the rows scrolling under it.
+   The cell has no bottom border at all, so the line is its last pixel: a border left under it, even a transparent one,
+   is a pixel the rows show through as they scroll. */
+:is(.pg-inspect.cc-token-card thead th, .pg-inspect.cc-token-card :is(.cc-tk-group, .cc-tk-collhead) > th, .pg-par-table th) { --cc-th-line: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); border-bottom-width: 0; box-shadow: var(--cc-th-line); }
+/* Every table's head that stays in view (a page's table, a component's areas, Activity, a token card) sits over its rows:
+   above anything a cell holds (a pill, a name, a date that sticks), on a solid fill, so no row's content paints over it as
+   it scrolls under. One rule for all; only its top differs, by what sticks above the table. */
+:is(.pg-par-table th, .pg-inspect.cc-token-card thead th) { position: sticky; z-index: 5; background: var(--cc-bg-2); }
+.pg-inspect.cc-token-card thead th { top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--pg-card-head-h, 0px)); }   /* Name and the modes stay in view under the card's head */
+.pg-inspect.cc-token-card td, .pg-inspect.cc-token-card td:first-child, .pg-inspect.cc-token-card td:last-child { color: var(--cc-text); width: auto; word-break: normal; overflow-wrap: anywhere; }
+.pg-inspect.cc-token-card .cc-token-sample { width: calc(var(--cc-space-xxl) * 3); }
+/* Every token table alike: its columns named, as every table with columns is, and its rows one height whatever the
+   preview (a swatch, a radius, a bar), the preview's 32px and the cell's room. */
+:is(.pg-par-table, .pg-inspect.cc-token-card) th { text-align: left; font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); padding: var(--cc-space-s) var(--cc-space-m); border-bottom: var(--cc-line); white-space: nowrap; }   /* every table's head alike: its words, colour and room */
+/* as the tables above: in line with the card's head */
+.pg-inspect.cc-token-card td { height: calc(var(--cc-space-xxl) + var(--cc-space-l)); }
+.pg-inspect.cc-token-card td.cc-token-value { overflow-wrap: normal; }
+/* Where the cards are narrow (a phone, or a tablet beside the menu), columns as wide as what they hold: the names wrap,
+   the value keeps the room it needs and is never cut. Wider, the columns line up from one card to the next. */
+.cc-token-cards { container-type: inline-size; }
+@container (max-width: 560px) {
+  .pg-inspect.cc-token-card :is(td, th) { padding-left: var(--cc-space-s); padding-right: var(--cc-space-s); }
+  .cc-token-value > .cc-token-swatch { display: block; margin: 0 0 var(--cc-space-xxs); }   /* a colour above its value */
+}
+.cc-token-sample > span { display: block; }
+.cc-token-swatch { box-sizing: border-box; width: var(--cc-space-xxl); height: var(--cc-space-xxl); border: var(--cc-line); }
+/* a mode's colour beside its value */
+.cc-token-cards.cc-type-family { margin-bottom: var(--cc-card-gap); }   /* the family's table as far from the styles' as they are from each other */
+
+/* Motion: a track a dot crosses when played, an easing's curve drawn before it in the text colour. */
+.pg-inspect.cc-token-card table:has(.cc-motion-sample) .cc-token-sample { width: 30%; }
+.pg-inspect.cc-token-card table:has(.cc-motion-sample) :is(td, th):nth-child(2), .pg-inspect.cc-token-card table:has(.cc-motion-sample) :is(td, th):nth-child(3) { width: 25%; }
+.cc-token-sample > .cc-motion-sample { display: flex; align-items: center; gap: var(--cc-space-s); }
+.cc-motion-sample > .cc-motion-track { display: flex; align-items: center; flex: 1; min-width: 96px; height: var(--cc-space-xxl); background: var(--cc-tint); border-radius: var(--cc-radius-s); }
+.cc-motion-track > .cc-motion-dot { display: block; flex: none; width: var(--cc-space-m); height: var(--cc-space-m); border-radius: var(--cc-radius-pill); background: var(--cc-accent); }
+.cc-motion-curve { flex: none; width: var(--cc-space-xxl); height: var(--cc-space-xxl); fill: none; stroke: var(--cc-text); stroke-width: 2; }
+.cc-motion-curve .cc-motion-axis { stroke: var(--cc-muted); stroke-width: 1; }
+.cc-thumb .cc-motion-curve { width: 36px; height: 36px; }
+/* The motion card: the curve the components move with most, drawn large, a dot travelling along it and resting at
+   each end; still when the person asks for less motion. */
+.cc-thumb-spline { position: relative; width: 200px; height: 120px; }
+.cc-thumb-spline > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.cc-thumb-spline-axis { stroke: var(--cc-line-colour); stroke-width: 1; }
+.cc-thumb-spline-curve { stroke: var(--cc-text-2); stroke-width: 2; stroke-linecap: round; }
+.cc-thumb-spline-dot { position: absolute; top: 0; left: 0; width: var(--cc-space-m); height: var(--cc-space-m); border-radius: var(--cc-radius-pill); background: var(--cc-text); offset-anchor: center; offset-rotate: 0deg; animation: cc-thumb-spline 3.2s linear infinite; }
+@keyframes cc-thumb-spline { 0%, 12% { offset-distance: 0%; } 50%, 62% { offset-distance: 100%; } 100% { offset-distance: 0%; } }
+@media (prefers-reduced-motion: reduce) { .cc-thumb-spline-dot { animation: none; offset-distance: 100%; } }
+.cc-motion-proto { margin-top: var(--cc-space-m); }
+.cc-motion-system .cc-motion-sample { display: block; margin-bottom: var(--cc-space-xs); }
+/* Narrow cards (a phone, a tablet beside the menu): a shorter track under its curve, the names given the room. */
+@container (max-width: 560px) {
+  .pg-inspect.cc-token-card table:has(.cc-motion-sample) .cc-token-sample { width: calc(var(--cc-space-xxl) * 2); }
+  .cc-token-sample > .cc-motion-sample { flex-direction: column; align-items: stretch; }   /* the curve above its track */
+  .cc-motion-sample > .cc-motion-track { flex: none; min-width: 48px; }
+  .pg-inspect.cc-token-card table:has(.cc-motion-sample) :is(td, th):nth-child(2), .pg-inspect.cc-token-card table:has(.cc-motion-sample) :is(td, th):nth-child(3) { width: auto; }
+}
+.icon-chip { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.cc-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--cc-space-xxl) * 6), 1fr)); }   /* equal cells: every icon lines up across and down */
+
+.icon-chip svg { width: var(--cc-icon); height: var(--cc-icon); color: var(--cc-text); }
+

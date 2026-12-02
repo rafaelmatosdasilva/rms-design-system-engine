@@ -54,7 +54,7 @@ test('--ci-changed asks GitHub for an intent layer kept there, as the build read
 });
 
 test('the GitHub job builds on a push, on the layer\'s event and every hour, and an hour with nothing new builds nothing', () => {
-  const gh = githubJob({ out: 'apps/sg/index.html', products: [] });
+  const gh = githubJob({ out: 'apps/cc/index.html', products: [] });
   for (const want of ['repository_dispatch:', `types: [${LAYER_EVENT}]`, "cron: '41 * * * *'", 'node ../engine/audit.mjs --ci-changed;', 'if [ "$code" = 3 ]; then echo "build=false"', 'node ../engine/audit.mjs --ci-changed --record', 'actions/cache/restore@v4', 'actions/cache/save@v4', '.design-system-engine-out/ci-last-build.json', "if: needs.build.outputs.build == 'true'", 'INTENT_LAYER_TOKEN']) assert.ok(gh.includes(want), want);
   assert.ok(gh.indexOf('--ci-changed;') < gh.indexOf('--control-center --no-a11y-bake'), 'the check comes first');
   assert.ok(gh.indexOf('--control-center-check') < gh.indexOf('--ci-changed --record'), 'only a build that passed is recorded');
@@ -71,11 +71,11 @@ test('the layer\'s own job, for each host it and the system are on; none for a l
   assert.equal(a.file, '.github/workflows/control-center-notify.yml');
   assert.match(a.text, /https:\/\/api\.github\.com\/repos\/acme\/ds\/dispatches/);
   assert.match(a.text, new RegExp(`"event_type":"${LAYER_EVENT}"`));
-  assert.match(a.text, /secrets\.STYLE_GUIDE_TOKEN/);
+  assert.match(a.text, /secrets\.CONTROL_CENTER_TOKEN/);
   const b = layerJob({ host: 'gitlab', url: 'https://gitlab.acme.io/docs/guidelines' }, sysGl);
   assert.match(b.text, /https:\/\/gitlab\.acme\.io\/api\/v4\/projects\/design%2Fds\/trigger\/pipeline/);
   assert.match(b.text, /-F "ref=trunk"/);
-  assert.match(b.needs[0], /STYLE_GUIDE_TRIGGER_TOKEN CI\/CD variable/);
+  assert.match(b.needs[0], /CONTROL_CENTER_TRIGGER_TOKEN CI\/CD variable/);
   assert.match(layerJob({ host: 'github', url: LAYER }, sysGl).text, /trigger\/pipeline/);
   assert.match(layerJob({ host: 'gitlab', url: 'https://gitlab.acme.io/docs/guidelines' }, sysGh).text, /dispatches/);
   assert.equal(layerJob({ host: 'folder', url: 'docs' }, sysGh), null);
@@ -99,7 +99,7 @@ test('--publish-control-center writes the layer\'s job to the engine\'s folder a
   const r = writePublishJob(dir, cfg);
   assert.equal(r.wrote, true);
   assert.match(r.lines[0], /on every push to the default branch, when the intent layer's repository says it changed, and every hour/);
-  assert.match(r.lines.join('\n'), /The intent layer lives in https:\/\/github\.com\/acme\/guidelines: so a change there is published at once, add the job in \.design-system-engine-out\/intent-layer-job\.yml to that repository \(\.github\/workflows\/control-center-notify\.yml\), with a STYLE_GUIDE_TOKEN secret/);
+  assert.match(r.lines.join('\n'), /The intent layer lives in https:\/\/github\.com\/acme\/guidelines: so a change there is published at once, add the job in \.design-system-engine-out\/intent-layer-job\.yml to that repository \(\.github\/workflows\/control-center-notify\.yml\), with a CONTROL_CENTER_TOKEN secret/);
   assert.match(readFileSync(join(dir, '.design-system-engine-out', 'intent-layer-job.yml'), 'utf8'), /repos\/acme\/ds\/dispatches/);
   // A job written before: on a push here only.
   const old = project('https://github.com/acme/ds.git', { '.github/workflows/control-center.yml': 'name: control center\non:\n  push:\n    branches: [main]\n' });
@@ -147,7 +147,7 @@ test('a team published to a store: the store\'s own job builds from the profile,
   assert.match(readFileSync(join(dir, '.design-system-engine-out', 'intent-layer-job.yml'), 'utf8'), /projects\/design%2Fguide\/trigger\/pipeline/, 'the layer\'s job starts the store\'s');
   // With no profile: the setup written as one beside the job, when the code is read from GitLab; else said.
   const mirror = project('https://gitlab.acme.io/design/ds.git', { '.gitlab-source.json': JSON.stringify({ source: 'https://gitlab.acme.io/design/ds' }) });
-  const own = writeStoreJobs(mirror, { figmaFileKey: 'AbC123', stores: { styleguide: { write: place } } }, place);
+  const own = writeStoreJobs(mirror, { figmaFileKey: 'AbC123', stores: { controlCenter: { write: place } } }, place);
   assert.match(own.join('\n'), /No company profile is set up, so the setup is written as one/);
   const prof = JSON.parse(readFileSync(join(mirror, '.design-system-engine-out', 'design-system-engine-profile.json'), 'utf8'));
   assert.deepEqual([prof.project, prof.config.figmaFileKey], ['https://gitlab.acme.io/design/ds', 'AbC123']);

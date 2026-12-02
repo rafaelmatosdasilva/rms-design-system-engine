@@ -106,9 +106,9 @@ test('the control center is given what webpack drew: each variant\'s markup and 
 // control center at all, so a React team with a control center had its components checked only as the guide drew them.
 test('a React system with a control center has its components checked in every variant beside it, as Vue\'s are', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = beacon('react-a11y-beside-');
-  const sg = join(dir, '.design-system-engine-out', 'control-center');
-  mkdirSync(sg, { recursive: true });
-  writeFileSync(join(sg, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Beacon</title></head><body><main><h1>Beacon</h1></main><script id="sg-data" type="application/json">${JSON.stringify({ components: NAMES.map((name) => ({ name })) })}</script></body></html>`);
+  const cc = join(dir, '.design-system-engine-out', 'control-center');
+  mkdirSync(cc, { recursive: true });
+  writeFileSync(join(cc, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Beacon</title></head><body><main><h1>Beacon</h1></main><script id="cc-data" type="application/json">${JSON.stringify({ components: NAMES.map((name) => ({ name })) })}</script></body></html>`);
   const { spawnSync } = await import('node:child_process');
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json'], {
     cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(280000),

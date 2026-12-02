@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fixtureProject, budget } from './helpers.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,13 +23,13 @@ test('in the browser: a Showroom screen reads its own width in its frame, and it
   assert.equal(b.status, 0, b.stdout + b.stderr);
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const html = readPage(file);
-  const tag = /<script type="application\/json" id="sg-data">([\s\S]*?)<\/script>/;
+  const tag = /<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/;
   const data = JSON.parse(tag.exec(html)[1]);
   // A phone screen whose layout changes under 700px, and a note pinned on its button.
   data.showroom = [{ key: 'Phone', title: 'Phone', size: [375, 700],
     markup: '<style>.row{display:flex}@media (max-width:700px){.row{display:block}}</style><main class="row"><h1>Pay</h1><button data-figma="buttonPrimary" style="margin-left:100px">Pay</button></main>',
     missing: [{ name: 'buttonPrimary', what: 'a note on the button' }] }];
-  writeFileSync(file, html.replace(tag, () => `<script type="application/json" id="sg-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`));
+  writeFileSync(file, html.replace(tag, () => `<script type="application/json" id="cc-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`));
   const browser = await launchChrome(chromePath, { tmpPrefix: 'sr-frame-' });
   const cdp = await connectCDP(browser.wsUrl);
   try {
@@ -40,13 +40,13 @@ test('in the browser: a Showroom screen reads its own width in its frame, and it
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       await wait(1200);
       // The grid's card: its screen in a frame too.
-      const card = document.querySelector('.sg-showroom-thumb .sg-showroom-frame');
+      const card = document.querySelector('.cc-showroom-thumb .cc-showroom-frame');
       const cardRow = card && card.contentDocument.querySelector('.row');
       window.__dseShowroomFrame = 'laptop';
       location.hash = '#showroom/Phone';
       await wait(800);
-      const fr = document.querySelector('.sg-showroom-detail .sg-showroom-frame[data-screen="Phone"]');
-      const sc = fr && fr.contentDocument.querySelector('.sg-showroom-screen');
+      const fr = document.querySelector('.cc-showroom-detail .cc-showroom-frame[data-screen="Phone"]');
+      const sc = fr && fr.contentDocument.querySelector('.cc-showroom-screen');
       const row = sc && sc.querySelector('.row');
       // The colour mode the page switches reaches the frame.
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -55,7 +55,7 @@ test('in the browser: a Showroom screen reads its own width in its frame, and it
       // Its differences shown: the pin over the button, in the page's own coordinates.
       document.querySelector('[data-differences]').click();
       await wait(300);
-      const pin = document.querySelector('.sg-pin'), btn = sc && sc.querySelector('button');
+      const pin = document.querySelector('.cc-pin'), btn = sc && sc.querySelector('button');
       const f = fr.getBoundingClientRect(), k = f.width / fr.offsetWidth, br = btn.getBoundingClientRect(), pr = pin && pin.getBoundingClientRect();
       return JSON.stringify({
         windowWidth: innerWidth, frameWidth: fr && fr.offsetWidth, inner: fr && fr.contentWindow.innerWidth,

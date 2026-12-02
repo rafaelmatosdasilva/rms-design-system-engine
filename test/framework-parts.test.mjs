@@ -11,7 +11,7 @@
 //   - a custom element's tag in a page, an Angular template or a Lit html`…` was never counted as a use, so none of them
 //     had an example drafted (usage-map.mjs), and an Angular or a Lit call was not written in its own bindings
 //     (intent-examples.mjs)
-//   - a component page wrote the framework's name (html) where the code to write goes (styleguide-machine.mjs)
+//   - a component page wrote the framework's name (html) where the code to write goes (control-center-machine.mjs)
 //
 // The tests use each system's own build, laid in gitignored folders as CI does:
 //   npm ci --prefix test/.lit-tools

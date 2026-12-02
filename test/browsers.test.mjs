@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findFirefox, findWebKit, browsersHere, browserLines, triedIn, WHY_MISSING, BROWSER_RUN_LINE } from '../lib/browsers.mjs';
 import { WCAG22, BEYOND_AA, browserOf } from '../lib/wcag21.mjs';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 
 test('every criterion says what it depends on, and the three kinds are what they claim', () => {
   for (const c of WCAG22) assert.ok(['same', 'each', 'chrome'].includes(c.browser), `${c.sc}: ${c.browser}`);

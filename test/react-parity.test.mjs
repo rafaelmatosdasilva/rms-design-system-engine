@@ -17,7 +17,7 @@ import { existsSync, readFileSync, writeFileSync, symlinkSync, rmSync } from 'no
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findChrome } from '../lib/cdp.mjs';
-import { readPage } from '../lib/styleguide-files.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
 import { budget, fixtureProject } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -88,22 +88,22 @@ test('with no structure contract, what the browser measured is still compared wi
 // The Playground draws each variant as React drew it, read back from the page the project's own React drew, and a
 // variant chosen there is the markup React gave for it.
 test('the Playground draws React components with the project\'s own React, each variant as it drew', { skip: READY, timeout: budget(600000) }, async () => {
-  const sg = beacon('react-playground-');
-  writeFileSync(join(sg, 'src', 'components', 'Badge.jsx'), `export function Badge({ tone = 'Neutral', label = 'New' }) {
+  const cc = beacon('react-playground-');
+  writeFileSync(join(cc, 'src', 'components', 'Badge.jsx'), `export function Badge({ tone = 'Neutral', label = 'New' }) {
   return <span className={\`bc-badge bc-badge--\${tone.toLowerCase()}\`}>{tone === 'Danger' ? <span className="bc-badge__icon" aria-hidden="true">!</span> : null}{label}</span>;
 }
 `);
-  const props = join(sg, 'figma', 'props.snapshot.json');
+  const props = join(cc, 'figma', 'props.snapshot.json');
   writeFileSync(props, JSON.stringify({ ...JSON.parse(readFileSync(props, 'utf8')), badge: { nodeId: '1:5', properties: { tone: { type: 'VARIANT', defaultValue: 'Neutral', variantOptions: ['Neutral', 'Danger'] }, 'label#1:0': { type: 'TEXT', defaultValue: 'New' } } } }, null, 2));
-  const cfgPath = join(sg, 'ds-config.json');
+  const cfgPath = join(cc, 'ds-config.json');
   const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
   writeFileSync(cfgPath, JSON.stringify({ ...cfg, componentFiles: { ...cfg.componentFiles, badge: 'src/components/Badge.jsx' }, componentSelectors: { ...cfg.componentSelectors, badge: '.bc-badge' } }, null, 2));
 
-  const r = run(sg, 'audit.mjs', ['--control-center', '--no-a11y-bake']);
+  const r = run(cc, 'audit.mjs', ['--control-center', '--no-a11y-bake']);
   assert.equal(r.status === 0 || r.status === 1, true, `${r.stdout}\n${r.stderr}`.slice(-2000));
   assert.match(r.stdout, /5 of 5 React components drawn with the project's own React\./, r.stdout.slice(0, 2000));
-  const file = join(sg, '.design-system-engine-out', 'control-center', 'index.html');
-  const data = JSON.parse(readPage(file).match(/id="sg-data">([\s\S]*?)<\/script>/)[1]);
+  const file = join(cc, '.design-system-engine-out', 'control-center', 'index.html');
+  const data = JSON.parse(readPage(file).match(/id="cc-data">([\s\S]*?)<\/script>/)[1]);
   const badge = data.components.find((c) => c.name === 'badge');
   assert.ok(badge.renders?.some((x) => x.props.tone === 'Danger' && /bc-badge__icon/.test(x.markup)), JSON.stringify(badge.renders));
 

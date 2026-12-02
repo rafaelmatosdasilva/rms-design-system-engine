@@ -1,0 +1,115 @@
+/* ── Health: the dashboard ───────────────────────────────────────────────── */
+/* Tiles for each area's number, then cards for where what is left gathers. Every box is the system's card (its line,
+   corners and shadow), every bar a track and a fill in the system's own colours. */
+:where(.cc-health-tile, .cc-health-top, .cc-health) > :where(p, h3, ol) { margin: 0; }
+/* Each card's label, and at its top right the system's own tip trigger saying how its number is counted. Its fill is the
+   index cards' (the text's colour, faintly). */
+.cc-health-top { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-s); }
+.cc-health-top > :last-child:not(:first-child) { flex-shrink: 0; }
+/* The page's default tooltip, where the system has none (or none read yet): a round trigger and its words in a bubble,
+   shown on hover and focus, kept while the pointer is on it and closed with Escape (WCAG 1.4.13). */
+.cc-tip { position: relative; display: inline-flex; }
+.cc-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); transition: background-color var(--cc-fast), border-color var(--cc-fast); color: var(--cc-text-2); font: inherit; line-height: normal; cursor: help; }
+.cc-btn--info:hover, .cc-btn--info:focus-visible { color: var(--cc-text); }
+.cc-btn--info:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }   /* the shared hover */
+.cc-btn--info:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-tip-bubble { top: calc(100% + var(--cc-space-xs)); z-index: 20; width: max-content; max-width: min(18rem, 70vw); padding: var(--cc-space-s) var(--cc-space-m); border-radius: calc(var(--cc-radius-s) - var(--cc-space-xs)); background: var(--cc-text); color: var(--cc-bg); font-size: var(--cc-s); line-height: var(--cc-lh); text-align: left; box-shadow: var(--cc-shadow-lift); visibility: hidden; }
+.cc-mx-why { display: inline-flex; align-items: center; gap: var(--cc-space-s); }   /* a word and the ? that says why */
+.cc-mx-why .cc-btn--info { width: calc(var(--cc-space-l) + var(--cc-space-xxs)); height: calc(var(--cc-space-l) + var(--cc-space-xxs)); font-size: var(--cc-xs); }
+:is(.cc-mx-why, td) .cc-tip-bubble { position: fixed; right: auto; white-space: normal; }   /* placed by script over the table, never cut by its scroll */
+.cc-tip-bubble > .cc-tip-title, .cc-tip-bubble > .cc-tip-part { display: block; }
+.cc-tip-bubble > .cc-tip-part { margin-top: var(--cc-space-s); }
+.cc-tip--wide > .cc-tip-bubble { max-width: min(24rem, 80vw); }   /* room for what a criterion means and how it is checked */
+.cc-tip-part > b { display: block; }
+.cc-tip-bubble::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--cc-space-xs); }   /* the gap to the trigger: the pointer crosses it without closing the bubble */
+.cc-tip:hover > .cc-tip-bubble, .cc-tip:focus-within > .cc-tip-bubble { visibility: visible; }
+.cc-tip.is-dismissed > .cc-tip-bubble { visibility: hidden; }
+.cc-health-count { display: flex; flex-direction: column; gap: 0; }
+
+.cc-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cc-space-s); }
+.cc-health-top + .cc-health-count { margin-top: calc(-1 * var(--cc-space-s)); }   /* the big number 8px closer to its card's title */
+.cc-health-count > .cc-health-num:has(.cc-health-dot) { flex-wrap: wrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, on one line while the card has room; the word under the number when it has not, never past the card */
+.cc-health-num > .cc-health-dot { align-self: center; margin-right: calc(var(--cc-space-xs) + var(--cc-space-xxs)); }
+.cc-health-num > .cc-health-dot ~ .cc-health-out { margin-left: var(--cc-space-s); }
+.cc-health-dot { flex: none; width: calc(var(--cc-dot) * 1.5); height: calc(var(--cc-dot) * 1.5); border-radius: var(--cc-dot-radius); background: var(--cc-positive); }   /* green, as the done part of the bar: the big number is that part */
+.cc-health-out { font-size: var(--cc-xl); font-weight: var(--cc-heading-weight); color: var(--cc-muted); }   /* of 133, 8px over the text size */
+
+.cc-health-num, .cc-health-num.cc-health-num { line-height: normal; }
+.cc-health-count + .cc-health-bar { margin-top: 0; }   /* 16px further from the number than before (the owner's, 1 December 2026) */   /* the bar half as far under the big number: its line keeps room below the digits (and a wrapped word) that they never use */   /* the big count's own line, so a wrapped "of" line never runs into it */   /* the count, then what it is out of on its baseline; wrapped, under it */
+.cc-health-num > .cc-health-out { margin-bottom: var(--cc-space-l); }   /* a word wrapped under the number takes back the room the bar is pulled up by (on the number's own line it changes nothing: the digits are taller) */
+.cc-health-tiles { display: grid; grid-template-columns: repeat(var(--cc-tiles, 4), minmax(0, 1fr)); gap: calc(var(--cc-space-l) + var(--cc-space-s)); margin-bottom: calc(var(--cc-space-l) + var(--cc-space-s)); }
+/* How many a row is measured by the page (fitTiles): the cards' size is the system's own, so no window width can say it. */
+@media (max-width: 600px) { .cc-health-tiles { grid-template-columns: minmax(0, 1fr); } }
+.cc-health-tile { border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); background: var(--cc-a1); display: flex; flex-direction: column; gap: var(--cc-space-l); min-width: 0; }
+:root[data-cc-scheme="light"] :is(.cc-health-tile) { background: var(--cc-bg); }   /* in light mode a raised card is lighter than the page, never a shade darker */
+
+.cc-health-num { font-size: var(--cc-display-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); font-variant-numeric: tabular-nums; }
+.cc-health-num small { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); }
+
+.cc-health-bar { display: flex; background: var(--cc-a4);   /* the empty track, clear enough to read as one */ overflow: hidden; }
+.cc-health-bar > span { display: block; height: 100%; background: var(--cc-text); }
+.cc-health-pct { display: inline-flex; align-items: flex-start; }
+.cc-health-side { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; height: calc(var(--cc-cap) * 1em); margin: var(--cc-cap-top) 0 0 0.08em; }   /* the % over the word, exactly the digits' height: the % at their top, the word on their baseline (the owner's, 1 December 2026) */
+.cc-health-unit { display: block; line-height: var(--cc-cap); }   /* a line exactly its capitals' height, so its top is theirs */
+.cc-health-side > .cc-health-out { display: block; line-height: var(--cc-cap); letter-spacing: 0; }   /* the same, so its bottom is its baseline */
+.cc-health-bar { gap: var(--cc-space-xs); border-radius: calc(var(--cc-space-xs) / 2); }   /* 1px more between its colours, and its ends half as round as a pill of its height (the owner's, 1 December 2026) */
+
+/* Untested is for now only (the browser is still trying it): diagonal stripes, in the bar, its legend, the table and a tab alike. */
+.cc-health-bar > .is-untested, .is-untested > .pg-par-sign { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cc-status-grey) 55%, transparent) 0 1px, transparent 1px 2.5px), color-mix(in srgb, var(--cc-status-grey) 22%, transparent); }   /* dim fill, tight lines */
+.cc-health-bar > .is-done { background: var(--cc-positive); } .cc-health-bar > .is-check { background: var(--cc-warning-ink); } .cc-health-bar > .is-fix { background: var(--cc-negative); }   /* done, to check, to fix: the status dots' colours */
+/* A table a filter left with no row: the head is hidden with the rows, so this stands alone in the card. Shared, as the
+   sort and filter marks are: every page that filters a table uses it. */
+.cc-none { margin: 0; padding: calc(var(--cc-space-xxl) + var(--cc-space-l)) var(--cc-cell-x); text-align: center; color: var(--cc-muted); font-size: var(--cc-s); line-height: var(--cc-lh); }
+.cc-none > strong { display: block; margin-bottom: var(--cc-space-xs); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+th:is([data-sort], [data-sort-col]) .cc-mx-sort { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }   /* a column head sorts by it, on every table (data-sort-col: the page's one sorter) */
+th:is([data-sort], [data-sort-col]) .cc-mx-sort { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
+.cc-mx-tri { flex: none; width: calc(0.6em + var(--cc-space-xs)); height: calc(0.6em + var(--cc-space-xs)); opacity: 0; transition: opacity var(--cc-fast), transform var(--cc-fast); }   /* the sorted column: a triangle, down or up */
+th:is([data-sort], [data-sort-col]) .cc-mx-sort:hover .cc-mx-tri { opacity: 0.5; }
+th:is([aria-sort="descending"], [aria-sort="ascending"]) .cc-mx-tri { opacity: 1; }
+th[aria-sort="ascending"] .cc-mx-tri { transform: rotate(180deg); }
+.cc-mx-cell, .cc-todo td > a.cc-mx-cell[href] { color: inherit; text-decoration: none; display: inline-flex; border-radius: var(--cc-radius-s); }   /* a status that opens its area, not underlined until pointed at */
+.cc-mx-cell:hover .pg-par-status { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
+.cc-matrix tr[hidden] { display: none; }
+.cc-mx-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--cc-icon-btn); height: var(--cc-icon-btn); margin: 0; padding: 0; border: 0; border-radius: var(--cc-control-radius); background: transparent; color: var(--cc-text-2); cursor: pointer; transition: background-color var(--cc-fast), color var(--cc-fast); }   /* close: an X alone, rounded as the page's buttons are */
+.cc-mx-close:hover { background-color: var(--cc-hover-fill); color: var(--cc-text); }
+.cc-mx-close:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-mx-close > svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-mx-at { white-space: nowrap; color: var(--cc-text-2); }
+.cc-matrix { table-layout: fixed; width: 100%; }   /* the columns keep their width whatever is sorted or shown */
+/* A column no row has anything for, hidden with its cells (MX_HIDE): Figma, Parity and Documentation, in MX_COLS' order. */
+.cc-matrix.cc-mx--no-figma :is(th, td):nth-child(2), .cc-matrix.cc-mx--no-parity :is(th, td):nth-child(4), .cc-matrix.cc-mx--no-documentation :is(th, td):nth-child(6) { display: none; }
+.cc-matrix th:first-child { width: 22%; }
+.cc-matrix td:first-child { overflow: hidden; }
+.cc-mx-sys-head { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: var(--cc-card-gap) 0 var(--cc-space-l); }
+.cc-mx-sys { display: flex; flex-direction: column; gap: var(--cc-card-gap); }
+.cc-todo > .pg-par-card { margin-bottom: 0; }
+.cc-health-go { display: flex;  align-items: center; justify-content: space-between; gap: var(--cc-space-xs) var(--cc-space-s); padding-top: var(--cc-cell-x); border-top: var(--cc-line); }   /* how many are complete at the left, the link at the right, one line while the card has room; the link under the count when it has not, never past the card */
+.cc-health-done { display: inline-flex; align-items: center; gap: var(--cc-space-xs); margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cc-health-done > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); }
+.cc-health-go { margin-top: auto; }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
+.cc-btn--text { display: inline-flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; min-height: var(--cc-control-h-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
+.cc-btn--text > svg { width: var(--cc-mark); height: var(--cc-mark); transition: transform var(--cc-fast); }
+.cc-btn--text:hover { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
+.cc-btn--text:hover > svg { transform: translateY(var(--cc-space-xxs)); }
+.cc-btn--text:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-health-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-text-2); }   /* what is left, side by side on one line */
+.cc-health-legend .pg-par-status { gap: calc(var(--cc-space-xxs) * 2.5); white-space: nowrap; }   /* the dot, its words and the count of components 5px apart */
+.cc-health-bar + .cc-health-legend { margin-top: calc(-1 * var(--cc-space-s)); }   /* the legend 8px closer to its bar */
+.cc-health-legend .pg-par-status { font-weight: var(--cc-text-weight); color: var(--cc-text-2); }
+.cc-health-bar > span + span { background: var(--cc-a5); }
+.cc-health-bar > span + span + span { background: repeating-linear-gradient(135deg, var(--cc-a5) 0 2px, transparent 2px 4px); }
+
+/* Never wider than the page (the owner's, 1 December 2026): a card's foot wraps its button under its count when they
+   cannot share a line, and four cards sit two by two where the page is too narrow for four side by side */
+.cc-health-go { flex-wrap: wrap; row-gap: var(--cc-space-xs); min-width: 0; }
+@media (max-width: 1320px) { .cc-health-tiles:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The big numbers set tight (the owner's, 1 December 2026) */
+.cc-health-num { letter-spacing: -0.04em; }
+.cc-health-side { letter-spacing: 0; }
+/* The bar 8px closer to the big number and its word (the owner's, 1 December 2026) */
+.cc-health-count + .cc-health-bar.cc-health-bar { margin-top: calc(-1 * var(--cc-space-s)); }
+/* The gaps between a bar's colours are the card itself, light or dark (the owner's, 1 December 2026: in light they read
+   as a third colour): the bar has no ground of its own, its pieces always fill it; an N/A piece, or a bar with no
+   pieces yet, shows the track's colour. */
+.cc-health-bar.cc-health-bar:not(:empty) { background: none; }
+.cc-health-bar > .is-none { background: var(--cc-a4); }

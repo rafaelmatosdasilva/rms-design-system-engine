@@ -163,7 +163,7 @@ Route by intent:
 - **The control center:** a request that names it gets it, accessibility named or not ("show the
   accessibility of buttonPrimary in the control center"): `--control-center`, with `--component <name>` when
   it names one. That page holds the component and the ones it nests only, written beside the whole
-  system's page (`styleguide/<name>.html`), never in its place. Accessibility asked for alone stays
+  system's page (`control-center/<name>.html`), never in its place. Accessibility asked for alone stays
   in the chat (`--only accessibility`) and builds no page.
 - **Another design system than this folder's:** when the request names a system this folder is not
   set up for ("the control center for Northwind DS"), the router asks for that system's code (a folder or

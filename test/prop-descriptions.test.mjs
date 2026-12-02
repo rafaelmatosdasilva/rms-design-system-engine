@@ -235,12 +235,12 @@ test('--prop-descriptions lists each one with its draft and writes the patch, ap
 test('control center: the Documentation area lists the props that say nothing and the drafts to approve, with the request to copy', { timeout: budget(240000) }, async () => {
   const dir = makeFixture(files());
   await build(dir);
-  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfgOf(dir), styleguide: { bakeA11y: false } }));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfgOf(dir), controlCenter: { bakeA11y: false } }));
   const r = cli(dir, '--control-center', '--no-a11y-bake');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const { readPage } = await import('../lib/styleguide-files.mjs');
+  const { readPage } = await import('../lib/control-center-files.mjs');
   const html = readPage(join(dir, OUT, 'control-center', 'index.html'));
-  const data = JSON.parse(/<script[^>]*\bid="sg-data"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
+  const data = JSON.parse(/<script[^>]*\bid="cc-data"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
   const tile = data.components.find((x) => x.name === 'cardTile').propDocs;
   assert.equal(tile.described + tile.missing.length, tile.total);
   assert.deepEqual(tile.missing.find((x) => x.prop === 'size'), { prop: 'size', figma: 'Size', where: 'src/components/CardTile.vue:7', draft: 'Size of the card tile, as text. Figma draws s or m. Default m. Set in 2 of its 3 uses (m, s).', inPatch: true });

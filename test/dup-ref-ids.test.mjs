@@ -14,7 +14,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
 const HAS_CHROME = !!CHROME && typeof WebSocket !== 'undefined';
 const SKIP = HAS_CHROME ? false : 'no Chrome available';
-const js = (f) => readFileSync(join(ENGINE, 'templates', 'styleguide', 'js', f), 'utf8');
+const js = (f) => readFileSync(join(ENGINE, 'templates', 'control-center', 'js', f), 'utf8');
 
 async function withPage(html, fn) {
   const { launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');

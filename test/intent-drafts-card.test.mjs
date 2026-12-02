@@ -1,7 +1,7 @@
 // The drafts of an intent layer page, in the Documentation panel: under the task that asks for them, in groups, each
-// group with one action that copies its decision (templates/styleguide.template.html), and that decision on the command line.
+// group with one action that copies its decision (templates/control-center.template.html), and that decision on the command line.
 import { test } from 'node:test';
-import { templateText } from '../lib/styleguide-template.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,7 @@ const loadReview = () => {
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'), decideMark = (k) => `<mark-${k}>`;
   const sysButton = (tag, label, attrs) => `<button${attrs}>${label}</button>`;
   // The page's one copy button (copyAction, 00-start.js) and the line under it, as plain markup.
-  const copyAction = (label, text) => `<button data-copy="${esc(text)}">${label}</button>`, SAID = '<span class="sg-decide-said" role="status"></span>';
+  const copyAction = (label, text) => `<button data-copy="${esc(text)}">${label}</button>`, SAID = '<span class="cc-decide-said" role="status"></span>';
   const capital = (x) => String(x).charAt(0).toUpperCase() + String(x).slice(1);
   const ilOn = new Function(`return (${/var ilOn = (function \(p\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)();
   const dayShort = new Function('MONTHS', `return (${/var dayShort = (function \(iso\) \{[^\n]*\});/.exec(tpl)[1]})`)(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
@@ -33,12 +33,12 @@ const ENGINE = 'rms-design-system-engine-acme';
 const unq = (s) => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 // Each group as the page draws it: its key, heading, its words for each action (all), the labels of its actions (under
 // its items), and items, each with its heading, its body, whether the engine has no ground for it, and the words each answer adds.
-const groupsOf = (html) => [...html.matchAll(/<div class="sg-il-group-decide" data-il-group="(\w+)"((?: data-il-all-\w+="[^"]*")*)>(?:<div class="sg-il-group-head"><strong>([^<]+)<\/strong><\/div>)?([\s\S]*?)(?=<div class="sg-il-group-decide"|<\/div><\/div>$)/g)].map((m) => ({
+const groupsOf = (html) => [...html.matchAll(/<div class="cc-il-group-decide" data-il-group="(\w+)"((?: data-il-all-\w+="[^"]*")*)>(?:<div class="cc-il-group-head"><strong>([^<]+)<\/strong><\/div>)?([\s\S]*?)(?=<div class="cc-il-group-decide"|<\/div><\/div>$)/g)].map((m) => ({
   key: m[1], head: m[3] ?? null, all: Object.fromEntries([...m[2].matchAll(/data-il-all-(\w+)="([^"]*)"/g)].map((a) => [a[1], unq(a[2])])),
   actions: [...m[4].matchAll(/<button data-il-all="\w+" data-il-do="(\w+)"[^>]*>([^<]+)<\/button>/g)].map((x) => `${x[1]}:${x[2]}`),
-  actionsLast: /<div class="sg-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="sg-decide-said" role="status"><\/span><\/div><\/div>$/.test(m[4]) || /<div class="sg-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="sg-decide-said" role="status"><\/span><\/div>$/.test(m[4]),
-  items: [...[...m[4].matchAll(/<li class="sg-il-line sg-il-change sg-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/li>/g)], ...m[4].matchAll(/<div class="sg-il-line sg-il-change sg-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)><strong>([^<]+)<\/strong>([\s\S]*?)<\/div>(?=<div class="sg-il-line|<div class="sg-il-quiet"|<div class="sg-il-group-actions"|<\/div>|$)/g)].sort((a, b) => a.index - b.index).map((i) => ({
-    head: i[2] ? unq(i[2]) : ((/<strong class="sg-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="sg-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="sg-il-quiet"'),
+  actionsLast: /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said" role="status"><\/span><\/div><\/div>$/.test(m[4]) || /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said" role="status"><\/span><\/div>$/.test(m[4]),
+  items: [...[...m[4].matchAll(/<li class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/li>/g)], ...m[4].matchAll(/<div class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)><strong>([^<]+)<\/strong>([\s\S]*?)<\/div>(?=<div class="cc-il-line|<div class="cc-il-quiet"|<div class="cc-il-group-actions"|<\/div>|$)/g)].sort((a, b) => a.index - b.index).map((i) => ({
+    head: i[2] ? unq(i[2]) : ((/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="cc-il-quiet"'),
     steps: Object.fromEntries([...i[1].matchAll(/data-il-(\w+)="([^"]*)"/g)].map((x) => [x[1], unq(x[2])])),
   })),
 }));
@@ -59,7 +59,7 @@ test('the drafts are in the What to do card under New text for the page, each on
   assert.doesNotMatch(html, /Approve all, Change or Drop all under a group/, 'how the actions work is on each action, never a line of its own');
   const g = groupsOf(html);
   assert.deepEqual(g.map((x) => x.head), [null], 'the drafts alone: the card\'s own sentence is their heading');
-  assert.match(html, /^<p class="sg-il-line"><strong>Review 3 new lines for this page\. Once approved, agents use them\.<\/strong><\/p>/);
+  assert.match(html, /^<p class="cc-il-line"><strong>Review 3 new lines for this page\. Once approved, agents use them\.<\/strong><\/p>/);
   assert.deepEqual(g[0].items.map((x) => x.head), ['Limitations', 'Limitations', 'Do and don\'t'], 'drafts for different sections each say theirs');
   assert.equal((html.match(/<\/strong> Does not show loading/g) ?? []).length, 1, 'the same draft once');
   assert.deepEqual(g[0].actions, ['approve:Approve all 3', 'change:Change', 'drop:Drop all 3'], 'three actions for the group, its count on them');
@@ -94,12 +94,12 @@ test('each draft shows where it comes from: the code\'s prop, a name only Figma 
   const all = groupsOf(html).flatMap((g) => g.items), [a, b, c] = [all[1], all[0], all[2]];
   assert.deepEqual(groupsOf(html).map((g) => g.key), ['fix', 'drafts'], 'the draft that needs a fix first, apart');
   // Where its words come from is a card of its own under What to do, never a grey note on the line (the owner's, 14 November 2026).
-  assert.doesNotMatch(html, /sg-il-source/);
-  assert.match(loadReview().ilDraftSources(page), /<p class="sg-il-line"><strong>When to use:<\/strong> The code: <code class="sg-name">state<\/code>, a prop of DraftSaver\.vue, takes <code class="sg-name">idle<\/code>, <code class="sg-name">busy<\/code>, <code class="sg-name">done<\/code>\. Says again: “Show progress with <code class="sg-name">state<\/code>\.” \(The intent layer · When to use\)\.<\/p>/);
-  assert.match(tpl, /card\('What to do', todo \|\| task\) \+ card\('What was found', under \? '<p class="sg-il-line">' \+ esc\(under\) \+ '<\/p>' : ''\) \+ card\('Where the new lines come from', ilDraftSources\(p\)\)/);
+  assert.doesNotMatch(html, /cc-il-source/);
+  assert.match(loadReview().ilDraftSources(page), /<p class="cc-il-line"><strong>When to use:<\/strong> The code: <code class="cc-name">state<\/code>, a prop of DraftSaver\.vue, takes <code class="cc-name">idle<\/code>, <code class="cc-name">busy<\/code>, <code class="cc-name">done<\/code>\. Says again: “Show progress with <code class="cc-name">state<\/code>\.” \(The intent layer · When to use\)\.<\/p>/);
+  assert.match(tpl, /card\('What to do', todo \|\| task\) \+ card\('What was found', under \? '<p class="cc-il-line">' \+ esc\(under\) \+ '<\/p>' : ''\) \+ card\('Where the new lines come from', ilDraftSources\(p\)\)/);
   // A problem is a box of its own: what is wrong, then what to do about it.
-  assert.match(b.body, /<div class="sg-il-fix"><strong>This names something the code doesn't have\.<\/strong> <code class="sg-name">showClock<\/code> is a property of the Figma component, not a prop of DraftSaver\.vue\.<span class="sg-il-fix-use">Change the draft to say what the code does, or name it as Figma's\.<\/span><\/div>/);
-  assert.doesNotMatch(c.body, /sg-il-source/, 'a draft found nowhere says nothing more: the card calls it a draft');
+  assert.match(b.body, /<div class="cc-il-fix"><strong>This names something the code doesn't have\.<\/strong> <code class="cc-name">showClock<\/code> is a property of the Figma component, not a prop of DraftSaver\.vue\.<span class="cc-il-fix-use">Change the draft to say what the code does, or name it as Figma's\.<\/span><\/div>/);
+  assert.doesNotMatch(c.body, /cc-il-source/, 'a draft found nowhere says nothing more: the card calls it a draft');
 });
 
 test('a draft that names a property only Figma has is offered a rewrite, beside what carries it in the code', () => {
@@ -108,13 +108,13 @@ test('a draft that names a property only Figma has is offered a rewrite, beside 
     { where: 'Limitations', text, from: { props: [{ name: 'showClock', from: 'Figma' }], figmaOnly: ['showClock'], rewrite, carriers: { showClock: { prop: 'savedAt', field: 'time' } } } },
   ] });
   const [b] = groupsOf(html)[0].items;
-  assert.match(b.body, /not a prop of DraftSaver\.vue\. The code carries it in the <code class="sg-name">time<\/code> field of <code class="sg-name">savedAt<\/code>\./);
-  assert.match(b.body, /<span class="sg-il-fix-use">Use instead: “It shows the time only when Figma's <code class="sg-name">showClock<\/code> \(in the code, the <code class="sg-name">time<\/code> field of <code class="sg-name">savedAt<\/code>\) is set\.”<\/span>/, 'the rewrite, word for word');
+  assert.match(b.body, /not a prop of DraftSaver\.vue\. The code carries it in the <code class="cc-name">time<\/code> field of <code class="cc-name">savedAt<\/code>\./);
+  assert.match(b.body, /<span class="cc-il-fix-use">Use instead: “It shows the time only when Figma's <code class="cc-name">showClock<\/code> \(in the code, the <code class="cc-name">time<\/code> field of <code class="cc-name">savedAt<\/code>\) is set\.”<\/span>/, 'the rewrite, word for word');
   // Its button copies that change for Claude Code.
   assert.ok(unq(b.body).includes(`data-copy="rms-design-system-engine-acme on Component draftSaver, Change the draft "${text}" to "${rewrite}"."`) || unq(b.body).includes('Change the draft "' + text + '" to "' + rewrite + '".'), 'Use the suggested wording copies the change');
   assert.match(b.body, />Use the suggested wording</);
   const none = loadChanges()({ name: 'Draft Saver', component: 'draftSaver', file: 'd.json', drafts: [{ where: 'Limitations', text: 'Give `savedAt`.', from: { props: [], line: null } }] });
-  assert.doesNotMatch(none, /Use instead|sg-il-fix/, 'nothing to mend: no box');
+  assert.doesNotMatch(none, /Use instead|cc-il-fix/, 'nothing to mend: no box');
 });
 
 test('the changes to rules are a group of their own, apart from the drafts; one with only the engine behind it says so and is left out of Approve all', () => {
@@ -127,11 +127,11 @@ test('the changes to rules are a group of their own, apart from the drafts; one 
   assert.deepEqual(g.map((x) => x.head), ['New text for the page (1)', 'Changes to rules (2)'], 'two groups, each with its own heading and count');
   const [hold, quiet] = g[1].items;
   assert.equal(hold.head, 'Check this rule');
-  assert.match(hold.body, /“Only one Tile per screen\.”<\/span><span class="sg-il-text">The engine would then check that at most 1 Tile on one screen\.<\/span><span class="sg-il-source">The page marks the rule must\.<\/span><waits>Tiles team<\/waits>/);
+  assert.match(hold.body, /“Only one Tile per screen\.”<\/span><span class="cc-il-text">The engine would then check that at most 1 Tile on one screen\.<\/span><span class="cc-il-source">The page marks the rule must\.<\/span><waits>Tiles team<\/waits>/);
   assert.deepEqual([hold.quiet, quiet.head, quiet.quiet], [false, 'Also rewrite this rule (optional)', true]);
   // An option is said by its own head ("(optional)") and its own button: no note over it, since nothing changes without a yes anywhere.
-  assert.match(html, /<div class="sg-il-quiet"><ul class="sg-il-points">/, 'nothing folded away');
-  assert.doesNotMatch(html, /sg-il-quiet-head/);
+  assert.match(html, /<div class="cc-il-quiet"><ul class="cc-il-points">/, 'nothing folded away');
+  assert.doesNotMatch(html, /cc-il-quiet-head/);
   assert.doesNotMatch(html, /<details|<summary/, 'no expander in the panel');
   assert.doesNotMatch(quiet.body, /Only the engine's own reading/, 'its reason is the note above it, never said again on it');
   assert.deepEqual(g[1].actions, ['approve:Approve', 'change:Change', 'drop:Drop', 'approve:Turn it on'], 'its own buttons under what it shows, then the optional one and its own');
@@ -144,8 +144,8 @@ test('the changes to rules are a group of their own, apart from the drafts; one 
 
 test('the panel\'s actions copy what their group shows, never what the engine has no ground for, and say where to paste it', () => {
   // A group's actions copy what it shows above the line; the optional ones have a button of their own, for them alone.
-  assert.match(tpl, /q = all\.hasAttribute\('data-il-quiet'\), shown = Array\.prototype\.filter\.call\(g\.querySelectorAll\('\[data-il-item\]'\), function \(it\) \{ return !!it\.closest\('\.sg-il-quiet'\) === q; \}\);/);
-  assert.match(tpl, /copyText\(ilGroupDecision\(box\.getAttribute\('data-il-on'\), q \? null : g\.getAttribute\('data-il-all-' \+ k\), shown\.map\(function \(it\) \{ return it\.getAttribute\('data-il-' \+ k\); \}\)\), all, all\.parentNode\.querySelector\('\.sg-decide-said'\), PASTE\);/);
+  assert.match(tpl, /q = all\.hasAttribute\('data-il-quiet'\), shown = Array\.prototype\.filter\.call\(g\.querySelectorAll\('\[data-il-item\]'\), function \(it\) \{ return !!it\.closest\('\.cc-il-quiet'\) === q; \}\);/);
+  assert.match(tpl, /copyText\(ilGroupDecision\(box\.getAttribute\('data-il-on'\), q \? null : g\.getAttribute\('data-il-all-' \+ k\), shown\.map\(function \(it\) \{ return it\.getAttribute\('data-il-' \+ k\); \}\)\), all, all\.parentNode\.querySelector\('\.cc-decide-said'\), PASTE\);/);
   assert.doesNotMatch(tpl, /var ilGroupsOf = |var ilDecided = |data-il-copy-review|detail\.oninput = /, 'no per-item choice and no Copy decisions left');
 });
 
@@ -157,7 +157,7 @@ test('every other proposal is approved with its group, in its own words, with no
   assert.deepEqual(g.map((x) => x.head), [null], 'one section alone: the card\'s sentence is its heading');
   const [a, b] = g[0].items;
   assert.equal(a.head, 'A decision to review again');
-  assert.match(b.body, /searchRow: Keep it: it names a part in the code\.<\/span><span class="sg-il-source">The evidence is split: a person decides\.<\/span>/);
+  assert.match(b.body, /searchRow: Keep it: it names a part in the code\.<\/span><span class="cc-il-source">The evidence is split: a person decides\.<\/span>/);
   assert.equal(approved(html, 0), 'rms-design-system-engine-acme on Component newThing, Yes to "Does the answer no to "Write its page." still hold for newThing as it is now?", then Yes to "Keep it: it names a part in the code.".');
   assert.doesNotMatch(html, /If yes|If no|data-copy="/, 'no block and no Copy per answer');
   assert.doesNotMatch(tpl, /var ilIfNot = |var ilAnswer = /, 'the answers with a Copy each are gone');
@@ -165,20 +165,20 @@ test('every other proposal is approved with its group, in its own words, with no
 
 test('every other change a page asks for is in What to do too, under Other changes, each with its own decision', () => {
   const html = loadChanges()({ name: 'tileBar', file: 'specs/tile-bar.dsds.json', todo: [], drafts: [{ where: 'Limitations', text: 'Does not show loading by itself.' }] },
-    [{ what: 'When to use it, not a sibling', where: 'specs/tile-bar.md, under ## When to use', html: '<span class="sg-il-text">One line.</span>' }],
+    [{ what: 'When to use it, not a sibling', where: 'specs/tile-bar.md, under ## When to use', html: '<span class="cc-il-text">One line.</span>' }],
     [{ what: 'Save flow pattern available here: a link', from: 'Figma annotation', why: 'The agent cannot open a link.', fix: 'Write in words what to take from it.', remove: 'No: keep the link and add the words.' },
      { what: 'A copy of its description', from: 'Code note', why: 'Figma says it already.', remove: 'Yes: the description already carries it.' }]);
   const g = groupsOf(html);
   assert.deepEqual(g.map((x) => x.head), ['New text for the page (1)', 'Other changes (3)']);
   assert.deepEqual(g[1].items.map((x) => x.head), ['To draft · When to use it, not a sibling', 'Remove · Code note', 'Change · Figma annotation'], 'each change under what it is, in one place');
-  assert.match(html, /Remove · Code note<\/strong><span class="pg-par-val">“A copy of its description”<\/span><span class="sg-il-text">Figma says it already\.<\/span><\/li>/, 'a note and why, in one place');
-  assert.match(html, /“Save flow pattern available here: a link”<\/span><span class="sg-il-text">The agent cannot open a link\. Write in words what to take from it\.</);
+  assert.match(html, /Remove · Code note<\/strong><span class="pg-par-val">“A copy of its description”<\/span><span class="cc-il-text">Figma says it already\.<\/span><\/li>/, 'a note and why, in one place');
+  assert.match(html, /“Save flow pattern available here: a link”<\/span><span class="cc-il-text">The agent cannot open a link\. Write in words what to take from it\.</);
   assert.doesNotMatch(html, /Why remove it|What to change|>Where</, 'no labels, no file to find');
   assert.deepEqual(groupsOf(html)[1].actions, ['approve:Approve all 3', 'change:Change', 'drop:Drop all 3']);
   assert.equal(decision(html, 1, 'drop'), 'rms-design-system-engine-acme on Component tileBar, Write nothing new and leave its notes as they are.');
   assert.equal(approved(html, 1), 'rms-design-system-engine-acme on Component tileBar, Write "When to use it, not a sibling" under ## When to use as drafts I review, then remove "A copy of its description" where it lives, then for "Save flow pattern available here: a link", write in words what to take from it.');
   // The page's task first, in plain words.
-  assert.match(loadChanges()({ name: 'a', file: 'a.json', drafts: [{ where: 'Purpose', text: 'X.' }] }, [], [], '<p class="sg-il-line">Its task.</p>'), /^<p class="sg-il-line"><strong>Review one new line for Purpose\. Once approved, agents use it\.<\/strong><\/p><div class="sg-il-draft"/);
+  assert.match(loadChanges()({ name: 'a', file: 'a.json', drafts: [{ where: 'Purpose', text: 'X.' }] }, [], [], '<p class="cc-il-line">Its task.</p>'), /^<p class="cc-il-line"><strong>Review one new line for Purpose\. Once approved, agents use it\.<\/strong><\/p><div class="cc-il-draft"/);
   // Nothing to change: no card.
   assert.equal(loadChanges()({ name: 'chip', file: 'c.json' }, [], []), '');
 });
@@ -193,7 +193,7 @@ test('the engine\'s own line for the drafts is not said twice: the card says it 
 test('a part\'s page: what moves to its root\'s page is shown as it will read there, and the decision copied says where', () => {
   const part = { name: 'tileListRow', root: 'tileList', file: 'specs/tile-list.md' };
   const html = loadChanges()({ name: 'tileListRow', file: 'specs/tile-list-row.md', drafts: [{ where: 'Purpose', text: 'One row of a tile list.' }] },
-    [{ what: 'Add to tileList\'s page', part, html: '<span class="sg-il-text"><strong>tileListRow</strong>: One row of a tile list.</span>' }], []);
+    [{ what: 'Add to tileList\'s page', part, html: '<span class="cc-il-text"><strong>tileListRow</strong>: One row of a tile list.</span>' }], []);
   assert.deepEqual(groupsOf(html).map((g) => g.items.map((x) => x.head)), [['Purpose'], ['Add to tileList\'s page']]);
   assert.doesNotMatch(html.replace(/ data-il-\w+="[^"]*"/g, ''), /Write it in|under Parts/, 'nothing for the person to do by hand, no file to find: the decision copied says it');
   assert.equal(approved(html, 1), 'rms-design-system-engine-acme on Component tileListRow, Copy what this page says into Component tileList\'s page, under Parts, as ### tileListRow, then delete this page.');
@@ -201,7 +201,7 @@ test('a part\'s page: what moves to its root\'s page is shown as it will read th
 });
 
 test('a part\'s page says what happens to it in plain words', () => {
-  const gen = readFileSync(fileURLToPath(new URL('../lib/styleguide-gen.mjs', import.meta.url)), 'utf8');
+  const gen = readFileSync(fileURLToPath(new URL('../lib/control-center-gen.mjs', import.meta.url)), 'utf8');
   assert.match(gen, /p\.todo = \[`Move \$\{p\.component\}'s guidance into \$\{root\}'s page, then remove this page\. \$\{p\.component\} only lives inside \$\{root\}\.`\]/);
 });
 
@@ -224,8 +224,8 @@ test('the part questions are copied in words too', () => {
 
 test('a drafted example shows its code under its line', () => {
   const html = loadChanges()({ name: 'tileMedia', file: 'docs/tile-media.md', drafts: [{ where: 'Examples', text: 'The most common way the products use it (2 of the 4 uses read), from a.vue, line 3:', code: '<TileMedia size="small" />', lang: 'vue' }, { where: 'Limitations', text: 'One picture only.' }] });
-  assert.match(html, /<span class="pg-par-val"><strong class="sg-il-say">Examples:<\/strong> The most common way[^<]*<\/span><pre class="sg-il-example"><code>&lt;TileMedia size=&quot;small&quot; \/><\/code><\/pre>/);
-  assert.match(html, /<span class="pg-par-val"><strong class="sg-il-say">Limitations:<\/strong> One picture only\.<\/span><\/li>/, 'a draft with no code shows none');
+  assert.match(html, /<span class="pg-par-val"><strong class="cc-il-say">Examples:<\/strong> The most common way[^<]*<\/span><pre class="cc-il-example"><code>&lt;TileMedia size=&quot;small&quot; \/><\/code><\/pre>/);
+  assert.match(html, /<span class="pg-par-val"><strong class="cc-il-say">Limitations:<\/strong> One picture only\.<\/span><\/li>/, 'a draft with no code shows none');
   assert.doesNotMatch(html.split('Limitations:')[0], /Source: none found/, 'an example says where its code is from itself');
 });
 
@@ -242,9 +242,9 @@ test('the pages to write are the Missing rows, most used first, each with its re
   assert.doesNotMatch(tpl, /key: 'pagesToWrite'/);
   const src = /var ilReachOf = (function \(n\) \{[\s\S]*?'<\/span><\/p>'; \});/.exec(tpl)[1];
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const namePills = (ns) => '<span class="sg-il-codes">' + ns.map((n) => '<code class="sg-name">' + esc(n) + '</code>').join('') + '</span>';
+  const namePills = (ns) => '<span class="cc-il-codes">' + ns.map((n) => '<code class="cc-name">' + esc(n) + '</code>').join('') + '</span>';
   const reach = (IL) => new Function('IL', 'esc', 'namePills', `return (${src})`)(IL, esc, namePills);
-  assert.equal(reach({ pagesToWrite: { tileMedia: { rank: 2, reach: { products: ['Shop', 'Admin'], files: 6, uses: 12 }, next: true } } })('tileMedia'), '<p class="sg-il-line"><strong>Number 2 of the pages to write, most used first</strong><span class="pg-par-val"><span class="sg-il-codes"><code class="sg-name">Shop</code><code class="sg-name">Admin</code></span> use it: 6 files, 12 uses. The next run that writes the layer starts its page, its lines drafts to review.</span></p>');
+  assert.equal(reach({ pagesToWrite: { tileMedia: { rank: 2, reach: { products: ['Shop', 'Admin'], files: 6, uses: 12 }, next: true } } })('tileMedia'), '<p class="cc-il-line"><strong>Number 2 of the pages to write, most used first</strong><span class="pg-par-val"><span class="cc-il-codes"><code class="cc-name">Shop</code><code class="cc-name">Admin</code></span> use it: 6 files, 12 uses. The next run that writes the layer starts its page, its lines drafts to review.</span></p>');
   assert.equal(reach({})('tileMedia'), '');
 });
 
@@ -253,7 +253,7 @@ test('the drafts alone: one sentence says what and where, each draft a bullet, n
     { where: 'Rules', text: 'Use only the components of the system.' },
     { where: 'Rules', text: 'Ask before building one.' },
   ] });
-  assert.match(html, /^<p class="sg-il-line"><strong>Review 2 new lines for Rules\. Once approved, agents use them\.<\/strong><\/p>/);
-  assert.match(html, /<ul class="sg-il-points"><li class="sg-il-line sg-il-change sg-il-item"[^>]*><span class="pg-par-val">Use only the components of the system\.<\/span><\/li>/);
-  assert.doesNotMatch(html, /sg-il-group-head|<strong>Rules<\/strong>|Source: none found/, 'no heading the sentence already says, no section or source on each');
+  assert.match(html, /^<p class="cc-il-line"><strong>Review 2 new lines for Rules\. Once approved, agents use them\.<\/strong><\/p>/);
+  assert.match(html, /<ul class="cc-il-points"><li class="cc-il-line cc-il-change cc-il-item"[^>]*><span class="pg-par-val">Use only the components of the system\.<\/span><\/li>/);
+  assert.doesNotMatch(html, /cc-il-group-head|<strong>Rules<\/strong>|Source: none found/, 'no heading the sentence already says, no section or source on each');
 });

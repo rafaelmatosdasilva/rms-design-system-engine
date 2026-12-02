@@ -38,7 +38,7 @@ test('a component the code builds that no product uses, when the catalog knows t
 
 test('in Chrome: the Rules page opens with a card a source: one bold bar of every state, what is left in words, the count at its foot, above the filters', { timeout: 300000 }, async (t) => {
   const { cpSync } = await import('node:fs'), { spawnSync } = await import('node:child_process'), { dirname } = await import('node:path'), { fileURLToPath } = await import('node:url');
-  const ENGINE = dirname(dirname(fileURLToPath(import.meta.url))), dir = tempDir('sg-score-');
+  const ENGINE = dirname(dirname(fileURLToPath(import.meta.url))), dir = tempDir('cc-score-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -51,14 +51,14 @@ test('in Chrome: the Rules page opens with a card a source: one bold bar of ever
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
     const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out', 'control-center', 'index.html')}#rules`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .sg-cx-score')`, { attempts: 200 }), true, 'the cards are on the Rules page');
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-score')`, { attempts: 200 }), true, 'the cards are on the Rules page');
     const run = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true }, sessionId)).result.value;
-    const got = await run(`(() => { const cards = [...document.querySelectorAll('#rules .sg-cx-score')];
-      return { titles: cards.map((k) => k.querySelector('.sg-health-label').textContent), pct: cards.map((k) => (/^\\d+%/.exec(k.querySelector('.sg-health-num').textContent) || [''])[0]),
-        segs: cards.map((k) => [...k.querySelectorAll('.sg-bold-bar > span')].map((s) => s.className)), words: cards.map((k) => [...k.querySelectorAll('.sg-bold-words > span')].map((s) => s.className)),
-        foot: cards.map((k) => (k.querySelector('.sg-health-go > .sg-health-done') || {}).textContent || ''), rings: cards.reduce((n, k) => n + k.querySelectorAll('.sg-cx-ring, .sg-cx-score-areas').length, 0),
+    const got = await run(`(() => { const cards = [...document.querySelectorAll('#rules .cc-cx-score')];
+      return { titles: cards.map((k) => k.querySelector('.cc-health-label').textContent), pct: cards.map((k) => (/^\\d+%/.exec(k.querySelector('.cc-health-num').textContent) || [''])[0]),
+        segs: cards.map((k) => [...k.querySelectorAll('.cc-bold-bar > span')].map((s) => s.className)), words: cards.map((k) => [...k.querySelectorAll('.cc-bold-words > span')].map((s) => s.className)),
+        foot: cards.map((k) => (k.querySelector('.cc-health-go > .cc-health-done') || {}).textContent || ''), rings: cards.reduce((n, k) => n + k.querySelectorAll('.cc-cx-ring, .cc-cx-score-areas').length, 0),
         tables: cards.reduce((n, k) => n + k.querySelectorAll('table').length, 0),
-        aboveFilters: !!document.querySelector('#rules .sg-health-box + .sg-todo-head'), sameAsStatus: cards.every((k) => k.classList.contains('sg-health-tile')) }; })()`);
+        aboveFilters: !!document.querySelector('#rules .cc-health-box + .cc-todo-head'), sameAsStatus: cards.every((k) => k.classList.contains('cc-health-tile')) }; })()`);
     assert.ok(got.titles.length >= 1 && got.titles.every((x) => /^(Figma|Code)$/.test(x)), 'each card is titled by its source alone: ' + got.titles);
     assert.ok(got.pct.every((x) => /^\d+%$/.test(x)), 'the share done, big');
     // One bold bar a card in the colours of its states, the words under it for what is left, the count at its foot (the
