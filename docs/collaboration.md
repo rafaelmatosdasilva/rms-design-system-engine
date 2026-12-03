@@ -11,7 +11,7 @@ How the engine publishes the living control center and the playground. What each
 
 [The control center](features.md#publish-a-living-control-center) is one page with every token and component, from what Figma and the code agree on, in `.design-system-engine-out/control-center/index.html`.
 
-**[See an example](https://rafaelmatosdasilva.github.io/rms-ds-figma-plugins/)**, the RMS Design System's control center, built by this engine and published by that design system, so it shows what the engine makes today.
+**[See an example](https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/)**, the RMS Design System's control center with two themes of its own, built by this engine from that design system and published by a repository of its own, rebuilt within ten minutes of every change, so it shows what the engine makes today.
 
 - **One component at a time.** A page for one component checks it first, against Figma and for accessibility, then shows it and the components it nests, `control-center/modal.html`.
 - **One link for the team.** Publishing writes the CI job that publishes it on every push, to GitHub Pages or GitLab Pages, so everyone opens the same page built from what is merged. A local run stays a preview.

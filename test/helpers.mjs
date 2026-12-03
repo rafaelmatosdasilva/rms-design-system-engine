@@ -274,3 +274,15 @@ export function standIn(dir, name, script) {
   writeFileSync(join(dir, `${name}.run`), `${process.execPath}\r\n${js}\r\n`);
   return exe;
 }
+
+// ── Storybook, at each major the suite proves ──────────────────────────────────────────────
+// Storybook 10 and Storybook 11 side by side, since teams move to a new major at their own pace: the same stories built
+// with each, from its own test tools folder (installed as CI installs it: npm ci --prefix <folder>).
+export const STORYBOOKS = [
+  { name: 'Storybook 10', folder: 'test/.storybook-tools' },
+  { name: 'Storybook 11', folder: 'test/.storybook11-tools' },
+].map((s) => {
+  const tools = join(SCRIPTS_DIR, '..', s.folder, 'node_modules');
+  const ready = existsSync(join(tools, 'storybook')) && existsSync(join(tools, '@storybook', 'vue3-vite'));
+  return { ...s, tools, missing: ready ? false : `no Storybook build tools for ${s.name} (npm ci --prefix ${s.folder})` };
+});

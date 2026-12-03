@@ -140,8 +140,11 @@ test('a name DSDS would refuse as an id is written in the form it allows, its wo
 test('the contract\'s own guidance says how each rule is held: never together is the edit check\'s, when not to use it a person\'s', async () => {
   const { dsdsEntry } = await import('../lib/contract-dsds.mjs');
   const items = dsdsEntry({ name: 'card', whenNotToUse: 'For a table row.', relationships: { neverCombineWith: ['modal'] }, kept: [{ what: 'radius', truth: 'code', reason: 'the product asked' }] }).sections[0].items;
-  assert.deepEqual(items.map((i) => [i.level, i.checkedBy, i.checks?.[0]?.role ?? null]), [['should-not', 'manual', null], ['must-not', 'automated', 'lint'], ['should', 'automated', 'test']]);
-  for (const i of items) if (i.checkedBy === 'automated') assert.ok(i.checks?.[0]?.href, 'DSDS-03: automated points at its check');
+  assert.deepEqual(items.map((i) => [i.level, i.checkedBy, i.checks?.[0]?.role ?? null]), [['should-not', 'manual', null], ['must-not', 'programmatic', 'lint'], ['should', 'programmatic', 'test']]);
+  for (const i of items) if (i.checkedBy === 'programmatic') assert.ok(i.checks?.[0]?.href, 'DSDS-03: a rule code holds points at its check');
+  // The same rule in a version from before 0.24.0, which named it "automated".
+  const old = dsdsEntry({ name: 'card', relationships: { neverCombineWith: ['modal'] } }, { version: '0.23.0' }).sections[0].items;
+  assert.equal(old[0].checkedBy, 'automated');
 });
 
 test('tokens and themes: each token points at its place in the DTCG file, its value never copied, and a mode is a theme', () => {
@@ -198,7 +201,7 @@ test('shared rules: how the system builds a component, each rule written once at
   const items = index.doc.shared[0].sections[0].items;
   assert.deepEqual(items.map((i) => [i.id, i.level]), [['component-name-case', 'must'], ['no-hidden-layers', 'should']], 'a rule held is a must, one to fix a should, one to decide left out');
   assert.equal(items[0].statement, 'A component is named in camelCase.');
-  assert.equal(items[0].checkedBy, 'automated');
+  assert.equal(items[0].checkedBy, 'programmatic', 'held by the engine\'s own code: programmatic since DSDS 0.24.0');
   assert.match(items[0].checks[0].href, /docs\/audit\.md#a-rule-that-reached-zero-stays-at-zero$/);
   assert.match(items[1].checks[0].note, /3 of 4 components follow it/);
   assert.equal(index.doc.shared[1].sections[0].items[0].statement, 'Stories set only values a prop takes.', 'one full stop');
@@ -304,4 +307,12 @@ test('a token\'s uuid survives a rename: made from Figma\'s id for it, and kept 
   const old = view({ text: { primary: tok('VariableID:1:1') } }, { version: '0.22.0' })[0];
   assert.deepEqual([old.uuid, old.$extensions[DSDS_EXT].uuid], [undefined, before.uuid]);
   for (const v of DSDS_TRIED) for (const { doc } of dsdsDocuments([], { tokens: { text: { primary: tok('VariableID:1:1') } }, tokensHref: '../tokens.json', version: v })) assert.deepEqual(errorsOf(doc, SCHEMAS[v]), [], v);
+});
+
+test('a value whose word changed between DSDS versions is written in the word of the version the view is in', async () => {
+  const { inVersionWords } = await import('../lib/contract-dsds.mjs');
+  const doc = { shared: [{ sections: [{ items: [{ checkedBy: 'automated' }, { checkedBy: 'manual' }] }] }], note: 'automated' };
+  assert.deepEqual(inVersionWords(doc, '0.24.0'), { shared: [{ sections: [{ items: [{ checkedBy: 'programmatic' }, { checkedBy: 'manual' }] }] }], note: 'automated' },
+    'only the field, never the same word anywhere else');
+  assert.deepEqual(inVersionWords(doc, '0.23.1'), doc, 'before 0.24.0 the old word is the right one');
 });

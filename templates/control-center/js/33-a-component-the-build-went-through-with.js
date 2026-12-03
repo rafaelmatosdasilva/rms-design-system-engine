@@ -98,8 +98,10 @@ var pgSelN = 0;
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.isTrusted) lastTouch = Date.now(); }, { capture: true, passive: true }); });
   // A component's panel loaded ahead and parked out of sight (preloadComponentPanel) is not one a person reads.
   var personBusy = function () { return !BAKING && (Date.now() - lastTouch < 2000 || !!document.querySelector('.cc-tip:hover, .cc-tip:focus-within, .cc-comp-panel:not([hidden]):not(.is-parked)')); };
-  // The pages that wait on the try: the Status page's numbers, and the Accessibility page, every row of which is one.
-  var SWEEP_PAGES = { status: 1, accessibility: 1 };
+  // Started by the pages that wait on the try (the Status page's numbers, the Accessibility page, every row of which is
+  // one), then carried on whichever page is opened until every component is tried: stopped on leaving them, its notice
+  // slid away and back with every page changed (the owner's, 2 December 2026: it looked broken). It stays, with its
+  // progress, until the last one, then leaves once.
   function a11ySweep() {
     // The component panel (?embed) is this page again: the page around it tries every component already.
     if (ALL || sweeping || html.classList.contains('cc-embed')) return;
@@ -111,11 +113,14 @@ var pgSelN = 0;
     if (BAKING && share) list = list.filter(function (c, i) { return i % +share[2] === +share[1]; });
     sweeping = true; pageTrying(true);
     (function next() {
-      if (sweepAt >= list.length || !SWEEP_PAGES[hashParts().id]) { sweeping = false; pageTrying(false); if (sweepAt >= list.length) { sweepAt = 0; window.__ccSweepDone = true; } keepA11y(); fillTodo(); return; }
+      if (sweepAt >= list.length) { sweeping = false; pageTrying(false); if (sweepAt >= list.length) { sweepAt = 0; window.__ccSweepDone = true; } keepA11y(); fillTodo(); return; }
       window.__sgSweepProgress = { done: sweepAt, total: list.length };   // for the page's notice: how far the test has come
       if (window.__sgSweepPaused) return setTimeout(next, 500);   // paused from the page's notice: it waits, then goes on where it stopped (the owner's, 1 December 2026)
       if (personBusy() && !(list[sweepAt].__a11y && (list[sweepAt].__a11y.live || list[sweepAt].__a11y.baked))) return setTimeout(next, 500);
       var c = list[sweepAt++], id = cid(c.name);
+      // Never the component whose page is being read: trying it lays its page out of sight. It goes to the end of the list,
+      // and when it is the last one left, it waits until the person moves on.
+      if (id === hashParts().id && !BAKING) { sweepAt--; if (sweepAt < list.length - 1) { list.splice(sweepAt, 1); list.push(c); return setTimeout(next, 0); } return setTimeout(next, 500); }
       if (c.__a11y && (c.__a11y.live || c.__a11y.baked)) return setTimeout(next, 0);
       // Its part first, as its page needs it: loaded, then this component tried. One whose part cannot be read is not
       // tried, and named with those the sweep could not measure.

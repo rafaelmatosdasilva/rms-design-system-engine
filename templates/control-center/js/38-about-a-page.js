@@ -269,12 +269,14 @@
       // Once every component is tested, the band never comes back on this page, whatever starts again (the owner's).
       if (window.__ccSweepDone || (!on && pr0 && pr0.total && pr0.done >= pr0.total)) allDone = true;
       if (allDone) on = false;
-      clearTimeout(showT);
+      // Its wait to show is cancelled only when the test stops: each component tried raises the count of tries and lowers
+      // it again, and a wait started afresh at every change, sooner than it ran out, kept the band from ever showing.
+      if (!on) { clearTimeout(showT); showT = 0; }
       // Gone at once when the person went to another page (the check stops there): eased out, it held its height for a
       // moment and the new page's head dropped then jumped up (the owner's, 1 December 2026). Eased out only when the
       // check ends on the page it ran on.
       if (!on && !note.hidden && Date.now() - navAt < 1000) { note.hidden = true; note.classList.remove('is-leaving'); }
-      else if (!on) { if (!note.hidden && !note.classList.contains('is-leaving')) { note.classList.add('is-leaving'); setTimeout(function () { note.hidden = true; note.classList.remove('is-leaving'); }, 320); } } else if (note.hidden) showT = setTimeout(function () { if (document.documentElement.hasAttribute('data-cc-trying') && (!window.__sgSweepProgress || window.__sgSweepProgress.done < window.__sgSweepProgress.total)) note.hidden = false; }, 1500);
+      else if (!on) { if (!note.hidden && !note.classList.contains('is-leaving')) { note.classList.add('is-leaving'); setTimeout(function () { note.hidden = true; note.classList.remove('is-leaving'); }, 320); } } else if (note.hidden && !showT) showT = setTimeout(function () { showT = 0; if (document.documentElement.hasAttribute('data-cc-trying') && (!window.__sgSweepProgress || window.__sgSweepProgress.done < window.__sgSweepProgress.total)) note.hidden = false; }, 1500);
       if (on && !tick) { var pr = window.__sgSweepProgress; t0 = Date.now(); d0 = pr ? pr.done : 0; pausedFor = 0; say(); tick = setInterval(say, 1000); }
       if (!on && tick) { clearInterval(tick); tick = 0; }
     };
