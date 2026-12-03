@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WATCHED, NOT_ASKED, majorOf, pinsOf, majorsLeftOut, dependabotEntries, newestMajor, askAll, lines, issueBody, ISSUE_TITLE } from '../lib/test-tool-majors.mjs';
+import { WATCHED, NOT_ASKED, HELD, majorOf, pinsOf, majorsLeftOut, dependabotEntries, newestMajor, askAll, lines, issueBody, ISSUE_TITLE } from '../lib/test-tool-majors.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -137,4 +137,37 @@ test('a grouped entry moves every folder it lists, with the majors it leaves out
   const yml = `version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n  - package-ecosystem: npm\n    directories:\n      - /test/.a-tools\n      - /test/.b-tools\n    ignore:\n      - dependency-name: '*'\n        update-types:\n          - version-update:semver-major\n  - package-ecosystem: npm\n    directory: /test/.c-tools\n`;
   assert.deepEqual(dependabotEntries(yml).map((e) => [e.ecosystem, e.dirs]), [['github-actions', ['/']], ['npm', ['/test/.a-tools', '/test/.b-tools']], ['npm', ['/test/.c-tools']]]);
   assert.deepEqual(majorsLeftOut(yml), { '/test/.a-tools': '*', '/test/.b-tools': '*' });
+});
+
+// TypeScript 7 has no JavaScript compiler API, and Angular's compiler accepts 6.0 only: no pull request here can move
+// either, so the issue stayed open on what only an outside release can settle.
+test('a major held for a reason outside the suite is said with its reason, keeps no issue open, and lapses at the next', async () => {
+  const dir = tempDir('majors-held-');
+  mkdirSync(join(dir, 'test', '.acme-tools'), { recursive: true });
+  writeFileSync(join(dir, 'test', '.acme-tools', 'package.json'), JSON.stringify({ dependencies: { acme: '6', other: '1' } }));
+  const list = [{ folder: 'test/.acme-tools', what: 'the Acme app' }];
+  const held = [{ folder: 'test/.acme-tools', name: 'acme', major: 7, why: 'Acme 7 has no API to read with' }];
+  const seven = await askAll(dir, { list, held, fetchImpl: registry({ acme: '7.0.2', other: '2.0.0' }) });
+  assert.deepEqual(seven.map((s) => [s.name, s.behind, s.held ?? null]), [['acme', false, 'Acme 7 has no API to read with'], ['other', true, null]], 'only the named folder, package and major');
+  const said = lines(seven);
+  assert.ok(said.includes('1 new major held, for a reason outside the suite:'));
+  assert.ok(said.includes('- **acme 7** · test/.acme-tools stays on 6: Acme 7 has no API to read with'));
+  assert.equal(said.filter((l) => /^\d+ others? on the newest major/.test(l)).length, 0, 'a held major is not counted as up to date');
+  // The release after it is asked again: a hold never outlives the reason it was written for.
+  const eight = await askAll(dir, { list, held, fetchImpl: registry({ acme: '8.0.0', other: '1.2.0' }) });
+  assert.deepEqual(eight.map((s) => [s.name, s.behind]), [['acme', true], ['other', false]]);
+  // Nothing behind but a hold: no issue body is asked for.
+  const onlyHeld = await askAll(dir, { list, held, fetchImpl: registry({ acme: '7.1.0', other: '1.0.0' }) });
+  assert.equal(onlyHeld.some((s) => s.behind), false);
+});
+
+test('every hold names a watched folder and package, and the major after the one it pins', () => {
+  for (const h of HELD) {
+    const w = WATCHED.find((f) => f.folder === h.folder);
+    assert.ok(w, `${h.folder} is watched`);
+    const pin = pinsOf(ENGINE, w).find((p) => p.name === h.name);
+    assert.ok(pin, `${h.folder} pins ${h.name}`);
+    assert.ok(h.major > pin.pinned, `${h.name} ${h.major} is newer than the ${pin.pinned} ${h.folder} pins: a hold on a major already in is stale`);
+    assert.ok(h.why.length > 20, 'the reason is said in full');
+  }
 });
