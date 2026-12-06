@@ -96,11 +96,18 @@
     // with the mode, and a component's as the menu marks one, all at one strength (the owner's, 6 December 2026).
     var PRODUCT_MARK = '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r="0.6"/></svg>';   // the Adoption area's target
     var markHTML = function (n) { return '<span class="cc-dep-kind" aria-hidden="true">' + (n.kind === 'product' ? PRODUCT_MARK : n.kind === 'component' ? navMark('component') : (window.CC_TK && window.CC_TK.mark ? window.CC_TK.mark(n.name) : '')) + '</span>'; };
-    var wordsHTML = function (n) {
-      var path = n.name.split('/'), last = n.kind === 'token' && path.length > 1 ? path.slice(1).join('/') : n.name, group = n.kind === 'token' ? (path.length > 1 ? path[0] : n.sub) : '';   // a component's name alone, its mark says what it is   // its name under its group: a path's last part alone (color) says too little
-      if (n.kind !== 'token') group = '';
-      if (n.kind === 'token' && unused(n)) group = (group ? group + ' · ' : '') + 'nothing reads it';   // a component no product uses has no line to one: the products column says so (the owner's, 6 December 2026)   // under its name, never over it (the owner's, 6 December 2026)   // a component or a product by its name alone: the columns say the rest (the owner's, 6 December 2026)
-      return '<span class="cc-dep-words"><span class="cc-dep-name">' + esc(last) + '</span>' + (group ? '<span class="cc-dep-sub' + (n.kind === 'token' ? ' cc-dep-cut' : '') + '"><bdi>' + esc(group) + '</bdi></span>' : '') + '</span>';
+    // A token by the name the table leads with, its code name whole (--badge-label-neutral-color), cut from its start
+    // when long, so its own last words stay; the Figma path is in its title (the owner's, 6 December 2026).
+    var codeName = function (n) {
+      if (n.kind !== 'token') return n.name;
+      if (n.v && window.CC_TK && CC_TK.name) { var c = CC_TK.name(n.v); if (c && c !== n.v) return c; }
+      return n.name.indexOf('/') < 0 ? n.name : '--' + n.name.split('/').map(function (p) { return String(p).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-');
+    };
+    var wordsHTML = function (n) {   // as the table names it: the code name, the Figma path under it, its group dimmed (the owner's, 6 December 2026)
+      if (n.kind !== 'token') return '<span class="cc-dep-words"><span class="cc-dep-name">' + esc(n.name) + '</span></span>';
+      var code = codeName(n), fig = n.name !== code && n.name.indexOf('/') >= 0 ? n.name : '', off = unused(n) ? ' · nothing reads it' : '';
+      return '<span class="cc-dep-words cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(code) + '</bdi></span>'
+        + (fig || off ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(fig).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>') + off + '</bdi></span>' : '') + '</span>';
     };
     // What a node says of itself besides its name: a component's places in the products, or that none uses it; a token
     // nothing reads; an alias that leads nowhere, to a token that is not there or back to itself.
@@ -119,7 +126,7 @@
     // opens what it is in the side panel, a token's as the Tokens table opens it, a component's page as the Status page
     // does; a product, or a component only in Figma, has nothing to open and no arrow.
     var nodeHTML = function (n, at, pick) {
-      var title = esc(n.name + (n.sub ? ' · ' + n.sub : '') + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
+      var title = esc((n.kind === 'token' ? codeName(n) + ' · ' + n.name : n.name) + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
       var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
       var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
       return '<div class="cc-dep-node' + (n.kind === 'token' && unused(n) ? ' is-unused' : '') + (opens ? ' has-detail' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
@@ -174,18 +181,34 @@
       reachLine(n, down, al, cs);
       finders();
       fit();
-      var c0 = cols.querySelector('.cc-dep-col--all'); if (c0) c0.scrollTop = kept;
+      var c0 = cols.querySelector('.cc-dep-col--all'), on0 = centre && c0 && c0.querySelector('[aria-pressed="true"]');
+      // Chosen from the list, it stays where it was; brought here from elsewhere (the panel, a link, the search), the chosen
+      // one in the middle of its list (the owner's, 6 December 2026).
+      if (c0 && on0) {   // a sticky node reports where it sticks, so it is measured unstuck
+        var row = on0.parentNode; row.style.position = 'static';
+        var at = row.getBoundingClientRect().top - c0.getBoundingClientRect().top + c0.scrollTop;
+        row.style.position = '';
+        c0.scrollTop = Math.max(0, at - c0.clientHeight / 2 + row.offsetHeight / 2);
+      } else if (c0) c0.scrollTop = kept;
+      centre = false;
       alignHeads();
       if (lit && focus) light(lit); else { lit = null; map.classList.remove('is-lighting'); lines(); }
     };
     // One line over the map says what the choice reaches, in the words a change is weighed in: how many tokens and
     // components, in how many products and places; beside it what the lines and numbers mean. A token the page can draw
     // offers to try a value on the components it reaches, drawn live under it and never saved.
+    // The map can take the whole window, the menu and the page's head set aside, for the columns to show more (the
+    // owner's, 6 December 2026): Escape, or the button again, gives the page back.
+    var FULL_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
+    var full = function () { return document.documentElement.classList.contains('cc-map-full'); };
+    var EXPAND = function () { return '<button type="button" class="cc-btn cc-dep-full" aria-pressed="' + full() + '" aria-label="' + (full() ? 'Back to the page' : 'Map in the whole window') + '" title="' + (full() ? 'Back to the page' : 'Map in the whole window') + '">' + FULL_MARK + '</button>'; };
+    var setFull = function (on) { document.documentElement.classList.toggle('cc-map-full', on); var b = reach.querySelector('.cc-dep-full'); if (b) b.outerHTML = EXPAND(); fit(); alignHeads(); lines(); };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && full() && !e.defaultPrevented && !document.documentElement.classList.contains('cc-panel-open')) setFull(false); });
     var trying = false, LEGEND = '';   // what Figma or the code binds, each component's own panel says (the owner's, 6 December 2026)
     var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var reachLine = function (n, down, al, cs) {
-      reach.hidden = !n; strip.hidden = !(n && trying);
-      if (!n) { reach.innerHTML = ''; strip.innerHTML = ''; return; }
+      reach.hidden = false; strip.hidden = !(n && trying);
+      if (!n) { reach.innerHTML = EXPAND(); strip.innerHTML = ''; strip.removeAttribute('style'); return; }
       var say;
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
@@ -197,8 +220,7 @@
         say = '';
       }
       var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.hidden = !say && !canTry;
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + EXPAND() + LEGEND;
       if (canTry && trying) tryDraw(n, al, cs); else { trying = false; strip.hidden = true; strip.innerHTML = ''; strip.removeAttribute('style'); }
     };
     // A component's live preview, as its card on the Components page draws it.
@@ -228,7 +250,11 @@
       if (pk) pk.addEventListener('input', function () { txt.value = pk.value; set(pk.value); });
       strip.querySelector('.cc-dep-try-reset').addEventListener('click', function () { txt.value = now; if (pk) pk.value = hex; set(''); });
     };
+    // The impact and its buttons sit on the filters' line, a row of the page's height saved for the columns.
+    var head0 = sec.querySelector('.cc-tk-main > .cc-todo-head'); if (head0) head0.appendChild(reach);
     reach.addEventListener('click', function (e) {
+      if (e.target.closest('.cc-dep-full')) { setFull(!full()); return; }
+      var dc = e.target.closest('[data-dep-detail]'); if (dc) { var x0 = BY[dc.getAttribute('data-dep-detail')]; if (x0) openTokenPanel(x0.name, dc); return; }
       if (!e.target.closest('.cc-dep-try-go')) return;
       trying = !trying; strip.removeAttribute('style'); draw();
       if (trying) { var t = strip.querySelector('.cc-dep-try-val'); if (t) t.focus(); }
@@ -293,7 +319,7 @@
     // (the owner's, 3 December 2026).
     var narrow = function (col, w, say) {
       var n = 0;
-      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
+      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (codeName(k) + ' ' + k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
       var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
       none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;
       Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-tier'), function (t) { t.hidden = !!w; });   // finding, the tiers step aside
@@ -315,6 +341,7 @@
     };
     function fit() {
       if (!shown() || !body.offsetHeight) return;   // measured only where it shows
+      if (full()) { var pad = parseFloat(getComputedStyle(map.closest('.cc-tk-main')).paddingBottom) || 0; map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - body.getBoundingClientRect().top - pad) + 'px'); return; }   // the whole window under the heads
       var mb = map.getBoundingClientRect(), main = sec.closest('.cc-main') || document.body, below = (sec.getBoundingClientRect().bottom - mb.bottom) + (parseFloat(getComputedStyle(sec).marginBottom) || 0) + (parseFloat(getComputedStyle(main).paddingBottom) || 0), under = mb.bottom - body.getBoundingClientRect().bottom;   // the page's own room under the map, and the map's under its columns
       map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - (body.getBoundingClientRect().top + window.scrollY) - below - under) + 'px');
     }
@@ -328,7 +355,8 @@
       var down = walk(n, 'readBy', 12), cs = flat(down, 'component').sort(byName), p = products(cs);
       return { aliases: flat(down, 'token').map(function (x) { return x.name; }), components: cs.map(function (x) { return x.name; }), products: Object.keys(p).sort(function (a, b) { return p[b] - p[a] || a.localeCompare(b); }).map(function (k) { return { name: k, places: p[k] }; }), hasProducts: HAS_PRODUCTS };
     };
-    tkMapHost.pick = pick;
+    var centre = false;
+    tkMapHost.pick = function (id) { pick(id); centre = true; };
     tkMapHost.draw = draw;
     tkMapHost.key = function () { return !focus ? '' : (focus.kind === 'token' ? 'token=' + encodeURIComponent(focus.name).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(focus.name)); };
     tkMapHost.ready();

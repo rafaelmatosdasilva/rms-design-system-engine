@@ -2015,7 +2015,7 @@
       var aliasesAll = R ? R.aliases : aliasedBy, compsAll = R ? R.components : comps;
       var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias') : '<p><span class="pg-dim">Nothing</span></p>')
         + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias') : '<p><span class="pg-dim">None</span></p>')
-        + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, usersTable(compsAll), { bare: true })
+        + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, compsAll.length ? usersTable(compsAll) : '<p><span class="pg-dim">None</span></p>', { bare: true })   // None, as the other cards say it (the owner's, 6 December 2026)
         + (R && R.hasProducts ? panelCard({ html: 'Affected products ' + countHTML(R.products.length) }, R.products.length ? '<div class="cc-users-grid cc-tk-products" role="list"><div class="cc-users-head" aria-hidden="true"><span>Product</span><span>Places</span></div>' + R.products.map(function (x) { return '<div class="cc-users-row" role="listitem"><span>' + esc(x.name) + '</span><span>' + countHTML(x.places) + '</span></div>'; }).join('') + '</div>' : '<p><span class="pg-dim">None</span></p>', { bare: true }) : '')
         + mapGo;
       var det = m.querySelector('.cc-tk-detail');
@@ -2057,7 +2057,7 @@
       if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
       if (ignore !== 'kind' && state.kind && tkDtcgType(r) !== state.kind) return false;
-      if (state.q) { var q = state.q.toLowerCase(); if (String(r.t.figma).toLowerCase().indexOf(q) < 0 && String(r.t.var || '').toLowerCase().indexOf(q) < 0) return false; }
+      if (state.q) { var q = state.q.toLowerCase(); if (String(r.t.figma).toLowerCase().indexOf(q) < 0 && String(r.t.var || '').toLowerCase().indexOf(q) < 0 && String(tkExportName(r)).toLowerCase().indexOf(q) < 0) return false; }   // its code name or its Figma name alike
       return true;
     };
     // The tables of a list of tokens: one a collection, its modes as columns, its tokens under a row naming their group

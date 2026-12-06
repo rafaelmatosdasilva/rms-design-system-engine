@@ -127,7 +127,7 @@
       // Every token the Tokens page lists, by its name and its variable; found, it opens there chosen (on the map when the
       // map is the view open), its row in view and its details open (the owner's, 6 December 2026).
       var KIND = { colour: 'Colour', color: 'Colour', spacing: 'Spacing', radius: 'Radius', sizing: 'Size', typography: 'Type', number: 'Number', string: 'Text', boolean: 'Switch' };
-      (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var]); });
+      (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.figma, window.CC_TK && t.var ? CC_TK.name(t.var) : '']); });   // by its code name or its Figma name alike (the owner's, 6 December 2026)
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
       (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); });
