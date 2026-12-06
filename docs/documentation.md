@@ -451,6 +451,10 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A prop a written spec names that its component does not take any more.
 - An option a written spec says a prop takes that the prop does not take any more.
 - A token a written spec styles a part with that the system does not declare any more.
+- A prop a Storybook describes that the code does not have.
+- An option a Storybook lists for a prop that the code or Figma does not have.
+- An option the code or Figma has for a prop that its Storybook does not list.
+- A default a Storybook gives a prop that is not the code's, or Figma's where the code gives none.
 
 ## Maintain usage guidelines
 
@@ -721,6 +725,9 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - One rule written twice in different words in two places.
 - A rule that names nothing the system has and that no check can read.
 - A common mistake written without why it fails or what to use instead.
+- A date the code writes in an order or padding the writing rules do not give.
+- A month the code writes with a capital where the writing rules write it in lowercase, or the other way.
+- Two helpers of the code that write the month two ways, one with a capital and one without.
 
 ## Record design decisions
 
