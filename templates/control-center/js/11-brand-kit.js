@@ -1911,7 +1911,8 @@
         m.addEventListener('click', function (e) {
           var cp = e.target.closest('.cc-tk-copy'); if (cp) { copyText(cp.getAttribute('data-copy-text'), cp, null); return; }
           // A component's whole row opens it, as a Status row does.
-          var alias = e.target.closest('.cc-tk-detail .cc-tk-alias'); if (alias) { openTokenPanel(alias.getAttribute('data-alias'), m._from); return; }
+          var alias = e.target.closest('.cc-tk-detail [data-alias]'); if (alias) { openTokenPanel(alias.getAttribute('data-alias'), m._from); return; }
+          var onMap = e.target.closest('[data-tk-map]'); if (onMap) { var to = onMap.getAttribute('data-tk-map'); shut(); if (location.hash.indexOf('#tokens') !== 0) location.hash = '#tokens'; tkMapHost.show('t:' + to); window.scrollTo(0, 0); return; }
           // A component that uses the token opens its page, and the panel closes behind it.
           if (e.target.closest('.cc-tk-users a.cc-uses-link')) { shut(); return; }
           if (e.target.closest('[data-panel-close]') || e.target.closest('.cc-tk-detail a[href^="#c-"]')) shut();
@@ -1930,6 +1931,12 @@
       var vals = r.labels.length > 1
         ? panelCard('Values', '<div class="cc-users-grid cc-tk-vgrid">' + r.labels.map(function (l, i) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(l) + '</span><div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div></div>'; }).join('') + '</div>')
         : r.labels.map(function (l, i) { return panelCard('Value', '<div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>'); }).join('');
+      // What it points at and what points at it, each name opening its own panel, and the map on it (the owner's,
+      // 6 December 2026): the map's first step either way, in the panel.
+      var pointsAt = [], aliasedBy = [];
+      (r.t.aliases || []).forEach(function (a) { if (a && pointsAt.indexOf(a) < 0) pointsAt.push(a); });
+      ALL_TOKENS.forEach(function (t) { if (t.figma && t.figma !== r.t.figma && (t.aliases || []).some(function (a) { return a === r.t.figma || (r.t.var && a === r.t.var); }) && aliasedBy.indexOf(t.figma) < 0) aliasedBy.push(t.figma); });
+      var depCard = tkMapHost && tkMapHost.draw ? panelCard('Dependencies', kvOne([['Points at', pointsAt.length ? namePills(pointsAt, 'data-alias') : '<span class="pg-dim">Nothing</span>'], [{ html: 'Aliased by ' + countHTML(aliasedBy.length) }, aliasedBy.length ? namePills(aliasedBy, 'data-alias') : '<span class="pg-dim">Nothing</span>']], 'cc-tk-deps') + '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + TK_VIEW_MARK.map + '</svg>Open in the map</button></p>') : '';
       var det = m.querySelector('.cc-tk-detail');
       det.innerHTML = sidePanelPage({ crumbs: trailHere(from).concat([r.coll || 'Tokens']).concat(r.path.slice(0, -1)), title: tkExportName(r), sub: TK_HAS_FIGMA ? r.t.figma : '', body:   /* named as the table names it, the exported name, Figma's path under it (the owner's, 1 December 2026) */
         // What it is, a label over each value: what it styles, its name in the code, what it is for.
@@ -1941,6 +1948,7 @@
         panelCard('In the code', !r.t.var ? '<p><span class="pg-missing">Not in the code</span></p>' : r.t.var !== tkExportName(r) ? '<p class="cc-tk-code-line"><code>' + esc(r.t.var) + '</code><button type="button" class="cc-btn cc-btn--s cc-tk-copy" data-copy-text="' + esc(r.t.var) + '">Copy</button></p>' : '') +
         panelCard('What it is for', r.t.description ? '<p>' + esc(r.t.description) + '</p>' : '') +
         vals +
+        depCard +
         panelCard('Used by ' + plural(comps.length, 'component', 'components'), usersTable(comps), { bare: true }) });
       m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
       m._key = key; setHashQuery({ panel: key });
@@ -1948,19 +1956,24 @@
       requestAnimationFrame(function () { requestAnimationFrame(function () { if (m._open) m.classList.add('is-open'); }); });
       m.querySelector('.cc-comp-panel-box').focus({ preventScroll: true });
     };
-    var state = { coll: '', group: '', kind: '', q: '', mod: null };   // mod: null until the page opens on its biggest modifier
+    var TK_VIEW_MARK = { table: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/>', map: '<circle cx="8" cy="3.5" r="1.75"/><circle cx="3.5" cy="12.5" r="1.75"/><circle cx="12.5" cy="12.5" r="1.75"/><path d="M8 5.25V8M3.5 10.75V9a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1.75"/>' };   // a grid for the table, one node over two for the map
+    var state = { coll: '', group: '', kind: '', q: '', mod: null, view: '' };   // mod: null until the page opens on its biggest modifier · view: '' the table, 'map' the map
     // From the address: #tokens?collection=Theme&group=advanced/button&show=colour&q=gap.
-    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; })();
+    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; })();
     var tkLink = function () {
       if (location.hash.indexOf('#tokens') !== 0) return;
-      var q = []; if (state.mod) q.push('modifier=' + encodeURIComponent(state.mod)); if (state.group) q.push('group=' + encodeURIComponent(state.group)); if (state.kind) q.push('show=' + encodeURIComponent(state.kind)); if (state.q) q.push('q=' + encodeURIComponent(state.q));
+      var q = []; if (state.view === 'map') { q.push('view=map'); var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : ''; if (mk) q.push(mk); }
+      if (state.mod) q.push('modifier=' + encodeURIComponent(state.mod)); if (state.group) q.push('group=' + encodeURIComponent(state.group)); if (state.kind) q.push('show=' + encodeURIComponent(state.kind)); if (state.q) q.push('q=' + encodeURIComponent(state.q));
       var pk = new URLSearchParams(location.hash.split('?')[1] || '').get('panel'); if (pk) q.push('panel=' + encodeURIComponent(pk).replace(/%2F/g, '/').replace(/%3A/g, ':'));   // an open panel's address stays
       var h = '#tokens' + (q.length ? '?' + q.join('&') : ''); if (h !== location.hash) history.replaceState(null, '', h);
     };
     var box = document.createElement('div'); box.className = 'cc-tk';
-    box.innerHTML = '<div class="cc-tk-main"><div class="cc-todo-head"><p class="pg-par-sum cc-tk-filter"></p></div><div class="cc-tk-tables"></div></div>';
+    box.innerHTML = '<div class="cc-tk-main"><div class="cc-todo-head"><p class="pg-par-sum cc-tk-filter"></p></div><div class="cc-tk-tables"></div><div class="cc-tk-map" hidden></div></div>';   // the table or the map, under one filters line
     tk.appendChild(box);   // the filter chips over the table; the foundations have their own pages
-    var tables = box.querySelector('.cc-tk-tables');
+    var tables = box.querySelector('.cc-tk-tables'), mapBox = box.querySelector('.cc-tk-map');
+    // The map's place, filled by 12-dependencies.js (draw, pick, key): it draws in mapBox while the page shows it, and its
+    // choice goes in the page's address beside the view.
+    tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null };
     var matches = function (r, ignore) {
       if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
@@ -2119,7 +2132,10 @@
         + tkOpt('group', tkLevel, tkLevel ? 'All in ' + at[at.length - 1] : 'All', nIn('group', function (r) { return !tkLevel || tkGroupOf(r, at.length) === tkLevel; }), state.group === tkLevel)
         + Object.keys(kids).map(function (k) { var deeper = tkRows.some(function (r) { return r.path.length > k.split('/').length + 1 && tkGroupOf(r, k.split('/').length) === k; }); return tkOpt('group', k, k.split('/').pop(), kids[k], state.group === k, deeper); }).join('');
       var on = !!(state.kind || state.group || (state.mod && state.mod !== 'all')), nShown = tkRows.filter(function (r) { return matches(r); }).length;
-      tkBar.innerHTML = '<span class="cc-chips" role="group" aria-label="Filter">'
+      // The view first on the line, an icon each, as tall as the chips (the owner's, 6 December 2026); the filters are the
+      // table's alone, so the map hides them and keeps the line.
+      var viewSwitch = '<span class="cc-switch cc-switch--default cc-tk-view" role="group" aria-label="View">' + [['', 'Table', TK_VIEW_MARK.table], ['map', 'Map', TK_VIEW_MARK.map]].map(function (v) { return '<button type="button" data-tk-view="' + v[0] + '" aria-pressed="' + (state.view === v[0] ? 'true' : 'false') + '" aria-label="' + v[1] + '" title="' + v[1] + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + v[2] + '</svg></button>'; }).join('') + '</span>';
+      tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
         + tkChip('kind', 'Type', state.kind || '', typeList, nShown)
@@ -2127,6 +2143,7 @@
         ;   // how the code switches a modifier is said in its list, under its name, not beside the bar
     };
     tkBar.addEventListener('click', function (e) {
+      var vb = e.target.closest('[data-tk-view]'); if (vb) { var v = vb.getAttribute('data-tk-view'); if (v !== state.view) { state.view = v; draw(); } return; }
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); if (m.getAttribute('data-tkf') === 'group') { var f = tkBar.querySelector('[data-tk-find]'); if (f) setTimeout(function () { f.focus(); }, 0); } return; }
       if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; state.mod = 'all'; tkLevel = ''; draw(); return; }   // every filter back to where it starts, the modifier too (the owner's, 3 December 2026)
       if (e.target.closest('[data-tk-find-clear]')) { tkPaintFilters(); var gc = tkBar.querySelector('[data-tkf="group"]'); if (gc) { mxMenu(gc, true); var fc = tkBar.querySelector('[data-tk-find]'); if (fc) fc.focus(); } return; }
@@ -2179,6 +2196,9 @@
         return order.map(function (m) { var mine = shown.filter(function (r) { return (tkModOf(r) || 'none') === m; }); return tkTablesHTML(draw._all ? mine : mine.slice(0, ROWS_SHOWN), mine.length, m === 'none'); }).join('');
       };
       if (state.mod === 'all') cut = draw._all ? shown : (function () { var n = {}; return shown.filter(function (r) { var m = tkModOf(r) || 'none'; n[m] = (n[m] || 0) + 1; return n[m] <= ROWS_SHOWN; }); })();
+      var onMap = state.view === 'map' && !!tkMapHost.draw;
+      tables.hidden = onMap; mapBox.hidden = !onMap;
+      if (onMap) { tkMapHost.draw(); tkLink(); stickHeight(tk); return; }   // the map draws itself, the table waits
       tables.innerHTML = !shown.length ? '<p class="cc-info cc-area-na">No token matches.</p>' : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
       tkHeadRoom(tables);
       tkLink(); stickHeight(tk);
@@ -2190,6 +2210,8 @@
     window.addEventListener('hashchange', function () {
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
+      state.view = q.get('view') === 'map' ? 'map' : '';
+      if (state.view === 'map' && tkMapHost.draw) { tkMapHost.pick(q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null); draw(); return; }
       draw(); var want = q.get('token'); if (want) setTimeout(function () { tkFocus(want); }, 60);
     });
     // Every foundation page shows its own tokens in the same tables (colours on Colors, and so on): an alias or a group's

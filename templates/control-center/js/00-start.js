@@ -304,11 +304,12 @@
   var EMPTY_MARK = {
     search: '<path d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/><path d="M4.2 9.8 9.8 4.2"/>',
     filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/><path d="M3 13.5 13 2.5"/>',
-    none: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 7.5h3l1 1.5h3l1-1.5h3"/>'
+    none: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 7.5h3l1 1.5h3l1-1.5h3"/>',
+    pick: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>'   // nothing chosen yet: a token, waiting to be picked
   };
   function emptyHTML(kind, title, hint) {
     return '<span class="cc-empty-mark"><svg class="cc-empty-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (EMPTY_MARK[kind] || EMPTY_MARK.none) + '</svg></span>'
-      + '<strong class="cc-empty-title">' + esc(title) + '</strong>' + (hint ? '<span class="cc-empty-hint">' + esc(hint) + '</span>' : '');
+      + '<strong class="cc-empty-title">' + esc(title).replace(/\n/g, '<br>') + '</strong>' + (hint ? '<span class="cc-empty-hint">' + esc(hint) + '</span>' : '');
   }
   function searchEmptyHTML(what) { return '<div class="cc-empty" role="status">' + emptyHTML('search', 'No ' + what + ' found', 'Check the spelling, or try part of the name.') + '</div>'; }
   function navCount(id, n) { var a = nav.querySelector('a[href="#' + id + '"]'); if (a && n) a.insertAdjacentHTML('beforeend', '<span class="cc-nav-end">' + countHTML(n) + '</span>'); }
@@ -512,7 +513,7 @@
   var PILLS_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5v9M3.5 8h9"/></svg>';   // a plus: every "N more" adds the rest (the owner's choice, 1 December 2026)
   function pillsMore(n, attr) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" ' + (attr || 'data-pills-more') + '>' + PILLS_CHEV + esc(n.toLocaleString('en') + ' more') + '</button>'; }
   function namePill(n) { return '<code class="cc-name">' + esc(n) + '</code>'; }
-  function namePills(names) { names = names || []; return '<span class="cc-il-codes">' + names.map(function (n, i) { return '<code class="cc-name"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(n) + '</code>'; }).join('') + (names.length > PILLS_SHOWN ? pillsMore(names.length - PILLS_SHOWN) : '') + '</span>'; }
+  function namePills(names, go) { names = names || []; return '<span class="cc-il-codes">' + names.map(function (n, i) { return go ? '<button type="button" class="cc-name" ' + go + '="' + esc(n) + '"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(n) + '</button>' : '<code class="cc-name"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(n) + '</code>'; }).join('') + (names.length > PILLS_SHOWN ? pillsMore(names.length - PILLS_SHOWN) : '') + '</span>'; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pills-more]'); if (!b || !b.parentNode) return;
     Array.prototype.forEach.call(b.parentNode.querySelectorAll(':scope > [hidden]'), function (p) { p.hidden = false; }); b.remove();
