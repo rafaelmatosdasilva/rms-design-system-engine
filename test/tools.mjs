@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 // The folders the suite's gate needs, by name (test/.<name>-tools).
-export const GATE = ['ci', 'lint', 'vue', 'vue-cli', 'nuxt', 'react', 'next', 'next16', 'cra', 'lit', 'svelte', 'angular', 'storybook', 'storybook11', 'wordpress', 'style-dictionary'];
+export const GATE = ['ci', 'lint', 'vue', 'vue-cli', 'nuxt', 'react', 'next', 'next16', 'cra', 'cra19', 'lit', 'svelte', 'angular', 'storybook', 'storybook11', 'wordpress', 'style-dictionary'];
 const MARK = '.installed-from';
 
 export const cacheRoot = (env = process.env) => env.RMS_TEST_TOOLS_CACHE || join(homedir(), '.cache', 'rms-design-system-engine', 'test-tools');

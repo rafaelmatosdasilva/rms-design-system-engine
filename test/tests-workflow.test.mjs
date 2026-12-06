@@ -59,6 +59,8 @@ test('the suite runs in four quarters that cover every file, and the required ch
   assert.match(sum, /PLAYWRIGHT: \$\{\{ needs\.playwright\.result \}\}/);
   assert.match(sum, /\[ "\$RESULT" = success \] && \[ "\$PLAYWRIGHT" = success \]\n/, 'it fails unless every quarter and every Playwright run passed');
   assert.match(sum, /awk '\{s\+=\$1\} END\{print s\+0\}'/, 'the badge counts every quarter\'s tests');
+  // A rerun of only the failed jobs a day later finds no count kept: that is a count of nothing, not a failure (#879).
+  assert.match(sum, /count=\$\(\{ cat count-\*\.txt 2>\/dev\/null \|\| true; \} \|/, 'no count file never fails the step');
   assert.match(wf, /count-\$\{\{ matrix\.shard \}\}\.txt/);
 });
 
