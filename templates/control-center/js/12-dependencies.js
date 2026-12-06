@@ -94,7 +94,6 @@
     // A node is a card of its own, the page's large button: its kind's mark, its name under the group it sits in, nothing
     // more (the owner's, 3 December 2026). Each mark as the Tokens table marks a token, never a colour, which changes
     // with the mode, and a component's as the menu marks one, all at one strength (the owner's, 6 December 2026).
-    var DESELECT = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
     var PRODUCT_MARK = '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r="0.6"/></svg>';   // the Adoption area's target
     var markHTML = function (n) { return '<span class="cc-dep-kind" aria-hidden="true">' + (n.kind === 'product' ? PRODUCT_MARK : n.kind === 'component' ? navMark('component') : (window.CC_TK && window.CC_TK.mark ? window.CC_TK.mark(n.name) : '')) + '</span>'; };
     var wordsHTML = function (n) {
@@ -124,7 +123,7 @@
       var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
       var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
       return '<div class="cc-dep-node' + (n.kind === 'token' && unused(n) ? ' is-unused' : '') + (opens ? ' has-detail' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
-        + markHTML(n) + wordsHTML(n) + tagHTML(n) + (at ? '<span class="cc-dep-arrow" aria-hidden="true">' + DESELECT + '</span>' : '') + '</button>'
+        + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</button>'   // no mark of its own: pressed again it lets go, as every node does (the owner's, 6 December 2026)
         + (opens ? '<button type="button" class="cc-btn cc-dep-detail" data-dep-detail="' + esc(n.id) + '" aria-label="Open the details of ' + esc(n.name) + '" title="Details"><span class="cc-row-go" aria-hidden="true">' + USERS_ARROW + '</span></button>' : '') + '</div>';
     };
     // The heads are one row above the columns, a table's head with one line under it the page's whole width, and the
@@ -250,16 +249,18 @@
           if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);
-            if (on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f) hot += arc; else d += arc;
+            if (on ? (on[k] || k === f) && (on[to] || to === f) : true) hot += arc; else d += arc;
             return;
           }
           if (a.left > b.left) { var sw = a; a = b; b = sw; }   // drawn from the one on the left, whichever reads the other
           var x1 = a.right - mb.left, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left, y2 = b.top + b.height / 2 - mb.top, mx = (x1 + x2) / 2;
           var p = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-          if (on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f) hot += p; else d += p;   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
+          if (on ? (on[k] || k === f) && (on[to] || to === f) : true) hot += p; else d += p;   // all the map shows is the choice's path, all of it lit; a pressed node narrows it to its own   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
         });
       });
-      svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/>';
+      // Over the chosen path, short dashes drift from left to right: a change flowing from the token to what it reaches
+      // (the owner's, 6 December 2026). Every path is drawn from its left end, so the drift runs that way.
+      svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/><path class="cc-dep-flow" d="' + hot + '"/>';
     };
     // What a node pressed in the map lights: itself and every node linked to it either way, as far as the map shows.
     var lit = null, linkedTo = function (id) { var on = {}; on[id] = 1; ['reads', 'readBy'].forEach(function (dir) { walk(BY[id], dir, 12).forEach(function (l) { l.forEach(function (x) { on[x.id] = 1; }); }); }); return on; };
