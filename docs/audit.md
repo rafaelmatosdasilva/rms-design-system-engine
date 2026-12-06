@@ -23,6 +23,8 @@ For whoever keeps the Figma file, it lists a colour, radius, padding, gap or tex
 
 Code can only match what Figma states, so the summary says first when the file is not reliable enough to compare.
 
+The count under this part on the README is these checks and the rules below together: how the library builds, names, lays out and binds its components, its families built alike, its token names and layers. Each gives the same answer every time and is tested with a mistake planted on purpose.
+
 - Under 90% of its values bound to a token or style, or of its variants in auto layout, it is only partly reliable.
 - Under 60%, a match or a difference can be chance, and the least reliable components are named.
 

@@ -60,7 +60,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
-[8 deterministic checks](audit.md#the-figma-file-itself)
+[128 deterministic checks](audit.md#the-figma-file-itself)
 
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
