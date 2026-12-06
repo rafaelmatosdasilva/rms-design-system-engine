@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { checkPages } from '../../lib/control-center-render.mjs';
 import { tempDir } from '../helpers.mjs';
 
-const STYLE = `body{margin:0;font-family:Arial,sans-serif}nav{padding:8px}section{padding:20px}
+const STYLE = `body{margin:0;font:16px sans-serif}nav{padding:8px}section{padding:20px}
 .clip{overflow:hidden;width:200px;height:60px;margin:20px}.shadowed{box-shadow:0 8px 24px rgba(0,0,0,.4);margin:0}
 .ringed{outline:3px solid #06c;outline-offset:2px;margin:0}
 .rounded{border-radius:16px;overflow:visible;width:200px;height:80px;background:#eee;margin:20px}.square{width:200px;height:40px;background:#c00}
