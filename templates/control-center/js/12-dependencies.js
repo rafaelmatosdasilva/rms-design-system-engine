@@ -315,6 +315,13 @@
     window.addEventListener('resize', function () { fit(); lines(); });
     if (window.ResizeObserver) new ResizeObserver(function () { fit(); lines(); }).observe(map);
     // The Tokens page drives it: it draws when its view is the map, and hands it the pick from the address it opened on.
+    // What a token reaches, as the map's columns list it, for its panel to say the same in the same order (the owner's,
+    // 6 December 2026): its alias tokens however far, the components, the products and their places, its impact.
+    tkMapHost.reach = function (name) {
+      var n = BY['t:' + name] || BY_VAR[name]; if (!n) return null;
+      var down = walk(n, 'readBy', 12), cs = flat(down, 'component').sort(byName), p = products(cs);
+      return { aliases: flat(down, 'token').map(function (x) { return x.name; }), components: cs.map(function (x) { return x.name; }), products: Object.keys(p).sort(function (a, b) { return p[b] - p[a] || a.localeCompare(b); }).map(function (k) { return { name: k, places: p[k] }; }), hasProducts: HAS_PRODUCTS };
+    };
     tkMapHost.pick = pick;
     tkMapHost.draw = draw;
     tkMapHost.key = function () { return !focus ? '' : (focus.kind === 'token' ? 'token=' + encodeURIComponent(focus.name).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(focus.name)); };

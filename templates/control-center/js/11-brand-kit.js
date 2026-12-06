@@ -2009,7 +2009,15 @@
       var pointsAt = [], aliasedBy = [];
       (r.t.aliases || []).forEach(function (a) { if (a && pointsAt.indexOf(a) < 0) pointsAt.push(a); });
       ALL_TOKENS.forEach(function (t) { if (t.figma && t.figma !== r.t.figma && (t.aliases || []).some(function (a) { return a === r.t.figma || (r.t.var && a === r.t.var); }) && aliasedBy.indexOf(t.figma) < 0) aliasedBy.push(t.figma); });
-      var depCard = tkMapHost && tkMapHost.draw ? panelCard('Dependencies', kvOne([['Points at', pointsAt.length ? namePills(pointsAt, 'data-alias') : '<span class="pg-dim">Nothing</span>'], [{ html: 'Aliased by ' + countHTML(aliasedBy.length) }, aliasedBy.length ? namePills(aliasedBy, 'data-alias') : '<span class="pg-dim">Nothing</span>']], 'cc-tk-deps') + (pointsAt.length || aliasedBy.length || !tkMapHost.linked || tkMapHost.linked(r.t.figma || r.t.var) ? '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK.map + '</svg>Open in the map</button></p>' : '')) : '';   // no button when the map would show it alone: it points at nothing and nothing reaches it (the owner's, 6 December 2026)
+      // Its links in the map's own order and words, a card for each column (the owner's, 6 December 2026): what it points
+      // at, the alias tokens that point at it however far, the components and the products that reach takes in.
+      var R = tkMapHost && tkMapHost.reach ? tkMapHost.reach(r.t.figma) : null, mapGo = tkMapHost && tkMapHost.draw ? (pointsAt.length || aliasedBy.length || !tkMapHost.linked || tkMapHost.linked(r.t.figma || r.t.var) ? '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK.map + '</svg>Open in the map</button></p>' : '') : '';   // no button when the map would show it alone
+      var aliasesAll = R ? R.aliases : aliasedBy, compsAll = R ? R.components : comps;
+      var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias') : '<p><span class="pg-dim">Nothing</span></p>')
+        + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias') : '<p><span class="pg-dim">None</span></p>')
+        + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, usersTable(compsAll), { bare: true })
+        + (R && R.hasProducts ? panelCard({ html: 'Affected products ' + countHTML(R.products.length) }, R.products.length ? '<div class="cc-users-grid cc-tk-products" role="list"><div class="cc-users-head" aria-hidden="true"><span>Product</span><span>Places</span></div>' + R.products.map(function (x) { return '<div class="cc-users-row" role="listitem"><span>' + esc(x.name) + '</span><span>' + countHTML(x.places) + '</span></div>'; }).join('') + '</div>' : '<p><span class="pg-dim">None</span></p>', { bare: true }) : '')
+        + mapGo;
       var det = m.querySelector('.cc-tk-detail');
       det.innerHTML = sidePanelPage({ crumbs: trailHere(from).concat([r.coll || 'Tokens']).concat(r.path.slice(0, -1)), title: tkExportName(r), sub: TK_HAS_FIGMA ? r.t.figma : '', body:   /* named as the table names it, the exported name, Figma's path under it (the owner's, 1 December 2026) */
         // What it is, a label over each value: what it styles, its name in the code, what it is for.
@@ -2021,8 +2029,7 @@
         panelCard('In the code', !r.t.var ? '<p><span class="pg-missing">Not in the code</span></p>' : r.t.var !== tkExportName(r) ? '<p class="cc-tk-code-line"><code>' + esc(r.t.var) + '</code><button type="button" class="cc-btn cc-btn--s cc-tk-copy" data-copy-text="' + esc(r.t.var) + '">Copy</button></p>' : '') +
         panelCard('What it is for', r.t.description ? '<p>' + esc(r.t.description) + '</p>' : '') +
         vals +
-        depCard +
-        panelCard('Used by ' + plural(comps.length, 'component', 'components'), usersTable(comps), { bare: true }) });
+        depCard });
       m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
       m._key = key; setHashQuery({ panel: key });
       panelHeads(m);   // its tables' heads stuck under the panel's head as it scrolls

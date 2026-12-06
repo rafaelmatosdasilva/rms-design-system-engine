@@ -200,9 +200,10 @@
 .cc-dep-map.is-lighting .cc-dep-node.is-lit { z-index: 1; }
 .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-shadow: none; }   /* one border, one thickness, on every node, chosen, pressed or lit (the owner's, 6 December 2026) */
 /* The flow along the chosen path: short dashes drifting left to right, slowly; still for anyone who asks for less motion. */
-.cc-dep-flow { fill: none; stroke: var(--cc-text); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 8 16; animation: cc-dep-flow 1.6s linear infinite; }
+.cc-dep-flow { fill: none; stroke: var(--cc-text); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 0.1 24; animation: cc-dep-flow 2.4s linear infinite; }   /* small dots drifting along (the owner's, 6 December 2026) */
 @keyframes cc-dep-flow { to { stroke-dashoffset: -24; } }
-.cc-dep-line.is-hot:not(#cc-none) { stroke: var(--cc-text-2); opacity: 0.45; }   /* the track under the flow, quieter than its dashes */
 @media (prefers-reduced-motion: reduce) { .cc-dep-flow { animation: none; } }
 .cc-dep-col:last-child:not(#cc-none) { padding-right: 0; scrollbar-gutter: auto; }   /* the last column flush with the page's right edge (the owner's, 6 December 2026) */
 .cc-dep-map:not(.is-lighting) .cc-dep-cols .cc-dep-node[data-node] > .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-color: var(--cc-text); }   /* everything on the choice's path marked (the owner's, 6 December 2026) */
+.cc-users-grid.cc-tk-products { grid-template-columns: minmax(0, 1fr) auto; }   /* a product, then its places */
+.cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: var(--cc-a3); }   /* the node pressed, filled, apart from those it lights (the owner's, 6 December 2026) */

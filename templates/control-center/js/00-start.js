@@ -440,7 +440,7 @@
     if (!html) return '';
     // A card with nothing to say (a dash, or no words at all) is left out, never shown empty (the owner's, 1 December 2026).
     if (!opts.see && /^\s*(—|-|–)?\s*$/.test(String(html).replace(/<[^>]*>/g, ''))) return '';
-    return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + esc(head) + '</div>' +
+    return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + (head && head.html ? head.html : esc(head)) + '</div>' +
       (opts.bare ? html + (opts.see || '') : '<div class="cc-row-detail-body">' + html + (opts.see || '') + '</div>') + '</div>';
   }
   // The components a token is used by, as the Status table shows them: whether Figma has each (Found) and the code (Built), and an
