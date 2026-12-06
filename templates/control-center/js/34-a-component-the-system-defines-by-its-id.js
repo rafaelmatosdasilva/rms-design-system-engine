@@ -124,8 +124,10 @@
         add('Component', c.name, '#' + cid(c.name), null, [c.cls]);   /* by its name and class: not its props, slots or words */
         ((c.ownTokens && c.ownTokens.colors) || []).concat((c.ownTokens && c.ownTokens.sizes) || []).forEach(function (t) { add('Token in ' + c.name, t.figma, '#' + cid(c.name), t.figma, [t.var, t.value]); });
       });
-      FLAT.forEach(function (t) { add('Colour', t.figma, '#tokens', t.figma, [t.var]); });
-      [['spacing', 'Spacing'], ['radii', 'Radius']].forEach(function (k) { (TOKENS[k[0]] || []).forEach(function (t) { add(k[1], t.figma, '#tokens', t.figma, [t.var, t.value]); }); });
+      // Every token the Tokens page lists, by its name and its variable; found, it opens there chosen (on the map when the
+      // map is the view open), its row in view and its details open (the owner's, 6 December 2026).
+      var KIND = { colour: 'Colour', color: 'Colour', spacing: 'Spacing', radius: 'Radius', sizing: 'Size', typography: 'Type', number: 'Number', string: 'Text', boolean: 'Switch' };
+      (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var]); });
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
       (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); });
@@ -143,6 +145,11 @@
     };
     window.addEventListener('hashchange', function () { setTimeout(reveal, 0); });
     var go = function (r) {
+      if (r.href.indexOf('#tokens?token=') === 0) {
+        var onMap = /^#tokens\?view=map/.test(location.hash), to = onMap ? r.href.replace('#tokens?', '#tokens?view=map&') : r.href;
+        if (location.hash === to) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = to;   // chosen again, even where it already is
+        fly.hidden = true; quiet(false); return;
+      }
       pending = r;
       if (location.hash === r.href) setTimeout(reveal, 0); else location.hash = r.href;
       if (document.body.classList.contains('cc-nav-open')) { document.body.classList.remove('cc-nav-open'); document.getElementById('cc-menu').setAttribute('aria-expanded', 'false'); }

@@ -2282,7 +2282,7 @@
     // The brand or mode changed: its values again, when it shows, and an open token's details with them.
     var tkRun = lazyDraw(tk, function () { draw(); var m = document.getElementById('cc-tk-panel'); if (m && m._open && openTokenPanel._name) openTokenPanel(openTokenPanel._name, m._from); }); DRAWERS.push(tkRun);
     // Another page sends someone here (#tokens?collection=…&group=…&token=…): that view, the token's row in view.
-    var tkFocus = function (name) { var row = Array.prototype.find.call(tables.querySelectorAll('tr[data-token]'), function (tr) { return tr.getAttribute('data-token') === name; }); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('is-target'); setTimeout(function () { row.classList.remove('is-target'); }, 1600); } };
+    var tkFocus = function (name) { var row = Array.prototype.find.call(tables.querySelectorAll('tr[data-token]'), function (tr) { return tr.getAttribute('data-token') === name; }); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('is-target'); setTimeout(function () { row.classList.remove('is-target'); }, 1600); openTokenPanel(name, row.querySelector('[data-detail]')); } };   // chosen: its details open beside it
     window.addEventListener('hashchange', function () {
       // The page itself, from the menu or a plain link, always opens on the table (the owner's, 6 December 2026): only an
       // address that asks for the map opens it.

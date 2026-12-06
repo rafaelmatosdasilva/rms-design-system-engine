@@ -145,3 +145,29 @@
 .cc-dep-kind svg { width: var(--cc-space-l); height: var(--cc-space-l); stroke: currentColor; stroke-width: 1.25; }
 .cc-dep-kind .cc-nav-mark { opacity: 1; }   /* a component's mark as strong as a token's: the menu dims its own, the map does not (the owner's, 6 December 2026) */
 .cc-dep-go--still { cursor: default; }   /* a component only in Figma: shown, with no page to open */
+/* What a choice on the map reaches, over it: the count in words, then what the lines and numbers mean. */
+.cc-dep-reach:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s) var(--cc-space-l); padding-block: var(--cc-space-s); color: var(--cc-text-2); }
+.cc-dep-say b { color: var(--cc-text); font-weight: 600; }
+.cc-dep-say > span[title] { text-decoration: underline dotted; text-underline-offset: 3px; }
+.cc-dep-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-l); margin-left: auto; font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-dep-legend > span { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
+.cc-dep-legend svg { width: var(--cc-space-l); height: var(--cc-space-xs); overflow: visible; }
+.cc-dep-line.is-figma { stroke-dasharray: 4 4; }   /* a link only Figma makes, the code does not bind it */
+/* A node that nothing uses, drawn dashed; what it says of itself in a small tag after its name. */
+.cc-dep-node.is-unused .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }
+.cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: 1.6; color: var(--cc-muted); white-space: nowrap; }
+.cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
+.cc-dep-tag.is-wide { border-color: var(--cc-text-2); color: var(--cc-text); }
+.cc-dep-places { flex: none; align-self: center; }
+/* What if: a value tried on the components it reaches, drawn live, never saved. */
+.cc-dep-try:not([hidden]) { display: flex; flex-direction: column; gap: var(--cc-space-s); padding-block: var(--cc-space-s) var(--cc-space-m); }
+.cc-dep-try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
+.cc-dep-try-field { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--cc-space-s); }
+.cc-dep-try-field b { font-family: var(--cc-font-mono); font-weight: normal; }
+.cc-dep-try-pick { width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); background: none; }
+.cc-dep-try-val { width: calc(var(--cc-space-xxl) * 4); font-family: var(--cc-font-mono); }
+.cc-dep-try-note { font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-dep-try-row { display: flex; gap: var(--cc-space-m); overflow-x: auto; padding-bottom: var(--cc-space-xs); }
+.cc-dep-try-item { flex: none; margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); }
+.cc-dep-try-view > * { flex: none; transform-origin: center; pointer-events: none; }
