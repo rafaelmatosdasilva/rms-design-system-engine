@@ -213,7 +213,7 @@
       box.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-href]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); go(tr); } });
       return box;
     };
-    var KEY = 'cc-view-' + key;
+    var KEY = 'cc-view-' + key, cur = null;
     var set = function (v, kept) {
       Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; sayChoice(b, on); b.classList.toggle('is-on', on); });
       var list = v === 'list';
@@ -222,14 +222,21 @@
       if (list || box) tableOf().hidden = !list;
       if (list && box) requestAnimationFrame(function () { Array.prototype.forEach.call(box.querySelectorAll('.cc-row-thumb'), fitThumb); });
       if (!kept) { var shown = list ? box : grid; if (shown) { shown.classList.remove('cc-view-in'); void shown.offsetWidth; shown.classList.add('cc-view-in'); } }   // the new view eases in, never a jump
-      if (!kept) { try { if (v !== dflt) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} if (!sec.hidden) setHashQuery({ view: v === dflt ? null : v }); }
+      cur = v;
+      // Components (the owner's, 6 December 2026): every view has its own link (#components?view=list, ?view=bento) and the page opens in the list unless a link names another, so nothing is remembered between visits
+      if (!kept) { try { if (listOnly || v === dflt) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} if (!sec.hidden) setHashQuery({ view: listOnly ? v : v === dflt ? null : v }); }
       if (!sec.hidden) Array.prototype.forEach.call(sec.querySelectorAll('.cc-thumb'), function (t) { if (t.querySelector('.cc-thumb-live')) fitThumb(t); });
     };
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) set(b.getAttribute('data-v')); });
     var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })(), kept = null;
-    try { kept = localStorage.getItem(KEY); } catch (e) {}
+    if (!listOnly) { try { kept = localStorage.getItem(KEY); } catch (e) {} }
     var ok = function (v) { return v === 'list' || v === other; };
     set(ok(asked) ? asked : ok(kept) ? kept : dflt, true);
+    if (listOnly) window.addEventListener('hashchange', function () {   // a link to a view opens it, even from the page itself; a bare link opens the list
+      var h = location.hash.slice(1).split('?'); if (h[0] !== sec.id) return;
+      var a = null; try { a = new URLSearchParams(h[1] || '').get('view'); } catch (e) {}
+      var v = ok(a) ? a : dflt; if (v !== cur) set(v, true);
+    });
   }
   // A component's status, from everything it still has to do (the owner's, 3 December 2026): the Status table's own
   // count of its tasks, in its words. Ready to fix while one is, Needs a decision while one waits, else Done.

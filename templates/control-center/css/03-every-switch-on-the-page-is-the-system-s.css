@@ -66,7 +66,7 @@
    size, the chips beside it scroll sideways (fading where more of them is), and Components' search shrinks before it goes. */
 .cc-tk-filter:not(#cc-none):not(#cc-none-2), .cc-cards-filter:not(#cc-none):not(#cc-none-2) { flex-wrap: nowrap; }
 :is(.cc-tk-filter, .cc-cards-filter) > .cc-view-switch { flex: none; }
-.cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: var(--cc-space-xxs); box-sizing: border-box; }   /* room above and below so the scroll edge never clips a chip's outline or corners */
 .cc-tk-filter > .cc-chips::-webkit-scrollbar { display: none; }
 .cc-cards-filter > .cc-cards-find { flex: 0 1 auto; min-width: 0; }
 .cc-cards-filter > .cc-cards-find .cc-search-field { min-width: 0; }

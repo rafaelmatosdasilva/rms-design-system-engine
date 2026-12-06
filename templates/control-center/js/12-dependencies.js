@@ -98,7 +98,7 @@
         // Nothing chosen yet: every token, and the rest of the map says what to do (the owner's, 6 December 2026).
         var comps0 = listing() === 'component';
         heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) : headHTML('Token', TOKEN_IDS.length);
-        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML('pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
+        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
       } else if (n.kind === 'token') {
         var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName);
         heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + (al.length ? headHTML('Alias token', al.length) : '') + (cs.length ? headHTML('Affected component', cs.length) : '');

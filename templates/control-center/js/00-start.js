@@ -304,6 +304,7 @@
   var EMPTY_MARK = {
     search: '<path d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/><path d="M4.2 9.8 9.8 4.2"/>',
     filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/><path d="M3 13.5 13 2.5"/>',
+    component: '<g transform="scale(0.6667)" stroke-width="2.25"><path d="M12 2.5l3.3 3.3L12 9.1 8.7 5.8zM5.8 8.7 9.1 12l-3.3 3.3L2.5 12zM18.2 8.7 21.5 12l-3.3 3.3L14.9 12zM12 14.9l3.3 3.3-3.3 3.3-3.3-3.3z"/></g>',   // the menu's Components mark, drawn on the empty state's 16px grid
     none: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 7.5h3l1 1.5h3l1-1.5h3"/>',
     pick: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>',   // nothing chosen yet: a token, waiting to be picked
     unlinked: '<path d="M8.8 5.4l1.7-1.7a2.1 2.1 0 0 1 3 3l-1.7 1.7M7.2 10.6l-1.7 1.7a2.1 2.1 0 0 1-3-3l1.7-1.7"/><path d="M6 2.5V4M2.5 6H4M10 13.5V12M13.5 10H12"/>'   // a link broken: nothing reaches it, or it reaches nothing
