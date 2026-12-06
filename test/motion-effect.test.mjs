@@ -111,3 +111,21 @@ test('effect: a mismatch names the exact field that differs', () => {
   assert.match(out, /--elevation-1: layer 1 blur: Figma 3px, CSS 6px/);
   assert.match(out, /--glass: blur Figma 10px → CSS blur\(5px\) expected, CSS has blur\(10px\)/);
 });
+
+// A gate with no Figma snapshot to compare with did not run: exit 2 ("not run"), never a fail. Not configured
+// stays a plain skip, snapshot or none.
+test('motion: no vars snapshot is not run (exit 2), never failed', () => {
+  const dir = tempDir('me-gate-');
+  writeFileSync(join(dir, 'theme.css'), ':root{}');
+  const go = (config) => {
+    writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(config));
+    try { return { code: 0, out: execFileSync('node', [MOTION], { cwd: dir, encoding: 'utf8' }) }; } catch (e) { return { code: e.status ?? 1, out: (e.stdout || '') + (e.stderr || '') }; }
+  };
+  const missing = go({ ...base, figma: { motion: {} } });
+  assert.equal(missing.code, 2, missing.out);
+  assert.match(missing.out, /figma-vars\.snapshot\.json not found/);
+  assert.match(missing.out, /not run/);
+  const off = go(base);
+  assert.equal(off.code, 0, off.out);
+  assert.match(off.out, /not configured/i);
+});
