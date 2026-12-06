@@ -115,17 +115,25 @@
     // Pressed, a node opens what it is in the side panel, a token's as the Tokens table opens it, a component's page as
     // the Status page does. One in the first column's list that is not chosen takes the map instead. A component only in
     // Figma has no page and nothing to open, so it is no button.
+    // A node is two buttons side by side (the owner's, 6 December 2026). The node itself: in the first column's list it
+    // chooses, chosen it lets go, and anywhere else it lights what it is linked to, the rest of the map dimmed. Its arrow
+    // opens what it is in the side panel, a token's as the Tokens table opens it, a component's page as the Status page
+    // does; a product, or a component only in Figma, has nothing to open and no arrow.
     var nodeHTML = function (n, at, pick) {
       var title = esc(n.name + (n.sub ? ' · ' + n.sub : '') + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
-      if (n.kind === 'product') return '<div class="cc-dep-node" data-node="' + esc(n.id) + '"><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still" title="' + esc(n.name) + '">' + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</span></div>';
-      if (n.kind === 'component' && !n.page && !pick) return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still" title="' + title + '">' + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</span></div>';
-      // The chosen one, pressed again, is let go: the map empties as it was before any choice (the owner's, 6 December 2026).
-      return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + (at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-detail') + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : '') + title + '">'
-        + markHTML(n) + wordsHTML(n) + tagHTML(n) + '<span class="cc-row-go cc-dep-arrow" aria-hidden="true">' + (at ? DESELECT : USERS_ARROW) + '</span></button></div>';
+      var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
+      var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
+      return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + (opens ? ' has-detail' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
+        + markHTML(n) + wordsHTML(n) + tagHTML(n) + (at ? '<span class="cc-dep-arrow" aria-hidden="true">' + DESELECT + '</span>' : '') + '</button>'
+        + (opens ? '<button type="button" class="cc-btn cc-dep-detail" data-dep-detail="' + esc(n.id) + '" aria-label="Open the details of ' + esc(n.name) + '" title="Details"><span class="cc-row-go" aria-hidden="true">' + USERS_ARROW + '</span></button>' : '') + '</div>';
     };
     // The heads are one row above the columns, a table's head with one line under it the page's whole width, and the
     // columns scroll under it, each on its own (the owner's, 3 December 2026).
     var headHTML = function (label, n) { return '<span class="cc-dep-col-head"><span class="cc-dep-col-label">' + esc(label) + '</span>' + (n == null ? '' : ' ' + countHTML(n)) + '</span>'; };
+    var passHTML = function (n, many) {
+      var id = 'd:' + n.id; BY[id] = { id: id, kind: 'pass', name: n.name, sub: '', reads: {}, readBy: {}, how: {} }; BY[id].reads[n.id] = [];
+      return '<div class="cc-dep-node cc-dep-node--pass" data-node="' + esc(id) + '"><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still">' + markHTML(n) + '<span class="cc-dep-words"><span class="cc-dep-name">Used directly</span><span class="cc-dep-sub">by ' + many + ' component' + (many === 1 ? '' : 's') + '</span></span></span></div>';
+    };
     var colHTML = function (list, none) { return '<div class="cc-dep-col">' + list.map(function (n) { return nodeHTML(n); }).join('') + '</div>'; };   // an empty column keeps its place, its head says 0 (the owner's, 6 December 2026)
     var flat = function (levels, kind) { var out = []; levels.forEach(function (l) { l.forEach(function (x) { if (x.kind === kind) out.push(x); }); }); return out; };
     var byName = function (a, b) { return a.name.localeCompare(b.name); };
@@ -147,6 +155,7 @@
     };
     var unlinked = function (say, span) { return '<div class="cc-dep-pick" style="flex-grow: ' + (span || 2) + '"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
     var draw = function () {
+      var c00 = cols.querySelector('.cc-dep-col--all'), kept = c00 ? c00.scrollTop : 0;   // the list stays where it was: choosing never scrolls it (the owner's, 6 December 2026)
       if (focus && focus.kind !== listing()) focus = null;   // the list turned to the other kind: nothing chosen in it yet
       var n = focus, down = null, al = [], cs = [];
       if (!n) {
@@ -158,7 +167,10 @@
         down = walk(n, 'readBy', 12); al = flat(down, 'token'); cs = flat(down, 'component').sort(byName);
         NOW = products(cs); var ps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
         heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token', al.length) + headHTML('Affected component', cs.length) + (HAS_PRODUCTS ? headHTML('Affected product', ps.length) : '');
-        cols.innerHTML = firstCol(n) + (al.length || cs.length ? colHTML(al) + colHTML(cs) + (HAS_PRODUCTS ? colHTML(ps) : '') : unlinked('No alias token or component\nuses this token.', HAS_PRODUCTS ? 3 : 2));   // nothing at all: one empty state across the columns (the owner's, 6 December 2026)   // the three columns always, an empty one saying so (the owner's, 6 December 2026)
+        // The components that use the token itself, past the alias tokens: met in the alias column by one node of their
+        // own, so every line goes from one column to the next and none runs behind a node (the owner's, 6 December 2026).
+        var direct = cs.filter(function (c) { return c.reads[n.id]; }), pass = al.length && direct.length ? passHTML(n, direct.length) : '';
+        cols.innerHTML = firstCol(n) + (al.length || cs.length ? colHTML(al).replace('<div class="cc-dep-col">', '<div class="cc-dep-col">' + pass) + colHTML(cs) + (HAS_PRODUCTS ? colHTML(ps) : '') : unlinked('No alias token or component\nuses this token.', HAS_PRODUCTS ? 3 : 2));   // nothing at all: one empty state across the columns (the owner's, 6 December 2026)   // the three columns always, an empty one saying so (the owner's, 6 December 2026)
       } else {
         // A component: the tokens bound to it, then the tokens those point at, however many steps away.
         var up = walk(n, 'reads', 12), own = (up[0] || []).slice().sort(byName), src = flat(up.slice(1), 'token').sort(byName);
@@ -168,9 +180,8 @@
       reachLine(n, down, al, cs);
       finders();
       fit();
-      var on = cols.querySelector('.cc-dep-col--all [aria-pressed="true"]'), c0 = on && on.closest('.cc-dep-col');
-      if (on) c0.scrollTop = Math.max(0, on.parentNode.offsetTop - c0.offsetTop - c0.clientHeight / 2);   // the chosen token in the middle of its list
-      lines();
+      var c0 = cols.querySelector('.cc-dep-col--all'); if (c0) c0.scrollTop = kept;
+      if (lit && focus) light(lit); else { lit = null; map.classList.remove('is-lighting'); lines(); }
     };
     // One line over the map says what the choice reaches, in the words a change is weighed in: how many tokens and
     // components, in how many products and places; beside it what the lines and numbers mean. A token the page can draw
@@ -191,8 +202,8 @@
         say = '';
       }
       var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.hidden = false;   // its details, always
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + '<button type="button" class="cc-btn" data-dep-detail="' + esc(n.id) + '">Details</button>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
+      reach.hidden = !say && !canTry;
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
       if (canTry && trying) tryDraw(n, al, cs); else { trying = false; strip.hidden = true; strip.innerHTML = ''; strip.removeAttribute('style'); }
     };
     // A component's live preview, as its card on the Components page draws it.
@@ -237,18 +248,28 @@
         var r = b.getBoundingClientRect(), cr = b.closest('.cc-dep-col').getBoundingClientRect();
         at[b.getAttribute('data-node')] = { left: r.left, right: r.right, top: Math.min(Math.max(r.top, cr.top - r.height / 2), cr.bottom - r.height / 2), height: r.height };
       });
-      var d = '', hot = '', f = focus.id;
+      var d = '', hot = '', f = focus.id, on = lit && linkedTo(lit);
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
+          if (to === f && BY[k].kind === 'component' && at['d:' + f]) to = 'd:' + f;   // through the pass node
           var a = at[to], b = at[k]; if (!a || !b || a.left === b.left) return; if (a.left > b.left) { var sw = a; a = b; b = sw; }   // drawn from the one on the left, whichever reads the other
           var x1 = a.right - mb.left, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left, y2 = b.top + b.height / 2 - mb.top, mx = (x1 + x2) / 2;
           var p = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-          if (k === f || to === f) hot += p; else d += p;   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
+          var to0 = to === 'd:' + f ? f : to, k0 = k === 'd:' + f ? (lit && on && BY[lit] && BY[lit].reads[f] ? lit : f) : k;
+          if (on ? (on[k0] || k0 === f) && (on[to0] || to0 === f) : k0 === f || to0 === f || k === 'd:' + f || to === 'd:' + f) hot += p; else d += p;   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
         });
       });
       svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/>';
     };
-    var pick = function (id) { var was = focus; focus = id && BY[id] ? BY[id] : null; if (focus !== was) trying = false; };
+    // What a node pressed in the map lights: itself and every node linked to it either way, as far as the map shows.
+    var lit = null, linkedTo = function (id) { var on = {}; on[id] = 1; ['reads', 'readBy'].forEach(function (dir) { walk(BY[id], dir, 12).forEach(function (l) { l.forEach(function (x) { on[x.id] = 1; }); }); }); return on; };
+    var light = function (id) {
+      lit = id && BY[id] ? id : null; var on = lit && linkedTo(lit);
+      map.classList.toggle('is-lighting', !!lit);
+      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id || (k === 'd:' + focus.id && !!BY[lit].reads[focus.id]))); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
+      lines();
+    };
+    var pick = function (id) { lit = null; var was = focus; focus = id && BY[id] ? BY[id] : null; if (focus !== was) trying = false; };
     // A token chosen while components are listed (or the other way round) turns the list to its kind, so the chosen one is
     // always in the first column; the page draws the map again with its filter.
     var go = function (id) { pick(id); if (focus && focus.kind !== listing() && tkMapHost.setList) { tkMapHost.setList(focus.kind + 's'); return; } draw(); tkMapHost.link(); };   // its own address, beside the view (the owner's, 3 December 2026)
@@ -279,9 +300,10 @@
     box.addEventListener('click', function (e) {
       var d = e.target.closest('[data-dep-detail]'); if (d) { var x = BY[d.getAttribute('data-dep-detail')]; if (x.kind === 'token') openTokenPanel(x.name, d); else openComponentPanel(x.name, '#' + cid(x.name), null, null, d); return; }
       if (e.target.closest('[data-dep-off]')) { go(null); return; }
+      var l = e.target.closest('[data-dep-lit]'); if (l) { var id = l.getAttribute('data-dep-lit'); light(lit === id ? null : id); return; }   // pressed again, the whole map back
       var b = e.target.closest('[data-dep]'); if (b) { go(b.getAttribute('data-dep')); }
     });
-    box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus && !e.target.closest('input')) { e.preventDefault(); go(null); } });   // Escape lets the choice go too
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus && !e.target.closest('input')) { e.preventDefault(); if (lit) light(null); else go(null); } });   // the light first, then the choice   // Escape lets the choice go too
     map.addEventListener('scroll', lines, true);   // the map, and each column as it scrolls on its own
     // The columns fit the window from where they start, so only they scroll and never the page (the owner's, 3 December 2026).
     function fit() {

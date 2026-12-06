@@ -180,3 +180,13 @@
 .cc-dep-impact { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
 .cc-dep-cols { z-index: 1; }   /* the lines under the nodes, never across one (the owner's, 6 December 2026) */
 .cc-dep-node { border-radius: var(--cc-control-radius); background: var(--cc-bg); }
+/* A node's details: an arrow of its own beside it, apart from the node, which lights what it is linked to. */
+.cc-dep-node.has-detail > .cc-dep-go:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-space-xxl) + var(--cc-space-s)); }
+.cc-dep-detail:not(#cc-none):not(#cc-none-2) { position: absolute; top: 50%; right: var(--cc-space-xs); transform: translateY(-50%); width: var(--cc-space-xxl); height: var(--cc-space-xxl); min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-color: transparent; background: none; }
+.cc-dep-detail:hover { border-color: var(--cc-line); }
+.cc-dep-detail svg { width: var(--cc-mark); height: var(--cc-mark); }
+/* Lit: what the pressed node is linked to, the rest of the map faded. */
+.cc-dep-map.is-lighting .cc-dep-node[data-node]:not(.is-lit) { opacity: 0.35; }
+.cc-dep-map.is-lighting .cc-dep-line:not(.is-hot) { opacity: 0.2; }
+.cc-dep-map .cc-dep-go[data-dep-lit][aria-pressed="true"] { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text-2); }
+.cc-dep-node--pass .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }   /* not a token of its own: the chosen one, met again on its way to the components that use it */
