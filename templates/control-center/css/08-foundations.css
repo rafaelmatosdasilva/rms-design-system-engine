@@ -157,17 +157,7 @@
 .cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
 .cc-dep-places { flex: none; align-self: center; }
 /* What if: a value tried on the components it reaches, drawn live, never saved. */
-.cc-dep-try:not([hidden]) { display: flex; flex-direction: column; gap: var(--cc-space-s); padding-block: var(--cc-space-s) var(--cc-space-m); }
-.cc-dep-try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
-.cc-dep-try-field { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--cc-space-s); }
-.cc-dep-try-field b { font-family: var(--cc-font-mono); font-weight: normal; }
 .cc-dep-try-pick { width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); background: none; }
-.cc-dep-try-val { width: calc(var(--cc-space-xxl) * 4); font-family: var(--cc-font-mono); }
-.cc-dep-try-note { font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-dep-try-row { display: flex; gap: var(--cc-space-m); overflow-x: auto; padding-bottom: var(--cc-space-xs); }
-.cc-dep-try-item { flex: none; margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); }
-.cc-dep-try-view > * { flex: none; transform-origin: center; pointer-events: none; }
 /* Impact, as an impact plugin for Figma ranks it: a tier's head over its tokens, and its dot. */
 .cc-dep-tier:not([hidden]) { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; flex: none; height: var(--cc-dep-tier-h); padding: 0 var(--cc-space-m); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); background: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* each impact's name stays over its list as it scrolls, in the column heads' type, framed as the nodes are (the owner's, 6 December 2026) */
 .cc-dep-tier[hidden] { display: none; }
@@ -241,3 +231,27 @@
 .cc-dep-map.is-lighting .cc-dep-node.is-lit:not(#cc-none):not(#cc-none-2), .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-radius: var(--cc-control-radius); }
 .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { background-color: var(--cc-a3); }   /* every node lit as the chosen one: its radius and its fill, whichever was pressed first (the owner's, 6 December 2026) */
 .cc-dep-heads:not(#cc-none) { position: relative; z-index: 3; }   /* the heads' line over the columns' top edge: still there as they scroll under it (the owner's, 6 December 2026) */
+/* What if (12-dependencies.js, whatIf): the theme editor's split, the value on the left, the components it changes on the right. */
+/* as wide as the theme editor: the components need the room the page's 900px panels do not have */
+@media (min-width: 721px) { #cc-whatif-panel.cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }
+.cc-wi-field { display: flex; flex-direction: column; gap: var(--cc-space-s); }
+.cc-wi-inputs { display: flex; gap: var(--cc-space-s); }
+.cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
+.cc-wi-was { margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-wi-chain { margin: var(--cc-space-s) 0 0; padding-left: var(--cc-space-l); }
+.cc-tk-try { margin: var(--cc-space-s) 0 0; }
+.cc-wi-head > span:first-child { flex: 1 1 auto; }
+.cc-wi-count { color: var(--cc-muted); }
+.cc-wi-compare { display: inline-flex; align-items: center; gap: var(--cc-space-s); font-size: var(--cc-s); }
+.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--cc-space-m); padding: var(--cc-space-m); }
+.cc-wi.is-comparing .cc-wi-grid { grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); }
+.cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); min-width: 0; }
+.cc-wi-views { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--cc-space-s); }
+.cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; background: var(--cc-bg-2); border-radius: var(--cc-control-radius); }
+.cc-wi-view[hidden] { display: none; }
+.cc-wi-view > :not(.cc-wi-tag) { flex: none; transform-origin: center; pointer-events: none; }
+.cc-wi-tag { position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-wi-tag[hidden] { display: none; }
+.cc-wi-item figcaption { font-size: var(--cc-s); }
+.cc-wi-via { color: var(--cc-muted); }
+

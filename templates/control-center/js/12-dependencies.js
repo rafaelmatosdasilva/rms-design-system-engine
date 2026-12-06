@@ -86,10 +86,10 @@
     var listing = function () { return tkMapHost.list && tkMapHost.list() === 'components' ? 'component' : 'token'; };
     var sec = document.getElementById('tokens'), box = tkMapHost.box;
     box.innerHTML = '<div class="cc-dep">'
-      + '<div class="cc-dep-map"><div class="cc-dep-reach" hidden></div><div class="cc-dep-try" hidden></div><div class="cc-dep-heads"></div><div class="cc-dep-body"><svg class="cc-dep-lines" aria-hidden="true"></svg><div class="cc-dep-cols"></div></div></div>'
+      + '<div class="cc-dep-map"><div class="cc-dep-reach" hidden></div><div class="cc-dep-heads"></div><div class="cc-dep-body"><svg class="cc-dep-lines" aria-hidden="true"></svg><div class="cc-dep-cols"></div></div></div>'
       + '</div>';
     box = box.querySelector('.cc-dep');
-    var cols = box.querySelector('.cc-dep-cols'), svg = box.querySelector('.cc-dep-lines'), map = box.querySelector('.cc-dep-map'), heads = box.querySelector('.cc-dep-heads'), body = box.querySelector('.cc-dep-body'), reach = box.querySelector('.cc-dep-reach'), strip = box.querySelector('.cc-dep-try');
+    var cols = box.querySelector('.cc-dep-cols'), svg = box.querySelector('.cc-dep-lines'), map = box.querySelector('.cc-dep-map'), heads = box.querySelector('.cc-dep-heads'), body = box.querySelector('.cc-dep-body'), reach = box.querySelector('.cc-dep-reach');
     var focus = null, shown = function () { return tkMapHost.shown() || (typeof ALL !== 'undefined' && ALL); };
     // A node is a card of its own, the page's large button: its kind's mark, its name under the group it sits in, nothing
     // more (the owner's, 3 December 2026). Each mark as the Tokens table marks a token, never a colour, which changes
@@ -204,12 +204,12 @@
     };
     // One line over the map says what the choice reaches, in the words a change is weighed in: how many tokens and
     // components, in how many products and places; beside it what the lines and numbers mean. A token the page can draw
-    // offers to try a value on the components it reaches, drawn live under it and never saved.
-    var trying = false, LEGEND = '';   // what Figma or the code binds, each component's own panel says (the owner's, 6 December 2026)
+    // offers to try a value on the components it reaches, in a panel of its own (whatIf), never saved.
+    var LEGEND = '';   // what Figma or the code binds, each component's own panel says (the owner's, 6 December 2026)
     var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var reachLine = function (n, down, al, cs) {
-      reach.hidden = false; strip.hidden = !(n && trying);
-      if (!n) { reach.innerHTML = ''; strip.innerHTML = ''; strip.removeAttribute('style'); return; }
+      reach.hidden = false;
+      if (!n) { reach.innerHTML = ''; return; }
       var say;
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
@@ -221,43 +221,82 @@
         say = '';
       }
       var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
-      if (canTry && trying) tryDraw(n, al, cs); else { trying = false; strip.hidden = true; strip.innerHTML = ''; strip.removeAttribute('style'); }
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-haspopup="dialog">What if…</button>' : '') + LEGEND;
     };
     // A component's live preview, as its card on the Components page draws it.
     var thumbOf = function (c) { return c.page && document.querySelector('#components .cc-card[href="#' + cid(c.name) + '"] .cc-thumb-live'); };
     var hexOf = function (v) { var x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = v; return /^#[0-9a-f]{6}$/i.test(x.fillStyle) ? x.fillStyle : ''; };
-    var tryDraw = function (n, al, cs) {
-      strip.removeAttribute('style');   // nothing tried on another token stays
+    // What if: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
+    // and what it reaches on the left, a Showroom of every component it changes on the right, drawn live with the value
+    // and, side by side, as they are now. Nothing is saved; closing the panel puts everything back.
+    var whatIf = function (n, from) {
+      if (!n || n.kind !== 'token' || !n.v || !window.CC || !CC.openPanel) return false;
+      var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName).filter(thumbOf);
+      if (!cs.length) return false;
       var now = getComputedStyle(document.documentElement).getPropertyValue(n.v).trim(), hex = CSS.supports('color', now) ? hexOf(now) : '';
-      strip.innerHTML = '<div class="cc-dep-try-bar"><label class="cc-dep-try-field"><span>Try a value for <b>' + esc(n.v) + '</b></span>'
-        + (hex ? '<input type="color" class="cc-dep-try-pick" value="' + hex + '" aria-label="Pick a colour">' : '')
-        + '<input type="text" class="cc-input cc-dep-try-val" value="' + esc(now) + '" spellcheck="false"></label>'
-        + '<button type="button" class="cc-btn cc-dep-try-reset">Reset</button><span class="cc-dep-try-note">Nothing is saved.</span></div>'
-        + '<div class="cc-dep-try-row">' + cs.filter(thumbOf).map(function (c) { return '<figure class="cc-dep-try-item"><div class="cc-dep-try-view" data-c="' + esc(c.id) + '"></div><figcaption>' + esc(c.name) + '</figcaption></figure>'; }).join('') + '</div>';
-      // Each alias in the chain is read again where the strip is, so the value tried runs through it.
       var chain = [n].concat(al), inChain = {}; chain.forEach(function (x) { inChain[x.id] = x; });
-      al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v; })[0]; if (up) strip.style.setProperty(x.v, 'var(' + BY[up].v + ')'); });
-      Array.prototype.forEach.call(strip.querySelectorAll('.cc-dep-try-view'), function (v) {
-        var k = thumbOf(BY[v.getAttribute('data-c')]).cloneNode(true);
+      // Each component through the token of the chain it reads: the one tried, or the alias it reaches it by.
+      var through = function (c) { var k = Object.keys(c.reads).filter(function (id) { return inChain[id]; })[0]; return k && k !== n.id ? BY[k].name : ''; };
+      var form = '<div class="cc-ts cc-wi-form">'
+        + panelCard('Value', '<label class="cc-wi-field"><span class="cc-wi-label">Try a value for <code>' + esc(n.v) + '</code></span><span class="cc-wi-inputs">'
+          + (hex ? '<input type="color" class="cc-dep-try-pick" value="' + hex + '" aria-label="Pick a colour">' : '')
+          + '<input type="text" class="cc-input cc-wi-val" value="' + esc(now) + '" spellcheck="false"></span></label>'
+          + '<p class="cc-wi-was">Now <code>' + esc(now) + '</code><span class="cc-wi-note"> · Nothing is saved.</span></p>'
+          + '<p><button type="button" class="cc-btn cc-btn--s cc-wi-reset" hidden>Reset</button></p>')
+        + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
+          + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li><code>' + esc(x.name) + '</code></li>'; }).join('') + '</ul>' : ''))
+        + '</div>';
+      var grid = '<div class="cc-ts-preview cc-wi-preview"><div class="pg-inspect-head cc-ts-preview-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
+        + '<label class="cc-wi-compare"><input type="checkbox" class="cc-wi-cmp"> Show them as they are now too</label></div>'
+        + '<div class="cc-wi-grid">' + cs.map(function (c) {
+          var t = through(c);
+          return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-views"><div class="cc-wi-view cc-wi-before" hidden><span class="cc-wi-tag">Now</span></div><div class="cc-wi-view cc-wi-after"><span class="cc-wi-tag" hidden>Tried</span></div></div>'
+            + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '') + '</figcaption></figure>';
+        }).join('') + '</div></div>';
+      var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'What if', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
+      var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
+      // Each alias in the chain is read again on each view tried, so the value runs through it.
+      var rewire = function (el) { al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v; })[0]; if (up) el.style.setProperty(x.v, 'var(' + BY[up].v + ')'); }); };
+      var place = function (v, c) {
+        var src = thumbOf(c), k = src.cloneNode(true);
+        if (src.offsetWidth) k.style.width = src.offsetWidth + 'px';   // its own width, so a box that fits its room is not squeezed in a narrower one
         [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
         k.setAttribute('inert', ''); v.appendChild(k);
-        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, s = Math.min(1, (v.clientWidth - 16) / w, (v.clientHeight - 16) / h);
-        k.style.transform = 'scale(' + s.toFixed(3) + ')';
-      });
-      var set = function (val) { if (val) strip.style.setProperty(n.v, val); else strip.style.removeProperty(n.v); };
-      var txt = strip.querySelector('.cc-dep-try-val'), pk = strip.querySelector('.cc-dep-try-pick');
+        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, s = Math.min(1.5, (v.clientWidth - 24) / w, (v.clientHeight - 32) / h);
+        k.style.transform = 'scale(' + Math.max(0.1, s).toFixed(3) + ')';
+      };
+      var fill = function () {
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
+          var c = BY[f.getAttribute('data-c')];
+          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view:not([hidden])'), function (v) { var old = v.querySelector(':scope > :not(.cc-wi-tag)'); if (old) old.remove(); place(v, c); });
+        });
+      };
+      Array.prototype.forEach.call(after, rewire);
+      fill();
+      var txt = root.querySelector('.cc-wi-val'), pk = root.querySelector('.cc-dep-try-pick'), reset = root.querySelector('.cc-wi-reset');
+      var set = function (val) {
+        Array.prototype.forEach.call(after, function (el) { if (val && val !== now) el.style.setProperty(n.v, val); else el.style.removeProperty(n.v); });
+        reset.hidden = !val || val === now;
+      };
       txt.addEventListener('input', function () { set(txt.value.trim()); if (pk) { var h2 = hexOf(txt.value.trim()); if (h2) pk.value = h2; } });
       if (pk) pk.addEventListener('input', function () { txt.value = pk.value; set(pk.value); });
-      strip.querySelector('.cc-dep-try-reset').addEventListener('click', function () { txt.value = now; if (pk) pk.value = hex; set(''); });
+      reset.addEventListener('click', function () { txt.value = now; if (pk) pk.value = hex; set(''); txt.focus(); });
+      root.querySelector('.cc-wi-cmp').addEventListener('change', function (e) {
+        var on = e.target.checked; root.classList.toggle('is-comparing', on);
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-before'), function (v) { v.hidden = !on; });
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-after > .cc-wi-tag'), function (t) { t.hidden = !on; });
+        fill();
+      });
+      (pk || txt).focus({ preventScroll: true });
+      return true;
     };
+    tkMapHost.whatIf = function (name, from) { return whatIf(BY['t:' + name] || BY_VAR[name], from); };
+    tkMapHost.canTry = function (name) { var n = BY['t:' + name] || BY_VAR[name]; return !!(n && n.v && flat(walk(n, 'readBy', 12), 'component').some(function (c) { return thumbOf(c); })); };
     // The impact and its buttons sit on the filters' line, a row of the page's height saved for the columns.
     var head0 = sec.querySelector('.cc-tk-main > .cc-todo-head'); if (head0) head0.appendChild(reach);
     reach.addEventListener('click', function (e) {
       var dc = e.target.closest('[data-dep-detail]'); if (dc) { var x0 = BY[dc.getAttribute('data-dep-detail')]; if (x0) openTokenPanel(x0.name, dc); return; }
-      if (!e.target.closest('.cc-dep-try-go')) return;
-      trying = !trying; strip.removeAttribute('style'); draw();
-      if (trying) { var t = strip.querySelector('.cc-dep-try-val'); if (t) t.focus(); }
+      var go0 = e.target.closest('.cc-dep-try-go'); if (go0 && focus) whatIf(focus, go0);
     });
     // The lines: each node to each one it reads, drawn between the columns once they are laid out, over the columns'
     // scrollbars (the owner's, 6 December 2026). A token listed but not chosen has none.
@@ -317,7 +356,7 @@
         });
       });
     };
-    var pick = function (id) { lit = null; var was = focus; focus = id && BY[id] ? BY[id] : null; if (focus !== was) trying = false; };
+    var pick = function (id) { lit = null; focus = id && BY[id] ? BY[id] : null; };
     // A token chosen while components are listed (or the other way round) turns the list to its kind, so the chosen one is
     // always in the first column; the page draws the map again with its filter.
     var go = function (id) { pick(id); if (focus && focus.kind !== listing() && tkMapHost.setList) { tkMapHost.setList(focus.kind + 's'); return; } draw(); tkMapHost.link(); };   // its own address, beside the view (the owner's, 3 December 2026)

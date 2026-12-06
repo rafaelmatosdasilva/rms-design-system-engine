@@ -1983,6 +1983,7 @@
         var shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus({ preventScroll: true }); };   // back where it was opened from, the list left where it was scrolled (the owner's, 6 December 2026)
         m.addEventListener('click', function (e) {
           var cp = e.target.closest('.cc-tk-copy'); if (cp) { copyText(cp.getAttribute('data-copy-text'), cp, null); return; }
+          var wi = e.target.closest('.cc-tk-whatif'); if (wi) { if (tkMapHost && tkMapHost.whatIf) tkMapHost.whatIf(openTokenPanel._name, wi); return; }
           // A component's whole row opens it, as a Status row does.
           var alias = e.target.closest('.cc-tk-detail [data-alias]'); if (alias) { openTokenPanel(alias.getAttribute('data-alias'), m._from); return; }
           var onMap = e.target.closest('[data-tk-map]'); if (onMap) { var to = onMap.getAttribute('data-tk-map'); shut(); if (location.hash.indexOf('#tokens') !== 0) location.hash = '#tokens'; tkMapHost.show('t:' + to); window.scrollTo(0, 0); return; }
@@ -2001,9 +2002,11 @@
       // name (the owner's rule, 29 November 2026): the main table's cell without its cell.
       // Its values in one card, side by side, each mode's name over its value (the owner's, 1 December 2026: a card a
       // mode read as a long list); one value alone is said under the card's name.
+      // What if…: the value tried on every component it changes, in a panel of its own (the map's, whatIf).
+      var tryIt = tkMapHost && tkMapHost.canTry && tkMapHost.canTry(name) ? '<p class="cc-tk-try"><button type="button" class="cc-btn cc-btn--s cc-tk-whatif">What if…</button></p>' : '';
       var vals = r.labels.length > 1
-        ? panelCard('Values', '<div class="cc-users-grid cc-tk-vgrid">' + r.labels.map(function (l, i) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(l) + '</span><div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div></div>'; }).join('') + '</div>')
-        : r.labels.map(function (l, i) { return panelCard('Value', '<div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>'); }).join('');
+        ? panelCard('Values', '<div class="cc-users-grid cc-tk-vgrid">' + r.labels.map(function (l, i) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(l) + '</span><div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div></div>'; }).join('') + '</div>', { see: tryIt })
+        : r.labels.map(function (l, i) { return panelCard('Value', '<div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>', { see: i ? '' : tryIt }); }).join('');
       // What it points at and what points at it, each name opening its own panel, and the map on it (the owner's,
       // 6 December 2026): the map's first step either way, in the panel.
       var pointsAt = [], aliasedBy = [];
