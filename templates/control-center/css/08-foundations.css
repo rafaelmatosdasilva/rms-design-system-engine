@@ -115,7 +115,7 @@
 .cc-dep-map { position: relative; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }   /* on the page itself, no card round it, a scroll only when its columns cannot fit, reaching the page's sides so the heads' line does (the owner's, 3 December 2026) */
 .cc-dep-heads { flex: none; display: flex; gap: calc(var(--cc-space-xxl) * 2); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
 .cc-dep-body { position: relative; }   /* as tall as its longest column, no room left empty under it (the owner's, 3 December 2026) */
-.cc-dep-lines { position: absolute; top: 0; left: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; overflow: visible; }   /* over the columns and their scrollbars, never taking a click (the owner's, 6 December 2026) */
+.cc-dep-lines { position: absolute; top: 0; left: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }   /* over the columns and their scrollbars, never taking a click (the owner's, 6 December 2026) */
 .cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: 1.5; }
 .cc-dep-line.is-hot { stroke: var(--cc-text-2); }
 .cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: calc(var(--cc-space-xxl) * 2); }
@@ -152,12 +152,10 @@
 .cc-dep-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-l); margin-left: auto; font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-dep-legend > span { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
 .cc-dep-legend svg { width: var(--cc-space-l); height: var(--cc-space-xs); overflow: visible; }
-.cc-dep-line.is-figma { stroke-dasharray: 4 4; }   /* a link only Figma makes, the code does not bind it */
 /* A node that nothing uses, drawn dashed; what it says of itself in a small tag after its name. */
 .cc-dep-node.is-unused .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }
 .cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: 1.6; color: var(--cc-muted); white-space: nowrap; }
 .cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
-.cc-dep-tag.is-wide { border-color: var(--cc-text-2); color: var(--cc-text); }
 .cc-dep-places { flex: none; align-self: center; }
 /* What if: a value tried on the components it reaches, drawn live, never saved. */
 .cc-dep-try:not([hidden]) { display: flex; flex-direction: column; gap: var(--cc-space-s); padding-block: var(--cc-space-s) var(--cc-space-m); }
@@ -171,3 +169,14 @@
 .cc-dep-try-item { flex: none; margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); }
 .cc-dep-try-view > * { flex: none; transform-origin: center; pointer-events: none; }
+/* Impact, as an impact plugin for Figma ranks it: a tier's head over its tokens, and its dot. */
+.cc-dep-tier:not([hidden]) { display: flex; align-items: center; gap: var(--cc-space-xs); padding-block: var(--cc-space-s) var(--cc-space-xxs); font-size: var(--cc-xs); font-weight: 600; color: var(--cc-text); }
+.cc-dep-tier[hidden] { display: none; }
+.cc-dep-tier > span { color: var(--cc-muted); font-weight: normal; }
+.cc-dep-dot { flex: none; display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: 50%; background: var(--cc-status-grey); }
+.cc-dep-dot.is-high { background: var(--cc-negative); }
+.cc-dep-dot.is-medium { background: var(--cc-warning); }
+.cc-dep-dot.is-low { background: var(--cc-positive); }
+.cc-dep-impact { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
+.cc-dep-cols { z-index: 1; }   /* the lines under the nodes, never across one (the owner's, 6 December 2026) */
+.cc-dep-node { border-radius: var(--cc-control-radius); background: var(--cc-bg); }

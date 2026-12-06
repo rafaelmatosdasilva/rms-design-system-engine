@@ -2031,10 +2031,10 @@
     };
     var state = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens' };   // mod: null until the page opens on its biggest modifier · view: '' the table, 'map' the map · list: what the map's first column lists, tokens or components
     // From the address: #tokens?collection=Theme&group=advanced/button&show=colour&q=gap.
-    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.mapAt = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null; })();   // the map's pick, kept until the map is in
+    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : ''; state.mapAt = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null; })();   // the map's pick, kept until the map is in
     var tkLink = function () {
       if (location.hash.indexOf('#tokens') !== 0) return;
-      var q = [state.view === 'map' ? 'view=map' : 'view=table']; if (state.view === 'map') { var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : state.mapAt ? (state.mapAt[0] === 't' ? 'token=' + encodeURIComponent(state.mapAt.slice(2)).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(state.mapAt.slice(2))) : ''; if (mk) q.push(mk); if (state.list === 'components') q.push('list=components'); }
+      var q = [state.view === 'map' ? 'view=map' : 'view=table']; if (state.view === 'map') { var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : state.mapAt ? (state.mapAt[0] === 't' ? 'token=' + encodeURIComponent(state.mapAt.slice(2)).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(state.mapAt.slice(2))) : ''; if (mk) q.push(mk); if (state.list === 'components') q.push('list=components'); if (state.sort) q.push('sort=' + state.sort); }
       if (state.mod) q.push('modifier=' + encodeURIComponent(state.mod)); if (state.group) q.push('group=' + encodeURIComponent(state.group)); if (state.kind) q.push('show=' + encodeURIComponent(state.kind)); if (state.q) q.push('q=' + encodeURIComponent(state.q));
       var pk = new URLSearchParams(location.hash.split('?')[1] || '').get('panel'); if (pk) q.push('panel=' + encodeURIComponent(pk).replace(/%2F/g, '/').replace(/%3A/g, ':'));   // an open panel's address stays
       var h = '#tokens' + (q.length ? '?' + q.join('&') : ''); if (h !== location.hash) history.replaceState(null, '', h);
@@ -2045,7 +2045,7 @@
     var tables = box.querySelector('.cc-tk-tables'), mapBox = box.querySelector('.cc-tk-map');
     // The map's place, filled by 12-dependencies.js (draw, pick, key): it draws in mapBox while the page shows it, and its
     // choice goes in the page's address beside the view.
-    tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null, counts: null, list: function () { return state.list; }, setList: function (v) { state.list = v; draw(); }, ready: function () { if (state.mapAt) { tkMapHost.pick(state.mapAt); state.mapAt = null; } if (!tk.hidden) draw(); } };   // the map's part runs after this page drew: once it is in, the line gains the switch and the map its pick from the address
+    tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null, counts: null, list: function () { return state.list; }, sort: function () { return state.sort === 'az' ? 'az' : 'impact'; }, setList: function (v) { state.list = v; draw(); }, ready: function () { if (state.mapAt) { tkMapHost.pick(state.mapAt); state.mapAt = null; } if (!tk.hidden) draw(); } };   // the map's part runs after this page drew: once it is in, the line gains the switch and the map its pick from the address
     var matches = function (r, ignore) {
       if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
@@ -2182,7 +2182,7 @@
     // A chosen filter says how many tokens it leaves, on the chip, as every page's filters do (the owner's, 1 December
     // 2026); the modifier, always chosen, so says how many the table holds.
     var tkChip = function (key, label, word, list, n) { var id = 'cc-tk-dd-' + key; return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-tkf="' + key + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="' + (word ? 'true' : 'false') + '"><span class="cc-chip-label">' + esc(label) + '</span><span class="cc-chip-word">' + esc(word || 'All') + '</span><span class="cc-chip-n">' + (word && n != null ? countHTML(n) : '') + '</span>' + FILTER_MARK + '</button><span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(label) + '" tabindex="-1" hidden>' + list + '</span></span>'; };
-    var tkOpt = function (key, val, word, n, on, more, sub) { return '<span class="cc-dd-option" role="option" data-tko="' + key + '" data-v="' + esc(val) + '" aria-selected="' + (on ? 'true' : 'false') + '"><span>' + esc(word) + (more ? ' \u203a' : '') + (sub ? '<small class="cc-tk-opt-sub">' + esc(sub) + '</small>' : '') + '</span>' + countHTML(n) + '</span>'; };
+    var tkOpt = function (key, val, word, n, on, more, sub) { return '<span class="cc-dd-option" role="option" data-tko="' + key + '" data-v="' + esc(val) + '" aria-selected="' + (on ? 'true' : 'false') + '"><span>' + esc(word) + (more ? ' \u203a' : '') + (sub ? '<small class="cc-tk-opt-sub">' + esc(sub) + '</small>' : '') + '</span>' + (n == null ? '' : countHTML(n)) + '</span>'; };
     var tkGroupOf = function (r, d) { return r.path.slice(0, d).join('/'); };
     var tkPaintFilters = function () {
       var nIn = function (ignore, test) { return tkRows.filter(function (r) { return matches(r, ignore) && test(r); }).length; };
@@ -2210,7 +2210,9 @@
       // On the map, one filter after the switch: whether its first column lists the tokens or the components (the owner's,
       // 6 December 2026). Its choice is always one of the two, so never shown as a filter set.
       var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
-      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Filter">' + tkChip('list', 'List', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
+      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Filter">' + tkChip('list', 'List', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
+        // The map's first column by impact as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
+        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Impact', tkOpt('sort', '', 'Impact', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
       tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
@@ -2289,7 +2291,7 @@
       if (location.hash === '#tokens') { if (state.view === 'map') { state.view = ''; draw(); } return; }
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
-      state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens';
+      state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : '';
       if (state.view === 'map' && tkMapHost.draw) { tkMapHost.pick(q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null); draw(); return; }
       draw(); var want = q.get('token'); if (want) setTimeout(function () { tkFocus(want); }, 60);
     });

@@ -46,6 +46,9 @@
     // The products each component is used in, and in how many places (the audit's own count).
     var USE = {};
     (DATA.components || []).forEach(function (c) { USE[c.name] = (c.usage || []).map(function (u) { return { name: u.name, places: +u.places || 0 }; }); });
+    // Each product a node too, after the components that it uses (the owner's, 6 December 2026): it reads them.
+    (DATA.components || []).forEach(function (c) { (c.usage || []).forEach(function (u) { var id = 'p:' + u.name, p = BY[id] || (BY[id] = { id: id, kind: 'product', name: u.name, sub: '', href: u.href || '', reads: {}, readBy: {}, how: {} }), cn = BY['c:' + c.name]; if (cn) { p.reads[cn.id] = []; cn.readBy[id] = []; } }); });
+    var HAS_PRODUCTS = Object.keys(BY).some(function (k) { return BY[k].kind === 'product'; });   // a system with no products named: no column for them
     var places = function (n) { return (USE[n.name] || []).reduce(function (a, u) { return a + u.places; }, 0); };
     var products = function (list) { var p = {}; list.forEach(function (c) { (USE[c.name] || []).forEach(function (u) { p[u.name] = (p[u.name] || 0) + u.places; }); }); return p; };
     // Everything a change to a node reaches, and everything it is made of: walked once each way, nearest first.
@@ -60,8 +63,21 @@
     };
     var IMPACT = {};   // how many components a token reaches, for the search's order
     TOKEN_IDS.forEach(function (k) { var n = 0; walk(BY[k], 'readBy', 12).forEach(function (l) { l.forEach(function (x) { if (x.kind === 'component') n++; }); }); IMPACT[k] = n; });
-    // A wide reach: among the tenth of the tokens that reach the most components.
-    var WIDE = (function () { var v = TOKEN_IDS.map(function (k) { return IMPACT[k]; }).filter(Boolean).sort(function (a, b) { return b - a; }); return v.length ? Math.max(2, v[Math.floor(v.length / 10)]) : Infinity; })();
+    // Each token's impact, after the score of an impact plugin for Figma: the alias tokens that point at it, however far, six each; the
+    // components that use it or any of them, four each; and the products those are used in, eight each, for a change
+    // reaches people only there. No weight for where it sits in its chain: a primitive many tokens point at reaches all of
+    // them, so it scores them all (the owner's, 6 December 2026). Its tier: Unused at 0, Low to 40, Medium to 100, High past it.
+    var SCORE = {}, PARTS = {}, COMP_SCORE;
+    TOKEN_IDS.forEach(function (k) {
+      var deps = 0, cs0 = []; walk(BY[k], 'readBy', 12).forEach(function (l) { l.forEach(function (x) { if (x.kind === 'token') deps++; else if (x.kind === 'component') cs0.push(x); }); });
+      var prods = Object.keys(products(cs0)).length;
+      PARTS[k] = [deps, cs0.length, prods]; SCORE[k] = deps * 6 + cs0.length * 4 + prods * 8;
+    });
+    var TIERS = [['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['none', 'Unused']];
+    // A component's: the products it is used in, eight each, and each place it is used in them, one; with no products
+    // named, none (and the list stays in name order).
+    COMP_SCORE = function (k) { var u = USE[BY[k].name] || []; return u.length * 8 + places(BY[k]); };
+    var tierOf = function (k) { var v = (BY[k].kind === 'component' ? COMP_SCORE(k) : SCORE[k]) || 0; return !v ? 'none' : v <= 40 ? 'low' : v <= 100 ? 'medium' : 'high'; };
 
     // The first column's list of components, every one the map knows, by name.
     var COMP_IDS = Object.keys(BY).filter(function (k) { return BY[k].kind === 'component'; }).sort(function (a, b) { return BY[a].name.localeCompare(BY[b].name); });
@@ -78,59 +94,76 @@
     // A node is a card of its own, the page's large button: its kind's mark, its name under the group it sits in, nothing
     // more (the owner's, 3 December 2026). Each mark as the Tokens table marks a token, never a colour, which changes
     // with the mode, and a component's as the menu marks one, all at one strength (the owner's, 6 December 2026).
-    var markHTML = function (n) { return '<span class="cc-dep-kind" aria-hidden="true">' + (n.kind === 'component' ? navMark('component') : (window.CC_TK && window.CC_TK.mark ? window.CC_TK.mark(n.name) : '')) + '</span>'; };
+    var DESELECT = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+    var PRODUCT_MARK = '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r="0.6"/></svg>';   // the Adoption area's target
+    var markHTML = function (n) { return '<span class="cc-dep-kind" aria-hidden="true">' + (n.kind === 'product' ? PRODUCT_MARK : n.kind === 'component' ? navMark('component') : (window.CC_TK && window.CC_TK.mark ? window.CC_TK.mark(n.name) : '')) + '</span>'; };
     var wordsHTML = function (n) {
       var path = n.name.split('/'), last = n.kind === 'token' && path.length > 1 ? path.slice(1).join('/') : n.name, group = n.kind === 'token' ? (path.length > 1 ? path[0] : n.sub) : '';   // a component's name alone, its mark says what it is   // its name under its group: a path's last part alone (color) says too little
-      if (n.kind === 'component') group = (USE[n.name] || []).map(function (u) { return u.name; }).join(' · ');   // a component under the products that use it
+      if (n.kind !== 'token') group = '';
+      if (n.kind !== 'product' && unused(n)) group = n.kind === 'component' ? 'No product uses it' : (group ? group + ' · ' : '') + 'nothing reads it';   // under its name, never over it (the owner's, 6 December 2026)   // a component or a product by its name alone: the columns say the rest (the owner's, 6 December 2026)
       return '<span class="cc-dep-words"><span class="cc-dep-name">' + esc(last) + '</span>' + (group ? '<span class="cc-dep-sub' + (n.kind === 'token' ? ' cc-dep-cut' : '') + '"><bdi>' + esc(group) + '</bdi></span>' : '') + '</span>';
     };
     // What a node says of itself besides its name: a component's places in the products, or that none uses it; a token
     // nothing reads; an alias that leads nowhere, to a token that is not there or back to itself.
-    var unused = function (n) { return n.kind === 'component' ? !(USE[n.name] || []).length : !Object.keys(n.readBy).length; };
+    var NOW = {};   // the places each product uses the chosen token's components in
+    var unused = function (n) { if (n.kind === 'product') return false; return n.kind === 'component' ? !(USE[n.name] || []).length : !Object.keys(n.readBy).length; };
     var tagHTML = function (n) {
       if (n.kind === 'token' && (n.broken || n.loop)) return '<span class="cc-dep-tag is-bad" title="' + esc(n.broken ? 'Points at ' + n.broken + ', which is not there' : 'Comes back to ' + n.loop) + '">Leads nowhere</span>';
-      if (unused(n)) return '<span class="cc-dep-tag">' + (n.kind === 'component' ? 'No product uses it' : 'Nothing reads it') + '</span>';
-      return n.kind === 'component' ? '<span class="cc-dep-places" title="Places it is used in the products">' + countHTML(places(n)) + '</span>' : '';
+      if (n.kind === 'product') return '<span class="cc-dep-places" title="Places these components are used in it">' + countHTML(NOW[n.name] || 0) + '</span>';
+      return '';
     };
     // Pressed, a node opens what it is in the side panel, a token's as the Tokens table opens it, a component's page as
     // the Status page does. One in the first column's list that is not chosen takes the map instead. A component only in
     // Figma has no page and nothing to open, so it is no button.
     var nodeHTML = function (n, at, pick) {
       var title = esc(n.name + (n.sub ? ' · ' + n.sub : '') + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
+      if (n.kind === 'product') return '<div class="cc-dep-node" data-node="' + esc(n.id) + '"><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still" title="' + esc(n.name) + '">' + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</span></div>';
       if (n.kind === 'component' && !n.page && !pick) return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still" title="' + title + '">' + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</span></div>';
-      return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + (pick ? 'data-dep' : 'data-dep-detail') + '="' + esc(n.id) + '" title="' + title + '">'
-        + markHTML(n) + wordsHTML(n) + tagHTML(n) + '<span class="cc-row-go cc-dep-arrow" aria-hidden="true">' + USERS_ARROW + '</span></button></div>';
+      // The chosen one, pressed again, is let go: the map empties as it was before any choice (the owner's, 6 December 2026).
+      return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + (at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-detail') + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : '') + title + '">'
+        + markHTML(n) + wordsHTML(n) + tagHTML(n) + '<span class="cc-row-go cc-dep-arrow" aria-hidden="true">' + (at ? DESELECT : USERS_ARROW) + '</span></button></div>';
     };
     // The heads are one row above the columns, a table's head with one line under it the page's whole width, and the
     // columns scroll under it, each on its own (the owner's, 3 December 2026).
     var headHTML = function (label, n) { return '<span class="cc-dep-col-head"><span class="cc-dep-col-label">' + esc(label) + '</span>' + (n == null ? '' : ' ' + countHTML(n)) + '</span>'; };
-    var colHTML = function (list) { return '<div class="cc-dep-col">' + list.map(function (n) { return nodeHTML(n); }).join('') + '</div>'; };
+    var colHTML = function (list, none) { return '<div class="cc-dep-col">' + list.map(function (n) { return nodeHTML(n); }).join('') + '</div>'; };   // an empty column keeps its place, its head says 0 (the owner's, 6 December 2026)
     var flat = function (levels, kind) { var out = []; levels.forEach(function (l) { l.forEach(function (x) { if (x.kind === kind) out.push(x); }); }); return out; };
     var byName = function (a, b) { return a.name.localeCompare(b.name); };
     // The first column: every token, the chosen one pressed and stuck in view while the list scrolls past it (the owner's,
     // 6 December 2026); a component found by the search, alone.
     // The first column lists the kind the List filter chose (the owner's, 6 December 2026): every token, or every component.
+    // Sorted by name, or by impact (the Sort filter): tokens in the plugin's tiers, each under its name and how many,
+    // the highest score first; components by the places the products use them in.
     var firstCol = function (n) {
-      var ids = listing() === 'component' ? COMP_IDS : TOKEN_IDS;
-      return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + ids.map(function (k) { return k === (n && n.id) ? nodeHTML(BY[k], true) : nodeHTML(BY[k], false, true); }).join('') + '</div>';
+      var comps = listing() === 'component', byImpact = tkMapHost.sort && tkMapHost.sort() === 'impact', one = function (k) { return k === (n && n.id) ? nodeHTML(BY[k], true) : nodeHTML(BY[k], false, true); };
+      var ids = (comps ? COMP_IDS : TOKEN_IDS).slice(), name = function (a, b) { return BY[a].name.localeCompare(BY[b].name); };
+      if (!byImpact || (comps && !HAS_PRODUCTS)) return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + ids.sort(name).map(one).join('') + '</div>';
+      var sc = function (k) { return comps ? COMP_SCORE(k) : SCORE[k]; };
+      ids.sort(function (a, b) { return sc(b) - sc(a) || name(a, b); });
+      return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + TIERS.map(function (t) {
+        var these = ids.filter(function (k) { return tierOf(k) === t[0]; });
+        return these.length ? '<div class="cc-dep-tier" role="presentation"><i class="cc-dep-dot is-' + t[0] + '"></i>' + esc(t[1]) + ' <span aria-hidden="true">·</span> ' + these.length + '</div>' + these.map(one).join('') : '';
+      }).join('') + '</div>';
     };
-    var unlinked = function (say) { return '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
+    var unlinked = function (say, span) { return '<div class="cc-dep-pick" style="flex-grow: ' + (span || 2) + '"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
     var draw = function () {
       if (focus && focus.kind !== listing()) focus = null;   // the list turned to the other kind: nothing chosen in it yet
       var n = focus, down = null, al = [], cs = [];
       if (!n) {
         // Nothing chosen yet: every token, and the rest of the map says what to do (the owner's, 6 December 2026).
         var comps0 = listing() === 'component';
-        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) : headHTML('Token', TOKEN_IDS.length);
-        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
+        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) + headHTML('Bound token') + headHTML('Source token') : headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token') + headHTML('Affected component') + (HAS_PRODUCTS ? headHTML('Affected product') : '');   // the three columns always, chosen or not (the owner's, 6 December 2026)
+        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick" style="flex-grow: ' + (comps0 || !HAS_PRODUCTS ? 2 : 3) + '"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
       } else if (n.kind === 'token') {
         down = walk(n, 'readBy', 12); al = flat(down, 'token'); cs = flat(down, 'component').sort(byName);
-        heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + (al.length ? headHTML('Alias token', al.length) : '') + (cs.length ? headHTML('Affected component', cs.length) : '');
-        cols.innerHTML = firstCol(n) + (al.length ? colHTML(al) : '') + (cs.length ? colHTML(cs) : '') + (al.length || cs.length ? '' : unlinked('No alias tokens or components\nreference this variable.'));   // never a map with one column and nothing beside it (the owner's, 6 December 2026)
+        NOW = products(cs); var ps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
+        heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token', al.length) + headHTML('Affected component', cs.length) + (HAS_PRODUCTS ? headHTML('Affected product', ps.length) : '');
+        cols.innerHTML = firstCol(n) + (al.length || cs.length ? colHTML(al) + colHTML(cs) + (HAS_PRODUCTS ? colHTML(ps) : '') : unlinked('No alias token or component\nuses this token.', HAS_PRODUCTS ? 3 : 2));   // nothing at all: one empty state across the columns (the owner's, 6 December 2026)   // the three columns always, an empty one saying so (the owner's, 6 December 2026)
       } else {
-        var own = Object.keys(n.reads).map(function (k) { return BY[k]; }).sort(byName);
-        heads.innerHTML = headHTML('Component', COMP_IDS.length) + (own.length ? headHTML('Bound tokens', own.length) : '');
-        cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) : unlinked('No tokens are bound\nto this component.'));
+        // A component: the tokens bound to it, then the tokens those point at, however many steps away.
+        var up = walk(n, 'reads', 12), own = (up[0] || []).slice().sort(byName), src = flat(up.slice(1), 'token').sort(byName);
+        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Source token', src.length);
+        cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2));
       }
       reachLine(n, down, al, cs);
       finders();
@@ -142,10 +175,7 @@
     // One line over the map says what the choice reaches, in the words a change is weighed in: how many tokens and
     // components, in how many products and places; beside it what the lines and numbers mean. A token the page can draw
     // offers to try a value on the components it reaches, drawn live under it and never saved.
-    var trying = false, LEGEND = '<span class="cc-dep-legend" aria-label="Legend">'
-      + '<span><svg viewBox="0 0 24 8" aria-hidden="true"><path class="cc-dep-line is-hot" d="M0 4H24"/></svg>Bound in the code</span>'
-      + '<span><svg viewBox="0 0 24 8" aria-hidden="true"><path class="cc-dep-line is-hot is-figma" d="M0 4H24"/></svg>Only in Figma</span>'
-      + '<span>' + countHTML('n') + 'Places in the products</span></span>';
+    var trying = false, LEGEND = '';   // what Figma or the code binds, each component's own panel says (the owner's, 6 December 2026)
     var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var reachLine = function (n, down, al, cs) {
       reach.hidden = !n; strip.hidden = !(n && trying);
@@ -153,17 +183,16 @@
       var say;
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
-        say = !al.length && !cs.length ? 'Nothing reads <b>' + esc(n.name) + '</b>: changing it changes nothing on screen.'
-          : 'Changing <b>' + esc(n.name) + '</b> reaches ' + (al.length ? plural(al.length, 'alias token', 'alias tokens') + ' and ' : '') + plural(cs.length, 'component', 'components')
-            + (pn.length ? ', used in <span title="' + esc(pn.map(function (k) { return k + ' ' + p[k]; }).join(' · ')) + '">' + plural(pn.length, 'product', 'products') + '</span>, ' + plural(pl, 'place', 'places') + '.' : '. No product uses them.')
-            + (IMPACT[n.id] >= WIDE ? ' <span class="cc-dep-tag is-wide">Wide reach</span>' : '');
+        // What it reaches the columns' heads count (the owner's, 6 December 2026): over them only its impact.
+        say = '<span class="cc-dep-tag cc-dep-impact" title="Impact score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8"><i class="cc-dep-dot is-' + tierOf(n.id) + '"></i>' + esc(TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1]) + ' impact</span>';
         if (n.broken || n.loop) say += ' ' + tagHTML(n);
       } else {
         var r = Object.keys(n.reads).length, u = USE[n.name] || [];
-        say = '<b>' + esc(n.name) + '</b> reads ' + plural(r, 'token', 'tokens') + (u.length ? ' and is used in ' + plural(u.length, 'product', 'products') + ', ' + plural(places(n), 'place', 'places') + '.' : '. No product uses it.');
+        say = '';
       }
       var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
+      reach.hidden = false;   // its details, always
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + '<button type="button" class="cc-btn" data-dep-detail="' + esc(n.id) + '">Details</button>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
       if (canTry && trying) tryDraw(n, al, cs); else { trying = false; strip.hidden = true; strip.innerHTML = ''; strip.removeAttribute('style'); }
     };
     // A component's live preview, as its card on the Components page draws it.
@@ -208,17 +237,16 @@
         var r = b.getBoundingClientRect(), cr = b.closest('.cc-dep-col').getBoundingClientRect();
         at[b.getAttribute('data-node')] = { left: r.left, right: r.right, top: Math.min(Math.max(r.top, cr.top - r.height / 2), cr.bottom - r.height / 2), height: r.height };
       });
-      var d = '', hot = '', dF = '', hotF = '', f = focus.id;
+      var d = '', hot = '', f = focus.id;
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
           var a = at[to], b = at[k]; if (!a || !b || a.left === b.left) return; if (a.left > b.left) { var sw = a; a = b; b = sw; }   // drawn from the one on the left, whichever reads the other
           var x1 = a.right - mb.left, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left, y2 = b.top + b.height / 2 - mb.top, mx = (x1 + x2) / 2;
           var p = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-          var fig = BY[k].how[to] === 'figma';   // only in Figma: dashed
-          if (k === f || to === f) { if (fig) hotF += p; else hot += p; } else if (fig) dF += p; else d += p;
+          if (k === f || to === f) hot += p; else d += p;   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
         });
       });
-      svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/><path class="cc-dep-line is-figma" d="' + dF + '"/><path class="cc-dep-line is-hot is-figma" d="' + hotF + '"/>';
+      svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/>';
     };
     var pick = function (id) { var was = focus; focus = id && BY[id] ? BY[id] : null; if (focus !== was) trying = false; };
     // A token chosen while components are listed (or the other way round) turns the list to its kind, so the chosen one is
@@ -230,7 +258,7 @@
     var finders = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.querySelectorAll('.cc-dep-col');
       Array.prototype.forEach.call(hs, function (h, i) {
-        var col = cs[i];
+        var col = cs[i]; if (!col || !col.querySelector('.cc-dep-node')) return;   // a column with nothing in it has nothing to find
         // The first column finds in its own list, a token or a component as the List filter says (the owner's, 6 December
         // 2026); Enter chooses the first one found.
         if (!i) { var kind0 = listing(); columnFind(h, 'Find a ' + kind0, { input: function (w) { narrow(col, w, kind0 + 's'); }, enter: function () { var f = col.querySelector('.cc-dep-node:not([hidden]) [data-dep]'); if (f) f.click(); } }); return; }
@@ -245,12 +273,15 @@
       Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
       var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
       none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;
+      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-tier'), function (t) { t.hidden = !!w; });   // finding, the tiers step aside
       lines();
     };
     box.addEventListener('click', function (e) {
       var d = e.target.closest('[data-dep-detail]'); if (d) { var x = BY[d.getAttribute('data-dep-detail')]; if (x.kind === 'token') openTokenPanel(x.name, d); else openComponentPanel(x.name, '#' + cid(x.name), null, null, d); return; }
+      if (e.target.closest('[data-dep-off]')) { go(null); return; }
       var b = e.target.closest('[data-dep]'); if (b) { go(b.getAttribute('data-dep')); }
     });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus && !e.target.closest('input')) { e.preventDefault(); go(null); } });   // Escape lets the choice go too
     map.addEventListener('scroll', lines, true);   // the map, and each column as it scrolls on its own
     // The columns fit the window from where they start, so only they scroll and never the page (the owner's, 3 December 2026).
     function fit() {
