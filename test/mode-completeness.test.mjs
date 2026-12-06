@@ -136,3 +136,18 @@ test('a DS with no declared collections runs the colour-only check unchanged', (
   assert.equal(code, 0, out);
   assert.doesNotMatch(out, /Breakpoint/);
 });
+
+// A gate with no Figma snapshot to compare with did not run: exit 2 ("not run"), never a fail.
+test('no vars snapshot: the gate is not run (exit 2), never failed', async () => {
+  const { parseGateOutput } = await import('../lib/audit-parse.mjs');
+  const dir = tempDir('mode-gate-');
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(CONFIG));
+  writeFileSync(join(dir, 'theme.css'), ':root { --brand: #ff0000; }');
+  let code = 0, out = '';
+  try { out = execFileSync('node', [GATE], { cwd: dir, encoding: 'utf8' }); } catch (e) { code = e.status ?? 1; out = (e.stdout || '') + (e.stderr || ''); }
+  assert.equal(code, 2, out);
+  assert.match(out, /figma-vars\.snapshot\.json not found/);
+  const parsed = parseGateOutput({ status: 2, stdout: out, stderr: '' }, /ADAPT/);
+  assert.equal(parsed.pass, true);
+  assert.ok(parsed.notRun, 'counted as not run, not as a pass or a fail');
+});
