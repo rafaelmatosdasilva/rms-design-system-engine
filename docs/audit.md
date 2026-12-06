@@ -915,6 +915,7 @@ Every difference comes with its fix in plain words and who acts, you in Figma or
   - The family is compared once for all the styles that use it: with the token they bind, else with the font your page text uses. A difference is one finding.
   - A field nothing names is listed as not compared, never passed.
 - **Tokens used in screens exist.** Nothing a screen uses is missing from the code.
+- **Figma's names, as CSS can write them.** A Figma name with a space, a comma or brackets (`heading 1/font-size`, `space/0,75`) is paired with the CSS variable it can become: each such character is a hyphen (`--heading-1-font-size`, `--space-0-75`). A name CSS can already write is unchanged.
 - **Every mode is covered.** Things that should change between modes really do. Gate [5] (Every mode is covered) finds where the theme sets each mode, in an `@media`, a `[data-…]` or a class block. A mode the code never implements fails with every value it owes.
 - **Exception lists are valid.** Your "ignore this" notes still point at real things.
 - **No invented tokens.** Every token in the code traces back to a real Figma token.
@@ -1011,6 +1012,8 @@ A full audit writes `.design-system-engine-out/differences.md` and `differences.
   - **a product is on an older version:** the product's pinned version of the system is behind the system's own, so moving it up may settle it;
   - **kept on purpose:** the team's kept differences, listed apart.
   - Any other is **not sorted**, with the question that would settle it, never a guess. Whether the spec never said, or the system disagrees with itself, is not read yet.
+
+- **"Change it to match Figma" names what to change.** A difference that names no component says the file it names, else "the component", never another word of the line.
 
 Under its verdict, the summary of a full audit counts the components that pass, drift (an open difference) and were not checked, with the names when there are few. Beside them, `findings.json` holds every finding of every check as one record, with its rule in plain words, its evidence and its verdict.
 

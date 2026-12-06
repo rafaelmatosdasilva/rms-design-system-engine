@@ -126,6 +126,7 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 
 - **A value no format of 2025.10 holds is kept as written.** A colour CSS spells another way (`color-mix()`), and a size in `%` or `em`, are left as the design file gives them.
 - **A reference stays a reference** (`{color.blue}`).
+- **A token and a group of the same name.** One file cannot hold both (`xs` a token, and `xs/raised` a token inside a group `xs`). The first is kept, and the audit names both, each with its Figma collection, so you know which to rename in Figma.
 - **What you read is unchanged.** Whatever the engine shows you or an agent says the value as CSS writes it: `#0a84ff`, `24px`. The Style Dictionary and Tokens Studio files carry the same text their formats always held.
 - **The same tokens from the control center.** The Tokens page's **Export** button opens a menu of the six formats `--export-tokens` writes, each with its mark. They are made from one dictionary when the page is built:
 
