@@ -63,10 +63,9 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .cc-card-grid.cc-card-grid--list:not(#cc-none) { display: none; }
 /* Components as a bento (the owner's, 6 December 2026): a card two columns wide when its drawing fills a tile, two by
    two when it is tall as well (06-overview.js measures it), the smaller ones filling the gaps; found cards close up. */
-.cc-card-grid.cc-bento { grid-auto-flow: row dense; }
-.cc-bento > .cc-card[data-bento="wide"] { grid-column: span 2; }
-.cc-bento > .cc-card[data-bento="big"] { grid-column: span 2; grid-row: span 2; }
-.cc-bento > .cc-card[data-bento="big"] > .cc-thumb { height: auto; min-height: 180px; flex: 1 1 auto; }
+.cc-card-grid.cc-bento:not(#cc-none):not(#cc-none-2) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* fewer, bigger boxes (the owner's choice, 6 December 2026): two even columns, every box the same size, the component given room around it */
+@media (max-width: 640px) { .cc-card-grid.cc-bento:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); } }
+.cc-bento > .cc-card:not(#cc-none) > .cc-thumb:not(#cc-none) { height: 280px; }
 .cc-bento > .cc-card[hidden]:not(#cc-none) { display: none; }
 /* No cards in the bento (the owner's, 6 December 2026): the drawings on the page itself, parted by hairlines that run the
    main column's full width, as a table's rows do. */
@@ -83,7 +82,10 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .cc-bento > .cc-card.is-row-first.is-row-last::before { width: auto; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad)); }
 /* The name with room under it, level with the arrow: one 24px line, the arrow's 16px centred on it. A row's first name
    starts where the page's title does, its last arrow ends where the page's padding begins, as a table's row does. */
-.cc-bento > .cc-card:not(#cc-none) > h3:not(#cc-none) { padding: var(--cc-space-m) calc(var(--cc-space-l) * 2 + var(--cc-mark)) var(--cc-space-xl) var(--cc-space-l); line-height: 24px; font-size: var(--cc-control-text); font-weight: var(--cc-text-weight); }   /* a name the size of the page's controls, never a heading's (the owner's, 6 December 2026) */
+.cc-bento > .cc-card:not(#cc-none) > h3:not(#cc-none) { padding: var(--cc-space-m) calc(var(--cc-space-l) * 2 + var(--cc-mark)) var(--cc-space-xl) var(--cc-space-l); line-height: 24px; font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); transition: color var(--cc-fast); }
+.cc-bento > .cc-card:hover > h3:not(#cc-none) { color: var(--cc-text); }   /* the name quiet under its component, full only on hover */
+.cc-bento > a.cc-card:not(#cc-none)::after { opacity: 0; transition: opacity var(--cc-fast); }
+.cc-bento > a.cc-card:not(#cc-none):hover::after, .cc-bento > a.cc-card:not(#cc-none):focus-visible::after { opacity: 1; }   /* its arrow only on hover: the whole box is the link */   /* a name the size of the page's controls, never a heading's (the owner's, 6 December 2026) */
 .cc-bento > a.cc-card:not(#cc-none)::after { bottom: calc(var(--cc-space-xl) + (24px - var(--cc-mark)) / 2); right: var(--cc-space-l); }
 
 .cc-bento > .cc-card:not(#cc-none):not(#cc-none-2):hover { position: relative; z-index: 1; background: transparent; border-right-color: var(--cc-text-2); border-bottom-color: var(--cc-text-2); box-shadow: 0 calc(-1 * var(--cc-line-width, 1px)) 0 0 var(--cc-text-2), calc(-1 * var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2), calc(-1 * var(--cc-line-width, 1px)) calc(-1 * var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* hovered, the box's four lines light up, never its fill (the owner's, 6 December 2026): its own right and bottom, and the neighbours' lines above and to its left drawn over */

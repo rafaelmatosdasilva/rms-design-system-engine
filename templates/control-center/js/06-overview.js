@@ -309,12 +309,9 @@
       for (var i = 0; i < e.children.length; i++) drawn(e.children[i]);
     })(k);
     if (!(R > L && B > T)) return;
-    // In the bento a card takes the room its drawing asks for, judged once at a single tile's size: as wide as the tile
-    // or wider, two columns; wide and tall as well, two by two. Its new size then fits it again (THUMB_RO).
+    // In the bento every box is one size; it is marked once laid out, then fitted again, filling it if it is fluid.
     var bc = at.parentNode; if (bc && bc.classList && bc.classList.contains('cc-card') && !bc.dataset.bento && bc.parentNode && bc.parentNode.classList.contains('cc-bento')) {
-      var cw = at.clientWidth, dw = R - L, dh = B - T;
-      bc.dataset.bento = dw >= cw * 0.8 && dh >= 100 ? 'big' : dw >= cw * 0.95 ? 'wide' : 'one';
-      if (bc.dataset.bento !== 'one') return;
+      bc.dataset.bento = 'one';   // every box one size since the owner chose fewer, bigger boxes (6 December 2026); kept as the mark that its box is set
       return fitThumb(at);   // fitted again in its box, filling it if it is fluid
     }
     var a = at.getBoundingClientRect(), kb = k.getBoundingClientRect();
