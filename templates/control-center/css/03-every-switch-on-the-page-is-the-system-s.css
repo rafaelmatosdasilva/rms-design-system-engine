@@ -58,4 +58,17 @@
 .cc-view-switch:not(#cc-none) { min-height: 0; align-items: center; }
 .cc-view-switch > button:not(#cc-none) { padding: 0; width: var(--cc-control-h-s); height: var(--cc-control-h-s); min-height: 0; flex: none; align-self: center; }
 .cc-view-switch > button:not([aria-pressed="true"]) { color: var(--cc-muted); }
+/* Its choice drawn as a filter chip's choice is (the owner's, 6 December 2026): filled with the text colour, its icon in
+   the page's background. */
+.cc-view-switch > button[aria-pressed="true"]:not(#cc-none):not(#cc-none-2), .cc-view-switch > button[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-text); color: var(--cc-bg); box-shadow: none; }
 .cc-view-switch svg { width: var(--cc-mark); height: var(--cc-mark); }
+/* The view switch and a page's filters share one line, never wrapping (the owner's, 6 December 2026): the switch keeps its
+   size, the chips beside it scroll sideways (fading where more of them is), and Components' search shrinks before it goes. */
+.cc-tk-filter:not(#cc-none):not(#cc-none-2), .cc-cards-filter:not(#cc-none):not(#cc-none-2) { flex-wrap: nowrap; }
+:is(.cc-tk-filter, .cc-cards-filter) > .cc-view-switch { flex: none; }
+.cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.cc-tk-filter > .cc-chips::-webkit-scrollbar { display: none; }
+.cc-cards-filter > .cc-cards-find { flex: 0 1 auto; min-width: 0; }
+.cc-cards-filter > .cc-cards-find .cc-search-field { min-width: 0; }
+/* A chip's menu is drawn from inside the scrolling row: while one is open the row's fade is off, as the fade would clip it. */
+.cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }

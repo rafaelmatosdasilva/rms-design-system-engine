@@ -2,7 +2,7 @@
      A view of the Tokens page beside its table (the owner's, 6 December 2026: it was a Foundations page of its own, the
      owner's of 3 December). Every token in the first column, the one chosen pressed among them and kept in view; after
      it what changing it reaches (the tokens that point at it, however many steps away, then the components that use any
-     of them). A component found by the search takes the first column instead, with the tokens bound to it. Nothing is
+     of them). The List filter turns the first column to every component instead, a chosen one followed by the tokens bound to it. Nothing is
      chosen until someone picks: the map says so. Read from what the audit already keeps: each token's alias in each
      mode (allVars), the tokens each component's own rules use (components[].allTokens), and the components that use a
      token in the code or in Figma, as its panel's Used by reads them (usesOf), so the two never disagree. */
@@ -11,7 +11,7 @@
     if (!TKS.length || !tkMapHost) return;
     var BY = {}, BY_VAR = {};
     TKS.forEach(function (t) { var id = 't:' + (t.figma || t.var); BY[id] = { id: id, kind: 'token', name: t.figma || t.var, sub: t.var && t.figma ? t.var : '', v: t.var || '', reads: {}, readBy: {} }; if (t.var) BY_VAR[t.var] = BY[id]; });
-    var TOKEN_IDS = Object.keys(BY);   // the first column's list, in the Tokens table's own order
+    var TOKEN_IDS = Object.keys(BY);   // the first column's list of tokens, in the Tokens table's own order
     // A token points at another in each of its modes.
     TKS.forEach(function (t) {
       var me = BY['t:' + (t.figma || t.var)];
@@ -49,9 +49,12 @@
     var IMPACT = {};   // how many components a token reaches, for the search's order
     TOKEN_IDS.forEach(function (k) { var n = 0; walk(BY[k], 'readBy', 12).forEach(function (l) { l.forEach(function (x) { if (x.kind === 'component') n++; }); }); IMPACT[k] = n; });
 
+    // The first column's list of components, every one the map knows, by name.
+    var COMP_IDS = Object.keys(BY).filter(function (k) { return BY[k].kind === 'component'; }).sort(function (a, b) { return BY[a].name.localeCompare(BY[b].name); });
+    tkMapHost.counts = function () { return { tokens: TOKEN_IDS.length, components: COMP_IDS.length }; };
+    var listing = function () { return tkMapHost.list && tkMapHost.list() === 'components' ? 'component' : 'token'; };
     var sec = document.getElementById('tokens'), box = tkMapHost.box;
     box.innerHTML = '<div class="cc-dep">'
-      + '<div class="cc-dep-hits" role="listbox" hidden></div>'
       + '<div class="cc-dep-map"><div class="cc-dep-heads"></div><div class="cc-dep-body"><svg class="cc-dep-lines" aria-hidden="true"></svg><div class="cc-dep-cols"></div></div></div>'
       + '</div>';
     box = box.querySelector('.cc-dep');
@@ -70,7 +73,7 @@
     // Figma has no page and nothing to open, so it is no button.
     var nodeHTML = function (n, at, pick) {
       var title = esc(n.name + (n.sub ? ' · ' + n.sub : '') + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
-      if (n.kind === 'component' && !n.page) return '<div class="cc-dep-node"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still" title="' + title + '">' + markHTML(n) + wordsHTML(n) + '</span></div>';
+      if (n.kind === 'component' && !n.page && !pick) return '<div class="cc-dep-node"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still" title="' + title + '">' + markHTML(n) + wordsHTML(n) + '</span></div>';
       return '<div class="cc-dep-node"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + (pick ? 'data-dep' : 'data-dep-detail') + '="' + esc(n.id) + '" title="' + title + '">'
         + markHTML(n) + wordsHTML(n) + '<span class="cc-row-go cc-dep-arrow" aria-hidden="true">' + USERS_ARROW + '</span></button></div>';
     };
@@ -82,24 +85,27 @@
     var byName = function (a, b) { return a.name.localeCompare(b.name); };
     // The first column: every token, the chosen one pressed and stuck in view while the list scrolls past it (the owner's,
     // 6 December 2026); a component found by the search, alone.
+    // The first column lists the kind the List filter chose (the owner's, 6 December 2026): every token, or every component.
     var firstCol = function (n) {
-      if (n && n.kind === 'component') return '<div class="cc-dep-col cc-dep-col--centre">' + nodeHTML(n, true) + '</div>';
-      return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + TOKEN_IDS.map(function (k) { return k === (n && n.id) ? nodeHTML(BY[k], true) : nodeHTML(BY[k], false, true); }).join('') + '</div>';
+      var ids = listing() === 'component' ? COMP_IDS : TOKEN_IDS;
+      return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + ids.map(function (k) { return k === (n && n.id) ? nodeHTML(BY[k], true) : nodeHTML(BY[k], false, true); }).join('') + '</div>';
     };
     var unlinked = function (say) { return '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
     var draw = function () {
+      if (focus && focus.kind !== listing()) focus = null;   // the list turned to the other kind: nothing chosen in it yet
       var n = focus;
       if (!n) {
         // Nothing chosen yet: every token, and the rest of the map says what to do (the owner's, 6 December 2026).
-        heads.innerHTML = headHTML('Token', TOKEN_IDS.length);
-        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML('pick', 'Select a token\nto see what it affects.') + '</div></div>';
+        var comps0 = listing() === 'component';
+        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) : headHTML('Token', TOKEN_IDS.length);
+        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML('pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
       } else if (n.kind === 'token') {
         var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName);
         heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + (al.length ? headHTML('Alias token', al.length) : '') + (cs.length ? headHTML('Affected component', cs.length) : '');
         cols.innerHTML = firstCol(n) + (al.length ? colHTML(al) : '') + (cs.length ? colHTML(cs) : '') + (al.length || cs.length ? '' : unlinked('No alias tokens or components\nreference this variable.'));   // never a map with one column and nothing beside it (the owner's, 6 December 2026)
       } else {
         var own = Object.keys(n.reads).map(function (k) { return BY[k]; }).sort(byName);
-        heads.innerHTML = headHTML('Component') + (own.length ? headHTML('Bound tokens', own.length) : '');
+        heads.innerHTML = headHTML('Component', COMP_IDS.length) + (own.length ? headHTML('Bound tokens', own.length) : '');
         cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) : unlinked('No tokens are bound\nto this component.'));
       }
       finders();
@@ -130,42 +136,36 @@
       svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/>';
     };
     var pick = function (id) { focus = id && BY[id] ? BY[id] : null; };
-    var go = function (id) { pick(id); draw(); tkMapHost.link(); };   // its own address, beside the view (the owner's, 3 December 2026)
+    // A token chosen while components are listed (or the other way round) turns the list to its kind, so the chosen one is
+    // always in the first column; the page draws the map again with its filter.
+    var go = function (id) { pick(id); if (focus && focus.kind !== listing() && tkMapHost.setList) { tkMapHost.setList(focus.kind + 's'); return; } draw(); tkMapHost.link(); };   // its own address, beside the view (the owner's, 3 December 2026)
     // The search is the columns' own, as the Components list finds (the owner's, 3 December 2026): the first column's
     // finds any token or component to choose, the ones that reach the most first, and each other column's narrows its
     // own nodes.
-    var hits = box.querySelector('.cc-dep-hits');
     var finders = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.querySelectorAll('.cc-dep-col');
       Array.prototype.forEach.call(hs, function (h, i) {
-        if (!i) { columnFind(h, 'Find a token or component', { input: findAll, enter: function () { var f = hits.querySelector('[data-dep]'); if (f) f.click(); }, keep: function (t) { return hits.contains(t); } }); return; }
         var col = cs[i];
+        // The first column finds in its own list, a token or a component as the List filter says (the owner's, 6 December
+        // 2026); Enter chooses the first one found.
+        if (!i) { var kind0 = listing(); columnFind(h, 'Find a ' + kind0, { input: function (w) { narrow(col, w, kind0 + 's'); }, enter: function () { var f = col.querySelector('.cc-dep-node:not([hidden]) [data-dep]'); if (f) f.click(); } }); return; }
         var say = h.querySelector('.cc-dep-col-label').textContent.toLowerCase();
-        columnFind(h, 'Find in ' + say, { input: function (w) {
-          var n = 0;
-          Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var k = BY[x.getAttribute('data-node')]; x.hidden = !!w && (k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
-          var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
-          none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;   // nothing found says so, as the Components list does (the owner's, 3 December 2026)
-          lines();
-        } });
+        columnFind(h, 'Find in ' + say, { input: function (w) { narrow(col, w, say); } });
       });
+    };
+    // A column narrowed to the nodes whose name holds what was typed; nothing found says so, as the Components list does
+    // (the owner's, 3 December 2026).
+    var narrow = function (col, w, say) {
+      var n = 0;
+      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
+      var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
+      none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;
+      lines();
     };
     box.addEventListener('click', function (e) {
       var d = e.target.closest('[data-dep-detail]'); if (d) { var x = BY[d.getAttribute('data-dep-detail')]; if (x.kind === 'token') openTokenPanel(x.name, d); else openComponentPanel(x.name, '#' + cid(x.name), null, null, d); return; }
-      var b = e.target.closest('[data-dep]'); if (b) { hits.hidden = true; go(b.getAttribute('data-dep')); }
+      var b = e.target.closest('[data-dep]'); if (b) { go(b.getAttribute('data-dep')); }
     });
-    function findAll(w) {
-      if (!w) { hits.hidden = true; return; }
-      // Components first, then tokens, each by name (a token by its code name too): "button" finds the buttons as well as
-      // every token named after one (the owner's, 3 December 2026).
-      var has = function (k) { return (BY[k].name + ' ' + BY[k].sub).toLowerCase().indexOf(w) >= 0; };
-      var comps = Object.keys(BY).filter(function (k) { return BY[k].kind === 'component' && has(k); }).sort(function (a, b) { return BY[a].name.localeCompare(BY[b].name); }).slice(0, 8);
-      var toks = TOKEN_IDS.filter(has).sort(function (a, b) { return IMPACT[b] - IMPACT[a]; }).slice(0, 8);
-      var opt = function (k) { return '<span class="cc-dd-option" role="option" data-dep="' + esc(k) + '" aria-selected="false"><span>' + esc(BY[k].name) + '</span></span>'; };
-      var part = function (label, ks) { return ks.length ? '<span class="cc-dep-hits-head">' + label + '</span>' + ks.map(opt).join('') : ''; };
-      hits.innerHTML = comps.length || toks.length ? part('Components', comps) + part('Tokens', toks) : searchEmptyHTML('token or component');
-      hits.hidden = false;
-    }
     map.addEventListener('scroll', lines, true);   // the map, and each column as it scrolls on its own
     // The columns fit the window from where they start, so only they scroll and never the page (the owner's, 3 December 2026).
     function fit() {
