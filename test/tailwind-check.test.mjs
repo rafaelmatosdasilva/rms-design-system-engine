@@ -108,3 +108,20 @@ test('a theme variable with a dot in its name is used through its utility', asyn
   assert.equal(usedByUtility('--spacing-0.5', '<div class="p-0.5">'), true);
   assert.equal(usedByUtility('--spacing-0.5', '<div class="p-0x5">'), false);
 });
+
+test('a variable written through a utility\'s shorthand, p-(--x), is used, is no literal, and reads as the named utility', async () => {
+  const { usedByUtility, utilityFindings } = await import('../lib/tailwind-check.mjs');
+  const src = '<b className="p-(--spacing-xl) hover:bg-(color:--acme-brand) w-(--card-width)">x</b>';
+  assert.equal(usedByUtility('--spacing-xl', src), true);
+  assert.equal(usedByUtility('--acme-brand', src), true, 'with a type hint');
+  assert.equal(usedByUtility('--card-width', src), true, 'any variable, not only a theme namespace');
+  assert.equal(usedByUtility('--card', src), false, 'the whole name, not a prefix of it');
+  assert.deepEqual(arbitraryFindings(src, theme), [], 'a variable is not a literal value');
+  const { resolveNamingSpec, tokenToVar } = await import('../lib/naming-convention.mjs');
+  const spec = resolveNamingSpec({ figma: { namingConvention: { preset: 'tailwind', dropSegments: ['color'] } } });
+  const varOf = (tok, raw) => tokenToVar(tok, spec, { raw });
+  const structure = { button: { paddingVar: { tb: 'space/2', lr: 'space/3' }, innerRadiusVar: 'radius/control', colors: { fill: { token: 'action/primary/color' } } } };
+  const shorthand = '<button className="px-(--spacing-3) py-(--spacing-2) rounded-(--radius-control) bg-(--color-action-primary)">';
+  assert.deepEqual(utilityFindings({ structure, files: { button: shorthand }, varOf }), [], 'each the same as px-3 py-2 rounded-control bg-action-primary');
+  assert.equal(utilityFindings({ structure, files: { button: '<button className="p-(--spacing-2)">' }, varOf }).length, 1, 'a different variable is still a difference');
+});

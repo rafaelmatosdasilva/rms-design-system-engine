@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeFixture } from './helpers.mjs';
 import { captureCode, modeSwitch } from '../lib/code-capture.mjs';
-import { loadCssSources, rootTokens, walkCss, resolveVars, canonValue, blankComments } from '../lib/css-source.mjs';
+import { loadCssSources, rootTokens, walkCss, resolveVars, canonValue, blankComments, declaredVarNames } from '../lib/css-source.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 
 const HAS_CHROME = !!findChrome({ playwright: true }) && typeof WebSocket !== 'undefined';
@@ -49,6 +49,27 @@ test('static: the parser handles nesting, strings and ";" inside url()', () => {
   const rules = walkCss(blankComments('.card { color: red; &:hover { color: blue; } --icon: url(data:image/png;base64,AA); .title { gap: 4px } }'), 'c.css');
   assert.deepEqual(rules.map((r) => r.selectors[0]), ['.card', '.card:hover', '.card .title']);
   assert.deepEqual(rules[0].decls.map((d) => `${d.prop}=${d.value}`), ['color=red', '--icon=url(data:image/png;base64,AA)']);
+});
+
+test('static: a Tailwind @theme block, in a file pulled in by @import, declares tokens on :root that an alias resolves to', () => {
+  const dir = makeFixture({
+    'src/app.css': '@import "tailwindcss";\n@import "./tokens.css";\n:root {\n  --surface-page: var(--color-acme-sand);\n  --gap-card: var(--space-2xs);\n}\n',
+    'src/tokens.css': '@theme inline {\n  --color-*: initial;\n  --color-acme-sand: #F4EBDD;\n  --space-2xs: 2px;\n  @keyframes acme-fade { from { opacity: 0; } }\n}\n@theme inline reference { --radius-chip: 6px; }\n',
+  });
+  const { files } = loadCssSources(dir, ['src/app.css']);
+  assert.deepEqual(files.map((f) => f.file), ['src/tokens.css', 'src/app.css']);
+  const vars = rootTokens(files, LIGHT_DARK[0]);
+  assert.equal(`${vars.get('--color-acme-sand').file}:${vars.get('--color-acme-sand').line}`, 'src/tokens.css:3');
+  assert.equal(vars.get('--radius-chip').value, '6px', '@theme inline reference too');
+  assert.equal(vars.has('--color-*'), false, 'a namespace reset is not a token');
+  assert.deepEqual(resolveVars('var(--surface-page)', vars), { value: '#F4EBDD', chain: ['--surface-page', '--color-acme-sand'], unresolved: [] });
+  assert.deepEqual(resolveVars('var(--gap-card)', vars), { value: '2px', chain: ['--gap-card', '--space-2xs'], unresolved: [] }, 'a name that starts with a digit');
+  // Tagged as a theme block, never taken for a media rule; what nests inside it stays its own rule.
+  const [theme] = walkCss(files[0].text, files[0].file);
+  assert.deepEqual([theme.selectors, theme.theme, theme.atRules], [[':root'], '@theme inline', []]);
+  assert.deepEqual(theme.decls.map((d) => d.prop), ['--color-acme-sand', '--space-2xs']);
+  assert.equal(rootTokens(files, LIGHT_DARK[1]).get('--space-2xs').value, '2px', 'every mode starts from it, as from :root');
+  assert.deepEqual([...declaredVarNames(dir, ['src/app.css'])].sort(), ['--color-acme-sand', '--gap-card', '--radius-chip', '--space-2xs', '--surface-page']);
 });
 
 test('canonValue: a minifier\'s spelling equals the source\'s', () => {

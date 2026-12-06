@@ -123,3 +123,15 @@ test('each mode: the dark block or a dark: class against the value Figma gives t
   assert.deepEqual(viaClass, ['card (Dark): text colour, Figma ink/color (#eeeeee), the code writes dark:text-night (#0e141a); write text-ink, with --color-ink set in the Dark block']);
   assert.deepEqual(classesIn('data-[state=open]:bg-x hover:dark:text-y').map((c) => [c.variants, c.cls]), [[['data-[state=open]'], 'bg-x'], [['hover', 'dark'], 'text-y']]);
 });
+
+test('a variable through a utility\'s shorthand (Tailwind v4, p-(--x)) is read as the named utility it draws as', () => {
+  assert.deepEqual(classesIn('hover:bg-(--color-surface) p-(--spacing-4) -mt-(--spacing-2) text-(--text-sm) text-(color:--color-ink) font-(--font-weight-semibold) w-(--card-width)').map((c) => [...c.variants, c.cls].join(':')),
+    ['hover:bg-surface', 'p-4', '-mt-2', 'text-sm', 'text-ink', 'font-semibold', 'w-(--card-width)'], 'a variable outside the namespace its utility reads stays as written');
+  // Compared with Figma as the named class is: the same fill, padding and text size raise nothing.
+  const theme = new Map([['text', new Map([['14px', ['sm']]])]]);
+  const structure = { chip: { paddingVar: { tb: 'space/2', lr: 'space/2' }, fontSizeVar: 'text/sm', colors: { fill: { token: 'surface/color' } } } };
+  const typography = { 'text/sm': { size: '14px', weight: 600, lh: '20px' } };
+  assert.deepEqual(tailwindFindings({ structure, files: { chip: '<span className="p-(--spacing-2) bg-(--color-surface) text-(--text-sm)" />' }, varOf, theme, typography }), []);
+  assert.deepEqual(tailwindFindings({ structure, files: { chip: '<span className="p-(--spacing-4) bg-(--color-surface)" />' }, varOf, theme }).map(findingLine),
+    ['chip: padding, Figma space/2 · space/2, the code writes p-4; write p-2']);
+});
