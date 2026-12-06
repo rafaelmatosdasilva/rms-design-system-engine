@@ -3,9 +3,13 @@
 # override every day, after Dependabot's own run, and lib/override-fix.mjs says when it does and when it leaves one.
 #
 # One job, and none of the new versions' code runs in it: the lockfiles are resolved again with --ignore-scripts and
-# read by npm audit, nothing is installed. A pull request a workflow opens starts no pull_request workflow, so this
-# starts the three the main ruleset requires (the suite, the privacy check, CodeQL) on its branch, and turns on
-# auto-merge: it merges itself once they are green, as Dependabot's do, and a red one holds it.
+# read by npm audit, nothing is installed. The branch is pushed and the pull request opened with UPDATE_BEHIND_TOKEN,
+# the owner's own token (update-behind.yml says what it may do), so the pull request's own runs start like any push of
+# theirs, and it turns on auto-merge: it merges itself once they are green, as Dependabot's do, and a red one holds it.
+# Pushed with the default GITHUB_TOKEN, those runs were held for an approval nobody gives, and the three this job then
+# started by workflow_dispatch passed and were not counted, since the branch rules count only the pull request's own:
+# #881 sat with one check of four for a day (6 December 2026), as #863 had on the queue. Without the secret it still
+# opens the pull request, starts the three by hand so their answer is at least seen, and says it will wait.
 name: Overrides
 
 on:
@@ -29,6 +33,9 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No token left in git's config while override-fix runs npm: the push below names its own.
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -43,7 +50,8 @@ jobs:
       - name: The pull request
         if: steps.open.outputs.open != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
         run: |
           if git diff --quiet; then echo "nothing to override"; exit 0; fi
           title='test-tools: patched versions for what no update reaches'
@@ -53,8 +61,11 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -C overrides/security
           git commit -qam "$title"
-          git push --force origin overrides/security
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" overrides/security
           gh pr create --repo "$GITHUB_REPOSITORY" --head overrides/security --base main \
             --title "$title" --body-file "$RUNNER_TEMP/report.md" --label 'release: patch' --label 'after: nothing'
           gh pr merge overrides/security --repo "$GITHUB_REPOSITORY" --auto --squash
-          for w in tests.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref overrides/security; done
+          if [ "$OWN_TOKEN" != true ]; then
+            for w in tests.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref overrides/security; done
+            echo "No UPDATE_BEHIND_TOKEN: the pull request's own checks wait for an approval, and it merges only once they are approved and green." >> "$GITHUB_STEP_SUMMARY"
+          fi
