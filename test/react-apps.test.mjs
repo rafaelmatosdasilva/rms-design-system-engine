@@ -74,7 +74,10 @@ for (const k of Object.keys(FRAMEWORKS)) {
         // The major it stands for is the one the page runs: the React its folder installs, found in the scripts served.
         const v = JSON.parse(readFileSync(join(dir, 'node_modules', 'react-dom', 'package.json'), 'utf8')).version;
         assert.match(v, FRAMEWORKS[k].react);
-        assert.equal(await inPage(`(async () => { const texts = await Promise.all([...document.scripts].filter((s) => s.src).map((s) => fetch(s.src).then((r) => r.text()))); return texts.some((t) => t.includes(${JSON.stringify(`"${v}"`)}) || t.includes(${JSON.stringify(`'${v}'`)})); })()`), true, `react-dom ${v} is what draws the page`);
+        // The page only names its scripts; they are read here, so no value from disk is written into the page's code.
+        const srcs = JSON.parse(await inPage('JSON.stringify([...document.scripts].map((s) => s.src).filter(Boolean))'));
+        const texts = await Promise.all(srcs.map((u) => fetch(u).then((r) => r.text())));
+        assert.ok(texts.some((t) => t.includes(`"${v}"`) || t.includes(`'${v}'`)), `react-dom ${v} is what draws the page`);
       }
       assert.equal(await inPage(`getComputedStyle(document.querySelector('.bc-disclosure__summary')).height`), '36px', 'the project\'s own token, resolved');
       // useState: it opens. createPortal: the sheet is drawn into the page's body.
