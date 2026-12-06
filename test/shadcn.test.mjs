@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { shadcnConfig, cvaCalls, cvaProps, componentName, resolveAlias, utilityOf, shadcnScaffold, slotOf, radixStateProps } from '../lib/shadcn.mjs';
+import { shadcnConfig, cvaCalls, cvaProps, componentName, resolveAlias, utilityOf, shadcnScaffold, slotOf, radixStateProps, primitiveStateProps } from '../lib/shadcn.mjs';
 import { codeComponents, textComponentApi, componentSourceFiles, resolveComponentFile, textReader, extractDefaults } from '../lib/component-source.mjs';
 import { startReactHarness } from '../lib/react-harness.mjs';
 import { codeGrammarFor } from '../lib/code-grammar.mjs';
@@ -168,6 +168,31 @@ test('drawn with its own React, Tailwind and Radix: each variant as it ships, a 
     assert.equal(await inPage(`(async () => { const s = document.querySelector('[data-dse-component="Switch"] [data-slot="switch"]'); const before = s.getAttribute('data-state'); s.click(); await new Promise((r) => setTimeout(r, 200)); return before + '>' + s.getAttribute('data-state') + ':' + s.getAttribute('role'); })()`),
       'unchecked>checked:switch');
   } finally { browser.kill(); await h.close?.(); }
+});
+
+// shadcn 4.24's default style (base-nova) is built on Base UI, which says a state with an attribute of its own
+// (data-checked, data-pressed, data-readonly), never Radix's data-state. Its checkbox and switch, written as it ships them.
+test('a state Base UI sets from a prop the component passes on, and its classes style, is that prop', () => {
+  const named = (part, cls, tag = `${part}Primitive.Root`) => `import { ${part} as ${part}Primitive } from "@base-ui/react/${part.toLowerCase()}"\nfunction X({ className, ...props }: ${part}Primitive.Root.Props) { return <${tag} data-slot="x" className={cn("${cls}", className)} {...props} /> }`;
+  const checkbox = primitiveStateProps(named('Checkbox', 'peer border-input disabled:opacity-50 data-checked:border-primary data-checked:bg-primary'));
+  assert.deepEqual(Object.keys(checkbox), ['checked'], 'disabled: is the native pseudo-class, no attribute Base UI sets');
+  assert.equal(checkbox.checked.library, 'base-ui');
+  assert.match(checkbox.checked.description, /^Base UI sets data-checked from it/);
+  assert.equal(checkbox.checked.radix, undefined, 'never said to be Radix\'s');
+  assert.deepEqual(Object.keys(primitiveStateProps(named('Switch', 'data-checked:bg-primary data-unchecked:bg-input data-disabled:opacity-50'))).sort(), ['checked', 'disabled']);
+  assert.deepEqual(Object.keys(primitiveStateProps(named('Checkbox', 'data-indeterminate:bg-muted data-readonly:cursor-default'))).sort(), ['checked', 'readOnly']);
+  // A primitive used whole, with no Root: Base UI's toggle, styled by its own attribute.
+  assert.deepEqual(Object.keys(primitiveStateProps(named('Toggle', 'data-pressed:bg-muted', 'TogglePrimitive'))), ['pressed']);
+  // The base-nova toggle styles data-[state=on], Radix's attribute, which Base UI never sets: no state it shows.
+  assert.deepEqual(primitiveStateProps(named('Toggle', 'data-[state=on]:bg-muted', 'TogglePrimitive')), {});
+  // A part, a file that passes nothing on, and a Base UI import never rendered are left, as with Radix.
+  assert.deepEqual(primitiveStateProps(named('Checkbox', 'data-checked:bg-primary', 'CheckboxPrimitive.Indicator')), {});
+  assert.deepEqual(primitiveStateProps(named('Switch', 'data-checked:bg-primary').replace('{...props}', '')), {});
+  assert.deepEqual(primitiveStateProps('import { Switch } from "@base-ui/react/switch"\nfunction X(props) { return <div className="data-checked:block" {...props} /> }'), {});
+  // The older name reads the same, and through the engine's own reader the state is a prop like a Radix one.
+  assert.equal(radixStateProps, primitiveStateProps);
+  const api = textComponentApi('src/components/ui/switch.tsx', named('Switch', 'data-checked:bg-primary data-unchecked:bg-input'));
+  assert.equal(api.props.checked?.default, 'false');
 });
 
 test('a component is scaffolded the shadcn way: cva, cn, data-slot and asChild, with utilities read from variables', () => {
