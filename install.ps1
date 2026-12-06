@@ -38,6 +38,21 @@ if ($NodeMajor -lt 22) {
 }
 
 $Notes = @()
+
+# What this install did and what runs by itself, said at the end of every install (as install.sh does).
+function Show-Summary {
+  Write-Host ''
+  Write-Host '  What this install did:'
+  Write-Host "    • The engine, in one folder: $CloneDir"
+  Write-Host '    • The /rms-design-system-engine command, and the rms-design-system-engine terminal command.'
+  Write-Host '    • The accessibility scanner (axe-core) and browser support data, pinned, in ~\.cache\rms-design-system-engine.'
+  Write-Host '    • No browser: the checks that draw components use the Chrome already on this computer.'
+  Write-Host '  What runs by itself:'
+  Write-Host '    • Once a day, before a check, the engine updates itself. A change reaches you only after the full test suite'
+  Write-Host '      passed. Off: DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1.'
+  Write-Host '    • Nothing else. The control center is built only when you ask for it, and git hooks go only into a project'
+  Write-Host '      people share (one with a remote or a second author).'
+}
 if (Test-Path (Join-Path $CloneDir '.git')) {
   Write-Host "↻  Updating existing install at $CloneDir"
   git -C $CloneDir pull --ff-only
@@ -112,6 +127,7 @@ if ($Client) {
   Write-Host ''
   Write-Host "✅  Set up for $Client in $Folder"
   Write-Host "    Your token is in $EnvFile`: never share or commit it."
+  Show-Summary
   $Notes | ForEach-Object { Write-Host $_ }
   Write-Host ''
   Write-Host '    To start, open Claude Code in that folder:'
@@ -124,6 +140,7 @@ if ($Client) {
 
 Write-Host ''
 Write-Host '✅  Installed. Command: /rms-design-system-engine   ·   Terminal: rms-design-system-engine'
+Show-Summary
 $Notes | ForEach-Object { Write-Host $_ }
 Write-Host ''
 Write-Host '  Use it inside any project:'

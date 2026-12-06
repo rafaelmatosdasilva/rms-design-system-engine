@@ -804,7 +804,7 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 
 #### A commit warns, a push refuses
 
-`--install-hooks` (and `--init`) also adds git hooks to the project. Two check what your change uses: `pre-commit` and `pre-push`. Three build your local control center again after a change: `post-commit`, `post-merge` and `post-rewrite` ([Built again after each commit](collaboration.md#see-a-change-in-seconds)).
+`--install-hooks` also adds git hooks to the project, and so does `--init` in a repository people share (one with a remote or a second author). A repository one person works in alone gets them on the first run after it is shared ([Working alone](setup.md#working-alone)). Two check what your change uses: `pre-commit` and `pre-push`. Three build your local control center again after a change: `post-commit`, `post-merge` and `post-rewrite` ([Built again after each commit](collaboration.md#see-a-change-in-seconds)).
 
 - **A commit warns.** It lists what the commit adds that has a finding, and always goes ahead.
 - **A push refuses.** While one of those findings is left, the push stops with the list. Fix them and push again.
