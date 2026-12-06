@@ -522,6 +522,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-pers-h { font-size: var(--cc-s); opacity: .75; }
 .cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-xs); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
 .cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-m); }
+.cc-bk-pers-h.cc-bk-pers-key { opacity: 1; } .cc-bk-pers-kl { color: var(--cc-text); }   /* the key's lines in the chart's own inks, at full strength: dimmed with the heading, both read grey and matched neither shape */
 .cc-bk-pers { --pers-w: var(--bk-line-w, 1px); }   /* the brand's own line, however thick: the points, dashes and grid adapt so it still reads */
 .cc-bk .cc-bk-pers-svg.cc-bk-pers-svg :is(line, circle, polygon) { stroke-width: max(1px, calc(var(--pers-w) / 2)); }   /* the grid half as thick as the shapes */
 .cc-bk .cc-bk-pers-svg.cc-bk-pers-svg .cc-bk-pers-shape, .cc-bk .cc-bk-pers-kl.cc-bk-pers-kl line { stroke-width: var(--pers-w); }
@@ -595,7 +596,9 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-runner { /* wider than the line it runs on, ringed in the card's ground: it reads on any line */ animation-name: cc-bk-run-x, cc-bk-run-y; animation-iteration-count: infinite; animation-direction: alternate; animation-fill-mode: both; }
 @keyframes cc-bk-run-x { from { left: 0; } to { left: 100%; } }
 @keyframes cc-bk-run-y { from { top: 100%; } to { top: 0; } }
-.cc-bk-curve-name { position: absolute; top: var(--cc-space-s); left: var(--cc-space-s); display: flex; flex-direction: column; font-size: var(--cc-s); color: var(--cc-muted); font-variant-numeric: tabular-nums; }
+.cc-bk-curve-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--cc-s); color: var(--cc-muted); font-variant-numeric: tabular-nums; }   /* above the plot, so the curve and its dot never run under it */
+.cc-bk-curve-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* its values on one line, cut where the column ends: the plot keeps its height */
+.cc-bk-curve-plot { min-height: calc(var(--cc-space-xxl) * 1.5); }
 .cc-bk-curve-name > b { color: var(--cc-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); }
 .cc-bk-curve-axis { display: flex; justify-content: space-between; font-size: var(--cc-s); color: var(--cc-muted); font-variant-numeric: tabular-nums; }
 .cc-bk-geo-axis { stroke: var(--cc-line-colour); }
@@ -617,11 +620,11 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-durs > i { display: block; height: var(--cc-space-s); border-radius: var(--cc-radius-pill); animation: cc-bk-fill 1s ease infinite alternate; }
 @keyframes cc-bk-fill { from { width: 0; } to { width: 100%; } }
 /* Icons and charts. */
-.cc-bk-lens .cc-bk-lens-grid { stroke: color-mix(in srgb, var(--cc-line-colour) 30%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.cc-bk-lens .cc-bk-lens-grid { stroke: color-mix(in srgb, var(--cc-line-colour) 45%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .cc-bk-lens-frame { position: absolute; }
 .cc-bk-lens-frame > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cc-bk-lens-frame rect { rx: var(--bk-rad, var(--cc-radius)); }   /* the frame and its grid in the brand's corner radius */
-.cc-bk-lens-fgrid { stroke: color-mix(in srgb, var(--cc-line-colour) 30%, transparent); stroke-width: 1px; }
+.cc-bk-lens-fgrid { stroke: color-mix(in srgb, var(--cc-line-colour) 45%, transparent); stroke-width: 1px; }
 .cc-bk-lens-fline { fill: none; stroke: var(--cc-muted); stroke-width: var(--bk-line-w, 1px); stroke-dasharray: 3 7; }
 .cc-bk-lens .cc-bk-lens-ring { fill: none; stroke: var(--bk-mark, var(--bk-1, var(--cc-system-accent, var(--cc-accent)))); stroke-width: calc(max(2px, var(--bk-line-w, 1px)) * 0.8); vector-effect: non-scaling-stroke; }
 .cc-bk-lens .cc-bk-lens-ground { fill: var(--bk-card); }
@@ -641,12 +644,12 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-lens .cc-bk-lens-num { fill: var(--bk-mark, var(--bk-1, var(--cc-system-accent, var(--cc-accent)))); font-size: var(--cc-display-s); }
 /* The drawing as large as the tile holds it (five rows, as tall as the type card, less the padding) at its own proportions, so the words laid over it
    stay under their lenses; the words in the page's sizes. */
-.cc-bk-lens-wrap { position: relative; width: min(100%, calc((var(--cc-space-xxl) * 15 + var(--cc-card-gap) * 4 - var(--cc-space-l) * 2) * 1440 / 680)); aspect-ratio: 1440 / 680; margin: auto; }
+.cc-bk-lens-wrap { position: relative; width: min(100%, calc((var(--cc-space-xxl) * 15 + var(--cc-card-gap) * 4 - var(--cc-space-l) * 2) * 1694 / 680)); aspect-ratio: 1694 / 680; margin: auto; }
 .cc-bk-lens-sw { position: absolute; display: grid; place-items: center; border-radius: var(--bk-rad, var(--cc-radius)); box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour); }
 .cc-bk-lens-sw > svg { width: 55%; height: 55%; }
 .cc-bk-t.cc-bk-lens-t { justify-content: center; }   /* the drawing in the middle of its card */
 .cc-bk-lens-wrap > .cc-bk-lens { position: absolute; inset: 0; }
-.cc-bk-lens-cap { position: absolute; width: 18%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xxs); text-align: center; }
+.cc-bk-lens-cap { position: absolute; width: calc(100% * 250 / 1694);   /* a lens and most of the gap to the next, in the drawing's units: two captions never meet */ transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xxs); text-align: center; }
 .cc-bk-lens-cap b { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--bk-mark, var(--bk-1, var(--cc-system-accent, var(--cc-accent)))); }
 .cc-bk-lens-cap span { font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-bk-lens-name { position: absolute; left: var(--cc-space-m); bottom: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-muted); }
@@ -700,13 +703,14 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-num-roll span { height: 1.1em; }
 @keyframes cc-bk-nroll { 0%, 20% { transform: translateY(0); } 33%, 53% { transform: translateY(-25%); } 66%, 86% { transform: translateY(-50%); } 100% { transform: translateY(-75%); } }
 /* Regular to Display and the scale: the letters measured, the sizes set in their own tokens, the sizes as bars. */
-.cc-bk-t.cc-bk-tm { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(20.75% + var(--cc-space-xxl) * 2.5); gap: 0; padding: 0; }
+.cc-bk-t.cc-bk-tm { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(20.75% + var(--cc-space-xxl) * 2.5); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; }   /* its columns held to its height: on a wide screen the drawing grew with the width and its line height was cut off at the foot */
 .cc-bk-tm-left, .cc-bk-tm-mid, .cc-bk-tm-bars { position: relative; display: flex; flex-direction: column; gap: var(--cc-space-m); padding: var(--cc-space-l); min-width: 0; }
 .cc-bk-tm-kicker { font-size: var(--cc-s); opacity: .7; }   /* in the system's own case: no capitals it does not use */
 .cc-bk-tm-svg { flex: 1; width: 100%; min-height: 0; overflow: visible; }   /* as large as its panel allows; its labels kept at the kit's label size (--tm-k, its scale) */
 .cc-bk-tm-svg .is-acc { stroke: var(--bk-1); fill: var(--bk-1); }
 .cc-bk-tm-svg .is-mute { stroke: currentColor; fill: currentColor; opacity: .7; }   /* readable in both modes */
 .cc-bk-tm-svg .is-dash { stroke-dasharray: 4 4; }
+.cc-bk-tm-svg line { vector-effect: non-scaling-stroke; } .cc-bk-tm-svg .cc-tm-lh line { opacity: 1; stroke: var(--cc-muted); }   /* every guide 1px however the drawing scales; the line height's at full strength: dashed, muted and dimmed it all but vanished */
 .cc-bk-tm-svg text:not(.cc-bk-tm-aa) { font-size: calc(var(--cc-s) / var(--tm-k, 1)); stroke: none; fill: currentColor; }   /* small words in the tile's ink: the hue is for the large letters and the lines */
 .cc-bk-tm-aa { fill: var(--bk-1); }
 .cc-bk-tm::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), inset 0 0 0 var(--bk-line-w, 1px) var(--t-bg); pointer-events: none; }   /* its outline over what fills it to the edge (the bars' panel), on a ring of the card's own ground so it is one colour all round */
@@ -787,6 +791,42 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 @media (max-width: 720px) { .cc-bk-t.cc-bk-tm { grid-template-columns: 1fr; } }
 /* The ticker: two rows running opposite ways, names large with their colour, values small in pills. */
 .cc-bk-ticker { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); overflow: clip; color: var(--cc-text); }   /* edge to edge of the page, no side margins */
+/* Identity at the page's full width, in lines and no cards (the owner's, 6 December 2026): the kit reaches both sides
+   of the page, and a 1px line, the page's own, stands where the gaps and the cards' edges were, between its blocks and
+   between the tiles side by side. A colour sample keeps its colour; what was a card keeps only its lines, on the page's
+   own background. Each tile's words stay in line with the page's title, the page's margin inside it. */
+#identity .cc-bk { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); gap: 1px; background: var(--cc-line-colour); border-block: 1px solid var(--cc-line-colour); --bk-card: var(--cc-bg); }
+#identity .cc-bk > * { background: var(--cc-bg); }
+#identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-space-xl); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
+#identity :is(.cc-bk-hero, .cc-bk-side, .cc-bk-swatches, .cc-bk-bento, .cc-bk-t.cc-bk-dp) { gap: 1px; background: var(--cc-line-colour); }
+#identity :is(.cc-bk-tile, .cc-bk-t, .cc-bk-wall, .cc-bk-swatch, .cc-bk-ramp, .cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene) { border-radius: 0; outline: 0; box-shadow: none; }
+#identity :is(.cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene)::after { display: none; }
+#identity :is(.cc-bk-tile, .cc-bk-t:not(.cc-bk-dp)) { padding: var(--cc-space-xl) var(--cc-main-pad); }
+#identity .cc-bk .cc-bk-swatches { padding: var(--cc-space-xl) var(--cc-main-pad); gap: var(--cc-card-gap); background: var(--cc-bg); }   /* the colours that stand alone inside the page's margins, apart, no line between them (the owner's, 6 December 2026) */
+#identity .cc-bk-wall > span:first-child i { padding-left: var(--cc-main-pad); } #identity .cc-bk-wall > span:last-child i { padding-right: var(--cc-main-pad); }   /* the ramp's two ends named inside the page's margins: its first name in line with the title */
+#identity .cc-bk-hero-ghost { font-size: calc(58cqw + var(--cc-space-l)); }   /* the big faint family 16px larger (the owner's, 6 December 2026) */
+#identity .cc-bk-swatch > span { background: var(--cc-bg); box-shadow: inset 0 1px 0 var(--cc-line-colour), inset 0 -1px 0 var(--cc-line-colour), inset -1px 0 0 var(--cc-line-colour); }   /* a line above, below and on the right, flush with its colour, which is its left side */   /* beside its colour, never at the page's side: its own padding */
+#identity .cc-bk-rl-cap { align-items: last baseline; } #identity .cc-bk-rl-cap > b { align-self: last baseline; }   /* the big value on the line of the legend's last words, not on the bottom of its own box (its font's descent lifted it 3px) */
+@media (min-width: 1280px) { #identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
+#identity :is(.cc-bk-side, .cc-bk-tile) { min-width: 0; } #identity .cc-bk-tile { overflow-wrap: anywhere; }   /* a long token name wraps in its tile: kept whole, it pushed the page sideways on a narrow window */
+#identity .cc-bk-t.cc-bk-tm { padding: 0 0 0 calc(var(--cc-main-pad) - var(--cc-space-l)); }   /* its columns carry 16px of their own: the first one's words in line with the title */
+#identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs)); }   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
+#identity .cc-bk-tm::after { display: none; }   /* its own outline drew a second line beside the page's */
+#identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-space-xl); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
+#identity .cc-bk-tm-bars { padding-top: var(--cc-space-xl); }
+@media (min-width: 721px) { #identity .cc-bk-t.cc-bk-tm { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) max(calc(20.75% + var(--cc-space-xxl) * 2.5), 36%); } }   /* the sizes' colour takes more of a wide block, where the scale's words leave room */   /* the sizes' colour a sample, flush with the block's top, bottom and right; its words where the others' are */
+/* The icon's drawing as wide as the page lets it be, its first icon in line with the title and its big frame reaching
+   the right side (the drawing leaves 3.6% of its width before the icons and 2.9% after the frame), and its row as tall as
+   the drawing, with the page's margin above and below: held to five rows, a wide page cut its captions off. */
+#identity .cc-bk-bento:has(> .cc-bk-lens-t) { grid-auto-rows: auto; }
+#identity .cc-bk-t.cc-bk-lens-t { grid-row: auto; padding-block: var(--cc-main-pad); }
+#identity .cc-bk-lens-wrap { width: calc(100% * 1694 / 1641); margin: 0 0 0 calc(-100% * 53 / 1641); }   /* the squares' left edge on the margin, the frame's right edge on the other: the frame takes the room left */
+/* One text and spacing system across Identity: every block's words start one page margin in and sit one xl step from
+   its top and foot; a name over a block's detail (the depth layer in focus, a lens, the duration scale) is the l size,
+   semibold, as the lens titles are. */
+#identity .cc-bk-dp-iso { padding: var(--cc-space-xl) var(--cc-main-pad) calc(var(--cc-space-xl) + var(--cc-space-l) * 4); }
+#identity .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-space-xl); }
+#identity .cc-bk-dp-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
 .cc-bk-tick-row { display: flex; align-items: center; width: max-content; white-space: nowrap; }
 .cc-bk-tick-small { gap: var(--cc-space-m); font-size: var(--cc-m); animation: cc-bk-marquee-back 64s linear infinite; }
 @keyframes cc-bk-marquee-back { from { transform: translateX(-50%); } to { transform: translateX(0); } }
