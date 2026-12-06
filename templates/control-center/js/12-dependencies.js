@@ -308,12 +308,12 @@
         ns.forEach(function (x) { x.style.position = ''; x.style.top = ''; x.style.bottom = ''; });
         if (!lit) return;
         var on = ns.filter(function (x) { return x.classList.contains('is-lit'); }), line = parseFloat(getComputedStyle(col.querySelector('.cc-dep-go') || col).borderTopWidth) || 1;
-        var hs = on.map(function (x) { return x.offsetHeight - line; }), room = col.clientHeight - line, s0 = 0, sum = hs.reduce(function (a, h) { return a + h; }, 0);
+        var hs = on.map(function (x) { return x.offsetHeight - line; }), room = col.clientHeight - line * 2, s0 = 0, sum = hs.reduce(function (a, h) { return a + h; }, 0);
         while (s0 < on.length && sum > room) { sum -= hs[s0]; s0++; }
         on.forEach(function (x, i) {
           if (i < s0) { x.style.position = 'relative'; return; }   // let go: no room left for it
           var above = 0, below = 0; for (var j = s0; j < i; j++) above += hs[j]; for (var k = i + 1; k < on.length; k++) below += hs[k];
-          x.style.top = above + 'px'; x.style.bottom = below + 'px';
+          x.style.top = (above + line) + 'px'; x.style.bottom = below + 'px';   // one line down: the column's head's line overlaps its top by a line, and hid the stuck node's top border (the owner's, 6 December 2026)
         });
       });
     };

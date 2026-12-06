@@ -1544,6 +1544,8 @@
         var alpha = med(BK_ALL.filter(function (t) { return /shadow\/colou?r$/i.test(t.figma); }).map(function (t) { var v = String(bkNow(t)).trim(), m = v.match(/rgba?\(([^)]+)\)/); if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean); return q.length > 3 ? parseFloat(q[3]) * (/%/.test(q[3]) ? 0.01 : 1) : 1; } m = v.match(/^#?([0-9a-f]{8})$/i); return m ? parseInt(m[1].slice(6), 16) / 255 : /^#?[0-9a-f]{6}$/i.test(v) ? 1 : null; }).filter(function (n) { return n != null && isFinite(n); }));
         if (alpha == null) alpha = 0.15;
         var marked = share ? (1 - Math.min(1, blur / 16)) * 0.6 + Math.min(1, alpha / 0.35) * 0.4 : 0, faded = share ? 1 - marked : 0;
+        // Flat colours: a fill with no gradient reads flat, a gradient gives depth (the owner's, 6 December 2026).
+        var grads = BK_ALL.filter(function (t) { return /gradient\(/i.test(String(bkNow(t))); }).length, gradK = Math.min(1, grads / 3);
         var dim = Math.min(1, share * 1.6) * (0.4 + 0.6 * Math.min(1, blur / 24)), mk   /* shadows on half of what is seen already read deep */ = marked * share, fd = faded * share;   // as much as the shadows are on
         // Softness is subtlety, not corners alone: round corners, faded shadows, thin type, fine lines. No shadow, heavy
         // type and thick lines keep a round interface from reading soft.
@@ -1571,6 +1573,7 @@
           hue: function (c) { return c.warmth > 0.3 ? 'a warm hue' : c.warmth < -0.3 ? 'a cool hue' : 'a neutral hue'; },
           corners: rPx <= 2 ? 'square corners' : rPx <= 8 ? 'subtle rounding' : rPx <= 16 ? 'rounded corners' : 'very rounded corners',
           lines: line <= 1 ? 'fine lines' : line < 3 ? 'firm lines' : 'thick lines',
+          fills: grads ? (grads === 1 ? 'a gradient' : 'gradients') : 'flat colours, no gradients',
           shadows: !shD.length || !shOn ? 'no shadows' : marked >= 0.5 ? 'hard shadows' : share < 0.35 ? 'few, subtle shadows' : 'subtle shadows',
           type: (wMax >= 700 ? 'heavy' : wMax >= 600 ? 'strong' : wMax <= 400 ? 'light' : 'regular') + ', ' + ({ monospace: 'code-like', 'grotesque sans': 'neutral', 'geometric sans': 'geometric', 'humanist sans': 'friendly', serif: 'classic', 'rounded sans': 'rounded' }[kind[0]] || 'plain') + ' type',
           motion: !ms ? '' : over ? 'bouncy motion' : ms <= 150 ? 'quick motion' : ms <= 300 ? 'steady motion' : 'slow motion',
@@ -1586,7 +1589,7 @@
           if (safeV < 0 && boldV > 0) safeV *= 1 - boldV;
           return [
           ['Bold', 'Quiet', boldV, 'weight ' + wMax + ', ' + line + 'px lines', c.say + ', contrast ' + c.cr.toFixed(1) + ':1', [P.colour(c), P.contrast(c), P.lines, P.type, P.shadows, P.grounds(c)]],
-          ['Flat', 'Dimensional', cl(1 - 2 * dim), shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system', '', [P.shadows]],
+          ['Flat', 'Dimensional', cl(1 - 2 * dim + (grads ? -gradK * 0.8 : 0.15)), (shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system') + ', ' + (grads ? grads + ' gradient' + (grads === 1 ? '' : 's') : 'no gradients'), '', [P.shadows, P.fills]],
           // Flat reads technical, and so does blue; flat with lines over 1px reads a little sharp too.
           ['Technical', 'Human', cl(kind[1] * 0.4 + (1 - 2 * soft) * 0.25 + thick * 0.25 + typeW * 0.15 + mk * 0.3 - fd * 0.15 + (1 - Math.min(1, share * 2)) * 0.15 + Math.max(0, 1 - 2 * dim) * 0.3 + c.blue * 0.15), (famName || 'its type') + ' (' + kind[0] + '), ' + line + 'px lines, ' + shSay, '', [P.type, P.shadows, P.corners, P.lines, P.blue(c)]],
           ['Sharp', 'Soft', cl(-((soft * 2 - 1) * 0.25 + shSoft * 0.3 - typeW * 0.2 + (thick ? -thick : 0.3) * 0.25) + Math.max(0, 1 - 2 * dim) * thick * 0.25), rPx + 'px corners, ' + shSay + ', weight ' + wMax + ', ' + line + 'px lines', '', [P.lines, P.shadows, P.corners, P.type]],
@@ -1731,6 +1734,17 @@
         dpLeads(dpIso);
       };
       if (dpIso && typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { dpPlace(); }).observe(dpIso);
+      // The personality chart's poles' names reach past its square: by how much on the right, so they end on the margin.
+      var persFit = function () {
+        var persC = document.querySelector('#identity .cc-bk-pers-chart'); if (!persC || !persC.offsetWidth) return;
+        // How far the poles' names reach past the square on each side, as a share of its width: the square shrinks by that much.
+        var host = persC.closest('.cc-bk') || persC; ['--pers-over', '--pers-ol', '--pers-ot', '--pers-ob'].forEach(function (k) { host.style.removeProperty(k); });   // on the kit, so a chart drawn again keeps them
+        var cr = persC.getBoundingClientRect(), r = cr.right, l0 = cr.left, t0 = cr.top, b0 = cr.bottom;
+        Array.prototype.forEach.call(persC.querySelectorAll('.cc-bk-pers-l'), function (l) { var q = l.getBoundingClientRect(); r = Math.max(r, q.right); l0 = Math.min(l0, q.left); t0 = Math.min(t0, q.top); b0 = Math.max(b0, q.bottom); });
+        host.style.setProperty('--pers-over', Math.max(0, Math.ceil(r - cr.right)) + 'px'); host.style.setProperty('--pers-ol', Math.max(0, Math.ceil(cr.left - l0)) + 'px'); host.style.setProperty('--pers-ot', Math.max(0, Math.ceil(cr.top - t0)) + 'px'); host.style.setProperty('--pers-ob', Math.max(0, Math.ceil(b0 - cr.bottom)) + 'px');
+      };
+      if (typeof ResizeObserver !== 'undefined' && !bkOut._persRO) { bkOut._persRO = new ResizeObserver(function () { requestAnimationFrame(persFit); }); bkOut._persRO.observe(bkOut); }
+      requestAnimationFrame(persFit); setTimeout(persFit, 300);
       if (dpIso) {
         var dpFocus = function (z) {
           bkOut._dpFocus = z;
