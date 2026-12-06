@@ -42,3 +42,31 @@ test('[regression exemption] a declared mapped var with the WRONG value is still
   assert.equal(code, 1, out);
   assert.match(out, /value mismatch/i, out);
 });
+
+// parity-check maps each string token (a font family) through EXPLICIT_SIZING, so the exception check reads the same
+// entry as live: no project could pass both while one called it stale.
+const FONT_MAP = 'export const EXPLICIT={};export const SKIP_TOKENS=new Set();export const EXPLICIT_SIZING={"font/family/body":"--font-body"};';
+test('an EXPLICIT_SIZING entry for a string token is valid, compared as parity-check compares strings', () => {
+  const ok = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': FONT_MAP,
+    'theme.css': ':root { --font-body: "inter"; }\n',
+    'snap.json': { strings: { 'font/family/body': 'Inter' } },
+  });
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /STALE\s+0/, ok.out);
+  assert.match(ok.out, /VALID\s+1/, ok.out);
+  const wrong = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': FONT_MAP,
+    'theme.css': ':root { --font-body: Georgia; }\n',
+    'snap.json': { strings: { 'font/family/body': 'Inter' } },
+  });
+  assert.equal(wrong.code, 1, wrong.out);
+  assert.match(wrong.out, /value mismatch - Figma: Inter, CSS: Georgia/);
+  const gone = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': FONT_MAP,
+    'theme.css': ':root { --font-body: Inter; }\n',
+    'snap.json': { strings: { 'font/family/other': 'Inter' } },
+  });
+  assert.equal(gone.code, 1, gone.out);
+  assert.match(gone.out, /STALE\s+1/, gone.out);
+});

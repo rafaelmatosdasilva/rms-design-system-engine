@@ -80,3 +80,62 @@ test('a token the map points at a variable of another name is listed with Figma\
   const hard = runGate(GATE, files(true));
   assert.equal(hard.code, 1, hard.out);
 });
+
+// Every local collection is the system's own: a primitives collection, a theme collection, a second colour
+// collection. The capture keeps them all in figmaTokens; a variable of one of them is never "invented".
+test('a variable of any local collection (figmaTokens, modeVariants) traces back, and an invented one is still flagged', () => {
+  const snapshot = {
+    color: { light: { 'brand/color': '#ffffff' }, dark: {} },
+    figmaTokens: {
+      collections: [{ name: 'Primitives', modes: ['Value'] }, { name: 'Accent', modes: ['Light'] }],
+      tokens: [
+        { name: 'blue/500', collection: 'Primitives', kind: 'COLOR', values: { Value: '#0055ff' } },
+        { name: 'space/4', collection: 'Primitives', kind: 'FLOAT', values: { Value: 16 } },
+        { name: 'accent/surface', collection: 'Accent', kind: 'COLOR', values: { Light: '#eef' } },
+      ],
+    },
+    modeVariants: { Density: { modes: [{ name: 'Compact', snapshotKey: 'compact' }, { name: 'Comfy', snapshotKey: 'comfy' }],
+      vars: { 'row/height': { kind: 'scalar', values: { compact: '32px', comfy: '40px' } } } } },
+  };
+  const ok = runGate(GATE, {
+    'ds-config.json': { paths },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --brand: #fff; --blue-500: #0055ff; --space-4: 16px; --accent-surface: #eef; --row-height: 32px; }',
+    'figma-vars.snapshot.json': snapshot,
+  });
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /UNINVENTED\s+0/, ok.out);
+  const bad = runGate(GATE, {
+    'ds-config.json': { paths },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --blue-500: #0055ff; --blue-501: #0055ff; }',
+    'figma-vars.snapshot.json': snapshot,
+  });
+  assert.equal(bad.code, 1, bad.out);
+  assert.match(bad.out, /❌ --blue-501/);
+  assert.doesNotMatch(bad.out, /❌ --blue-500/);
+});
+
+test('under a colour namespace a non-colour variable of another collection is known in its raw form, a colour in its colour form', () => {
+  const { code, out } = runGate(GATE, {
+    'ds-config.json': { paths, figma: { namingConvention: { preset: 'tailwind' } } },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --color-blue-500: #0055ff; --gap-4: 16px; }',
+    'figma-vars.snapshot.json': { color: { light: {}, dark: {} }, figmaTokens: { collections: [], tokens: [
+      { name: 'blue/500', collection: 'Primitives', kind: 'COLOR', values: {} },
+      { name: 'gap/4', collection: 'Primitives', kind: 'FLOAT', values: {} },
+    ] } },
+  });
+  assert.equal(code, 0, out);
+});
+
+// A gate with no Figma snapshot to compare with did not run: exit 2 ("not run"), never a fail.
+test('no vars snapshot: the naming gate is not run (exit 2), never failed', async () => {
+  const { parseGateOutput } = await import('../lib/audit-parse.mjs');
+  const r = runGate(GATE, { 'ds-config.json': { paths }, 'design-system-engine-map.mjs': EMPTY_ENGINE_MAP, 'theme.css': ':root { --brand: #fff; }' });
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /figma-vars\.snapshot\.json not found/);
+  const parsed = parseGateOutput({ status: 2, stdout: r.out, stderr: '' }, /UNINVENTED/);
+  assert.equal(parsed.pass, true);
+  assert.match(parsed.notRun, /not found/);
+});
