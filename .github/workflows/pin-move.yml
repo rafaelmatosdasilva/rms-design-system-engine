@@ -4,8 +4,11 @@
 #
 # Two jobs, so the new version's code never runs where anything can be written. "try" has a read-only token: it moves
 # the pin in its own copy and runs the tests that use that tool. "propose" runs none of the tool's code: it moves the
-# pin with the hash try worked out, commits, opens the pull request with try's report, and starts the test suite on
-# its branch (a pull request a workflow opens starts no pull_request workflow). A person merges it.
+# pin with the hash try worked out, commits, and pushes and opens the pull request with try's report as the owner
+# (UPDATE_BEHIND_TOKEN, which update-behind.yml says what it may do), so the pull request's own checks start like any
+# push of theirs. Made with the default GITHUB_TOKEN, those were held for an approval nobody gives, and runs started by
+# hand are not counted by the branch rules (#863, #881). Without the secret it still opens it, starts the suite by hand
+# so its answer is seen, and says the pull request will wait. A person merges it.
 name: Pin move
 
 on:
@@ -127,6 +130,9 @@ jobs:
         pin: ${{ fromJSON(needs.find.outputs.behind) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The checkout's own token would be sent with the push in place of the owner's: the push names its own.
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -138,7 +144,8 @@ jobs:
           path: ${{ runner.temp }}/out
       - name: The pin moved, on a branch of its own, and the pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
           ID: ${{ matrix.pin.id }}
           LATEST: ${{ matrix.pin.latest }}
         run: |
@@ -152,8 +159,9 @@ jobs:
           # The branch may be there from an earlier run that pushed it and then could not open the pull request:
           # GitHub refused that for weeks while this job did all its work and died on the last line. A step that may
           # already have run has to be able to run again, so the branch is replaced rather than pushed onto, and the
-          # pull request is opened only when there is not one already.
-          git push --force-with-lease origin "$branch"
+          # pull request is opened only when there is not one already. Replaced outright: --force-with-lease, with no
+          # copy of that branch fetched here, refused every branch an earlier run had left (1 December 2026).
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
           draft=''
           [ "$(cat "$RUNNER_TEMP/out/tests")" = success ] || draft='--draft'
           if [ -z "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number')" ]; then
@@ -162,4 +170,7 @@ jobs:
           else
             echo "a pull request for $branch is already open: the branch is up to date and nothing more is opened"
           fi
-          gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+          if [ "$OWN_TOKEN" != true ]; then
+            gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+            echo "No UPDATE_BEHIND_TOKEN: the pull request's own checks wait for an approval." >> "$GITHUB_STEP_SUMMARY"
+          fi
