@@ -213,12 +213,8 @@
 .cc-tk-main > .cc-todo-head:has(> .cc-dep-reach) { display: flex; align-items: center; gap: var(--cc-space-l); }
 .cc-tk-main > .cc-todo-head > .cc-tk-filter { flex: 1 1 auto; min-width: 0; }
 .cc-tk-main > .cc-todo-head > .cc-dep-reach:not([hidden]) { flex: none; padding-block: 0; margin-left: auto; }
-.cc-tk-main:has(> .cc-tk-map[hidden]) .cc-dep-reach > :not(.cc-dep-full) { display: none; }   /* the table's view keeps only the whole-window button: the impact and What if are the map's */
-.cc-dep-full:not(#cc-none):not(#cc-none-2) { width: var(--cc-control-h); padding: 0; justify-content: center; }
-.cc-dep-full svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-tk-main:has(> .cc-tk-map[hidden]) .cc-dep-reach { display: none; }
 /* The map in the whole window: the Tokens page's filters and map over everything else. */
-html.cc-map-full #tokens .cc-tk-main { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; padding: 0 var(--cc-main-pad, 0px) var(--cc-space-l); background: var(--cc-bg); overflow: hidden; }
-html.cc-map-full { overflow: hidden; }
 /* A node on one line: its name, then its group after it; a column shows twice as many. */
 .cc-dep-go:not(#cc-none):not(#cc-none-2) { min-height: var(--cc-control-h); padding-block: calc(var(--cc-space-xs) + var(--cc-space-s)); }   /* 16px taller than it was (the owner's, 6 December 2026) */
 .cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2) { flex-direction: row; align-items: baseline; gap: var(--cc-space-s); }
@@ -235,8 +231,7 @@ html.cc-map-full { overflow: hidden; }
 .cc-dep-pick .cc-empty-ic:not(#cc-none) { stroke-width: 1; }   /* drawn large here: a thinner stroke (the owner's, 6 December 2026) */
 #tokens .cc-tk-main:has(> .cc-tk-map:not([hidden])) > .cc-todo-head:not(#cc-none):not(#cc-none-2) { position: relative; top: auto; }   /* the map's columns scroll on their own: its filters' line stays above them, never sliding over the nodes (the owner's, 6 December 2026) */
 .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none):not(#cc-none-2) { z-index: 3; }   /* the chosen node over the impact names it sits between: its whole frame shows (the owner's, 6 December 2026) */
-html.cc-map-full #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { position: relative; top: 0; flex: none; }   /* the whole window: the filters' line stuck at its top */
-html.cc-map-full #tokens .cc-tk-main > .cc-tk-tables:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow: auto; --cc-sticky-top: 0px; --pg-areas-h: 0px; --cc-stick-gap: 0px; --pg-card-head-h: 0px; }   /* the table in the whole window: it scrolls under the filters' line, its head stuck at its top */
 /* Each column drawn whole: its side lines run its full height, under the nodes and on past the last one (the owner's,
    6 December 2026). The column takes the map's whole room, its lines at its nodes' edges. */
-.cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); background: linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) left top / var(--cc-line-width, 1px) 100% no-repeat, linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) right top / var(--cc-line-width, 1px) 100% no-repeat; background-origin: content-box; background-clip: content-box; }
+.cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); background: linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) left top / var(--cc-line-width, 1px) 100% no-repeat, linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) calc(var(--cc-dep-node-w, 100%) - var(--cc-line-width, 1px)) top / var(--cc-line-width, 1px) 100% no-repeat; background-origin: padding-box; }
+.cc-dep-cols > .cc-dep-col:empty:not(#cc-none):not(#cc-none-2) { background: none; }   /* an empty column draws no lines */

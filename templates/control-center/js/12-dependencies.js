@@ -135,7 +135,8 @@
     };
     // The heads are one row above the columns, a table's head with one line under it the page's whole width, and the
     // columns scroll under it, each on its own (the owner's, 3 December 2026).
-    var headHTML = function (label, n) { return '<span class="cc-dep-col-head"><span class="cc-dep-col-label">' + esc(label) + '</span>' + (n == null ? '' : ' ' + countHTML(n)) + '</span>'; };
+    var headHTML = function (label, n) { if (n === 0) return '<span class="cc-dep-col-head" aria-hidden="true"></span>';   // an empty column: no head, no lines, its room kept (the owner's, 6 December 2026)
+      return '<span class="cc-dep-col-head"><span class="cc-dep-col-label">' + esc(label) + '</span>' + (n == null ? '' : ' ' + countHTML(n)) + '</span>'; };
     var colHTML = function (list, none) { return '<div class="cc-dep-col">' + list.map(function (n) { return nodeHTML(n); }).join('') + '</div>'; };   // an empty column keeps its place, its head says 0 (the owner's, 6 December 2026)
     var flat = function (levels, kind) { var out = []; levels.forEach(function (l) { l.forEach(function (x) { if (x.kind === kind) out.push(x); }); }); return out; };
     var byName = function (a, b) { return a.name.localeCompare(b.name); };
@@ -204,18 +205,11 @@
     // One line over the map says what the choice reaches, in the words a change is weighed in: how many tokens and
     // components, in how many products and places; beside it what the lines and numbers mean. A token the page can draw
     // offers to try a value on the components it reaches, drawn live under it and never saved.
-    // The map can take the whole window, the menu and the page's head set aside, for the columns to show more (the
-    // owner's, 6 December 2026): Escape, or the button again, gives the page back.
-    var FULL_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
-    var full = function () { return document.documentElement.classList.contains('cc-map-full'); };
-    var EXPAND = function () { return '<button type="button" class="cc-btn cc-dep-full" aria-pressed="' + full() + '" aria-label="' + (full() ? 'Back to the page' : 'Open in the whole window') + '" title="' + (full() ? 'Back to the page' : 'Open in the whole window') + '">' + FULL_MARK + '</button>'; };
-    var setFull = function (on) { document.documentElement.classList.toggle('cc-map-full', on); var b = reach.querySelector('.cc-dep-full'); if (b) b.outerHTML = EXPAND(); fit(); alignHeads(); lines(); };
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && full() && !e.defaultPrevented && !document.documentElement.classList.contains('cc-panel-open')) setFull(false); });
     var trying = false, LEGEND = '';   // what Figma or the code binds, each component's own panel says (the owner's, 6 December 2026)
     var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var reachLine = function (n, down, al, cs) {
       reach.hidden = false; strip.hidden = !(n && trying);
-      if (!n) { reach.innerHTML = EXPAND(); strip.innerHTML = ''; strip.removeAttribute('style'); return; }
+      if (!n) { reach.innerHTML = ''; strip.innerHTML = ''; strip.removeAttribute('style'); return; }
       var say;
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
@@ -227,7 +221,7 @@
         say = '';
       }
       var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + EXPAND() + LEGEND;
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-expanded="' + trying + '">What if…</button>' : '') + LEGEND;
       if (canTry && trying) tryDraw(n, al, cs); else { trying = false; strip.hidden = true; strip.innerHTML = ''; strip.removeAttribute('style'); }
     };
     // A component's live preview, as its card on the Components page draws it.
@@ -259,9 +253,7 @@
     };
     // The impact and its buttons sit on the filters' line, a row of the page's height saved for the columns.
     var head0 = sec.querySelector('.cc-tk-main > .cc-todo-head'); if (head0) head0.appendChild(reach);
-    if (!reach.innerHTML.trim()) reach.innerHTML = EXPAND(); reach.hidden = false;   // the whole-window button from the start, in the table's view too (the owner's, 6 December 2026)
     reach.addEventListener('click', function (e) {
-      if (e.target.closest('.cc-dep-full')) { setFull(!full()); return; }
       var dc = e.target.closest('[data-dep-detail]'); if (dc) { var x0 = BY[dc.getAttribute('data-dep-detail')]; if (x0) openTokenPanel(x0.name, dc); return; }
       if (!e.target.closest('.cc-dep-try-go')) return;
       trying = !trying; strip.removeAttribute('style'); draw();
@@ -346,11 +338,11 @@
     // Each head as wide as the column under it, so it starts where its nodes start (the owner's, 6 December 2026).
     var alignHeads = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.children;
+      Array.prototype.forEach.call(cs, function (c) { if (!c.classList.contains('cc-dep-col')) return; var st = getComputedStyle(c); c.style.setProperty('--cc-dep-node-w', (c.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) + 'px'); });   // the column's right line on its nodes' right edge, not past its scrollbar's room
       Array.prototype.forEach.call(hs, function (h, i) { var c = cs[i]; if (c && c.classList.contains('cc-dep-col') && hs.length === cs.length) { h.style.flex = 'none'; h.style.width = c.getBoundingClientRect().width + 'px'; } else { h.style.flex = ''; h.style.width = ''; } });
     };
     function fit() {
       if (!shown() || !body.offsetHeight) return;   // measured only where it shows
-      if (full()) { var pad = parseFloat(getComputedStyle(map.closest('.cc-tk-main')).paddingBottom) || 0; map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - body.getBoundingClientRect().top - pad) + 'px'); return; }   // the whole window under the heads
       var mb = map.getBoundingClientRect(), main = sec.closest('.cc-main') || document.body, below = (sec.getBoundingClientRect().bottom - mb.bottom) + (parseFloat(getComputedStyle(sec).marginBottom) || 0) + (parseFloat(getComputedStyle(main).paddingBottom) || 0), under = mb.bottom - body.getBoundingClientRect().bottom;   // the page's own room under the map, and the map's under its columns
       map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - (body.getBoundingClientRect().top + window.scrollY) - below - under) + 'px');
     }

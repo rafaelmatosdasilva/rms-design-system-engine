@@ -344,3 +344,24 @@ function chipSeps(g) {
   if (typeof MutationObserver === 'undefined') return;
   new MutationObserver(function (rs) { rs.forEach(function (r) { var g = r.target.nodeType === 1 && r.target.closest('.cc-chips'); if (g) chipSeps(g); }); }).observe(document.body, { childList: true, subtree: true });
 })();
+
+// The whole control center in full screen (the owner's, 6 December 2026): the bar of search and theme set aside and the
+// browser itself full screen, the menu kept, for a page to have the rest. One button at the bar's end; in full screen
+// it waits in the window's corner, and it, or Escape, gives everything back. A browser that will not go full screen
+// still sets the bar aside.
+(function () {
+  var bar = document.getElementById('cc-controlbar'); if (!bar) return;
+  var root = document.documentElement, b = document.createElement('button');
+  b.type = 'button'; b.className = 'cc-btn cc-full-btn';
+  var OPEN = '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>', SHUT = '<path d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/>';
+  var on = function () { return root.classList.contains('cc-full'); };
+  var paint = function () { var say = on() ? 'Leave full screen' : 'Full screen'; b.setAttribute('aria-pressed', String(on())); b.setAttribute('aria-label', say); b.title = say; b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (on() ? SHUT : OPEN) + '</svg>'; };
+  var set = function (v) { root.classList.toggle('cc-full', v); paint(); window.dispatchEvent(new Event('cc:bars')); window.dispatchEvent(new Event('resize')); };
+  b.addEventListener('click', function () {
+    if (!on()) { set(true); if (root.requestFullscreen) root.requestFullscreen().catch(function () {}); }
+    else { set(false); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); }
+  });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && on()) set(false); });   // the browser's own Escape
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && on() && !document.fullscreenElement && !e.defaultPrevented && !root.classList.contains('cc-panel-open')) set(false); });
+  bar.appendChild(b); paint();
+})();

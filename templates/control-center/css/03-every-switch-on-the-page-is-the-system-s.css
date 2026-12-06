@@ -56,7 +56,7 @@
 /* A page's view switch (viewSwitchHTML, the owner's, 6 December 2026): an icon each, square, as tall as a chip's fill
    beside it; the one not shown muted. */
 .cc-view-switch:not(#cc-none):not(#cc-none-2) { min-height: 0; align-items: stretch; padding: 0; gap: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: transparent; overflow: hidden; }   /* a plain toggle in a line (the owner's, 6 December 2026): no room round the choice, which fills its half and is outlined as a chosen chip is */
-.cc-view-switch > button:not(#cc-none):not(#cc-none-2) { padding: 0; width: var(--cc-control-h-s); height: var(--cc-control-h-s); min-height: 0; flex: none; align-self: stretch; border-radius: calc(var(--cc-control-radius) - var(--cc-line-width, 1px)); }
+.cc-view-switch > button:not(#cc-none):not(#cc-none-2) { padding: 0; width: calc(var(--cc-control-h-s) + var(--cc-space-s)); height: var(--cc-control-h-s); min-height: 0; flex: none; align-self: stretch; border-radius: calc(var(--cc-control-radius) - var(--cc-line-width, 1px)); }
 .cc-view-switch > button:not([aria-pressed="true"]) { color: var(--cc-muted); }
 /* Its choice drawn as a filter chip's choice is (the owner's, 6 December 2026): no fill, a line of the text colour round
    it, its icon in the text colour. */

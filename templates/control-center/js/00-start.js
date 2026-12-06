@@ -226,7 +226,7 @@
     // A signpost: which way the team went, and the way it did not. Its two signs are one shape, mirrored (the owner's,
     // 30 November 2026).
     decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>',
-    tokens: '<path d="M8 2 14 5 8 8 2 5Z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/>',
+    tokens: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>',   // a token, the same mark as the map's empty state (the owner's, 6 December 2026)
     index: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
     health: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',   // a pulse in a square: the system's health
     status: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',

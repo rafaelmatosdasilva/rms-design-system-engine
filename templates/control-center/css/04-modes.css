@@ -97,3 +97,11 @@
    10px above and below its words, 12px at its sides */
 .cc-select-list.cc-select-list { padding: var(--cc-space-s); }
 .cc-dd-option.cc-dd-option { padding: calc(var(--cc-space-s) + var(--cc-space-xxs)) var(--cc-space-m); }
+
+/* The whole control center in full screen: the menu kept, the bar of search and theme set aside; the button to leave
+   waits in the window's corner (the owner's, 6 December 2026). */
+.cc-full-btn:not(#cc-none):not(#cc-none-2) { flex: none; width: var(--cc-control-h); padding: 0; justify-content: center; }
+.cc-full-btn svg { width: var(--cc-mark, 16px); height: var(--cc-mark, 16px); }
+html.cc-full #cc-controlbar > :not(.cc-full-btn) { display: none; }   /* the menu stays (the owner's, 6 December 2026) */
+html.cc-full #cc-controlbar:not(#cc-none) { gap: var(--cc-space-s); }
+html.cc-full #cc-controlbar:not(#cc-none) { position: fixed; top: auto; right: var(--cc-space-l); bottom: var(--cc-space-l); left: auto; z-index: 45; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
