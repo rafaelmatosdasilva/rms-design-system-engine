@@ -163,7 +163,8 @@
       var bcols = function () {
         if (grid.classList.contains('cc-card-grid--list')) return;
         var gs = getComputedStyle(grid), gr = grid.getBoundingClientRect(), L = gr.left + parseFloat(gs.paddingLeft), R = gr.right - parseFloat(gs.paddingRight);
-        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var r = a.getBoundingClientRect(); a.classList.toggle('is-row-first', Math.abs(r.left - L) < 2); a.classList.toggle('is-row-last', Math.abs(r.right - R) < 2); });
+        var topY = Infinity; Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card:not([hidden])'), function (a) { topY = Math.min(topY, a.getBoundingClientRect().top); });
+        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var r = a.getBoundingClientRect(); a.classList.toggle('is-row-first', Math.abs(r.left - L) < 2); a.classList.toggle('is-row-last', Math.abs(r.right - R) < 2); a.classList.toggle('is-top', !a.hidden && Math.abs(r.top - topY) < 2); });
       };
       if (typeof ResizeObserver === 'function') new ResizeObserver(function () { bcols(); }).observe(grid);
       var bfind0 = bfind; bfind = function () { bfind0(); bcols(); };

@@ -1267,8 +1267,8 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 :root:not([data-cc-scheme="dark"]) .cc-soon-copy > .cc-soon-name:not(#cc-none):not(#cc-none-2) { color: color-mix(in srgb, var(--cc-warning-ink) 55%, var(--cc-text)); }   /* Coming soon readable in light (WCAG AA): its amber darkened toward the text, its ground unchanged (was 3.05:1) */
 /* A page's crumb, Foundations / Components: its last step a link back to the cards (the owner's, 3 December 2026). */
 .cc-section-badge .cc-crumb-sep { margin: 0 var(--cc-space-xs); opacity: 0.6; }
-.cc-section-badge .cc-crumb-link { color: inherit; text-decoration: none; }
-.cc-section-badge .cc-crumb-link:hover { color: var(--cc-text); text-decoration: underline; text-underline-offset: 2px; }
+.cc-section-badge .cc-crumb-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }   /* a crumb that goes somewhere is underlined from the start, as the theme editor's trail is (the owner's, 6 December 2026); its separator and the page it is on stay plain */
+.cc-section-badge .cc-crumb-link:hover { color: var(--cc-text); }
 .cc-section-badge .cc-crumb-link:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 /* The menu's fold and open buttons step back at rest, muted as the rail's Mode is, and light up under the pointer
    (the owner's, 3 December 2026) */

@@ -51,6 +51,7 @@
 
     // The first column's list of components, every one the map knows, by name.
     var COMP_IDS = Object.keys(BY).filter(function (k) { return BY[k].kind === 'component'; }).sort(function (a, b) { return BY[a].name.localeCompare(BY[b].name); });
+    tkMapHost.linked = function (name) { var n = BY['t:' + name] || BY_VAR[name]; return !!n && (Object.keys(n.reads).length + Object.keys(n.readBy).length) > 0; };   // the map has something to draw for it
     tkMapHost.counts = function () { return { tokens: TOKEN_IDS.length, components: COMP_IDS.length }; };
     var listing = function () { return tkMapHost.list && tkMapHost.list() === 'components' ? 'component' : 'token'; };
     var sec = document.getElementById('tokens'), box = tkMapHost.box;

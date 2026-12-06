@@ -88,6 +88,8 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 
 .cc-bento > .cc-card:not(#cc-none):not(#cc-none-2):hover { position: relative; z-index: 1; background: transparent; border-right-color: var(--cc-text-2); border-bottom-color: var(--cc-text-2); box-shadow: 0 calc(-1 * var(--cc-line-width, 1px)) 0 0 var(--cc-text-2), calc(-1 * var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2), calc(-1 * var(--cc-line-width, 1px)) calc(-1 * var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* hovered, the box's four lines light up, never its fill (the owner's, 6 December 2026): its own right and bottom, and the neighbours' lines above and to its left drawn over */
 .cc-bento > .cc-card.is-row-first:not(#cc-none):not(#cc-none-2):hover { border-left-color: var(--cc-text-2); box-shadow: 0 calc(-1 * var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* the first in its row has a left line of its own */
+.cc-bento > .cc-card.is-top:not(#cc-none):not(#cc-none-2):hover { box-shadow: inset 0 var(--cc-line-width, 1px) 0 0 var(--cc-text-2), calc(-1 * var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2); }   /* the top row: the bar above sits over the line above it, so its top is drawn just inside */
+.cc-bento > .cc-card.is-top.is-row-first:not(#cc-none):not(#cc-none-2):hover { box-shadow: inset 0 var(--cc-line-width, 1px) 0 0 var(--cc-text-2); }
 .cc-bento > .cc-card:not(#cc-none) > .cc-thumb { background: transparent; }
 .cc-bento > .cc-card:not(#cc-none) > h3 { border-top: 0; background: transparent; }
 .cc-bento > .cc-card:not(#cc-none) > :last-child { background: transparent; }
