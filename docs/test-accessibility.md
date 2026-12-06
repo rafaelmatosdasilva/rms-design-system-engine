@@ -109,6 +109,57 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 - **Signing in and dragging.** A password field that refuses paste or a password manager is found, and so is something moved only by dragging.
 - **An id used twice.** A label's `for`, a table cell's `headers`, an input's `list` or an `aria-*` reference that points at an id two elements share is found. The reference lands on the first one, which may be another copy of the component, so a click on the label ticks a box somewhere else. It is checked with axe-core or without it (WCAG 4.1.2).
 
+### Each check it runs
+
+Each kind of finding the browser check and the check of the code alone can raise, counted once where both raise it. Each gives the same answer every time. The one that leans on a model, a judgement of a screen, runs only when you ask.
+
+- Text below the contrast WCAG AA asks for, measured against what is really painted behind it, in every colour mode.
+- Text that passes contrast but falls below it for people with a colour vision deficiency.
+- An icon that carries meaning below 3:1 against what is behind it.
+- A control whose edge is below 3:1 against what is behind it, so its shape cannot be seen.
+- A control whose edge falls below 3:1 when it is hovered, focused or pressed.
+- A control with no accessible name, or an icon-only button named only by its title.
+- A control named only by its title, a tooltip no one sees on a touch screen or with the keyboard.
+- A control whose state (pressed, checked, expanded) a screen reader is never told.
+- A control that takes focus inside something hidden from screen readers with aria-hidden.
+- A component whose role is not the one its kind of control has.
+- A component that does not expose what its Figma accessibility annotation says it must.
+- A component that does not do what its role promises, such as Space flipping a toggle or ArrowUp stepping a stepper.
+- A state that does not follow the prop that sets it.
+- An id that a label, a table header or an aria reference points at, used by two elements.
+- Something a press shows, such as a toast or an error, that a screen reader never says.
+- A story whose play function, the script the team wrote of a person using it, fails.
+- A control a mouse can click that the keyboard never reaches, or a positive tabindex in the code.
+- A positive tabindex on the page, which breaks the order the keyboard moves in.
+- A keyboard trap: Tab goes round some controls and never leaves them.
+- A modal dialog that lets Tab leave it for the page behind it.
+- A dialog or popover that Escape does not close.
+- A dialog or popover that, once closed, does not give the focus back to what opened it.
+- A menu, list, tab list or radio group whose arrow keys do not move the focus inside it.
+- A control that Enter or Space does not activate.
+- Focus that jumps back up the page as Tab moves on.
+- Focus that lands on something no one can see.
+- A style that removes the focus outline with nothing to put one back.
+- A focused control hidden under something else on the page, such as a bar that stays on screen.
+- A control that shows no focus in Windows high-contrast mode.
+- Text or an icon that falls below contrast in Windows high-contrast mode.
+- A state drawn only by colours that Windows high-contrast mode replaces, so it looks like the rest.
+- A control whose edge disappears in Windows high-contrast mode.
+- Text cut off when a reader sets the wider line, letter and word spacing WCAG allows.
+- Text cut off when the page is zoomed to 200%, or a viewport that blocks zoom.
+- Something that disappears when the page is zoomed.
+- Something that cannot be narrower than a 320 pixel screen, so the page scrolls sideways.
+- A field whose message sits out of the view a magnifier gives of the field.
+- What a control shows on hover that never shows on a tap.
+- A control that acts when pressed, before the pointer is released.
+- An animation that keeps moving when the reader asked for reduced motion, or with no reduced-motion alternative.
+- A page with no main heading, or with more than one.
+- A page with no language set, so a screen reader cannot pick the voice.
+- A single-key shortcut on the whole page, which fires by mistake for voice control.
+- Something that closes by itself too soon for people who read slowly.
+- An action that needs two fingers or more, with no one-finger way to do it.
+- An action on shaking or tilting the device, with no other way to do it.
+
 ### What you get
 
 - Every problem with its fix in plain words, named after the component it is in.

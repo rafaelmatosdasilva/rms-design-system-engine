@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCounts, countLine, countSvg, GREY, BACKGROUNDS, PARTS } from '../lib/check-counts.mjs';
+import { checkCounts, countLine, countSvg, GREY, BACKGROUNDS, PARTS, LISTS, A11Y_CHECKS, a11yKinds } from '../lib/check-counts.mjs';
 import { contrastRatio } from '../lib/a11y-check.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -80,17 +80,35 @@ test('every feature people can use that runs checks of its own has its count lin
   }
 });
 
-test('a feature counted from its proved checks lists each of them where its count links, in their own words', async () => {
-  const { FEATURE_CHECKS } = await import('../lib/feature-checks.mjs');
-  for (const [part, c] of Object.entries(counts)) {
-    if (!PARTS[part].listed) continue;
-    const [file, anchor] = c.docs.split('/docs/')[1].split('#');
-    const text = read(`docs/${file}`);
-    const at = text.split('\n').findIndex((l) => /^### /.test(l) && l.replace(/^### /, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-') === anchor);
-    assert.ok(at >= 0, `${file}#${anchor}`);
-    const rest = text.split('\n').slice(at + 1);
-    const end = rest.findIndex((l) => /^#{1,3} /.test(l));
-    const listed = rest.slice(0, end < 0 ? rest.length : end).filter((l) => l.startsWith('- ')).map((l) => l.slice(2).replace(/\.$/, ''));
-    assert.deepEqual(listed, FEATURE_CHECKS[part].map(([, , says]) => says), `${file}#${anchor} lists ${part}'s checks`);
+// The bullets of one docs section (a ### heading, up to the next heading of level 1 to 3), each in its own words: a bold
+// title before them, as **A record edited in place.**, is the reader's handle and left out.
+function listedAt(where) {
+  const [file, anchor] = where.split('#');
+  const lines = read(`docs/${file}`).split('\n');
+  const at = lines.findIndex((l) => /^### /.test(l) && l.replace(/^### /, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-') === anchor);
+  assert.ok(at >= 0, `docs/${file} has a section #${anchor}`);
+  const rest = lines.slice(at + 1);
+  const end = rest.findIndex((l) => /^#{1,3} /.test(l));
+  return rest.slice(0, end < 0 ? rest.length : end).filter((l) => l.startsWith('- '))
+    .map((l) => l.slice(2).replace(/^\*\*[^*]+\*\* /, '').replace(/\.$/, ''));
+}
+
+test('every count stands on a list, and the docs its line links to list each check on it, in order', () => {
+  for (const [part, p] of Object.entries(PARTS)) {
+    if (!p.says) continue;   // Measure Figma-code parity: its gates are a table sync-docs.mjs keeps from audit.mjs
+    assert.deepEqual(listedAt(counts[part].docs.split('/docs/')[1]), p.says(ENGINE), `${p.docs} lists ${part}'s checks`);
   }
+});
+
+test('every feature with registered checks lists each of them in its docs, Coming soon ones too', async () => {
+  const { FEATURE_CHECKS } = await import('../lib/feature-checks.mjs');
+  for (const [feature, list] of Object.entries(FEATURE_CHECKS)) {
+    const where = LISTS[feature] ?? PARTS[feature]?.docs;
+    assert.ok(where, `${feature}: where its checks are listed (check-counts.mjs LISTS)`);
+    assert.deepEqual(listedAt(where), list.map(([, , says]) => says), `${where} lists ${feature}'s checks`);
+  }
+});
+
+test('each kind of accessibility finding is said once in A11Y_CHECKS', () => {
+  assert.deepEqual(Object.keys(A11Y_CHECKS).sort(), a11yKinds(ENGINE).sort());
 });
