@@ -175,6 +175,7 @@
       finders();
       fit();
       var c0 = cols.querySelector('.cc-dep-col--all'); if (c0) c0.scrollTop = kept;
+      alignHeads();
       if (lit && focus) light(lit); else { lit = null; map.classList.remove('is-lighting'); lines(); }
     };
     // One line over the map says what the choice reaches, in the words a change is weighed in: how many tokens and
@@ -249,13 +250,13 @@
           if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);
-            if (on ? (on[k] || k === f) && (on[to] || to === f) : true) hot += arc; else d += arc;
+            if (on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f) hot += arc; else d += arc;
             return;
           }
           if (a.left > b.left) { var sw = a; a = b; b = sw; }   // drawn from the one on the left, whichever reads the other
           var x1 = a.right - mb.left, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left, y2 = b.top + b.height / 2 - mb.top, mx = (x1 + x2) / 2;
           var p = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-          if (on ? (on[k] || k === f) && (on[to] || to === f) : true) hot += p; else d += p;   // all the map shows is the choice's path, all of it lit; a pressed node narrows it to its own   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
+          if (on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f) hot += p; else d += p;   // chosen, only its own lines marked; a pressed node lights its whole path (the owner's, 6 December 2026)   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
         });
       });
       // Over the chosen path, short dashes drift from left to right: a change flowing from the token to what it reaches
@@ -307,13 +308,18 @@
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus && !e.target.closest('input')) { e.preventDefault(); if (lit) light(null); else go(null); } });   // the light first, then the choice   // Escape lets the choice go too
     map.addEventListener('scroll', lines, true);   // the map, and each column as it scrolls on its own
     // The columns fit the window from where they start, so only they scroll and never the page (the owner's, 3 December 2026).
+    // Each head as wide as the column under it, so it starts where its nodes start (the owner's, 6 December 2026).
+    var alignHeads = function () {
+      var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.children;
+      Array.prototype.forEach.call(hs, function (h, i) { var c = cs[i]; if (c && c.classList.contains('cc-dep-col') && hs.length === cs.length) { h.style.flex = 'none'; h.style.width = c.getBoundingClientRect().width + 'px'; } else { h.style.flex = ''; h.style.width = ''; } });
+    };
     function fit() {
       if (!shown() || !body.offsetHeight) return;   // measured only where it shows
       var mb = map.getBoundingClientRect(), main = sec.closest('.cc-main') || document.body, below = (sec.getBoundingClientRect().bottom - mb.bottom) + (parseFloat(getComputedStyle(sec).marginBottom) || 0) + (parseFloat(getComputedStyle(main).paddingBottom) || 0), under = mb.bottom - body.getBoundingClientRect().bottom;   // the page's own room under the map, and the map's under its columns
       map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - (body.getBoundingClientRect().top + window.scrollY) - below - under) + 'px');
     }
-    window.addEventListener('resize', function () { fit(); lines(); });
-    if (window.ResizeObserver) new ResizeObserver(function () { fit(); lines(); }).observe(map);
+    window.addEventListener('resize', function () { fit(); alignHeads(); lines(); });
+    if (window.ResizeObserver) new ResizeObserver(function () { fit(); alignHeads(); lines(); }).observe(map);
     // The Tokens page drives it: it draws when its view is the map, and hands it the pick from the address it opened on.
     // What a token reaches, as the map's columns list it, for its panel to say the same in the same order (the owner's,
     // 6 December 2026): its alias tokens however far, the components, the products and their places, its impact.

@@ -204,6 +204,5 @@
 @keyframes cc-dep-flow { to { stroke-dashoffset: -24; } }
 @media (prefers-reduced-motion: reduce) { .cc-dep-flow { animation: none; } }
 .cc-dep-col:last-child:not(#cc-none) { padding-right: 0; scrollbar-gutter: auto; }   /* the last column flush with the page's right edge (the owner's, 6 December 2026) */
-.cc-dep-map:not(.is-lighting) .cc-dep-cols .cc-dep-node[data-node] > .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-color: var(--cc-text); }   /* everything on the choice's path marked (the owner's, 6 December 2026) */
 .cc-users-grid.cc-tk-products { grid-template-columns: minmax(0, 1fr) auto; }   /* a product, then its places */
 .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: var(--cc-a3); }   /* the node pressed, filled, apart from those it lights (the owner's, 6 December 2026) */
