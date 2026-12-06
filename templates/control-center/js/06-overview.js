@@ -277,10 +277,23 @@
     // Squeezed to the card, a component can spill out of its own box (a modal's buttons past its panel): it is drawn
     // as wide as its content needs, then scaled down with the rest.
     k.style.width = ''; k.style.maxWidth = '';
+    // In the bento a component that takes the room it is given (a bar, a table row) fills its box, inset as the card's
+    // title is, never drawn at the least it needs and left floating (the owner's, 6 December 2026). One with a size of
+    // its own (a swatch) keeps it. Its box is judged on what it needs first, below.
+    var fill = '', bc0 = at.parentNode, inBento = bc0 && bc0.dataset && bc0.dataset.bento && bc0.parentNode.classList.contains('cc-bento');
+    if (inBento && !/^inline/.test(getComputedStyle(k).display) && !/^(BUTTON|A|LABEL|INPUT)$/.test(k.tagName) && k.getAttribute('role') !== 'button') {
+      // Fluid, and made to fill: given the room, its own parts spread over it (a bar's ends apart, a field's input
+      // growing). A button or a badge only grows its padding, so it keeps the size it needs.
+      var spread = function () { var l = Infinity, r = -Infinity; Array.prototype.forEach.call(k.children, function (e) { var b = e.getBoundingClientRect(); if (b.width) { l = Math.min(l, b.left); r = Math.max(r, b.right); } }); return r > l ? r - l : 0; };
+      var dir = at.style.flexDirection, al = k.style.alignSelf, was0 = spread(); at.style.flexDirection = 'column'; k.style.alignSelf = 'stretch';
+      var fluid = k.offsetWidth >= at.clientWidth - 2 && spread() > was0 + 8; at.style.flexDirection = dir; k.style.alignSelf = al;
+      var side = parseFloat(getComputedStyle(bc0.querySelector('h3') || at).paddingLeft) || 16;
+      if (fluid) { fill = (at.clientWidth - 2 * side) + 'px'; k.style.maxWidth = 'none'; k.style.width = fill; }
+    }
     var over = k.scrollWidth - k.clientWidth; if (over > 1) { k.style.maxWidth = 'none'; k.style.width = (k.offsetWidth + over) + 'px'; }
     // Nor squeezed so its parts run into each other (a bar's label under its search, the owner's, 3 December 2026): when
     // it needs more room than the card gives, it is drawn at the width its content asks for, then scaled down whole.
-    else { var was = k.offsetWidth; k.style.maxWidth = 'none'; k.style.width = 'max-content'; var need = k.offsetWidth; if (need > was + 1) k.style.width = need + 'px'; else { k.style.width = ''; k.style.maxWidth = ''; } }
+    else { var was = k.offsetWidth; k.style.maxWidth = 'none'; k.style.width = 'max-content'; var need = k.offsetWidth; if (need > was + 1) k.style.width = need + 'px'; else { k.style.width = fill || ''; k.style.maxWidth = fill ? 'none' : ''; } }
     // and a part whose words still run past its own box (a label squeezed beside a search) widens it the rest
     for (var tries = 0; tries < 3; tries++) {
       var extra = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) { var cs = getComputedStyle(e); if (cs.overflowX !== 'visible' || !e.clientWidth) return; var d = e.scrollWidth - e.clientWidth; if (d > extra) extra = d; });
@@ -301,6 +314,7 @@
       var cw = at.clientWidth, dw = R - L, dh = B - T;
       bc.dataset.bento = dw >= cw * 0.8 && dh >= 100 ? 'big' : dw >= cw * 0.95 ? 'wide' : 'one';
       if (bc.dataset.bento !== 'one') return;
+      return fitThumb(at);   // fitted again in its box, filling it if it is fluid
     }
     var a = at.getBoundingClientRect(), kb = k.getBoundingClientRect();
     var pad = at.clientHeight < 100 ? 8 : 24, f = Math.min(1, (at.clientWidth - pad) / (R - L), (at.clientHeight - pad) / (B - T));   // a row's small picture keeps a smaller margin

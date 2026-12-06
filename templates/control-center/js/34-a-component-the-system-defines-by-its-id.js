@@ -35,7 +35,7 @@
   // copies of every component, so each part measured them all again, and a big system's Activity alone (50,000
   // elements) made a part's every resize take seconds, until the browser stopped answering.
   if (ALL && ONLY) { document.body.classList.add('cc-only'); var onlySt = document.createElement('style'); onlySt.textContent = 'body.cc-only main > :not(.cc-only-keep) { display: none !important; }'; document.head.appendChild(onlySt); }
-  if (!COMPONENTS.length && !FLAT.length) { var empty = document.createElement('p'); empty.className = 'pg-empty'; empty.textContent = 'Nothing agreed yet.'; main.appendChild(empty); }
+  if (!COMPONENTS.length && !FLAT.length) { var empty = document.createElement('div'); empty.className = 'cc-empty'; empty.setAttribute('role', 'status'); empty.innerHTML = emptyHTML('none', 'Nothing agreed yet', 'The components show here once Figma and the code agree on one.'); main.appendChild(empty); }
 
   // The menu. On a wide screen it is always there. On a tablet or a phone the system's own button with three lines,
   // named Menu for a screen reader, sits first in the page's top bar, beside the search and the mode, and opens the
@@ -159,7 +159,7 @@
       found = hits.filter(function (r) { return scope === 'all' || kindOf(r) === scope; })
         .sort(function (a, b) { var p = function (r) { var l = r.label.toLowerCase(); return l === words.join(' ') ? 0 : l.indexOf(words[0]) === 0 ? 1 : l.indexOf(words[0]) >= 0 ? 2 : 3; }; return p(a) - p(b); }).slice(0, 60);
       results.innerHTML = found.length ? found.map(function (r, n) { return '<a href="' + esc(r.href) + '" data-n="' + n + '"><span class="cc-result"><span>' + esc(r.label) + '</span><span class="cc-result-kind">' + esc(r.kind) + '</span></span></a>'; }).join('')
-        : '<p class="cc-search-none" role="status">Nothing matches ' + esc(q.value.trim()) + '.</p>';
+        : '<div class="cc-empty" role="status">' + emptyHTML('search', 'Nothing matches ' + q.value.trim(), 'Check the spelling, or try part of the name.') + '</div>';
     };
     results.addEventListener('click', function (e) { var a = e.target.closest('a[data-n]'); if (!a) return; e.preventDefault(); go(found[+a.dataset.n]); });
     q.addEventListener('input', search);

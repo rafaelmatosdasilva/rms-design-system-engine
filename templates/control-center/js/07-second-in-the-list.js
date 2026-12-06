@@ -1932,7 +1932,7 @@
       }).join('');
     }
     if (!DEC_ALL.length) {
-      sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none" role="note">' + decFlow() + '<p class="cc-page-none-head">No decisions yet</p><p class="cc-page-none-say">Every choice your team makes on these pages shows up here, with who decided and why.</p></div>');
+      sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none cc-empty" role="note">' + decFlow() + emptyHTML('', 'No decisions yet', 'Every choice your team makes on these pages shows up here, with who decided and why.') + '</div>');
       var flow = sec.querySelector('.cc-dec-flow');
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { decLines(flow); }).observe(flow); else decLines(flow);
       return;

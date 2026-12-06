@@ -1060,10 +1060,6 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }   /* a request written out, its button beside it, and the line under them once copied */
 .cc-ask > code { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); overflow-wrap: anywhere; }   /* the words it starts with, on their own line above the button */
 .cc-page-none { padding: calc(var(--cc-space-xxl) + var(--cc-space-l)) var(--cc-cell-x); text-align: center; }   /* a page with nothing yet: a dashed space where its entries will be, never a tinted box, since nothing is wrong */
-.cc-page-none-mark { width: calc(var(--cc-space-xxl) + var(--cc-space-xl)); height: calc(var(--cc-space-xxl) + var(--cc-space-xl)); color: var(--cc-muted); stroke-width: 0.8; }   /* its menu mark, drawn large and thin */
-.cc-page-none-head { margin: var(--cc-space-s) 0 var(--cc-space-xs); }   /* between the text and the page's title */
-.cc-page-none-say { margin: 0 auto; max-width: 24rem; font-size: var(--cc-s); color: var(--cc-muted); line-height: var(--cc-lh); }
-.cc-page-none-act { margin-top: var(--cc-space-l); }
 .cc-page-none-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-s); }   /* the page's own buttons, side by side: only their spacing is set here */
 .cc-page-none .cc-ask { flex-direction: column; }   /* the request, then its button under it, then what to do once copied */
 .cc-page-none .cc-ask > code { flex-basis: auto; }

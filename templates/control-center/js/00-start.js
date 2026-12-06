@@ -272,8 +272,7 @@
   // to start it (an askHTML, or soonLabel while it cannot be started yet), in a dashed space where its entries will be.
   // Never a tinted box: nothing is wrong, it is only empty.
   function pageNone(id, head, say, action) {
-    return '<div class="cc-page-none" role="note">' + navMark(id).replace('class="cc-nav-mark"', 'class="cc-page-none-mark"')
-      + '<p class="cc-page-none-head">' + esc(head) + '</p><p class="cc-page-none-say">' + esc(say) + '</p>' + (action ? '<div class="cc-page-none-act">' + action + '</div>' : '') + '</div>';
+    return '<div class="cc-page-none cc-empty" role="note">' + emptyHTML(navMark(id), head, say, action) + '</div>';
   }
   // A page with nothing to show still has its place in the menu and its title, and says so with pageNone (the owner's,
   // 23 November 2026): no page is left out of the menu for being empty, Templates apart (08-each-kind-once.js), which
@@ -309,9 +308,14 @@
     pick: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>',   // nothing chosen yet: a token, waiting to be picked
     unlinked: '<path d="M8.8 5.4l1.7-1.7a2.1 2.1 0 0 1 3 3l-1.7 1.7M7.2 10.6l-1.7 1.7a2.1 2.1 0 0 1-3-3l1.7-1.7"/><path d="M6 2.5V4M2.5 6H4M10 13.5V12M13.5 10H12"/>'   // a link broken: nothing reaches it, or it reaches nothing
   };
-  function emptyHTML(kind, title, hint) {
-    return '<span class="cc-empty-mark"><svg class="cc-empty-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (EMPTY_MARK[kind] || EMPTY_MARK.none) + '</svg></span>'
-      + '<strong class="cc-empty-title">' + esc(title).replace(/\n/g, '<br>') + '</strong>' + (hint ? '<span class="cc-empty-hint">' + esc(hint) + '</span>' : '');
+  // Every empty state in the control center is this one (the owner's, 6 December 2026): its mark centred over a title,
+  // a line on what to try, and the action that fills it, if any. The mark is a kind above, a page's own menu mark
+  // (its svg) or none (a page that draws its own picture, as Decisions does).
+  function emptyHTML(kind, title, hint, act) {
+    var mark = kind === '' ? '' : /^<svg/.test(kind || '') ? kind.replace(/class="[^"]*"/, 'class="cc-empty-ic"')
+      : '<svg class="cc-empty-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (EMPTY_MARK[kind] || EMPTY_MARK.none) + '</svg>';
+    return (mark ? '<span class="cc-empty-mark">' + mark + '</span>' : '')
+      + '<strong class="cc-empty-title">' + esc(title).replace(/\n/g, '<br>') + '</strong>' + (hint ? '<span class="cc-empty-hint">' + esc(hint) + '</span>' : '') + (act ? '<div class="cc-empty-act">' + act + '</div>' : '');
   }
   function searchEmptyHTML(what) { return '<div class="cc-empty" role="status">' + emptyHTML('search', 'No ' + what + ' found', 'Check the spelling, or try part of the name.') + '</div>'; }
   function navCount(id, n) { var a = nav.querySelector('a[href="#' + id + '"]'); if (a && n) a.insertAdjacentHTML('beforeend', '<span class="cc-nav-end">' + countHTML(n) + '</span>'); }

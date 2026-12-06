@@ -124,8 +124,6 @@
 .cc-dep-col--all:not(#cc-none) { align-self: auto; overflow-y: auto; }   /* every token, scrolling as the others do */
 .cc-dep-col--all > .cc-dep-node[data-node] { position: sticky; top: 0; bottom: 0; z-index: 1; border-radius: var(--cc-control-radius); background: var(--cc-bg); }   /* the chosen token stays in view as its list scrolls past it, the list passing under it (the owner's, 6 December 2026) */
 .cc-dep-pick { flex: 2 1 0; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); }
-.cc-dep-pick .cc-empty:not(#cc-none) { align-items: center; text-align: center; }   /* nothing chosen yet: in the middle of the map's room (the owner's, 6 December 2026) */
-.cc-dep-pick .cc-empty-ic { width: calc(var(--cc-space-xxl) * 1.5); height: calc(var(--cc-space-xxl) * 1.5); }
 .cc-dep-col-head:not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-xs); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); box-sizing: border-box; height: var(--cc-head-h); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* a table head's look, over the columns */
 .cc-dep-col-head.is-finding > :not(.cc-col-find) { display: none; }   /* finding, the field takes the head as a table's does */
 .cc-dep-col-head .cc-col-find:not(#cc-none) { flex: 1 1 auto; }
