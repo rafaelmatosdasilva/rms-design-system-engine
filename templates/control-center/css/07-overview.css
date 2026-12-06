@@ -70,8 +70,20 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .cc-bento > .cc-card[hidden]:not(#cc-none) { display: none; }
 /* No cards in the bento (the owner's, 6 December 2026): the drawings on the page itself, parted by hairlines that run the
    main column's full width, as a table's rows do. */
-.cc-card-grid.cc-bento:not(#cc-none) { gap: 0; margin-inline: calc(-1 * var(--cc-main-pad)); margin-top: calc(-1 * var(--cc-space-xxl)); border-bottom: var(--cc-line); }
-.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; box-shadow: none; background: transparent; border-right: var(--cc-line); border-top: var(--cc-line); margin-top: -1px; transform: none; }
+.cc-card-grid.cc-bento:not(#cc-none) { gap: 0; margin-inline: calc(-1 * var(--cc-main-pad)); padding-inline: var(--cc-main-pad); margin-top: calc(-1 * var(--cc-space-xxl)); }
+.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; box-shadow: none; background: transparent; border-right: var(--cc-line); border-bottom: var(--cc-line); transform: none; overflow: visible; }
+.cc-bento > .cc-card.is-row-last:not(#cc-none):not(#cc-none-2) { border-right: 0; }
+/* A row's line carried through the side padding, under the first and the last tile, so every line runs edge to edge. */
+.cc-bento > .cc-card.is-row-first::before, .cc-bento > .cc-card.is-row-last::before { content: ''; position: absolute; bottom: -1px; width: var(--cc-main-pad); border-bottom: var(--cc-line); pointer-events: none; }
+.cc-bento > .cc-card.is-row-first::before { left: calc(-1 * var(--cc-main-pad)); }
+.cc-bento > .cc-card.is-row-last::before { right: calc(-1 * var(--cc-main-pad)); }
+.cc-bento > .cc-card.is-row-first.is-row-last::before { width: auto; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad)); }
+/* The name with room under it, level with the arrow: one 24px line, the arrow's 16px centred on it. A row's first name
+   starts where the page's title does, its last arrow ends where the page's padding begins, as a table's row does. */
+.cc-bento > .cc-card:not(#cc-none) > h3:not(#cc-none) { padding: var(--cc-space-m) calc(var(--cc-space-l) * 2 + var(--cc-mark)) var(--cc-space-xl) var(--cc-space-l); line-height: 24px; }
+.cc-bento > a.cc-card:not(#cc-none)::after { bottom: calc(var(--cc-space-xl) + (24px - var(--cc-mark)) / 2); right: var(--cc-space-l); }
+.cc-bento > .cc-card.is-row-first:not(#cc-none) > h3:not(#cc-none) { padding-left: 0; }
+.cc-bento > a.cc-card.is-row-last:not(#cc-none)::after { right: 0; }
 .cc-bento > .cc-card:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-a1); }
 .cc-bento > .cc-card:not(#cc-none) > .cc-thumb { background: transparent; }
 .cc-bento > .cc-card:not(#cc-none) > h3 { border-top: 0; background: transparent; }

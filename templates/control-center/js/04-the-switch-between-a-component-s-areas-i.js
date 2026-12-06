@@ -46,7 +46,10 @@
     // query of its own (a data-theme the product sets): then the page sets the mode the device asks for, and follows it
     // when it changes, until a mode is picked by hand.
     var PREFERS = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, AUTO = {};
-    function darkOf(axis) { return axis.colour && !axis.media && !axis.classes && axis.attr ? axis.values.filter(function (v) { return v.value && /dark|night/i.test(v.label + ' ' + v.value); })[0] || null : null; }
+    // A mode the system writes as a media query (dark-media) is followed by its attribute too: a brand's own dark values
+    // sit under it ([data-color="dark"]), so a page opened in Auto on a dark device drew its components light until the
+    // mode was switched by hand (the owner's, 6 December 2026: the components follow the mode chosen).
+    function darkOf(axis) { return axis.colour && !axis.classes && axis.attr ? axis.values.filter(function (v) { return v.value && /dark|night/i.test(v.label + ' ' + v.value); })[0] || null : null; }
     function deviceValue(axis) {
       var d = darkOf(axis); if (d && PREFERS && PREFERS.matches) return d.value;
       return axis.restValue != null ? axis.restValue : (axis.values.filter(function (v) { return v !== d; })[0] || axis.values[0]).value;

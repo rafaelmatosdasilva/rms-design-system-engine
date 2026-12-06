@@ -158,6 +158,15 @@
         Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var on = !w || (a.dataset.name || '').indexOf(w) >= 0; a.hidden = !on; if (on) n++; });
         bnone.hidden = n > 0;
       };
+      // Each tile knows whether it starts or ends a row, so the first and last keep the page's own side padding while the
+      // lines run the main column's full width (the owner's, 6 December 2026).
+      var bcols = function () {
+        if (grid.classList.contains('cc-card-grid--list')) return;
+        var gs = getComputedStyle(grid), gr = grid.getBoundingClientRect(), L = gr.left + parseFloat(gs.paddingLeft), R = gr.right - parseFloat(gs.paddingRight);
+        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var r = a.getBoundingClientRect(); a.classList.toggle('is-row-first', Math.abs(r.left - L) < 2); a.classList.toggle('is-row-last', Math.abs(r.right - R) < 2); });
+      };
+      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { bcols(); }).observe(grid);
+      var bfind0 = bfind; bfind = function () { bfind0(); bcols(); };
       bq.addEventListener('input', bfind);
       bq.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bq.value) { e.preventDefault(); bq.value = ''; bfind(); } });
       bclr.addEventListener('click', function () { bq.value = ''; bfind(); bq.focus(); });
