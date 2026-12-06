@@ -2032,10 +2032,10 @@
     var TK_VIEW_MARK = { table: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/>', map: '<circle cx="8" cy="3.5" r="1.75"/><circle cx="3.5" cy="12.5" r="1.75"/><circle cx="12.5" cy="12.5" r="1.75"/><path d="M8 5.25V8M3.5 10.75V9a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1.75"/>' };   // a grid for the table, one node over two for the map
     var state = { coll: '', group: '', kind: '', q: '', mod: null, view: '' };   // mod: null until the page opens on its biggest modifier · view: '' the table, 'map' the map
     // From the address: #tokens?collection=Theme&group=advanced/button&show=colour&q=gap.
-    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; })();
+    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; state.mapAt = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null; })();   // the map's pick, kept until the map is in
     var tkLink = function () {
       if (location.hash.indexOf('#tokens') !== 0) return;
-      var q = []; if (state.view === 'map') { q.push('view=map'); var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : ''; if (mk) q.push(mk); }
+      var q = [state.view === 'map' ? 'view=map' : 'view=table']; if (state.view === 'map') { var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : state.mapAt ? (state.mapAt[0] === 't' ? 'token=' + encodeURIComponent(state.mapAt.slice(2)).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(state.mapAt.slice(2))) : ''; if (mk) q.push(mk); }
       if (state.mod) q.push('modifier=' + encodeURIComponent(state.mod)); if (state.group) q.push('group=' + encodeURIComponent(state.group)); if (state.kind) q.push('show=' + encodeURIComponent(state.kind)); if (state.q) q.push('q=' + encodeURIComponent(state.q));
       var pk = new URLSearchParams(location.hash.split('?')[1] || '').get('panel'); if (pk) q.push('panel=' + encodeURIComponent(pk).replace(/%2F/g, '/').replace(/%3A/g, ':'));   // an open panel's address stays
       var h = '#tokens' + (q.length ? '?' + q.join('&') : ''); if (h !== location.hash) history.replaceState(null, '', h);
@@ -2046,7 +2046,7 @@
     var tables = box.querySelector('.cc-tk-tables'), mapBox = box.querySelector('.cc-tk-map');
     // The map's place, filled by 12-dependencies.js (draw, pick, key): it draws in mapBox while the page shows it, and its
     // choice goes in the page's address beside the view.
-    tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null };
+    tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null, ready: function () { if (state.mapAt) { tkMapHost.pick(state.mapAt); state.mapAt = null; } if (!tk.hidden) draw(); } };   // the map's part runs after this page drew: once it is in, the line gains the switch and the map its pick from the address
     var matches = function (r, ignore) {
       if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
@@ -2281,6 +2281,9 @@
     // Another page sends someone here (#tokens?collection=…&group=…&token=…): that view, the token's row in view.
     var tkFocus = function (name) { var row = Array.prototype.find.call(tables.querySelectorAll('tr[data-token]'), function (tr) { return tr.getAttribute('data-token') === name; }); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('is-target'); setTimeout(function () { row.classList.remove('is-target'); }, 1600); } };
     window.addEventListener('hashchange', function () {
+      // The page itself, from the menu or a plain link, always opens on the table (the owner's, 6 December 2026): only an
+      // address that asks for the map opens it.
+      if (location.hash === '#tokens') { if (state.view === 'map') { state.view = ''; draw(); } return; }
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
       state.view = q.get('view') === 'map' ? 'map' : '';

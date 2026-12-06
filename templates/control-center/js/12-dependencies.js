@@ -86,6 +86,7 @@
       if (n && n.kind === 'component') return '<div class="cc-dep-col cc-dep-col--centre">' + nodeHTML(n, true) + '</div>';
       return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + TOKEN_IDS.map(function (k) { return k === (n && n.id) ? nodeHTML(BY[k], true) : nodeHTML(BY[k], false, true); }).join('') + '</div>';
     };
+    var unlinked = function (say) { return '<div class="cc-dep-pick"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
     var draw = function () {
       var n = focus;
       if (!n) {
@@ -95,11 +96,11 @@
       } else if (n.kind === 'token') {
         var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName);
         heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + (al.length ? headHTML('Alias token', al.length) : '') + (cs.length ? headHTML('Affected component', cs.length) : '');
-        cols.innerHTML = firstCol(n) + (al.length ? colHTML(al) : '') + (cs.length ? colHTML(cs) : '');
+        cols.innerHTML = firstCol(n) + (al.length ? colHTML(al) : '') + (cs.length ? colHTML(cs) : '') + (al.length || cs.length ? '' : unlinked('No alias tokens or components\nreference this variable.'));   // never a map with one column and nothing beside it (the owner's, 6 December 2026)
       } else {
         var own = Object.keys(n.reads).map(function (k) { return BY[k]; }).sort(byName);
         heads.innerHTML = headHTML('Component') + (own.length ? headHTML('Bound tokens', own.length) : '');
-        cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) : '');
+        cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) : unlinked('No tokens are bound\nto this component.'));
       }
       finders();
       fit();
@@ -174,9 +175,9 @@
     }
     window.addEventListener('resize', function () { fit(); lines(); });
     if (window.ResizeObserver) new ResizeObserver(function () { fit(); lines(); }).observe(map);
-    // The Tokens page drives it: it draws when its view is the map, from the address it opened on.
-    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); if (q.get('view') !== 'map') return; pick(q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null); })();
+    // The Tokens page drives it: it draws when its view is the map, and hands it the pick from the address it opened on.
     tkMapHost.pick = pick;
     tkMapHost.draw = draw;
     tkMapHost.key = function () { return !focus ? '' : (focus.kind === 'token' ? 'token=' + encodeURIComponent(focus.name).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(focus.name)); };
+    tkMapHost.ready();
   })();

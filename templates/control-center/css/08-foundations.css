@@ -104,10 +104,16 @@
 .cc-ty-th-again:not(#cc-none) { position: absolute; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }   /* the part said again for a row's panel, unseen in the head */
 /* The Tokens page's Map (the owner's, 3 December 2026, a view of the Tokens page since 6 December): a map of nodes, every
    token on its left, what the chosen one reaches on its right, a line from each node to each one it reads. */
-.cc-tk-view > button { padding: 0; width: var(--cc-control-h-s); }   /* an icon each, the switch as tall as the chips beside it (the owner's, 6 December 2026) */
+.cc-tk-view > button { padding: 0; width: var(--cc-control-h-s); height: var(--cc-control-h-s); min-height: 0; flex: none; align-self: center; }   /* an icon each, square, as tall as a chip's fill beside it (the owner's, 6 December 2026) */
+.cc-tk-view { min-height: 0; align-items: center; }
+.cc-tk-view > button:not([aria-pressed="true"]):not(.selected) { color: var(--cc-muted); }
 .cc-tk-view svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-main:has(> #tokens:not([hidden]) .cc-tk-map:not([hidden])) { padding-bottom: 0; }
+#tokens:has(.cc-tk-map:not([hidden])) { margin-bottom: 0; }   /* the map's lists run to the window's edge, never stopping short of it (the owner's, 6 December 2026) */
 .cc-tk-filter > .cc-chips[hidden] { display: none; }   /* the map has no filters, and keeps their line */
-.cc-tk-map[hidden], .cc-tk-tables[hidden] { display: none; }
+.cc-il-codes > .cc-btn[hidden] { display: none; }   /* a name past the first few, a system button, waits for N more */
+.cc-tk-main:has(> .cc-tk-tables[hidden]) { gap: 0; }   /* the map sits right under the switch's line: no strip left from the tables' spacing (the owner's, 6 December 2026) */
+.cc-tk-main > .cc-tk-map[hidden], .cc-tk-main > .cc-tk-tables[hidden] { display: none; }   /* above the tables' own flex rule */
 .cc-tk-deps-go { margin-top: var(--cc-space-m); }
 .cc-dep { position: relative; }   /* the first column's finds open under its head */
 .cc-dep-hits:not([hidden]) { position: absolute; top: calc(var(--cc-head-h) + var(--cc-space-xs)); left: 0; z-index: 5; display: flex; flex-direction: column; min-width: calc(var(--cc-space-xxl) * 10); padding: var(--cc-space-xs); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); }
