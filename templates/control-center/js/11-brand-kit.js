@@ -778,12 +778,12 @@
       if (third && (ofComponent(third) || !differs(third, [hero, second]) || (/tertiary/i.test(third.figma) && !/(^|\/)tertiary/i.test(third.figma)))) third = own.find(function (t) { return differs(t, [hero, second]) && /(^|\/)tertiary/i.test(t.figma); }) ||
         prim.filter(function (t) { return !ofComponent(t) && differs(t, [hero, second]); }).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
       if (hero) {
-        var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(t.figma) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
+        var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(tkCodeOf(t.figma)) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
         html += '<div class="cc-bk-hero"><div class="cc-bk-tile cc-bk-tile--hero" ' + paint(hero) + '><span class="cc-bk-hero-ghost" aria-hidden="true"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</span><div class="cc-bk-tile-head"><b class="cc-bk-brand">' + esc(bkBrand()) + '</b><span>' +
           (DATA.version ? 'v' + esc(String(DATA.version).replace(/^v/, '')) + '  ·  ' : '') + plural(Object.keys(colls).length, 'collection', 'collections') + '  ·  ' + plural(BK_ALL.length, 'token', 'tokens') + '</span></div>' +
           '<div><div class="cc-bk-big"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</div><div class="cc-bk-tile-sub">' + esc(famName) +
           weights.map(function (w) { return '<span class="cc-bk-weight" style="' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:' + esc(bkCss(w)) + '">' + esc(bkLeaf(w.figma).replace(/weight$/i, '') || 'weight') + '</span>'; }).join('') + '</div></div>' +
-          '<div class="cc-bk-tile-foot"><span>' + esc(hero.figma) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
+          '<div class="cc-bk-tile-foot"><span>' + esc(tkCodeOf(hero.figma)) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
           '<div class="cc-bk-side">' + (second ? tile(second) : '') + (third ? tile(third) : '') + '</div></div>';
       }
       // 2. Colour: the primitive ramps in Figma's order, the greyest one as a wall; the colours that stand alone as cards.
@@ -795,11 +795,11 @@
       var wall = strips.slice().sort(function (a, b) { return greyOf(a) - greyOf(b) || byKey[b].length - byKey[a].length; })[0];
       if (wall) {
         var wl = byKey[wall];
-        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(t.figma + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
+        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
       }
       html += '%%BK-SW%%';   /* the colours that stand alone go here, under the neutral ramp (built just below) */
       strips.filter(function (k) { return k !== wall; }).forEach(function (k) {
-        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(t.figma + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
+        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
       });
       alone = alone.filter(function (t) { return used[t.figma] && t !== hero && t !== second && t !== third; });
       html += '%%BK-RUN%%';   // the running values go here, above the colour cards (built further down, from the motion and shapes)   // a colour other tokens point at, never the hero's own   // a colour other tokens point at, or a hue: never a one-off
@@ -818,7 +818,7 @@
       if (stCols.length >= 2) alone = stCols.slice(0, 5).map(function (t) { return { figma: t.figma, _self: t }; });   /* one per role, five at most */
       if (alone.length) SWATCHES = '<div class="cc-bk-swatches">' + alone.slice(0, 12).map(function (p) {
         var t = p._self || semOf(p) || p;
-        return '<div class="cc-bk-swatch" title="' + esc(t.figma) + '"><i ' + paint(t) + '></i><span><b>' + esc(t.figma) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
+        return '<div class="cc-bk-swatch" title="' + esc(tkCodeOf(t.figma)) + '"><i ' + paint(t) + '></i><span><b>' + esc(tkCodeOf(t.figma)) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
       }).join('') + '</div>';
       html = html.replace('%%BK-SW%%', SWATCHES);
       // 3. Semantic pairs: a background and the text Figma names for it, its words on it, the contrast between them.
@@ -1095,7 +1095,7 @@
         var corner = '<svg class="cc-bk-corner" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 26 V' + (2 + rn) + (rn ? ' A' + rn + ' ' + rn + ' 0 0 1 ' + (2 + rn) + ' 2' : '') + ' H26"/></svg>';
         return '<span class="cc-bk-surface" style="--bk:' + esc(bkCss(o.b)) + ';--bk-on:' + esc(bkCss(o.t)) + ';height:calc(var(--cc-space-l) * ' + SURF_H[i % SURF_H.length] + ')' + (o.rad ? ';border-radius:' + esc(bkCss(o.rad, 'px')) : '') + '" title="' + esc(o.t.figma + ' on ' + o.b.figma + (o.rad ? ', ' + o.rad.figma : '')) + '">' + corner +
           '<span class="cc-bk-surface-top"><b style="' + fam + strong + '">Aa</b><span>' + (o.r ? o.r.toFixed(1) + ':1' : '') + '</span></span>' +
-          '<span class="cc-bk-surface-meta">' + esc(o.b.figma) + '</span></span>';   // its background's variable only (the rest in its title)
+          '<span class="cc-bk-surface-meta">' + esc(tkCodeOf(o.b.figma)) + '</span></span>';   // its background's variable only (the rest in its title)
       };
       var pchips;
       if (SURF.length) pchips = SURF.map(surfaceHTML).join('');
@@ -2013,8 +2013,10 @@
       // at, the alias tokens that point at it however far, the components and the products that reach takes in.
       var R = tkMapHost && tkMapHost.reach ? tkMapHost.reach(r.t.figma) : null, mapGo = tkMapHost && tkMapHost.draw ? (pointsAt.length || aliasedBy.length || !tkMapHost.linked || tkMapHost.linked(r.t.figma || r.t.var) ? '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK.map + '</svg>Open in the map</button></p>' : '') : '';   // no button when the map would show it alone
       var aliasesAll = R ? R.aliases : aliasedBy, compsAll = R ? R.components : comps;
-      var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias') : '<p><span class="pg-dim">Nothing</span></p>')
-        + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias') : '<p><span class="pg-dim">None</span></p>')
+      // Every token named as the table names it, the exported name, never Figma's path beside it (the owner's, 6 December 2026).
+      var codeOf = function (f) { return tkExportName({ t: { figma: f, var: f } }); };
+      var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias', codeOf) : '<p><span class="pg-dim">Nothing</span></p>')
+        + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias', codeOf) : '<p><span class="pg-dim">None</span></p>')
         + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, compsAll.length ? usersTable(compsAll) : '<p><span class="pg-dim">None</span></p>', { bare: true })   // None, as the other cards say it (the owner's, 6 December 2026)
         + (R && R.hasProducts ? panelCard({ html: 'Affected products ' + countHTML(R.products.length) }, R.products.length ? '<div class="cc-users-grid cc-tk-products" role="list"><div class="cc-users-head" aria-hidden="true"><span>Product</span><span>Places</span></div>' + R.products.map(function (x) { return '<div class="cc-users-row" role="listitem"><span>' + esc(x.name) + '</span><span>' + countHTML(x.places) + '</span></div>'; }).join('') + '</div>' : '<p><span class="pg-dim">None</span></p>', { bare: true }) : '')
         + mapGo;
@@ -2218,8 +2220,8 @@
       // 6 December 2026). Its choice is always one of the two, so never shown as a filter set.
       var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
       var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Filter">' + tkChip('list', 'List', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
-        // The map's first column by impact as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
-        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Impact', tkOpt('sort', '', 'Impact', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
+        // The map's first column by reach (named Reach, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
+        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Reach', tkOpt('sort', '', 'Reach', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
       tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)

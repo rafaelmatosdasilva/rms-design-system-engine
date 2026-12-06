@@ -797,12 +797,13 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    own background. Each tile's words stay in line with the page's title, the page's margin inside it. */
 #identity .cc-bk { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); gap: 1px; background: var(--cc-line-colour); border-block: 1px solid var(--cc-line-colour); --bk-card: var(--cc-bg); }
 #identity .cc-bk > * { background: var(--cc-bg); }
-#identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-space-xl); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
+#identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-main-pad); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
 #identity :is(.cc-bk-hero, .cc-bk-side, .cc-bk-swatches, .cc-bk-bento, .cc-bk-t.cc-bk-dp) { gap: 1px; background: var(--cc-line-colour); }
 #identity :is(.cc-bk-tile, .cc-bk-t, .cc-bk-wall, .cc-bk-swatch, .cc-bk-ramp, .cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene) { border-radius: 0; outline: 0; box-shadow: none; }
 #identity :is(.cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene)::after { display: none; }
-#identity :is(.cc-bk-tile, .cc-bk-t:not(.cc-bk-dp)) { padding: var(--cc-space-xl) var(--cc-main-pad); }
-#identity .cc-bk .cc-bk-swatches { padding: var(--cc-space-xl) var(--cc-main-pad); gap: var(--cc-card-gap); background: var(--cc-bg); }   /* the colours that stand alone inside the page's margins, apart, no line between them (the owner's, 6 December 2026) */
+#identity :is(.cc-bk-tile, .cc-bk-t:not(.cc-bk-dp)) { padding: var(--cc-main-pad); }   /* as much room above and below as the page's side margin (the owner's, 6 December 2026) */
+#identity .cc-bk-wall i { padding-block: var(--cc-main-pad); }
+#identity .cc-bk .cc-bk-swatches { padding: var(--cc-main-pad) var(--cc-main-pad); gap: var(--cc-card-gap); background: var(--cc-bg); }   /* the colours that stand alone inside the page's margins, apart, no line between them (the owner's, 6 December 2026) */
 #identity .cc-bk-wall > span:first-child i { padding-left: var(--cc-main-pad); } #identity .cc-bk-wall > span:last-child i { padding-right: var(--cc-main-pad); }   /* the ramp's two ends named inside the page's margins: its first name in line with the title */
 #identity .cc-bk-hero-ghost { font-size: calc(58cqw + var(--cc-space-l)); }   /* the big faint family 16px larger (the owner's, 6 December 2026) */
 #identity .cc-bk-swatch > span { background: var(--cc-bg); box-shadow: inset 0 1px 0 var(--cc-line-colour), inset 0 -1px 0 var(--cc-line-colour), inset -1px 0 0 var(--cc-line-colour); }   /* a line above, below and on the right, flush with its colour, which is its left side */   /* beside its colour, never at the page's side: its own padding */
@@ -812,8 +813,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 #identity .cc-bk-t.cc-bk-tm { padding: 0 0 0 calc(var(--cc-main-pad) - var(--cc-space-l)); }   /* its columns carry 16px of their own: the first one's words in line with the title */
 #identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs)); }   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
 #identity .cc-bk-tm::after { display: none; }   /* its own outline drew a second line beside the page's */
-#identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-space-xl); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
-#identity .cc-bk-tm-bars { padding-top: var(--cc-space-xl); }
+#identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-main-pad); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
+#identity .cc-bk-tm-bars { padding-top: var(--cc-main-pad); }
 @media (min-width: 721px) { #identity .cc-bk-t.cc-bk-tm { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) max(calc(20.75% + var(--cc-space-xxl) * 2.5), 36%); } }   /* the sizes' colour takes more of a wide block, where the scale's words leave room */   /* the sizes' colour a sample, flush with the block's top, bottom and right; its words where the others' are */
 /* The icon's drawing as wide as the page lets it be, its first icon in line with the title and its big frame reaching
    the right side (the drawing leaves 3.6% of its width before the icons and 2.9% after the frame), and its row as tall as
@@ -824,8 +825,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 /* One text and spacing system across Identity: every block's words start one page margin in and sit one xl step from
    its top and foot; a name over a block's detail (the depth layer in focus, a lens, the duration scale) is the l size,
    semibold, as the lens titles are. */
-#identity .cc-bk-dp-iso { padding: var(--cc-space-xl) var(--cc-main-pad) calc(var(--cc-space-xl) + var(--cc-space-l) * 4); }
-#identity .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-space-xl); }
+#identity .cc-bk-dp-iso { padding: var(--cc-main-pad) var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-space-l) * 4); }
+#identity .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-main-pad); }
 #identity .cc-bk-dp-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
 .cc-bk-tick-row { display: flex; align-items: center; width: max-content; white-space: nowrap; }
 .cc-bk-tick-small { gap: var(--cc-space-m); font-size: var(--cc-m); animation: cc-bk-marquee-back 64s linear infinite; }

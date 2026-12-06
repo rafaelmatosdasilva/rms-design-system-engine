@@ -1047,8 +1047,10 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 .cc-comp-panel-box::before { border-left-color: var(--cc-line-colour); }
 .cc-comp-panel .cc-row-detail-body > p:not(#cc-none), .cc-comp-panel .cc-il-line:not(#cc-none) { line-height: var(--cc-lh); }
 .cc-comp-panel .pg-inspect.cc-lead-card :is(div, li) > p:not(#cc-none):not(#cc-none-2) { line-height: var(--cc-lh); }
-/* Opening a panel never moves the page under it: the scroll bar's room stays as it was */
-.cc-panel-open { scrollbar-gutter: stable; }
+/* Opening a panel never moves the page under it, on every page alike: the bar's room is let go, so the panel runs to the window's
+   edge, and given back to the page as padding (--cc-gutter, 09-component-playground.css). Keeping the room as well squeezed the page
+   by the bar's width twice over: a table under a panel narrowed by 12px (the owner's, 6 December 2026). */
+html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 .cc-panel-open body:not(#cc-none) { padding-right: 0; }
 /* Coming soon: the line under the title a weight heavier */
 /* A token's values as the components under them are: one row a mode, its name beside its value, a line between rows */
@@ -1316,7 +1318,8 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):not(#cc-none-2) { background: none; border-color: transparent; box-shadow: none; }
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):hover { background: var(--cc-nav-hover); }
 #cc-about-panel .cc-comp-panel-close svg:not(#cc-none):not(#cc-none-2), .cc-about-dock .cc-about-close svg:not(#cc-none):not(#cc-none-2) { width: 20px; height: 20px; }
-.cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none) { display: none; }   /* gone while its panel is open, so a button beside it moves into its place */
+.cc-main .cc-about-btn:not(#cc-none):not(#cc-none-2) { transition: opacity var(--cc-overlay-out), visibility 0s linear 0s, width var(--cc-overlay-out), min-width var(--cc-overlay-out), padding var(--cc-overlay-out), margin var(--cc-overlay-out), border-width var(--cc-overlay-out); }
+.cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2) { width: 0; min-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin-left: calc(-1 * var(--cc-space-s)); opacity: 0; overflow: hidden; pointer-events: none; transition: opacity var(--cc-overlay-in), width var(--cc-overlay-in), min-width var(--cc-overlay-in), padding var(--cc-overlay-in), margin var(--cc-overlay-in), border-width var(--cc-overlay-in); }   /* folds away as its panel slides in, at the panel's pace, so the button beside it glides into its place (the owner's, 6 December 2026) */
 /* A menu item's count at its right, as an area title's is */
 .cc-nav-end { display: inline-flex; align-items: center; margin-left: auto; padding-left: var(--cc-space-s); flex: none; }
 /* Tokens' filters already run edge to edge in their own box: no reach past it */
