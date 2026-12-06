@@ -208,7 +208,7 @@
     // owner's, 6 December 2026): Escape, or the button again, gives the page back.
     var FULL_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
     var full = function () { return document.documentElement.classList.contains('cc-map-full'); };
-    var EXPAND = function () { return '<button type="button" class="cc-btn cc-dep-full" aria-pressed="' + full() + '" aria-label="' + (full() ? 'Back to the page' : 'Map in the whole window') + '" title="' + (full() ? 'Back to the page' : 'Map in the whole window') + '">' + FULL_MARK + '</button>'; };
+    var EXPAND = function () { return '<button type="button" class="cc-btn cc-dep-full" aria-pressed="' + full() + '" aria-label="' + (full() ? 'Back to the page' : 'Open in the whole window') + '" title="' + (full() ? 'Back to the page' : 'Open in the whole window') + '">' + FULL_MARK + '</button>'; };
     var setFull = function (on) { document.documentElement.classList.toggle('cc-map-full', on); var b = reach.querySelector('.cc-dep-full'); if (b) b.outerHTML = EXPAND(); fit(); alignHeads(); lines(); };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && full() && !e.defaultPrevented && !document.documentElement.classList.contains('cc-panel-open')) setFull(false); });
     var trying = false, LEGEND = '';   // what Figma or the code binds, each component's own panel says (the owner's, 6 December 2026)
@@ -259,6 +259,7 @@
     };
     // The impact and its buttons sit on the filters' line, a row of the page's height saved for the columns.
     var head0 = sec.querySelector('.cc-tk-main > .cc-todo-head'); if (head0) head0.appendChild(reach);
+    if (!reach.innerHTML.trim()) reach.innerHTML = EXPAND(); reach.hidden = false;   // the whole-window button from the start, in the table's view too (the owner's, 6 December 2026)
     reach.addEventListener('click', function (e) {
       if (e.target.closest('.cc-dep-full')) { setFull(!full()); return; }
       var dc = e.target.closest('[data-dep-detail]'); if (dc) { var x0 = BY[dc.getAttribute('data-dep-detail')]; if (x0) openTokenPanel(x0.name, dc); return; }
