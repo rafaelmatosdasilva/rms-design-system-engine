@@ -472,6 +472,8 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
 - No script switches Figma's page: switching it is saved with the file, so a capture that only reads would still change it.
 - With figma-cli connected, the engine runs the same scripts through it, so both ways of reading Figma give the same snapshots.
   - In Safe Mode figma-cli stops every script after 25 s, so each component read through it takes 10 s of components, about 14 s in all.
+  - A call never starts a component when the slowest one it has read so far would take it past that time, so one heavy component set read last cannot run it over.
+  - When figma-cli still stops a call for time, the call is asked again with half the time, down to one second, and the calls after it keep the shorter time. Each call still reads at least one component.
   - A busy Figma can make figma-cli lose its own daemon for a moment, after which the daemon refuses every call. The engine tries such a call again with longer pauses, and restarts the daemon once when it refuses figma-cli's token. Its plugin reconnects within seconds, with nothing to click.
 - With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) configured in the project, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
   - It starts the server your `.mcp.json` (or `.cursor/mcp.json`, `.vscode/mcp.json`) names, for that read only, and stops it after.
