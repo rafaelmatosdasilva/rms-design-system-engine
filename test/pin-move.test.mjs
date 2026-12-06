@@ -51,7 +51,10 @@ test('the workflow runs the new version only where nothing can be written, and p
   assert.match(job('try'), /node --test \$\(node lib\/pin-move\.mjs tries/);
   assert.match(job('propose'), /contents: write/);
   assert.doesNotMatch(job('propose'), /node --test|lib\/pin-move\.mjs hash|before/);
-  assert.match(job('propose'), /gh workflow run tests\.yml/);
+  // Pushed and opened as the owner, so the pull request's own checks start; started by hand only without the secret.
+  assert.match(job('propose'), /GH_TOKEN: \$\{\{ secrets\.UPDATE_BEHIND_TOKEN \|\| github\.token \}\}/);
+  assert.match(job('propose'), /persist-credentials: false/, 'the checkout\'s token is never what the push sends');
+  assert.match(job('propose'), /if \[ "\$OWN_TOKEN" != true \]; then\n\s+gh workflow run tests\.yml/);
   assert.match(job('propose'), /--draft/, 'a move whose tests failed opens as a draft');
 });
 
@@ -60,7 +63,9 @@ test('the proposing step can run again: a branch it already pushed, and a pull r
   // its branch, and died on the last line, so the branch was there and the pull request never was. The next run then
   // could not push at all ("failed to push some refs") and the pin stayed behind with nobody told why.
   const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'pin-move.yml'), 'utf8');
-  assert.match(yml, /git push --force-with-lease origin "\$branch"/, 'the branch is replaced, never pushed onto');
+  // --force-with-lease, with no copy of that branch fetched, refused the one a run had left ("fetch first", 1 December).
+  assert.match(yml, /git push --force "https:\/\/x-access-token:\$\{GH_TOKEN\}@[^"]+" "\$branch"/, 'the branch is replaced, never pushed onto');
+  assert.doesNotMatch(yml, /git push --force-with-lease/, 'and never a lease the job holds no copy to check');
   assert.doesNotMatch(yml, /\n {10}git push origin "\$branch"\n/, 'and never the plain push that a left-behind branch refuses');
   assert.match(yml, /gh pr list .*--head "\$branch" --state open/, 'a pull request is only opened when there is not one already');
 });
