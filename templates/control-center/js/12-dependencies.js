@@ -100,7 +100,7 @@
     var wordsHTML = function (n) {
       var path = n.name.split('/'), last = n.kind === 'token' && path.length > 1 ? path.slice(1).join('/') : n.name, group = n.kind === 'token' ? (path.length > 1 ? path[0] : n.sub) : '';   // a component's name alone, its mark says what it is   // its name under its group: a path's last part alone (color) says too little
       if (n.kind !== 'token') group = '';
-      if (n.kind !== 'product' && unused(n)) group = n.kind === 'component' ? 'No product uses it' : (group ? group + ' · ' : '') + 'nothing reads it';   // under its name, never over it (the owner's, 6 December 2026)   // a component or a product by its name alone: the columns say the rest (the owner's, 6 December 2026)
+      if (n.kind === 'token' && unused(n)) group = (group ? group + ' · ' : '') + 'nothing reads it';   // a component no product uses has no line to one: the products column says so (the owner's, 6 December 2026)   // under its name, never over it (the owner's, 6 December 2026)   // a component or a product by its name alone: the columns say the rest (the owner's, 6 December 2026)
       return '<span class="cc-dep-words"><span class="cc-dep-name">' + esc(last) + '</span>' + (group ? '<span class="cc-dep-sub' + (n.kind === 'token' ? ' cc-dep-cut' : '') + '"><bdi>' + esc(group) + '</bdi></span>' : '') + '</span>';
     };
     // What a node says of itself besides its name: a component's places in the products, or that none uses it; a token
@@ -123,7 +123,7 @@
       var title = esc(n.name + (n.sub ? ' · ' + n.sub : '') + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
       var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
       var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
-      return '<div class="cc-dep-node' + (unused(n) ? ' is-unused' : '') + (opens ? ' has-detail' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
+      return '<div class="cc-dep-node' + (n.kind === 'token' && unused(n) ? ' is-unused' : '') + (opens ? ' has-detail' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
         + markHTML(n) + wordsHTML(n) + tagHTML(n) + (at ? '<span class="cc-dep-arrow" aria-hidden="true">' + DESELECT + '</span>' : '') + '</button>'
         + (opens ? '<button type="button" class="cc-btn cc-dep-detail" data-dep-detail="' + esc(n.id) + '" aria-label="Open the details of ' + esc(n.name) + '" title="Details"><span class="cc-row-go" aria-hidden="true">' + USERS_ARROW + '</span></button>' : '') + '</div>';
     };
