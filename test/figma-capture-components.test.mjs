@@ -713,3 +713,49 @@ test('components: a call through figma-cli reads for less than Safe Mode stops i
     assert.deepEqual([...new Set(times)], [want], `${via}: every call reads for ${want} ms`);
   }
 });
+
+// A clock the script reads, moved on only by reading a component (each itemsOf asks Figma for its node once): every
+// component takes `cost` ms, whatever the machine. The script's own Date.now is the one global Date.
+async function withClock(cost, fn) {
+  const real = Date.now;
+  let clock = 1e12;
+  Date.now = () => clock;
+  try { return await fn((figma) => ({ ...figma, getNodeByIdAsync: async (id) => { clock += cost; return figma.getNodeByIdAsync(id); } })); }
+  finally { Date.now = real; }
+}
+
+// One heavy set read last took a call through figma-cli past the 25 s its Safe Mode allows: a call never starts a
+// component when the slowest one so far would take it past its reading time.
+test('components: a call stops before the slowest component so far would take it past its reading time', async () => {
+  await withClock(3000, async (wrap) => {
+    const f = makeFile(12), run = async (code) => new AsyncFunction('figma', code)(wrap(asFigma(f)));
+    const sums = await run(componentsScript('sums', { time: 10000 }));
+    // 3 s a component and 10 s to read: three (9 s), never a fourth that would end at 12 s.
+    assert.equal(sums.sums.length, 3);
+    assert.notEqual(sums.after, null, 'the checksums go on in the next call');
+  });
+});
+
+// "Plugin execution timeout (25s)": figma-cli's Safe Mode stopped the script. The same script again is stopped again,
+// so the call is asked once more with half the reading time, and the calls after it keep the shorter time.
+test('components: a call stopped for time is asked again with half the time, and the calls after it keep it', async () => {
+  const timeOf = (code) => Number(/TIME=(\d+)/.exec(code)[1]);
+  const f = makeFile(), root = project(), dir = join(root, 'cap'), times = [];
+  const run = async (code) => {
+    const t = timeOf(code); times.push(t);
+    if (t > 2500) throw new Error('figma-cli eval did not finish, once: Plugin execution timeout (25s)');
+    return JSON.stringify(await runIn(f)(code));
+  };
+  const r = await captureWithFigmaCli(root, cfg, { run, dir, kind: 'components' });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+  assert.deepEqual(times.slice(0, 3), [FIGMA_CLI_TIME, FIGMA_CLI_TIME / 2, FIGMA_CLI_TIME / 4]);
+  assert.deepEqual([...new Set(times.slice(2))], [2500], 'every call after the cut reads for the shorter time');
+  // Another failure is not a matter of time: it still ends the capture, said as it was.
+  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { throw new Error('figma-cli eval did not finish, twice: Make sure Figma is running'); }, dir: join(project(), 'cap'), kind: 'components' }),
+    /Make sure Figma is running/);
+  // Cut even at a second a call: said, never asked for ever.
+  let n = 0;
+  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { n++; throw new Error('figma-cli eval did not finish, once: Plugin execution timeout (25s)'); }, dir: join(project(), 'cap'), kind: 'components' }),
+    /Plugin execution timeout/);
+  assert.equal(n, 5, '10 s, 5 s, 2.5 s, 1.25 s and 1 s, then it stops');
+});
