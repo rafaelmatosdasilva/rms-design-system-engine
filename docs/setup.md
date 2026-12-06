@@ -97,6 +97,14 @@ cd my-project
 rms-design-system-engine --init
 ```
 
+Setup also adds the engine's [hooks](#the-hooks-keep-the-rules). To set up without them, add `--no-hooks`:
+
+```bash
+rms-design-system-engine --init --no-hooks
+```
+
+`"hooks": false` in `ds-config.json` keeps them off too. `rms-design-system-engine --install-hooks` adds them at any time, and `--remove-hooks` takes them out.
+
 Setup ends with a first result, so you see what the engine is for before learning anything else:
 
 - **One component, checked.** The one Figma and your code pair most fully, compared with Figma (`--first-result`, or `--first-result <component>` for another).
@@ -109,6 +117,7 @@ Setup ends with a first result, so you see what the engine is for before learnin
 The engine runs the same checks for one designer as for a team. What only a team needs stays out until you ask for it:
 
 - **No git hooks.** In a repository with no remote and one author, setup adds only the [hooks that keep the rules](#the-hooks-keep-the-rules) in Claude Code. The git hooks that warn before a commit and refuse a push come in by themselves on the first run after the project gains a remote or a second author. `rms-design-system-engine --install-hooks` adds them at any time.
+- **No hooks at all, if you prefer.** `rms-design-system-engine --init --no-hooks` sets up without the Claude Code hooks either.
 - **No control center until you ask.** Nothing builds one by itself. Ask for it when you want to see your system on one page.
 - **One update a day.** The engine [updates itself](#staying-up-to-date) before a check, once a day, and only to code that passed the full test suite.
 
@@ -470,6 +479,10 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
 - Each component's Figma page comes from the checksums. When the answers name none (answers saved before the checksums did), the page the file already held is kept, and the import names once the components left with none, whose specs then name no page.
 - On a refresh only the checksums are asked, and only the components that changed are read again.
 - No script switches Figma's page: switching it is saved with the file, so a capture that only reads would still change it.
+- You choose which pages are read:
+  - `figma.componentsPage` names the page of your components, or a list of pages. Only those are read.
+  - `figma.excludePages` names pages never read, such as an archive. They are not even loaded.
+  - Both are in `reference/config.md`.
 - With figma-cli connected, the engine runs the same scripts through it, so both ways of reading Figma give the same snapshots.
   - In Safe Mode figma-cli stops every script after 25 s, so each component read through it takes 10 s of components, about 14 s in all.
   - A call never starts a component when the slowest one it has read so far would take it past that time, so one heavy component set read last cannot run it over.

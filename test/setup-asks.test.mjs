@@ -46,6 +46,26 @@ test('told the code is here, a folder with no design tokens starts from Figma, a
   assert.equal(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')).build, true);
 });
 
+test('setup adds the hooks and says how to set up without them; --no-hooks and "hooks": false in ds-config.json leave them out', { timeout: budget(180000) }, () => {
+  const hooksFile = (dir) => join(dir, '.claude', 'settings.local.json');
+  const on = otherCode();
+  const r = engine(on, '--init', FIGMA, '--project=.');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /✅ Hooks installed in .*Off: --remove-hooks, or set up with --no-hooks\./);
+  assert.ok(existsSync(hooksFile(on)));
+  const off = otherCode();
+  assert.equal(init(off, FIGMA, '--project=.').status, 0);
+  assert.ok(!existsSync(hooksFile(off)), '--no-hooks: none added');
+  // Set up again over a ds-config.json that turned them off: they stay off, and the setting is kept.
+  writeFileSync(join(off, 'ds-config.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(off, 'ds-config.json'), 'utf8')), hooks: false }));
+  const again = engine(off, '--init', FIGMA, '--project=.', '--reconfigure');
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.match(again.stdout, /No hooks: "hooks": false in ds-config\.json\./);
+  assert.doesNotMatch(again.stdout, /Hooks installed/);
+  assert.ok(!existsSync(hooksFile(off)), '"hooks": false: none added');
+  assert.equal(JSON.parse(readFileSync(join(off, 'ds-config.json'), 'utf8')).hooks, false, 'the choice is kept');
+});
+
 test('with no Figma link, there must be design tokens to check; building needs the Figma file', { timeout: budget(120000) }, () => {
   const dir = otherCode();
   const r = init(dir, '--project=.');
