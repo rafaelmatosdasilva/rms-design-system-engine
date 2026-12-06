@@ -57,7 +57,7 @@ for (const SB of STORYBOOKS) describe(SB.name, () => {
   test('where the stories and the code or Figma disagree, each is said, and only those', { skip: READY, timeout: budget(600000) }, () => {
     const d = button.storybook.differs.map((x) => `${x.prop}: ${x.what}`).sort();
     assert.deepEqual(d, ['label: a different default', 'size: options Figma does not have', 'size: options the code does not have', 'tone: not in the code']);
-    assert.deepEqual(button.storybook.differs.find((x) => x.prop === 'label'), { prop: 'label', what: 'a different default', storybook: 'Go', code: 'Continue' });
+    assert.deepEqual(button.storybook.differs.find((x) => x.prop === 'label'), { kind: 'other-default', prop: 'label', what: 'a different default', storybook: 'Go', code: 'Continue' });
     assert.deepEqual(badge.storybook.differs, [], 'a story file that agrees says nothing');
     assert.deepEqual(r.storybookDiffers.map((x) => x.component), ['button']);
   });
