@@ -130,10 +130,6 @@
     // The heads are one row above the columns, a table's head with one line under it the page's whole width, and the
     // columns scroll under it, each on its own (the owner's, 3 December 2026).
     var headHTML = function (label, n) { return '<span class="cc-dep-col-head"><span class="cc-dep-col-label">' + esc(label) + '</span>' + (n == null ? '' : ' ' + countHTML(n)) + '</span>'; };
-    var passHTML = function (n, many) {
-      var id = 'd:' + n.id; BY[id] = { id: id, kind: 'pass', name: n.name, sub: '', reads: {}, readBy: {}, how: {} }; BY[id].reads[n.id] = [];
-      return '<div class="cc-dep-node cc-dep-node--pass" data-node="' + esc(id) + '"><span class="cc-btn cc-btn--l cc-dep-go cc-dep-go--still">' + markHTML(n) + '<span class="cc-dep-words"><span class="cc-dep-name">Used directly</span><span class="cc-dep-sub">by ' + many + ' component' + (many === 1 ? '' : 's') + '</span></span></span></div>';
-    };
     var colHTML = function (list, none) { return '<div class="cc-dep-col">' + list.map(function (n) { return nodeHTML(n); }).join('') + '</div>'; };   // an empty column keeps its place, its head says 0 (the owner's, 6 December 2026)
     var flat = function (levels, kind) { var out = []; levels.forEach(function (l) { l.forEach(function (x) { if (x.kind === kind) out.push(x); }); }); return out; };
     var byName = function (a, b) { return a.name.localeCompare(b.name); };
@@ -167,10 +163,9 @@
         down = walk(n, 'readBy', 12); al = flat(down, 'token'); cs = flat(down, 'component').sort(byName);
         NOW = products(cs); var ps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
         heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token', al.length) + headHTML('Affected component', cs.length) + (HAS_PRODUCTS ? headHTML('Affected product', ps.length) : '');
-        // The components that use the token itself, past the alias tokens: met in the alias column by one node of their
-        // own, so every line goes from one column to the next and none runs behind a node (the owner's, 6 December 2026).
-        var direct = cs.filter(function (c) { return c.reads[n.id]; }), pass = al.length && direct.length ? passHTML(n, direct.length) : '';
-        cols.innerHTML = firstCol(n) + (al.length || cs.length ? colHTML(al).replace('<div class="cc-dep-col">', '<div class="cc-dep-col">' + pass) + colHTML(cs) + (HAS_PRODUCTS ? colHTML(ps) : '') : unlinked('No alias token or component\nuses this token.', HAS_PRODUCTS ? 3 : 2));   // nothing at all: one empty state across the columns (the owner's, 6 December 2026)   // the three columns always, an empty one saying so (the owner's, 6 December 2026)
+        // The components that use the token itself run behind the alias column, its nodes one block with no gap between
+        // them, so a line is never seen across a node (the owner's, 6 December 2026).
+        cols.innerHTML = firstCol(n) + (al.length || cs.length ? colHTML(al) + colHTML(cs) + (HAS_PRODUCTS ? colHTML(ps) : '') : unlinked('No alias token or component\nuses this token.', HAS_PRODUCTS ? 3 : 2));   // nothing at all: one empty state across the columns (the owner's, 6 December 2026)   // the three columns always, an empty one saying so (the owner's, 6 December 2026)
       } else {
         // A component: the tokens bound to it, then the tokens those point at, however many steps away.
         var up = walk(n, 'reads', 12), own = (up[0] || []).slice().sort(byName), src = flat(up.slice(1), 'token').sort(byName);
@@ -251,12 +246,17 @@
       var d = '', hot = '', f = focus.id, on = lit && linkedTo(lit);
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
-          if (to === f && BY[k].kind === 'component' && at['d:' + f]) to = 'd:' + f;   // through the pass node
-          var a = at[to], b = at[k]; if (!a || !b || a.left === b.left) return; if (a.left > b.left) { var sw = a; a = b; b = sw; }   // drawn from the one on the left, whichever reads the other
+          var a = at[to], b = at[k]; if (!a || !b) return;
+          if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
+            var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
+            var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);
+            if (on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f) hot += arc; else d += arc;
+            return;
+          }
+          if (a.left > b.left) { var sw = a; a = b; b = sw; }   // drawn from the one on the left, whichever reads the other
           var x1 = a.right - mb.left, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left, y2 = b.top + b.height / 2 - mb.top, mx = (x1 + x2) / 2;
           var p = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-          var to0 = to === 'd:' + f ? f : to, k0 = k === 'd:' + f ? (lit && on && BY[lit] && BY[lit].reads[f] ? lit : f) : k;
-          if (on ? (on[k0] || k0 === f) && (on[to0] || to0 === f) : k0 === f || to0 === f || k === 'd:' + f || to === 'd:' + f) hot += p; else d += p;   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
+          if (on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f) hot += p; else d += p;   // one kind of line: what Figma or the code binds, the panel says (the owner's, 6 December 2026)
         });
       });
       svg.innerHTML = '<path class="cc-dep-line" d="' + d + '"/><path class="cc-dep-line is-hot" d="' + hot + '"/>';
@@ -266,7 +266,7 @@
     var light = function (id) {
       lit = id && BY[id] ? id : null; var on = lit && linkedTo(lit);
       map.classList.toggle('is-lighting', !!lit);
-      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id || (k === 'd:' + focus.id && !!BY[lit].reads[focus.id]))); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
+      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id)); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
       lines();
     };
     var pick = function (id) { lit = null; var was = focus; focus = id && BY[id] ? BY[id] : null; if (focus !== was) trying = false; };

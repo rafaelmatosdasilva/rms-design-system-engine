@@ -188,5 +188,11 @@
 /* Lit: what the pressed node is linked to, the rest of the map faded. */
 .cc-dep-map.is-lighting .cc-dep-node[data-node]:not(.is-lit) { opacity: 0.35; }
 .cc-dep-map.is-lighting .cc-dep-line:not(.is-hot) { opacity: 0.2; }
-.cc-dep-map .cc-dep-go[data-dep-lit][aria-pressed="true"] { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text-2); }
-.cc-dep-node--pass .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }   /* not a token of its own: the chosen one, met again on its way to the components that use it */
+.cc-dep-map .cc-btn.cc-dep-go[data-dep-lit][aria-pressed="true"]:not(#cc-none):not(#cc-none-2) { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }   /* the node pressed, marked as the chosen one is (the owner's, 6 December 2026) */
+.cc-dep-map.is-lighting .cc-dep-node.is-lit { position: sticky; top: 0; bottom: 0; z-index: 1; }   /* every lit node kept in view in its column, as the chosen one is (the owner's, 6 December 2026) */
+/* The nodes of a column one block, square and touching, their borders shared, as a table's rows (the owner's, 6 December 2026). */
+.cc-dep-col:not(#cc-none) { gap: 0; }
+.cc-dep-node:not(#cc-none), .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none) { border-radius: 0; }
+.cc-dep-go:not(#cc-none):not(#cc-none-2) { border-radius: 0; }
+.cc-dep-node + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }
+.cc-dep-node:has(.cc-dep-go[aria-pressed="true"]) { z-index: 1; }   /* a chosen or lit node's outline over its neighbours' */
