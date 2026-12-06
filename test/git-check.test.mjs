@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync, symlinkSy
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { pushRefs, usedBy, auditFindingsFor, changedFiles, gitCheck, gitCheckText } from '../lib/git-check.mjs';
-import { installHooks, installGitHooks, gitHooksStatus, upgradeHooks } from '../lib/hooks-install.mjs';
+import { installHooks, installGitHooks, gitHooksStatus, upgradeHooks, worksAlone, hooksStatus } from '../lib/hooks-install.mjs';
 import { makeFixture } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -185,11 +185,30 @@ test('a project reached through a symlinked folder is still the top of its repos
   assert.doesNotMatch(readFileSync(join(r.dir, 'pre-push'), 'utf8'), /^cd /m);
 });
 
+test('a first setup adds no git hooks where one person works alone, and adds them where the repository is shared', () => {
+  const dir = project();
+  assert.equal(worksAlone(dir), true);
+  const r = installHooks(dir, { engineDir: ENGINE, git: 'auto' });
+  assert.equal(r.alone, true);
+  assert.equal(r.git, null);
+  assert.deepEqual(gitHooksStatus(dir).hooks, each('none'));
+  assert.equal(hooksStatus(dir).installed, true);   // the guard is there all the same
+  git(dir, 'commit', '-q', '--allow-empty', '--author=b <b@example.com>', '-m', 'second author');
+  assert.equal(worksAlone(dir), false);
+  assert.deepEqual(installHooks(dir, { engineDir: ENGINE, git: 'auto' }).git.written, ALL);
+  installHooks(dir, { remove: true });
+  assert.equal(worksAlone(makeFixture({})), null);   // not a repository
+});
+
 test('--install-hooks writes the git hooks beside the Claude Code ones; a project set up before gets them on its next run', () => {
   const dir = project();
   const r = installHooks(dir, { engineDir: ENGINE });
   assert.deepEqual(r.git.written, ALL);
   installGitHooks(dir, { engineDir: ENGINE, remove: true });
+  // One person alone in the repository: the next run adds no git hooks. Shared (a remote), it does.
+  assert.equal(upgradeHooks(dir, {}, { engineDir: ENGINE, env: {} }), false);
+  assert.deepEqual(gitHooksStatus(dir).hooks, each('none'));
+  const remote = makeFixture({}); git(remote, 'init', '-q', '--bare'); git(dir, 'remote', 'add', 'origin', remote);
   assert.equal(upgradeHooks(dir, {}, { engineDir: ENGINE, env: {} }), true);
   assert.deepEqual(gitHooksStatus(dir).hooks, each('ours'));
   assert.equal(upgradeHooks(dir, {}, { engineDir: ENGINE, env: {} }), false);   // already current

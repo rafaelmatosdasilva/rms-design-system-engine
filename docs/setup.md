@@ -104,6 +104,16 @@ Setup ends with a first result, so you see what the engine is for before learnin
 - **What to ask next.** Three requests to try, such as showing that component in the control center.
 - With no Figma data yet, it says to run the first audit, which reads Figma, then shows the first result.
 
+### Working alone
+
+The engine runs the same checks for one designer as for a team. What only a team needs stays out until you ask for it:
+
+- **No git hooks.** In a repository with no remote and one author, setup adds only the [hooks that keep the rules](#the-hooks-keep-the-rules) in Claude Code. The git hooks that warn before a commit and refuse a push come in by themselves on the first run after the project gains a remote or a second author. `rms-design-system-engine --install-hooks` adds them at any time.
+- **No control center until you ask.** Nothing builds one by itself. Ask for it when you want to see your system on one page.
+- **One update a day.** The engine [updates itself](#staying-up-to-date) before a check, once a day, and only to code that passed the full test suite.
+
+The installer ends by saying what it installed and what runs by itself. It installs no browser: the checks that draw components use the Chrome already on your computer.
+
 ### Which layers keep an agent inside your system
 
 Access alone does not keep an agent inside your system. Five layers do, and each has to be switched on in the project. `rms-design-system-engine --harness` reads the project and lists them in the order they run, each on or off, with the one command or line that turns on what is missing.

@@ -73,6 +73,7 @@ Then ask in plain words, such as `/rms-design-system-engine check the button`. [
 
 - **Design-led teams** working in Figma who want to review their library, document their design system and verify accessibility.
 - **Design and engineering teams** who need to maintain parity between Figma and code, verify implementations against design intent and catch inconsistencies as designs and code evolve.
+- **Designers working on their own** who want the same checks without a team's setup: git hooks only once the project is shared, and the control center only when you ask for it ([working alone](https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/setup.md#working-alone)).
 - **Code-first teams** who want to improve the reliability, accessibility and maintainability of their codebase, document components, track design system health and ensure AI-generated code follows their implementation rules.
 
 ---

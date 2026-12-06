@@ -43,6 +43,22 @@ if [ "$NODE_MAJOR" -lt 22 ]; then
 fi
 NOTES=""
 
+# What this install did and what runs by itself, said at the end of every install, so nobody (or no agent reading this
+# file) has to work it out: one folder, two commands, two pinned data files, no browser, and one daily update.
+summary() {
+  echo ""
+  echo "  What this install did:"
+  echo "    • The engine, in one folder: $CLONE_DIR"
+  echo "    • The /rms-design-system-engine command, and the rms-design-system-engine terminal command."
+  echo "    • The accessibility scanner (axe-core) and browser support data, pinned, in ~/.cache/rms-design-system-engine."
+  echo "    • No browser: the checks that draw components use the Chrome already on this computer."
+  echo "  What runs by itself:"
+  echo "    • Once a day, before a check, the engine updates itself. A change reaches you only after the full test suite"
+  echo "      passed. Off: DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1."
+  echo "    • Nothing else. The control center is built only when you ask for it, and git hooks go only into a project"
+  echo "      people share (one with a remote or a second author)."
+}
+
 # 1. Canonical clone (or fast-forward it if already there) - the single source of truth.
 if [ -d "$CLONE_DIR/.git" ]; then
   echo "↻  Updating existing install at $CLONE_DIR"
@@ -155,6 +171,7 @@ if [ -n "$CLIENT" ]; then
   echo ""
   echo "✅  Set up for $CLIENT in $FOLDER"
   echo "    Your token is in $FOLDER/.env: never share or commit it."
+  summary
   if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES"; fi
   # Claude Code must be opened in that folder: the token is in its .env, and the engine reads it from where it runs.
   # Saying "open that folder" without saying how is where a first setup stops, so it is either done here or written
@@ -180,6 +197,7 @@ fi
 
 echo ""
 echo "✅  Installed. Command: /rms-design-system-engine   ·   Terminal: rms-design-system-engine"
+summary
 if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES"; fi
 if ! echo ":$PATH:" | grep -q ":$BIN_DIR:"; then
   echo ""
