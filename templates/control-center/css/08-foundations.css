@@ -112,12 +112,12 @@
 .cc-tk-deps-go { margin-top: var(--cc-space-m); }
 .cc-dep { position: relative; }   /* the first column's finds open under its head */
 .cc-dep-map { position: relative; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }   /* on the page itself, no card round it, a scroll only when its columns cannot fit, reaching the page's sides so the heads' line does (the owner's, 3 December 2026) */
-.cc-dep-heads { flex: none; display: flex; gap: calc(var(--cc-space-xxl) * 1.5); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
+.cc-dep-heads { flex: none; display: flex; gap: var(--cc-dep-gap); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
 .cc-dep-body { position: relative; }   /* as tall as its longest column, no room left empty under it (the owner's, 3 December 2026) */
 .cc-dep-lines { position: absolute; top: 0; left: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }   /* over the columns and their scrollbars, never taking a click (the owner's, 6 December 2026) */
 .cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: var(--cc-line-width, 1px); }   /* as thin as the page's own lines (the owner's, 6 December 2026) */
 .cc-dep-line.is-hot { stroke: var(--cc-text-2); }
-.cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: calc(var(--cc-space-xxl) * 1.5); }
+.cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: var(--cc-dep-gap); }
 .cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026) */
 .cc-dep-col--centre { align-self: flex-start; overflow: visible; }   /* a component found, alone, first and at the top */
 .cc-dep-col--all:not(#cc-none) { align-self: auto; overflow-y: auto; }   /* every token, scrolling as the others do */
@@ -175,7 +175,7 @@
 .cc-dep-tier + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* its line under it, one with the node's, a line under it when it sticks */
 .cc-dep-col--all > .cc-dep-tier.is-after:not([hidden]) { top: calc(var(--cc-dep-tier-h) + var(--cc-dep-on-h, 0px) - 2 * var(--cc-line-width, 1px)); }   /* under the chosen node, which sticks under its own impact */
 .cc-dep-col--all:has(> .cc-dep-tier) > .cc-dep-node[data-node]:not(#cc-none) { top: calc(var(--cc-dep-tier-h) - var(--cc-line-width, 1px)); }   /* the chosen token sticks under its impact's name, not over it */
-.cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):not(:hover):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: transparent; }   /* a node on the tables' own background till it is pressed (the owner's, 6 December 2026) */
+.cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: transparent; }   /* a node on the tables' own background till it is pressed (the owner's, 6 December 2026) */
 .cc-dep-impact { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
 .cc-dep-cols { z-index: 1; }   /* the lines under the nodes, never across one (the owner's, 6 December 2026) */
 .cc-dep-node { border-radius: var(--cc-control-radius); background: var(--cc-bg); }
@@ -194,7 +194,7 @@
 .cc-dep-col:not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 7); }   /* wide enough for a code name to say which token it is; a narrow window scrolls the map sideways */
 .cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; }
 .cc-dep-cols > .cc-dep-col:nth-child(n+3):not(#cc-none):not(#cc-none-2), .cc-dep-heads > .cc-dep-col-head:nth-child(n+3):not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 5); }   /* components and products have short names */
-.cc-dep-heads > .cc-dep-col-head:nth-child(-n+2):not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:nth-child(-n+2):not(#cc-none):not(#cc-none-2) { flex: 0 0 calc((100% - (var(--dep-n, 4) - 1) * var(--cc-space-xxl) * 1.5) * 1.6 / (var(--dep-n, 4) + 1.2)); }   /* the first two columns, with the longest names, a set share of the width, chosen or not, so nothing jumps (the owner's, 6 December 2026) */
+.cc-dep-heads > .cc-dep-col-head:nth-child(-n+2):not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:nth-child(-n+2):not(#cc-none):not(#cc-none-2) { flex: 0 0 calc((100% - (var(--dep-n, 4) - 1) * var(--cc-dep-gap)) * 1.6 / (var(--dep-n, 4) + 1.2)); }   /* the first two columns, with the longest names, a set share of the width, chosen or not, so nothing jumps (the owner's, 6 December 2026) */
 .cc-dep-node:not(#cc-none), .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none) { border-radius: 0; }
 .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-radius: 0; }
 .cc-dep-node + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }
@@ -235,3 +235,9 @@
    6 December 2026). The column takes the map's whole room, its lines at its nodes' edges. */
 .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); background: linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) left top / var(--cc-line-width, 1px) 100% no-repeat, linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) calc(var(--cc-dep-node-w, 100%) - var(--cc-line-width, 1px)) top / var(--cc-line-width, 1px) 100% no-repeat; background-origin: padding-box; }
 .cc-dep-cols > .cc-dep-col:empty:not(#cc-none):not(#cc-none-2) { background: none; }   /* an empty column draws no lines */
+.cc-dep-node:has(> .cc-dep-go[aria-pressed="true"]):not(#cc-none):not(#cc-none-2), .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-radius: var(--cc-control-radius); }   /* the chosen node as round as a chosen chip (the owner's, 6 December 2026) */
+.cc-dep-map, .cc-tk-map { --cc-dep-gap: var(--cc-space-xxl); }   /* 32px between the map's columns (the owner's, 6 December 2026) */
+.cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):hover:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { background-color: var(--cc-a2); }   /* a node under the pointer plainly lifted (the owner's, 6 December 2026) */
+.cc-dep-map.is-lighting .cc-dep-node.is-lit:not(#cc-none):not(#cc-none-2), .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-radius: var(--cc-control-radius); }
+.cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { background-color: var(--cc-a3); }   /* every node lit as the chosen one: its radius and its fill, whichever was pressed first (the owner's, 6 December 2026) */
+.cc-dep-heads:not(#cc-none) { position: relative; z-index: 3; }   /* the heads' line over the columns' top edge: still there as they scroll under it (the owner's, 6 December 2026) */

@@ -1316,7 +1316,7 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):not(#cc-none-2) { background: none; border-color: transparent; box-shadow: none; }
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):hover { background: var(--cc-nav-hover); }
 #cc-about-panel .cc-comp-panel-close svg:not(#cc-none):not(#cc-none-2), .cc-about-dock .cc-about-close svg:not(#cc-none):not(#cc-none-2) { width: 20px; height: 20px; }
-.cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none) { visibility: hidden; }
+.cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none) { display: none; }   /* gone while its panel is open, so a button beside it moves into its place */
 /* A menu item's count at its right, as an area title's is */
 .cc-nav-end { display: inline-flex; align-items: center; margin-left: auto; padding-left: var(--cc-space-s); flex: none; }
 /* Tokens' filters already run edge to edge in their own box: no reach past it */

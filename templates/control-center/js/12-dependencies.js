@@ -296,7 +296,26 @@
       lit = id && BY[id] ? id : null; var on = lit && linkedTo(lit);
       map.classList.toggle('is-lighting', !!lit);
       Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id)); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
-      lines();
+      stack(); lines();
+    };
+    // Every lit node stays in view in its column, one under another at the top and the bottom as the column scrolls; where
+    // there is not room for all of them, the first ones from the top let go, one by one, for the rest to fit (the
+    // owner's, 6 December 2026).
+    var stack = function () {
+      Array.prototype.forEach.call(cols.children, function (col) {
+        if (!col.classList.contains('cc-dep-col') || col.classList.contains('cc-dep-col--all')) return;
+        var ns = Array.prototype.slice.call(col.querySelectorAll(':scope > .cc-dep-node'));
+        ns.forEach(function (x) { x.style.position = ''; x.style.top = ''; x.style.bottom = ''; });
+        if (!lit) return;
+        var on = ns.filter(function (x) { return x.classList.contains('is-lit'); }), line = parseFloat(getComputedStyle(col.querySelector('.cc-dep-go') || col).borderTopWidth) || 1;
+        var hs = on.map(function (x) { return x.offsetHeight - line; }), room = col.clientHeight - line, s0 = 0, sum = hs.reduce(function (a, h) { return a + h; }, 0);
+        while (s0 < on.length && sum > room) { sum -= hs[s0]; s0++; }
+        on.forEach(function (x, i) {
+          if (i < s0) { x.style.position = 'relative'; return; }   // let go: no room left for it
+          var above = 0, below = 0; for (var j = s0; j < i; j++) above += hs[j]; for (var k = i + 1; k < on.length; k++) below += hs[k];
+          x.style.top = above + 'px'; x.style.bottom = below + 'px';
+        });
+      });
     };
     var pick = function (id) { lit = null; var was = focus; focus = id && BY[id] ? BY[id] : null; if (focus !== was) trying = false; };
     // A token chosen while components are listed (or the other way round) turns the list to its kind, so the chosen one is
@@ -346,7 +365,7 @@
       var mb = map.getBoundingClientRect(), main = sec.closest('.cc-main') || document.body, below = (sec.getBoundingClientRect().bottom - mb.bottom) + (parseFloat(getComputedStyle(sec).marginBottom) || 0) + (parseFloat(getComputedStyle(main).paddingBottom) || 0), under = mb.bottom - body.getBoundingClientRect().bottom;   // the page's own room under the map, and the map's under its columns
       map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - (body.getBoundingClientRect().top + window.scrollY) - below - under) + 'px');
     }
-    window.addEventListener('resize', function () { fit(); alignHeads(); lines(); });
+    window.addEventListener('resize', function () { fit(); alignHeads(); stack(); lines(); });
     if (window.ResizeObserver) new ResizeObserver(function () { fit(); alignHeads(); lines(); }).observe(map);
     // The Tokens page drives it: it draws when its view is the map, and hands it the pick from the address it opened on.
     // What a token reaches, as the map's columns list it, for its panel to say the same in the same order (the owner's,
@@ -359,6 +378,7 @@
     var centre = false;
     tkMapHost.pick = function (id) { pick(id); centre = true; };
     tkMapHost.draw = draw;
+    tkMapHost.focusId = function () { return focus ? focus.id : null; };
     tkMapHost.key = function () { return !focus ? '' : (focus.kind === 'token' ? 'token=' + encodeURIComponent(focus.name).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(focus.name)); };
     tkMapHost.ready();
   })();

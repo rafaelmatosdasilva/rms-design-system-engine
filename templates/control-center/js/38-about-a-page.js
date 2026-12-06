@@ -18,7 +18,7 @@
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
     history: 'Everything that changed in the system, newest first. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
-    tokens: 'Every design token, in two views. The table names each one as the export writes it, with its Figma name under it: choose a modifier, such as theme or breakpoint, to see its value in every context, narrow by group and by type, and export them in the format your tools read. The map shows what a change reaches: choose a token to see the alias tokens that point at it, the components they affect and the products that use those, or list components to see the tokens bound to each and the products using it. Sorted by impact, the riskiest first, or by name. Press a node to light up its links, open its details with the arrow, ask What if… to try a new value, and open the map over the whole window when you need room. Search finds a token by its code or Figma name.',
+    tokens: 'The table lists every token by the name the export writes, with its Figma name under it. Choose a modifier, such as theme or breakpoint, to see its value in each context, narrow the list by group and type, and export the tokens for your tools.\n\nThe map shows what a change reaches. Choose a token to see the alias tokens that point at it, the components they affect and the products that use them, or list components to see their tokens and products. Sort by impact or by name, press a node to light up its links, and try a new value with What if…',
     typography: 'Every text style the system has, largest first, each drawn in its own tokens. Each part of a style (its family, size, weight, line height and letter spacing) has a column for every breakpoint, with the token it reads. The family it is set in is shown above.',
     dependencies: 'What a change to one token or component reaches. Choose a token to see every alias token pointing at it, however many steps away, the components they affect and the products that use them; choose a component to see the tokens bound to it and the products using it. Sorted by impact or by name. Each column has its own search, a pressed node lights up its links, and its arrow opens its details in the side panel.',
     iconography: 'Every icon in the system, at each of its sizes, and the stroke widths they are drawn with.',
@@ -132,7 +132,7 @@
     var learn = isComp ? null : LEARN[id];
     var btn = function (label, url) { return window.CC.sysButton ? window.CC.sysButton('a', label, ' href="' + esc(url) + '" target="_blank" rel="noopener"') : '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(label) + '</a>'; };
     // The page's own paragraph says what its cards show, in running words (the owner's, 1 December 2026).
-    var body = '<div class="cc-about">' + (text ? part('What it is', '<p class="cc-about-text">' + esc(text) + '</p>') : '') +
+    var body = '<div class="cc-about">' + (text ? part('What it is', String(text).split('\n\n').map(function (t) { return '<p class="cc-about-text">' + esc(t) + '</p>'; }).join('')) : '') +
       (links.length ? part('Your sources', '<div class="cc-about-links">' + links.join('') + '</div>') : '') +
       (sec._aboutParts || []).map(function (r) { return part(r[0], '<p class="cc-about-text">' + r[1] + '</p>'); }).join('') +
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
@@ -157,7 +157,9 @@
   var CLOSE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   var dock = null, dockSec = null;
   var pressed = function () { Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
-  var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed(); };
+  var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; var had = dock.contains(document.activeElement), from = dockSec; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed();
+    // The Info button was gone while the panel was open: focus goes back to it, the page left where it was
+    if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (ib) ib.focus({ preventScroll: true }); } };
   var showDock = function (page, sec) {
     if (!dock) {
       dock = document.createElement('aside'); dock.className = 'cc-about-dock'; dock.setAttribute('aria-label', 'About this page'); dock.setAttribute('aria-hidden', 'true');
@@ -345,17 +347,20 @@ function chipSeps(g) {
   new MutationObserver(function (rs) { rs.forEach(function (r) { var g = r.target.nodeType === 1 && r.target.closest('.cc-chips'); if (g) chipSeps(g); }); }).observe(document.body, { childList: true, subtree: true });
 })();
 
-// The whole control center in full screen (the owner's, 6 December 2026): the bar of search and theme set aside and the
-// browser itself full screen, the menu kept, for a page to have the rest. One button at the bar's end; in full screen
-// it waits in the window's corner, and it, or Escape, gives everything back. A browser that will not go full screen
-// still sets the bar aside.
+// The whole control center in full screen (the owner's, 6 December 2026): the browser itself full screen, everything in
+// the page kept. One toggle at the rail's foot, over Mode, the two that change how everything shows; it, or Escape,
+// gives the window back.
 (function () {
-  var bar = document.getElementById('cc-controlbar'); if (!bar) return;
+  var rail = document.querySelector('.cc-rail'), bar = document.getElementById('cc-controlbar'); if (!rail && !bar) return;
   var root = document.documentElement, b = document.createElement('button');
-  b.type = 'button'; b.className = 'cc-btn cc-full-btn';
+  b.type = 'button'; b.className = rail ? 'cc-rail-btn cc-rail-full' : 'cc-btn cc-full-btn';
   var OPEN = '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>', SHUT = '<path d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/>';
   var on = function () { return root.classList.contains('cc-full'); };
-  var paint = function () { var say = on() ? 'Leave full screen' : 'Full screen'; b.setAttribute('aria-pressed', String(on())); b.setAttribute('aria-label', say); b.title = say; b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (on() ? SHUT : OPEN) + '</svg>'; };
+  var paint = function () {
+    var say = on() ? 'Leave full screen' : 'Full screen', mark = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (on() ? SHUT : OPEN) + '</svg>';
+    b.setAttribute('aria-pressed', String(on())); b.setAttribute('aria-label', say); b.title = say;
+    b.innerHTML = rail ? '<span class="cc-rail-ic">' + mark + '</span><span class="cc-rail-lb" aria-hidden="true">' + (on() ? 'Exit' : 'Fullscreen') + '</span>' : mark;
+  };
   var set = function (v) { root.classList.toggle('cc-full', v); paint(); window.dispatchEvent(new Event('cc:bars')); window.dispatchEvent(new Event('resize')); };
   b.addEventListener('click', function () {
     if (!on()) { set(true); if (root.requestFullscreen) root.requestFullscreen().catch(function () {}); }
@@ -363,5 +368,6 @@ function chipSeps(g) {
   });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && on()) set(false); });   // the browser's own Escape
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && on() && !document.fullscreenElement && !e.defaultPrevented && !root.classList.contains('cc-panel-open')) set(false); });
-  bar.appendChild(b); paint();
+  if (rail) rail.insertBefore(b, rail.querySelector('.cc-rail-mode')); else bar.appendChild(b);
+  paint();
 })();

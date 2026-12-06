@@ -57,7 +57,7 @@
     list: '<path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/>',
     bento: '<rect x="2" y="2.5" width="7" height="11" rx="1"/><rect x="10.5" y="2.5" width="3.5" height="4.75" rx="1"/><rect x="10.5" y="8.75" width="3.5" height="4.75" rx="1"/>',
     table: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/>',
-    map: '<circle cx="8" cy="3.5" r="1.75"/><circle cx="3.5" cy="12.5" r="1.75"/><circle cx="12.5" cy="12.5" r="1.75"/><path d="M8 5.25V8M3.5 10.75V9a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1.75"/>'
+    map: '<rect x="1.75" y="6.25" width="3.5" height="3.5" rx="0.75"/><rect x="10.75" y="2.25" width="3.5" height="3.5" rx="0.75"/><rect x="10.75" y="10.25" width="3.5" height="3.5" rx="0.75"/><path d="M5.25 8C8 8 8 4 10.75 4M5.25 8C8 8 8 12 10.75 12"/>'   // one node to two, left to right as the map runs, its nodes square as the map's are (the owner's, 6 December 2026)
   };
   // attr: the attribute a choice is read from, when the page's own handler reads another than data-v (Tokens' data-tk-view).
   function viewSwitchHTML(items, name, on, attr) {

@@ -1980,7 +1980,7 @@
         m = document.createElement('div'); m.id = 'cc-tk-panel'; m.className = 'cc-comp-panel cc-comp-panel--narrow'; m.hidden = true;
         m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="Token details" tabindex="-1"><button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button><div class="cc-tk-detail"></div></div>';
         (document.querySelector('.cc-layout') || document.body).appendChild(m);
-        var shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus(); };
+        var shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus({ preventScroll: true }); };   // back where it was opened from, the list left where it was scrolled (the owner's, 6 December 2026)
         m.addEventListener('click', function (e) {
           var cp = e.target.closest('.cc-tk-copy'); if (cp) { copyText(cp.getAttribute('data-copy-text'), cp, null); return; }
           // A component's whole row opens it, as a Status row does.
@@ -2228,7 +2228,7 @@
         ;   // how the code switches a modifier is said in its list, under its name, not beside the bar
     };
     tkBar.addEventListener('click', function (e) {
-      var vb = e.target.closest('[data-tk-view]'); if (vb) { var v = vb.getAttribute('data-tk-view'); if (v !== state.view) { state.view = v; draw(); } return; }
+      var vb = e.target.closest('[data-tk-view]'); if (vb) { var v = vb.getAttribute('data-tk-view'); if (v !== state.view) { state.view = v; if (v === 'map' && tkMapHost.pick) tkMapHost.pick(null); draw(); } return; }   // the map always opens on its start, nothing chosen (the owner's, 6 December 2026)
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); if (m.getAttribute('data-tkf') === 'group') { var f = tkBar.querySelector('[data-tk-find]'); if (f) setTimeout(function () { f.focus(); }, 0); } return; }
       if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; state.mod = 'all'; tkLevel = ''; draw(); return; }   // every filter back to where it starts, the modifier too (the owner's, 3 December 2026)
       if (e.target.closest('[data-tk-find-clear]')) { tkPaintFilters(); var gc = tkBar.querySelector('[data-tkf="group"]'); if (gc) { mxMenu(gc, true); var fc = tkBar.querySelector('[data-tk-find]'); if (fc) fc.focus(); } return; }
@@ -2298,7 +2298,10 @@
       if (location.hash === '#tokens') { if (state.view === 'map') { state.view = ''; draw(); } return; }
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
+      var was = [state.view, state.list, state.sort].join('|');
       state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : '';
+      var wantId = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null;
+      if (state.view === 'map' && tkMapHost.draw && tkMapHost.shown() && was === [state.view, state.list, state.sort].join('|') && tkMapHost.focusId && tkMapHost.focusId() === wantId) return;   // only a panel opened or shut: the map stays as it is, every column where it was scrolled (the owner's, 6 December 2026)
       if (state.view === 'map' && tkMapHost.draw) { tkMapHost.pick(q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null); draw(); return; }
       draw(); var want = q.get('token'); if (want) setTimeout(function () { tkFocus(want); }, 60);
     });
