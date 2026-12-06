@@ -108,17 +108,16 @@
 #tokens:has(.cc-tk-map:not([hidden])) { margin-bottom: 0; }   /* the map's lists run to the window's edge, never stopping short of it (the owner's, 6 December 2026) */
 .cc-tk-filter > .cc-chips[hidden] { display: none; }   /* the map has no filters, and keeps their line */
 .cc-il-codes > .cc-btn[hidden] { display: none; }   /* a name past the first few, a system button, waits for N more */
-.cc-tk-main:has(> .cc-tk-tables[hidden]) { gap: 0; }   /* the map sits right under the switch's line: no strip left from the tables' spacing (the owner's, 6 December 2026) */
 .cc-tk-main > .cc-tk-map[hidden], .cc-tk-main > .cc-tk-tables[hidden] { display: none; }   /* above the tables' own flex rule */
 .cc-tk-deps-go { margin-top: var(--cc-space-m); }
 .cc-dep { position: relative; }   /* the first column's finds open under its head */
 .cc-dep-map { position: relative; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }   /* on the page itself, no card round it, a scroll only when its columns cannot fit, reaching the page's sides so the heads' line does (the owner's, 3 December 2026) */
-.cc-dep-heads { flex: none; display: flex; gap: calc(var(--cc-space-xxl) * 2); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
+.cc-dep-heads { flex: none; display: flex; gap: calc(var(--cc-space-xxl) * 1.5); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
 .cc-dep-body { position: relative; }   /* as tall as its longest column, no room left empty under it (the owner's, 3 December 2026) */
 .cc-dep-lines { position: absolute; top: 0; left: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }   /* over the columns and their scrollbars, never taking a click (the owner's, 6 December 2026) */
-.cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: 1.5; }
+.cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: var(--cc-line-width, 1px); }   /* as thin as the page's own lines (the owner's, 6 December 2026) */
 .cc-dep-line.is-hot { stroke: var(--cc-text-2); }
-.cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: calc(var(--cc-space-xxl) * 2); }
+.cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: calc(var(--cc-space-xxl) * 1.5); }
 .cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026) */
 .cc-dep-col--centre { align-self: flex-start; overflow: visible; }   /* a component found, alone, first and at the top */
 .cc-dep-col--all:not(#cc-none) { align-self: auto; overflow-y: auto; }   /* every token, scrolling as the others do */
@@ -170,13 +169,13 @@
 .cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); }
 .cc-dep-try-view > * { flex: none; transform-origin: center; pointer-events: none; }
 /* Impact, as an impact plugin for Figma ranks it: a tier's head over its tokens, and its dot. */
-.cc-dep-tier:not([hidden]) { display: flex; align-items: center; gap: var(--cc-space-xs); padding-block: var(--cc-space-s) var(--cc-space-xxs); font-size: var(--cc-xs); font-weight: 600; color: var(--cc-text); }
+.cc-dep-tier:not([hidden]) { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; flex: none; height: var(--cc-dep-tier-h); padding: 0 var(--cc-space-m); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-top: 0; background: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* each impact's name stays over its list as it scrolls, in the column heads' type, framed as the nodes are (the owner's, 6 December 2026) */
 .cc-dep-tier[hidden] { display: none; }
-.cc-dep-tier > span { color: var(--cc-muted); font-weight: normal; }
-.cc-dep-dot { flex: none; display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: 50%; background: var(--cc-status-grey); }
-.cc-dep-dot.is-high { background: var(--cc-negative); }
-.cc-dep-dot.is-medium { background: var(--cc-warning); }
-.cc-dep-dot.is-low { background: var(--cc-positive); }
+.cc-dep-col--all { --cc-dep-tier-h: var(--cc-space-xxl); }   /* 32px (the owner's, 6 December 2026) */
+.cc-dep-tier + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* its line under it, one with the node's, a line under it when it sticks */
+.cc-dep-col--all > .cc-dep-tier.is-after:not([hidden]) { top: calc(var(--cc-dep-tier-h) + var(--cc-dep-on-h, 0px) - var(--cc-line-width, 1px)); }   /* under the chosen node, which sticks under its own impact */
+.cc-dep-col--all:has(> .cc-dep-tier) > .cc-dep-node[data-node]:not(#cc-none) { top: calc(var(--cc-dep-tier-h) - var(--cc-line-width, 1px)); }   /* the chosen token sticks under its impact's name, not over it */
+.cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):not(:hover):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: transparent; }   /* a node on the tables' own background till it is pressed (the owner's, 6 December 2026) */
 .cc-dep-impact { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
 .cc-dep-cols { z-index: 1; }   /* the lines under the nodes, never across one (the owner's, 6 December 2026) */
 .cc-dep-node { border-radius: var(--cc-control-radius); background: var(--cc-bg); }
@@ -192,6 +191,10 @@
 .cc-dep-map.is-lighting .cc-dep-node.is-lit { position: sticky; top: 0; bottom: 0; z-index: 1; }   /* every lit node kept in view in its column, as the chosen one is (the owner's, 6 December 2026) */
 /* The nodes of a column one block, square and touching, their borders shared, as a table's rows (the owner's, 6 December 2026). */
 .cc-dep-col:not(#cc-none) { gap: 0; padding-top: 0; }   /* the first node right under the heads' line */
+.cc-dep-col:not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 7); }   /* wide enough for a code name to say which token it is; a narrow window scrolls the map sideways */
+.cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; }
+.cc-dep-cols > .cc-dep-col:nth-child(n+3):not(#cc-none):not(#cc-none-2), .cc-dep-heads > .cc-dep-col-head:nth-child(n+3):not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 5); }   /* components and products have short names */
+.cc-dep-heads > .cc-dep-col-head:nth-child(-n+2):not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:nth-child(-n+2):not(#cc-none):not(#cc-none-2) { flex: 0 0 calc((100% - (var(--dep-n, 4) - 1) * var(--cc-space-xxl) * 1.5) * 1.6 / (var(--dep-n, 4) + 1.2)); }   /* the first two columns, with the longest names, a set share of the width, chosen or not, so nothing jumps (the owner's, 6 December 2026) */
 .cc-dep-node:not(#cc-none), .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none) { border-radius: 0; }
 .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-radius: 0; }
 .cc-dep-node + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }
@@ -217,9 +220,13 @@
 html.cc-map-full #tokens .cc-tk-main { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; padding: var(--cc-space-l) var(--cc-main-pad, 0px); background: var(--cc-bg); overflow: hidden; }
 html.cc-map-full { overflow: hidden; }
 /* A node on one line: its name, then its group after it; a column shows twice as many. */
-.cc-dep-go:not(#cc-none):not(#cc-none-2) { min-height: var(--cc-control-h); padding-block: var(--cc-space-xs); }
+.cc-dep-go:not(#cc-none):not(#cc-none-2) { min-height: var(--cc-control-h); padding-block: calc(var(--cc-space-xs) + var(--cc-space-s)); }   /* 16px taller than it was (the owner's, 6 December 2026) */
 .cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2) { flex-direction: row; align-items: baseline; gap: var(--cc-space-s); }
 .cc-dep-go .cc-dep-name:not(#cc-none):not(#cc-none-2) { flex: 0 1 auto; min-width: 0; }
 .cc-dep-go .cc-dep-words.cc-tk-names:not(#cc-none):not(#cc-none-2) { flex-direction: column; align-items: stretch; gap: 0; }   /* a token's two lines, as the table */
 .cc-dep-go .cc-tk-names .cc-trunc-start:not(#cc-none):not(#cc-none-2) { display: block; max-width: 100%; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* cut from its start, as the table cuts it */
 .cc-dep-go .cc-dep-sub:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; min-width: 0; }
+
+/* A node's icon dimmed till it is chosen or lit (the owner's, 6 December 2026). */
+.cc-dep-go .cc-dep-kind:not(#cc-none) { opacity: 0.45; }
+.cc-dep-go[aria-pressed="true"] .cc-dep-kind:not(#cc-none), .cc-dep-node.is-lit .cc-dep-kind:not(#cc-none) { opacity: 1; }

@@ -150,9 +150,11 @@
       if (!byImpact || (comps && !HAS_PRODUCTS)) return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + ids.sort(name).map(one).join('') + '</div>';
       var sc = function (k) { return comps ? COMP_SCORE(k) : SCORE[k]; };
       ids.sort(function (a, b) { return sc(b) - sc(a) || name(a, b); });
+      var past = false;   // the impacts after the chosen node's stick under it, so it stays between its own and the one scrolled to (the owner's, 6 December 2026)
       return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + TIERS.map(function (t) {
-        var these = ids.filter(function (k) { return tierOf(k) === t[0]; });
-        return these.length ? '<div class="cc-dep-tier" role="presentation"><i class="cc-dep-dot is-' + t[0] + '"></i>' + esc(t[1]) + ' <span aria-hidden="true">·</span> ' + these.length + '</div>' + these.map(one).join('') : '';
+        var these = ids.filter(function (k) { return tierOf(k) === t[0]; }), after = past;
+        if (n && these.indexOf(n.id) >= 0) past = true;
+        return these.length ? '<div class="cc-dep-tier' + (after ? ' is-after' : '') + '" role="presentation">' + esc(t[1]) + '</div>' + these.map(one).join('') : '';
       }).join('') + '</div>';
     };
     var unlinked = function (say, span) { return '<div class="cc-dep-pick" style="flex-grow: ' + (span || 2) + '"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
@@ -163,8 +165,8 @@
       if (!n) {
         // Nothing chosen yet: every token, and the rest of the map says what to do (the owner's, 6 December 2026).
         var comps0 = listing() === 'component';
-        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) + headHTML('Bound token') + headHTML('Source token') : headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token') + headHTML('Affected component') + (HAS_PRODUCTS ? headHTML('Affected product') : '');   // the three columns always, chosen or not (the owner's, 6 December 2026)
-        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick" style="flex-grow: ' + (comps0 || !HAS_PRODUCTS ? 2 : 3) + '"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
+        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) + headHTML('Bound token') + headHTML('Source token') + (HAS_PRODUCTS ? headHTML('Affected product') : '') : headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token') + headHTML('Affected component') + (HAS_PRODUCTS ? headHTML('Affected product') : '');   // the three columns always, chosen or not (the owner's, 6 December 2026)
+        cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick" style="flex-grow: ' + (HAS_PRODUCTS ? 3 : 2) + '"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
       } else if (n.kind === 'token') {
         down = walk(n, 'readBy', 12); al = flat(down, 'token'); cs = flat(down, 'component').sort(byName);
         NOW = products(cs); var ps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
@@ -175,15 +177,20 @@
       } else {
         // A component: the tokens bound to it, then the tokens those point at, however many steps away.
         var up = walk(n, 'reads', 12), own = (up[0] || []).slice().sort(byName), src = flat(up.slice(1), 'token').sort(byName);
-        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Source token', src.length);
-        cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2));
+        // and the products that use it, as the token view ends with them (the owner's, 6 December 2026)
+        NOW = {}; (USE[n.name] || []).forEach(function (u) { NOW[u.name] = u.places; });
+        var cps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
+        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Source token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
+        cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2)) + (HAS_PRODUCTS ? colHTML(cps) : '');
       }
+      box.style.setProperty('--dep-n', heads.children.length);   // each column's width from how many there are, never from what is in them: choosing does not move them (the owner's, 6 December 2026)
       reachLine(n, down, al, cs);
       finders();
       fit();
       var c0 = cols.querySelector('.cc-dep-col--all'), on0 = centre && c0 && c0.querySelector('[aria-pressed="true"]');
       // Chosen from the list, it stays where it was; brought here from elsewhere (the panel, a link, the search), the chosen
       // one in the middle of its list (the owner's, 6 December 2026).
+      var on00 = c0 && c0.querySelector('[aria-pressed="true"]'); if (on00) c0.style.setProperty('--cc-dep-on-h', on00.parentNode.offsetHeight + 'px');
       if (c0 && on0) {   // a sticky node reports where it sticks, so it is measured unstuck
         var row = on0.parentNode; row.style.position = 'static';
         var at = row.getBoundingClientRect().top - c0.getBoundingClientRect().top + c0.scrollTop;
@@ -213,7 +220,7 @@
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
         // What it reaches the columns' heads count (the owner's, 6 December 2026): over them only its impact.
-        say = '<span class="cc-dep-tag cc-dep-impact" title="Impact score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8"><i class="cc-dep-dot is-' + tierOf(n.id) + '"></i>' + esc(TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1]) + ' impact</span>';
+        say = '<span class="cc-dep-tag cc-dep-impact" title="Impact score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8">' + esc(TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1]) + ' impact</span>';
         if (n.broken || n.loop) say += ' ' + tagHTML(n);
       } else {
         var r = Object.keys(n.reads).length, u = USE[n.name] || [];
@@ -273,6 +280,7 @@
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
           var a = at[to], b = at[k]; if (!a || !b) return;
+          if (focus.kind === 'component' && BY[k].kind === 'product') return;   // a component's products sit past its token columns: a line there would seem to come from a source token
           if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);

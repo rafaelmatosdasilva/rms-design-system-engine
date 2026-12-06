@@ -1329,7 +1329,6 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
    3 December 2026): its column's own gap counted in, never added to it */
 #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { padding-bottom: 0; margin-bottom: calc(var(--cc-space-xxl) - var(--cc-card-gap)); }
 @media (min-width: 1101px) { #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { margin-bottom: calc(var(--cc-space-xxl) + var(--cc-space-s) - var(--cc-card-gap)); } }
-#tokens .cc-tk-main:has(> .cc-tk-tables[hidden]) > .cc-todo-head:not(#cc-none):not(#cc-none-2) { margin-bottom: 0; }   /* the map: its column heads right under the filters' line, no strip left from the tables' spacing (the owner's, 6 December 2026) */
 /* A filter's chip in its bar keeps its whole height to press, its fill under the pointer 8px shorter, 4px off the top
    and the bottom (the owner's, 3 December 2026): one rule for every bar. */
 .pg-par-sum .cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-block: var(--cc-space-xs) solid transparent; background-clip: padding-box; }
