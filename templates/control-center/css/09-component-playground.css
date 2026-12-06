@@ -795,6 +795,12 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    of the page, and a 1px line, the page's own, stands where the gaps and the cards' edges were, between its blocks and
    between the tiles side by side. A colour sample keeps its colour; what was a card keeps only its lines, on the page's
    own background. Each tile's words stay in line with the page's title, the page's margin inside it. */
+#identity { --bk-grow: calc((var(--cc-main-pad) - var(--cc-space-xl)) * 2); }   /* the room the page's margin added above and below each block (it was xl): the blocks grow by it, what is in them stays its size (the owner's, 6 December 2026) */
+#identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 10 + var(--cc-space-s) + var(--bk-grow)); }
+#identity .cc-bk-wall { height: calc(var(--cc-space-xxl) * 5 + var(--bk-grow)); }
+#identity .cc-bk-bento { grid-auto-rows: calc(var(--cc-space-xxl) * 3 + var(--bk-grow) / 2); }
+#identity .cc-bk-bento--geo { grid-auto-rows: calc(var(--cc-space-xxl) * 4 + var(--cc-space-s) + var(--bk-grow) / 3); }
+#identity .cc-bk-bento--fit { grid-auto-rows: auto; }
 #identity .cc-bk { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); gap: 1px; background: var(--cc-line-colour); border-block: 1px solid var(--cc-line-colour); --bk-card: var(--cc-bg); }
 #identity .cc-bk > * { background: var(--cc-bg); }
 #identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-main-pad); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
@@ -808,13 +814,13 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 #identity .cc-bk-hero-ghost { font-size: calc(58cqw + var(--cc-space-l)); }   /* the big faint family 16px larger (the owner's, 6 December 2026) */
 #identity .cc-bk-swatch > span { background: var(--cc-bg); box-shadow: inset 0 1px 0 var(--cc-line-colour), inset 0 -1px 0 var(--cc-line-colour), inset -1px 0 0 var(--cc-line-colour); }   /* a line above, below and on the right, flush with its colour, which is its left side */   /* beside its colour, never at the page's side: its own padding */
 #identity .cc-bk-rl-cap { align-items: last baseline; } #identity .cc-bk-rl-cap > b { align-self: last baseline; }   /* the big value on the line of the legend's last words, not on the bottom of its own box (its font's descent lifted it 3px) */
-@media (min-width: 1280px) { #identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
+@media (min-width: 1280px) { #identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s) + var(--bk-grow)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
 #identity :is(.cc-bk-side, .cc-bk-tile) { min-width: 0; } #identity .cc-bk-tile { overflow-wrap: anywhere; }   /* a long token name wraps in its tile: kept whole, it pushed the page sideways on a narrow window */
 #identity .cc-bk-t.cc-bk-tm { padding: 0 0 0 calc(var(--cc-main-pad) - var(--cc-space-l)); }   /* its columns carry 16px of their own: the first one's words in line with the title */
-#identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs)); }   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
+#identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs) + var(--bk-grow)); }   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
 #identity .cc-bk-tm::after { display: none; }   /* its own outline drew a second line beside the page's */
 #identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-main-pad); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
-#identity .cc-bk-tm-bars { padding-top: var(--cc-main-pad); }
+#identity .cc-bk-tm-bars { padding: var(--cc-main-pad) var(--cc-main-pad) var(--cc-main-pad) var(--cc-space-l); }   /* the sizes' last number on the page's right margin, the page's margin under it too (the owner's, 6 December 2026) */
 @media (min-width: 721px) { #identity .cc-bk-t.cc-bk-tm { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) max(calc(20.75% + var(--cc-space-xxl) * 2.5), 36%); } }   /* the sizes' colour takes more of a wide block, where the scale's words leave room */   /* the sizes' colour a sample, flush with the block's top, bottom and right; its words where the others' are */
 /* The icon's drawing as wide as the page lets it be, its first icon in line with the title and its big frame reaching
    the right side (the drawing leaves 3.6% of its width before the icons and 2.9% after the frame), and its row as tall as

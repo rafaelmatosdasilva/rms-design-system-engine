@@ -214,7 +214,7 @@
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
         // What it reaches the columns' heads count (the owner's, 6 December 2026): over them only its impact.
-        say = '<span class="cc-dep-tag cc-dep-impact" title="Reach score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8">' + esc(TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1]) + ' reach</span>';
+        say = '<span class="cc-dep-tag cc-dep-impact" title="Use score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8">' + esc(tierOf(n.id) === 'none' ? 'Unused' : TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1] + ' use') + '</span>';
         if (n.broken || n.loop) say += ' ' + tagHTML(n);
       } else {
         var r = Object.keys(n.reads).length, u = USE[n.name] || [];
