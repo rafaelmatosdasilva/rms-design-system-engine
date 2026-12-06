@@ -61,6 +61,15 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 /* The cards as a list (the owner's, 3 December 2026): the page's one table style, full width, the same as every
    other table's; the grid's cards step aside while it shows. */
 .cc-card-grid.cc-card-grid--list:not(#cc-none) { display: none; }
+/* Components as a bento (the owner's, 6 December 2026): a card two columns wide when its drawing fills a tile, two by
+   two when it is tall as well (06-overview.js measures it), the smaller ones filling the gaps; found cards close up. */
+.cc-card-grid.cc-bento { grid-auto-flow: row dense; }
+.cc-bento > .cc-card[data-bento="wide"] { grid-column: span 2; }
+.cc-bento > .cc-card[data-bento="big"] { grid-column: span 2; grid-row: span 2; }
+.cc-bento > .cc-card[data-bento="big"] > .cc-thumb { height: auto; min-height: 180px; flex: 1 1 auto; }
+.cc-bento > .cc-card[hidden]:not(#cc-none) { display: none; }
+.cc-cards-filter:not(#cc-none) { justify-content: space-between; gap: var(--cc-space-m); }
+.cc-cards-find:not([hidden]) { display: flex; align-items: center; }
 .cc-card-cell { display: none; }
 @media (max-width: 1100px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: minmax(0, 1fr); } }

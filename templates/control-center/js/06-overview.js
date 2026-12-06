@@ -132,17 +132,41 @@
   // Components and Templates show their cards in a grid or as a list (the owner's, 3 December 2026): the page's one
   // switch beside the title, as Prototypes has, kept in the address and on this device.
   function cardsView(sec, grid, key, cols) {
+    var what0 = function () { return key === 'templates' ? 'template' : 'component'; };
     var h2 = sec.querySelector(':scope > h2'), bar = document.createElement('div'); bar.className = 'cc-proto-view cc-cards-view';
     // Grid or list as two icon buttons in the page's own look, the menu's chosen fill on the one shown (the owner's,
     // 3 December 2026: icons alone, not the system's switch)
     var VIEW_IC = { grid: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>', list: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/></svg>' };
     bar.innerHTML = '<span class="cc-view-icons" role="group" aria-label="View">' + ['grid', 'list'].map(function (v) { return '<button type="button" class="cc-view-ic" data-v="' + v + '" aria-pressed="false" aria-label="' + (v === 'grid' ? 'Grid' : 'List') + '" title="' + (v === 'grid' ? 'Grid' : 'List') + '"><span class="cc-view-ic-in">' + VIEW_IC[v] + '</span></button>'; }).join('') + '</span>';
-    var listOnly = key === 'components';   // Components is a list alone, no pictures and no switch (the owner's, 3 December 2026)
-    if (!listOnly) { if (h2) h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar); }
+    var listOnly = key === 'components';   // Components has its Status column, from the Status table
+    // Components shows a list or a bento (the owner's, 6 December 2026): the system's own segmented control, where a page's
+    // filter chips sit (as on Tokens), and in the bento a search field of its own beside it, the list keeping the search
+    // in its Name column.
+    var other = listOnly ? 'bento' : 'grid', dflt = listOnly ? 'list' : 'grid', bq = null, bclr = null, bnone = null;
+    if (listOnly) {
+      bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
+      bar.innerHTML = '<div class="pg-par-sum cc-cards-filter"><span class="cc-chips">' + segHTML([{ v: 'list', label: 'List' }, { v: 'bento', label: 'Bento' }], 'View') + '</span>'
+        + '<span class="cc-cards-find" hidden><span class="cc-search-field" role="search"><input type="search" class="cc-input" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden></button></span></span></div>';
+      // The page's own search marks (its icon, its clear button), once the page has drawn its search
+      setTimeout(function () { var ps = document.getElementById('cc-search'), sm = ps && ps.querySelector('.cc-search-mark'), cm = ps && ps.querySelector('.cc-search-clear'); if (sm) bq.insertAdjacentHTML('beforebegin', sm.outerHTML); if (cm) bclr.innerHTML = cm.innerHTML; }, 0);
+      grid.classList.add('cc-bento');
+      bq = bar.querySelector('.cc-cards-find input'); bclr = bar.querySelector('.cc-cards-find .cc-search-clear');
+      bnone = document.createElement('div'); bnone.className = 'cc-cards-none'; bnone.hidden = true; bnone.innerHTML = searchEmptyHTML(what0()); grid.insertAdjacentElement('afterend', bnone);
+      // A card hidden when its name does not hold what was typed; the others close up, the bento filling the gaps.
+      var bfind = function () {
+        var w = bq.value.trim().toLowerCase(), n = 0; bclr.hidden = !w;
+        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var on = !w || (a.dataset.name || '').indexOf(w) >= 0; a.hidden = !on; if (on) n++; });
+        bnone.hidden = n > 0;
+      };
+      bq.addEventListener('input', bfind);
+      bq.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bq.value) { e.preventDefault(); bq.value = ''; bfind(); } });
+      bclr.addEventListener('click', function () { bq.value = ''; bfind(); bq.focus(); });
+    }
+    if (h2) h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     // A component (or a template) is found from the list's own Name column (the owner's, 3 December 2026: in the
     // column, not beside the switch): a search mark beside the column's name opens the head into the page's search
     // field; Escape, or leaving it empty, gives the name back.
-    var what = key === 'templates' ? 'template' : 'component';
+    var what = what0();
     var none = null, q = null, clr = null;
     var filter = function () {
       if (!box || !q) return;
@@ -182,19 +206,21 @@
     };
     var KEY = 'cc-view-' + key;
     var set = function (v, kept) {
-      Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-on', on); });
+      Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; sayChoice(b, on); b.classList.toggle('is-on', on); });
       var list = v === 'list';
+      if (bq) { bar.querySelector('.cc-cards-find').hidden = list; if (list) bnone.hidden = true; else bfind(); }
       grid.classList.toggle('cc-card-grid--list', list);
       if (list || box) tableOf().hidden = !list;
       if (list && box) requestAnimationFrame(function () { Array.prototype.forEach.call(box.querySelectorAll('.cc-row-thumb'), fitThumb); });
       if (!kept) { var shown = list ? box : grid; if (shown) { shown.classList.remove('cc-view-in'); void shown.offsetWidth; shown.classList.add('cc-view-in'); } }   // the new view eases in, never a jump
-      if (!kept) { try { if (list) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} if (!sec.hidden) setHashQuery({ view: list ? v : null }); }
+      if (!kept) { try { if (v !== dflt) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} if (!sec.hidden) setHashQuery({ view: v === dflt ? null : v }); }
       if (!sec.hidden) Array.prototype.forEach.call(sec.querySelectorAll('.cc-thumb'), function (t) { if (t.querySelector('.cc-thumb-live')) fitThumb(t); });
     };
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) set(b.getAttribute('data-v')); });
     var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })(), kept = null;
     try { kept = localStorage.getItem(KEY); } catch (e) {}
-    set(listOnly || asked === 'list' || (!asked && kept === 'list') ? 'list' : 'grid', true);
+    var ok = function (v) { return v === 'list' || v === other; };
+    set(ok(asked) ? asked : ok(kept) ? kept : dflt, true);
   }
   // A component's status, from everything it still has to do (the owner's, 3 December 2026): the Status table's own
   // count of its tasks, in its words. Ready to fix while one is, Needs a decision while one waits, else Done.
@@ -253,6 +279,13 @@
       for (var i = 0; i < e.children.length; i++) drawn(e.children[i]);
     })(k);
     if (!(R > L && B > T)) return;
+    // In the bento a card takes the room its drawing asks for, judged once at a single tile's size: as wide as the tile
+    // or wider, two columns; wide and tall as well, two by two. Its new size then fits it again (THUMB_RO).
+    var bc = at.parentNode; if (bc && bc.classList && bc.classList.contains('cc-card') && !bc.dataset.bento && bc.parentNode && bc.parentNode.classList.contains('cc-bento')) {
+      var cw = at.clientWidth, dw = R - L, dh = B - T;
+      bc.dataset.bento = dw >= cw * 0.8 && dh >= 100 ? 'big' : dw >= cw * 0.95 ? 'wide' : 'one';
+      if (bc.dataset.bento !== 'one') return;
+    }
     var a = at.getBoundingClientRect(), kb = k.getBoundingClientRect();
     var pad = at.clientHeight < 100 ? 8 : 24, f = Math.min(1, (at.clientWidth - pad) / (R - L), (at.clientHeight - pad) / (B - T));   // a row's small picture keeps a smaller margin
     var cx = (kb.left + kb.right) / 2, cy = (kb.top + kb.bottom) / 2;
