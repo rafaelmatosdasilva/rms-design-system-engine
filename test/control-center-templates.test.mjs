@@ -85,9 +85,14 @@ test('the control center carries each template with its parts, its Figma link an
     const { sessionId } = await openPage(send, `file://${file}#templates`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    await waitForTrue(send, sessionId, `!!document.querySelector('#templates .cc-template')`);
-    assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#templates"]')`), true, 'in the menu');
-    assert.equal(await run(`!document.getElementById('templates').hidden`), true, 'the address opens it');
+    // Templates is a page of Foundations with a card for each template, each opening its own page (the owner's,
+    // 3 December 2026).
+    await waitForTrue(send, sessionId, `!document.getElementById('templates').hidden && document.querySelectorAll('#templates .cc-card').length === 2`);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#templates .cc-card')].map((a) => a.getAttribute('href'))`), ['#template-Settings', '#template-Profile'], 'a card each');
+    assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#templates"]')`), true, 'in the menu, under Foundations');
+    assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#template-Settings"]')`), false, 'a template opens from its card, not the menu');
+    await run(`location.hash = '#template-Settings'`);
+    await waitForTrue(send, sessionId, `!document.getElementById('template-Settings').hidden`);
     const rows = await run(`[...document.querySelectorAll('#template-Settings .cc-template-parts > li')].map((li) => li.textContent)`);
     assert.deepEqual(rows, ['badgeIn the code', 'buttonIn the code', 'iconButtonKept out on purpose']);
     assert.equal(await run(`document.querySelector('#template-Settings .cc-template-parts a[href="#c-button"]') !== null`), true, 'a component with a page is linked');
@@ -101,7 +106,9 @@ test('the control center carries each template with its parts, its Figma link an
   } finally { c.kill(); }
 });
 
-test('a project with no templates has no Templates page', () => {
+test('a project with no templates has a Coming soon Templates page', () => {
   const page = templateText();
-  assert.match(page, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{\n\s+hr\(\); navLink\('templates', 'templates'\);/);
+  assert.match(page, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/);
+  assert.doesNotMatch(page, /emptyPage\('templates'/);
+  assert.match(page, /\} else \{[\s\S]*?soonPage\('templates', /);
 });

@@ -27,7 +27,7 @@
    collapsed table border stays in place when the cell sticks, and a see-through one shows the rows scrolling under it.
    The cell has no bottom border at all, so the line is its last pixel: a border left under it, even a transparent one,
    is a pixel the rows show through as they scroll. */
-:is(.pg-inspect.cc-token-card thead th, .pg-inspect.cc-token-card :is(.cc-tk-group, .cc-tk-collhead) > th, .pg-par-table th) { --cc-th-line: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); border-bottom-width: 0; box-shadow: var(--cc-th-line); }
+:is(.pg-inspect.cc-token-card thead th, .pg-inspect.cc-token-card .cc-tk-collhead > th, .pg-par-table th) { --cc-th-line: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); border-bottom-width: 0; box-shadow: var(--cc-th-line); }
 /* Every table's head that stays in view (a page's table, a component's areas, Activity, a token card) sits over its rows:
    above anything a cell holds (a pill, a name, a date that sticks), on a solid fill, so no row's content paints over it as
    it scrolls under. One rule for all; only its top differs, by what sticks above the table. */
@@ -85,3 +85,55 @@
 
 .icon-chip svg { width: var(--cc-icon); height: var(--cc-icon); color: var(--cc-text); }
 
+/* Typography (the owner's, 3 December 2026): the family in its own letters, then a row per text style, its sample set
+   in the style's own tokens, what it is made of beside it */
+.cc-ty-family { display: flex; align-items: center; gap: var(--cc-space-l); margin: 0 0 var(--cc-space-xxl); }
+.cc-ty-aa { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cc-control-h) * 2); height: calc(var(--cc-control-h) * 2); border: var(--cc-line); border-radius: var(--cc-radius); font-size: var(--cc-xl); color: var(--cc-text); }
+.cc-ty-fam-name, .cc-ty-family .cc-ty-var { margin: 0; }
+.cc-ty-fam-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.cc-ty-val { display: block; color: var(--cc-text); }
+.cc-ty-var { display: block; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-ty-sample { color: var(--cc-text); }
+.cc-ty-bp { display: inline-block; min-width: calc(var(--cc-space-xxl) * 2); margin-right: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }   /* the breakpoint a value is for */
+.cc-ty-table td:not(.cc-ty-sample) { white-space: nowrap; }   /* a value on one line: with no room, its column leaves for the row's panel, never wraps */
+.cc-ty-sample { min-width: calc(var(--cc-space-xxl) * 6); }
+.cc-ty-table :is(th, td):first-child { width: 1%; }   /* the style's name takes only its own width (the owner's, 3 December 2026) */
+.cc-ty-table thead :is(th, button):has(> .cc-tk-th-mod) { flex-wrap: wrap; }
+.cc-ty-table .cc-tk-th-mod:not(#cc-none) { flex-basis: 100%; display: block; margin-bottom: var(--cc-space-xxs); color: var(--cc-text); }   /* a part's name over its first breakpoint, as a modifier's is on Tokens */
+.cc-ty-th-again:not(#cc-none) { position: absolute; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }   /* the part said again for a row's panel, unseen in the head */
+/* Dependencies (the owner's, 3 December 2026): a map of nodes, what the centre reads on its left, what reading it reaches
+   on its right, a line from each node to each one it reads. */
+.cc-dep { position: relative; }   /* the first column's finds open under its head */
+.cc-dep-hits:not([hidden]) { position: absolute; top: calc(var(--cc-head-h) + var(--cc-space-xs)); left: 0; z-index: 5; display: flex; flex-direction: column; min-width: calc(var(--cc-space-xxl) * 10); padding: var(--cc-space-xs); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); }
+.cc-dep-hits .cc-empty:not(#cc-none) { padding: var(--cc-space-m); }
+.cc-dep-hits-head { padding: var(--cc-space-s) var(--cc-space-s) var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-dep-hits .cc-dd-option { display: flex; align-items: center; gap: var(--cc-space-s); }
+.cc-dep-map { position: relative; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }   /* on the page itself, no card round it, a scroll only when its columns cannot fit, reaching the page's sides so the heads' line does (the owner's, 3 December 2026) */
+.cc-dep-heads { flex: none; display: flex; gap: calc(var(--cc-space-xxl) * 2); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
+.cc-dep-body { position: relative; }   /* as tall as its longest column, no room left empty under it (the owner's, 3 December 2026) */
+.cc-dep-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: 1.5; }
+.cc-dep-line.is-hot { stroke: var(--cc-text-2); }
+.cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: calc(var(--cc-space-xxl) * 2); }
+.cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026) */
+.cc-dep-col--centre { align-self: flex-start; overflow: visible; }   /* what was looked for, first and at the top */
+.cc-dep-col-head:not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-xs); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); box-sizing: border-box; height: var(--cc-head-h); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* a table head's look, over the columns */
+.cc-dep-col-head.is-finding > :not(.cc-col-find) { display: none; }   /* finding, the field takes the head as a table's does */
+.cc-dep-col-head .cc-col-find:not(#cc-none) { flex: 1 1 auto; }
+.cc-dep-node { position: relative; flex: none; }
+.cc-dep-go:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; gap: var(--cc-space-m); width: 100%; min-width: 0; height: auto; min-height: var(--cc-control-h-l); padding: var(--cc-space-s) var(--cc-space-m); text-align: left; overflow: hidden; white-space: normal; }
+.cc-btn.cc-dep-go[aria-pressed="true"] { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }   /* the centre, marked as a chosen chip is */
+/* The tables' own arrow to a row's details, as quiet and moving the same way under the pointer */
+.cc-dep-arrow:not(#cc-none) { flex: none; align-self: center; display: flex; align-items: center; margin-left: auto; line-height: 0; }   /* in the middle of the node's height */
+.cc-dep-arrow svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-dep-node.is-near .cc-dep-name { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
+.cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; align-items: flex-start; text-align: left; }
+.cc-dep-go :is(.cc-dep-name, .cc-dep-sub):not(#cc-none):not(#cc-none-2) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-dep-name { color: var(--cc-text); }
+.cc-dep-sub { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: normal; color: var(--cc-muted); }
+.cc-dep-cut { direction: rtl; }   /* a long group loses its start, its last parts say most */
+.cc-dep-cut > bdi { direction: ltr; unicode-bidi: isolate; }
+.cc-dep-none:not([hidden]) { padding: var(--cc-space-l) 0; }
+.cc-dep-none[hidden] { display: none; }
+.cc-dep-go .cc-dep-kind:not(#cc-none):not(#cc-none-2) { flex: none; display: flex; color: var(--cc-muted); line-height: 0; }   /* every kind's mark in one colour, chosen, hovered or not (the owner's, 3 December 2026) */
+.cc-dep-kind svg { width: var(--cc-space-l); height: var(--cc-space-l); stroke: currentColor; stroke-width: 1.25; }

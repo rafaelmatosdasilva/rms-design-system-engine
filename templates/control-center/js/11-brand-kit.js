@@ -6,7 +6,7 @@
   // (the brand kit is drawn when it shows: lazyDraw)
   if (ALL_TOKENS.some(function (t) { return t.modes && t.values; })) {
     hr(); foundationLink('identity', 'identity');
-    var bk = section('identity', 'Foundations', 'Identity', null);
+    var bk = section('identity', 'Brand', 'Identity', null);
     var bkOut = document.createElement('div'); bkOut.className = 'cc-bk'; bk.appendChild(bkOut);
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
     // A colour is any token whose value is one, whatever Figma scopes it to (a ramp scoped to strokes too is still colour).
@@ -1751,8 +1751,59 @@
     var bkRun = lazyDraw(bk, bkDraw); DRAWERS.push(bkRun); bkRun();
   }
   if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once its variables are read from Figma.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
+  (function () {
+    hr(); foundationLink('themes', 'themes');
+    var sec = section('themes', 'Brand', 'Themes', null);
+    sec.insertAdjacentHTML('beforeend', soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Check and save|Contrast in every mode'], 'Give your tokens new values to make a theme of your own, and see every component take it at once, nothing invented.'));
+  })();
+  // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each
+  // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.
+  var typoSoon = function () {
+    var STYLES = (TOKENS.typography || []).filter(function (st) { return st.size; });
+    hr(); foundationLink('typography', 'typography'); if (STYLES.length) navCount('typography', STYLES.length);
+    var sec = section('typography', 'Foundations', 'Typography', null);
+    if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From Figma and the code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
+    var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || '';
+    var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
+    var px = function (o) { return parseFloat(o && o.value) || 0; };
+    var sorted = STYLES.slice().sort(function (a, b) { return px(b.size) - px(a.size) || px(b.weight) - px(a.weight); });
+    // Only the parts some style sets: a system with no letter spacing has no column of dashes.
+    var PARTS = [['Size', 'size', 'font-size'], ['Line height', 'lh', 'line-height'], ['Weight', 'weight', 'font-weight'], ['Letter spacing', 'ls', 'letter-spacing'], ['Case', 'textTransform', 'text-transform']].filter(function (p) { return STYLES.some(function (st) { return st[p[1]]; }); });
+    // A part's value at a breakpoint: its token's value in that mode when the token has one per screen (Desktop, Phone),
+    // else the value the style was read with (the owner's, 3 December 2026: the sizes as each breakpoint sets them).
+    var TOK = {}; ALL_TOKENS.forEach(function (t) { if (t.var) TOK[t.var] = t; });
+    var isScreen = function (m) { return TK_SCREEN.indexOf(String(m).toLowerCase()) >= 0; };
+    var BPS = [];
+    STYLES.forEach(function (st) { PARTS.forEach(function (p) { var t = st[p[1]] && TOK[st[p[1]].var]; if (t && t.modes && t.modes.every(isScreen)) t.modes.forEach(function (m) { if (BPS.indexOf(m) < 0) BPS.push(m); }); }); });
+    BPS.sort(function (x, y) { return TK_SCREEN.indexOf(String(y).toLowerCase()) - TK_SCREEN.indexOf(String(x).toLowerCase()); });   // the widest first
+    var at = function (o, bp) {
+      var t = o && o.var && TOK[o.var], i = t && t.modes ? t.modes.indexOf(bp) : -1;
+      return i >= 0 ? { v: String(t.values[i]), alias: t.aliases && t.aliases[i] } : { v: o ? String(o.value) : '' };
+    };
+    var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + at(o, bp).v + ';' : ''; }).join(''); };
+    // Each breakpoint its own column, as the Tokens page sets a mode's (the owner's, 3 December 2026): a part's name over
+    // its first breakpoint, the value in each, the token it comes from under the first, and the one that token points
+    // at in each breakpoint, when it is an alias.
+    var COLS = BPS.length ? BPS : [''];
+    var cells = function (o) {
+      if (!o) return COLS.map(function (bp, i) { return '<td class="pg-dim"' + (i ? '' : ' data-mod-start') + '>—</td>'; }).join('');
+      return COLS.map(function (bp, i) { var v = at(o, bp); return '<td' + (i ? '' : ' data-mod-start') + '><span class="cc-ty-val">' + esc(v.v) + '</span>' + (!i && o.var ? '<span class="cc-ty-var cc-trunc-start"><bdi>' + esc(o.var) + '</bdi></span>' : '') + (v.alias ? '<span class="cc-ty-var cc-trunc-start"><bdi>→ ' + esc(v.alias) + '</bdi></span>' : '') + '</td>'; }).join('');
+    };
+    // The part named over its first breakpoint, and said (unseen) over the others, so a row's panel names each one in full.
+    var heads = PARTS.map(function (p) { return COLS.map(function (bp, i) { return '<th' + (i ? '' : ' class="cc-tk-mod-start"') + '><span class="cc-tk-th-mod' + (i ? ' cc-ty-th-again' : '') + '">' + p[0] + (bp ? ' ' : '') + '</span>' + esc(bp || 'Value') + '</th>'; }).join(''); }).join('');
+    var SAMPLE = 'The quick brown fox jumps over the lazy dog';
+    var fam = famName ? '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(STYLES[0])) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(famName) + '</p>' + (famVar ? '<p class="cc-ty-var">' + esc(famVar) + '</p>' : '') + '</div></div>' : '';
+    var rowsAt = function (bp) { return sorted.map(function (st) { return '<tr><td><strong>' + esc(st.scale || st.size.figma) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>' + PARTS.map(function (p) { return cells(st[p[1]]); }).join('') + '</tr>'; }).join(''); };
+    var bp = BPS[0] || '';   // the sample drawn at the widest breakpoint
+    sec.insertAdjacentHTML('beforeend', fam + '<div class="pg-par-card cc-ty-table"><div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr><th>Style</th><th>Preview</th>' + heads + '</tr></thead><tbody>' + rowsAt(bp) + '</tbody></table></div></div>');
+    // The family's name as the theme in use sets it (the owner's, 3 December 2026: Blue and Orange have their own), read
+    // from the letters drawn, again whenever the theme or mode changes.
+    var famNow = function () { var aa = sec.querySelector('.cc-ty-aa'), nm = sec.querySelector('.cc-ty-fam-name'); if (!aa || !nm) return; var f = String(getComputedStyle(aa).fontFamily).split(',')[0].replace(/["']/g, '').trim(); if (f && !/^(system-ui|sans-serif)$/i.test(f)) nm.textContent = f; };
+    var famRun = lazyDraw(sec, famNow); DRAWERS.push(famRun); famRun();
+  };
   if (ALL_TOKENS.length) {
-    hr(); foundationLink('tokens', 'tokens');
+    hr(); foundationLink('tokens', 'tokens'); navCount('tokens', ALL_TOKENS.length);
     var tk = section('tokens', 'Foundations', 'Tokens', null);
     // Only the collections Figma has: a token whose collection the capture did not keep is in none (All collections lists it).
     var tkCollOf = function (t) { return t.collection || ''; };
@@ -1839,6 +1890,8 @@
       easing: tkIcon('<path d="M3 13c4.5 0 4-10 10-10"/>')
     };
     var TK_PALETTE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5a5.5 5.5 0 0 0 0 11c.8 0 1.2-.6 1.2-1.2 0-.7-.5-1-.5-1.6 0-.6.5-1.1 1.1-1.1h1.3a2.9 2.9 0 0 0 2.9-2.9C14 4.7 11.3 2.5 8 2.5Z"/><circle cx="5.2" cy="7.6" r=".6"/><circle cx="6.8" cy="5.2" r=".6"/><circle cx="9.6" cy="5.2" r=".6"/></svg>';
+    // A token's kind as its mark, for a page that draws tokens elsewhere (Dependencies): the very mark the Tokens table shows.
+    window.CC_TK.mark = function (name) { var r = tkAll().find(function (x) { return x.t.figma === name; }) || tkOfVar(name); if (!r) return ''; var k = tkKind(r); return k === 'colour' ? TK_PALETTE : TK_MARK[k] || ''; };
     // The Status table's own arrow (it opens what it points at).
     var TK_GO = '<svg class="cc-link-go" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
     var TK_ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
@@ -1909,7 +1962,7 @@
     tk.appendChild(box);   // the filter chips over the table; the foundations have their own pages
     var tables = box.querySelector('.cc-tk-tables');
     var matches = function (r, ignore) {
-      if (ignore !== 'mod' && state.mod && (tkModOf(r) || 'none') !== state.mod) return false;
+      if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
       if (ignore !== 'kind' && state.kind && tkDtcgType(r) !== state.kind) return false;
       if (state.q) { var q = state.q.toLowerCase(); if (String(r.t.figma).toLowerCase().indexOf(q) < 0 && String(r.t.var || '').toLowerCase().indexOf(q) < 0) return false; }
@@ -2006,18 +2059,16 @@
       var cols = colls.reduce(function (n, c) { return Math.max(n, modesOfColl(c).length); }, 1);
       var many = colls.length > 1;
       var sections = colls.map(function (c, ci) {
-        var rows = flat ? shown.slice() : shown.filter(function (r) { return r.coll === c; }), modes = modesOfColl(c), last = null, body = '';
+        var rows = flat ? shown.slice() : shown.filter(function (r) { return r.coll === c; }), modes = modesOfColl(c), body = '';
         // A collection with fewer modes spreads them over the columns, so its values get the same room.
         var span = function (i) { var n = Math.floor(cols / modes.length) + (i < cols % modes.length ? 1 : 0); return n > 1 ? ' colspan="' + n + '"' : ''; };
         var byFigma = tkFigmaOrder(rows.map(function (r) { return r.path; }));
         rows.slice().sort(function (x, y) { return byFigma(x.path, y.path); }).forEach(function (r) {
-          var g = r.path.slice(0, -1);
-          // The group's path, each part opening that folder (advanced / cardTile / background).
-          var part = function (i) { return '<button type="button" class="cc-tk-crumb" data-goto-coll="' + esc(c) + '" data-goto-group="' + esc(g.slice(0, i + 1).join('/')) + '">' + (i === g.length - 1 ? '<b>' + esc(g[i]) + '</b>' : esc(g[i])) + '</button>'; };
-          if (g.join('/') !== last) { last = g.join('/'); body += '<tr class="cc-tk-group"><th scope="rowgroup" colspan="' + ((flat ? FLAT_COLS.length : cols) + 2) + '">' + (g.length ? g.map(function (x, i) { return part(i); }).join(' / ') : '<b>' + esc(c || 'Tokens') + '</b>') + '</th></tr>'; }
+          // No group rows (the owner's, 3 December 2026): every row is a token that opens; its Figma path carries its group,
+          // dimmed, and the folder filter above picks a group.
           // Before its name, what kind of token it is, as Figma marks it (a colour's swatches are in its modes' columns).
           var kind = tkKind(r), mark = '<span class="cc-tk-mark" aria-hidden="true">' + (kind === 'colour' ? TK_PALETTE : TK_MARK[kind]) + '</span>';
-          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma) + '</bdi></span>' : '') + '</span></span>' + DEC_MARK.html(DEC_MARK.forToken(r.t), 'Why this value?') + '</td>' + modes.map(function (m, i) {
+          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>') + '</bdi></span>' : '') + '</span></span>' + DEC_MARK.html(DEC_MARK.forToken(r.t), 'Why this value?') + '</td>' + modes.map(function (m, i) {
             if (!flat) return tkCell(r, modes[i], r.labels.length === modes.length ? i : 0, span(i));
             var fc = FLAT_COLS[i], mine = tkModOf(r);
             if (!mine) return i === 0 ? tkCell(r, r.labels[0], 0, ' colspan="' + FLAT_COLS.length + '"') : '';
@@ -2030,7 +2081,7 @@
         return { head: headRow, body: body };
       });
       var nAll = total || shown.length;   // the whole view's count, when only its first rows are drawn
-      var title = many ? plural(nAll, 'token', 'tokens') + '  ·  ' + plural(colls.length, 'collection', 'collections') : esc(colls[0] || 'No collection read yet') + '  ·  ' + plural(nAll, 'token', 'tokens');
+      var title = many ? plural(nAll, 'token', 'tokens') + '  ·  ' + plural(colls.length, 'collection', 'collections') : (flat ? 'One value in every mode' : esc(colls[0] || 'No collection read yet')) + '  ·  ' + plural(nAll, 'token', 'tokens');   // the tokens no modifier changes, named so, never by the list's inner key
       // How the code switches this collection's modes, as the export writes it (token-exports.mjs modeAttribute): an
       // attribute named after the collection, data-theme="dark" (the owner's, 1 December 2026). Only with modes to switch.
       var c0 = colls[0], nModes = !many && c0 ? tkModesOf(shown.filter(function (r) { return r.coll === c0; })).length : 0;
@@ -2053,7 +2104,7 @@
       // Modifier: All, then each one the tokens have, with its contexts.
       var mods = []; tkRows.forEach(function (r) { var m = tkModOf(r); if (m && mods.indexOf(m) < 0) mods.push(m); });
       var hasNone = tkRows.some(function (r) { return !tkModOf(r); });
-      var modList = mods.map(function (m) { var r0 = tkRows.filter(function (r) { return tkModOf(r) === m; })[0]; return tkOpt('mod', m, m, nIn('mod', function (r) { return tkModOf(r) === m; }), state.mod === m, false, 'data-' + m + ' \u00b7 ' + r0.labels.join(', ')); }).join('') + (hasNone ? tkOpt('mod', 'none', 'none', nIn('mod', function (r) { return !tkModOf(r); }), state.mod === 'none', false, 'one value') : '');
+      var modList = (mods.length + (hasNone ? 1 : 0) > 1 ? tkOpt('mod', 'all', 'All modifiers', nIn('mod', function () { return true; }), state.mod === 'all', false, 'a table each, one under the other') : '') + mods.map(function (m) { var r0 = tkRows.filter(function (r) { return tkModOf(r) === m; })[0]; return tkOpt('mod', m, m, nIn('mod', function (r) { return tkModOf(r) === m; }), state.mod === m, false, 'data-' + m + ' \u00b7 ' + r0.labels.join(', ')); }).join('') + (hasNone ? tkOpt('mod', 'none', 'none', nIn('mod', function (r) { return !tkModOf(r); }), state.mod === 'none', false, 'one value') : '');
       // Type: each $type the tokens have.
       var types = []; tkRows.forEach(function (r) { var t = tkDtcgType(r); if (types.indexOf(t) < 0) types.push(t); }); types.sort();
       var typeList = tkOpt('kind', '', 'All', nIn('kind', function () { return true; }), !state.kind) + types.map(function (t) { return tkOpt('kind', t, t, nIn('kind', function (r) { return tkDtcgType(r) === t; }), state.kind === t); }).join('');
@@ -2067,9 +2118,9 @@
         + (tkLevel ? '<span class="cc-dd-option cc-tk-up" role="option" data-tko="up" data-v="" aria-selected="false"><span>\u2039 ' + esc(at.slice(0, -1).join(' \u203a ') || 'All groups') + '</span></span>' : '')
         + tkOpt('group', tkLevel, tkLevel ? 'All in ' + at[at.length - 1] : 'All', nIn('group', function (r) { return !tkLevel || tkGroupOf(r, at.length) === tkLevel; }), state.group === tkLevel)
         + Object.keys(kids).map(function (k) { var deeper = tkRows.some(function (r) { return r.path.length > k.split('/').length + 1 && tkGroupOf(r, k.split('/').length) === k; }); return tkOpt('group', k, k.split('/').pop(), kids[k], state.group === k, deeper); }).join('');
-      var on = !!(state.kind || state.group), nShown = tkRows.filter(function (r) { return matches(r); }).length;
+      var on = !!(state.kind || state.group || (state.mod && state.mod !== 'all')), nShown = tkRows.filter(function (r) { return matches(r); }).length;
       tkBar.innerHTML = '<span class="cc-chips" role="group" aria-label="Filter">'
-        + tkChip('mod', 'Modifier', state.mod, modList, nShown)
+        + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
         + tkChip('kind', 'Type', state.kind || '', typeList, nShown)
         + '<button type="button" class="cc-mx-clear" data-tkf-clear' + (on ? '' : ' hidden') + '>Clear filters</button></span>'
@@ -2077,7 +2128,7 @@
     };
     tkBar.addEventListener('click', function (e) {
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); if (m.getAttribute('data-tkf') === 'group') { var f = tkBar.querySelector('[data-tk-find]'); if (f) setTimeout(function () { f.focus(); }, 0); } return; }
-      if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; tkLevel = ''; draw(); return; }
+      if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; state.mod = 'all'; tkLevel = ''; draw(); return; }   // every filter back to where it starts, the modifier too (the owner's, 3 December 2026)
       if (e.target.closest('[data-tk-find-clear]')) { tkPaintFilters(); var gc = tkBar.querySelector('[data-tkf="group"]'); if (gc) { mxMenu(gc, true); var fc = tkBar.querySelector('[data-tk-find]'); if (fc) fc.focus(); } return; }
       var o = e.target.closest('[data-tko]'); if (!o) return;
       var k = o.getAttribute('data-tko'), v = o.getAttribute('data-v');
@@ -2111,10 +2162,10 @@
     var draw = function () {
       if (!state.coll || TK_COLLS.indexOf(state.coll) < 0) state.coll = TK_COLLS[0] || '';   // always one collection, as in Figma
       // A table a collection, its modes as columns, its tokens under a row naming their group (spacing / gap).
-      // The page opens with modes as columns (the owner's, 1 December 2026): on the modifier the most tokens vary by.
-      // Always one modifier, the page opening on the one the most tokens vary by (the owner's, 1 December 2026: tokens
-      // of different modifiers cannot share one table). Tokens with one value are their own choice, none.
-      if ((state.mod === null || state.mod === '')) { var cnt = {}; tkRows.forEach(function (r) { var m = tkModOf(r) || 'none'; cnt[m] = (cnt[m] || 0) + 1; }); state.mod = Object.keys(cnt).sort(function (a, b) { return (b !== 'none') - (a !== 'none') || cnt[b] - cnt[a]; })[0] || 'none'; }
+      // Modes as columns (the owner's, 1 December 2026): tokens of different modifiers never share one table, so each
+      // modifier is its own; tokens with one value are their own choice, none.
+      // Every modifier at once, a table each, one under the other (the owner's, 3 December 2026): the page opens on them all.
+      if (state.mod === null || state.mod === '') state.mod = 'all';
       tkPaintFilters();
       var shown = tkRows.filter(function (r) { return matches(r); });
       // The first rows of a long collection, and one "N more" for the rest, as every long table opens (the owner's,
@@ -2122,7 +2173,13 @@
       var viewKey = [state.coll, state.group, state.kind, state.q].join('\u0000');
       if (draw._view !== viewKey) { draw._view = viewKey; draw._all = false; }
       var cut = draw._all ? shown : shown.slice(0, ROWS_SHOWN);
-      tables.innerHTML = !shown.length ? '<p class="cc-info cc-area-na">No token matches.</p>' : tkTablesHTML(cut, shown.length, state.mod === 'none') + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
+      var allMods = function () {
+        var order = []; shown.forEach(function (r) { var m = tkModOf(r) || 'none'; if (order.indexOf(m) < 0) order.push(m); });
+        order.sort(function (a, b) { return (a === 'none') - (b === 'none'); });   // the tokens with one value last
+        return order.map(function (m) { var mine = shown.filter(function (r) { return (tkModOf(r) || 'none') === m; }); return tkTablesHTML(draw._all ? mine : mine.slice(0, ROWS_SHOWN), mine.length, m === 'none'); }).join('');
+      };
+      if (state.mod === 'all') cut = draw._all ? shown : (function () { var n = {}; return shown.filter(function (r) { var m = tkModOf(r) || 'none'; n[m] = (n[m] || 0) + 1; return n[m] <= ROWS_SHOWN; }); })();
+      tables.innerHTML = !shown.length ? '<p class="cc-info cc-area-na">No token matches.</p>' : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
       tkHeadRoom(tables);
       tkLink(); stickHeight(tk);
     };
@@ -2148,7 +2205,6 @@
         var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
         var tr = !e.target.closest('button, a') && e.target.closest('tr[data-token]'); if (tr) { openTokenPanel(tr.getAttribute('data-token'), tr.querySelector('[data-detail]')); return; }
         var a = e.target.closest('.cc-tk-alias'); if (a) { var name = a.getAttribute('data-alias'), to = tkRows.find(function (r) { return r.t.figma === name; }); if (to) go(to.coll, to.path.slice(0, -1).join('/'), name); return; }
-        var cr = e.target.closest('.cc-tk-crumb'); if (cr) go(cr.getAttribute('data-goto-coll'), cr.getAttribute('data-goto-group'));
       });
       return rows;
     };
@@ -2157,8 +2213,6 @@
       if (e.target.closest('[data-tk-more]')) { draw._all = true; draw(); return; }
       var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
       var tr = !e.target.closest('button, a') && e.target.closest('tr[data-token]'); if (tr) { openTokenPanel(tr.getAttribute('data-token'), tr.querySelector('[data-detail]')); return; }
-      var cr = e.target.closest('.cc-tk-crumb');
-      if (cr) { state.coll = cr.getAttribute('data-goto-coll'); state.group = cr.getAttribute('data-goto-group'); draw(); var top = tk.querySelector('.cc-tk'); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' }); return; }
       var a = e.target.closest('.cc-tk-alias'); if (!a) return;
       var name = a.getAttribute('data-alias'), to = tkRows.find(function (r) { return r.t.figma === name; }); if (!to) return;
       // A step of its own in the browser's history, so Back returns to the token it was opened from (the owner's,
@@ -2207,4 +2261,5 @@
     }
   }
   if (!document.getElementById('tokens')) emptyPage('tokens', 'tokens', 'Foundations', 'Tokens', 'No tokens yet', 'Every variable of the system, in every mode, shows here once Figma is read.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  typoSoon();
 

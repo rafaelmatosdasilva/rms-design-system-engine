@@ -346,13 +346,21 @@
   // Documentation table with a kind not written yet: no page of its own (an old #documentation or #coverage link opens it).
   // Templates: each page frame Figma composes of the system's components (DATA.templates), what it is made of in Figma's
   // order, whether its code uses each one, and the frame it comes from. A component with a page of its own is linked.
+  // A page each (the owner's, 3 December 2026), at the address its card had on the one Templates page
+  // (#template-<name>), so a link to it still opens it; #templates opens the first (34-a-component-the-system-defines-by-its-id.js).
   if ((DATA.templates || []).length) {
+    // Templates, a page of Foundations: a card for each template, its frame as its picture, opening its own page.
     hr(); navLink('templates', 'templates');
-    var tp = section('templates', 'System', 'Templates', '');
-    var tl = document.createElement('div'); tl.className = 'cc-templates'; tp.appendChild(tl);
+    var tplSec = section('templates', 'Foundations', 'Templates', '');
+    var tplGrid = document.createElement('div'); tplGrid.className = 'cc-card-grid'; tplSec.appendChild(tplGrid); cardsView(tplSec, tplGrid, 'templates');
+    var TPL_IDS = {};
     var TPL_STATE = { used: ['In the code', 'connected'], missing: ['Not in the code', 'deprecated'], exempt: ['Kept out on purpose', ''], 'in-progress': ['In progress', 'beta'], 'not-compared': ['Not compared', ''] };
     DATA.templates.forEach(function (t) {
-      var a = document.createElement('article'); a.className = 'cc-template'; a.id = 'template-' + String(t.name).replace(/[^\w-]+/g, '-');
+      var tid = 'template-' + String(t.name).replace(/[^\w-]+/g, '-'), n = 2; while (TPL_IDS[tid]) tid = tid.replace(/-\d+$/, '') + '-' + n++; TPL_IDS[tid] = 1;
+      hr(); navLink(tid, t.name);
+      tplGrid.insertAdjacentHTML('beforeend', '<a class="cc-card cc-card--own" href="#' + esc(tid) + '" data-name="' + esc(String(t.name).toLowerCase()) + '"><div class="cc-thumb" aria-hidden="true">' + (t.picture ? '<img loading="lazy" alt="" src="' + esc(t.picture.src) + '">' : navMark('templates')) + '</div><h3>' + esc(t.name) + '</h3></a>');
+      var tp = section(tid, 'Templates', t.name, '');
+      var a = document.createElement('div'); a.className = 'cc-template';
       var parts = t.parts || [], inCode = parts.filter(function (p) { return p.state === 'used'; }).length, compared = parts.filter(function (p) { return p.state === 'used' || p.state === 'missing'; }).length;
       var meta = [];
       if (t.inProgress) meta.push('In progress: its code is not compared yet');
@@ -368,20 +376,19 @@
       if (t.order) notes.push('The code places them in another order: ' + namePills(t.order.code));
       if (parts.some(function (p) { return p.state === 'missing'; })) notes.push('A developer uses each component marked Not in the code, or the team keeps it out on purpose with its reason.');
       if (!t.picture && t.pictureWhy) notes.push('No picture of the frame: ' + esc(t.pictureWhy) + '.');
-      a.innerHTML = '<h3>' + esc(t.name) + '</h3>' + (meta.length ? '<p class="cc-template-meta">' + meta.join(' · ') + '</p>' : '') +
+      a.innerHTML = (meta.length ? '<p class="cc-template-meta">' + meta.join(' · ') + '</p>' : '') +
         '<div class="cc-template-body' + (t.picture ? '' : ' cc-template-body--parts') + '">' +
           (t.picture ? '<figure class="cc-screen"><img loading="lazy" alt="' + esc(t.name) + ' in Figma" src="' + esc(t.picture.src) + '"' + (t.picture.w ? ' width="' + Math.round(t.picture.w) + '" height="' + Math.round(t.picture.h) + '"' : '') + '><figcaption>The frame in Figma</figcaption></figure>' : '') +
           '<div>' + list + notes.map(function (n) { return '<p class="cc-template-note">' + n + '</p>'; }).join('') + '</div>' +
         '</div>';
-      tl.appendChild(a);
+      tp.appendChild(a);
     });
+  } else {
+    // With none, Templates is a Coming soon page in Foundations, never an empty one asking for work the guide cannot
+    // start (the owner's, 3 December 2026).
+    hr(); navLink('templates', 'templates');
+    var tplSoon = section('templates', 'Foundations', 'Templates', '');
+    tplSoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Your pages, from your components', ['Layouts named|Each page your team builds', 'Parts listed|Each component they use', 'Code matched|The file each one lives in'], 'The page layouts your team builds from the system, each with the components it is made of and where it lives in the code.'));
   }
-  // Templates is the one page left out of the menu while it has nothing (the owner's, 23 November 2026): it fills only
-  // once somebody names the frames the system's pages are built from, so an empty one asks a reader for work the guide
-  // cannot start. Every other page keeps its place in the menu and says it has nothing.
-  // Prototypes, then the Requests they lead to, under Accessibility (the owner's, 23 November 2026): the system's own
-  // pages first, then what is made with it. Under Documentation where there is no Accessibility page, else under Status.
-  (function () { var at = nav.querySelector('a[href="#accessibility"]') || nav.querySelector('a[href="#documentation"]') || nav.querySelector('a[href="#status"]'); if (!at) return; ['prototypes', 'requests'].forEach(function (id) { var a = nav.querySelector('a[href="#' + id + '"]'); if (a && a !== at) { at.insertAdjacentElement('afterend', a); at = a; } }); })();
-  // The Activity last in the System group: first the pages about the system as it is, then what changed in it and why.
-  (function () { var a = nav.querySelector('a[href="#history"]'), last = Array.prototype.slice.call(nav.querySelectorAll('a[href="#status"], a[href="#documentation"], a[href="#accessibility"], a[href="#prototypes"], a[href="#requests"], a[href="#templates"]')).pop(); if (a && last && (a.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING)) last.insertAdjacentElement('afterend', a); })();
+  // Each page's place in the menu is its area's order (37-the-menu-in-areas.js).
 

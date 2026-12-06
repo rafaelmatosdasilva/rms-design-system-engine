@@ -83,7 +83,10 @@ a.pg-usage-name { color: var(--cc-text); }
 .pg-par-table td { padding: var(--cc-space-s) var(--cc-space-m); border-bottom: var(--cc-line); color: var(--cc-text); overflow-wrap: anywhere; line-height: var(--cc-lh-read); }   /* body text with room to read */
 /* Every table on the page: rows of one height at least, taller only for what they hold, their content centred in it. */
 .pg-par-table td, .pg-inspect td { height: var(--cc-row-h); vertical-align: middle; }
-.pg-par-table th { vertical-align: middle; }   /* a table's own head as tall as the card's head above it, the shorter of the two */
+.pg-par-table th { vertical-align: middle; }
+/* Every table head the page draws is one height, a column's search open in it or not, and the filter bar above a table
+   is the same (the owner's, 3 December 2026): one rule, --cc-head-h set in 00-start.css. */
+:is(.pg-par-table thead th, .pg-inspect thead th, .pg-tokens thead th):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { box-sizing: border-box; height: var(--cc-head-h); padding-top: 0; padding-bottom: 0; vertical-align: middle; }   /* a table's own head as tall as the card's head above it, the shorter of the two */
 /* its content starts and ends with the card's head and the chips above it */
 .pg-par-table td > code { display: block; }
 .pg-par-table .pg-par-val, .cc-menu-text > .pg-par-val { display: block; color: var(--cc-muted); font-size: var(--cc-s); }
@@ -140,6 +143,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
    edge with no empty track beside it (the owner's, 14 November 2026). The page keeps its place: the room the bar took
    (--cc-gutter, measured as the page loads) is added to its right instead. */
 .cc-panel-open { overflow: hidden; }
+@media (min-width: 721px) { html.cc-panel-open { padding-right: var(--cc-gutter, 0px); } }   /* the room the bar took, given to the page, so nothing under the panel moves (a map's columns widened by it: the owner's, 3 December 2026) */
 .cc-embed .cc-sidebar, .cc-embed .cc-topbar, .cc-embed .cc-controlbar, .cc-embed .cc-scrim, .cc-embed .cc-nav-close { display: none; }   /* opened in the panel: the page alone */
 .cc-chips { display: flex; flex-wrap: wrap; align-items: center; }
 .cc-chip--menu > .cc-chip-label { color: var(--cc-muted); }
@@ -240,7 +244,6 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 
 .cc-issues :is(th, td).cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-cell-x)); padding-left: 0; padding-right: var(--cc-cell-x); text-align: right; color: var(--cc-muted); }
 .cc-issues td.cc-row-go svg { width: var(--cc-mark); height: var(--cc-mark); vertical-align: middle; }
-.cc-issues tr.cc-row-open:hover td.cc-row-go { color: var(--cc-text); }
 /* The Construction table: the rule widest, the rest even, its status last. */
 .cc-cx-table { table-layout: fixed; width: 100%; min-width: 64rem; }   /* narrower, it scrolls: no word broken in two */
 .cc-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
@@ -456,7 +459,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    arrives through its token's variable: a colour as --bk (the words on it as --bk-on), the kit's corners as --bk-rad
    (-s, -l), its hues as --bk-1 and --bk-2. */
 .cc-bk { display: flex; flex-direction: column; gap: var(--cc-card-gap); --bk-card: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg)); }   /* one ground for every card that is not a colour sample: the page's own, a step up */
-[data-cc-scheme="dark"] .cc-bk { --cc-line-colour: color-mix(in srgb, var(--cc-text) 18%, var(--cc-bg)); }   /* every edge on the page one solid colour: see-through, it took the colour of what it sat on */
+[data-cc-scheme="dark"] .cc-bk { --cc-line-colour: color-mix(in srgb, var(--cc-text) 14%, var(--cc-bg)); }   /* every edge on the page one solid colour: see-through, it took the colour of what it sat on */
 .cc-bk-hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--cc-card-gap); min-height: calc(var(--cc-space-xxl) * 10 + var(--cc-space-s)); }
 .cc-bk-tile { display: flex; flex-direction: column; justify-content: space-between; gap: var(--cc-space-xl); min-height: calc(var(--cc-space-xxl) * 9); padding: var(--cc-space-l); border-radius: var(--bk-rad, var(--cc-radius)); background: var(--bk); color: var(--bk-on); box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), var(--bk-shadow, 0 0 #0000); }
 .cc-bk-tile--hero { position: relative; overflow: clip; container-type: inline-size; }
@@ -863,13 +866,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 
 .cc-tk-n { color: var(--cc-muted); font-variant-numeric: tabular-nums; }
 .cc-tk-main { min-width: 0; display: flex; flex-direction: column; gap: var(--cc-card-gap); }
-.pg-inspect.cc-token-card .cc-tk-group > th { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--pg-card-head-h, 0px) + var(--tk-colhead-h, 0px)); z-index: 4; background: linear-gradient(var(--cc-tint), var(--cc-tint)) var(--cc-bg); }   /* the group in view stays named under the modes' row, the next one taking its place */
 .pg-inspect.cc-token-card .cc-tk-collhead > th { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--pg-card-head-h, 0px)); z-index: 6; background: var(--cc-bg-2); border-top: var(--cc-line); }   /* the next collection's names take the head's place as it scrolls in */
 .cc-token-card :is(thead, .cc-tk-collhead) th b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
-.cc-tk-group > th b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
-.cc-tk-crumb { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }   /* a part of the group's path: opens that folder */
-.cc-tk-crumb:hover { color: var(--cc-text); text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
-.cc-tk-crumb:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-btn--s { display: inline-flex; align-items: center; gap: var(--cc-space-s); box-sizing: border-box; min-height: var(--cc-control-h-s); max-width: 100%; margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border: var(--cc-line); border-radius: var(--cc-radius-s); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); text-align: left; white-space: normal; overflow-wrap: break-word; word-break: normal; cursor: pointer; text-decoration: none; }   /* the small button (cc-btn cc-btn--s), the page's button at the small control's height: anything that opens something else, in a table, a card or an empty page, its words then an arrow (a token's alias, a component's area). Its fill and hover are the button's (the owner's, 30 November 2026) */
 .cc-btn--s[hidden] { display: none; }   /* a pill past the first ten of a list stays out of view until its More asks for it */
 .cc-btn--table { margin: var(--cc-space-xxs) var(--cc-space-xxs) var(--cc-space-xxs) 0; vertical-align: middle; }

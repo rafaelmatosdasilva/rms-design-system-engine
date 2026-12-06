@@ -226,7 +226,7 @@
     }
     // Task nr is the table's first column: a card of its own, by its name (the owner's rule, 29 November 2026).
     var body = colsAt(['todo']) + (nr ? card('Task nr', '<p>' + esc(String(nr)) + '</p>') : '')
-      + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-uses-link" href="#' + esc(cid(comp)) + '">' + esc(comp) + '</a></p>') : '')
+      + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-btn cc-btn--s" href="#' + esc(cid(comp)) + '" title="' + esc(comp) + '"><span class="cc-link-words">' + esc(comp) + '</span>' + LINK_GO + '</a></p>') : '')
       + colsAt(['status'])
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')
       + card('Why', r.why || '')
@@ -340,7 +340,7 @@
     // One status only: nothing to filter, so the chip alone, shown chosen (it is all there is) and not a button, so it
     // cannot be unchosen (no All beside it).
     if (sts.length === 1) return '<span class="cc-chips">' + lead + '<span class="cc-chip cc-chip--only"><span class="pg-par-status pg-par--' + STATUS[sts[0]][2] + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' + esc(rowWord(sts[0], area)) + countHTML(all) + '</span></span>';
-    return '<span class="cc-chips" role="group" aria-label="Show">' + chip('all', 'All', all) + lead + sts.map(function (k) { return chip(k, rowWord(k, area), n[k]); }).join('') + '</span>';
+    return '<span class="cc-chips" role="group" aria-label="Show">' + lead + sts.map(function (k) { return chip(k, rowWord(k, area), n[k]); }).join('') + '<button type="button" class="cc-mx-clear" data-st-clear hidden>Clear filters</button></span>';   // no All chip: Clear filters once a status is chosen (the owner's, 3 December 2026)
   }
   // ── Who acts, as a filter before the status chips ────────────────────────────────────────────────────────────────
   // An accessibility table says the person on every row, so a team can show its own work and nobody has to read the
@@ -446,15 +446,16 @@
     });
   });
   function chipsCount(rows) { var n = {}; Array.prototype.forEach.call(rows, function (tr) { if (!tr.hasAttribute('data-extra')) n[tr.dataset.status] = (n[tr.dataset.status] || 0) + 1; }); return n; }
-  function applyChip(b) {
-    var group = b.closest('.cc-chips'), scope = group.closest('.pg-par, .cc-todo') || group.parentElement, st = b.dataset.st;
+  function applyChip(b, want) {
+    var group = b.closest('.cc-chips'), scope = group.closest('.pg-par, .cc-todo') || group.parentElement, st = want || b.dataset.st;
     scope._chip = st;
-    Array.prototype.forEach.call(group.querySelectorAll('.cc-chip[data-st]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });   // the status chips only: a filter in the same group (Who acts) keeps its own
+    Array.prototype.forEach.call(group.querySelectorAll('.cc-chip[data-st]'), function (x) { x.setAttribute('aria-pressed', x.dataset.st === st ? 'true' : 'false'); });
+    var clr = group.querySelector('[data-st-clear]'); if (clr) clr.hidden = st === 'all';   // the status chips only: a filter in the same group (Who acts) keeps its own
     Array.prototype.forEach.call(scope.querySelectorAll('table.cc-issues tbody tr'), function (tr) { tr.classList.toggle('cc-st-off', st !== 'all' && tr.dataset.status !== st); });
     Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) { card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-who-off') && !tr.classList.contains('cc-lf-off') && !tr.hidden; })); });
     Array.prototype.forEach.call(scope.querySelectorAll('.cc-who-dd'), function (dd) { applyWho(dd); });   // the two filters agree on what is shown
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.cc-chip[data-st]'); if (b) { applyChip(b); if (e.isTrusted && hashParts().id !== 'status') setHashQuery({ st: b.dataset.st }); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.cc-chip[data-st], [data-st-clear]'); if (!b) return; var st = b.hasAttribute('data-st-clear') || b.getAttribute('aria-pressed') === 'true' ? 'all' : b.dataset.st; applyChip(b, st); if (e.isTrusted && hashParts().id !== 'status') setHashQuery({ st: st }); });   // a chosen chip, pressed again, lets go
   var ST_ORDER = { todo: 0, check: 1, done: 2, kept: 3, skip: 4, none: 5 };
   function byStatus(rows) { return rows.map(function (r, i) { return [r, i]; }).sort(function (p, q) { return (!!p[0].extra - !!q[0].extra) || ST_ORDER[p[0].st] - ST_ORDER[q[0].st] || p[1] - q[1]; }).map(function (x) { return x[0]; }); }
   function capital(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }

@@ -114,7 +114,8 @@ A full build tries every component's accessibility in a browser, so it takes min
 |---|---|
 | Overview | A card for each foundation and component, with a thumbnail drawn from your own code, and a search across everything |
 | Status | How far the system has come, in one number and by area, and everything still open with who acts and what to do |
-| Foundations | Colours, typography, spacing, radii, motion and icons |
+| Foundations | Tokens, components, templates, typography, iconography, motion, and what each token reaches |
+| Brand | The system as a brand (Identity) and the themes you make from your own tokens (Themes) |
 | Components | One page for each component, in areas you switch between |
 | Templates | Each page template, what it is made of and the frame it comes from, when you list templates |
 
@@ -332,9 +333,16 @@ Every table shows each mode as a column of its own, side by side, never a switch
 - **Brand kit.** The system at a glance, for the brand chosen: its main hues with its family set large, the primitive ramps, its colour names and values running across the page, its type set for effect, semantic pairs with their contrast, its shapes, motion samples that move as the system does, and its icons lighting up in a grid. Every value is one of its tokens.
 - **Tokens.** Every token Figma has, as Figma keeps them: a Collection filter (Figma's own collections, never one made up), the groups as a tree you open and close, and a table for each collection with its own modes as columns. Filter chips at the top show only Colors, Typography, Spacing, Radii or Motion. Each row has a mark for its kind, its name and its values. An alias shows as Figma's pill and opens the token it points at. The arrow at the end of a row opens its details: what it styles, its name in the code with Copy, what it is for, its values and the components that use it. Three buttons beside the title save every token in a format your own tools read: **DTCG**, the W3C standard, with every mode and each alias as a reference. **Tokens Studio**, each collection a set and each other mode a set and a theme of its own. **WordPress**, a `theme.json` with the colours, font sizes, families, spacing, radii and shadows as its presets, everything else under `custom`, and font sizes fluid when Figma has a value per screen width. It holds each token's first look. [The WordPress view](documentation.md#the-whole-system-in-a-wordpress-theme) beside the contracts also has the other looks as style variations and your components as its styles, with no page built. See [the tokens in DTCG's official version](documentation.md#the-tokens-in-dtcgs-official-version).
   - **With only code, too.** A system with no Figma variables gets the same page and the same three files, from its own token files: every custom property they declare at their root, in each mode your `ds-config.json` sets (a mode's class, attribute or media query), each in the collection of the file it is declared in, and a token that is only another's `var()` as an alias of it. A project that sets no modes has one value per token.
+- **Dependencies.** What a change to one token or component reaches, drawn as a map of cards joined by lines. The token or component you pick is always the first column:
+  - **A token** shows every token aliased to it, however many steps away, then every component they affect.
+  - **A component** shows the tokens bound to it.
+  - **Each column has its own search**, in its head, as the Components list has. The first column's finds any token or component to put first, components and tokens apart, the ones that reach the most first. The others narrow their own column.
+  - **Each card opens its details** in the side panel: a token's as the Tokens page opens it, a component's page as the Status table does. Each card carries its kind's mark, a token's as the Tokens table shows it, never a colour, which changes with the mode.
+  - **Its own address.** `#dependencies?token=<name>` or `?component=<name>` opens the map on that one, so a link to it can be shared.
+  - **Built from what the engine already reads:** the aliases between tokens in every mode, and the tokens each component's styles use. Nothing is asked of your team, and the page opens on the token that reaches the most components.
 - **Colours, type, spacing and radii** have no page of their own: Identity draws them, and Tokens lists each one in every mode. An old link to one of those pages opens Tokens.
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
-- **Icons.** Grouped by size, shown at the size Figma gives them, with their stroke widths.
+- **Iconography.** Grouped by size, shown at the size Figma gives them, with their stroke widths.
   - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `controlCenter.iconSource` names either one.
 
 A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request to copy), else nothing to do but wait.

@@ -363,7 +363,7 @@
       var id = 'cc-mx-dd-' + g[1];
       return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-mxg="' + g[1] + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
         '<span class="cc-chip-label">' + esc(g[0]) + '</span><span class="cc-chip-word"></span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
-        '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(g[0]) + '" tabindex="-1" hidden>' + [''].concat(words).map(function (w, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" data-mx="' + esc(g[1] + ':' + w) + '" aria-selected="false"><span>' + esc(w || 'All') + '</span><span class="cc-count"></span></span>'; }).join('') + '</span></span>';
+        '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(g[0]) + '" tabindex="-1" hidden>' + [''].concat(words).map(function (w, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" data-mx="' + esc(g[1] + ':' + w) + '" aria-selected="false"><span>' + (MX_DOT[w] ? parDot(MX_DOT[w], w) : esc(w || 'All')) + '</span><span class="cc-count"></span></span>'; }).join('') + '</span></span>';   // each state with its dot (the owner's, 3 December 2026)
     }).join('') + '<button type="button" class="cc-mx-clear" data-mx-clear-all hidden>Clear filters</button></span>';
     var head = MX_COLS.map(function (a) { return '<th data-sort="' + a + '" aria-sort="none"><button type="button" class="cc-mx-sort">' + esc(a) + MX_TRI + '</button></th>'; }).join('') + '<th class="cc-mx-open-cell"><span class="cc-hidden-text">Open</span></th>';
     var hideCls = Object.keys(MX_HIDE).filter(function (k) { return MX_HIDE[k]; }).map(function (k) { return ' cc-mx--no-' + k.toLowerCase(); }).join('');
@@ -484,10 +484,11 @@
   // width. A table can leave a column out by its head (a component's area, every row of which is that component).
   var A11Y_COLS = [
     ['Task nr', function (x) { return TODO_NO[x.r.key] || 1e9; }, function (x) { return ISSUE_CELL.no(x.r); }, 'cc-a11y-no'],
+    // The criterion second, before what it affects (the owner's, 3 December 2026)
+    ['WCAG', function (x) { return x.r.k ? x.r.k.sc.split('.').map(function (n) { return ('000' + n).slice(-3); }).join('.') : 'zzz' + x.r.kind; }, function (x) { return ISSUE_CELL.kind(x.r); }, 'cc-a11y-sc'],
     // What a row affects: a component, linked, or the system as a whole, for what is owed across it (the owner's,
     // 1 December 2026: those were a table of their own).
     ['Affects', function (x) { return x.c.system ? '' : x.c.name.toLowerCase(); }, function (x) { return x.c.system ? '<td>System</td>' : '<td><a class="cc-uses-link" href="#' + esc(cid(x.c.name)) + '">' + esc(x.c.name) + '</a></td>'; }, 'cc-a11y-comp'],
-    ['WCAG', function (x) { return x.r.k ? x.r.k.sc.split('.').map(function (n) { return ('000' + n).slice(-3); }).join('.') : 'zzz' + x.r.kind; }, function (x) { return ISSUE_CELL.kind(x.r); }, 'cc-a11y-sc'],
     // No Level column: the criterion's name already says its level, "2.1.1 Keyboard (A)" (the owner's, 1 December 2026).
     ['Who acts', function (x) { return a11yWhoOf(x.r).toLowerCase() || 'zzz'; }, function (x) { return ISSUE_CELL.whoCell(x.r); }, 'cc-a11y-who'],
     ['Status', function (x) { return A11Y_ORDER[x.r.st]; }, function (x) { return ISSUE_CELL.status(x.r); }, 'cc-a11y-st'],

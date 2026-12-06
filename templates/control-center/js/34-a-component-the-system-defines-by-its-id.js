@@ -101,7 +101,7 @@
     // the pointer, so the search has the whole attention.
     var quiet = function (on) { document.documentElement.classList.toggle('cc-searching', !!on); };
     var fly = document.createElement('div'); fly.className = 'cc-search-flyout'; fly.hidden = true;
-    // Components and tokens, never icons: the Icons page shows them all at once (the owner's, 1 December 2026).
+    // Components and tokens, never icons: the Iconography page shows them all at once (the owner's, 1 December 2026).
     var KINDS = [['all', 'All'], ['components', 'Components'], ['tokens', 'Tokens']];
     // What to search in, as chips (the page's filters all are).
     fly.innerHTML = '<span class="cc-chips" role="group" aria-label="Search in">' + KINDS.map(function (k) { return '<button type="button" class="cc-chip" data-v="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + '</button>'; }).join('') + '</span>';
@@ -128,7 +128,7 @@
       [['spacing', 'Spacing'], ['radii', 'Radius']].forEach(function (k) { (TOKENS[k[0]] || []).forEach(function (t) { add(k[1], t.figma, '#tokens', t.figma, [t.var, t.value]); }); });
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
-      (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#icons', t.figma, [t.var, t.value]); });
+      (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); });
       return INDEX;
     };
     var pending = null;
@@ -460,7 +460,7 @@
     else if (/^#(changelog|whats-new|changes-in-Figma)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#history' + location.hash.replace(/^#(changelog|whats-new|changes-in-Figma)/, ''));   // Activity was once History, before that the Changelog, and held the changes made in Figma from 23 November 2026
     else if (/^#brand-kit([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#identity' + location.hash.replace(/^#brand-kit/, ''));   // Identity was once the brand kit
     else if (/^#construction([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#rules' + location.hash.replace(/^#construction/, ''));   // Rules was once Construction
-    else if (/^#(colors|typography|spacing|radii)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#tokens');   // their values are on Tokens, and Identity draws them
+    else if (/^#(colors|spacing|radii)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#tokens');   // their values are on Tokens, and Identity draws them (Typography is a page of its own again since 3 December 2026)
     else if (/^#in-use([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#prototypes');   // the screens built with the system are prototypes from Figma, and each component says where it is used
     else if (/^#showroom([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#prototypes' + location.hash.replace(/^#showroom/, ''));   // the Showroom's screens are prototypes from Figma now
     else if (/^#(todo|tasks|health)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', '#status' + location.hash.replace(/^#(todo|tasks|health)/, ''));   // the page was once To do, then Tasks and Health
@@ -484,7 +484,7 @@
     // The filter and the panel the address names, once they are drawn: the page bar's chip (show), a Showroom screen's
     // kind of note (kind), the side panel (panel).
     var qWant = function (k) { return at.q && at.q.get(k); };
-    if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
+    if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-dd-option[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true' && c.getAttribute('aria-selected') !== 'true') c.click(); });   // a chip, or an option of a bar's list (History's Source)
     if (qWant('kind')) whenThere(function () { return target.querySelector('.cc-showroom-filter .cc-chip[data-v="' + qWant('kind') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
     var panelWant = qWant('panel'), openPanel = Array.prototype.find.call(document.querySelectorAll('.cc-comp-panel'), function (p) { return p._open; }) || document.querySelector('.cc-comp-panel:not([hidden])');   // the one open, of the page's panels
     // Back from a panel: the address no longer names it, so it closes, the page under it as it was.
@@ -501,7 +501,7 @@
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== target; });
     pageTop();
     links.forEach(function (a) { var on = a.getAttribute('href').slice(1) === target.id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (target.id === 'index') Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); });
+    if (target.id === 'index' || target.id === 'components') Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); });
     if (target._dirty) { var drawNow = target._dirty; target._dirty = null; drawNow(); }   // drawn now it shows
     // Its tag says the menu group it sits under (System, Foundations, Components), whatever that label says.
     var tLink = nav.querySelector('a[href="#' + target.id + '"]'), tGroup = tLink && tLink.previousElementSibling;

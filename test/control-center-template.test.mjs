@@ -473,7 +473,10 @@ test('in the browser: no script error, a control changes the real component, the
     assert.deepEqual(await run(`[...new Set([...document.querySelectorAll('#c-chip [data-area="parity"] .pg-par-table tbody tr')].filter((r) => getComputedStyle(r).display !== 'none').map((r) => r.dataset.status))]`), ['done']);
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-a11y tbody tr')].some((r) => r.classList.contains('cc-st-off'))`), false);
     assert.equal(await run(`!!document.querySelector('#c-chip .pg-par-filter')`), false, 'no type filter: the chips filter');
-    await run(`document.querySelector('#c-chip [data-area="parity"] .cc-chip[data-st="all"]').click()`);
+    // No All chip: Clear filters lets the chosen status go (the owner's, 3 December 2026).
+    assert.equal(await run(`document.querySelector('#c-chip [data-area="parity"] [data-st-clear]').hidden`), false, 'Clear filters shows once a status is chosen');
+    await run(`document.querySelector('#c-chip [data-area="parity"] [data-st-clear]').click()`);
+    assert.equal(await run(`!!document.querySelector('#c-chip [data-area="parity"] .cc-chip[data-st="all"]')`), false, 'no All chip');
     // Inspect: the Playground turns into its anatomy (an inert copy at the Playground's size, as the controls set it, each part, padding
     // and gap outlined, never filled with a colour); a click on one says in one line what it is and its value; again
     // puts the live component back.
@@ -563,8 +566,8 @@ test('in the browser: no script error, a control changes the real component, the
     // Its header: only its version and when it last changed (with the time), its links at the top right, no issue link.
     assert.doesNotMatch(await run(`(document.querySelector('#c-chip .pg-facts') || {}).textContent || ''`), /Figma|Accessibility|Used in/);
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-header').textContent`), /Report an issue/);
-    // Its card on the overview: the name only, no line on Figma or accessibility.
-    assert.equal(await run(`document.querySelector('#index .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#index .cc-card[href="#c-chip"]').children.length`), 'chip|2', 'its picture and its name');
+    // Its card on the Components page (a page of Foundations since 3 December 2026): the name only, no line on Figma or accessibility.
+    assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
     // word said to a screen reader (componentStates), and the page no line about it.
     assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="parity"]').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="a11y"]').textContent + '|' + !!document.querySelector('#c-chip [data-area-go]')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
@@ -819,12 +822,14 @@ test('in the browser: no script error, a control changes the real component, the
   } finally { c.kill(); }
 });
 
-test('no page repeats another: Colors, Typography, Spacing, Radii and In use are gone, their old addresses open where it lives now', () => {
+test('no page repeats another: Colors, Spacing, Radii and In use are gone, their old addresses open where it lives now', () => {
+  // Typography is a page of Foundations again, coming soon (the owner's, 3 December 2026).
+  assert.match(templateText(), /foundationLink\('typography', 'typography'\)/);
   const tpl = templateText();
-  assert.doesNotMatch(tpl, /foundationLink\('(colors|typography|spacing|radii)'|sizeList\(|navLink\('in-use'/, 'Identity and Tokens show the foundations, a component\'s Used in where it is used');
-  assert.match(tpl, /\^#\(colors\|typography\|spacing\|radii\)\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#tokens'\)/);
+  assert.doesNotMatch(tpl, /foundationLink\('(colors|spacing|radii)'|sizeList\(|navLink\('in-use'/, 'Identity and Tokens show the foundations, a component\'s Used in where it is used');
+  assert.match(tpl, /\^#\(colors\|spacing\|radii\)\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#tokens'\)/);
   assert.match(tpl, /\^#in-use\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#prototypes'\)/);
-  assert.doesNotMatch(tpl, /'#(colors|typography|spacing|radii)'/, 'the search opens a colour, a type style, a space or a radius on Tokens');
+  assert.doesNotMatch(tpl, /'#(colors|spacing|radii)'/, 'the search opens a colour, a type style, a space or a radius on Tokens');
   assert.match(tpl, /id = 'cc-system-family'/, 'the system\'s own family still sets everything the page draws of it');
   assert.doesNotMatch(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /view\.screens =/, 'no pictures of frames built for a page that is gone');
 });
@@ -832,13 +837,15 @@ test('no page repeats another: Colors, Typography, Spacing, Radii and In use are
 test('a page with nothing to show keeps its place in the menu and says so, Templates apart; Prototypes and Requests under Accessibility', () => {
   const tpl = templateText();
   assert.match(tpl, /function emptyPage\(id, label, badge, title, head, say, action, foundation\) \{\s*hr\(\); \(foundation \? foundationLink : navLink\)\(id, label\);/);
-  for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'icons']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
+  for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'iconography']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
   assert.match(tpl, /emptyPage\('tokens'[^\n]*askHTML\(ENGINE \+ ' refresh the Figma data'/, 'a request only where the engine answers it');
   assert.doesNotMatch(tpl, /emptyPage\('(rules|documentation|accessibility|history)'[^\n]*askHTML/, 'a page that fills on its own has no request');
-  // Templates alone is left out of the menu while it has nothing: nobody can start it from the guide.
-  assert.doesNotMatch(tpl, /emptyPage\('templates'/, 'Templates stays out of the menu while there are none');
-  assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{\s*\n\s*hr\(\); navLink\('templates', 'templates'\);/, 'Templates in the menu only when there are templates');
-  assert.match(tpl, /var at = nav\.querySelector\('a\[href="#accessibility"\]'\) \|\| nav\.querySelector\('a\[href="#documentation"\]'\) \|\| nav\.querySelector\('a\[href="#status"\]'\); if \(!at\) return; \['prototypes', 'requests'\]/);
+  // Templates with nothing is Coming soon, never an empty page: nobody can start it from the guide.
+  assert.doesNotMatch(tpl, /emptyPage\('templates'/, 'Templates is never an empty page');
+  assert.match(tpl, /soonPage\('templates', /, 'Templates is Coming soon while there are none');
+  assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/, 'Templates in the menu only when there are templates, a page each');
+  // Each page's place is its area's (the owner's, 3 December 2026): Prototypes, Requests and Usage in Adoption.
+  assert.match(tpl, /\['adoption', \['prototypes', 'requests', 'usage'\]\]/);
 });
 
 test('the template\'s heading and paragraph rules reach only its own chrome, never a component in a preview', () => {
@@ -1331,8 +1338,8 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   assert.doesNotMatch(tpl, /<dt>Code last changed<\/dt>/, 'the dates live in the changelog, not the documentation');
   // Changelog: every component's changes by release, newest version first, dated by its tag; one row per ticket (the
   // team's unit of work) with the components its commits touched, each commit a line; a commit for no ticket on its own.
-  assert.match(tpl, /navLink\('history', 'activity'\)/, 'called Activity, at its old address');
-  assert.match(tpl, /The Activity last in the System group/, 'moved after the other System pages');
+  assert.match(tpl, /navLink\('history', 'history'\)/, 'called History again, at its address');
+  assert.match(tpl, /\['activity', \['decisions', 'history'\]\]/, 'in the Activity area, after Decisions');
   assert.doesNotMatch(tpl, /Download for (Excel|Claude)|data-il-export/, 'the Documentation page has no downloads');
   assert.match(tpl, /var logHead = \['Date', 'Source', 'What', 'Affects', 'Done by'\]\.map/, 'when, where it comes from, what was done or decided, what it affects, then who did it, each column named');
   assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Done by': [^}]+\} \};/, 'the three columns rows of one moment share are the ones that sort, never What or Affects');
@@ -1360,7 +1367,7 @@ test('status and coverage: only what the team said (Figma, the code, the authore
   assert.deepEqual(coverageOf({ total: {}, '/repo/src/components/Chip.jsx': { lines: { pct: 87.5 } } }, 'src/components/Chip.jsx'), { lines: 87.5 });
   assert.equal(coverageOf({ total: {} }, 'src/components/Chip.jsx'), null);
   const tpl = templateText();
-  assert.match(tpl, /card\(cGrid, cid\(c\.name\), 'Components', c\.name, about\(c\), '', c\.status\)/);
+  assert.match(tpl, /card\(cGrid, cid\(c\.name\), 'Components', c\.name, about\(c\), '', c\.status, '', rowCells\(c\)\)/);
   assert.match(tpl, /Tests cover ' \+ esc\(String\(Math\.round\(c\.coverage\.lines\)\)\) \+ '% of its lines/);
   assert.match(tpl, /group\('Foundations', GROUPS\.foundations \|\| /);
   assert.doesNotMatch(tpl, /'Status: ' \+ kinds|Usage written: |Open the To do list/, 'the overview counts nothing of its own');

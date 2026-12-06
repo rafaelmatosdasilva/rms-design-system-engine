@@ -2,8 +2,8 @@
 .cc-layout { display: flex; min-height: 100vh; --cc-bg-page: var(--cc-bg); }
 .cc-main { --cc-bg: color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%); background: var(--cc-bg); min-width: 0; --cc-main-pad: var(--cc-page-x); }
 [data-cc-scheme="dark"] .cc-main { --cc-bg: var(--cc-bg-page); }
-[data-cc-scheme="dark"] .cc-layout { --cc-bg-page: color-mix(in srgb, var(--cc-bg), #0a0a0b 70%); --cc-bg-side: color-mix(in srgb, var(--cc-bg-2), #0a0a0b 70%); }   /* in dark, the system's background taken most of the way to an off-black, never pure black, so the page reads deep and its cards lift off it (the owner's, 1 December 2026) */
-[data-cc-scheme="dark"] .cc-sidebar { --cc-bg-2: var(--cc-bg-side); }   /* the menu as far down, its header and group names on the same colour as it (the owner's, 1 December 2026) */   /* in light, the page a step lighter than its menu (towards the cards' colour), so the two read apart */
+[data-cc-scheme="dark"] .cc-layout { --cc-bg-page: color-mix(in srgb, var(--cc-bg), #0a0a0b 70%); }   /* in dark, the system's background taken most of the way to an off-black, never pure black, so the page reads deep and its cards lift off it (the owner's, 1 December 2026) */
+.cc-layout .cc-sidebar { --cc-bg-2: color-mix(in srgb, var(--cc-text) 1.5%, color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%)); }   /* the menu, its header and group names one step from the page towards the text, by the same rule in light and in dark (the owner's, 3 December 2026) */
 .cc-sidebar { width: 280px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; border-right: var(--cc-line); background: var(--cc-bg-2); display: flex; flex-direction: column; scrollbar-gutter: stable; }
 .cc-sidebar-header { padding: calc(var(--cc-space-l) + var(--cc-space-s)) calc(var(--cc-space-l) + var(--cc-space-s)) var(--cc-space-m); }
 .cc-sidebar-header.cc-sticky-edge, .cc-nav-label.cc-sticky-edge { box-shadow: 0 1px 0 0 var(--cc-line-soft); }
