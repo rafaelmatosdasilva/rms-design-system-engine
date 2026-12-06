@@ -729,23 +729,23 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 
 Each of these is a finding with the decision it is about, gives the same answer every time, and is tested with a mistake planted on purpose:
 
-- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code ([Ruled out, and back again](#ruled-out-and-back-again)).
-- **A ruled-out option written back in an edit.** A value or token a decision ruled out, added by an edit, said as it is made.
-- **A decision about something gone.** A decision that still stands for a component the system no longer has.
-- **A decision to look at again.** An answered proposal whose component changed since it was decided.
-- **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
-- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
-- **A record that is not there.** A record that says it supersedes, or is superseded by, one the folder does not have.
-- **Records that overrule each other in a loop.** Records that supersede each other round in a circle, so none of them is in force.
-- **Two decisions in force.** A record another one supersedes that still says Accepted.
-- **Superseded by nothing.** A record that says Superseded with no record that supersedes it, so what replaced it cannot be found.
-- **A status nobody can read.** A record whose status is none of draft, proposed, accepted, rejected, deprecated and superseded.
-- **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
-- **A component replaced by itself.** A replacement that points back at the component it replaces.
-- **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
-- **A retirement with no why.** A component deprecated with neither a replacement nor a reason, so nobody can tell what won.
-- **Guidance that sends people to a retired component.** A page that says to use a component that is deprecated.
-- **A component built on a retired one.** A component that still composes one that is deprecated.
+- **A ruled-out option that is back.** An option, prop, component or token a standing decision ruled out that is back in Figma or the code.
+- **A ruled-out option written back in an edit.** An edit that writes a value or token back that a standing decision ruled out.
+- **A decision about something gone.** A standing decision about a component the system no longer has.
+- **A decision to look at again.** An answered proposal whose component changed since it was decided, marked to look at again.
+- **An option already ruled out, asked for.** A component asked about whose option a decision ruled out, shown that decision.
+- **A record edited in place.** An accepted decision record whose decision was edited in place after the first release.
+- **A record that is not there.** A decision record that says it supersedes, or is superseded by, a record not in the folder.
+- **Records that overrule each other in a loop.** Decision records that supersede each other round in a loop, so none of them is in force.
+- **Two decisions in force.** A decision record another one supersedes that still says Accepted, so two decisions are in force.
+- **Superseded by nothing.** A decision record that says Superseded with no record that supersedes it.
+- **A status nobody can read.** A decision record whose status is none of the lifecycle's.
+- **A replacement that does not exist.** A component superseded by a name that is not a component of the system.
+- **A component replaced by itself.** A component marked as superseded by itself.
+- **A replacement that is retired too.** A component superseded by a replacement that is itself deprecated.
+- **A retirement with no why.** A deprecated component with neither a replacement nor a reason.
+- **Guidance that sends people to a retired component.** A live component whose guidance says to use a deprecated one instead.
+- **A component built on a retired one.** A live component that still composes a deprecated one.
 
 ### What the team already decided
 

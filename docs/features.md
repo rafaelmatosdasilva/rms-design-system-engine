@@ -60,7 +60,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
-[8 deterministic checks](audit.md#the-figma-file-itself)
+[128 deterministic checks](audit.md#what-the-library-is-checked-for)
 
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
@@ -83,7 +83,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[38 deterministic checks](audit.md#lint-your-codebase-rules)
+[38 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -197,7 +197,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
 
-[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
+[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#each-check-it-runs)
 
 *Today: automated checks against WCAG 2.2 A and AA. They find many failures, but they cannot prove a product meets WCAG or judge whether its words make sense. What a screen reader says is read from the browser, and from VoiceOver or NVDA themselves only when you ask.*
 

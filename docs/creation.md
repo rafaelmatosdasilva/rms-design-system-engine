@@ -927,6 +927,148 @@ The page review measures what it can: one main action, nothing destructive in fr
 - **The guidance evaluation.** `guidelines` is a level of `eval-run.mjs --levels`, so you see whether agents build better with your guidelines.
 - **In the control center.** Each component's rating sits in its Documentation area.
 
+### What a prototype is checked for
+
+Each of these runs on a prototype, a page or an edit an agent makes, gives the same answer every time, and is tested with a mistake planted on purpose.
+
+- An edit that writes a media query with a width none of the theme's breakpoints holds.
+- An edit that declares a CSS variable which comes back to itself through var(), with the theme's own.
+- An edit that adds a comment switching a check off, such as eslint-disable or @ts-ignore.
+- An edit that imports from the library the system replaced or reaches inside the system past its exports.
+- An edit that adds markup the static accessibility rules fail, such as an image with no alt.
+- An edit that puts a component inside one the system says it must never go in.
+- An edit that adds a class rule nearly copying a system component instead of using it.
+- An edit that puts a text colour on a surface it was not made for.
+- An edit that formats a date, number or price by hand where the system keeps formats per market.
+- An edit that writes what a lesson or a team rule held as a guard rules out.
+- An edit that styles a hover, press, focus or disabled state without the state token the system has for it.
+- An edit that writes a colour by hand where a token holds that value.
+- An edit that writes a colour no token of the system holds, as hex, a colour function or a name.
+- An edit that uses a CSS variable declared nowhere.
+- An edit that writes a system component's prop under a name the code does not use.
+- An edit that gives a system component's prop a value it does not take.
+- An edit that writes a Tailwind arbitrary value outside the theme.
+- An edit that declares a new token with a value of its own Figma has no variable for.
+- An edit that writes a spacing, radius or font size by hand where the theme has sizes of that kind.
+- An edit that styles a plain element by hand as one of the system's declared primitives.
+- An edit that adds a token the theme did not declare, held for a person to sign it off.
+- An edit that gives a component an option its contract does not have, held for a person to sign it off.
+- An edit that changes the value of a token the theme already declares, held for a sign-off.
+- A sign-off by the same agent session that made the change is refused.
+- A sign-off that gives an agent's name where a person's name goes is refused.
+- A sign-off by the same person who made the change is refused.
+- A sign-off that names no reviewer at all is refused.
+- The guard denies an agent's edit that changes a shared token's value and records it as held.
+- The guard denies an edit that brings a colour into the theme that no token or Figma variable holds.
+- The guard denies an edit that adds a token or a component option until a named person signs it off.
+- The guard denies a hand edit of a Figma snapshot, which would fake a refresh.
+- The guard denies a shell command that writes over a Figma snapshot.
+- The guard asks before an agent edits ds-config.json, the project's parity setup.
+- The guard asks before a shell command writes ds-config.json.
+- The guard denies a hand edit of the record of what it held for a sign-off.
+- The guard denies a hand edit of the record of who signed off what.
+- The guard denies a shell command that writes the engine's sign-off records.
+- The guard asks before an agent edits the accepted debt the person never asked to accept.
+- The guard denies an edit of the record of what Figma and the code last agreed on.
+- The guard asks before an agent edits the differences the team kept on purpose.
+- The guard asks before an agent edits the record of what a person checked by hand.
+- The guard asks before an agent edits the record of what people corrected.
+- The guard asks before an agent edits the grades a reviewer gave.
+- The guard asks before an agent edits the map of names and exceptions that can hide a finding.
+- The guard asks before an agent edits the authored contract's bindings that can make a prop pass.
+- The guard asks before an agent changes an approved reference picture.
+- The guard asks before the engine accepts debt the person did not ask to accept.
+- The guard asks before a sign-off is recorded that the person did not give.
+- The guard asks before a difference is kept that the person did not say to keep.
+- The guard asks before a check is marked done by hand that the person did not say they made.
+- The guard asks before a grade is recorded that the person did not give.
+- The guard asks before a lesson is answered that the person did not answer.
+- The guard asks before the engine's rules are written into an instruction file without a yes.
+- A plan that places a component the catalog does not have is refused.
+- A plan with a part that names no component at all is refused.
+- A plan that gives a component a prop it does not have is refused.
+- A plan that writes a part's id, children or component inside its props is refused.
+- A plan that gives an enum prop a value that is not one of its options is refused.
+- A plan that gives a boolean prop something other than true or false is refused.
+- A plan that uses a retired component is told what replaces it.
+- A plan that uses the same part id twice is refused.
+- A flat plan whose root names no part in it is refused.
+- A plan sent as A2UI messages with no part whose id is root is refused.
+- A plan whose part lists a child that does not exist is refused.
+- A plan that puts one part under two parents is refused.
+- A plan with a part inside itself through its own children is refused.
+- A plan with a part attached to nothing in the tree is warned about.
+- A plan that puts a component inside one it must never combine with is refused.
+- A plan that puts a component inside one the system never puts it in is warned about.
+- A plan that uses a component whose card the agent never read is warned about.
+- A page whose padding, section gap, width or alignment differs from the other pages of the product.
+- A page heading set in another text style than the other pages use.
+- Body text or section headings set in another text style than the other pages use.
+- A page that puts or lines up its actions differently from the other pages.
+- A page missing the bar or panel every other page of the product is framed by.
+- An action called one thing here and another on the other pages, such as Submit where they say Save.
+- An action made with another component than the other pages use for it.
+- A need the system lacks answered another way than the other pages answer it.
+- A flow that does not hold: a page not drawn, a step with no page or two steps that do not link.
+- A prototype that owes an empty, error or loading state and neither draws it nor says why not.
+- A page in code that shows a list and nothing for when it has no items.
+- A page in code that takes input and shows no error at the field.
+- A page in code that loads its data and shows nothing while it waits.
+- A rebuilt page that lost a link, field, handler, test id or looked-up part of the page it came from.
+- A page that gives a component a prop it does not have, or leaves out a required one.
+- A page that listens to an event the component never emits.
+- A page that binds two ways to a value the component does not hold.
+- A page that fills a slot the component does not have.
+- A page written in a file the check cannot read as Vue, Svelte, JSX or HTML.
+- A2UI messages that say another protocol version than the one the team declared.
+- A declared A2UI version the engine writes no catalog for, said and never rounded.
+- An A2UI setting in ds-config.json that names no version.
+- A component or property whose name A2UI cannot carry, left out of the catalog and said.
+- A card or tile placed inside another card, a box drawn in a box.
+- More than one main action in view on a page.
+- A destructive action styled as the main action of the page.
+- A dialog opened over another dialog.
+- A dialog with more than one main action in it.
+- A dialog whose destructive main action is styled like any other action.
+- A heading outline with two main headings, a skipped level or a first heading too deep.
+- A field labelled only by its placeholder, which goes once someone types.
+- Several alerts or banners competing for attention on one page.
+- Three or more sections and no heading to lead them, every part at one weight.
+- A page element or imported component that is not one of the system's components.
+- A prop given a value that is not one of its options, or a boolean written as text.
+- A gap marked on the page that names no need, or one the system has a component for.
+- A style of the page's own, written on an element or in a style block.
+- A list or object prop given fields the component does not take, or missing ones every use gives.
+- A component that emits a new value of its own prop used with neither the value nor its event bound.
+- A page that breaks what the documentation says, such as more of a component than the guidelines allow.
+- An icon the page names that the code does not have, so it draws nothing.
+- A component whose least or most width in the design differs from what its code gives.
+- A behaviour such as filtering or sorting wired on a component when no rule describes it.
+- The parts of a column that do not start on one line.
+- One arrangement whose parts are spaced by different amounts.
+- Two parts of one of the engine's arrangements with no space between them.
+- A drawn page that uses more than four different spaces between parts.
+- More than one part styled as the primary action in view on the drawn page.
+- A main heading that is not the largest text, or a heading that looks like body text.
+- A line of body text longer than about 90 characters.
+- A drawn page whose width, padding or section spacing differs from its designed screen.
+- A part drawn further from what comes before it, or out of line with it, than on the designed screen.
+- A text drawn at another size than the same text on the designed screen.
+- A component drawn at another height or width than its instance on the designed screen.
+- A part that runs past the edge of the screen at one of the widths tried.
+- A text cut off or ended with an ellipsis by the box that holds it.
+- A text that runs out of the component that holds it.
+- A control whose label breaks onto two lines.
+- A control smaller than 24 by 24 pixels to tap on a phone.
+- A part that is meant to open an overlay and opens nothing when clicked.
+- An overlay that opens without the focus inside it.
+- An overlay that does not close when Escape is pressed.
+- An overlay that closes without giving the focus back to what opened it.
+- A text field on the drawn page that takes no typing.
+- A toggle that does not turn on and off when it is clicked.
+- A disclosure control that does not show and hide the part it controls.
+- A control that changes nothing on the page when it is clicked.
+
 ## Turn Figma into code
 
 A system that exists only in Figma, built in code piece by piece, each piece checked against Figma once it exists.
@@ -1018,6 +1160,13 @@ Each component's documentation is drawn beside it afterwards, by the same step a
 - **Each component** the code does not have yet, written the way your own components are (the same writer as a spec's).
 
 It is all one patch you apply with `git apply`. A file the code already has is compared, never written over. Each new component is read back with the code's own reader and held against your docs.
+
+### What it is checked for
+
+What it writes is checked against the documentation it was written from. Each gives the same answer every time and is tested with a mistake planted on purpose.
+
+- A layer the docs describe has no part in the code written from them.
+- A property or variant axis the docs describe has no prop in the code written from them.
 
 ### What it never does
 
