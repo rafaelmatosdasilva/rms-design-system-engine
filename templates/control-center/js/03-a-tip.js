@@ -50,6 +50,20 @@
   // system's control carries the name itself, so the role its script gives it (a radio group) has its name.
   // A number beside a name (how many a filter holds), in its own small badge so it never reads as part of the name.
   function countHTML(n) { return '<span class="cc-count"><span class="cc-hidden-text"> (</span>' + esc(String(n)) + '<span class="cc-hidden-text">)</span></span>'; }
+  // A page's view switch (the owner's, 6 December 2026): icons alone in the page's own switch, never the system's, one for
+  // every page that shows the same things more than one way (Tokens' table and map, Components' list and bento). Each
+  // item: v, its label (said and shown on hover) and its mark, a VIEW_MARK or a 16px drawing of its own.
+  var VIEW_MARK = {
+    list: '<path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/>',
+    bento: '<rect x="2" y="2.5" width="7" height="11" rx="1"/><rect x="10.5" y="2.5" width="3.5" height="4.75" rx="1"/><rect x="10.5" y="8.75" width="3.5" height="4.75" rx="1"/>',
+    table: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/>',
+    map: '<circle cx="8" cy="3.5" r="1.75"/><circle cx="3.5" cy="12.5" r="1.75"/><circle cx="12.5" cy="12.5" r="1.75"/><path d="M8 5.25V8M3.5 10.75V9a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1.75"/>'
+  };
+  function viewSwitchHTML(items, name, on) {
+    return '<span class="cc-switch cc-switch--default cc-view-switch" role="group" aria-label="' + esc(name) + '">' + items.map(function (o) {
+      return '<button type="button" data-v="' + esc(o.v) + '" aria-pressed="' + (o.v === on ? 'true' : 'false') + '" aria-label="' + esc(o.label) + '" title="' + esc(o.label) + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (VIEW_MARK[o.mark] || o.mark) + '</svg></button>';
+    }).join('') + '</span>';
+  }
   function segHTML(items, name) {
     var tag = SEG ? SEG.item.tag : 'button', cls = SEG ? SEG.item.classes.join(' ') : '', group = 'cc-r' + (++RADIO_NO);
     var open = SEG ? SEG.open : '<div class="cc-switch cc-switch--default" role="group">';

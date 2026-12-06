@@ -68,7 +68,16 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .cc-bento > .cc-card[data-bento="big"] { grid-column: span 2; grid-row: span 2; }
 .cc-bento > .cc-card[data-bento="big"] > .cc-thumb { height: auto; min-height: 180px; flex: 1 1 auto; }
 .cc-bento > .cc-card[hidden]:not(#cc-none) { display: none; }
-.cc-cards-filter:not(#cc-none) { justify-content: space-between; gap: var(--cc-space-m); }
+/* No cards in the bento (the owner's, 6 December 2026): the drawings on the page itself, parted by hairlines that run the
+   main column's full width, as a table's rows do. */
+.cc-card-grid.cc-bento:not(#cc-none) { gap: 0; margin-inline: calc(-1 * var(--cc-main-pad)); margin-top: calc(-1 * var(--cc-space-xxl)); border-bottom: var(--cc-line); }
+.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; box-shadow: none; background: transparent; border-right: var(--cc-line); border-top: var(--cc-line); margin-top: -1px; transform: none; }
+.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-a1); }
+.cc-bento > .cc-card:not(#cc-none) > .cc-thumb { background: transparent; }
+.cc-bento > .cc-card:not(#cc-none) > h3 { border-top: 0; background: transparent; }
+.cc-bento > .cc-card:not(#cc-none) > :last-child { background: transparent; }
+/* The view's own bar, where a page's filters sit: a line above and under it across the main column, nothing between. */
+.cc-cards-filter:not(#cc-none) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); box-sizing: border-box; min-height: var(--cc-head-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }
 .cc-cards-find:not([hidden]) { display: flex; align-items: center; }
 .cc-card-cell { display: none; }
 @media (max-width: 1100px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

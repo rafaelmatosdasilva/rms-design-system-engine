@@ -53,3 +53,9 @@
 .cc-area-na { margin-bottom: var(--cc-space-m); }
 .cc-tab.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var(--cc-radius-pill); background: var(--cc-text); pointer-events: none; }   /* the chosen tab's line, its ends rounded */
 
+/* A page's view switch (viewSwitchHTML, the owner's, 6 December 2026): an icon each, square, as tall as a chip's fill
+   beside it; the one not shown muted. */
+.cc-view-switch:not(#cc-none) { min-height: 0; align-items: center; }
+.cc-view-switch > button:not(#cc-none) { padding: 0; width: var(--cc-control-h-s); height: var(--cc-control-h-s); min-height: 0; flex: none; align-self: center; }
+.cc-view-switch > button:not([aria-pressed="true"]) { color: var(--cc-muted); }
+.cc-view-switch svg { width: var(--cc-mark); height: var(--cc-mark); }

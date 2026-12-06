@@ -139,13 +139,13 @@
     var VIEW_IC = { grid: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>', list: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/></svg>' };
     bar.innerHTML = '<span class="cc-view-icons" role="group" aria-label="View">' + ['grid', 'list'].map(function (v) { return '<button type="button" class="cc-view-ic" data-v="' + v + '" aria-pressed="false" aria-label="' + (v === 'grid' ? 'Grid' : 'List') + '" title="' + (v === 'grid' ? 'Grid' : 'List') + '"><span class="cc-view-ic-in">' + VIEW_IC[v] + '</span></button>'; }).join('') + '</span>';
     var listOnly = key === 'components';   // Components has its Status column, from the Status table
-    // Components shows a list or a bento (the owner's, 6 December 2026): the system's own segmented control, where a page's
+    // Components shows a list or a bento (the owner's, 6 December 2026): the page's view switch (viewSwitchHTML), where a page's
     // filter chips sit (as on Tokens), and in the bento a search field of its own beside it, the list keeping the search
     // in its Name column.
     var other = listOnly ? 'bento' : 'grid', dflt = listOnly ? 'list' : 'grid', bq = null, bclr = null, bnone = null;
     if (listOnly) {
       bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
-      bar.innerHTML = '<div class="pg-par-sum cc-cards-filter"><span class="cc-chips">' + segHTML([{ v: 'list', label: 'List' }, { v: 'bento', label: 'Bento' }], 'View') + '</span>'
+      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'List', mark: 'list' }, { v: 'bento', label: 'Bento', mark: 'bento' }], 'View')
         + '<span class="cc-cards-find" hidden><span class="cc-search-field" role="search"><input type="search" class="cc-input" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden></button></span></span></div>';
       // The page's own search marks (its icon, its clear button), once the page has drawn its search
       setTimeout(function () { var ps = document.getElementById('cc-search'), sm = ps && ps.querySelector('.cc-search-mark'), cm = ps && ps.querySelector('.cc-search-clear'); if (sm) bq.insertAdjacentHTML('beforebegin', sm.outerHTML); if (cm) bclr.innerHTML = cm.innerHTML; }, 0);
