@@ -55,6 +55,21 @@ test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
   });
 });
 
+test("a marquee's content is cut at the edges of the box it moves through by design, wherever the moment finds it", { skip, timeout: 120000 }, async () => {
+  const row = (anim) => `<div class="ticker"><div class="row"${anim ? ' style="animation:slide 9s linear infinite"' : ''}><span class="dot"></span>${'<span class="pill">Word</span>'.repeat(12)}<span class="dot"></span></div></div>`;
+  const page = (anim) => `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}@keyframes slide{to{transform:translateX(-50%)}}
+.ticker{overflow:clip;width:300px;margin:20px}.row{display:flex;gap:12px;width:max-content}.pill{padding:4px 8px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 3px #333}</style></head><body><main>${row(anim)}</main></body></html>`;
+  await withPage(page(true), async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'clippedshadow').map(faultLine), [], 'an endless animation carries it');
+  });
+  await withPage(page(false), async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.ok(r.findings.some((f) => f.kind === 'clippedshadow' && f.where === '.dot'), 'the same row standing still is still read');
+  });
+});
+
 test('a check that misses its planted fault is said, and what it found is left out', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const proof = { proved: new Set(KINDS.filter((k) => k !== 'textovertext')), missed: ['textovertext'] };
