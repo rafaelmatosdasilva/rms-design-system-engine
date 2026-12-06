@@ -141,6 +141,8 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - A base token that points up at a token of a layer that sits on it.
 - An alias chain longer than most of the system's, or one that comes back on itself.
 - A token whose name begins like another collection's names rather than its own.
+- A Figma variable alias that points at a variable no longer in the file.
+- A Figma variable alias that comes back on itself in any mode, so it never reaches a value.
 - A text layer over other text or an icon, or a part cut off by a clipping frame or sitting outside its parent.
 - An auto-layout frame not named after the code's layout part it is laid out as.
 - An auto-layout frame the code has a layout part for whose gap is bound to no spacing variable.
