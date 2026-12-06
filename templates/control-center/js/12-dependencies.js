@@ -165,7 +165,7 @@
       if (!n) {
         // Nothing chosen yet: every token, and the rest of the map says what to do (the owner's, 6 December 2026).
         var comps0 = listing() === 'component';
-        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) + headHTML('Bound token') + headHTML('Source token') + (HAS_PRODUCTS ? headHTML('Affected product') : '') : headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token') + headHTML('Affected component') + (HAS_PRODUCTS ? headHTML('Affected product') : '');   // the three columns always, chosen or not (the owner's, 6 December 2026)
+        heads.innerHTML = comps0 ? headHTML('Component', COMP_IDS.length) : headHTML('Token', TOKEN_IDS.length);   // nothing chosen: only the list's head, the rest says what to do (the owner's, 6 December 2026)   // the three columns always, chosen or not (the owner's, 6 December 2026)
         cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick" style="flex-grow: ' + (HAS_PRODUCTS ? 3 : 2) + '"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
       } else if (n.kind === 'token') {
         down = walk(n, 'readBy', 12); al = flat(down, 'token'); cs = flat(down, 'component').sort(byName);
@@ -183,7 +183,7 @@
         heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Source token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
         cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2)) + (HAS_PRODUCTS ? colHTML(cps) : '');
       }
-      box.style.setProperty('--dep-n', heads.children.length);   // each column's width from how many there are, never from what is in them: choosing does not move them (the owner's, 6 December 2026)
+      box.style.setProperty('--dep-n', HAS_PRODUCTS ? 4 : 3);   // each column's width from how many there are, never from what is in them: choosing does not move them (the owner's, 6 December 2026)
       reachLine(n, down, al, cs);
       finders();
       fit();

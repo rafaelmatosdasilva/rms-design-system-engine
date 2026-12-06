@@ -169,11 +169,11 @@
 .cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); }
 .cc-dep-try-view > * { flex: none; transform-origin: center; pointer-events: none; }
 /* Impact, as an impact plugin for Figma ranks it: a tier's head over its tokens, and its dot. */
-.cc-dep-tier:not([hidden]) { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; flex: none; height: var(--cc-dep-tier-h); padding: 0 var(--cc-space-m); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-top: 0; background: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* each impact's name stays over its list as it scrolls, in the column heads' type, framed as the nodes are (the owner's, 6 December 2026) */
+.cc-dep-tier:not([hidden]) { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; flex: none; height: var(--cc-dep-tier-h); padding: 0 var(--cc-space-m); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); background: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* each impact's name stays over its list as it scrolls, in the column heads' type, framed as the nodes are (the owner's, 6 December 2026) */
 .cc-dep-tier[hidden] { display: none; }
 .cc-dep-col--all { --cc-dep-tier-h: var(--cc-space-xxl); }   /* 32px (the owner's, 6 December 2026) */
 .cc-dep-tier + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* its line under it, one with the node's, a line under it when it sticks */
-.cc-dep-col--all > .cc-dep-tier.is-after:not([hidden]) { top: calc(var(--cc-dep-tier-h) + var(--cc-dep-on-h, 0px) - var(--cc-line-width, 1px)); }   /* under the chosen node, which sticks under its own impact */
+.cc-dep-col--all > .cc-dep-tier.is-after:not([hidden]) { top: calc(var(--cc-dep-tier-h) + var(--cc-dep-on-h, 0px) - 2 * var(--cc-line-width, 1px)); }   /* under the chosen node, which sticks under its own impact */
 .cc-dep-col--all:has(> .cc-dep-tier) > .cc-dep-node[data-node]:not(#cc-none) { top: calc(var(--cc-dep-tier-h) - var(--cc-line-width, 1px)); }   /* the chosen token sticks under its impact's name, not over it */
 .cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):not(:hover):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: transparent; }   /* a node on the tables' own background till it is pressed (the owner's, 6 December 2026) */
 .cc-dep-impact { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
@@ -230,3 +230,6 @@ html.cc-map-full { overflow: hidden; }
 /* A node's icon dimmed till it is chosen or lit (the owner's, 6 December 2026). */
 .cc-dep-go .cc-dep-kind:not(#cc-none) { opacity: 0.45; }
 .cc-dep-go[aria-pressed="true"] .cc-dep-kind:not(#cc-none), .cc-dep-node.is-lit .cc-dep-kind:not(#cc-none) { opacity: 1; }
+
+.cc-dep-body:not(#cc-none) { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* the first node's top line on the heads' line: one line, never two (the owner's, 6 December 2026) */
+.cc-dep-pick .cc-empty-ic:not(#cc-none) { stroke-width: 1; }   /* drawn large here: a thinner stroke (the owner's, 6 December 2026) */
