@@ -694,6 +694,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - Two components whose pages say the same, so an agent cannot tell when to use which.
 - A DSDS link to a page or a part of one that was renamed or deleted.
 - An example on a page that throws or draws nothing when the system's own build draws it.
+- A Do example that, drawn with the real component, breaks an accessibility check: text or an icon below contrast, a control the keyboard never reaches, or text cut off.
 - A link on a page to a Figma node or file that Figma says is no longer there.
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
