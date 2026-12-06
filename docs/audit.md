@@ -23,8 +23,143 @@ For whoever keeps the Figma file, it lists a colour, radius, padding, gap or tex
 
 Code can only match what Figma states, so the summary says first when the file is not reliable enough to compare.
 
+The count under this part on the README is these checks and the rules below together, each listed in [What the library is checked for](#what-the-library-is-checked-for).
+
 - Under 90% of its values bound to a token or style, or of its variants in auto layout, it is only partly reliable.
 - Under 60%, a match or a difference can be chance, and the least reliable components are named.
+
+### What the library is checked for
+
+Each of these is a finding about the Figma file: first its own readiness, then the rules it is held to (how it builds, names, lays out and binds its components, its families built alike, its token names and layers). Each gives the same answer every time and is tested with a mistake planted on purpose.
+
+- A fill, stroke, spacing, radius or type value in a component with no variable or style bound to it.
+- A layer detached from the component instance it was.
+- An empty frame in a component, which draws nothing.
+- A component variant with no auto layout.
+- An instance renamed to something other than its component, so an agent reading the file writes the wrong name.
+- A component with no description.
+- A property bound to a variable that is not scoped to that property.
+- A variable offered for every property (all scopes), not scoped to the properties it is for.
+- A component missing a variant for a combination of its options.
+- An axis a family shares that takes other options than most of the family takes.
+- A component of a family that starts on another option than most of the family starts on.
+- A component of a family that lists its shared properties in another order than most of the family.
+- A component of a family that sizes its frame another way than most of the family (hug, fill or fixed).
+- A component of a family missing an interactive state most of the family answers.
+- A component of a family that fits its text another way than most of the family (grows or truncates).
+- A component of a family that aligns its content another way than most of the family.
+- A component of a family that lets another part fill its frame than the one most of the family lets.
+- A component of a family that binds other padding than most of the family binds at the same size.
+- A component of a family that sets another minimum or maximum than most of the family at the same size.
+- A component of a family that binds its frame's fill another way than most of the family (its own token, a shared one or none).
+- A component of a family missing an annotation most of the family carries (Accessibility, Content).
+- A component of a family padded or spaced in pixels at a size unlike most of the family.
+- A part of a component shown or hidden another way than the rest of its family shows it.
+- A property of a component that changes other parts than the same property changes across its family.
+- A layer whose bound corners do not all bind one variable.
+- An opacity under 1 typed in as a number instead of bound to a variable.
+- A border whose weight is typed in instead of bound to a variable.
+- A border that sits elsewhere on its layer than most borders sit (inside, centre or outside).
+- A text style with no description saying what it is for.
+- A text style no component uses.
+- A text style whose description names a component that sets no text in that style.
+- An instance of a component is named differently from how most of the library names it.
+- Two parts side by side sit in a different order from the one most of their family uses.
+- A component holds a family of components that no other component of its own family holds.
+- An icon beside a label is a different size from the one most of the library puts beside that text style.
+- A swap or slot property lists no components it prefers.
+- A property starts on a value that most of its uses change.
+- A component's words are written in a different case from the one most components use.
+- A shadow changes between variants in a different way from most components.
+- A hover or press shows in a different way from the one most components use.
+- A component at one size has a different minimum height from most components at that size.
+- A component at one size holds a different icon size from most components at that size.
+- A property for one kind of content is a slot where most of that name are instance swaps, or the reverse.
+- Two parts side by side are spaced by a different variable from the one most frames holding them bind.
+- A component that nothing places on a page or holds inside another component.
+- A component that is another component with an option that other one already takes.
+- A component the code builds that no product's code uses.
+- A text property that every use sets starts on words that read as real instead of placeholder words.
+- A text that grows on one line and runs past four words in its uses has no ellipsis or maximum width.
+- An icon-only use leaves its hidden label unset, so a screen reader has no name for the control.
+- A component whose name is not written in the case most component names use.
+- Two components that name the same idea with different property names, such as label and text.
+- A property that offers other choices than most components give a property of that name.
+- A yes/no property whose name is not written in the case most yes/no properties use.
+- A boolean property that does not begin with the word most boolean properties begin with.
+- A boolean property that does not end with the word most boolean properties end with.
+- A text property whose name is not written in the case most text properties use.
+- A text property that does not begin with the word most text properties begin with.
+- A text property that does not end with the word most text properties end with.
+- An instance swap property whose name is not written in the case most swap properties use.
+- An instance swap property that does not begin with the word most swap properties begin with.
+- An instance swap property that does not end with the word most swap properties end with.
+- A slot property whose name is not written in the case most slot properties use.
+- A slot property that does not begin with the word most slot properties begin with.
+- A slot property that does not end with the word most slot properties end with.
+- A variant property whose name is not written in the case most variant properties use.
+- A variant property that does not begin with the word most variant properties begin with.
+- A variant property that does not end with the word most variant properties end with.
+- A variant option that is not written in the case most variant options use.
+- A yes/no variant whose options are True and False where most write true and false, or the other way round.
+- A layer inside a component still carrying a name Figma gave it, such as Frame 12.
+- A layer whose name is not written in the case most layer names use.
+- A component, a variant or a row of content inside one that is placed by hand instead of with auto layout.
+- A component whose colours bind its own variables where most bind the shared ones, or the other way round.
+- A component whose spacing, gaps or radii bind its own variables where most bind the shared ones, or the other way round.
+- A component whose padding sits on its own frame where most put it on a layer inside, or the other way round.
+- A yes/no variant that only shows or hides a layer, which a boolean property would do.
+- A component with no description in Figma, or one that says nothing past its name.
+- A text layer inside a component that uses no text style.
+- A shadow or blur inside a component that uses no effect style.
+- A hidden layer inside a component that no property ever shows.
+- A boolean, text or swap property that drives no layer.
+- A text layer that no text property writes, so each use edits the layer by hand.
+- An icon inside a component that no swap property picks, so each use swaps it by hand.
+- An icon drawn as a vector inside a component instead of an instance of an icon component.
+- A layer placed absolutely, outside the auto layout flow.
+- A component drawn again inside another instead of nested as an instance of it.
+- A nested component that comes from another library instead of this file.
+- A component that binds variables from another library instead of this file.
+- A component that pins a variable mode of its own instead of following where it is placed.
+- A component whose variants are built with different layer structures.
+- A component with a hover or pressed state that no prototype reaction reaches.
+- A swap property that lists none of the components it takes.
+- A component that sits on its page outside any section.
+- A component with no dev resource linking it to its code.
+- A component whose top layers come in another order than most components hold them.
+- A component that sits on another page than the rest of its family.
+- A component built in another shape than most of its family.
+- A state variant that keeps another token where the system has that state its own.
+- A component that binds a token another component owns.
+- A text layer coloured with a surface or background token instead of a text one.
+- A component that binds a token from the base layer instead of one above it.
+- A component that rounds its frame with another radius token than the rest of its family.
+- A token in a shared layer that only one component binds.
+- A component token that no component binds and no token points at.
+- A token in a layer that skips the layer below it, points up, or points at another component's token.
+- A base token that points up at a token of a layer that sits on it.
+- An alias chain longer than most of the system's, or one that comes back on itself.
+- A token whose name begins like another collection's names rather than its own.
+- A text layer over other text or an icon, or a part cut off by a clipping frame or sitting outside its parent.
+- An auto-layout frame not named after the code's layout part it is laid out as.
+- An auto-layout frame the code has a layout part for whose gap is bound to no spacing variable.
+- A boolean, text or swap property whose name does not say which layer it drives.
+- Two components built in the same shape and given the same properties.
+- A token that points where its declared tier in ds-config.json does not allow.
+- A nested component that keeps its own properties out of the parent's properties panel.
+- A part of a token name written in another case than most of the system's names use.
+- A token name that uses a second word for one idea, such as pressed where most names say press.
+- A token name whose size is on another scale than most sizes, such as medium where most say m.
+- A set of size tokens where a larger step holds a smaller value than the step below it.
+- An interactive role that lacks a state most interactive roles of the system have, such as hover.
+- A state of a role with no value in a mode where the role at rest has one, such as a hover with no dark value.
+- A token name whose state or size sits in another place than most names put it.
+- A token name whose category word, such as color or radius, sits where most names holding it do not.
+- A token name that puts a colour's state and what it is for in the other order from most names.
+- A token name that puts a colour's variant and what it is for in the other order from most names.
+- A spacing or radius token whose value falls between the steps of the system's own scale.
+- A surface colour token with no text or icon colour beside it for what sits on it.
 
 ### How your system builds a component in Figma
 
@@ -171,6 +306,67 @@ The full list of options is in the reference (`--reference usage`, *--figma-edit
 Two kinds of finding, one for each part of your code: the system's own tokens and themes, and the apps that use them.
 
 What it finds is shown as rules too. Each check's findings become rows on the control center's Rules page, beside Figma's, so both sides of how your system is built read as one list.
+
+### What it finds
+
+Each of these runs today and gives the same answer every time. What is still to come is on the [features page](features.md#lint-your-codebase-rules).
+
+- Tokens named by look (blue-500) or after a product, instead of by role.
+- Aliases that point at a removed token, with the change that removed it.
+- Tokens in a layer where they never change, that could live a layer up.
+- What breaks only in a combination of modes, such as dark on a phone.
+- Brands that pin a value they should inherit from the brand they extend.
+- Two components whose own rules are nearly the same.
+- A health number per area on the control center's Status page.
+- Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
+- Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
+- Keeps every exception honest: a reason that says something, an owner and a date, for kept differences, excused values and accepted debt.
+- Holds a rule once every component follows it, so the next break fails, and gives a deprecation one release before its uses fail.
+- Says which layer each finding belongs to (a rule, guidance a model read, or taste), and what is left for the reviewer.
+- Names who may sign off each kind of change, from your config or your `CODEOWNERS`, and refuses anyone else.
+- Holds every component to one name and one set of values for one idea, in Figma and in the code, and answers a guessed prop name with the system's.
+- Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
+- Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
+- Spots a product screen or an AI edit that builds its own copy of a system component.
+- Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
+- Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
+- Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
+- Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
+- Gives each product its own health report, beside the system's, from its folder and its built pages.
+- Draws a product's screens from the system's components, each region marked the system's, the product's own or a stand-in, and says which screens drifted.
+- Reads dates, numbers and money as part of the system: format tokens complete in every market, and code that formats by hand.
+- Reads Lit, Angular and plain Web Components as it reads Vue and React: their styles, `:host` as their root, their template's parts.
+- Gives your code one health number from its own rules, by area, with the change since the last build.
+- Flags CSS variables and text casing the design never asked for.
+- Finds a control laid over a component, a sign it is missing an option. The same one built three times is a gap in the system.
+- Sorts each gap and each proposed change into local (it stays in one product) or shared (it changes what other products get), with the reason in one line. Only the shared ones wait on the person who decides.
+- Checks Tailwind classes against Figma.
+- Tries each patch it hands back on a copy of your code first, and holds back one that does not apply, does not fix what it was for, or breaks another check.
+- Finds a media query written with a width none of your breakpoints holds, with the nearest one.
+- Finds a CSS variable that comes back to itself through `var()`, which a browser drops without a word.
+- Warns at a commit and stops a push, only for what the change uses: a value written by hand, a name the system does not have, or a difference in a component it uses. The rest of the system's debt never slows a commit.
+- Hands a renamed prop or value back with its way across: the old name kept as a deprecated alias, a patch for each product and the version that removes it.
+- Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
+- Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
+- Says how healthy your system is in fifteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
+
+### Each value, patch and loop check
+
+Three of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, and the CSS variables that loop.
+
+- A patch handed back that does not apply to the code as it is now, held back with why.
+- A patch handed back that applies but leaves what it was for in place, held back with why.
+- A patch handed back that applies and fixes its finding but breaks another check on the styles it touches, held back.
+- A colour written by hand where a token holds it, or one no token of the system holds.
+- A padding, margin or gap written by hand where the theme names its spacing.
+- A corner radius written by hand, with the token that holds it when one does.
+- A font size written by hand, with the token that holds it when one does.
+- A transition or animation time written by hand, with the token that holds it when one does.
+- A z-index other than -1, 0 or 1 written by hand, with the layer token when one holds it.
+- A shadow written out by hand, with the token that holds it when one does.
+- A media query width that is none of the theme's breakpoints, with the nearest one.
+- A CSS variable that comes back to itself through var(), said in the census of the file it starts in.
+- A loop of CSS variables across the theme and a mode laid over it, with each file and line.
 
 ### How your system builds a component in the code
 
