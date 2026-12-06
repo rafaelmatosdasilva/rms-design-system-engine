@@ -112,6 +112,10 @@ test('every day, after Dependabot, with the checks main requires started on its 
   assert.match(wf, /cron: '\d+ (8|9|1\d) \* \* \*'/, 'daily, after the 07:00 Dependabot run');
   assert.match(wf, /private-check\.mjs --text/, 'its own words are checked before they are posted');
   assert.match(wf, /gh pr merge [^\n]*--auto/);
+  // Opened with the default token, its own runs wait for an approval and dispatched runs are not counted (#881).
+  assert.match(wf, /GH_TOKEN: \$\{\{ secrets\.UPDATE_BEHIND_TOKEN \|\| github\.token \}\}/, 'pushed and opened as the owner');
+  assert.match(wf, /git push --force "https:\/\/x-access-token:\$\{GH_TOKEN\}@/, 'the push is the owner\'s too, not the checkout\'s');
+  assert.match(wf, /persist-credentials: false/, 'no token sits in git while npm runs');
   for (const w of ['tests', 'privacy', 'codeql']) {
     assert.match(wf, new RegExp(`\\b${w}\\.yml\\b`), `${w} is started on its branch`);
     assert.match(readFileSync(join(ENGINE, '.github', 'workflows', `${w}.yml`), 'utf8'), /^\s+workflow_dispatch:/m, `${w}.yml can be started`);

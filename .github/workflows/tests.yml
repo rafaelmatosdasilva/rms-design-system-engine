@@ -219,7 +219,10 @@ jobs:
           RESULT: ${{ needs.suite.result }}
           PLAYWRIGHT: ${{ needs.playwright.result }}
         run: |
-          count=$(cat count-*.txt 2>/dev/null | awk '{s+=$1} END{print s+0}')
+          # No count file is a count of nothing, never this step's failure: under pipefail a bare `cat` of none failed it,
+          # and a rerun of only the failed jobs, a day after the quarters ran, finds none (kept one day) - #879 failed
+          # here twice with every quarter and every Playwright run green (6 December 2026).
+          count=$({ cat count-*.txt 2>/dev/null || true; } | awk '{s+=$1} END{print s+0}')
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "The four quarters ran $count tests: $RESULT."
           echo "Through Playwright: $PLAYWRIGHT."
