@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue } from '../lib/figma-capture.mjs';
+import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, OUT_OF_TIME, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue } from '../lib/figma-capture.mjs';
 import { snapshotsFromDesign } from '../lib/figma-cli-import.mjs';
 import { largeVarsFile, asFigma as asLargeFigma } from './figma-standin.mjs';
 import { tempDir } from './helpers.mjs';
@@ -386,4 +386,14 @@ test('a dropped answer through figma-cli is asked once more; two in a row say wh
   assert.equal(r.ok, true, 'the second asking read the checksums, and the capture went on');
   await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => 'Plugin not ready, try again\n', dir: join(project(), 'cap'), pause: async () => {} }),
     /figma-cli did not return the checksums \(is Figma Desktop open on the design system's file\?\), twice: Plugin not ready, try again/);
+});
+
+// A script figma-cli's Safe Mode stopped for time is not run again unchanged: the capture asks again with less time.
+test('figma-cli: a script stopped for time is tried once, and the error says so', async () => {
+  let n = 0;
+  const spawn = () => { n++; return { status: 1, stdout: '', stderr: 'Error: Plugin execution timeout (25s)\n' }; };
+  await assert.rejects(figmaCliEval(project(), { spawn, pause: async () => {}, stale: async () => false })('return 1'), /did not finish, once: Error: Plugin execution timeout \(25s\)$/);
+  assert.equal(n, 1);
+  assert.ok(OUT_OF_TIME.test('Plugin execution timeout (25s)'));
+  assert.equal(LOST_FIGMA.test('Plugin execution timeout (25s)'), false, 'a timeout is not Figma lost');
 });
