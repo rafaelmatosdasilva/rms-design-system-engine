@@ -17,7 +17,7 @@ a.pg-usage-name { color: var(--cc-text); }
    below it, as the page lays them out. */
 /* On a narrow screen the areas scroll sideways inside the bar, never wrap or squeeze: the system's segmented control
    keeps its own size, and the area chosen scrolls into view. */
-.pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pg-areas-scroll::-webkit-scrollbar { display: none; }   /* no bar, as the chips have none: the row fades where more of it is (below) */
 /* A row that scrolls sideways fades, on any screen, where more of it is (cc-more-start / cc-more-end, 35-every-table-sorts.js). */
 :is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-end { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent); }
