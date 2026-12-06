@@ -91,7 +91,7 @@
       });
       if (!rows.length) { svg.innerHTML = ''; return; }
       var gap = parseFloat(getComputedStyle(iso).getPropertyValue('--cc-space-xs')) || 4;
-      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 6;
+      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 9;
       // A layer picked lifts: the names keep the places they have at rest (only the leader lines follow the layer), and
       // the drawing is not centred again, so nothing moves under the pointer.
       // A layer is always picked: the places are kept per card size and spread (worked out once for each), never per pick.
@@ -106,7 +106,7 @@
       rows.forEach(function (r) {
         var z = r.c.getAttribute('data-z'), y = focused && iso._rest.ys[z] != null ? iso._rest.ys[z] : Math.max(r.y, last + r.h + gap); last = y; ys[z] = y;
         r.c.style.left = f(x0) + 'px'; r.c.style.top = f(y) + 'px';
-        var x2 = x0 - 3, mx = Math.max(r.x + 4, x2 - 10);
+        var x2 = x0 - gap * 3, mx = Math.max(r.x + 4, x2 - 10);   /* the line stops short of the name: room between them */
         out += '<g class="' + (r.c.getAttribute('data-z') === iso.getAttribute('data-focus') ? 'is-on' : '') + '"><polyline points="' + f(r.x) + ',' + f(r.y) + ' ' + f(mx) + ',' + f(r.y) + ' ' + f(x2) + ',' + f(y) + '"/><path d="M' + f(r.x - 4) + ' ' + f(r.y) + 'h8M' + f(r.x) + ' ' + f(r.y - 4) + 'v8"/></g>';
       });
       if (!focused && !moving) iso._rest = { key: restKey, x0: x0, ys: ys };
@@ -156,7 +156,8 @@
     // where each lens looks and the stroke measured across its line; at the right each lens drawn large, the icon's own
     // pixel grid behind it, the cap's half-stroke circle and the corner's turn marked, named underneath.
     function lensTile(an, sw) {
-      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, frameX = 815, frameY = 48, ox = frameX - bx[0] * big, oy = frameY - bx[1] * big;
+      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, VWd = 1694, fL = 815, fT = 48, fW = VWd - fL, fH = 583,   /* the frame: from beside the lenses to the drawing's right edge, the icon centred in it */
+        frameX = fL + (fW - bx[2] * big) / 2, frameY = fT + (fH - bx[3] * big) / 2, ox = frameX - bx[0] * big, oy = frameY - bx[1] * big;
       var at = function (p) { return [ox + p[0] * big, oy + p[1] * big]; }, num = function (n) { return String(Math.round(n * 100) / 100); };
       // The icon's own drawing in the words' colour (its fills from a class would not reach a <use>).
       var body = String(document.getElementById(an.id).innerHTML).replace(/(fill|stroke)="(?!none)[^"]*"/gi, '$1="currentColor"').replace(/(fill|stroke):\s*(?!none)[^;"]+/gi, '$1:currentColor');
@@ -181,9 +182,31 @@
         var oo = an.corner.o, ta = an.corner.ta, tb = an.corner.tb, sideX = Math.abs(ta[0] - oo[0]) > Math.abs(ta[1] - oo[1]), p = [sideX ? ta[0] : tb[0], sideX ? tb[1] : ta[1]];
         return [p[0] + Math.sign(oo[0] - p[0]) * c, p[1] + Math.sign(oo[1] - p[1]) * c];
       };
+      // The construction line tidied once, for the frame and the lenses: a scrap shorter than the stroke is wide (a
+      // corner's pixel left by the thinning, drawn as a stray triangle) dropped, and a line that stops short of the turn it
+      // runs into (the thinning breaks near a junction) carried on to the nearest line or turn within a stroke and a half.
+      if (an.build && !an.build.tidy) {
+        var bLen = function (ps) { var n = 0; for (var k = 1; k < ps.length; k++) n += Math.hypot(ps[k][0] - ps[k - 1][0], ps[k][1] - ps[k - 1][1]); return n; };
+        var bPaths = an.build.paths.filter(function (ps) { return ps.length > 1 && bLen(ps) >= an.w; }).map(function (ps) { return ps.slice(); });
+        var nearOf = function (p, skip) {
+          var best = null, d0 = an.w * 1.5;
+          an.build.turns.forEach(function (t) { var d = Math.hypot(t[0] - p[0], t[1] - p[1]); if (d > 1e-6 && d < d0) { d0 = d; best = t; } });
+          bPaths.forEach(function (ps, j) { if (j === skip) return; ps.forEach(function (t) { var d = Math.hypot(t[0] - p[0], t[1] - p[1]); if (d > 1e-6 && d < d0) { d0 = d; best = t; } }); });
+          return best;
+        };
+        var atEnd = function (p) { return an.build.ends.some(function (e) { return Math.hypot(e[0] - p[0], e[1] - p[1]) < an.w * 0.75; }); };
+        bPaths.forEach(function (ps, j) {
+          [0, 1].forEach(function (side) { var p = side ? ps[ps.length - 1] : ps[0]; if (atEnd(p)) return; var q = nearOf(p, j); if (q) { if (side) ps.push(q); else ps.unshift(q); } });
+        });
+        an.build.paths = bPaths; an.build.tidy = true;
+      }
       // Two by two at the left, the icon at the right, as they sit on it: the corner and the open gap above, the stroke's thickness and the end below.
-      var lenses = [an.corner && { p: an.corner.at, kind: 'corner', round: an.corner.round }, an.gap && { p: an.gap.at, kind: 'gap' }, an.thick && { p: an.thick.at, kind: 'thick' }, an.end && { p: an.end.at, kind: 'end', round: an.end.round }].filter(Boolean);
-      var R = 55, LR = 95, out = '', caps = '', VW = 1440, VH = 680;
+      // Four attributes for every icon: its join, its stroke (open where the line breaks, closed where it never does), its
+      // weight and its cap. The closed stroke is shown on the middle of the icon's longest line.
+      var longest = an.build && an.build.paths.slice().sort(function (a, b) { return b.length - a.length; })[0];
+      var closedAt = !an.gap && longest && longest.length > 2 ? longest[Math.floor(longest.length / 2)] : null;
+      var lenses = [an.corner && { p: an.corner.at, kind: 'corner', round: an.corner.round }, an.gap ? { p: an.gap.at, kind: 'gap' } : closedAt && { p: closedAt, kind: 'closed' }, an.thick && { p: an.thick.at, kind: 'thick' }, an.end && { p: an.end.at, kind: 'end', round: an.end.round }].filter(Boolean);
+      var R = 55, LR = 95, out = '', caps = '', VW = VWd, VH = 680;
       // The icon, large, on its pixel grid inside its own box.
       // Its frame is drawn by the page (lensFrame below), in the brand's own corner radius.
       out += icon(frameX, frameY, big, bigCut);
@@ -202,7 +225,7 @@
       var lensZoom = Math.min(LR * 2 / (an.w * 3.2), an.gap ? LR * 1.8 / (an.gap.gap + cut * 2 + wd) : Infinity);
       lenses.forEach(function (l, i) {
         // The group, lenses and their words, centred on the icon's frame.
-        var cx = 345 + (i % 2) * (LR * 2 + 80), cy = 57 + LR + Math.floor(i / 2) * (LR * 2 + 95 + 28), id = 'cc-bk-lens-' + i;
+        var cx = 345 + (i % 2) * (LR * 2 + 80), cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * (LR * 2 + 95 + 28) / 2 + LR + Math.floor(i / 2) * (LR * 2 + 95 + 28), id = 'cc-bk-lens-' + i;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
         var zoom = lensZoom;
         var on = function (p) { return [cx + (p[0] - l.p[0]) * zoom, cy + (p[1] - l.p[1]) * zoom]; };
         // The icon's own pixel grid: a line at each whole unit of its drawing.
@@ -228,7 +251,7 @@
             var oc = on(an.corner.o), rr = Math.max(an.corner.r - cut, 0) * zoom + 6, grow = function (p) { var q = on(p), k = rr / (Math.hypot(q[0] - oc[0], q[1] - oc[1]) || 1); return [oc[0] + (q[0] - oc[0]) * k, oc[1] + (q[1] - oc[1]) * k]; };
             var p1 = grow(an.corner.ta), p2 = grow(an.corner.tb), sw = ((p1[0] - oc[0]) * (p2[1] - oc[1]) - (p1[1] - oc[1]) * (p2[0] - oc[0])) > 0 ? 1 : 0;
             out += '<path d="M' + p1[0] + ' ' + p1[1] + ' A' + rr + ' ' + rr + ' 0 0 ' + sw + ' ' + p2[0] + ' ' + p2[1] + '" class="cc-bk-lens-mark"/>';
-          } else out += '<circle cx="' + cx + '" cy="' + cy + '" r="8" class="cc-bk-lens-dot"/>';
+          } else { var ct = an.corner.tip, kk = ct ? Math.min(1, cut / (an.w / 2)) : 0, tp0 = ct ? on([ct[0] + (l.p[0] - ct[0]) * kk, ct[1] + (l.p[1] - ct[1]) * kk]) : [cx, cy]; /* the lens draws the icon thinned by cut: the point moved in as far, onto the drawn tip */ out += '<circle cx="' + tp0[0] + '" cy="' + tp0[1] + '" r="8" class="cc-bk-lens-dot"/>'; }
         }
         if (l.kind === 'gap') {
           // The gap measured tip to tip.
@@ -242,10 +265,21 @@
           out += '<g class="cc-bk-lens-measure"><line x1="' + k1[0] + '" y1="' + k1[1] + '" x2="' + k2[0] + '" y2="' + k2[1] + '"/>' +
             '<line x1="' + (k1[0] - dx3) + '" y1="' + (k1[1] - dy3) + '" x2="' + (k1[0] + dx3) + '" y2="' + (k1[1] + dy3) + '"/><line x1="' + (k2[0] - dx3) + '" y1="' + (k2[1] - dy3) + '" x2="' + (k2[0] + dx3) + '" y2="' + (k2[1] + dy3) + '"/></g>';
         }
-        var title = l.kind === 'end' ? (l.round ? 'Round cap' : 'Flat cap') : l.kind === 'gap' ? 'Open stroke' : l.kind === 'thick' ? 'Even stroke' : (l.round ? 'Round join' : 'Sharp join');
+        if (l.kind === 'closed') {
+          // The line's own centre, dashed through the lens: it runs on, with no break, from edge to edge.
+          // Smoothed first: the thinned line steps pixel by pixel, and at the lens's zoom its stairs read as a crooked line.
+          var sm = longest;
+          for (var it = 0; it < 3; it++) sm = sm.map(function (p, k) { if (!k || k === sm.length - 1) return p; var a0 = sm[Math.max(0, k - 2)], a1 = sm[k - 1], a3 = sm[k + 1], a4 = sm[Math.min(sm.length - 1, k + 2)]; return [(a0[0] + a1[0] + p[0] + a3[0] + a4[0]) / 5, (a0[1] + a1[1] + p[1] + a3[1] + a4[1]) / 5]; });
+          var sc = sm.map(on), dd = 'M' + sc[0][0].toFixed(1) + ' ' + sc[0][1].toFixed(1);
+          for (var k4 = 1; k4 < sc.length - 1; k4++) dd += ' Q' + sc[k4][0].toFixed(1) + ' ' + sc[k4][1].toFixed(1) + ' ' + ((sc[k4][0] + sc[k4 + 1][0]) / 2).toFixed(1) + ' ' + ((sc[k4][1] + sc[k4 + 1][1]) / 2).toFixed(1);
+          dd += ' L' + sc[sc.length - 1][0].toFixed(1) + ' ' + sc[sc.length - 1][1].toFixed(1);
+          out += '<path clip-path="url(#' + id + ')" class="cc-bk-lens-mark" fill="none" d="' + dd + '"/>';
+        }
+        var title = l.kind === 'end' ? (l.round ? 'Round cap' : 'Flat cap') : l.kind === 'gap' ? 'Open stroke' : l.kind === 'closed' ? 'Closed stroke' : l.kind === 'thick' ? 'Even stroke' : (l.round ? 'Round join' : 'Sharp join');
         // Said in words, no measures: what a person sees.
         var sub = l.kind === 'end' ? (l.round ? 'the line ends, in a soft round tip' : 'the line ends, cut square')
           : l.kind === 'gap' ? 'the line breaks, then starts again'
+          : l.kind === 'closed' ? 'the line runs on, unbroken'
           : l.kind === 'thick' ? (an.set.sameW === an.set.read ? 'one weight, on every icon' : 'one weight, all along the line')
           : (l.round ? 'turns in a curve, no sharp points' : 'turns to a point, no curve');
         // Its name and what it shows under it, in the page's own text sizes (laid over the drawing, not scaled with it).
@@ -255,14 +289,14 @@
       // radius), with a grid behind the icon half a stroke apart, laid on the icon's own outer edges, clipped to the frame.
       var gStep = bigWd / 2, gAt = an.thick ? edgesAt(BIG_THIN)[0] : an.end ? an.end.at : [bx[0], bx[1]];
       if (an.corner && an.corner.ta) gAt = cornerEdge(bigCut);
-      var gLines = '', pct = function (v, o, n) { return ((v - o) / n * 100) + '%'; };
-      for (var gv = gAt[0] - Math.floor((gAt[0] - bx[0]) / gStep) * gStep; gv <= bx[0] + bx[2] + 1e-6; gv += gStep) gLines += '<line x1="' + pct(gv, bx[0], bx[2]) + '" y1="0" x2="' + pct(gv, bx[0], bx[2]) + '" y2="100%"/>';
-      for (var gh = gAt[1] - Math.floor((gAt[1] - bx[1]) / gStep) * gStep; gh <= bx[1] + bx[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, bx[1], bx[3]) + '" x2="100%" y2="' + pct(gh, bx[1], bx[3]) + '"/>';
-      var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (frameX / VW * 100) + '%;top:' + (frameY / VH * 100) + '%;width:' + (bx[2] * big / VW * 100) + '%;height:' + (bx[3] * big / VH * 100) + '%">' +
+      var gLines = '', pct = function (v, o, n) { return ((v - o) / n * 100) + '%'; }, fb = [(fL - ox) / big, (fT - oy) / big, fW / big, fH / big];   /* the frame, in the icon's units */
+      for (var gv = gAt[0] - Math.floor((gAt[0] - fb[0]) / gStep) * gStep; gv <= fb[0] + fb[2] + 1e-6; gv += gStep) gLines += '<line x1="' + pct(gv, fb[0], fb[2]) + '" y1="0" x2="' + pct(gv, fb[0], fb[2]) + '" y2="100%"/>';
+      for (var gh = gAt[1] - Math.floor((gAt[1] - fb[1]) / gStep) * gStep; gh <= fb[1] + fb[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, fb[1], fb[3]) + '" x2="100%" y2="' + pct(gh, fb[1], fb[3]) + '"/>';
+      var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (fL / VW * 100) + '%;top:' + (fT / VH * 100) + '%;width:' + (fW / VW * 100) + '%;height:' + (fH / VH * 100) + '%">' +
         '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip)" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
-        '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '')) + '</span></div>';   // the icon's name, inside its frame
+        '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '') + ' icon') + '</span></div>';   // the icon's name, inside its frame, said as an icon's: alone ("reset") it read as a button (the owner's, 6 December 2026)
       // The colour squares, stacked at the left, the icon in each: drawn by the page, in the brand's corner radius.
-      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = frameY + (583 - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
+      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = fT + (fH - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
         return '<div class="cc-bk-lens-sw" style="left:' + ((105 - sq / 2) / VW * 100) + '%;top:' + ((sqTop + k * (sq + sqGap)) / VH * 100) + '%;width:' + (sq / VW * 100) + '%;height:' + (sq / VH * 100) + '%;background:' + esc(o.bg) + ';color:' + esc(o.fg) + '"><svg viewBox="' + bx.join(' ') + '" fill="currentColor" aria-hidden="true">' + body + '</svg></div>';
       }).join('');
       return '<div class="cc-bk-lens-wrap">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
@@ -434,7 +468,9 @@
         var free = tips.filter(function (t) { return !gap || (t !== gap.a && t !== gap.b); });
         var low = (free.length ? free : tips).sort(function (a, b) { return b.at[1] - a.at[1]; })[0];
         var end = low ? { at: low.at, toward: low.toward, wid: low.wid, round: capIs ? capIs === 'round' : round(low.q) } : null;
-        var tl = corners.slice().sort(function (a, b) { var p1 = pt(a.q), p2 = pt(b.q); return p1[0] + p1[1] - p2[0] - p2[1]; })[0], cq = null;
+        // The join shown is the icon's sharpest turn (an arrow's tip, not where its shaft bends into a curve), the one
+        // furthest to the top left among turns as sharp: the top left alone once showed a gentle bend as a sharp join.
+        var tl = corners.slice().sort(function (a, b) { if (Math.abs(b.cos - a.cos) > 0.1) return b.cos - a.cos; var p1 = pt(a.q), p2 = pt(b.q); return p1[0] + p1[1] - p2[0] - p2[1]; })[0], cq = null;
         if (tl) { var tp = pt(tl.q); cq = corners.filter(function (c) { var p2 = pt(c.q); return Math.hypot(p2[0] - tp[0], p2[1] - tp[1]) < w * 2; }).sort(function (a, b) { return b.cos - a.cos; })[0]; }
         // A turn, exactly: each arm's middle line read across it, where the two lines meet, the corner their outer edges
         // make, and how far in the drawing's outer curve starts from it along the turn's bisector: its radius, and centre.
@@ -455,24 +491,39 @@
           // Where the curve meets each arm's outer edge (out from its centre, away from the other arm), and its middle.
           var out = function (u, v) { var k = u[0] * v[0] + u[1] * v[1]; return unit(-(v[0] - k * u[0]), -(v[1] - k * u[1])); }, nA = out(A.u, B.u), nB = out(B.u, A.u);
           var mr = Math.max(0, r - wid / 2);   // the lens on the middle of the stroke where it turns
-          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), o: toU(O[0], O[1]), r: r / S, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
+          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), tip: toU(Q[0], Q[1]), o: toU(O[0], O[1]), r: r / S, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
         };
         var turn = cq ? turnAt(cq) : null;
         // A plain stretch of line, for its thickness: the straight point of the line farthest from every end and turn
         // whose cross-section is clean, read edge to edge.
         var keys = tips.map(function (t) { return t.at; }).concat(corners.map(function (c) { return pt(c.q); })), thick = null, far0 = 0;
-        for (var q3 = 0; q3 < W * H; q3++) {
+        // Straight first; an icon with no straight stretch (all curves) is measured on its gentlest curve, so every icon
+        // shows its weight (the owner's, 6 December 2026: four attributes for every icon).
+        for (var pass3 = 0; pass3 < 2 && !thick; pass3++) for (var q3 = 0; q3 < W * H; q3++) {
           if (!sk[q3]) continue;
           var n3 = nbs(q3); if (n3.length !== 2) continue;
           var P3 = pt(q3), dmin = keys.reduce(function (m, k) { return Math.min(m, Math.hypot(k[0] - P3[0], k[1] - P3[1])); }, Infinity);
           if (dmin <= far0) continue;
           var a3 = walk(n3[0], q3, Math.round(best)), b3 = walk(n3[1], q3, Math.round(best)); if (a3 == null || b3 == null) continue;
           var K3 = cen(q3), A3 = cen(a3), B3 = cen(b3), ua3 = unit(A3[0] - K3[0], A3[1] - K3[1]), ub3 = unit(B3[0] - K3[0], B3[1] - K3[1]);
-          if (ua3[0] * ub3[0] + ua3[1] * ub3[1] > -0.985) continue;   // straight there
+          if (ua3[0] * ub3[0] + ua3[1] * ub3[1] > (pass3 ? -0.9 : -0.985)) continue;   // straight there (or, on the second pass, gently curved)
           var u3 = unit(A3[0] - B3[0], A3[1] - B3[1]), m3 = across(K3[0], K3[1], u3); if (!m3) continue;
           far0 = dmin; thick = { at: toU(m3.x, m3.y), e1: toU(m3.x - u3[1] * m3.w / 2, m3.y + u3[0] * m3.w / 2), e2: toU(m3.x + u3[1] * m3.w / 2, m3.y - u3[0] * m3.w / 2), dir: u3, wid: m3.w / S };
         }
-        var corner = cq ? { at: turn ? turn.at : pt(cq.q), r: turn ? turn.r : 0, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: joinIs ? joinIs === 'round' : round(cq.q) } : null;
+        // A sharp join's point, read from the icon's own shape: of the edge near the turn, the spot least filled round it
+        // (an arrow's tip, where its shaft and both barbs meet, defeats any reading from two arms).
+        var sharpTip = function (c) {
+          var K = cen(c.q), R0 = Math.max(3, Math.round(best * 0.75)), R1 = Math.round(best * 2), bestF = 1, at = null;
+          for (var yy = Math.max(1, Math.floor(K[1] - R1)); yy < Math.min(H - 1, K[1] + R1); yy++) for (var xx = Math.max(1, Math.floor(K[0] - R1)); xx < Math.min(W - 1, K[0] + R1); xx++) {
+            var q = yy * W + xx; if (!on[q] || (on[q - 1] && on[q + 1] && on[q - W] && on[q + W])) continue;   // a filled pixel on the shape's edge
+            var n = 0, f = 0;
+            for (var dy = -R0; dy <= R0; dy++) for (var dx = -R0; dx <= R0; dx++) { if (dx * dx + dy * dy > R0 * R0) continue; var X = xx + dx, Y = yy + dy; n++; if (X >= 0 && Y >= 0 && X < W && Y < H && on[Y * W + X]) f++; }
+            if (f / n < bestF) { bestF = f / n; at = [xx + 0.5, yy + 0.5]; }
+          }
+          return at && bestF < 0.3 ? toU(at[0], at[1]) : null;   // pointed: under a third of the disc round it filled (a straight edge fills half)
+        };
+        var cRound = cq ? (joinIs ? joinIs === 'round' : round(cq.q)) : false;   // a sharp join's dot on its point, where the arms' outer edges meet (the lens stays on the stroke's middle)
+        var corner = cq ? { at: turn ? turn.at : pt(cq.q), tip: cRound ? null : (sharpTip(cq) || (turn && turn.tip)), r: turn ? turn.r : 0, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: cRound } : null;
         // The construction line: the thinned line traced into paths (a staircase pixel the thinning leaves is skipped),
         // a spur shorter than the stroke dropped, each end carried on to its cap's centre, and simplified to its corners
         // (Ramer-Douglas-Peucker, a twentieth of a unit). Its turns: one per corner, at its sharpest.
@@ -602,7 +653,7 @@
       if (all.length) {
         var wCount = {}; all.forEach(function (a) { wCount[a.w] = (wCount[a.w] || 0) + 1; });
         var wSet = Number(Object.keys(wCount).sort(function (a, b) { return wCount[b] - wCount[a]; })[0]);
-        var pick = all.filter(function (a) { return a.end && a.corner && a.gap && a.w === wSet; })[0] || all.filter(function (a) { return a.end && a.corner && a.w === wSet; })[0] || all.filter(function (a) { return a.end || a.corner; })[0];
+        var pick = all.filter(function (a) { return a.end && a.corner && a.gap && a.thick && a.w === wSet; })[0] || all.filter(function (a) { return a.end && a.corner && a.thick && a.w === wSet; })[0] || all.filter(function (a) { return a.end && a.corner && a.w === wSet; })[0] || all.filter(function (a) { return a.end || a.corner; })[0];
         if (pick) {
           var ends = all.filter(function (a) { return a.end; }), corners = all.filter(function (a) { return a.corner; });
           out = { id: pick.id, w: pick.w, src: pick.src, box: pick.box, end: pick.end, corner: pick.corner, gap: pick.gap, thick: pick.thick, build: pick.build,
@@ -990,13 +1041,14 @@
         // crisp, and the running dot moves across in even time and up along the easing, as the value does.
         var plot = function (e) {
           var b = e.b, dur = Math.max(e.m.ms, 160) * 2, P = 'M0 100 C' + b[0] * 100 + ' ' + (1 - b[1]) * 100 + ' ' + b[2] * 100 + ' ' + (1 - b[3]) * 100 + ' 100 0';
-          return '<div class="cc-bk-curve"><div class="cc-bk-curve-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+          // Its name above the plot, never over it: an ease-out curve climbs through the plot's top left, where the name sat.
+          return '<div class="cc-bk-curve"><span class="cc-bk-curve-name"><b>' + esc(e.m.name) + '</b><span>cubic-bezier(' + b.join(', ') + ')</span></span><div class="cc-bk-curve-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
             '<line x1="0" y1="100" x2="100" y2="100" class="cc-bk-geo-axis"/><line x1="0" y1="100" x2="0" y2="0" class="cc-bk-geo-axis"/><line x1="0" y1="0" x2="100" y2="0" class="cc-bk-guide-l"/>' +
             // The curve's handles, faint and without knobs: drawn to explain the curve, nothing to drag.
             '<line x1="0" y1="100" x2="' + b[0] * 100 + '" y2="' + (1 - b[1]) * 100 + '" class="cc-bk-handle-l"/><line x1="100" y1="0" x2="' + b[2] * 100 + '" y2="' + (1 - b[3]) * 100 + '" class="cc-bk-handle-l"/>' +
             '<path d="' + P + '" class="is-strong" style="fill:none;stroke:' + esc(ac1) + '"/></svg>' +
             '<i class="cc-bk-runner" style="animation-duration:' + dur + 'ms, ' + dur + 'ms;animation-timing-function:linear, ' + esc(e.m.ease) + '"></i>' +
-            '<span class="cc-bk-curve-name"><b>' + esc(e.m.name) + '</b>cubic-bezier(' + b.join(', ') + ')</span></div>' +
+            '</div>' +
             '<div class="cc-bk-curve-axis"><span>0ms</span><span>' + e.m.ms + 'ms</span></div></div>';
         };
         var CURVES = '<div class="cc-bk-curves">' + EZ.map(plot).join('') + '</div>';   // placed after the duration scale, on its right
@@ -1188,8 +1240,8 @@
         var cv = document.createElement('canvas').getContext('2d'), metric = function (ch) { cv.font = disp.w + ' 100px ' + famFont; var m = cv.measureText(ch); return (m.actualBoundingBoxAscent || 0) / 100; };
         // Measured in the family itself: when it has not loaded yet (a fallback's letters measured), drawn again once it has.
         var fontStr = disp.w + ' 100px ' + famFont;
-        if (document.fonts && !document.fonts.check(fontStr) && !bkOut._fontWait) { bkOut._fontWait = 1; document.fonts.load(fontStr).then(function () { if (document.fonts.check(fontStr)) bkDraw(); }); }
-        var capR = metric('H') || 0.7, xR = metric('x') || 0.5;
+        if (document.fonts && !document.fonts.check(fontStr) && bkOut._fontWait !== fontStr) { bkOut._fontWait = fontStr; document.fonts.load(fontStr).then(function () { if (document.fonts.check(fontStr)) bkDraw(); }); }   // waited for once per family: a theme with a family of its own was measured in a fallback's letters, its cap height and x-height off the letters
+        var capR = metric('A') || metric('H') || 0.7, xR = metric('a') || metric('x') || 0.5;   // measured on the letters drawn (Aa): on H and x, an A's point and an a's round top rose past their lines in a serif (the owner's, 6 December 2026)
         var F = 250, BASE = 250, W2 = 480, aaX = W2 - 4;   // the drawing: letters 250 units tall on a baseline at 250, wide enough that the guides' names (on the left) never reach the letters (on the right)
         // The weights the text styles use, each named as the styles name it (m/regular: regular): the letters and the
         // scale step through them together, one after the other.
@@ -1261,10 +1313,13 @@
       // from them, the modal on top and see-through, beside every surface the system gives a shadow, one size each.
       var DEPTH = '', shBases = [];
       BK_ALL.forEach(function (t) { var m = /^(.*)\/shadow\/blur$/i.exec(t.figma); if (m && shBases.indexOf(m[1]) < 0) shBases.push(m[1]); });
+      // The surfaces without a shadow of their own follow, drawn flat: a system with no shadow tokens still shows its
+      // layers, each in its own background, corner and border, none lifted (no shadow is made up).
+      BK_ALL.forEach(function (t) { var m = /^(.*)\/background(\/default|\/idle|\/primary)?\/colou?r$/i.exec(t.figma); if (m && shBases.indexOf(m[1]) < 0) shBases.push(m[1]); });
       if (shBases.length) {
         var dpBy = {}; BK_ALL.forEach(function (t) { dpBy[t.figma.toLowerCase()] = t; });
         var dpTk = function (base, rest) { for (var i = 0; i < rest.length; i++) { var t = dpBy[(base + '/' + rest[i]).toLowerCase()]; if (t) return t; } return null; };
-        var BG = ['background/default/color', 'background/color', 'background/idle/color'];
+        var BG = ['background/default/color', 'background/color', 'background/idle/color', 'background/primary/color'];
         var dpSurf = function (base, bgT) {
           var on = dpTk(base, ['shadow/display']), lifted = on ? /^true$/i.test(bkNow(on)) : false;
           var x = dpTk(base, ['shadow/X']), y = dpTk(base, ['shadow/Y']), b = dpTk(base, ['shadow/blur']), sp = dpTk(base, ['shadow/spread']), c = dpTk(base, ['shadow/color']);
@@ -1275,7 +1330,7 @@
           var bd = dpTk(base, ['border/default/color', 'border/color']), bw = dpTk(base, ['border/default/all', 'border/all']), bdOn = dpTk(base, ['border/display', 'border/default/display']);
           var border = bd && bw && (!bdOn || /^true$/i.test(bkNow(bdOn))) && parseFloat(bkNow(bw)) > 0;
           var num = function (t) { return String(Math.round((parseFloat(bkNow(t)) || 0) * 10) / 10); };
-          return { name: base, lifted: lifted, bare: !bg && !border, rad: r ? num(r) : null, fx: lifted && x && y && b ? [x, y, b, sp].map(function (t) { return t ? num(t) : '0'; }).join(' ') + (c ? ' · ' + bkHex(c) : '') : null, bgHex: bg ? bkHex(bg) : null, line: border ? '--dp-line:' + bkCss(bd) + ';--dp-line-w:' + bkCss(bw, 'px') + ';' : '',
+          return { name: base, shadowed: !!b, lifted: lifted, bare: !bg && !border, rad: r ? num(r) : null, fx: lifted && x && y && b ? [x, y, b, sp].map(function (t) { return t ? num(t) : '0'; }).join(' ') + (c ? ' · ' + bkHex(c) : '') : null, bgHex: bg ? bkHex(bg) : null, line: border ? '--dp-line:' + bkCss(bd) + ';--dp-line-w:' + bkCss(bw, 'px') + ';' : '',
             css: 'background:' + (bg ? bkCss(bg) : 'transparent') + ';' + (r ? 'border-radius:calc(' + bkCss(r, 'px') + ' * var(--dp-k, 1));' : '') + (border ? 'border:calc(' + bkCss(bw, 'px') + ' * var(--dp-k, 1)) solid ' + bkCss(bd) + ';' : '') +
               'box-shadow:' + (lifted && x && y && b ? [x, y, b].concat(sp ? [sp] : []).map(function (t) { return 'calc(' + bkCss(t, 'px') + ' * var(--dp-k, 1))'; }).join(' ') + ' ' + (c ? bkCss(c) : 'currentColor') : 'none') + ';' };   /* all at the drawing's scale */
         };
@@ -1289,7 +1344,7 @@
         dpList = dpList.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return dpRank(a[0].name) - dpRank(b[0].name) || a[1] - b[1]; }).map(function (p) { return p[0]; });
         var dpFind = function (re) { return dpList.find(function (x) { return re.test(x.name); }); };
         var dpCard = dpFind(/cardPrimary$/i) || dpFind(/card/i);
-        var dpP = { card: dpCard, card2: dpCard, card3: dpCard, card4: dpCard, header: dpFind(/^header/i) || dpFind(/header/i), button: dpFind(/buttonPrimary$/i) || dpFind(/button/i), button2: dpFind(/buttonSecondary$/i), drop: dpFind(/drop$/i) || dpFind(/pop-?over$/i), toast: dpList.find(function (x) { return /toast/i.test(x.name) && x.status === 'positive'; }) || dpFind(/toast/i), panel: dpFind(/^\w*panel$/i) || dpFind(/panel/i),   // the action bar's own panel
+        var dpP = { card: dpCard, card2: dpCard, card3: dpCard, card4: dpCard, header: dpFind(/^header/i) || dpFind(/header/i) || dpFind(/(app|top|title)-?bar$|window-?chrome$/i), button: dpFind(/buttonPrimary$/i) || dpFind(/button/i), button2: dpFind(/buttonSecondary$/i), drop: dpFind(/drop$/i) || dpFind(/pop-?over$/i), toast: dpList.find(function (x) { return /toast/i.test(x.name) && x.status === 'positive'; }) || dpFind(/toast/i), panel: dpFind(/^\w*panel$/i) || dpFind(/panel/i),   // the action bar's own panel
           fab: dpFind(/floating.*primary$/i) || dpFind(/floating/i), modal: dpFind(/modal$/i) || dpFind(/modal/i) };
         // Each in proportion to the header as Figma draws them (header 80, button 40, floating button 64), the toast a little lower.
         // Drawn back to front: the page's cards (two columns in two rows, one margin from the sides and between them, running
@@ -1305,7 +1360,7 @@
         var dpRow = [['-12%', 'calc(50% + ' + dpM + ' / 2)'], ['calc(50% + ' + dpM + ' / 2)', '-12%']];
         var dpPlace = { card: dpCol('left', dpRow[0][0], dpRow[0][1]), card2: dpCol('right', dpRow[0][0], dpRow[0][1]), card3: dpCol('left', dpRow[1][0], dpRow[1][1]),
           card4: dpCol('right', dpRow[1][0], dpRow[1][1]), header: 'left:0;top:0;right:0;height:9%',
-          drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:0;right:0;bottom:0;height:9%', fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
+          side: 'left:0;top:9%;bottom:9%;width:24%', drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:0;right:0;bottom:0;height:9%', fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
           toast: 'left:50%;bottom:calc(' + dpM + ' + var(--cc-space-s));width:50%;height:7.2%;transform:translateX(-50%)',
           modal: 'left:50%;top:50%;width:52%;height:34%;transform:translate(-50%,-50%)' };
         // A toast holds its buttons at its end: the system's quietest button (its fourth level, else its third), in that
@@ -1324,9 +1379,20 @@
         // Figma paints it with, under its own name.
         var dpBarC = (typeof COMPONENTS !== 'undefined' ? COMPONENTS : []).find(function (c) { return /^action-?bar$/i.test(c.name); });
         if (dpBarC) { var dpBarB = shBases.find(function (b) { return /(^|\/)action-?bar$/i.test(b); }); dpP.panel = dpBarB ? dpSurf(dpBarB) : dpP.panel ? Object.assign({}, dpP.panel, { name: dpBarC.name, css: dpP.panel.css.replace(/border-radius:[^;]*;/, 'border-radius:0;') }) : null;   /* the panel's colours, not its corners: the bar itself has none */ }
+        // A side panel along the left edge, between the header and the bar: one named so (a sidebar, drawer or sheet), else
+        // the system's panel when the bar along the foot has its own tokens and leaves it free.
+        var dpPanelOwn = dpFind(/^\w*panel$/i);
+        dpP.side = dpFind(/side-?(bar|panel|nav)|drawer|sheet/i) || (dpBarC && dpBarB && dpPanelOwn && dpPanelOwn !== dpP.panel ? dpPanelOwn : null);
         // The bars run along the page's edges: their corners on the edge are square.
-        var dpEdge = { header: 'border-top-left-radius:0;border-top-right-radius:0;', panel: 'border-bottom-left-radius:0;border-bottom-right-radius:0;' };
-        var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, header: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
+        var dpEdge = { side: 'border-top-left-radius:0;border-bottom-left-radius:0;', header: 'border-top-left-radius:0;border-top-right-radius:0;', panel: 'border-bottom-left-radius:0;border-bottom-right-radius:0;' };
+        var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, header: 2, side: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
+        // Only the heights the system has a surface for: one with none (no toast, no cards) is left out, not drawn empty,
+        // and the rest close up, numbered from the page.
+        var dpLevelAll = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
+        var dpUsed = [0].concat([1, 2, 3, 4, 5, 6].filter(function (z) { return Object.keys(dpPlace).some(function (k) { return dpP[k] && dpZ[k] === z; }); }));
+        Object.keys(dpZ).forEach(function (k) { dpZ[k] = dpUsed.indexOf(dpZ[k]); });
+        var dpN = dpUsed.length, dpTop = dpN - 1, dpModalZ = dpP.modal ? dpZ.modal : -1;
+        bkOut._dpN = dpN; if (bkOut._dpFocus != null && bkOut._dpFocus >= dpN) bkOut._dpFocus = dpTop;
         var dpScene = Object.keys(dpPlace).map(function (k) { return dpP[k] ? '<i data-z="' + dpZ[k] + '" title="' + dpTitle(dpP[k]) + '" style="' + dpPlace[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>' : ''; }).join('');
         var dpOn = dpList.filter(function (x) { return x.lifted; }).length;
         // The same stack pulled apart, one plane per height: the page, the cards on it, the bars, what floats (a drop-down
@@ -1347,17 +1413,17 @@
             (function step(n) { var k = Math.min(1, (n - a) / 1400), ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; dpmSet(st, (from + (to - from) * ease).toFixed(3)); if (k < 1) requestAnimationFrame(step); })(a);
           });
         }
-        var dpPlanesOf = function (place) { return [0, 1, 2, 3, 4, 5, 6].map(function (z) {
+        var dpPlanesOf = function (place) { return dpUsed.map(function (_, z) {
           var own = Object.keys(place).filter(function (k) { return dpP[k] && dpZ[k] === z; });
-          return '<div class="cc-bk-dp-plane" data-z="' + z + '"' + (own.some(function (k) { return dpP[k].lifted; }) || (z === 6 && dpModalBtns.some(function (x) { return x.lifted; })) ? ' data-lifts' : '') + ' style="--z:' + z + (z ? '' : ';background:' + esc(appBgT ? bkCss(appBgT) : dpBg)) + '">' + own.map(function (k) { return '<i title="' + dpTitle(dpP[k]) + '" style="' + place[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>'; }).join('') + '<i class="cc-bk-dp-anchor"></i></div>';
+          return '<div class="cc-bk-dp-plane" data-z="' + z + '"' + (own.some(function (k) { return dpP[k].lifted; }) || (z === dpModalZ && dpModalBtns.some(function (x) { return x.lifted; })) ? ' data-lifts' : '') + ' style="--z:' + z + (z ? '' : ';background:' + esc(appBgT ? bkCss(appBgT) : dpBg)) + '">' + own.map(function (k) { return '<i title="' + dpTitle(dpP[k]) + '" style="' + place[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>'; }).join('') + '<i class="cc-bk-dp-anchor"></i></div>';
         }).join(''); };
         var dpPlanes = dpPlanesOf(dpPlace);
         // Each height named (what sits there and its depth on hover: the shadow, x y blur spread · colour, of the first
         // that casts one, else flat, and the radius).
-        var dpLevel = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
+        var dpLevel = dpUsed.map(function (z) { return dpLevelAll[z]; });
         var dpShort = function (x) { return String(x.name).replace(/^(advanced|semantic|base)\//, '') + (x.status ? ' · ' + x.status : ''); };
         var dpCalls = dpLevel.map(function (label, z) {
-          var on = Object.keys(dpPlace).filter(function (k) { return dpP[k] && dpZ[k] === z; }).map(function (k) { return dpP[k]; }).concat(z === 6 ? dpModalBtns : []);
+          var on = Object.keys(dpPlace).filter(function (k) { return dpP[k] && dpZ[k] === z; }).map(function (k) { return dpP[k]; }).concat(z === dpModalZ ? dpModalBtns : []);
           var names = on.map(dpShort).filter(function (n, i, a) { return a.indexOf(n) === i; });
           var cast = on.find(function (x) { return x.fx; }), rad = on.find(function (x) { return x.rad != null; });
           var spec = z ? (cast ? 'shadow ' + cast.fx : 'flat') + (rad ? ' · r ' + rad.rad : '') : (appBgT ? bkHex(appBgT) : '');
@@ -1376,7 +1442,7 @@
           var row = function (k, v, t) { return '<tr><td>' + k + '</td><td class="cc-bk-dp-v">' + v + '</td><td>' + (t || '') + '</td></tr>'; };
           var rows = '';
           if (!z || !main) rows = row('shadow', '<b style="' + strong + '">no shadow</b>');
-          else if (!main.lifted) rows = row('shadow', '<b style="' + strong + '">switched off</b>');
+          else if (!main.lifted) rows = row('shadow', '<b style="' + strong + '">' + (main.shadowed ? 'switched off' : 'no shadow') + '</b>');
           else {
             var b = main.name, part = { x: dpTk(b, ['shadow/X']), y: dpTk(b, ['shadow/Y']), blur: dpTk(b, ['shadow/blur']), spread: dpTk(b, ['shadow/spread']) }, col = dpTk(b, ['shadow/color']);
             var vals = ['x', 'y', 'blur', 'spread'].map(function (k) { return k + ' <b style="' + strong + '">' + dpNum(part[k]) + '</b>'; }).join(' ');
@@ -1384,7 +1450,7 @@
             rows = row('shadow', vals, dpTkName(b) + '/shadow/{X, Y, blur, spread}' + (aliased.length ? '  ·  ' + aliased.join('  ·  ') : '')) +
               (col ? row('color', '<i class="cc-bk-dp-sw" style="background:' + esc(bkCss(col)) + '"></i><b style="' + strong + '">' + esc(bkHex(col) || '') + '</b>', dpChainHtml(col)) : '');
           }
-          return '<table class="cc-bk-dp-spec" data-z="' + z + '"' + (z === (bkOut._dpFocus != null ? bkOut._dpFocus : 6) ? '' : ' hidden') + '><caption class="cc-bk-dp-name" style="' + fam + strong + '">' + esc(label) + '</caption>' + rows + '</table>';
+          return '<table class="cc-bk-dp-spec" data-z="' + z + '"' + (z === (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) ? '' : ' hidden') + '><caption class="cc-bk-dp-name" style="' + fam + strong + '">' + esc(label) + '</caption>' + rows + '</table>';
         }).join('');
         // The full-width view: the page wider, its modal as wide as in the preview (52% of a 5:8 stack's width, by height).
         var dpWide = Object.assign({}, dpPlace, { modal: 'left:50%;top:50%;width:32.5cqh;height:34%;transform:translate(-50%,-50%)' });
@@ -1392,7 +1458,7 @@
         // background, as a page built from those surfaces would be.
         DEPTH = '<div class="cc-bk-bento"><div class="cc-bk-t w6 h5 cc-bk-block cc-bk-dp" style="' + esc(dpCard ? dpCard.line : '') + '" role="img" aria-label="' + esc(dpOn + ' of ' + dpList.length + ' surfaces cast a shadow') + '">' +
           '<div class="cc-bk-dp-scene" style="' + esc((appBgT ? 'background:' + bkCss(appBgT) + ';' : '') + (dpCard ? dpCard.line : '') + '--dp-hue:' + onG + ';') + '">' + dpScene + '</div>' +
-          '<div class="cc-bk-dp-iso" data-state="exploded" data-focus="' + (bkOut._dpFocus != null ? bkOut._dpFocus : 6) + '" style="' + esc((dpCard ? dpCard.line : '') + 'background-color:var(--bk-card);--t-fg:var(--cc-text);color:var(--cc-text);--dp-hue:' + onG + ';--bk-hue:' + onG + ';') + '">' +
+          '<div class="cc-bk-dp-iso" data-state="exploded" data-focus="' + (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) + '" style="' + esc((dpCard ? dpCard.line : '') + 'background-color:var(--bk-card);--t-fg:var(--cc-text);color:var(--cc-text);--dp-hue:' + onG + ';--bk-hue:' + onG + ';') + '">' +
           '<div class="cc-bk-dp-stack">' + dpPlanes + '</div><svg class="cc-bk-dp-leads" aria-hidden="true"></svg><div class="cc-bk-dp-calls">' + dpCalls + '</div>' +
           dpSpecs + '</div></div></div>';
       }
@@ -1522,16 +1588,18 @@
           ['Bold', 'Quiet', boldV, 'weight ' + wMax + ', ' + line + 'px lines', c.say + ', contrast ' + c.cr.toFixed(1) + ':1', [P.colour(c), P.contrast(c), P.lines, P.type, P.shadows, P.grounds(c)]],
           ['Flat', 'Dimensional', cl(1 - 2 * dim), shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system', '', [P.shadows]],
           // Flat reads technical, and so does blue; flat with lines over 1px reads a little sharp too.
-          ['Technical', 'Human', cl(kind[1] * 0.4 + (1 - 2 * soft) * 0.25 + thick * 0.25 + typeW * 0.15 + mk * 0.3 - fd * 0.15 + (1 - Math.min(1, share * 2)) * 0.15 + Math.max(0, 1 - 2 * dim) * 0.3 + c.blue * 0.15), (famName || 'its type') + ' (' + kind[0] + '), ' + line + 'px lines, ' + shSay, '', [P.type, P.blue(c), P.corners, P.lines, P.shadows]],
-          ['Sharp', 'Soft', cl(-((soft * 2 - 1) * 0.25 + shSoft * 0.3 - typeW * 0.2 + (thick ? -thick : 0.3) * 0.25) + Math.max(0, 1 - 2 * dim) * thick * 0.25), rPx + 'px corners, ' + shSay + ', weight ' + wMax + ', ' + line + 'px lines', '', [P.corners, P.shadows, P.lines, P.type]],
-          ['Corporate', 'Friendly', cl(-(soft * 2 - 1) * 0.3 + c.blue * 0.15 - (over ? 0.15 : 0) + (c.pure - 0.2) * 0.5 + (c.neutral - 0.5) * 0.5 - c.tinted * 0.6 + palK * 0.25 + c.crK * 0.2 + 0.1), rPx + 'px corners, ' + hueN + (hueN === 1 ? ' hue' : ' hues') + ' in the palette', 'hue ' + Math.round(c.hue) + '°, contrast ' + c.cr.toFixed(1) + ':1, ' + Math.round(c.neutral * 100) + '% of grounds neutral, ' + Math.round(c.pure * 100) + '% pure ' + (c.mode === 'dark' ? 'black' : 'white'), [P.grounds(c), P.palette, P.corners, P.contrast(c)]],
+          ['Technical', 'Human', cl(kind[1] * 0.4 + (1 - 2 * soft) * 0.25 + thick * 0.25 + typeW * 0.15 + mk * 0.3 - fd * 0.15 + (1 - Math.min(1, share * 2)) * 0.15 + Math.max(0, 1 - 2 * dim) * 0.3 + c.blue * 0.15), (famName || 'its type') + ' (' + kind[0] + '), ' + line + 'px lines, ' + shSay, '', [P.type, P.shadows, P.corners, P.lines, P.blue(c)]],
+          ['Sharp', 'Soft', cl(-((soft * 2 - 1) * 0.25 + shSoft * 0.3 - typeW * 0.2 + (thick ? -thick : 0.3) * 0.25) + Math.max(0, 1 - 2 * dim) * thick * 0.25), rPx + 'px corners, ' + shSay + ', weight ' + wMax + ', ' + line + 'px lines', '', [P.lines, P.shadows, P.corners, P.type]],
+          ['Corporate', 'Friendly', cl(-(soft * 2 - 1) * 0.3 + c.blue * 0.15 - (over ? 0.15 : 0) + (c.pure - 0.2) * 0.5 + (c.neutral - 0.5) * 0.5 - c.tinted * 0.6 + palK * 0.25 + c.crK * 0.2 + 0.1), rPx + 'px corners, ' + hueN + (hueN === 1 ? ' hue' : ' hues') + ' in the palette', 'hue ' + Math.round(c.hue) + '°, contrast ' + c.cr.toFixed(1) + ':1, ' + Math.round(c.neutral * 100) + '% of grounds neutral, ' + Math.round(c.pure * 100) + '% pure ' + (c.mode === 'dark' ? 'black' : 'white'), [P.grounds(c), P.corners, P.palette, P.contrast(c)]],
           ['Fast', 'Calm', cl(speed * 0.6 + (c.vivid - 0.5) * 0.2 + typeW * 0.15 + thick * 0.2 + mk * 0.2 + (over ? 0.15 : 0) + c.crK * 0.2 - (kind[0] === 'serif' ? 0.1 : 0)), (ms ? 'transitions ' + ms + 'ms' + (over ? ', overshoot' : '') : 'no motion tokens') + ', weight ' + wMax, 'contrast ' + c.cr.toFixed(1) + ':1', [P.motion, P.contrast(c), P.colour(c), P.lines]],
           // Premium is elegance: room, thin type, slow motion, faded shadows, hairlines, a softer contrast, quiet colour.
           // Safe is the standard that commits to nothing: the strongest contrast, regular weights and lines, the usual speed.
           ['Premium', 'Safe', safeV,
-            'type ' + wMin + '–' + wMax + (sp ? ', spacing ' + sp + 'px' : '') + (ms ? ', ' + ms + 'ms' : '') + ', ' + shSay, 'contrast ' + c.cr.toFixed(1) + ':1', [P.grounds(c), P.blue(c), P.contrast(c), P.space, P.type, P.motion, P.shadows]],
+            'type ' + wMin + '–' + wMax + (sp ? ', spacing ' + sp + 'px' : '') + (ms ? ', ' + ms + 'ms' : '') + ', ' + shSay, 'contrast ' + c.cr.toFixed(1) + ':1', [P.grounds(c), P.type, P.contrast(c), P.space, P.shadows, P.motion, P.blue(c)]],
           ['Warm', 'Cool', cl(c.warmth * 0.45 + rWarm * 0.3 + shSoft * 0.25), rPx + 'px corners, ' + shSay, 'primary hue ' + Math.round(c.hue) + '°', [P.hue(c), P.corners, P.shadows]]   // colour helps, but corners and soft shadows warm as much
         ]; };
+        // Each axis's reasons in the order they weigh in its lean (the largest share of the formula first): the three
+        // shown beside a lean are the three that move it most.
         var AXM = COL.map(axes), two = AXM.length > 1;
         // Each axis leans as the modes do together; the evidence says each mode's colour where they differ.
         var AX = AXM[0].map(function (ax, k) {
@@ -1588,7 +1656,7 @@
           (/^[aeiou]/.test(adjs[0]) ? 'An ' : 'A ') + adjs.join(' and ') + ' brand' + (touch && feel ? ', ' + touch + ' and ' + feel : touch ? ', ' + touch : feel ? ' with ' + feel : '') + '.';
         // The brand's weights, heaviest for the strongest.
         var wAt = function (i) { return weights.length ? 'font-weight:' + esc(bkCss(weights[Math.max(0, weights.length - 1 - i)])) + ';' : ''; };
-        var chips = function (x) { return x.bits.slice(0, 5).map(function (t) { return '<span class="cc-bk-tick-pill">' + esc(t) + '</span>'; }).join(''); };
+        var chips = function (x) { return x.bits.slice(0, 3).map(function (t) { return '<span class="cc-bk-tick-pill">' + esc(t) + '</span>'; }).join(''); };
         var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b><span>' + Math.round(x.k * 100) + '%</span><div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
         var DOES = { Bold: 'speaks up', Quiet: 'lowers its voice', Flat: 'keeps it simple', Dimensional: 'gives things weight', Technical: 'sweats the details', Human: 'tells you a story', Sharp: 'gets to the point', Soft: 'takes the edge off',
           Corporate: 'means business', Friendly: 'holds the door open', Fast: 'never keeps you waiting', Calm: 'takes its time', Premium: 'cares about the finish', Safe: 'plays it safe', Warm: 'makes you feel at home', Cool: 'keeps a cool head' };
@@ -1656,7 +1724,11 @@
         var room = spec ? spec.getBoundingClientRect().height + (parseFloat(getComputedStyle(dpIso).getPropertyValue('--cc-space-l')) || 0) : 0;
         var want = Math.max(ir.top, ir.top + (ir.height - room - (bot - top)) / 2);   // never cut at the top, where the view is too short for both
         var tx = tr && tr !== 'none' ? tr.split(' ')[0] : '0px';
-        st.style.translate = tx + ' ' + Math.round(cur + want - top) + 'px';   // up and down only: across is the centring's
+        var dy = Math.round(want - top); if (!dy) return;
+        st.style.translate = tx + ' ' + Math.round(cur + dy) + 'px';   // up and down only: across is the centring's
+        // The names' resting places move with the stack, and the leader lines are drawn again from where it now is.
+        if (dpIso._rest && dpIso._rest.ys) Object.keys(dpIso._rest.ys).forEach(function (z) { dpIso._rest.ys[z] += dy; });
+        dpLeads(dpIso);
       };
       if (dpIso && typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { dpPlace(); }).observe(dpIso);
       if (dpIso) {
@@ -1678,8 +1750,9 @@
         // A click anywhere but on a name shows every layer at once, and holds it so.
         dpIso.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.cc-bk-dp-call')) return; var i = e.target.closest && e.target.closest('.cc-bk-dp-plane > i'); if (i) { dpPick(+i.parentNode.getAttribute('data-z')); return; } bkOut._dpHold = true; dpFocus(-1); });
         dpIso.querySelectorAll('.cc-bk-dp-call').forEach(function (c) { var go = function () { bkOut._dpHold = true; dpFocus(+c.getAttribute('data-z')); }; c.addEventListener('click', go); c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
-        dpFocus(bkOut._dpFocus != null ? bkOut._dpFocus : 6);
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bkOut._dpTimer = setInterval(function () { if (bkOut._dpHold || ccQuiet()) return; dpFocus(((bkOut._dpFocus != null ? bkOut._dpFocus : 6) + 6) % 7); }, 1800);
+        var dpNn = bkOut._dpN || 7;
+        dpFocus(bkOut._dpFocus != null ? bkOut._dpFocus : dpNn - 1);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bkOut._dpTimer = setInterval(function () { if (bkOut._dpHold || ccQuiet()) return; dpFocus(((bkOut._dpFocus != null ? bkOut._dpFocus : dpNn - 1) + dpNn - 1) % dpNn); }, 1800);
       }
       // The type drawing's scale, kept as it is resized, so its labels stay the kit's label size however large the letters.
       var tmSvg = bkOut.querySelector('.cc-bk-tm-svg');
@@ -1755,7 +1828,7 @@
   (function () {
     hr(); foundationLink('themes', 'themes');
     var sec = section('themes', 'Brand', 'Themes', null);
-    sec.insertAdjacentHTML('beforeend', soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Check and save|Contrast in every mode'], 'Give your tokens new values to make a theme of your own, and see every component take it at once, nothing invented.'));
+    sec.insertAdjacentHTML('beforeend', soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Check and save|Contrast in every mode'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'));
   })();
   // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each
   // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.

@@ -50,6 +50,7 @@
 }
 .cc-token-sample > span { display: block; }
 .cc-token-swatch { box-sizing: border-box; width: var(--cc-space-xxl); height: var(--cc-space-xxl); border: var(--cc-line); }
+[data-cc-scheme="dark"] .cc-token-swatch { border-color: color-mix(in srgb, var(--cc-text) 30%, transparent); }   /* in dark, a dark colour's edge still shows on the dark page (the owner's, 6 December 2026) */
 /* a mode's colour beside its value */
 .cc-token-cards.cc-type-family { margin-bottom: var(--cc-card-gap); }   /* the family's table as far from the styles' as they are from each other */
 

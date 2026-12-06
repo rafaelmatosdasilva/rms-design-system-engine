@@ -25,7 +25,7 @@
   // The pages that belong to an area by their address, in the area's order; every other link follows the group name
   // above it (Foundations, Components, Templates). A page not built for this system is simply not there.
   var PAGE_AREA = {}, PAGE_ORDER = {};
-  [['audit', ['index', 'status', 'rules', 'accessibility', 'documentation']], ['foundations', ['tokens', 'components', 'templates', 'typography', 'iconography', 'motion']], ['brand', ['identity', 'themes']],   // Foundations in the owner's order, then Brand (3 December 2026)
+  [['audit', ['index', 'status', 'rules', 'accessibility', 'documentation']], ['foundations', ['identity', 'tokens', 'components', 'templates', 'typography', 'iconography', 'motion']], ['brand', ['themes']],   // Foundations in the owner's order, Identity first: the whole system at a glance (6 December 2026), then Brand
     ['activity', ['decisions', 'history']], ['adoption', ['prototypes', 'requests', 'usage']]].forEach(function (p) {
     p[1].forEach(function (id, i) { PAGE_AREA[id] = p[0]; PAGE_ORDER[id] = i; });
   });
