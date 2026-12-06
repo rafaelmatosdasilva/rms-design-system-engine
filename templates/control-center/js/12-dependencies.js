@@ -221,12 +221,12 @@
         say = '';
       }
       var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-haspopup="dialog">What if…</button>' : '') + LEGEND;
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-haspopup="dialog">Edit value</button>' : '') + LEGEND;
     };
     // A component's live preview, as its card on the Components page draws it.
     var thumbOf = function (c) { return c.page && document.querySelector('#components .cc-card[href="#' + cid(c.name) + '"] .cc-thumb-live'); };
     var hexOf = function (v) { var x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = v; return /^#[0-9a-f]{6}$/i.test(x.fillStyle) ? x.fillStyle : ''; };
-    // What if: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
+    // The token editor: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
     // and what it reaches on the left, a Showroom of every component it changes on the right, drawn live with the value
     // and, side by side, as they are now. Nothing is saved; closing the panel puts everything back.
     var whatIf = function (n, from) {
@@ -246,14 +246,14 @@
         + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li><code>' + esc(x.name) + '</code></li>'; }).join('') + '</ul>' : ''))
         + '</div>';
-      var grid = '<div class="cc-ts-preview cc-wi-preview"><div class="pg-inspect-head cc-ts-preview-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
+      var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
         + '<label class="cc-wi-compare"><input type="checkbox" class="cc-wi-cmp"> Show them as they are now too</label></div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
           var t = through(c);
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-views"><div class="cc-wi-view cc-wi-before" hidden><span class="cc-wi-tag">Now</span></div><div class="cc-wi-view cc-wi-after"><span class="cc-wi-tag" hidden>Tried</span></div></div>'
             + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '') + '</figcaption></figure>';
-        }).join('') + '</div></div>';
-      var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'What if', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
+        }).join('') + '</div></div></div>';
+      var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
       // Each alias in the chain is read again on each view tried, so the value runs through it.
       var rewire = function (el) { al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v; })[0]; if (up) el.style.setProperty(x.v, 'var(' + BY[up].v + ')'); }); };

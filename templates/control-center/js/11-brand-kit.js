@@ -2002,8 +2002,8 @@
       // name (the owner's rule, 29 November 2026): the main table's cell without its cell.
       // Its values in one card, side by side, each mode's name over its value (the owner's, 1 December 2026: a card a
       // mode read as a long list); one value alone is said under the card's name.
-      // What if…: the value tried on every component it changes, in a panel of its own (the map's, whatIf).
-      var tryIt = tkMapHost && tkMapHost.canTry && tkMapHost.canTry(name) ? '<p class="cc-tk-try"><button type="button" class="cc-btn cc-btn--s cc-tk-whatif">What if…</button></p>' : '';
+      // Edit value: the value tried on every component it changes, in a panel of its own (the map's, whatIf).
+      var tryIt = tkMapHost && tkMapHost.canTry && tkMapHost.canTry(name) ? '<p class="cc-tk-try"><button type="button" class="cc-btn cc-btn--s cc-tk-whatif">Edit value</button></p>' : '';
       var vals = r.labels.length > 1
         ? panelCard('Values', '<div class="cc-users-grid cc-tk-vgrid">' + r.labels.map(function (l, i) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(l) + '</span><div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div></div>'; }).join('') + '</div>', { see: tryIt })
         : r.labels.map(function (l, i) { return panelCard('Value', '<div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>', { see: i ? '' : tryIt }); }).join('');
