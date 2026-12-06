@@ -251,12 +251,34 @@
       };
       var setState = function (k, c, st) {
         if (!st || !st.opt) return;
-        var root = k.firstElementChild || k, el = (st.opt.target && k.querySelector(st.opt.target)) || root;
+        var root = k, el = (st.opt.target && k.querySelector(st.opt.target)) || root;   // k: the component's own element (a card's live preview is the component itself)
         (st.opt.add || []).forEach(function (cl) { root.classList.add(cl); });
         (st.opt.remove || []).forEach(function (cl) { root.classList.remove(cl); });
         Object.keys(st.opt.attrs || {}).forEach(function (a) { el.setAttribute(a, st.opt.attrs[a]); if (a in el && typeof el[a] === 'boolean') el[a] = true; });
       };
       var cap = function (w) { return w.charAt(0).toUpperCase() + w.slice(1); };
+      // A component with no option for the state, whose slot is empty (checkBoxGroup: a label over an empty slot), is
+      // drawn with what it holds: the affected component it reaches the token through, the one whose name it starts
+      // with first (checkBox in checkBoxGroup), once in that state and once at rest, as its Figma stack shows them.
+      var nestOf = function (c, st) {
+        if (!st || st.opt) return null;
+        var ids = Object.keys(c.reads).filter(function (id) { return inChain[id]; });
+        var them = cs.filter(function (p) { if (p === c) return false; var sp = stateOf(p); return sp && sp.opt && sp.word === st.word && Object.keys(p.reads).some(function (id) { return ids.indexOf(id) >= 0; }); });
+        them.sort(function (a, b) { return (c.name.indexOf(b.name) === 0) - (c.name.indexOf(a.name) === 0); });
+        return them[0] || null;
+      };
+      var fillSlot = function (k, c, st) {
+        var p = nestOf(c, st), slot = p && Array.prototype.filter.call(k.querySelectorAll('[class$="-slot"]'), function (x) { return !x.children.length; })[0];
+        if (!slot) return false;
+        var src = thumbOf(p); if (!src) return false;
+        [true, false].forEach(function (on) {
+          var x = src.cloneNode(true); x.classList.remove('cc-thumb-live'); x.removeAttribute('inert');
+          Array.prototype.forEach.call(x.querySelectorAll('[id]'), function (e) { e.removeAttribute('id'); });
+          if (on) setState(x, p, stateOf(p));
+          slot.appendChild(x);
+        });
+        return p;
+      };
       var form = '<div class="cc-ts cc-wi-form">'
         + panelCard('Value', '<label class="cc-wi-field"><span class="cc-wi-label">Try a value for <code>' + esc(n.v) + '</code></span><span class="cc-wi-inputs">'
           + (hex ? '<input type="color" class="cc-dep-try-pick" value="' + hex + '" aria-label="Pick a colour">' : '')
@@ -272,7 +294,7 @@
           var t = through(c), st = stateOf(c);
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-views"><div class="cc-wi-view cc-wi-before" hidden><span class="cc-wi-tag">Now</span></div><div class="cc-wi-view cc-wi-after"><span class="cc-wi-tag" hidden>Tried</span></div></div>'
             + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (st && st.opt ? ' · ' + esc(cap(st.word)) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
-            + (st && !st.opt ? '<span class="cc-wi-unseen">Changes only in its ' + esc(st.word) + ' state, which this preview cannot draw.</span>' : '') + '</figcaption></figure>';
+            + (st && !st.opt ? (nestOf(c, st) ? ' · ' + esc(cap(st.word)) + ' ' + esc(nestOf(c, st).name) + ' in its slot' : '<span class="cc-wi-unseen">Changes only in its ' + esc(st.word) + ' state, which this preview cannot draw.</span>') : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
       var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
@@ -282,7 +304,7 @@
         var src = thumbOf(c), k = src.cloneNode(true);
         if (src.offsetWidth) k.style.width = src.offsetWidth + 'px';   // its own width, so a box that fits its room is not squeezed in a narrower one
         [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
-        setState(k, c, stateOf(c));
+        var st0 = stateOf(c); setState(k, c, st0); fillSlot(k, c, st0);
         k.setAttribute('inert', ''); v.appendChild(k);
         var w = k.offsetWidth || 1, h = k.offsetHeight || 1, s = Math.min(1.5, (v.clientWidth - 24) / w, (v.clientHeight - 32) / h);
         k.style.transform = 'scale(' + Math.max(0.1, s).toFixed(3) + ')';
