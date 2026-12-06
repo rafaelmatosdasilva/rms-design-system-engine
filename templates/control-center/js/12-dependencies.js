@@ -237,6 +237,26 @@
       var chain = [n].concat(al), inChain = {}; chain.forEach(function (x) { inChain[x.id] = x; });
       // Each component through the token of the chain it reads: the one tried, or the alias it reaches it by.
       var through = function (c) { var k = Object.keys(c.reads).filter(function (id) { return inChain[id]; })[0]; return k && k !== n.id ? BY[k].name : ''; };
+      // The state a token is for, read from its name (checkbox/background/selected/color: selected), and the component's
+      // own variant option of that name, so it is drawn where the token shows: a checkbox's selected colour on a checked
+      // box. A state the component has no option for is said, never drawn at rest as if it changed nothing.
+      var STATES = ['selected', 'checked', 'hover', 'pressed', 'active', 'focus', 'disabled', 'error', 'invalid', 'open', 'expanded', 'current', 'on', 'off'];
+      var stateOf = function (c) {
+        var ids = Object.keys(c.reads).filter(function (id) { return inChain[id]; }), word = '';
+        ids.concat([n.id]).some(function (id) { var w = BY[id].name.toLowerCase().split(/[\/\-_. ]+/).filter(function (x) { return STATES.indexOf(x) >= 0; })[0]; if (w) word = w; return !!w; });
+        if (!word) return null;
+        var data = (CC.components || []).filter(function (x) { return x.name === c.name; })[0], opt = null;
+        ((data && data.controls) || []).some(function (ctl) { return ctl.type === 'VARIANT' && (ctl.options || []).some(function (o) { if (String(o.label).toLowerCase() === word) { opt = o; return true; } return false; }); });
+        return { word: word, opt: opt };
+      };
+      var setState = function (k, c, st) {
+        if (!st || !st.opt) return;
+        var root = k.firstElementChild || k, el = (st.opt.target && k.querySelector(st.opt.target)) || root;
+        (st.opt.add || []).forEach(function (cl) { root.classList.add(cl); });
+        (st.opt.remove || []).forEach(function (cl) { root.classList.remove(cl); });
+        Object.keys(st.opt.attrs || {}).forEach(function (a) { el.setAttribute(a, st.opt.attrs[a]); if (a in el && typeof el[a] === 'boolean') el[a] = true; });
+      };
+      var cap = function (w) { return w.charAt(0).toUpperCase() + w.slice(1); };
       var form = '<div class="cc-ts cc-wi-form">'
         + panelCard('Value', '<label class="cc-wi-field"><span class="cc-wi-label">Try a value for <code>' + esc(n.v) + '</code></span><span class="cc-wi-inputs">'
           + (hex ? '<input type="color" class="cc-dep-try-pick" value="' + hex + '" aria-label="Pick a colour">' : '')
@@ -249,9 +269,10 @@
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
         + '<label class="cc-wi-compare"><input type="checkbox" class="cc-wi-cmp"> Show them as they are now too</label></div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
-          var t = through(c);
+          var t = through(c), st = stateOf(c);
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-views"><div class="cc-wi-view cc-wi-before" hidden><span class="cc-wi-tag">Now</span></div><div class="cc-wi-view cc-wi-after"><span class="cc-wi-tag" hidden>Tried</span></div></div>'
-            + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '') + '</figcaption></figure>';
+            + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (st && st.opt ? ' · ' + esc(cap(st.word)) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
+            + (st && !st.opt ? '<span class="cc-wi-unseen">Changes only in its ' + esc(st.word) + ' state, which this preview cannot draw.</span>' : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
       var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
@@ -261,6 +282,7 @@
         var src = thumbOf(c), k = src.cloneNode(true);
         if (src.offsetWidth) k.style.width = src.offsetWidth + 'px';   // its own width, so a box that fits its room is not squeezed in a narrower one
         [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
+        setState(k, c, stateOf(c));
         k.setAttribute('inert', ''); v.appendChild(k);
         var w = k.offsetWidth || 1, h = k.offsetHeight || 1, s = Math.min(1.5, (v.clientWidth - 24) / w, (v.clientHeight - 32) / h);
         k.style.transform = 'scale(' + Math.max(0.1, s).toFixed(3) + ')';

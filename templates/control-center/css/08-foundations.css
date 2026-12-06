@@ -256,4 +256,5 @@
 .cc-wi-tag[hidden] { display: none; }
 .cc-wi-item figcaption { font-size: var(--cc-s); }
 .cc-wi-via { color: var(--cc-muted); }
+.cc-wi-unseen { display: block; color: var(--cc-muted); }
 
