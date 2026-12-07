@@ -114,8 +114,8 @@
 .cc-cp { font-family: var(--cc-font-text); font-size: var(--cc-s); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 20rem; padding: var(--cc-space-m); display: none; flex-direction: column; gap: var(--cc-space-m); color: var(--cc-text); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); z-index: 60; }
 .cc-cp:popover-open { display: flex; }
 .cc-cp-head { display: flex; }
-.cc-cp-tabs.cc-ts-seg:not(#cc-none) { width: 100%; }
-.cc-cp-tabs > button { flex: 1 1 0; }
+.cc-cp-head > .cc-switch:not(#cc-none) { width: 100%; }   /* Custom and System: the page's one switch, the picker's width, halves alike */
+.cc-cp-head > .cc-switch > :not(#cc-none) { flex: 1 1 0; }
 .cc-cp-pane { display: flex; flex-direction: column; gap: var(--cc-space-m); }
 .cc-cp-pane[hidden] { display: none; }
 /* System: as Figma's library list, simpler: a collection's name, then a row a token, its chip and its two names as

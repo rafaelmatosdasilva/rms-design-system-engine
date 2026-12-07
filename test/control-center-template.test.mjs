@@ -1239,8 +1239,9 @@ test('a control the system lacks: the page draws its default (segmented control,
   const run = (ui) => new Function('DATA', 'esc', 'nudge', 'document', src + 'return { segHTML: segHTML, segSelect: segSelect, tipHTML: tipHTML };')({ ui }, esc, () => {}, doc);
   const d = run({});
   assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');
-  assert.match(tpl, /\.cc-switch--default > button\[aria-pressed="true"\], \.cc-switch--default > button\.selected \{ background: var\(--cc-switch-on\);/);
-  assert.match(tpl, /\.cc-switch--default > button \{[^}]*min-height: 1\.5rem;/, 'each option at least 24px tall (WCAG 2.5.8)');
+  // One segmented control on the page (the owner's, 7 December 2026): the choice outlined in the text colour, no fill.
+  assert.match(tpl, /\.cc-switch--default > button:is\(\[aria-pressed="true"\], \.selected\)[^{]*\{ background: transparent; color: var\(--cc-text\); box-shadow: inset 0 0 0 var\(--cc-line-width, 1px\) var\(--cc-text\);/);
+  assert.match(tpl, /\.cc-switch--default > button \{[^}]*height: var\(--cc-control-h-s\);/, 'each option the small control\'s 32px, past 24px (WCAG 2.5.8)');
   assert.doesNotMatch(tpl, /segHTML\((?:[^;]*?)\)\s*\+\s*'<\/div>'\s*:\s*''|segHTML\(\[\{ v: '', label: 'Not in the code yet'[^;]*\]\);/, 'every switch on the page is named');
   const cls = new Set(), attrs = {};
   const el = { classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, getAttribute: (a) => attrs[a] ?? null, setAttribute: (a, v) => { attrs[a] = v; }, removeAttribute: (a) => { delete attrs[a]; }, querySelector: () => null, dataset: {} };

@@ -250,8 +250,8 @@
 /* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
    each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
 .cc-wi-form .pg-controls > .pg-ctl:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); padding-bottom: var(--cc-space-m); }
-.cc-wi .cc-ts-colour.cc-input:not(#cc-none) { padding-block: var(--cc-space-xs); }
-.cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: 1.15; color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
+.cc-wi .cc-ts-colour.cc-input:not(#cc-none) { padding-block: var(--cc-space-xs); padding-left: var(--cc-space-s); }   /* the swatch sits the same 9px from the top, bottom and left edge: 8px left = 4px + half of (36px rows - 28px swatch) (the owner's, 7 December 2026) */
+.cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: var(--cc-space-m); color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
 .cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: 1.2; }
 .cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
 /* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
