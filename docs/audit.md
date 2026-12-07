@@ -743,6 +743,7 @@ A screen that lays its own control over a component (a clear button over a text 
 - **Each state.** `hover:`, `active:`, `focus-visible:`, `disabled:` and `aria-`/`data-` classes are compared with the colour Figma binds in that state. A state Figma draws differently with no class for it is named, with the class to add.
 - **Each mode.** In dark mode (or a brand), each colour is checked as the theme's override block or a `dark:` class draws it, against the value Figma gives that variable in the mode.
 - **Tailwind v3 too.** A `tailwind.config` theme (and its `extend`) is read as text, never run, so its colours, spacing, corners, type, shadows and durations name the utility to write, as a v4 `@theme` does.
+- **A variable's shorthand reads as its utility.** `p-(--spacing-xl)` draws what `p-xl` draws, so it is compared as `p-xl`. A variable outside the utility's namespace (`w-(--card-width)`) is kept as written, and is never a literal value.
 - A class with a value in brackets (`rounded-[4px]`, `bg-[#b42318]`) steps outside the theme. When your `@theme` has the same value, it names the utility to write. Otherwise it says the value is not in the design system.
 - `--init` sees a Tailwind theme and sets `"namingConvention": { "preset": "tailwind" }`. Figma's token names are then matched to the theme's own (`surface/base/color` to `--color-surface-base`), and a theme variable used through its utility counts as used.
 
@@ -902,6 +903,15 @@ The engine reads what your design system defines in Figma, its tokens and each c
 - **Sub-frames in the structure contract.** A frame the contract names whose gap or padding differs is said with the file and line of the rule that sets it.
 
 Every difference comes with its fix in plain words and who acts, you in Figma or Claude in the code.
+
+### How the code's CSS is read
+
+Every gate reads your theme and app CSS through one reader, so they all see the same tokens.
+
+- **`@import` is followed.** A token file your theme pulls in is read as if it were written there, in the order the browser applies it.
+- **Tailwind's `@theme` counts as `:root`.** Variables in `@theme`, `@theme inline` or `@theme inline reference` are tokens, and an alias to one resolves.
+- **Any variable name.** A name that starts with a digit (`--2xs`, `--3xl`) is read like any other.
+- **A use is a use however it is written.** `var(--x)` is one, and so is a utility class's shorthand (`p-(--spacing-xl)`, `bg-(color:--brand)`).
 
 ### Data and tokens
 

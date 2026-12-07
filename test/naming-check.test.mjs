@@ -81,6 +81,29 @@ test('a token the map points at a variable of another name is listed with Figma\
   assert.equal(hard.code, 1, hard.out);
 });
 
+test('a variable whose name starts with a digit is read: an invented --2xs is flagged, one that traces back passes', () => {
+  const run = (css) => runGate(GATE, {
+    'ds-config.json': { paths },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': css,
+    'figma-vars.snapshot.json': { color: { light: { 'brand/color': '#ffffff' }, dark: {} } },
+  });
+  const invented = run(':root { --brand: #ffffff; --2xs: 2px; }');
+  assert.equal(invented.code, 1, invented.out);
+  assert.match(invented.out, /--2xs\b/, invented.out);
+  // The same, in a file the theme pulls in by @import, inside a @theme block.
+  const imported = runGate(GATE, {
+    'ds-config.json': { paths },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': '@import "./more.css";\n:root { --brand: #ffffff; }',
+    'more.css': '@theme { --3xl-gap: 48px; }',
+    'figma-vars.snapshot.json': { color: { light: { 'brand/color': '#ffffff' }, dark: {} } },
+  });
+  assert.equal(imported.code, 1, imported.out);
+  assert.match(imported.out, /--3xl-gap\b/, imported.out);
+  assert.equal(run(':root { --brand: #ffffff; }').code, 0);
+});
+
 // Every local collection is the system's own: a primitives collection, a theme collection, a second colour
 // collection. The capture keeps them all in figmaTokens; a variable of one of them is never "invented".
 test('a variable of any local collection (figmaTokens, modeVariants) traces back, and an invented one is still flagged', () => {

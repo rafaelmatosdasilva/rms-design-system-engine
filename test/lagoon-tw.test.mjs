@@ -23,8 +23,9 @@ const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'lagoo
 test('Lagoon, a Tailwind design system: every deliberate difference is found, nothing else fails, and the report matches its golden', { timeout: budget(300000) }, () => {
   const r = auditFixture(FIXTURE, bareEnv(), 'lagoon-tw-');
   assert.equal(r.code, 1, r.out.slice(-3000));
-  // Token names through the preset: every @theme variable traces back to a Figma token and is used.
-  assert.match(r.out, /✅ PASS  7 /);
+  // Token names through the preset: every @theme variable traces back to a Figma token and is used, and its value,
+  // read as :root (css-source.mjs), is compared with Figma's.
+  assert.match(r.out, /✅ PASS  17 /);
   assert.match(r.out, /❌ \[sizing\/-\] stroke\/default → --stroke-default: CSS var not declared/);
   assert.match(r.out, /✅  \[7\] No invented CSS variables/);
   assert.match(r.out, /✅ 0 unused vars/);
