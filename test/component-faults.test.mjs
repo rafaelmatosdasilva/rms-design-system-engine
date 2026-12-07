@@ -165,6 +165,8 @@ test('a fault of the code is the code\'s to fix, with the fix for its kind', asy
   assert.deepEqual(plainAction('acmePanel: Read once. `startOpen` is read once, when it is mounted  (src/panel/Panel.vue:11)', 'acmePanel'),
     { who: 'code', todo: 'Follow the prop with a watch, or let the screen own it (v-model), so a screen can change it after it is shown.' });
   assert.equal(plainAction('acmeNote: Line breaks lost. A line break in its `description` is lost', 'acmeNote').who, 'code');
+  // No component given: the file the line names, never its first word.
+  assert.equal(plainAction('src/panel/Panel.vue has `border: 1px solid` - Figma has no stroke', '').todo, 'Decide: remove the border from the code, or add it to src/panel/Panel.vue in Figma.');
 });
 
 test('a line that starts with the code\'s name for a component is that component\'s, written as Figma writes it', () => {

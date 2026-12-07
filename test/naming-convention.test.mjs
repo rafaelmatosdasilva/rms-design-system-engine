@@ -64,3 +64,18 @@ test('[naming] case:"kebab" maps a camelCase Figma segment to a hyphenated CSS v
 test('[naming] varToToken reverses the default hyphen convention', () => {
   assert.equal(varToToken('--node-border-selected', DEFAULT_NAMING), 'node/border/selected');
 });
+
+// ── A Figma name holding what a CSS name cannot (a space, a comma, brackets) still gives a valid custom property ──
+test('[naming] each segment is cleaned to what a CSS custom property can hold, case kept, valid names unchanged', () => {
+  assert.equal(tokenToVar('heading 1/font-size', DEFAULT_NAMING), '--heading-1-font-size');
+  assert.equal(tokenToVar('out-of-scale/0,75', DEFAULT_NAMING), '--out-of-scale-0-75');
+  assert.equal(tokenToVar('radius-lg (radius)', DEFAULT_NAMING), '--radius-lg-radius');
+  assert.equal(tokenToVar('Brand Primary/On Surface', DEFAULT_NAMING), '--Brand-Primary-On-Surface');
+  assert.equal(tokenToVar('shadow/card (raised)', DEFAULT_NAMING, { raw: true }), '--shadow-card-raised');
+  // Already valid: unchanged, a leading hyphen and an underscore included.
+  for (const n of ['node/border/selectedHover', 'space/-1', 'size/2_5', 'gap/m']) assert.equal(tokenToVar(n, DEFAULT_NAMING), `--${n.replace(/\//g, '-')}`);
+  const kebab = resolveNamingSpec({ figma: { namingConvention: { case: 'kebab' } } });
+  assert.equal(tokenToVar('Heading 1/lineHeight', kebab), '--heading-1-line-height');
+  // Every name the convention gives is a valid custom property name.
+  for (const n of ['a b/c', '✨/x', 'x/(y)', 'é/1.5']) assert.match(tokenToVar(n, DEFAULT_NAMING), /^--[A-Za-z0-9_-]+$/);
+});

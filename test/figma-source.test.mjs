@@ -5,7 +5,7 @@ import { writeFileSync, readFileSync, utimesSync, existsSync, readdirSync } from
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chooseFigmaSource, figmaCliPort, refreshFromFigmaCli } from '../lib/figma-source.mjs';
+import { chooseFigmaSource, figmaCliPort, refreshFromFigmaCli, importLine, cliReadOk } from '../lib/figma-source.mjs';
 import { fixtureProject, budget } from './helpers.mjs';
 import { tidepoolDesign } from './figma-cli-design.mjs';
 
@@ -29,13 +29,31 @@ test('the route, in order: a newer design.json, figma-cli connected, the API wit
   assert.equal(figmaCliPort({ FIGMA_PORT: 'x' }), 9222);
 });
 
-test('figma-cli is run to write design.json, then it is read; a failed snapshot says why', async () => {
+test('figma-cli is run to write design.json, then it is read; with no snapshot, its captures are read alone and the line says what is missing', async () => {
   const dir = fixtureProject(TP, 'fc-run-');
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   const r = await refreshFromFigmaCli(dir, cfg, { run: () => { writeFileSync(join(dir, 'design.json'), JSON.stringify(tidepoolDesign())); return { status: 0 }; }, capture: async () => null });
   assert.equal(r.source, 'Tidepool');
   assert.equal(r.counts.components, 6);
-  await assert.rejects(refreshFromFigmaCli(dir, cfg, { run: () => ({ status: 1, stderr: 'not connected to Figma\n' }) }), /figma-cli snapshot did not finish: not connected to Figma/);
+  // No snapshot command (or one that fails): the captures still run, as Figma Console MCP's do.
+  const asked = [];
+  const ok = { vars: { ok: true, counts: { chunks: 3 }, path: 'src/figma-vars.snapshot.json' }, components: { ok: true, counts: { chunks: 2, components: 4, variants: 9 }, written: ['src/figma-components.snapshot.json'] } };
+  const alone = await refreshFromFigmaCli(dir, cfg, { run: () => ({ status: 1, stderr: "error: unknown command 'snapshot'\n" }), capture: async (kind) => { asked.push(kind); return ok[kind]; } });
+  assert.deepEqual(asked, ['vars', 'components']);
+  assert.equal(alone.snapshot, false);
+  assert.equal(cliReadOk(alone), true);
+  const line = importLine(alone);
+  assert.match(line, /^Figma read through figma-cli without its snapshot: `figma-cli snapshot` did not finish \(error: unknown command 'snapshot'\), so design\.json was not written and what only it gives \(the file's name\) is missing\./);
+  assert.match(line, /read through figma-cli in 3 checked chunks → src\/figma-vars\.snapshot\.json/);
+  assert.match(line, /4 components with 9 variants/);
+  assert.doesNotMatch(line, /undefined/);
+  // Neither capture read: not a read at all, and the line keeps what was saved rather than design.json's.
+  const none = await refreshFromFigmaCli(dir, cfg, { run: () => ({ error: new Error('spawn figma-cli ENOENT') }), capture: async () => { throw new Error('Figma did not answer'); } });
+  assert.equal(cliReadOk(none), false);
+  assert.match(importLine(none), /\(spawn figma-cli ENOENT\)/);
+  assert.match(importLine(none), /not read through figma-cli \(Figma did not answer\); the snapshots already saved are kept\./);
+  assert.equal(cliReadOk(r), true);
+  assert.match(importLine(r), /^Figma read from design\.json \(Tidepool\)/);
 });
 
 test('--from-figma-cli reads a design.json; a newer one is read by the audit on its own, and the summary says so', { timeout: budget(300000) }, () => {
