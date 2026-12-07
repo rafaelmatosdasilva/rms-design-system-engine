@@ -155,8 +155,12 @@
       var r = (field.closest('.cc-ts-colour') || field).getBoundingClientRect(), gap = 6;
       // As wide as its field, never narrower than 20rem (the owner's, 7 December 2026), inside the window.
       pop.style.width = Math.min(Math.max(r.width, 20 * parseFloat(getComputedStyle(document.documentElement).fontSize || 16)), innerWidth - 16) + 'px';
+      // The token list as tall as the window lets it be (the owner's, 7 December 2026): up to 32rem, on whichever side of
+      // the field has more room, the rest of the picker kept whole.
+      var list = pop.querySelector('.cc-cp-list'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize || 16);
+      if (list) { list.style.maxHeight = ''; var rest = pop.offsetHeight - list.offsetHeight, room = Math.max(innerHeight - r.bottom, r.top) - gap - 16; list.style.maxHeight = Math.max(10 * rem, Math.min(32 * rem, room - rest)) + 'px'; }
       var w = pop.offsetWidth, ht = pop.offsetHeight;
-      var top = r.bottom + gap; if (top + ht > innerHeight - 8 && r.top - gap - ht > 8) top = r.top - gap - ht;
+      var top = r.bottom + gap; if (top + ht > innerHeight - 8 && r.top > innerHeight - r.bottom) top = r.top - gap - ht;   /* above when the room is there */
       pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(top, 8, innerHeight - ht - 8) + 'px';
     };
     var open = function (input) {

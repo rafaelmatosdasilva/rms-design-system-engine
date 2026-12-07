@@ -122,7 +122,7 @@
    the Tokens table writes them (the code's over Figma's), each one line, cut at its start. */
 .cc-cp-search.cc-search-field { width: 100%; }
 .cc-cp-list { display: flex; flex-direction: column; gap: var(--cc-space-xs);   /* a step between tokens (the owner's, 7 December 2026) */
-  max-height: 17rem; overflow: auto; margin-inline: calc(var(--cc-space-m) * -1); padding-inline: var(--cc-space-xs); }
+  max-height: 32rem; overflow: auto; margin-inline: calc(var(--cc-space-m) * -1); padding-inline: var(--cc-space-xs); }
 .cc-cp-col { padding: var(--cc-space-s) var(--cc-space-s) var(--cc-space-xs); font-size: var(--cc-s); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
 .cc-cp-col[hidden], .cc-cp-tok[hidden], .cc-cp-none[hidden] { display: none; }
 .cc-cp-tok { appearance: none; font-weight: var(--cc-text-weight); display: flex; align-items: center; gap: var(--cc-space-m); width: 100%; min-height: calc(var(--cc-control-h) - var(--cc-space-xs)); padding: var(--cc-space-s); margin: 0; border: 0; border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); font-family: inherit; font-size: var(--cc-s); text-align: left; cursor: pointer; }

@@ -399,7 +399,12 @@
       var BOTH = '*both';   // the mode switch's third choice: each card's stage halved, the component in each mode
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(cs.length) + '</span>'
         // The page's own segmented control (the system's, else the page's default), as every switch on the page.
-        + (MODES.length ? '<div class="cc-wi-mode">' + segHTML(MODES.map(function (m) { return { v: m.value, label: m.label }; }).concat([{ v: BOTH, label: 'Both' }]), 'Components drawn in') + '</div>' : '')
+        // Light, Dark and Both as icons, a sun, a moon and a half (the owner's, 7 December 2026), in the page's one icon
+        // switch; a mode with no icon of its own (not light or dark) keeps the switch of words.
+        + (MODES.length ? '<div class="cc-wi-mode">' + (function () {
+          var items = MODES.map(function (m) { var k = /dark/i.test(m.value + ' ' + m.label) ? 'dark' : /light/i.test(m.value + ' ' + m.label) ? 'light' : ''; return { v: m.value, label: m.label, mark: k }; }).concat([{ v: BOTH, label: 'Both', mark: 'both' }]);
+          return items.every(function (o) { return o.mark; }) ? viewSwitchHTML(items, 'Components drawn in', null) : segHTML(items, 'Components drawn in');
+        })() + '</div>' : '')
         + '</div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
           var t = through(c), pr = prep(c);
@@ -473,7 +478,7 @@
           // Before is the value it has: shown, never changed there (the owner's, 7 December 2026). Only After is tried.
           b.txt.readOnly = !on; if (b.pk) b.pk.disabled = !on; b.box.classList.toggle('is-before', !on);
         });
-        Array.prototype.forEach.call(segB, function (x) { segSelect(x, x.getAttribute('data-v') === shown); });
+        Array.prototype.forEach.call(segB, function (x) { if (x.closest('.cc-view-switch')) x.setAttribute('aria-pressed', x.getAttribute('data-v') === shown ? 'true' : 'false'); else segSelect(x, x.getAttribute('data-v') === shown); });
       };
       var set = function (b, val) { tried[b.f.key] = val; if (shown !== BOTH) shown = b.f.key; cmp.setAttribute('aria-checked', 'true'); show(); };   // a value typed is seen, in its mode: back to After
       boxes.forEach(function (b) {

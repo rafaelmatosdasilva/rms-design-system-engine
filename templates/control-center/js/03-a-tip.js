@@ -57,6 +57,9 @@
     list: '<path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/>',
     bento: '<rect x="2" y="2.5" width="7" height="11" rx="1"/><rect x="10.5" y="2.5" width="3.5" height="4.75" rx="1"/><rect x="10.5" y="8.75" width="3.5" height="4.75" rx="1"/>',
     table: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/>',
+    light: '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M3.6 12.4l1.05-1.05M11.35 4.65l1.05-1.05"/>',   // a sun: a light mode (the owner's, 7 December 2026)
+    dark: '<path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z"/>',   // a moon: a dark mode
+    both: '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>',   // half filled: light and dark side by side
     map: '<rect x="1.75" y="6.25" width="3.5" height="3.5" rx="0.75"/><rect x="10.75" y="2.25" width="3.5" height="3.5" rx="0.75"/><rect x="10.75" y="10.25" width="3.5" height="3.5" rx="0.75"/><path d="M5.25 8C8 8 8 4 10.75 4M5.25 8C8 8 8 12 10.75 12"/>'   // one node to two, left to right as the map runs, its nodes square as the map's are (the owner's, 6 December 2026)
   };
   // attr: the attribute a choice is read from, when the page's own handler reads another than data-v (Tokens' data-tk-view).
