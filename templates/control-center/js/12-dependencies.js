@@ -254,7 +254,11 @@
         var root = k, el = (st.opt.target && k.querySelector(st.opt.target)) || root;   // k: the component's own element (a card's live preview is the component itself)
         (st.opt.add || []).forEach(function (cl) { root.classList.add(cl); });
         (st.opt.remove || []).forEach(function (cl) { root.classList.remove(cl); });
-        Object.keys(st.opt.attrs || {}).forEach(function (a) { el.setAttribute(a, st.opt.attrs[a]); if (a in el && typeof el[a] === 'boolean') el[a] = true; });
+        Object.keys(st.opt.attrs || {}).forEach(function (a) {
+          // A property its root has not (a radio's label: checked) is its control's (the input inside), as a click on it gives.
+          var on = a in el ? el : Array.prototype.filter.call(el.querySelectorAll('input, select, textarea, button'), function (x) { return a in x; })[0] || el;
+          on.setAttribute(a, st.opt.attrs[a]); if (a in on && typeof on[a] === 'boolean') on[a] = true;
+        });
       };
       var cap = function (w) { return w.charAt(0).toUpperCase() + w.slice(1); };
       // A component with no option for the state, whose slot is empty (checkBoxGroup: a label over an empty slot), is
@@ -269,6 +273,7 @@
         return them[0] || null;
       };
       var fillSlot = function (k, c, st) {
+        fillSlot.say = '';
         var p = nestOf(c, st), slot = p && Array.prototype.filter.call(k.querySelectorAll('[class$="-slot"]'), function (x) { return !x.children.length; })[0];
         if (!slot) return false;
         var src = thumbOf(p); if (!src) return false;
@@ -277,18 +282,31 @@
           Array.prototype.forEach.call(x.querySelectorAll('[id]'), function (e) { e.removeAttribute('id'); });
           if (on && st) setState(x, p, stateOf(p));
           slot.appendChild(x);
+          // The first one also given what the token's own rules ask (radioButton--unselected), said in the caption.
+          if (on && !shows(x)) fillSlot.say = cssReach(x, p);
         });
         return p;
       };
       // The system's rules that paint with the token or an alias of it: each selector a component's element must match
       // for the change to show (.toast.toast-error, .badge.high, .tier-dot), the page's own chrome and themes left out.
+      // A selector list cut at its own commas, never at those inside :not(.a, .b).
+      var topLevel = function (t) { var out = [], d = 0, at = 0; for (var i = 0; i < t.length; i++) { var ch = t.charAt(i); if (ch === '(') d++; else if (ch === ')') d--; else if (ch === ',' && !d) { out.push(t.slice(at, i)); at = i + 1; } } out.push(t.slice(at)); return out; };
       var VARS = chain.map(function (x) { return x.v; }).filter(Boolean), RULES = [];
       var usesVar = function (t) { return VARS.some(function (v) { return new RegExp('var\\(\\s*' + v.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*[,)]').test(t); }); };
       Array.prototype.forEach.call(document.styleSheets, function (sh) {
-        var walkR = function (list) { Array.prototype.forEach.call(list || [], function (ru) { if (ru.cssRules) walkR(ru.cssRules); if (!ru.selectorText || !ru.style || !usesVar(ru.style.cssText)) return; ru.selectorText.split(',').forEach(function (x) { x = x.trim(); if (x && !/^:root|\[data-(color|brand|cc-)|(^|\s)\.(cc|pg)-/.test(x)) RULES.push(x); }); }); };
+        var walkR = function (list) { Array.prototype.forEach.call(list || [], function (ru) { if (ru.cssRules) walkR(ru.cssRules); if (!ru.selectorText || !ru.style || !usesVar(ru.style.cssText)) return; topLevel(ru.selectorText).forEach(function (x) { x = x.trim(); if (x && !/^:root|\[data-(color|brand|cc-)|(^|\s)\.(cc|pg)-/.test(x)) RULES.push(x); }); }); };
         try { walkR(sh.cssRules); } catch (e) { /* a sheet from elsewhere cannot be read */ }
       });
-      var shows = function (k) { return RULES.some(function (x) { try { return k.matches(x) || !!k.querySelector(x); } catch (e) { return false; } }); };
+      // A rule painting a pseudo-element (.statusBar::before, .menuRow.selected::before) shows where its element is; one
+      // painting ::placeholder only on a field left empty that has a placeholder to show.
+      var PSEUDO = /::?(before|after|placeholder|marker|selection|first-line|first-letter|backdrop)\b/g;
+      var hits = function (k, x) {
+        var base = x.replace(PSEUDO, '') || '*', ph = /::placeholder/.test(x);
+        try { return [k].concat(Array.prototype.slice.call(k.querySelectorAll(base))).filter(function (e) { return e.matches(base) && (!ph || (e.value === '' && !!e.placeholder)); }); } catch (e) { return []; }
+      };
+      var shows = function (k) { return RULES.some(function (x) { return hits(k, x).length > 0; }); };
+      // A rule that needs the pointer or the keyboard on the element (:hover, :focus) cannot be drawn in a copy.
+      var LIVE = /:(hover|active|focus|focus-visible|focus-within|visited)\b/;
       var dataOf = function (c) { return (CC.components || []).filter(function (x) { return x.name === c.name; })[0] || {}; };
       // What a rule asks of an element, given to it: the classes of its first step on the element of the first class
       // (the component itself, or a part of it), and a part the component shows at rest but its markup leaves out (a
@@ -296,8 +314,8 @@
       var cssReach = function (k, c) {
         var got = '', part = null;
         RULES.some(function (x) {
-          if (/:[a-z]/i.test(x)) return false;
-          var cls = ((x.split(/[\s>+~]+/)[0] || '').match(/\.[\w-]+/g) || []).map(function (y) { return y.slice(1); }); if (!cls.length) return false;
+          if (LIVE.test(x)) return false;
+          var cls = ((x.replace(PSEUDO, '').replace(/:not\([^)]*\)/g, '').split(/[\s>+~]+/)[0] || '').match(/\.[\w-]+/g) || []).map(function (y) { return y.slice(1); }); if (!cls.length) return false;
           var hosts = [k].concat(Array.prototype.slice.call(k.querySelectorAll('.' + cls[0]))).filter(function (e) { return e.classList.contains(cls[0]); }), made = null;
           if (!hosts.length) {
             var ctl = (dataOf(c).controls || []).filter(function (q) { return q.type === 'BOOLEAN' && q.default !== false && q.part && q.part.trim() === '.' + cls[0]; })[0];
@@ -326,8 +344,23 @@
         var st = stateOf(c), say = '', nest = null;
         if (st && st.opt) { setState(k, c, st); say = cap(st.word); }
         if (!shows(k)) { var cr = cssReach(k, c); if (cr) say = cap(cr); }
-        if (!shows(k)) { nest = fillSlot(k, c, st); if (nest) say = (st ? cap(st.word) + ' ' : '') + nest.name + ' in its slot'; }
-        return { el: k, say: say, unseen: !shows(k) };
+        if (!shows(k)) { nest = fillSlot(k, c, st); if (nest) say = (st ? cap(st.word) + ' ' : fillSlot.say ? cap(fillSlot.say) + ' ' : '') + nest.name + ' in its slot'; }
+        if (!shows(k) && RULES.some(function (x) { return /::placeholder/.test(x); })) {   // a field's empty look (input/value/empty): its words taken out, shown as its placeholder
+          var fs = Array.prototype.filter.call(k.querySelectorAll('input, textarea'), function (e) { return RULES.some(function (x) { return /::placeholder/.test(x) && e.matches(x.replace(PSEUDO, '')); }); });
+          fs.forEach(function (e) { if (!e.placeholder) e.setAttribute('placeholder', e.value || e.getAttribute('value') || 'Value'); e.value = ''; e.setAttribute('value', ''); });
+          if (fs.length) say = 'Empty';
+        }
+        var unseen = !shows(k), own = '';
+        // Unseen, and no rule of the code that paints with the token names one of the component's classes: the link is
+        // Figma's (a variable bound in its file) and the code paints the component with another token.
+        if (unseen) {
+          var mine = {}, root = (src.className.split(/\s+/).filter(function (y) { return y && y !== 'cc-thumb-live'; })[0]) || '';
+          Array.prototype.forEach.call([k].concat(Array.prototype.slice.call(k.querySelectorAll('[class]'))), function (e) { Array.prototype.forEach.call(e.classList, function (y) { mine[y] = 1; }); });
+          var ours = RULES.filter(function (x) { return (x.match(/\.[\w-]+/g) || []).some(function (y) { y = y.slice(1); return mine[y] || (root && y.indexOf(root + '-') === 0); }); });
+          // Every rule of its own that paints with the token waits for the pointer or the keyboard (.menuRow:hover).
+          own = !ours.length ? 'figma' : ours.every(function (x) { return LIVE.test(x); }) ? 'live' : '';
+        }
+        return { el: k, say: say, unseen: unseen, why: own };
       };
       var form = '<div class="cc-ts cc-wi-form">'
         // The value, and beside it the switch between it (After) and the value it has now (Before), the field saying which.
@@ -345,7 +378,7 @@
           var t = through(c), pr = prep(c);
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-view cc-wi-after"></div>'
             + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (pr.say ? ' · ' + esc(pr.say) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
-            + (pr.unseen ? '<span class="cc-wi-unseen">Its markup here has no part this token paints, so the change cannot be drawn.</span>' : '') + '</figcaption></figure>';
+            + (pr.unseen ? '<span class="cc-wi-unseen">' + (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') + '</span>' : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
       var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
