@@ -383,9 +383,9 @@
         + panelCard('Value', '<div class="pg-controls">'
           + '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-0">' + esc(FIELDS.length > 1 ? 'Colour' : 'Value') + '</label><div class="cc-ts-field">'
           + (FIELDS.length > 1 ? '<div class="cc-ts-pair">' + FIELDS.map(fieldHTML).join('') + '</div>' : fieldHTML(FIELDS[0])) + '</div></div>'
-          + '<div class="pg-ctl cc-wi-compare"><span class="cc-mode-label" id="cc-wi-cmp-l">Compare</span><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
+          + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-cmp-l" for="cc-wi-cmp">Compare</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" id="cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
           + '</div>'
-          + '<p class="cc-wi-was">Now ' + FIELDS.map(function (f) { return (f.label ? esc(f.label) + ' ' : '') + '<code>' + esc(f.now) + '</code>'; }).join(' · ') + ' in <code>' + esc(n.v) + '</code><span class="cc-wi-note"> · Nothing is saved.</span></p>')
+          + '')
         + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li>' + (tkMapHost.pill ? tkMapHost.pill(x.name) : '<code>' + esc(x.name) + '</code>') + '</li>'; }).join('') + '</ul>' : ''))
         + '</div>';
@@ -433,7 +433,7 @@
           if (on && t && t !== (FIELDS.filter(function (f) { return f.key === md; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
         });
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-stage'), function (sg) { sg.classList.toggle('is-both', both); });
-        var lay = both ? BOTH : 'one'; if (lay !== drawn) { drawn = lay; fill(); }   // drawn again only when the room each has changes
+        var lay = both ? BOTH : shown; if (lay !== drawn) { drawn = lay; fill(); }   // drawn again when the views shown change: a view hidden until now was never drawn
         boxes.forEach(function (b) {
           var v = on && tried[b.f.key] ? tried[b.f.key] : b.f.now;   // Before: the value it was; After: the one tried
           if (b.txt.value.trim() !== v) b.txt.value = v;
