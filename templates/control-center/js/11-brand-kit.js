@@ -1917,7 +1917,7 @@
     var rowsAt = function (bp) { return sorted.map(function (st) { return '<tr><td><strong>' + esc(st.scale || st.size.figma) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>' + PARTS.map(function (p) { return cells(st[p[1]]); }).join('') + '</tr>'; }).join(''); };
     var bp = BPS[0] || '';   // the sample drawn at the widest breakpoint
     sec.insertAdjacentHTML('beforeend', fam + '<div class="pg-par-card cc-ty-table"><div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr><th>Style</th><th>Preview</th>' + heads + '</tr></thead><tbody>' + rowsAt(bp) + '</tbody></table></div></div>');
-    // The family's name as the theme in use sets it (the owner's, 3 December 2026: Blue and Orange have their own), read
+    // The family's name as the theme in use sets it (the owner's, 3 December 2026: Classic and Retro have their own), read
     // from the letters drawn, again whenever the theme or mode changes.
     var famNow = function () { var aa = sec.querySelector('.cc-ty-aa'), nm = sec.querySelector('.cc-ty-fam-name'); if (!aa || !nm) return; var f = String(getComputedStyle(aa).fontFamily).split(',')[0].replace(/["']/g, '').trim(); if (f && !/^(system-ui|sans-serif)$/i.test(f)) nm.textContent = f; };
     var famRun = lazyDraw(sec, famNow); DRAWERS.push(famRun); famRun();

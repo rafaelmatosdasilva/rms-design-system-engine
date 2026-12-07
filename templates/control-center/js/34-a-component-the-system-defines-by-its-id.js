@@ -325,7 +325,7 @@
     var bWrap = document.createElement('div'); bWrap.className = 'cc-brand-ctl';
     var bId = 'cc-brand-select';
     bWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + bId + '-label" for="' + bId + '">Theme</label><span class="cc-dd"><select id="' + bId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
-      '<option value="">Default</option>' +
+      '<option value="">Standard</option>' +
       // A brand others are built on (Acme, the base of Retail, Wealth and Travel) is not a brand of its own: only what
       // is built on it is offered, named with the base it comes from (Acme · Retail).
       (function () {
