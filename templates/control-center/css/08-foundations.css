@@ -231,6 +231,7 @@
 .cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
 .cc-wi-chain { margin: var(--cc-space-s) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }   /* each token in its pill, as the token panel lists them */
 .cc-wi-chain .cc-tk-alias { max-width: 100%; }
+.cc-wi-chain .cc-token-swatch:not(#cc-none) { display: none; }   /* only the tokens it changes, by name: a swatch of one mode, unnamed, said less than it seemed to (the owner's, 7 December 2026) */
 .cc-tk-try { margin: var(--cc-space-s) 0 0; }
 .cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); }   /* the panel's own colour, no bar: it stays in view over the stages scrolling under it   /* a section's head on the page, as the token panel's; no bar behind it */
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
