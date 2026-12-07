@@ -240,7 +240,6 @@
 .cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); }   /* the panel's own colour, no bar: it stays in view over the stages scrolling under it   /* a section's head on the page, as the token panel's; no bar behind it */
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
-.cc-wi-count { color: var(--cc-muted); }
 .cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
 .cc-wi-head .cc-ts-seg:not(#cc-none) { width: auto; flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
 .cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-m); }
@@ -273,6 +272,7 @@
   #cc-whatif-panel .cc-tk-detail > .cc-panel-body:not(#cc-none) { flex: 1 1 auto; min-height: 0; }
   #cc-whatif-panel .cc-wi.cc-ts-split:not(#cc-none) { height: 100%; min-height: 0; align-items: stretch; }
   #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview):not(#cc-none) { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { position: sticky; top: 0; z-index: 3; }   /* stacked (narrow), the panel's own sticky heads stand */
 }
-#cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { position: sticky; top: 0; z-index: 3; box-sizing: border-box; min-height: calc(var(--cc-control-h) + var(--cc-space-s)); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
+#cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-sizing: border-box; min-height: calc(var(--cc-control-h) + var(--cc-space-s)); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
 #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect:first-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; }   /* the head on its half's top edge, where it stays as the half scrolls */

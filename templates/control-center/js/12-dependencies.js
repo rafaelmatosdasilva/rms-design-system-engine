@@ -390,7 +390,7 @@
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li>' + (tkMapHost.pill ? tkMapHost.pill(x.name) : '<code>' + esc(x.name) + '</code>') + '</li>'; }).join('') + '</ul>' : ''))
         + '</div>';
       var BOTH = '*both';   // the mode switch's third choice: each card's stage halved, the component in each mode
-      var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
+      var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(cs.length) + '</span>'
         + (MODES.length ? '<div class="cc-switch cc-switch--default cc-ts-seg cc-wi-mode" role="group" aria-label="Components drawn in">' + MODES.map(function (m) { return '<button type="button" data-v="' + esc(m.value) + '" aria-pressed="false">' + esc(m.label) + '</button>'; }).join('') + '<button type="button" data-v="' + BOTH + '" aria-pressed="false">Both</button></div>' : '')
         + '</div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
