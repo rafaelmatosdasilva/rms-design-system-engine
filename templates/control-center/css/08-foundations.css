@@ -263,7 +263,8 @@
 .cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: var(--cc-control-radius); overflow: hidden; }
 .cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; }
 .cc-wi-stage > .cc-wi-view[hidden] { display: none; }
-.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-size: var(--cc-xs); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
+/* Each half's mode named in the page's own label face, JetBrains Mono, never the system's font the stage carries (the owner's, 7 December 2026). */
+.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: 1.2; color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
 /* Its rows on the section's left line, every row's name a label in one colour (the owner's, 7 December 2026). */
 .cc-wi-form .pg-controls:not(#cc-none):not(#cc-none-2) { padding-left: 0; padding-right: 0; }
 /* Side by side, each half scrolls on its own, as the theme editor's (the owner's, 7 December 2026): the value on the left,
