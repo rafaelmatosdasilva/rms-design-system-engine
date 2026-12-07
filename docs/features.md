@@ -363,7 +363,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Early development** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
 
-[3 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
+[5 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
 *Today: each prop is a control read from Figma and the code. The controls are still being tuned, so some props are missing or not shown well.*
 
