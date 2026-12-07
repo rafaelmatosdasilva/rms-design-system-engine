@@ -1080,6 +1080,8 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 /* Tokens: every column head one label style, the modes' as the name's (the owner's, 1 December 2026: the modes' heads,
    not sortable, fell back to a bigger, brighter heading) */
 #tokens .cc-tk-table thead th:not(#cc-none):not(#cc-none-2), #tokens .cc-tk-table thead th button:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
+/* The column it is sorted by reads in the text colour, as every sorted head of the page does (the owner's, 7 December 2026). */
+#tokens .cc-tk-table thead th:is([aria-sort="ascending"], [aria-sort="descending"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3), #tokens .cc-tk-table thead th:is([aria-sort="ascending"], [aria-sort="descending"]) .cc-mx-sort:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { color: var(--cc-text); }
 /* The Playground, layout A (the owner's choice, 1 December 2026): no boxes. The preview and its controls between two
    lines that run the full width, one vertical line between them; under them the tokens and the code side by side, their
    tables' lines from edge to edge as every table's are. */

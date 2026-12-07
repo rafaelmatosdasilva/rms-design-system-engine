@@ -228,7 +228,7 @@
 .cc-dep-heads:not(#cc-none) { position: relative; z-index: 3; }   /* the heads' line over the columns' top edge: still there as they scroll under it (the owner's, 6 December 2026) */
 /* The token editor (12-dependencies.js, whatIf): the theme editor's split, the value on the left, the components it changes on the right. */
 /* as wide as the theme editor: the components need the room the page's 900px panels do not have */
-@media (min-width: 721px) { #cc-whatif-panel.cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }
+@media (min-width: 721px) { :is(#cc-whatif-panel, #cc-new-theme-panel).cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }   /* Create new theme… as wide as the Token editor (the owner's, 7 December 2026) */
 .cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
 .cc-wi-chain { margin: var(--cc-space-s) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }   /* each token in its pill, as the token panel lists them */
 .cc-wi-chain .cc-tk-alias { max-width: 100%; }
@@ -239,7 +239,7 @@
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
 .cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
 .cc-wi-head .cc-wi-mode { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
-.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-m); }   /* the cards 12px apart, each its own name inside */
+.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-l); }   /* the cards 16px apart, each its own name inside (the owner's, 7 December 2026: more room between them) */
 .cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* a card: the preview and its component's name together, one line round both (the owner's, 7 December 2026) */
 .cc-wi-item > .cc-wi-stage:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; }   /* the card draws the edge */
 .cc-wi-item > figcaption:not(#cc-none) { padding: var(--cc-space-s) var(--cc-space-m); border-top: var(--cc-line); }   /* its name under the preview, inside the card */

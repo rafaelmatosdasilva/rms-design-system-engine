@@ -127,6 +127,10 @@
 .cc-cp-col[hidden], .cc-cp-tok[hidden], .cc-cp-none[hidden] { display: none; }
 .cc-cp-tok { appearance: none; font-weight: var(--cc-text-weight); display: flex; align-items: center; gap: var(--cc-space-m); width: 100%; min-height: calc(var(--cc-control-h) - var(--cc-space-xs)); padding: var(--cc-space-s); margin: 0; border: 0; border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); font-family: inherit; font-size: var(--cc-s); text-align: left; cursor: pointer; }
 .cc-cp-tok:hover { background: var(--cc-hover-fill); }
+/* A token that reads the field's own, offered but not taken: muted, the reason under its names. */
+.cc-cp-tok.is-loop:not(#cc-none) { color: var(--cc-muted); cursor: not-allowed; }
+.cc-cp-tok.is-loop:hover { background: transparent; }
+.cc-cp-loop { display: block; margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-cp-tok[aria-pressed="true"] { background: var(--cc-a3); }
 .cc-cp-chip { flex: none; width: 1.125rem; height: 1.125rem; border-radius: var(--cc-radius-s); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }
 .cc-cp-none { margin: 0; padding: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-muted); }

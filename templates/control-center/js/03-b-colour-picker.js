@@ -38,12 +38,13 @@
     // The table's rule (tkExportOfPath, 11): each part of the Figma name in lower case, its words joined by dashes.
     var codeName = function (r) { if (!((window.CC && CC.allVars) || []).length) return r.v; return '--' + String(r.name).split('/').map(function (x) { return String(x).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); };
     var listHTML = function (rows) {
-      var html = '', col = null;
+      var html = '', col = null, loops = ' ' + ((field && field.getAttribute('data-loops')) || '') + ' ';   // the tokens its editor says read this field's own (a link back would be a loop)
       rows.forEach(function (r) {
         if (r.col !== col) { col = r.col; html += '<div class="cc-cp-col">' + escC(col) + '</div>'; }
         var code = codeName(r), fig = escC(r.name).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>');
-        html += '<button type="button" class="cc-cp-tok" data-hex="' + r.hex + '" data-var="' + escC(r.v) + '" data-name="' + escC(r.name) + '" data-find="' + escC((r.col + ' ' + r.name + ' ' + code).toLowerCase()) + '" title="' + escC(code + '\n' + r.name + ' · ' + r.hex) + '" aria-pressed="false"><span class="cc-cp-chip" style="background:' + r.hex + '"></span>'
-          + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + escC(code) + '</bdi></span>' + (code !== r.name ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + fig + '</bdi></span>' : '') + '</span></button>';
+        var loop = loops.indexOf(' ' + r.v + ' ') >= 0;
+        html += '<button type="button" class="cc-cp-tok' + (loop ? ' is-loop" disabled' : '"') + ' data-hex="' + r.hex + '" data-var="' + escC(r.v) + '" data-name="' + escC(r.name) + '" data-find="' + escC((r.col + ' ' + r.name + ' ' + code).toLowerCase()) + '" title="' + escC(code + '\n' + r.name + ' · ' + r.hex + (loop ? '\nIt reads this token in this mode: linked back, the two would loop' : '')) + '" aria-pressed="false"><span class="cc-cp-chip" style="background:' + r.hex + '"></span>'
+          + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + escC(code) + '</bdi></span>' + (code !== r.name ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + fig + '</bdi></span>' : '') + (loop ? '<span class="cc-cp-loop">Reads this token</span>' : '') + '</span></button>';
       });
       return html || '<p class="cc-cp-none">The system has no colour tokens.</p>';
     };

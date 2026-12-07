@@ -286,3 +286,8 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-ts-preview:fullscreen .cc-ts-hitbox { display: none !important; }
 #cc-theme-panel .pg-ctl.cc-ts-has-under { flex-wrap: wrap; row-gap: 0; }
 #cc-theme-panel .cc-ts-has-under > .cc-ts-mixed { flex: 1 0 100%; padding-top: var(--cc-space-xs); }   /* under the label and the field, the row's whole width */
+/* Create new theme…'s panel while it is coming soon: the Coming soon down the whole height the panel has under its head,
+   what it says in the middle (the owner's, 7 December 2026). */
+#cc-new-theme-panel .cc-tk-detail:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; }
+#cc-new-theme-panel .cc-panel-body:not(#cc-none), #cc-new-theme-panel .cc-ts-soon { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+#cc-new-theme-panel .cc-ts-soon > .cc-soon-page:not(#cc-none) { flex: 1 1 auto; }
