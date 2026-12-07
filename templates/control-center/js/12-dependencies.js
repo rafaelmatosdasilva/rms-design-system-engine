@@ -362,17 +362,35 @@
         }
         return { el: k, say: say, unseen: unseen, why: own };
       };
+      // A colour is tried in each of the system's colour modes, as the theme editor sets a token: a Light and a Dark field,
+      // each a swatch, its value and its way back (the owner's, 7 December 2026). Any other token has one value.
+      var AX = (CC.axes || []).filter(function (a) { return a.colour && a.attr && (a.values || []).length > 1; })[0] || null;
+      var MODES = hex && AX ? AX.values.slice().sort(function (a, b) { return /dark|night/i.test(a.label) - /dark|night/i.test(b.label); }) : [];
+      // Its value now in a mode, read where that mode is drawn (inside the brand, as a preview is).
+      var readIn = function (m) { var pr = document.createElement('div'); pr.className = 'cc-wi-view'; pr.style.cssText = 'position:absolute;visibility:hidden'; pr.setAttribute(AX.attr, m.value); document.body.appendChild(pr); var v = getComputedStyle(pr).getPropertyValue(n.v).trim(); pr.remove(); return v; };
+      var FIELDS = MODES.length ? MODES.map(function (m) { return { key: m.value, label: m.label, now: readIn(m) || now }; }) : [{ key: '', label: '', now: now }];
+      var WI_RESET = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 0 1.5-3.5"/><path d="M3 3v2.5h2.5"/></svg>';
+      var fieldHTML = function (f) {
+        return '<label class="cc-ts-colour cc-input cc-wi-mode-field" data-mode="' + esc(f.key) + '">'
+          + (hex ? '<input type="color" class="cc-wi-pick" value="' + esc(hexOf(f.now) || hex) + '" aria-label="' + esc((f.label ? f.label + ' ' : '') + 'colour') + '">' : '')
+          + '<input type="text" class="cc-ts-hex cc-wi-val" id="cc-wi-val-' + FIELDS.indexOf(f) + '" value="' + esc(f.now) + '" spellcheck="false" aria-label="' + esc((f.label ? f.label + ' ' : '') + 'value of ' + n.v) + '">'
+          + '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-wi-undo" title="Back to where it started" aria-label="' + esc((f.label ? f.label + ' ' : '') + 'back to where it started') + '" hidden>' + WI_RESET + '</button>'
+          + (f.label ? '<span class="cc-ts-mode-tag">' + esc(f.label) + '</span>' : '') + '</label>';
+      };
       var form = '<div class="cc-ts cc-wi-form">'
-        // The value, and beside it the switch between it (After) and the value it has now (Before), the field saying which.
-        + panelCard('Value', '<div class="cc-wi-field"><label class="cc-wi-label" for="cc-wi-val">Try a value for <code>' + esc(n.v) + '</code></label><span class="cc-wi-inputs">'
-          + (hex ? '<input type="color" class="cc-dep-try-pick" value="' + hex + '" aria-label="Pick a colour">' : '')
-          + '<input type="text" class="cc-input cc-wi-val" id="cc-wi-val" value="' + esc(now) + '" spellcheck="false"><span class="cc-wi-compare"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-before cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></span></span></div>'
-          + '<p class="cc-wi-was">Now <code>' + esc(now) + '</code><span class="cc-wi-note"> · Nothing is saved.</span></p>'
-          + '<p><button type="button" class="cc-btn cc-btn--s cc-wi-reset" hidden>Reset</button></p>')
+        // As the theme editor's rows (the owner's, 7 December 2026): the token's value in each mode on one line, as a colour
+        // is set there, and under it the switch between the values tried (After) and the ones it has now (Before).
+        + panelCard('Value', '<div class="pg-controls">'
+          + '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-0">' + esc(FIELDS.length > 1 ? 'Colour' : 'Value') + '</label><div class="cc-ts-field">'
+          + (FIELDS.length > 1 ? '<div class="cc-ts-pair">' + FIELDS.map(fieldHTML).join('') + '</div>' : fieldHTML(FIELDS[0])) + '</div></div>'
+          + '<div class="pg-ctl cc-wi-compare"><span class="cc-mode-label" id="cc-wi-cmp-l">Compare</span><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
+          + '</div>'
+          + '<p class="cc-wi-was">Now ' + FIELDS.map(function (f) { return (f.label ? esc(f.label) + ' ' : '') + '<code>' + esc(f.now) + '</code>'; }).join(' · ') + ' in <code>' + esc(n.v) + '</code><span class="cc-wi-note"> · Nothing is saved.</span></p>')
         + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li><code>' + esc(x.name) + '</code></li>'; }).join('') + '</ul>' : ''))
         + '</div>';
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
+        + (MODES.length ? '<div class="cc-switch cc-switch--default cc-ts-seg cc-wi-mode" role="group" aria-label="Components drawn in">' + MODES.map(function (m) { return '<button type="button" data-v="' + esc(m.value) + '" aria-pressed="false">' + esc(m.label) + '</button>'; }).join('') + '</div>' : '')
         + '</div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
           var t = through(c), pr = prep(c);
@@ -399,21 +417,37 @@
       };
       Array.prototype.forEach.call(after, rewire);
       fill();
-      var txt = root.querySelector('.cc-wi-val'), pk = root.querySelector('.cc-dep-try-pick'), reset = root.querySelector('.cc-wi-reset');
-      // After (the switch on, as it opens): the value tried; Before: the components as they are, the same views.
-      var cmp = root.querySelector('.cc-wi-cmp'), tried = '';
+      // After (the switch on, as it opens): the values tried; Before: the components as they are, the same views. The views
+      // are drawn in one mode at a time, the page's own as it opens, and the one whose field is being changed.
+      var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode button');
+      var shown = MODES.length ? (MODES.filter(function (m) { return m.value === document.documentElement.getAttribute(AX.attr); })[0] || MODES[0]).value : '';
+      var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo') }; });
       var show = function () {
-        var on = cmp.getAttribute('aria-checked') === 'true', v = on && tried ? tried : now;
-        Array.prototype.forEach.call(after, function (el) { if (on && tried && tried !== now) el.style.setProperty(n.v, tried); else el.style.removeProperty(n.v); });
-        if (txt.value.trim() !== v) txt.value = v;   // Before: the value it was; After: the one tried
-        if (pk) { var h3 = hexOf(v); if (h3) pk.value = h3; }
+        var on = cmp.getAttribute('aria-checked') === 'true', t = tried[shown];
+        Array.prototype.forEach.call(after, function (el) {
+          // The view in the mode shown, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
+          if (AX && MODES.length) { el.setAttribute(AX.attr, shown); var lab = (MODES.filter(function (m) { return m.value === shown; })[0] || {}).label || shown; el.style.colorScheme = /dark|night/i.test(lab + ' ' + shown) ? 'dark' : 'light'; }
+          if (on && t && t !== (FIELDS.filter(function (f) { return f.key === shown; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
+        });
+        boxes.forEach(function (b) {
+          var v = on && tried[b.f.key] ? tried[b.f.key] : b.f.now;   // Before: the value it was; After: the one tried
+          if (b.txt.value.trim() !== v) b.txt.value = v;
+          if (b.pk) { var h3 = hexOf(v); if (h3) b.pk.value = h3; }
+          b.undo.hidden = !tried[b.f.key] || tried[b.f.key] === b.f.now;
+        });
+        Array.prototype.forEach.call(segB, function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === shown)); });
       };
-      var set = function (val) { tried = val; cmp.setAttribute('aria-checked', 'true'); show(); reset.hidden = !val || val === now; };   // a value typed is seen: back to After
-      txt.addEventListener('input', function () { set(txt.value.trim()); if (pk) { var h2 = hexOf(txt.value.trim()); if (h2) pk.value = h2; } });
-      if (pk) pk.addEventListener('input', function () { txt.value = pk.value; set(pk.value); });
-      reset.addEventListener('click', function () { txt.value = now; if (pk) pk.value = hex; set(''); txt.focus(); });
+      var set = function (b, val) { tried[b.f.key] = val; shown = b.f.key; cmp.setAttribute('aria-checked', 'true'); show(); };   // a value typed is seen, in its mode: back to After
+      boxes.forEach(function (b) {
+        b.txt.addEventListener('input', function () { set(b, b.txt.value.trim()); });
+        if (b.pk) b.pk.addEventListener('input', function () { b.txt.value = b.pk.value; set(b, b.pk.value); });
+        b.box.addEventListener('focusin', function () { if (shown !== b.f.key && MODES.length) { shown = b.f.key; show(); } });
+        b.undo.addEventListener('click', function (e) { e.preventDefault(); set(b, ''); b.txt.focus(); });
+      });
+      Array.prototype.forEach.call(segB, function (x) { x.addEventListener('click', function () { shown = x.getAttribute('data-v'); show(); }); });
       cmp.addEventListener('click', function () { cmp.setAttribute('aria-checked', cmp.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); show(); });
-      (pk || txt).focus({ preventScroll: true });
+      show();
+      (boxes[0].pk || boxes[0].txt).focus({ preventScroll: true });
       return true;
     };
     tkMapHost.whatIf = function (name, from) { return whatIf(BY['t:' + name] || BY_VAR[name], from); };

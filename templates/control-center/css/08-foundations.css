@@ -157,7 +157,6 @@
 .cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
 .cc-dep-places { flex: none; align-self: center; }
 /* The token editor: a value tried on the components it reaches, drawn live, never saved. */
-.cc-dep-try-pick { width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); background: none; }
 /* Impact, as an impact plugin for Figma ranks it: a tier's head over its tokens, and its dot. */
 .cc-dep-tier:not([hidden]) { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; flex: none; height: var(--cc-dep-tier-h); padding: 0 var(--cc-space-m); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); background: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* each impact's name stays over its list as it scrolls, in the column heads' type, framed as the nodes are (the owner's, 6 December 2026) */
 .cc-dep-tier[hidden] { display: none; }
@@ -234,9 +233,6 @@
 /* The token editor (12-dependencies.js, whatIf): the theme editor's split, the value on the left, the components it changes on the right. */
 /* as wide as the theme editor: the components need the room the page's 900px panels do not have */
 @media (min-width: 721px) { #cc-whatif-panel.cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }
-.cc-wi-field { display: flex; flex-direction: column; gap: var(--cc-space-s); }
-.cc-wi-inputs { display: flex; align-items: center; gap: var(--cc-space-s); }
-.cc-wi-inputs > .cc-wi-compare { flex: none; margin-left: var(--cc-space-s); }
 .cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
 .cc-wi-was { margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-wi-chain { margin: var(--cc-space-s) 0 0; padding-left: var(--cc-space-l); }
@@ -245,12 +241,19 @@
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
 .cc-wi-count { color: var(--cc-muted); }
-.cc-wi-compare { display: inline-flex; align-items: center; gap: var(--cc-space-s); font-size: var(--cc-s); text-transform: none; letter-spacing: normal; font-family: var(--cc-font-text); }
+.cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
+.cc-wi-head .cc-ts-seg:not(#cc-none) { width: auto; flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
 .cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-m); }
 .cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); min-width: 0; }
-.cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; background: var(--cc-bg-2); border-radius: var(--cc-control-radius); }
+.cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
 .cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
 .cc-wi-item figcaption { font-size: var(--cc-s); }
 .cc-wi-via { color: var(--cc-muted); }
 .cc-wi-unseen { display: block; color: var(--cc-muted); }
 
+/* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
+   each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
+.cc-wi-form .pg-controls > .pg-ctl:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); padding-bottom: var(--cc-space-m); }
+.cc-wi .cc-ts-colour.cc-input:not(#cc-none) { padding-block: var(--cc-space-xs); }
+.cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: var(--cc-space-xxs); color: var(--cc-muted); }
+.cc-wi-was:not(#cc-none) { margin-top: var(--cc-space-m); }
