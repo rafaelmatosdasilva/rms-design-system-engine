@@ -333,7 +333,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
 
-[4 deterministic checks](collaboration.md#what-the-page-is-checked-for)
+[13 deterministic checks](collaboration.md#what-the-page-is-checked-for)
 
 *Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
 
