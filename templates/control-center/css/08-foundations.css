@@ -290,3 +290,6 @@
 /* The value's sections close up: no card padding between them, one step of room (it was 64px of nothing under Compare). */
 .cc-wi-form > .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; padding-bottom: 0; }
 .cc-ts.cc-wi-form:not(#cc-none) { gap: var(--cc-space-l); }
+/* The token editor's Light and Dark one over the other, each the full width, so a value or a token's name reads whole
+   (the owner's, 7 December 2026). */
+.cc-wi .cc-ts-pair:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); }
