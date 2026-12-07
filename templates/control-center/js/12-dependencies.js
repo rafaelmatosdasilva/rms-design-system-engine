@@ -388,7 +388,7 @@
           + '')
         // What changes: the tokens the value runs through, folded away as the editor opens, its head a toggle with how many
         // (the owner's, 7 December 2026), as the menu's areas fold.
-        + panelCard({ html: '<button type="button" class="cc-wi-fold" aria-expanded="false" aria-controls="cc-wi-changes">' + (typeof CHEV_DOWN === 'string' ? CHEV_DOWN : '') + '<span>What changes</span>' + countHTML(cs.length) + '</button>' },
+        + panelCard({ html: '<button type="button" class="cc-wi-fold" aria-expanded="false" aria-controls="cc-wi-changes">' + '<svg class="cc-area-chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>' + '<span>What changes</span>' + countHTML(cs.length) + '</button>' },
           '<div class="cc-row-detail-body" id="cc-wi-changes" hidden><p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li>' + (tkMapHost.pill ? tkMapHost.pill(x.name) : '<code>' + esc(x.name) + '</code>') + '</li>'; }).join('') + '</ul>' : '') + '</div>', { bare: true })
         + '</div>';

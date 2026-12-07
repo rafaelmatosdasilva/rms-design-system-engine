@@ -309,9 +309,10 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 :root.cc-panel-dragging, :root.cc-panel-dragging * { cursor: col-resize !important; user-select: none; }
 .pg-preview { min-width: 0; overflow: auto; padding: var(--cc-space-xl); display: flex; align-items: safe center; align-content: safe center; justify-content: safe center; gap: var(--cc-space-m); flex-wrap: wrap; position: relative; isolation: isolate; }   /* a component wider than the stage scrolls inside it, never over the controls */
 /* A transparency checkerboard over the system's own page surface: a transparent component shows it, an opaque one covers it. */
-.pg-preview, .pg-frame, .pg-compare-stage, .cc-wi-view {
+/* One stage for every preview (the Playground's, its story, the token editor's), its checker faint (the owner's, 7 December 2026). */
+.pg-preview, .pg-frame, .pg-compare-stage, .cc-wi-view, .pg-preview-col > .pg-story {
   background-color: var(--cc-stage, var(--cc-bg));
-  --cc-checker: var(--cc-a2);
+  --cc-checker: var(--cc-a1);
   background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%);
   background-size: 16px 16px; background-position: 0 0, 8px 8px; }   /* square: the stage's bars round its corners */
 .pg-actions { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
@@ -1257,9 +1258,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
    it, unseen, for what reads markup (its tokens, its code, its variants). The frame is as tall as its story. */
 .pg-preview-col > .pg-preview.pg-preview--model { position: absolute; inset: 0 auto auto 0; width: 100%; visibility: hidden; pointer-events: none; z-index: -1; }
 .pg-preview-col > .pg-story { min-width: 0; min-height: 140px; overflow: auto; flex-shrink: 1; display: flex; align-items: safe center; justify-content: safe center; padding: var(--cc-space-m);
-  background-color: var(--cc-stage, var(--cc-bg)); --cc-checker: var(--cc-a2);
-  background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%);
-  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+}   /* its stage: the common one above */
 .pg-story-frame { display: block; flex: none; width: 100%; height: 120px; border: 0; padding: 0; margin: 0; background: transparent; color-scheme: normal; visibility: hidden; }
 .pg-story-frame.is-drawn { visibility: visible; }
 /* Inspecting a story: the marks laid over its frame, where it is drawn, catching the clicks its controls would take. */

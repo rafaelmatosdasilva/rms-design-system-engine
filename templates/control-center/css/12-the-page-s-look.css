@@ -1104,7 +1104,10 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 @container (max-width: 720px) { .pg-preview-card > .pg-panel:not(#cc-none) { padding-left: var(--cc-main-pad); } }
 /* A preview's stage follows the mode chosen for it, not the page's (the owner's, 1 December 2026): the mode switch sets
    the preview's color-scheme, and light-dark() picks the stage and its checker by it. */
-.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 7%, transparent), color-mix(in srgb, var(--cc-stage-light) 7%, transparent)); }
+.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); }
+/* Every stage's checker one faint step of the other mode's ground, so it reads as a stage and never competes with the
+   component on it (the owner's, 7 December 2026: 3.5%, was 7%). */
+.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none), .pg-preview-col > .pg-story:not(#cc-none) { --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 3.5%, transparent), color-mix(in srgb, var(--cc-stage-light) 3.5%, transparent)); }
 /* Every button in the Playground's bars one height: the mode's icon button as tall and wide as the others. */
 .pg-stage-bar .cc-btn--icon:not(#cc-none):not(#cc-none-2) { width: var(--cc-control-h); height: var(--cc-control-h); min-height: var(--cc-control-h); }
 /* The Playground's Tokens: a table with its head, in the Tokens page's label style, in view as it scrolls. */

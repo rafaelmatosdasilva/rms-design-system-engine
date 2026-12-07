@@ -290,3 +290,6 @@
 .cc-wi-fold .cc-area-chev { width: 12px; height: 12px; flex: none; transition: transform var(--cc-fast); }
 .cc-wi-fold[aria-expanded="false"] .cc-area-chev { transform: rotate(-90deg); }
 #cc-whatif-panel .cc-wi-form .pg-inspect-head:has(.cc-wi-fold[aria-expanded="false"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-bottom: 0; margin-bottom: 0; }
+/* The value's sections close up: no card padding between them, one step of room (it was 64px of nothing under Compare). */
+.cc-wi-form > .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; padding-bottom: 0; }
+.cc-ts.cc-wi-form:not(#cc-none) { gap: var(--cc-space-l); }
