@@ -89,6 +89,7 @@
   --cc-dot-radius: 2px;   /* a status dot is a small square with softened corners, never a circle (the owner's, 1 December 2026) */
   --cc-underline-offset: 3px;   /* every underline the page draws (a link, a hovered action): one distance under its words */
   --cc-focus-offset: 1px;   /* every focus ring's distance from what it rings */
+  --cc-focus-room: calc(2px + var(--cc-focus-offset));   /* how far a focus ring reaches past what it rings (its 2px and its offset): the room a box that clips leaves for it */
   --cc-panel-w: min(80vw, 72rem);
   --cc-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
   --cc-card-gap: calc(var(--cc-space-xl) + var(--cc-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */

@@ -442,6 +442,17 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A colour, text size, weight, line height, radius or space the page writes outside the template's own values, or a font that is neither the page's two nor the system's.
 - An accessibility problem in the markup of the control center page itself.
 - A figure the page shows that the files the engine wrote do not bear out, counted again by a second path.
+- A shadow on one of the control center's own pages cut by a box around it that clips, at a width or in a colour mode.
+- A focus ring on one of the control center's own pages cut by a box around it that clips, so the keyboard's place is hard to see.
+- Content on one of the control center's own pages that fills a rounded box's corner squarely, past its rounding.
+- Words on one of the control center's own pages drawn over other words.
+- Words on one of the control center's own pages drawn in a font the browser stood in for, because the font named did not load.
+- A scrolling box on one of the control center's own pages too small to scroll through.
+- A scrolling box on one of the control center's own pages that keeps the wheel at its end, so the page below cannot be reached.
+- The end of one of the control center's own pages left under a bar fixed to the bottom, however far it is scrolled.
+- An error one of the control center's own pages reports as it opens.
+
+The last nine are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
 ## Try components in a playground
 
