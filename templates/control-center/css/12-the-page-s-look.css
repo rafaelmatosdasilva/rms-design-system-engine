@@ -1326,7 +1326,11 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 /* Tokens' filters already run edge to edge in their own box: no reach past it */
 #tokens .cc-tk-main > .cc-todo-head > .pg-par-sum.cc-tk-filter:not(#cc-none):not(#cc-none-2) { margin-inline: 0; padding-left: var(--cc-page-x); padding-right: var(--cc-page-x); }   /* its first chip under the title's first letter, as the table's first column is */
 /* A token's group, the start of its Figma path, dimmed under what tells it apart (the owner's, 3 December 2026) */
-.cc-tk-figma-g { color: color-mix(in srgb, var(--cc-muted) 60%, transparent); }
+/* A Figma name's group in the muted colour and its own last part a step brighter: both pass 4.5:1 on every ground in
+   both modes, a row under the pointer included (the group at 60% of the muted colour gave 2.6 to 3.3:1) (the owner's,
+   7 December 2026). */
+.cc-tk-figma-g { color: var(--cc-muted); }
+.cc-tk-figma:has(> bdi > .cc-tk-figma-g), .cc-tk-figma:has(> .cc-tk-figma-g) { color: var(--cc-text-2); }
 /* A value in the token's panel: its swatch a step away from what it reads, as in the table */
 .cc-tk-vgrid .cc-tk-vals:not(#cc-none) { gap: var(--cc-space-s); }
 /* Tokens keeps the page's one distance between its filter and its table, 32px, 40px on wide screens (the owner's,
