@@ -138,7 +138,7 @@ Why the engine can be trusted with a team's code, design files and credentials: 
 - **Complete mediation.** Every UI edit the AI makes is checked as it is made, and changes to the engine's own records wait for the person.
 - **Economy of mechanism.** No npm dependencies: plain Node modules, so there is little third-party code to trust.
 - **Open design.** The code, tests, release workflow and this case are public; nothing relies on being hidden.
-- **Separation of duties.** The privacy check, the test suite and CodeQL must all pass before anything merges to main.
+- **Separation of duties.** The privacy check, the test suite on Ubuntu and on Windows, and CodeQL must all pass before anything merges to main.
 
 ### Common weaknesses countered
 
@@ -153,7 +153,7 @@ Why the engine can be trusted with a team's code, design files and credentials: 
 
 ### How this is checked
 
-- **On every change:** the full test suite (more than 3,000 tests, including planted mistakes and property tests with fast-check), CodeQL code scanning, and the privacy check, all required before a merge.
+- **On every change:** the full test suite (more than 3,000 tests, including planted mistakes and property tests with fast-check) on Ubuntu and on Windows, CodeQL code scanning, and the privacy check, all required before a merge.
 - **Every week:** OpenSSF Scorecard, on every change to main as well; and Dependabot, which opens one pull request for the pinned actions that moved.
 - **Every day, an advisory under a parent with no release to move to** (Create React App, Next.js's exact PostCSS):
   an npm override is written for it, to the smallest version npm audit then finds clean, and its pull request merges
