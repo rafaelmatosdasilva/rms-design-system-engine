@@ -323,7 +323,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 /* A property's row: its name on the left, its control on the right, one line (a switch, a small segmented control, a
    dropdown or a field); Width keeps its full segmented control under its name. */
 /* A property's row control: 32px, the knob of its switch as tall as a segmented control's option inside it. */
-.pg-controls { --pg-row-ctl: calc(var(--cc-control-h) - var(--cc-space-s)); --pg-knob: calc(var(--pg-row-ctl) - var(--cc-line-width, 1px) * 2 - var(--cc-space-xs) * 2); }   /* the knob 4px inside its track all round */
+.pg-controls, .cc-wi-compare { --pg-row-ctl: calc(var(--cc-control-h) - var(--cc-space-s)); --pg-knob: calc(var(--pg-row-ctl) - var(--cc-line-width, 1px) * 2 - var(--cc-space-xs) * 2); }   /* the knob 4px inside its track all round */
 .pg-controls > .pg-ctl { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--cc-space-m); min-height: calc(var(--cc-control-h) + var(--cc-space-xs) + var(--cc-space-s)); padding-block: var(--cc-space-s); border-bottom: var(--cc-line); }   /* 4px more room above and below each row */
 .pg-controls > .pg-ctl > .pg-ctl-label, .pg-ctl.pg-width > .pg-ctl-label { font-size: var(--cc-m); color: var(--cc-text-2); }   /* a property's name in the page's running text size
    (13px), as a list's words are */

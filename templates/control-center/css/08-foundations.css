@@ -246,14 +246,9 @@
 .cc-wi-count { color: var(--cc-muted); }
 .cc-wi-compare { display: inline-flex; align-items: center; gap: var(--cc-space-s); font-size: var(--cc-s); text-transform: none; letter-spacing: normal; font-family: var(--cc-font-text); }
 .cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-m); }
-.cc-wi.is-comparing .cc-wi-grid { grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); }
 .cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); min-width: 0; }
-.cc-wi-views { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--cc-space-s); }
 .cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; background: var(--cc-bg-2); border-radius: var(--cc-control-radius); }
-.cc-wi-view[hidden] { display: none; }
-.cc-wi-view > :not(.cc-wi-tag) { flex: none; transform-origin: center; pointer-events: none; }
-.cc-wi-tag { position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-wi-tag[hidden] { display: none; }
+.cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
 .cc-wi-item figcaption { font-size: var(--cc-s); }
 .cc-wi-via { color: var(--cc-muted); }
 .cc-wi-unseen { display: block; color: var(--cc-muted); }

@@ -289,10 +289,10 @@
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li><code>' + esc(x.name) + '</code></li>'; }).join('') + '</ul>' : ''))
         + '</div>';
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
-        + '<label class="cc-wi-compare"><input type="checkbox" class="cc-wi-cmp"> Show them as they are now too</label></div>'
+        + '<span class="cc-wi-compare"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-before cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></span></div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
           var t = through(c), st = stateOf(c);
-          return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-views"><div class="cc-wi-view cc-wi-before" hidden><span class="cc-wi-tag">Now</span></div><div class="cc-wi-view cc-wi-after"><span class="cc-wi-tag" hidden>Tried</span></div></div>'
+          return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-view cc-wi-after"></div>'
             + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (st && st.opt ? ' · ' + esc(cap(st.word)) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
             + (st && !st.opt ? (nestOf(c, st) ? ' · ' + esc(cap(st.word)) + ' ' + esc(nestOf(c, st).name) + ' in its slot' : '<span class="cc-wi-unseen">Changes only in its ' + esc(st.word) + ' state, which this preview cannot draw.</span>') : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
@@ -312,25 +312,20 @@
       var fill = function () {
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
           var c = BY[f.getAttribute('data-c')];
-          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view:not([hidden])'), function (v) { var old = v.querySelector(':scope > :not(.cc-wi-tag)'); if (old) old.remove(); place(v, c); });
+          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { var old = v.firstElementChild; if (old) old.remove(); place(v, c); });
         });
       };
       Array.prototype.forEach.call(after, rewire);
       fill();
       var txt = root.querySelector('.cc-wi-val'), pk = root.querySelector('.cc-dep-try-pick'), reset = root.querySelector('.cc-wi-reset');
-      var set = function (val) {
-        Array.prototype.forEach.call(after, function (el) { if (val && val !== now) el.style.setProperty(n.v, val); else el.style.removeProperty(n.v); });
-        reset.hidden = !val || val === now;
-      };
+      // After (the switch on, as it opens): the value tried; Before: the components as they are, the same views.
+      var cmp = root.querySelector('.cc-wi-cmp'), tried = '';
+      var show = function () { var on = cmp.getAttribute('aria-checked') === 'true'; Array.prototype.forEach.call(after, function (el) { if (on && tried && tried !== now) el.style.setProperty(n.v, tried); else el.style.removeProperty(n.v); }); };
+      var set = function (val) { tried = val; cmp.setAttribute('aria-checked', 'true'); show(); reset.hidden = !val || val === now; };   // a value typed is seen: back to After
       txt.addEventListener('input', function () { set(txt.value.trim()); if (pk) { var h2 = hexOf(txt.value.trim()); if (h2) pk.value = h2; } });
       if (pk) pk.addEventListener('input', function () { txt.value = pk.value; set(pk.value); });
       reset.addEventListener('click', function () { txt.value = now; if (pk) pk.value = hex; set(''); txt.focus(); });
-      root.querySelector('.cc-wi-cmp').addEventListener('change', function (e) {
-        var on = e.target.checked; root.classList.toggle('is-comparing', on);
-        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-before'), function (v) { v.hidden = !on; });
-        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-after > .cc-wi-tag'), function (t) { t.hidden = !on; });
-        fill();
-      });
+      cmp.addEventListener('click', function () { cmp.setAttribute('aria-checked', cmp.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); show(); });
       (pk || txt).focus({ preventScroll: true });
       return true;
     };
