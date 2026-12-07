@@ -1,3 +1,7 @@
+  // The page's search and clear marks, one drawing for the page's search and every column's (a column drawn before the page's
+  // search, as the token map opened at its address is, has it too: the owner's, 7 December 2026).
+  var SEARCH_MARK = '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>';
+  var CLEAR_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   /* ── Overview ─────────────────────────────────────────────────────────────────────────────────────────────── */
   // The menu's first group under its own label, as Foundations and Components are under theirs.
   (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Audit'; nav.appendChild(lab); })();
@@ -147,10 +151,10 @@
       bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
       bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'List', mark: 'table' }, { v: 'bento', label: 'Bento', mark: 'bento' }], 'View')
         + '<span class="cc-cards-find" hidden><span class="cc-search-field" role="search"><input type="search" class="cc-input" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden></button></span></span></div>';
-      // The page's own search marks (its icon, its clear button), once the page has drawn its search
-      setTimeout(function () { var ps = document.getElementById('cc-search'), sm = ps && ps.querySelector('.cc-search-mark'), cm = ps && ps.querySelector('.cc-search-clear'); if (sm) bq.insertAdjacentHTML('beforebegin', sm.outerHTML); if (cm) bclr.innerHTML = cm.innerHTML; }, 0);
       grid.classList.add('cc-bento');
       bq = bar.querySelector('.cc-cards-find input'); bclr = bar.querySelector('.cc-cards-find .cc-search-clear');
+      // The page's own search marks (its icon, its clear button), the page's own drawing of them
+      bq.insertAdjacentHTML('beforebegin', SEARCH_MARK); bclr.innerHTML = CLEAR_MARK;
       bnone = document.createElement('div'); bnone.className = 'cc-cards-none'; bnone.hidden = true; bnone.innerHTML = searchEmptyHTML(what0()); grid.insertAdjacentElement('afterend', bnone);
       // A card hidden when its name does not hold what was typed; the others close up, the bento filling the gaps.
       var bfind = function () {
@@ -762,7 +766,7 @@
   // page's search field. Escape, or leaving it empty, gives the name back, and a press anywhere outside the head closes it,
   // what was typed with it, unless o.keep says the press is on a result. One implementation, every column that finds.
   function columnFind(th, say, o) {
-    var ps = document.getElementById('cc-search'), smark = (ps && ps.querySelector('.cc-search-mark') || {}).outerHTML || '', cmark = (ps && ps.querySelector('.cc-search-clear') || {}).innerHTML || '';   // the page's search is drawn by now
+    var smark = SEARCH_MARK, cmark = CLEAR_MARK;
     th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + smark.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
       + '<span class="cc-search-field cc-col-find" role="search" hidden>' + smark + '<input type="search" class="cc-input" placeholder="' + esc(say) + '" aria-label="' + esc(say) + '" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>');
     var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');

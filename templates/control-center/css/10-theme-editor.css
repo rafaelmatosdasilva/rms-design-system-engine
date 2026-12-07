@@ -86,20 +86,12 @@
 .cc-ts-actions [disabled] { opacity: 0.3; cursor: not-allowed; }
 .cc-ts-field > .cc-ts-dd { display: block; width: 100%; }
 /* Create new theme… unfolded: its four starts under it, a step in. */
-#cc-brand-select-list .cc-ts-new-row .cc-ts-chev { margin-left: auto; transition: transform var(--cc-fast); }
-#cc-brand-select-list .cc-ts-new-row.is-open .cc-ts-chev { transform: rotate(90deg); }
-#cc-brand-select-list .cc-ts-start-sub { display: flex; align-items: center; gap: var(--cc-space-s); padding-left: calc(var(--cc-space-m) + var(--cc-space-l)); }
-@media (prefers-reduced-motion: reduce) { #cc-brand-select-list .cc-ts-new-row .cc-ts-chev { transition: none; } }
 /* Create new theme… and its starts: a mark and its name as far apart as the export menu's (12px), every line 1.5px drawn.
    Figma's mark 1px smaller and From scratch's pencil 2px larger, so the four read one size (the owner's, 7 December 2026);
    each line drawn thicker or thinner by its size, so it stays 1.5px. */
-#cc-brand-select-list .cc-dd-option:is(.cc-ts-new-row, .cc-ts-start-sub):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { gap: var(--cc-space-m); }
-#cc-brand-select-list .cc-dd-option.cc-ts-start-sub:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-left: calc(2 * var(--cc-space-m) + var(--cc-mark)); }   /* its mark under Create new theme…'s name */
-#cc-brand-select-list .cc-ts-start-sub svg { flex: none; width: 16px; height: 16px; stroke-width: 1.5; }
-#cc-brand-select-list .cc-ts-start-sub[data-v$=":figma"] svg { width: 15px; height: 15px; margin-inline: 0.5px; stroke-width: 1.6; }
-#cc-brand-select-list .cc-ts-start-sub[data-v$=":scratch"] svg { width: 18px; height: 18px; margin-inline: -1px; stroke-width: 1.3333; }
+#cc-brand-select-list .cc-dd-option.cc-ts-new-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { gap: var(--cc-space-m); }
 /* Its rows read from the left, the name by its mark: the lists' rows otherwise spread their two ends apart. */
-#cc-brand-select-list .cc-dd-option:is(.cc-ts-new-row, .cc-ts-start-sub):not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
+#cc-brand-select-list .cc-dd-option.cc-ts-new-row:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
 /* A component picked in the preview: its tokens by what they are for, each with its control. */
 #cc-theme-panel .cc-panel-body .pg-inspect-head.cc-ts-pick-head { position: sticky; top: var(--ts-head, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); background: var(--cc-bg-2); border-bottom: var(--cc-line); border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; }   /* as a table's header: stays under the panel's own while its tokens scroll */
 .cc-ts-pick { overflow: visible; }

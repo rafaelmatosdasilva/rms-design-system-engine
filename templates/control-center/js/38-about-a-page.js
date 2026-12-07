@@ -18,7 +18,7 @@
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
     history: 'Everything that changed in the system, newest first. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
-    tokens: 'The table lists every token by the name the export writes, with its Figma name under it. Choose a modifier, such as theme or breakpoint, to see its value in each context, narrow the list by group and type, and export the tokens for your tools.\n\nThe map shows what a change reaches. Choose a token to see the alias tokens that point at it, the components they affect and the products that use them, or list components to see their tokens and products. Sort by most used or by name, press a node to light up its links, and try a new value with Edit value, in the token editor',
+    tokens: 'The table lists every token with its value. Choose a modifier, such as theme or breakpoint, to see each context, narrow the list by group or type, and export the tokens for your tools.\n\nThe map shows what a change reaches. Start from a token or a component to see the tokens, components and products it touches, press a node to light up its links, and try a new value with Edit value.',
     typography: 'Every text style the system has, largest first, each drawn in its own tokens. Each part of a style (its family, size, weight, line height and letter spacing) has a column for every breakpoint, with the token it reads. The family it is set in is shown above.',
     dependencies: 'What a change to one token or component reaches. Choose a token to see every alias token pointing at it, however many steps away, the components they affect and the products that use them. Choose a component to see the tokens bound to it and the products using it. Sorted by most used or by name. Each column has its own search, a pressed node lights up its links, and its arrow opens its details in the side panel.',
     iconography: 'Every icon in the system, at each of its sizes, and the stroke widths they are drawn with.',
@@ -326,10 +326,11 @@
 })();
 
 // A thin divider before each filter and one after the last (the owner's, 3 December 2026), its own element: the page
-// draws nothing on a button. The search's own chips are a list of kinds, not a page's filters, and only have them between.
+// draws nothing on a button. The search's own chips are a list of kinds, not a page's filters, and only have them between;
+// so does a group marked data-seps-between (the token map's Tokens | Components, after the Sort that already ends in one).
 // Put again whenever a bar's chips are drawn again, and touched only when they are not already right, so it never loops.
 function chipSeps(g) {
-  var sep = function (el) { return el && el.classList.contains('cc-chip-sep'); }, bare = !!g.closest('.cc-search-flyout');
+  var sep = function (el) { return el && el.classList.contains('cc-chip-sep'); }, bare = !!g.closest('.cc-search-flyout') || g.hasAttribute('data-seps-between');
   var items = Array.prototype.filter.call(g.children, function (el) { return !sep(el) && !el.classList.contains('cc-mx-clear'); });
   if (!items.length) return;
   var want = [], kids = Array.prototype.slice.call(g.children);

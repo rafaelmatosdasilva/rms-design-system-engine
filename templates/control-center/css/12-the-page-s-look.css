@@ -1352,4 +1352,5 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 .pg-par-sum .cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-block: var(--cc-space-xs) solid transparent; background-clip: padding-box; border-radius: var(--cc-control-radius) / calc(var(--cc-control-radius) + var(--cc-space-xs)); }
 /* The map's Tokens and Components chips: each its mark before its name, as a status chip has its dot (the owner's,
    7 December 2026), drawn as every mark of the page is. */
-.cc-chips .cc-chip > .cc-chip-mark { flex: none; width: var(--cc-mark); height: var(--cc-mark); margin-right: var(--cc-space-s); }
+/* The token map's Sort and Tokens | Components: each as wide as its chips, not stretched across the bar. */
+.cc-tk-filter > .cc-chips:is([aria-label="Sort"], [aria-label="List"]):not(#cc-none) { flex: none; }

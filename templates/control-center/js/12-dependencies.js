@@ -45,16 +45,21 @@
     });
     // The products each component is used in, and in how many places (the audit's own count).
     var USE = {};
-    (DATA.components || []).forEach(function (c) { USE[c.name] = (c.usage || []).map(function (u) { return { name: u.name, places: +u.places || 0, figma: !!u.figmaOnly }; }); });
+    (DATA.components || []).forEach(function (c) { USE[c.name] = (c.usage || []).map(function (u) { return { name: u.name, places: +u.places || 0, figma: !!u.figmaOnly, unread: !!u.codeUnread }; }); });
     // Each product a node too, after the components that it uses (the owner's, 6 December 2026): it reads them.
     (DATA.components || []).forEach(function (c) { (c.usage || []).forEach(function (u) { var id = 'p:' + u.name, p = BY[id] || (BY[id] = { id: id, kind: 'product', name: u.name, sub: '', href: u.href || '', reads: {}, readBy: {}, how: {} }), cn = BY['c:' + c.name]; if (cn) { p.reads[cn.id] = []; cn.readBy[id] = []; } }); });
     var HAS_PRODUCTS = Object.keys(BY).some(function (k) { return BY[k].kind === 'product'; });   // a system with no products named: no column for them
     var places = function (n) { return (USE[n.name] || []).reduce(function (a, u) { return a + u.places; }, 0); };
     var products = function (list) { var p = {}; list.forEach(function (c) { (USE[c.name] || []).forEach(function (u) { p[u.name] = (p[u.name] || 0) + u.places; }); }); return p; };
-    // The products whose screens use these components in Figma while their code builds them by hand: no place in the code
-    // to count, so their node says Figma, never 0 (the owner's, 7 December 2026: "connected, but the counter is zero").
-    var inFigma = function (list) { var p = {}; list.forEach(function (c) { (USE[c.name] || []).forEach(function (u) { if (u.figma) p[u.name] = true; }); }); return p; };
-    var placesHTML = function (k, counts, fig) { return counts[k] > 0 || !fig[k] ? countHTML(counts[k] || 0) : '<span class="cc-dep-tag" title="Its screens use these components in Figma; its code builds them by hand, so there is no place in it to count">In Figma only</span>'; };
+    // The products whose screens use these components in Figma with no place in their code to count: their node says why,
+    // never 0 (the owner's, 7 December 2026: "connected, but the counter is zero"). Either its code was read and builds
+    // them by hand (In Figma only), or this build could not read its code (Code not read).
+    var inFigma = function (list) { var p = {}; list.forEach(function (c) { (USE[c.name] || []).forEach(function (u) { if (u.figma) p[u.name] = 'hand'; else if (u.unread && !p[u.name]) p[u.name] = 'unread'; }); }); return p; };
+    var placesHTML = function (k, counts, fig) {
+      if (counts[k] > 0 || !fig[k]) return countHTML(counts[k] || 0);
+      return fig[k] === 'unread' ? '<span class="cc-dep-tag" title="Its screens use these components in Figma. This build could not read its code, so where they are in it is not known">Code not read</span>'
+        : '<span class="cc-dep-tag" title="Its screens use these components in Figma; its code builds them by hand, so there is no place in it to count">In Figma only</span>';
+    };
     // Everything a change to a node reaches, and everything it is made of: walked once each way, nearest first.
     var walk = function (start, dir, depth) {
       var levels = [], seen = {}; seen[start.id] = 1; var now = [start];

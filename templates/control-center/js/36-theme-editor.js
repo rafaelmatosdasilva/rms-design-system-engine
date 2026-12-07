@@ -22,31 +22,23 @@
     ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
     ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
   ];
-  var CHEVRON = '<svg class="cc-ts-icon cc-ts-chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>';
   var PLUS_ICON = '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
-  // Create new theme… in the Theme choice, last, under a line; it unfolds in the list itself to its four starts, each a
-  // start(trigger, id). With the editor off (Coming soon) the same row is there, every start opening a side panel that
-  // says what is coming (the owner's, 7 December 2026: themes live in the Theme choice only, not in the menu).
+  // Create new theme… in the Theme choice, last, under a line: one row, no unfolding, that closes the list and opens the
+  // side panel, start(trigger) (the owner's, 7 December 2026). With the editor off (Coming soon) the panel says what is
+  // coming; themes live in the Theme choice only, not in the menu.
   function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = 'Create new theme…'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
   function newThemeList(choice, start) {
     var esc = CC.esc, list = choice.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
     var o = list.querySelector('.cc-dd-option[data-v="__ts-new"]');
-    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); o.setAttribute('aria-expanded', 'false'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>' + CHEVRON; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
+    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
     if (list._tsStarts) return; list._tsStarts = true;
-    // Create new theme… opens in the list itself: the four starts under it, each opening the panel on its form. The
-    // list stays open while it unfolds; a start, by the pointer or by Enter, closes it.
+    // Create new theme…, by the pointer or by Enter, closes the list and opens the panel.
     var trigOf = function () { return list.parentElement.querySelector('.cc-select-trigger'); };
     var shut = function () { list.hidden = true; var t = trigOf(); if (t) t.setAttribute('aria-expanded', 'false'); };
-    var unfold = function (row, on) {
-      Array.prototype.forEach.call(list.querySelectorAll('.cc-ts-start-sub'), function (x) { x.remove(); });
-      row.setAttribute('aria-expanded', String(!!on)); row.classList.toggle('is-open', !!on);
-      if (on) row.insertAdjacentHTML('afterend', STARTS.map(function (x) { return '<div class="cc-dd-option cc-ts-start-sub" role="option" aria-selected="false" data-v="__ts-start:' + x[0] + '">' + x[2] + '<span>' + esc(x[1]) + '</span></div>'; }).join(''));
-    };
     var act = function (o) {
       if (!o) return false;
-      if (o.dataset.v === '__ts-new') { unfold(o, !o.classList.contains('is-open')); return true; }
-      var m = /^__ts-start:(\w+)$/.exec(o.dataset.v || ''); if (!m) return false;
-      var t = trigOf(); shut(); start(t, m[1]); return true;
+      if (o.dataset.v !== '__ts-new') return false;
+      var t = trigOf(); shut(); start(t); return true;
     };
     ['mousedown', 'click'].forEach(function (type) { list.addEventListener(type, function (e) {
       var o = e.target.closest('.cc-dd-option'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
@@ -58,17 +50,15 @@
       var o = list.querySelector('.cc-dd-option.is-active'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
       e.preventDefault(); e.stopImmediatePropagation(); act(o);   // before the list's own Enter, which would choose it
     }, true);
-    // Closed: folded again, for the next time it opens.
-    new MutationObserver(function () { if (list.hidden) { var r = list.querySelector('.cc-ts-new-row'); if (r) unfold(r, false); } }).observe(list, { attributes: true, attributeFilter: ['hidden'] });
   }
   if (EDITOR.enabled !== true) {   // Coming soon: on only where the page's data turns it on (the demo)
     var SOON = CC.brandChoice; if (!SOON) return;
-    // Every start opens the side panel a token's Edit value opens in, the Themes Coming soon inside it (the owner's,
-    // 7 December 2026); the native list's Create new theme… the same, under From scratch.
-    var toThemes = function (from, id) { var x = STARTS.filter(function (s) { return s[0] === id; })[0] || STARTS[2]; if (CC.openPanel && CC.themesSoon) CC.openPanel({ id: 'cc-new-theme-panel', title: 'Create new theme', crumbs: ['Themes', x[1]], from: from, body: '<div class="cc-ts-soon">' + CC.themesSoon() + '</div>' }); };
+    // Create new theme… opens the side panel a token's Edit value opens in, the Themes Coming soon inside it (the
+    // owner's, 7 December 2026); the native list's the same.
+    var toThemes = function (from) { if (CC.openPanel && CC.themesSoon) CC.openPanel({ id: 'cc-new-theme-panel', title: 'Create new theme', crumbs: ['Themes'], from: from, body: '<div class="cc-ts-soon">' + CC.themesSoon() + '</div>' }); };
     newThemeOption(SOON.select); SOON.refresh(); newThemeList(SOON, toThemes);
     var was = SOON.select.value;   // chosen by the native list (no script list): the choice before stays, the page opens
-    SOON.select.addEventListener('change', function (e) { if (SOON.select.value !== '__ts-new') { was = SOON.select.value; return; } e.stopImmediatePropagation(); SOON.select.value = was; SOON.sync(); toThemes(SOON.select.parentElement.querySelector('.cc-select-trigger'), 'scratch'); }, true);
+    SOON.select.addEventListener('change', function (e) { if (SOON.select.value !== '__ts-new') { was = SOON.select.value; return; } e.stopImmediatePropagation(); SOON.select.value = was; SOON.sync(); toThemes(SOON.select.parentElement.querySelector('.cc-select-trigger')); }, true);
     return;
   }
   var PER = ':' + ((EDITOR.system || 'system'));
@@ -1615,7 +1605,7 @@
         CC.sysButton('button', '', ' data-ts-edit="' + esc(id) + '" data-size="s" title="Edit" aria-label="Edit ' + esc(name) + '"', 'cc-ts-act', null, PENCIL) +
         CC.sysButton('button', '', ' data-ts-delete="' + esc(id) + '" data-size="s" title="Delete" aria-label="Delete ' + esc(name) + '"', 'cc-ts-act', null, TRASH) + '</span>';
     });
-    newThemeList(CHOICE, function (t, start) { open(t, start); });
+    newThemeList(CHOICE, function (t) { choose(t); });   // the panel opens on the four starts
     if (!list._tsActs) {
       list._tsActs = true;
       // A pencil or a trash acts on its theme, never choosing it: its press stops before the list's own choice.

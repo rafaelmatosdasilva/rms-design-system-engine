@@ -85,11 +85,11 @@
   var sMount = document.getElementById('cc-search');
   if (sMount) {
     sMount.innerHTML = DATA.ui && DATA.ui.field ? DATA.ui.field.markup : '<input type="text" class="cc-input">';
-    sMount.insertAdjacentHTML('afterbegin', '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>');
+    sMount.insertAdjacentHTML('afterbegin', SEARCH_MARK);
     var q = sMount.querySelector('input'); q.type = 'search'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search the control center'); q.removeAttribute('value');
     // Its clear button: the page's own (the browser's is hidden), 32px square inside the field, shown while it has words.
     var qClear = document.createElement('button'); qClear.type = 'button'; qClear.className = 'cc-btn cc-search-clear'; qClear.setAttribute('aria-label', 'Clear the search'); qClear.hidden = true;
-    qClear.innerHTML = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+    qClear.innerHTML = CLEAR_MARK;
     q.insertAdjacentElement('afterend', qClear);
     var qClearShow = function () { qClear.hidden = !q.value; };
     q.addEventListener('input', qClearShow);

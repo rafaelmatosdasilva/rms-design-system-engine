@@ -1298,7 +1298,7 @@
         var nTok = typeof tkRows !== 'undefined' && tkRows ? tkRows.length : BK_ALL.length;   // as the Tokens page counts them: every collection
         var SAYS = ['100% system', nTok.toLocaleString('en') + ' tokens', plural(nCol, 'collection', 'collections') + (nComp ? ', ' + plural(nComp, 'component', 'components') : ''),
           (famName ? 'Set in ' + famName + ', ' : '') + plural(scale.length, 'size', 'sizes') + ' and ' + plural(WTS.length, 'weight', 'weights'),
-          'Every value here is a token', 'Built from Figma, checked against code', 'One name for each value, in every theme', 'Change it once, it changes everywhere'];
+          'Every value here is a token', 'Read from design and code', 'One name for each value, in every theme', 'Change it once, it changes everywhere'];
         // The primary hue on the largest only: large text reads at 3:1, where small text needs 4.5. Each sample set at the
         // breakpoint shown (its size in px), in the weight shown (--tm-w), its other values its own tokens.
         var rows = scale.map(function (x, i) {
@@ -1849,10 +1849,10 @@
     };
     var bkRun = lazyDraw(bk, bkDraw); DRAWERS.push(bkRun); bkRun();
   }
-  if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once its variables are read from Figma.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
   // The Themes Coming soon, one for its page and for the side panel each Create new theme… start opens (window.CC.themesSoon).
-  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Check and save|Contrast in every mode'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
+  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
   (function () {
     // Themes live in the Theme choice only (the owner's, 7 December 2026): no link in the menu; its Create new theme…
     // opens this page, which says what is coming.
@@ -1865,7 +1865,7 @@
     var STYLES = (TOKENS.typography || []).filter(function (st) { return st.size; });
     hr(); foundationLink('typography', 'typography'); if (STYLES.length) navCount('typography', STYLES.length);
     var sec = section('typography', 'Foundations', 'Typography', null);
-    if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From Figma and the code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
+    if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
     var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || '';
     var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
     var px = function (o) { return parseFloat(o && o.value) || 0; };
@@ -2257,13 +2257,13 @@
       // table's alone, so the map hides them and keeps the line.
       var viewSwitch = viewSwitchHTML([{ v: '', label: 'Table', mark: 'table' }, { v: 'map', label: 'Map', mark: 'map' }], 'View', state.view, 'data-tk-view');   // the template's one view switch, as Components' list and bento
       var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
-      // The map's line: its Sort first (the owner's, 7 December 2026), then whether its first column lists the tokens or
-      // the components, two chips as Status's Fix and Decide are, each its mark and its count, one pressed at a time
-      // (the owner's, 7 December 2026: they are one or the other, never a menu).
+      // The map's line: its Sort first (the owner's, 7 December 2026), then where it starts.
       // The map's first column by reach (named Most used, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
-      var listOne = function (v, word, mark, n) { var on = (state.list === 'components') === (v === 'components'); return '<button type="button" class="cc-chip cc-tk-list-chip" data-tko="list" data-v="' + v + '" aria-pressed="' + on + '">' + navMark(mark).replace('cc-nav-mark', 'cc-chip-mark') + esc(word) + (n == null ? '' : countHTML(n)) + '</button>'; };
+      // Then whether its first column lists the tokens or the components: two chips as Status's Fix and Decide are, each
+      // its word and its count, one pressed at a time (the owner's, 7 December 2026: one or the other, never a menu; no mark).
+      var listOne = function (v, word, n) { var on = (state.list === 'components') === (v === 'components'); return '<button type="button" class="cc-chip cc-tk-list-chip" data-tko="list" data-v="' + v + '" aria-pressed="' + on + '">' + esc(word) + (n == null ? '' : countHTML(n)) + '</button>'; };
       var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Sort">' + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>'
-        + '<span class="cc-chips" role="group" aria-label="List">' + listOne('tokens', 'Tokens', 'tokens', mapN.tokens) + listOne('components', 'Components', 'component', mapN.components) + '</span>' : '';
+        + '<span class="cc-chips" role="group" aria-label="List" data-seps-between>' + listOne('tokens', 'Tokens', mapN.tokens) + listOne('components', 'Components', mapN.components) + '</span>' : '';
       tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
@@ -2440,6 +2440,6 @@
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);
     }
   }
-  if (!document.getElementById('tokens')) emptyPage('tokens', 'tokens', 'Foundations', 'Tokens', 'No tokens yet', 'Every variable of the system, in every mode, shows here once Figma is read.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('tokens')) emptyPage('tokens', 'tokens', 'Foundations', 'Tokens', 'No tokens yet', 'Every token of the system, in every mode, shows here once the system has them.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   typoSoon();
 
