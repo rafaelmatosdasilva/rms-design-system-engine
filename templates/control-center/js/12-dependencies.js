@@ -296,6 +296,10 @@
       lit = id && BY[id] ? id : null; var on = lit && linkedTo(lit);
       map.classList.toggle('is-lighting', !!lit);
       Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id)); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
+      // Each product's number counts only the lit components' places in it, so it follows what is pressed (the owner's, 6 December 2026).
+      var litComps = lit ? Object.keys(on).concat([focus.id]).map(function (k) { return BY[k]; }).filter(function (b) { return b && b.kind === 'component'; }) : null;
+      var counts = litComps ? products(litComps) : NOW;
+      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node^="p:"] .cc-dep-places'), function (el) { var k = el.closest('[data-node]').getAttribute('data-node').slice(2); el.innerHTML = countHTML(counts[k] || 0); });
       stack(); lines();
     };
     // Every lit node stays in view in its column, one under another at the top and the bottom as the column scrolls; where
@@ -313,7 +317,7 @@
         on.forEach(function (x, i) {
           if (i < s0) { x.style.position = 'relative'; return; }   // let go: no room left for it
           var above = 0, below = 0; for (var j = s0; j < i; j++) above += hs[j]; for (var k = i + 1; k < on.length; k++) below += hs[k];
-          x.style.top = (above + line) + 'px'; x.style.bottom = below + 'px';   // one line down: the column's head's line overlaps its top by a line, and hid the stuck node's top border (the owner's, 6 December 2026)
+          x.style.top = above + 'px'; x.style.bottom = below + 'px';   // under the heads' line by the column's own top padding (a line: 08-foundations.css), where its first node already sits, so lighting it does not move it
         });
       });
     };

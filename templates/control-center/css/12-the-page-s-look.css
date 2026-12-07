@@ -262,7 +262,7 @@
    (Export, Download), each the same small square button with its icon alone */
 .cc-btn.cc-icon-only { box-sizing: border-box; width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; justify-content: center; flex: none; }
 .cc-btn.cc-icon-only > svg { width: var(--cc-mark); height: var(--cc-mark); margin: 0; }
-.cc-section > h2 > .cc-section-actions:not([hidden]) { gap: var(--cc-space-s); }
+.cc-section > h2 > .cc-section-actions:not([hidden]) { --cc-actions-gap: var(--cc-space-s); gap: var(--cc-actions-gap); }
 .pg-head > .cc-about-btn { margin-left: var(--cc-space-s); }
 .pg-head > h2 + .cc-about-btn { margin-left: auto; }
 .cc-about-text { margin: 0; font-size: var(--cc-s); line-height: var(--cc-lh-read); color: var(--cc-text); }
@@ -369,7 +369,7 @@
 .cc-icon-grid > .icon-chip::after { content: ''; position: absolute; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad));  border-bottom: var(--cc-line-width, 1px) solid var(--cc-line-solid); pointer-events: none; }
 /* Buttons side by side are 16px apart wherever they sit: a title line's actions, the Info panel's links, a page's head
    links (the owner's, 1 December 2026: twice the 8px they had) */
-.cc-section > h2 > .cc-section-actions:not([hidden]):not(#cc-none), .cc-about-links:not(#cc-none), .pg-head-links:not(#cc-none), .pg-head:not(#cc-none) { column-gap: var(--cc-space-l); }
+.cc-section > h2 > .cc-section-actions:not([hidden]):not(#cc-none), .cc-about-links:not(#cc-none), .pg-head-links:not(#cc-none), .pg-head:not(#cc-none) { --cc-actions-gap: var(--cc-space-l); column-gap: var(--cc-actions-gap); }   /* the gap the Info button gives back as it folds away (--cc-actions-gap), so the button beside it ends on the margin */
 /* The icons' grid closed on both sides: a line down the left of its first column, as its last column has on its right,
    and its last line running to both edges even under a row that is not full (the owner's, 1 December 2026) */
 .cc-main .cc-token-cards > .pg-inspect > .cc-icon-grid { background: linear-gradient(var(--cc-line-solid), var(--cc-line-solid)) var(--cc-main-pad) 0 / var(--cc-line-width, 1px) 100% no-repeat; }
@@ -1319,7 +1319,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):hover { background: var(--cc-nav-hover); }
 #cc-about-panel .cc-comp-panel-close svg:not(#cc-none):not(#cc-none-2), .cc-about-dock .cc-about-close svg:not(#cc-none):not(#cc-none-2) { width: 20px; height: 20px; }
 .cc-main .cc-about-btn:not(#cc-none):not(#cc-none-2) { transition: opacity var(--cc-overlay-out), visibility 0s linear 0s, width var(--cc-overlay-out), min-width var(--cc-overlay-out), padding var(--cc-overlay-out), margin var(--cc-overlay-out), border-width var(--cc-overlay-out); }
-.cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2) { width: 0; min-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin-left: calc(-1 * var(--cc-space-s)); opacity: 0; overflow: hidden; pointer-events: none; transition: opacity var(--cc-overlay-in), width var(--cc-overlay-in), min-width var(--cc-overlay-in), padding var(--cc-overlay-in), margin var(--cc-overlay-in), border-width var(--cc-overlay-in); }   /* folds away as its panel slides in, at the panel's pace, so the button beside it glides into its place (the owner's, 6 December 2026) */
+.cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2) { width: 0; min-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin-left: calc(-1 * var(--cc-actions-gap, var(--cc-space-s))); opacity: 0; overflow: hidden; pointer-events: none; transition: opacity var(--cc-overlay-in), width var(--cc-overlay-in), min-width var(--cc-overlay-in), padding var(--cc-overlay-in), margin var(--cc-overlay-in), border-width var(--cc-overlay-in); }   /* folds away as its panel slides in, at the panel's pace, so the button beside it glides into its place (the owner's, 6 December 2026) */
 /* A menu item's count at its right, as an area title's is */
 .cc-nav-end { display: inline-flex; align-items: center; margin-left: auto; padding-left: var(--cc-space-s); flex: none; }
 /* Tokens' filters already run edge to edge in their own box: no reach past it */

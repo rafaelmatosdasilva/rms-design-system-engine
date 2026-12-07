@@ -119,7 +119,7 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .cc-showroom-body.is-open { grid-template-columns: minmax(0, 1fr) minmax(340px, auto); }   /* its differences beside it, asked for: at least 340px, wider when its filter needs it to stay on one line */
 .cc-showroom-gaps > .cc-notes, .cc-showroom-gaps > p { contain: inline-size; }   /* the notes wrap to the panel; only the filter and its legend set its width */
 
-.cc-section-actions:not([hidden]) { display: flex; align-items: center; gap: calc(var(--cc-space-s) * 2); }   /* a page's actions in a row, a gap between each (Showroom's, the Tokens downloads) */
+.cc-section-actions:not([hidden]) { display: flex; align-items: center; --cc-actions-gap: calc(var(--cc-space-s) * 2); gap: var(--cc-actions-gap); }   /* a page's actions in a row, a gap between each (Showroom's, the Tokens downloads) */
 .cc-showroom-frames:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-l); }   /* the breakpoint, and beside it the screen's own buttons */
 .cc-showroom-tools { display: inline-flex; align-items: center; gap: var(--cc-space-s); }   /* a screen's page only: never on the grid */
 /* A screen full browser: the product alone over the whole window, the way out at its bottom left corner. */

@@ -1736,12 +1736,14 @@
       if (dpIso && typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { dpPlace(); }).observe(dpIso);
       // The personality chart's poles' names reach past its square: by how much on the right, so they end on the margin.
       var persFit = function () {
-        var persC = document.querySelector('#identity .cc-bk-pers-chart'); if (!persC || !persC.offsetWidth) return;
-        // How far the poles' names reach past the square on each side, as a share of its width: the square shrinks by that much.
-        var host = persC.closest('.cc-bk') || persC; ['--pers-over', '--pers-ol', '--pers-ot', '--pers-ob'].forEach(function (k) { host.style.removeProperty(k); });   // on the kit, so a chart drawn again keeps them
-        var cr = persC.getBoundingClientRect(), r = cr.right, l0 = cr.left, t0 = cr.top, b0 = cr.bottom;
+        var persC = document.querySelector('#identity .cc-bk-pers-chart'); if (!persC || !persC.offsetWidth || !persC.querySelector('.cc-bk-pers-l')) return;
+        // How far the poles' names reach past the square on each side (above and below, how far short of it they stop too: the square grows into that room), as a share of its width: the square shrinks by that much.
+        var host = persC.closest('.cc-bk') || persC; ['--pers-over', '--pers-ol', '--pers-ot', '--pers-ob', '--pers-up', '--pers-down'].forEach(function (k) { host.style.removeProperty(k); });   // on the kit, so a chart drawn again keeps them
+        var cr = persC.getBoundingClientRect(), r = -Infinity, l0 = Infinity, t0 = Infinity, b0 = -Infinity;
         Array.prototype.forEach.call(persC.querySelectorAll('.cc-bk-pers-l'), function (l) { var q = l.getBoundingClientRect(); r = Math.max(r, q.right); l0 = Math.min(l0, q.left); t0 = Math.min(t0, q.top); b0 = Math.max(b0, q.bottom); });
-        host.style.setProperty('--pers-over', Math.max(0, Math.ceil(r - cr.right)) + 'px'); host.style.setProperty('--pers-ol', Math.max(0, Math.ceil(cr.left - l0)) + 'px'); host.style.setProperty('--pers-ot', Math.max(0, Math.ceil(cr.top - t0)) + 'px'); host.style.setProperty('--pers-ob', Math.max(0, Math.ceil(b0 - cr.bottom)) + 'px');
+        host.style.setProperty('--pers-over', Math.ceil(r - cr.right) + 'px'); host.style.setProperty('--pers-ol', Math.ceil(cr.left - l0) + 'px'); var blk = persC.closest('.cc-bk-pers'), bodyR = persC.parentNode.getBoundingClientRect(), bs = blk ? getComputedStyle(blk) : null;   // the chart reaches up beside the heading and down beside the key, to the block's own margins (the owner's, 6 December 2026)
+        if (blk) { var br = blk.getBoundingClientRect(); host.style.setProperty('--pers-up', Math.max(0, Math.floor(bodyR.top - br.top - parseFloat(bs.paddingTop))) + 'px'); host.style.setProperty('--pers-down', Math.max(0, Math.floor(br.bottom - parseFloat(bs.paddingBottom) - bodyR.bottom)) + 'px'); }
+        host.style.setProperty('--pers-ot', Math.ceil(cr.top - t0) + 'px'); host.style.setProperty('--pers-ob', Math.ceil(b0 - cr.bottom) + 'px');
       };
       if (typeof ResizeObserver !== 'undefined' && !bkOut._persRO) { bkOut._persRO = new ResizeObserver(function () { requestAnimationFrame(persFit); }); bkOut._persRO.observe(bkOut); }
       requestAnimationFrame(persFit); setTimeout(persFit, 300);
