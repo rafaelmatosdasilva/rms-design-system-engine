@@ -261,9 +261,10 @@
       // drawn with what it holds: the affected component it reaches the token through, the one whose name it starts
       // with first (checkBox in checkBoxGroup), once in that state and once at rest, as its Figma stack shows them.
       var nestOf = function (c, st) {
-        if (!st || st.opt) return null;
+        if (st && st.opt) return null;
         var ids = Object.keys(c.reads).filter(function (id) { return inChain[id]; });
-        var them = cs.filter(function (p) { if (p === c) return false; var sp = stateOf(p); return sp && sp.opt && sp.word === st.word && Object.keys(p.reads).some(function (id) { return ids.indexOf(id) >= 0; }); });
+        // In a state, one that has it; at rest (checkbox/border/default), any that reads the same token.
+        var them = cs.filter(function (p) { if (p === c) return false; var sp = stateOf(p); return (st ? sp && sp.opt && sp.word === st.word : true) && Object.keys(p.reads).some(function (id) { return ids.indexOf(id) >= 0; }); });
         them.sort(function (a, b) { return (c.name.indexOf(b.name) === 0) - (c.name.indexOf(a.name) === 0); });
         return them[0] || null;
       };
@@ -274,10 +275,59 @@
         [true, false].forEach(function (on) {
           var x = src.cloneNode(true); x.classList.remove('cc-thumb-live'); x.removeAttribute('inert');
           Array.prototype.forEach.call(x.querySelectorAll('[id]'), function (e) { e.removeAttribute('id'); });
-          if (on) setState(x, p, stateOf(p));
+          if (on && st) setState(x, p, stateOf(p));
           slot.appendChild(x);
         });
         return p;
+      };
+      // The system's rules that paint with the token or an alias of it: each selector a component's element must match
+      // for the change to show (.toast.toast-error, .badge.high, .tier-dot), the page's own chrome and themes left out.
+      var VARS = chain.map(function (x) { return x.v; }).filter(Boolean), RULES = [];
+      var usesVar = function (t) { return VARS.some(function (v) { return new RegExp('var\\(\\s*' + v.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*[,)]').test(t); }); };
+      Array.prototype.forEach.call(document.styleSheets, function (sh) {
+        var walkR = function (list) { Array.prototype.forEach.call(list || [], function (ru) { if (ru.cssRules) walkR(ru.cssRules); if (!ru.selectorText || !ru.style || !usesVar(ru.style.cssText)) return; ru.selectorText.split(',').forEach(function (x) { x = x.trim(); if (x && !/^:root|\[data-(color|brand|cc-)|(^|\s)\.(cc|pg)-/.test(x)) RULES.push(x); }); }); };
+        try { walkR(sh.cssRules); } catch (e) { /* a sheet from elsewhere cannot be read */ }
+      });
+      var shows = function (k) { return RULES.some(function (x) { try { return k.matches(x) || !!k.querySelector(x); } catch (e) { return false; } }); };
+      var dataOf = function (c) { return (CC.components || []).filter(function (x) { return x.name === c.name; })[0] || {}; };
+      // What a rule asks of an element, given to it: the classes of its first step on the element of the first class
+      // (the component itself, or a part of it), and a part the component shows at rest but its markup leaves out (a
+      // dividerSection's priority dot) drawn first. A rule that needs a state no class gives (:hover) is not tried.
+      var cssReach = function (k, c) {
+        var got = '', part = null;
+        RULES.some(function (x) {
+          if (/:[a-z]/i.test(x)) return false;
+          var cls = ((x.split(/[\s>+~]+/)[0] || '').match(/\.[\w-]+/g) || []).map(function (y) { return y.slice(1); }); if (!cls.length) return false;
+          var hosts = [k].concat(Array.prototype.slice.call(k.querySelectorAll('.' + cls[0]))).filter(function (e) { return e.classList.contains(cls[0]); }), made = null;
+          if (!hosts.length) {
+            var ctl = (dataOf(c).controls || []).filter(function (q) { return q.type === 'BOOLEAN' && q.default !== false && q.part && q.part.trim() === '.' + cls[0]; })[0];
+            if (!ctl) return false;
+            made = document.createElement('span'); made.className = cls[0]; k.insertBefore(made, k.firstChild); hosts = [made];
+          }
+          var added = []; hosts.forEach(function (h) { cls.slice(1).forEach(function (y) { if (!h.classList.contains(y)) { h.classList.add(y); added.push([h, y]); } }); });
+          if (shows(k)) { got = cls.slice(1).join(' ') || cls[0]; part = made ? ctl : null; return true; }
+          added.forEach(function (a) { a[0].classList.remove(a[1]); }); if (made) made.remove();
+          return false;
+        });
+        if (!got) return '';
+        // Said by the variant option that gives those classes when there is one (badge high: Negative), else by the part.
+        var say = '';
+        (dataOf(c).controls || []).some(function (q) { return (q.options || []).some(function (o) { if ((o.add || []).length && (o.add || []).every(function (y) { return got.split(' ').indexOf(y) >= 0; })) { say = o.label; return true; } return false; }); });
+        // An option whose name the class carries (toast-error: Error), or the prop that shows the part (Show Priority: Priority).
+        if (!say) (dataOf(c).controls || []).some(function (q) { return (q.options || []).some(function (o) { if (o.label && got.toLowerCase().split(/[\s_-]+/).indexOf(String(o.label).toLowerCase()) >= 0) { say = o.label; return true; } return false; }); });
+        if (!say && part) say = String(part.label).replace(/^show\s+/i, '');
+        return say || got;
+      };
+      // A component made ready to show the change, and what its caption says of how.
+      var prep = function (c) {
+        var src = thumbOf(c), k = src.cloneNode(true);
+        if (src.offsetWidth) k.style.width = src.offsetWidth + 'px';   // its own width, so a box that fits its room is not squeezed in a narrower one
+        [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
+        var st = stateOf(c), say = '', nest = null;
+        if (st && st.opt) { setState(k, c, st); say = cap(st.word); }
+        if (!shows(k)) { var cr = cssReach(k, c); if (cr) say = cap(cr); }
+        if (!shows(k)) { nest = fillSlot(k, c, st); if (nest) say = (st ? cap(st.word) + ' ' : '') + nest.name + ' in its slot'; }
+        return { el: k, say: say, unseen: !shows(k) };
       };
       var form = '<div class="cc-ts cc-wi-form">'
         // The value, and beside it the switch between it (After) and the value it has now (Before), the field saying which.
@@ -292,22 +342,20 @@
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
         + '</div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
-          var t = through(c), st = stateOf(c);
+          var t = through(c), pr = prep(c);
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-view cc-wi-after"></div>'
-            + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (st && st.opt ? ' · ' + esc(cap(st.word)) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
-            + (st && !st.opt ? (nestOf(c, st) ? ' · ' + esc(cap(st.word)) + ' ' + esc(nestOf(c, st).name) + ' in its slot' : '<span class="cc-wi-unseen">Changes only in its ' + esc(st.word) + ' state, which this preview cannot draw.</span>') : '') + '</figcaption></figure>';
+            + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (pr.say ? ' · ' + esc(pr.say) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
+            + (pr.unseen ? '<span class="cc-wi-unseen">Its markup here has no part this token paints, so the change cannot be drawn.</span>' : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
       var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
       // Each alias in the chain is read again on each view tried, so the value runs through it.
       var rewire = function (el) { al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v; })[0]; if (up) el.style.setProperty(x.v, 'var(' + BY[up].v + ')'); }); };
       var place = function (v, c) {
-        var src = thumbOf(c), k = src.cloneNode(true);
-        if (src.offsetWidth) k.style.width = src.offsetWidth + 'px';   // its own width, so a box that fits its room is not squeezed in a narrower one
-        [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
-        var st0 = stateOf(c); setState(k, c, st0); fillSlot(k, c, st0);
+        var k = prep(c).el;
         k.setAttribute('inert', ''); v.appendChild(k);
-        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, s = Math.min(1.5, (v.clientWidth - 24) / w, (v.clientHeight - 32) / h);
+        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, most = w < 48 && h < 48 ? 4 : 1.5;   // a small one (a highlight's 8px square) drawn big enough to see
+        var s = Math.min(most, (v.clientWidth - 24) / w, (v.clientHeight - 32) / h);
         k.style.transform = 'scale(' + Math.max(0.1, s).toFixed(3) + ')';
       };
       var fill = function () {

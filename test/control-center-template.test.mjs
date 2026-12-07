@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { agreedView, modeAxes, optionEffect, instanceMarkup, componentTokens, agreedTokens } from '../lib/control-center-data.mjs';
+import { agreedView, modeAxes, optionEffect, instanceMarkup, componentTokens, allComponentTokens, agreedTokens } from '../lib/control-center-data.mjs';
 import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 
@@ -149,6 +149,9 @@ test('a component\'s real markup is the first instance in the project\'s own pag
   assert.equal(instanceMarkup('<label class="field">Name <input class="field__input"></label>', 'field'), '<label class="field">Name <input class="field__input"></label>');
   assert.equal(instanceMarkup('<div class="ctaX"></div>', 'cta'), null);
   assert.deepEqual(componentTokens('.cta { padding: var(--pad-m); color: var(--text) } .cta:hover { color: var(--text-hover) } .ctaX { color: var(--no) }', 'cta').map((t) => t.var), ['--pad-m', '--text', '--text-hover']);
+  // Another component's variant that shares its name (.badge.overflow) is never this component's own rule.
+  assert.deepEqual(componentTokens('.overflow { gap: var(--gap) } .badge.overflow { background: var(--badge-neg) } .list .overflow { color: var(--text) }', 'overflow').map((t) => t.var), ['--gap', '--text']);
+  assert.deepEqual(allComponentTokens('.overflow { gap: var(--gap) } .badge.overflow { background: var(--badge-neg) } .overflow-label { color: var(--text) }', 'overflow').map((t) => t.var), ['--text', '--gap']);
 });
 
 test('every token a component is drawn with: its parts and states too, never another component\'s, colour first', async () => {
