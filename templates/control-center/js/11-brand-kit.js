@@ -1342,7 +1342,9 @@
           // is off the page shows through, so it takes the page's own background.
           var bgOn = bgT ? null : dpTk(base, ['background/default/display', 'background/display']);
           var bg = bgT || (bgOn && !/^true$/i.test(bkNow(bgOn)) ? dpBy['base/appbackground/color'] || null : dpTk(base, BG)), r = dpTk(base, ['radius/all', 'radius/topLeft', 'radius/leftRight']) || dpRadOf(base);   // its own radius, else the system's radius named after it (radii/modal, radii/tooltip for tooltipPopover)
-          var bd = dpTk(base, ['border/default/color', 'border/color']), bw = dpTk(base, ['border/default/all', 'border/all']), bdOn = dpTk(base, ['border/display', 'border/default/display']);
+          var bd = dpTk(base, ['border/default/color', 'border/color']), bw = dpTk(base, ['border/default/all', 'border/all']) || (bd ? dpBy['general/thickness'] || dpBy['border/width'] || null : null), bdOn = dpTk(base, ['border/display', 'border/default/display']);
+          // A border colour with no width of its own takes the system's line (general/thickness), as the code draws it:
+          // a secondary button as light as the modal shows by its border.
           var border = bd && bw && (!bdOn || /^true$/i.test(bkNow(bdOn))) && parseFloat(bkNow(bw)) > 0;
           var num = function (t) { return String(Math.round((parseFloat(bkNow(t)) || 0) * 10) / 10); };
           return { name: base, shadowed: !!b, lifted: lifted, bare: !bg && !border, rad: r ? num(r) : null, fx: lifted && x && y && b ? [x, y, b, sp].map(function (t) { return t ? num(t) : '0'; }).join(' ') + (c ? ' · ' + bkHex(c) : '') : null, bgHex: bg ? bkHex(bg) : null, line: border ? '--dp-line:' + bkCss(bd) + ';--dp-line-w:' + bkCss(bw, 'px') + ';' : '',
