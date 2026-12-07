@@ -90,8 +90,10 @@
         var p = a.getBoundingClientRect(); rows.push({ c: c, x: p.left - box.left, y: p.top - box.top, h: c.offsetHeight });
       });
       if (!rows.length) { svg.innerHTML = ''; return; }
-      var gap = parseFloat(getComputedStyle(iso).getPropertyValue('--cc-space-xs')) || 4;
-      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 9;
+      // The step in pixels: the token is in rem, and read as a bare number it was a quarter pixel, the names on the corners
+      // with no line to see (the owner's, 7 December 2026).
+      var gv = getComputedStyle(iso).getPropertyValue('--cc-space-xs').trim(), gap = (parseFloat(gv) || 0.25) * (/rem$/.test(gv) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : /px$/.test(gv) ? 1 : 16);
+      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 12;
       // A layer picked lifts: the names keep the places they have at rest (only the leader lines follow the layer), and
       // the drawing is not centred again, so nothing moves under the pointer.
       // A layer is always picked: the places are kept per card size and spread (worked out once for each), never per pick.
@@ -155,8 +157,11 @@
     // The magnified icon and its two lenses, drawn from iconAnatomy(): the icon on its grid at the left with a ring
     // where each lens looks and the stroke measured across its line; at the right each lens drawn large, the icon's own
     // pixel grid behind it, the cap's half-stroke circle and the corner's turn marked, named underneath.
-    function lensTile(an, sw) {
-      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, VWd = 1694, fL = 815, fT = 48, fW = VWd - fL, fH = 583,   /* the frame: from beside the lenses to the drawing's right edge, the icon centred in it */
+    // narrow: a phone's arrangement, one above the other (the owner's, 7 December 2026: nothing on Identity scrolls
+    // sideways): the squares and the lenses as they are, the icon's frame under them as wide as they are.
+    function lensTile(an, sw, narrow) {
+      var NS = narrow ? '-n' : '';
+      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, VWd = narrow ? 760 : 1694, fL = narrow ? 52 : 815, fT = narrow ? 770 : 48, fW = narrow ? 656 : VWd - fL, fH = 583,   /* the frame: from beside the lenses to the drawing's right edge, the icon centred in it */
         frameX = fL + (fW - bx[2] * big) / 2, frameY = fT + (fH - bx[3] * big) / 2, ox = frameX - bx[0] * big, oy = frameY - bx[1] * big;
       var at = function (p) { return [ox + p[0] * big, oy + p[1] * big]; }, num = function (n) { return String(Math.round(n * 100) / 100); };
       // The icon's own drawing in the words' colour (its fills from a class would not reach a <use>).
@@ -206,7 +211,7 @@
       var longest = an.build && an.build.paths.slice().sort(function (a, b) { return b.length - a.length; })[0];
       var closedAt = !an.gap && longest && longest.length > 2 ? longest[Math.floor(longest.length / 2)] : null;
       var lenses = [an.corner && { p: an.corner.at, kind: 'corner', round: an.corner.round }, an.gap ? { p: an.gap.at, kind: 'gap' } : closedAt && { p: closedAt, kind: 'closed' }, an.thick && { p: an.thick.at, kind: 'thick' }, an.end && { p: an.end.at, kind: 'end', round: an.end.round }].filter(Boolean);
-      var R = 55, LR = 95, out = '', caps = '', VW = VWd, VH = 680;
+      var R = 55, LR = 95, out = '', caps = '', VW = VWd, VH = narrow ? fT + fH + 48 : 680;
       // The icon, large, on its pixel grid inside its own box.
       // Its frame is drawn by the page (lensFrame below), in the brand's own corner radius.
       out += icon(frameX, frameY, big, bigCut);
@@ -222,11 +227,16 @@
       // Each lens, large, side by side beside the icon: the icon drawn so the point sits in the middle, clipped to the
       // circle, its name and what it shows under it.
       // One scale for all four, so the stroke is as thick in each: the one that holds both ends of the gap, if smaller.
+      // A sharp join's point as the lens draws it (thinned by cut: a point moves in by cut / sin of half its angle, along
+      // the bisector toward the turn), the lens centred just inside it, so the point itself is what it shows (the owner's,
+      // 7 December 2026: on the bend's middle, the point sat at the lens's edge and its dot halfway in, on nothing).
+      var sharpAt = an.corner && !an.corner.round && an.corner.tip && (function () { var t = an.corner.tip, a = an.corner.at, d = Math.hypot(a[0] - t[0], a[1] - t[1]) || 1, u = [(a[0] - t[0]) / d, (a[1] - t[1]) / d], m = Math.min(d, cut / Math.max(0.2, an.corner.sn || 0.7)); return { tip: [t[0] + u[0] * m, t[1] + u[1] * m], u: u }; })();
       var lensZoom = Math.min(LR * 2 / (an.w * 3.2), an.gap ? LR * 1.8 / (an.gap.gap + cut * 2 + wd) : Infinity);
       lenses.forEach(function (l, i) {
         // The group, lenses and their words, centred on the icon's frame.
-        var cx = 345 + (i % 2) * (LR * 2 + 80), cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * (LR * 2 + 95 + 28) / 2 + LR + Math.floor(i / 2) * (LR * 2 + 95 + 28), id = 'cc-bk-lens-' + i;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
+        var colW = narrow ? LR * 2 + 40 : LR * 2 + 80, rowH = LR * 2 + 95 + 28 + (narrow ? 50 : 0), cx = (narrow ? 310 : 345) + (i % 2) * colW, cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * rowH / 2 + LR + Math.floor(i / 2) * rowH, id = 'cc-bk-lens-' + i + NS;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
         var zoom = lensZoom;
+        if (l.kind === 'corner' && sharpAt) { var inset = LR * 0.3 / zoom; l.p = [sharpAt.tip[0] + sharpAt.u[0] * inset, sharpAt.tip[1] + sharpAt.u[1] * inset]; }
         var on = function (p) { return [cx + (p[0] - l.p[0]) * zoom, cy + (p[1] - l.p[1]) * zoom]; };
         // The icon's own pixel grid: a line at each whole unit of its drawing.
         // The grid, half a stroke apart, laid on the stroke's own edges: a line runs along each edge of a straight stretch.
@@ -251,7 +261,7 @@
             var oc = on(an.corner.o), rr = Math.max(an.corner.r - cut, 0) * zoom + 6, grow = function (p) { var q = on(p), k = rr / (Math.hypot(q[0] - oc[0], q[1] - oc[1]) || 1); return [oc[0] + (q[0] - oc[0]) * k, oc[1] + (q[1] - oc[1]) * k]; };
             var p1 = grow(an.corner.ta), p2 = grow(an.corner.tb), sw = ((p1[0] - oc[0]) * (p2[1] - oc[1]) - (p1[1] - oc[1]) * (p2[0] - oc[0])) > 0 ? 1 : 0;
             out += '<path d="M' + p1[0] + ' ' + p1[1] + ' A' + rr + ' ' + rr + ' 0 0 ' + sw + ' ' + p2[0] + ' ' + p2[1] + '" class="cc-bk-lens-mark"/>';
-          } else { var ct = an.corner.tip, kk = ct ? Math.min(1, cut / (an.w / 2)) : 0, tp0 = ct ? on([ct[0] + (l.p[0] - ct[0]) * kk, ct[1] + (l.p[1] - ct[1]) * kk]) : [cx, cy]; /* the lens draws the icon thinned by cut: the point moved in as far, onto the drawn tip */ out += '<circle cx="' + tp0[0] + '" cy="' + tp0[1] + '" r="8" class="cc-bk-lens-dot"/>'; }
+          } else { var tp0 = sharpAt ? on(sharpAt.tip) : [cx, cy]; out += '<circle cx="' + tp0[0] + '" cy="' + tp0[1] + '" r="8" class="cc-bk-lens-dot"/>'; }   // on the drawn point
         }
         if (l.kind === 'gap') {
           // The gap measured tip to tip.
@@ -293,13 +303,13 @@
       for (var gv = gAt[0] - Math.floor((gAt[0] - fb[0]) / gStep) * gStep; gv <= fb[0] + fb[2] + 1e-6; gv += gStep) gLines += '<line x1="' + pct(gv, fb[0], fb[2]) + '" y1="0" x2="' + pct(gv, fb[0], fb[2]) + '" y2="100%"/>';
       for (var gh = gAt[1] - Math.floor((gAt[1] - fb[1]) / gStep) * gStep; gh <= fb[1] + fb[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, fb[1], fb[3]) + '" x2="100%" y2="' + pct(gh, fb[1], fb[3]) + '"/>';
       var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (fL / VW * 100) + '%;top:' + (fT / VH * 100) + '%;width:' + (fW / VW * 100) + '%;height:' + (fH / VH * 100) + '%">' +
-        '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip)" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
+        '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip' + NS + '"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip' + NS + ')" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
         '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '') + ' icon') + '</span></div>';   // the icon's name, inside its frame, said as an icon's: alone ("reset") it read as a button (the owner's, 6 December 2026)
       // The colour squares, stacked at the left, the icon in each: drawn by the page, in the brand's corner radius.
-      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = fT + (fH - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
+      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = 48 + (583 - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
         return '<div class="cc-bk-lens-sw" style="left:' + ((105 - sq / 2) / VW * 100) + '%;top:' + ((sqTop + k * (sq + sqGap)) / VH * 100) + '%;width:' + (sq / VW * 100) + '%;height:' + (sq / VH * 100) + '%;background:' + esc(o.bg) + ';color:' + esc(o.fg) + '"><svg viewBox="' + bx.join(' ') + '" fill="currentColor" aria-hidden="true">' + body + '</svg></div>';
       }).join('');
-      return '<div class="cc-bk-lens-wrap">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
+      return '<div class="cc-bk-lens-wrap' + (narrow ? ' cc-bk-lens-wrap--narrow' : ' cc-bk-lens-wrap--wide') + '">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
     }
     var anatomyCache = {};
     function iconAnatomy(ids) {
@@ -491,7 +501,7 @@
           // Where the curve meets each arm's outer edge (out from its centre, away from the other arm), and its middle.
           var out = function (u, v) { var k = u[0] * v[0] + u[1] * v[1]; return unit(-(v[0] - k * u[0]), -(v[1] - k * u[1])); }, nA = out(A.u, B.u), nB = out(B.u, A.u);
           var mr = Math.max(0, r - wid / 2);   // the lens on the middle of the stroke where it turns
-          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), tip: toU(Q[0], Q[1]), o: toU(O[0], O[1]), r: r / S, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
+          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), tip: toU(Q[0], Q[1]), o: toU(O[0], O[1]), r: r / S, sn: sn, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
         };
         var turn = cq ? turnAt(cq) : null;
         // A plain stretch of line, for its thickness: the straight point of the line farthest from every end and turn
@@ -523,7 +533,7 @@
           return at && bestF < 0.3 ? toU(at[0], at[1]) : null;   // pointed: under a third of the disc round it filled (a straight edge fills half)
         };
         var cRound = cq ? (joinIs ? joinIs === 'round' : round(cq.q)) : false;   // a sharp join's dot on its point, where the arms' outer edges meet (the lens stays on the stroke's middle)
-        var corner = cq ? { at: turn ? turn.at : pt(cq.q), tip: cRound ? null : (sharpTip(cq) || (turn && turn.tip)), r: turn ? turn.r : 0, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: cRound } : null;
+        var corner = cq ? { at: turn ? turn.at : pt(cq.q), tip: cRound ? null : (sharpTip(cq) || (turn && turn.tip)), r: turn ? turn.r : 0, sn: turn ? turn.sn : 0.7, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: cRound } : null;
         // The construction line: the thinned line traced into paths (a staircase pixel the thinning leaves is skipped),
         // a spur shorter than the stroke dropped, each end carried on to its cap's centre, and simplified to its corners
         // (Ramer-Douglas-Peucker, a twentieth of a unit). Its turns: one per corner, at its sharpest.
@@ -778,12 +788,12 @@
       if (third && (ofComponent(third) || !differs(third, [hero, second]) || (/tertiary/i.test(third.figma) && !/(^|\/)tertiary/i.test(third.figma)))) third = own.find(function (t) { return differs(t, [hero, second]) && /(^|\/)tertiary/i.test(t.figma); }) ||
         prim.filter(function (t) { return !ofComponent(t) && differs(t, [hero, second]); }).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
       if (hero) {
-        var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(t.figma) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
+        var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(tkCodeOf(t.figma)) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
         html += '<div class="cc-bk-hero"><div class="cc-bk-tile cc-bk-tile--hero" ' + paint(hero) + '><span class="cc-bk-hero-ghost" aria-hidden="true"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</span><div class="cc-bk-tile-head"><b class="cc-bk-brand">' + esc(bkBrand()) + '</b><span>' +
           (DATA.version ? 'v' + esc(String(DATA.version).replace(/^v/, '')) + '  ·  ' : '') + plural(Object.keys(colls).length, 'collection', 'collections') + '  ·  ' + plural(BK_ALL.length, 'token', 'tokens') + '</span></div>' +
           '<div><div class="cc-bk-big"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</div><div class="cc-bk-tile-sub">' + esc(famName) +
           weights.map(function (w) { return '<span class="cc-bk-weight" style="' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:' + esc(bkCss(w)) + '">' + esc(bkLeaf(w.figma).replace(/weight$/i, '') || 'weight') + '</span>'; }).join('') + '</div></div>' +
-          '<div class="cc-bk-tile-foot"><span>' + esc(hero.figma) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
+          '<div class="cc-bk-tile-foot"><span>' + esc(tkCodeOf(hero.figma)) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
           '<div class="cc-bk-side">' + (second ? tile(second) : '') + (third ? tile(third) : '') + '</div></div>';
       }
       // 2. Colour: the primitive ramps in Figma's order, the greyest one as a wall; the colours that stand alone as cards.
@@ -795,11 +805,11 @@
       var wall = strips.slice().sort(function (a, b) { return greyOf(a) - greyOf(b) || byKey[b].length - byKey[a].length; })[0];
       if (wall) {
         var wl = byKey[wall];
-        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(t.figma + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
+        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
       }
       html += '%%BK-SW%%';   /* the colours that stand alone go here, under the neutral ramp (built just below) */
       strips.filter(function (k) { return k !== wall; }).forEach(function (k) {
-        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(t.figma + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
+        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
       });
       alone = alone.filter(function (t) { return used[t.figma] && t !== hero && t !== second && t !== third; });
       html += '%%BK-RUN%%';   // the running values go here, above the colour cards (built further down, from the motion and shapes)   // a colour other tokens point at, never the hero's own   // a colour other tokens point at, or a hue: never a one-off
@@ -818,7 +828,7 @@
       if (stCols.length >= 2) alone = stCols.slice(0, 5).map(function (t) { return { figma: t.figma, _self: t }; });   /* one per role, five at most */
       if (alone.length) SWATCHES = '<div class="cc-bk-swatches">' + alone.slice(0, 12).map(function (p) {
         var t = p._self || semOf(p) || p;
-        return '<div class="cc-bk-swatch" title="' + esc(t.figma) + '"><i ' + paint(t) + '></i><span><b>' + esc(t.figma) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
+        return '<div class="cc-bk-swatch" title="' + esc(tkCodeOf(t.figma)) + '"><i ' + paint(t) + '></i><span><b>' + esc(tkCodeOf(t.figma)) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
       }).join('') + '</div>';
       html = html.replace('%%BK-SW%%', SWATCHES);
       // 3. Semantic pairs: a background and the text Figma names for it, its words on it, the contrast between them.
@@ -1095,7 +1105,7 @@
         var corner = '<svg class="cc-bk-corner" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 26 V' + (2 + rn) + (rn ? ' A' + rn + ' ' + rn + ' 0 0 1 ' + (2 + rn) + ' 2' : '') + ' H26"/></svg>';
         return '<span class="cc-bk-surface" style="--bk:' + esc(bkCss(o.b)) + ';--bk-on:' + esc(bkCss(o.t)) + ';height:calc(var(--cc-space-l) * ' + SURF_H[i % SURF_H.length] + ')' + (o.rad ? ';border-radius:' + esc(bkCss(o.rad, 'px')) : '') + '" title="' + esc(o.t.figma + ' on ' + o.b.figma + (o.rad ? ', ' + o.rad.figma : '')) + '">' + corner +
           '<span class="cc-bk-surface-top"><b style="' + fam + strong + '">Aa</b><span>' + (o.r ? o.r.toFixed(1) + ':1' : '') + '</span></span>' +
-          '<span class="cc-bk-surface-meta">' + esc(o.b.figma) + '</span></span>';   // its background's variable only (the rest in its title)
+          '<span class="cc-bk-surface-meta">' + esc(tkCodeOf(o.b.figma)) + '</span></span>';   // its background's variable only (the rest in its title)
       };
       var pchips;
       if (SURF.length) pchips = SURF.map(surfaceHTML).join('');
@@ -1155,7 +1165,7 @@
           if (iconSw[0].bg !== LIGHT) iconSw[0] = { bg: LIGHT, fg: DARK };
           if (iconSw[1].bg !== DARK) iconSw[1] = { bg: DARK, fg: LIGHT };
         }
-        if (an) addI('w6 h5 cc-bk-bare-pad cc-bk-lens-t', bg2, lensTile(an, iconSw));
+        if (an) addI('w6 h5 cc-bk-bare-pad cc-bk-lens-t', bg2, lensTile(an, iconSw) + lensTile(an, iconSw, true));   // both arrangements: the page shows the one its width takes
       }
       ICON = '<div class="cc-bk-bento">' + IT.join('') + '</div>'; IT = [];   // the charts follow, at the end of the kit
       // The charts, moving: the system's own chart tokens (the pie's slices and separator, the columns' bars, column,
@@ -1544,6 +1554,8 @@
         var alpha = med(BK_ALL.filter(function (t) { return /shadow\/colou?r$/i.test(t.figma); }).map(function (t) { var v = String(bkNow(t)).trim(), m = v.match(/rgba?\(([^)]+)\)/); if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean); return q.length > 3 ? parseFloat(q[3]) * (/%/.test(q[3]) ? 0.01 : 1) : 1; } m = v.match(/^#?([0-9a-f]{8})$/i); return m ? parseInt(m[1].slice(6), 16) / 255 : /^#?[0-9a-f]{6}$/i.test(v) ? 1 : null; }).filter(function (n) { return n != null && isFinite(n); }));
         if (alpha == null) alpha = 0.15;
         var marked = share ? (1 - Math.min(1, blur / 16)) * 0.6 + Math.min(1, alpha / 0.35) * 0.4 : 0, faded = share ? 1 - marked : 0;
+        // Flat colours: a fill with no gradient reads flat, a gradient gives depth (the owner's, 6 December 2026).
+        var grads = BK_ALL.filter(function (t) { return /gradient\(/i.test(String(bkNow(t))); }).length, gradK = Math.min(1, grads / 3);
         var dim = Math.min(1, share * 1.6) * (0.4 + 0.6 * Math.min(1, blur / 24)), mk   /* shadows on half of what is seen already read deep */ = marked * share, fd = faded * share;   // as much as the shadows are on
         // Softness is subtlety, not corners alone: round corners, faded shadows, thin type, fine lines. No shadow, heavy
         // type and thick lines keep a round interface from reading soft.
@@ -1571,6 +1583,7 @@
           hue: function (c) { return c.warmth > 0.3 ? 'a warm hue' : c.warmth < -0.3 ? 'a cool hue' : 'a neutral hue'; },
           corners: rPx <= 2 ? 'square corners' : rPx <= 8 ? 'subtle rounding' : rPx <= 16 ? 'rounded corners' : 'very rounded corners',
           lines: line <= 1 ? 'fine lines' : line < 3 ? 'firm lines' : 'thick lines',
+          fills: grads ? (grads === 1 ? 'a gradient' : 'gradients') : 'flat colours, no gradients',
           shadows: !shD.length || !shOn ? 'no shadows' : marked >= 0.5 ? 'hard shadows' : share < 0.35 ? 'few, subtle shadows' : 'subtle shadows',
           type: (wMax >= 700 ? 'heavy' : wMax >= 600 ? 'strong' : wMax <= 400 ? 'light' : 'regular') + ', ' + ({ monospace: 'code-like', 'grotesque sans': 'neutral', 'geometric sans': 'geometric', 'humanist sans': 'friendly', serif: 'classic', 'rounded sans': 'rounded' }[kind[0]] || 'plain') + ' type',
           motion: !ms ? '' : over ? 'bouncy motion' : ms <= 150 ? 'quick motion' : ms <= 300 ? 'steady motion' : 'slow motion',
@@ -1586,7 +1599,7 @@
           if (safeV < 0 && boldV > 0) safeV *= 1 - boldV;
           return [
           ['Bold', 'Quiet', boldV, 'weight ' + wMax + ', ' + line + 'px lines', c.say + ', contrast ' + c.cr.toFixed(1) + ':1', [P.colour(c), P.contrast(c), P.lines, P.type, P.shadows, P.grounds(c)]],
-          ['Flat', 'Dimensional', cl(1 - 2 * dim), shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system', '', [P.shadows]],
+          ['Flat', 'Dimensional', cl(1 - 2 * dim + (grads ? -gradK * 0.8 : 0.15)), (shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system') + ', ' + (grads ? grads + ' gradient' + (grads === 1 ? '' : 's') : 'no gradients'), '', [P.shadows, P.fills]],
           // Flat reads technical, and so does blue; flat with lines over 1px reads a little sharp too.
           ['Technical', 'Human', cl(kind[1] * 0.4 + (1 - 2 * soft) * 0.25 + thick * 0.25 + typeW * 0.15 + mk * 0.3 - fd * 0.15 + (1 - Math.min(1, share * 2)) * 0.15 + Math.max(0, 1 - 2 * dim) * 0.3 + c.blue * 0.15), (famName || 'its type') + ' (' + kind[0] + '), ' + line + 'px lines, ' + shSay, '', [P.type, P.shadows, P.corners, P.lines, P.blue(c)]],
           ['Sharp', 'Soft', cl(-((soft * 2 - 1) * 0.25 + shSoft * 0.3 - typeW * 0.2 + (thick ? -thick : 0.3) * 0.25) + Math.max(0, 1 - 2 * dim) * thick * 0.25), rPx + 'px corners, ' + shSay + ', weight ' + wMax + ', ' + line + 'px lines', '', [P.lines, P.shadows, P.corners, P.type]],
@@ -1656,8 +1669,8 @@
           (/^[aeiou]/.test(adjs[0]) ? 'An ' : 'A ') + adjs.join(' and ') + ' brand' + (touch && feel ? ', ' + touch + ' and ' + feel : touch ? ', ' + touch : feel ? ' with ' + feel : '') + '.';
         // The brand's weights, heaviest for the strongest.
         var wAt = function (i) { return weights.length ? 'font-weight:' + esc(bkCss(weights[Math.max(0, weights.length - 1 - i)])) + ';' : ''; };
-        var chips = function (x) { return x.bits.slice(0, 3).map(function (t) { return '<span class="cc-bk-tick-pill">' + esc(t) + '</span>'; }).join(''); };
-        var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b><span>' + Math.round(x.k * 100) + '%</span><div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
+        var chips = function (x) { return x.bits.slice(0, 3).map(function (t) { return '<span class="cc-dep-tag">' + esc(t) + '</span>'; }).join(''); };   // the page's own tag and counter, not styles of their own (the owner's, 7 December 2026)
+        var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b>' + countHTML(Math.round(x.k * 100) + '%') + '<div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
         var DOES = { Bold: 'speaks up', Quiet: 'lowers its voice', Flat: 'keeps it simple', Dimensional: 'gives things weight', Technical: 'sweats the details', Human: 'tells you a story', Sharp: 'gets to the point', Soft: 'takes the edge off',
           Corporate: 'means business', Friendly: 'holds the door open', Fast: 'never keeps you waiting', Calm: 'takes its time', Premium: 'cares about the finish', Safe: 'plays it safe', Warm: 'makes you feel at home', Cool: 'keeps a cool head' };
         var said = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x) { return esc(DOES[x.pole] || lc(x.pole)); });   // one weight: a sentence, not a ranking
@@ -1721,7 +1734,7 @@
         var top = Math.min.apply(null, ps.map(function (r) { return r.top; })), bot = Math.max.apply(null, ps.map(function (r) { return r.bottom; }));
         var tr = getComputedStyle(st).translate, cur = tr && tr !== 'none' ? parseFloat(tr.split(' ')[1] || '0') || 0 : 0;
         var spec = dpIso.hasAttribute('data-focus') ? dpIso.querySelector('.cc-bk-dp-spec:not([hidden])') : null;
-        var room = spec ? spec.getBoundingClientRect().height + (parseFloat(getComputedStyle(dpIso).getPropertyValue('--cc-space-l')) || 0) : 0;
+        var room = spec ? spec.getBoundingClientRect().height + (function () { var v = getComputedStyle(dpIso).getPropertyValue('--cc-space-l').trim(); return (parseFloat(v) || 0) * (/rem$/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1); })() : 0;
         var want = Math.max(ir.top, ir.top + (ir.height - room - (bot - top)) / 2);   // never cut at the top, where the view is too short for both
         var tx = tr && tr !== 'none' ? tr.split(' ')[0] : '0px';
         var dy = Math.round(want - top); if (!dy) return;
@@ -1731,6 +1744,19 @@
         dpLeads(dpIso);
       };
       if (dpIso && typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { dpPlace(); }).observe(dpIso);
+      // The personality chart's poles' names reach past its square: by how much on the right, so they end on the margin.
+      var persFit = function () {
+        var persC = document.querySelector('#identity .cc-bk-pers-chart'); if (!persC || !persC.offsetWidth || !persC.querySelector('.cc-bk-pers-l')) return;
+        // How far the poles' names reach past the square on each side (above and below, how far short of it they stop too: the square grows into that room), as a share of its width: the square shrinks by that much.
+        var host = persC.closest('.cc-bk') || persC; ['--pers-over', '--pers-ol', '--pers-ot', '--pers-ob', '--pers-up', '--pers-down'].forEach(function (k) { host.style.removeProperty(k); });   // on the kit, so a chart drawn again keeps them
+        var cr = persC.getBoundingClientRect(), r = -Infinity, l0 = Infinity, t0 = Infinity, b0 = -Infinity;
+        Array.prototype.forEach.call(persC.querySelectorAll('.cc-bk-pers-l'), function (l) { var q = l.getBoundingClientRect(); r = Math.max(r, q.right); l0 = Math.min(l0, q.left); t0 = Math.min(t0, q.top); b0 = Math.max(b0, q.bottom); });
+        host.style.setProperty('--pers-over', Math.ceil(r - cr.right) + 'px'); host.style.setProperty('--pers-ol', Math.ceil(cr.left - l0) + 'px'); var blk = persC.closest('.cc-bk-pers'), bodyR = persC.parentNode.getBoundingClientRect(), bs = blk ? getComputedStyle(blk) : null;   // the chart reaches up beside the heading and down beside the key, to the block's own margins (the owner's, 6 December 2026)
+        if (blk) { var br = blk.getBoundingClientRect(); host.style.setProperty('--pers-up', Math.max(0, Math.floor(bodyR.top - br.top - parseFloat(bs.paddingTop))) + 'px'); host.style.setProperty('--pers-down', Math.max(0, Math.floor(br.bottom - parseFloat(bs.paddingBottom) - bodyR.bottom)) + 'px'); }
+        host.style.setProperty('--pers-ot', Math.ceil(cr.top - t0) + 'px'); host.style.setProperty('--pers-ob', Math.ceil(b0 - cr.bottom) + 'px');
+      };
+      if (typeof ResizeObserver !== 'undefined' && !bkOut._persRO) { bkOut._persRO = new ResizeObserver(function () { requestAnimationFrame(persFit); }); bkOut._persRO.observe(bkOut); }
+      requestAnimationFrame(persFit); setTimeout(persFit, 300);
       if (dpIso) {
         var dpFocus = function (z) {
           bkOut._dpFocus = z;
@@ -2016,8 +2042,10 @@
       // at, the alias tokens that point at it however far, the components and the products that reach takes in.
       var R = tkMapHost && tkMapHost.reach ? tkMapHost.reach(r.t.figma) : null, mapGo = tkMapHost && tkMapHost.draw ? (pointsAt.length || aliasedBy.length || !tkMapHost.linked || tkMapHost.linked(r.t.figma || r.t.var) ? '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK.map + '</svg>Open in the map</button></p>' : '') : '';   // no button when the map would show it alone
       var aliasesAll = R ? R.aliases : aliasedBy, compsAll = R ? R.components : comps;
-      var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias') : '<p><span class="pg-dim">Nothing</span></p>')
-        + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias') : '<p><span class="pg-dim">None</span></p>')
+      // Every token named as the table names it, the exported name, never Figma's path beside it (the owner's, 6 December 2026).
+      var codeOf = function (f) { return tkExportName({ t: { figma: f, var: f } }); };
+      var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias', codeOf) : '<p><span class="pg-dim">Nothing</span></p>')
+        + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias', codeOf) : '<p><span class="pg-dim">None</span></p>')
         + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, compsAll.length ? usersTable(compsAll) : '<p><span class="pg-dim">None</span></p>', { bare: true })   // None, as the other cards say it (the owner's, 6 December 2026)
         + (R && R.hasProducts ? panelCard({ html: 'Affected products ' + countHTML(R.products.length) }, R.products.length ? '<div class="cc-users-grid cc-tk-products" role="list"><div class="cc-users-head" aria-hidden="true"><span>Product</span><span>Places</span></div>' + R.products.map(function (x) { return '<div class="cc-users-row" role="listitem"><span>' + esc(x.name) + '</span><span>' + countHTML(x.places) + '</span></div>'; }).join('') + '</div>' : '<p><span class="pg-dim">None</span></p>', { bare: true }) : '')
         + mapGo;
@@ -2229,8 +2257,8 @@
       // 6 December 2026). Its choice is always one of the two, so never shown as a filter set.
       var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
       var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Filter">' + tkChip('list', 'List', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
-        // The map's first column by impact as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
-        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Impact', tkOpt('sort', '', 'Impact', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
+        // The map's first column by reach (named Most used, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
+        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
       tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
@@ -2306,6 +2334,16 @@
     window.addEventListener('hashchange', function () {
       // The page itself, from the menu or a plain link, always opens on the table (the owner's, 6 December 2026): only an
       // address that asks for the map opens it.
+      // Any other page: the Tokens page goes back to how it opens (the owner's, 7 December 2026), the table with every
+      // filter at its start and nothing chosen on the map, so it never comes back as it was left.
+      if (location.hash.indexOf('#tokens') !== 0) {
+        var fresh = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens', sort: '' };
+        var moved = Object.keys(fresh).some(function (k) { return (state[k] || '') !== (fresh[k] || ''); }) || !!tkLevel || !!state.mapAt || !!(tkMapHost && tkMapHost.focusId && tkMapHost.focusId());
+        if (!moved) return;
+        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = '';
+        if (tkMapHost && tkMapHost.pick) tkMapHost.pick(null);
+        tkRun(); return;   // drawn when the page next shows
+      }
       if (location.hash === '#tokens') { if (state.view === 'map') { state.view = ''; draw(); } return; }
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';

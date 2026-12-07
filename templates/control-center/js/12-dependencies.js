@@ -143,20 +143,14 @@
     // The first column: every token, the chosen one pressed and stuck in view while the list scrolls past it (the owner's,
     // 6 December 2026); a component found by the search, alone.
     // The first column lists the kind the List filter chose (the owner's, 6 December 2026): every token, or every component.
-    // Sorted by name, or by impact (the Sort filter): tokens in the plugin's tiers, each under its name and how many,
-    // the highest score first; components by the places the products use them in.
+    // Sorted by name, or by impact (the Sort filter): tokens the highest score first; components by the places the products use them in.
     var firstCol = function (n) {
       var comps = listing() === 'component', byImpact = tkMapHost.sort && tkMapHost.sort() === 'impact', one = function (k) { return k === (n && n.id) ? nodeHTML(BY[k], true) : nodeHTML(BY[k], false, true); };
       var ids = (comps ? COMP_IDS : TOKEN_IDS).slice(), name = function (a, b) { return BY[a].name.localeCompare(BY[b].name); };
       if (!byImpact || (comps && !HAS_PRODUCTS)) return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + ids.sort(name).map(one).join('') + '</div>';
       var sc = function (k) { return comps ? COMP_SCORE(k) : SCORE[k]; };
       ids.sort(function (a, b) { return sc(b) - sc(a) || name(a, b); });
-      var past = false;   // the impacts after the chosen node's stick under it, so it stays between its own and the one scrolled to (the owner's, 6 December 2026)
-      return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + TIERS.map(function (t) {
-        var these = ids.filter(function (k) { return tierOf(k) === t[0]; }), after = past;
-        if (n && these.indexOf(n.id) >= 0) past = true;
-        return these.length ? '<div class="cc-dep-tier' + (after ? ' is-after' : '') + '" role="presentation">' + esc(t[1]) + '</div>' + these.map(one).join('') : '';
-      }).join('') + '</div>';
+      return '<div class="cc-dep-col cc-dep-col--centre cc-dep-col--all">' + ids.map(one).join('') + '</div>';   // most used first, no impact heads: the order says it (the owner's, 7 December 2026)
     };
     var unlinked = function (say, span) { return '<div class="cc-dep-pick" style="flex-grow: ' + (span || 2) + '"><div class="cc-empty" role="status">' + emptyHTML('unlinked', say) + '</div></div>'; };
     var draw = function () {
@@ -181,7 +175,7 @@
         // and the products that use it, as the token view ends with them (the owner's, 6 December 2026)
         NOW = {}; (USE[n.name] || []).forEach(function (u) { NOW[u.name] = u.places; });
         var cps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
-        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Source token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
+        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Referenced token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
         cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2)) + (HAS_PRODUCTS ? colHTML(cps) : '');
       }
       box.style.setProperty('--dep-n', HAS_PRODUCTS ? 4 : 3);   // each column's width from how many there are, never from what is in them: choosing does not move them (the owner's, 6 December 2026)
@@ -191,7 +185,6 @@
       var c0 = cols.querySelector('.cc-dep-col--all'), on0 = centre && c0 && c0.querySelector('[aria-pressed="true"]');
       // Chosen from the list, it stays where it was; brought here from elsewhere (the panel, a link, the search), the chosen
       // one in the middle of its list (the owner's, 6 December 2026).
-      var on00 = c0 && c0.querySelector('[aria-pressed="true"]'); if (on00) c0.style.setProperty('--cc-dep-on-h', on00.parentNode.offsetHeight + 'px');
       if (c0 && on0) {   // a sticky node reports where it sticks, so it is measured unstuck
         var row = on0.parentNode; row.style.position = 'static';
         var at = row.getBoundingClientRect().top - c0.getBoundingClientRect().top + c0.scrollTop;
@@ -214,7 +207,7 @@
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
         // What it reaches the columns' heads count (the owner's, 6 December 2026): over them only its impact.
-        say = '<span class="cc-dep-tag cc-dep-impact" title="Impact score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8">' + esc(TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1]) + ' impact</span>';
+        say = '<span class="cc-dep-tag cc-dep-impact" title="Use score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8">' + esc(tierOf(n.id) === 'none' ? 'Unused' : TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1] + ' use') + '</span>';
         if (n.broken || n.loop) say += ' ' + tagHTML(n);
       } else {
         var r = Object.keys(n.reads).length, u = USE[n.name] || [];
@@ -523,7 +516,7 @@
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
           var a = at[to], b = at[k]; if (!a || !b) return;
-          if (focus.kind === 'component' && BY[k].kind === 'product') return;   // a component's products sit past its token columns: a line there would seem to come from a source token
+          if (focus.kind === 'component' && BY[k].kind === 'product') return;   // a component's products sit past its token columns: a line there would seem to come from a referenced token
           if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);
@@ -546,6 +539,10 @@
       lit = id && BY[id] ? id : null; var on = lit && linkedTo(lit);
       map.classList.toggle('is-lighting', !!lit);
       Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id)); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
+      // Each product's number counts only the lit components' places in it, so it follows what is pressed (the owner's, 6 December 2026).
+      var litComps = lit ? Object.keys(on).concat([focus.id]).map(function (k) { return BY[k]; }).filter(function (b) { return b && b.kind === 'component'; }) : null;
+      var counts = litComps ? products(litComps) : NOW;
+      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node^="p:"] .cc-dep-places'), function (el) { var k = el.closest('[data-node]').getAttribute('data-node').slice(2); el.innerHTML = countHTML(counts[k] || 0); });
       stack(); lines();
     };
     // Every lit node stays in view in its column, one under another at the top and the bottom as the column scrolls; where
@@ -558,12 +555,12 @@
         ns.forEach(function (x) { x.style.position = ''; x.style.top = ''; x.style.bottom = ''; });
         if (!lit) return;
         var on = ns.filter(function (x) { return x.classList.contains('is-lit'); }), line = parseFloat(getComputedStyle(col.querySelector('.cc-dep-go') || col).borderTopWidth) || 1;
-        var hs = on.map(function (x) { return x.offsetHeight - line; }), room = col.clientHeight - line, s0 = 0, sum = hs.reduce(function (a, h) { return a + h; }, 0);
+        var hs = on.map(function (x) { return x.offsetHeight - line; }), room = col.clientHeight - line * 2, s0 = 0, sum = hs.reduce(function (a, h) { return a + h; }, 0);
         while (s0 < on.length && sum > room) { sum -= hs[s0]; s0++; }
         on.forEach(function (x, i) {
           if (i < s0) { x.style.position = 'relative'; return; }   // let go: no room left for it
           var above = 0, below = 0; for (var j = s0; j < i; j++) above += hs[j]; for (var k = i + 1; k < on.length; k++) below += hs[k];
-          x.style.top = above + 'px'; x.style.bottom = below + 'px';
+          x.style.top = above + 'px'; x.style.bottom = below + 'px';   // under the heads' line by the column's own top padding (a line: 08-foundations.css), where its first node already sits, so lighting it does not move it
         });
       });
     };
@@ -592,7 +589,6 @@
       Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (codeName(k) + ' ' + k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
       var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
       none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;
-      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-tier'), function (t) { t.hidden = !!w; });   // finding, the tiers step aside
       lines();
     };
     box.addEventListener('click', function (e) {

@@ -521,8 +521,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-t.cc-bk-pers { padding: var(--cc-space-xl); display: flex; flex-direction: column; gap: var(--cc-space-s); color: var(--t-fg); }   /* the brand's personality, at the foot of the page */
 .cc-bk-pers-top { display: flex; justify-content: space-between; gap: var(--cc-space-m); }
 .cc-bk-pers-h { font-size: var(--cc-s); opacity: .75; }
-.cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-xs); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
-.cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-m); }
+.cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-s); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
+.cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-xl); }   /* the key's line and its name apart, and its two pairs further apart (the owner's, 7 December 2026) */
 .cc-bk-pers-h.cc-bk-pers-key { opacity: 1; } .cc-bk-pers-kl { color: var(--cc-text); }   /* the key's lines in the chart's own inks, at full strength: dimmed with the heading, both read grey and matched neither shape */
 .cc-bk-pers { --pers-w: var(--bk-line-w, 1px); }   /* the brand's own line, however thick: the points, dashes and grid adapt so it still reads */
 .cc-bk .cc-bk-pers-svg.cc-bk-pers-svg :is(line, circle, polygon) { stroke-width: max(1px, calc(var(--pers-w) / 2)); }   /* the grid half as thick as the shapes */
@@ -535,7 +535,6 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-pers-w { margin: 0; font-size: max(var(--cc-xs), calc(var(--cc-title) * 0.42)); line-height: normal; color: var(--cc-text); text-wrap: balance; }   /* what it does, each part as heavy as it leans */
 .cc-bk-pers-ev { margin-top: var(--cc-space-s); }   /* 24px under the line above, with the column's gap */
 .cc-bk-pers-chips { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
-.cc-bk-pers-chips .cc-bk-tick-pill { padding: 0 var(--cc-space-s); font-size: var(--cc-xs); }
 
 .cc-bk-pers-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--cc-space-xl); align-items: center; }
 .cc-bk-pers-chart { position: relative; max-width: 105%; max-height: 105%; aspect-ratio: 1; margin: auto; color: var(--cc-text); }   /* as tall as its row, square: never cut by the tile */
@@ -796,25 +795,38 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    of the page, and a 1px line, the page's own, stands where the gaps and the cards' edges were, between its blocks and
    between the tiles side by side. A colour sample keeps its colour; what was a card keeps only its lines, on the page's
    own background. Each tile's words stay in line with the page's title, the page's margin inside it. */
+#identity { --bk-grow: calc((var(--cc-main-pad) - var(--cc-space-xl)) * 2); }   /* the room the page's margin added above and below each block (it was xl): the blocks grow by it, what is in them stays its size (the owner's, 6 December 2026) */
+#identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 10 + var(--cc-space-s) + var(--bk-grow)); }
+#identity .cc-bk-wall { height: calc(var(--cc-space-xxl) * 5 + var(--bk-grow)); }
+#identity .cc-bk-bento { grid-auto-rows: calc(var(--cc-space-xxl) * 3 + var(--bk-grow) / 2); }
+#identity .cc-bk-bento--geo { grid-auto-rows: calc(var(--cc-space-xxl) * 4 + var(--cc-space-s) + (var(--bk-grow) + 40px) / 3); }   /* the radius row 40px taller (the owner's, 6 December 2026) */
+#identity .cc-bk-bento--fit { grid-auto-rows: auto; }
+#identity:not([hidden]) { margin-bottom: 0; } .cc-main:has(> #identity:not([hidden])) { padding-bottom: 0; }
+#identity .cc-bk-wall > span:last-child { justify-content: flex-end; text-align: right; }   /* the ramp's last name ending on the page's right margin, as its first starts on the left */   /* the kit's last line the page's end: no empty room under it (the owner's, 6 December 2026) */
+#identity .cc-bk-t.cc-bk-pers { height: calc(var(--cc-space-xxl) * 19 + var(--cc-space-s) + 56px); }   /* its earlier height and 56px more (the owner's, 6 December 2026), and 56px more for the radar (7 December 2026) */
+#identity .cc-bk-bento--fit .cc-bk-pers-body { padding-block: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+#identity .cc-bk-bento--fit .cc-bk-pers-words { justify-content: center; }   /* the claim, its line and its evidence in the middle of the block's height, only the small heading kept at the top (the owner's, 7 December 2026) */
+#identity .cc-bk-bento--fit .cc-bk-pers-chart { height: calc(100% + var(--pers-up, 0px) + var(--pers-down, 0px) - var(--pers-ot, 0px) - var(--pers-ob, 0px)); width: auto; aspect-ratio: 1; max-width: calc(100% - var(--pers-over, 0px) - var(--pers-ol, 0px)); max-height: none; margin: calc(var(--pers-ot, 0px) - var(--pers-up, 0px)) var(--pers-over, 0px) calc(var(--pers-ob, 0px) - var(--pers-down, 0px)) auto; justify-self: end; }   /* as tall as its block lets it be, on the right, its poles' names inside the block and ending on the page's margin (the owner's, 6 December 2026) */   /* on the right, its poles' names ending on the page's margin (the owner's, 6 December 2026) */
 #identity .cc-bk { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); gap: 1px; background: var(--cc-line-colour); border-block: 1px solid var(--cc-line-colour); --bk-card: var(--cc-bg); }
 #identity .cc-bk > * { background: var(--cc-bg); }
-#identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-space-xl); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
+#identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-main-pad); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
 #identity :is(.cc-bk-hero, .cc-bk-side, .cc-bk-swatches, .cc-bk-bento, .cc-bk-t.cc-bk-dp) { gap: 1px; background: var(--cc-line-colour); }
 #identity :is(.cc-bk-tile, .cc-bk-t, .cc-bk-wall, .cc-bk-swatch, .cc-bk-ramp, .cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene) { border-radius: 0; outline: 0; box-shadow: none; }
 #identity :is(.cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene)::after { display: none; }
-#identity :is(.cc-bk-tile, .cc-bk-t:not(.cc-bk-dp)) { padding: var(--cc-space-xl) var(--cc-main-pad); }
-#identity .cc-bk .cc-bk-swatches { padding: var(--cc-space-xl) var(--cc-main-pad); gap: var(--cc-card-gap); background: var(--cc-bg); }   /* the colours that stand alone inside the page's margins, apart, no line between them (the owner's, 6 December 2026) */
+#identity :is(.cc-bk-tile, .cc-bk-t:not(.cc-bk-dp)) { padding: var(--cc-main-pad); }   /* as much room above and below as the page's side margin (the owner's, 6 December 2026) */
+#identity .cc-bk-wall i { padding-block: var(--cc-main-pad); }
+#identity .cc-bk .cc-bk-swatches { padding: var(--cc-main-pad) var(--cc-main-pad); gap: var(--cc-card-gap); background: var(--cc-bg); }   /* the colours that stand alone inside the page's margins, apart, no line between them (the owner's, 6 December 2026) */
 #identity .cc-bk-wall > span:first-child i { padding-left: var(--cc-main-pad); } #identity .cc-bk-wall > span:last-child i { padding-right: var(--cc-main-pad); }   /* the ramp's two ends named inside the page's margins: its first name in line with the title */
 #identity .cc-bk-hero-ghost { font-size: calc(58cqw + var(--cc-space-l)); }   /* the big faint family 16px larger (the owner's, 6 December 2026) */
 #identity .cc-bk-swatch > span { background: var(--cc-bg); box-shadow: inset 0 1px 0 var(--cc-line-colour), inset 0 -1px 0 var(--cc-line-colour), inset -1px 0 0 var(--cc-line-colour); }   /* a line above, below and on the right, flush with its colour, which is its left side */   /* beside its colour, never at the page's side: its own padding */
 #identity .cc-bk-rl-cap { align-items: last baseline; } #identity .cc-bk-rl-cap > b { align-self: last baseline; }   /* the big value on the line of the legend's last words, not on the bottom of its own box (its font's descent lifted it 3px) */
-@media (min-width: 1280px) { #identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
+@media (min-width: 1280px) { #identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s) + var(--bk-grow)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
 #identity :is(.cc-bk-side, .cc-bk-tile) { min-width: 0; } #identity .cc-bk-tile { overflow-wrap: anywhere; }   /* a long token name wraps in its tile: kept whole, it pushed the page sideways on a narrow window */
 #identity .cc-bk-t.cc-bk-tm { padding: 0 0 0 calc(var(--cc-main-pad) - var(--cc-space-l)); }   /* its columns carry 16px of their own: the first one's words in line with the title */
-#identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs)); }   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
+#identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs) + var(--bk-grow) + 40px); }   /* and 40px more (the owner's, 6 December 2026) */   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
 #identity .cc-bk-tm::after { display: none; }   /* its own outline drew a second line beside the page's */
-#identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-space-xl); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
-#identity .cc-bk-tm-bars { padding-top: var(--cc-space-xl); }
+#identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-main-pad); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
+#identity .cc-bk-tm-bars { padding: var(--cc-main-pad); }   /* the page's margin on all four sides, as the other blocks have (the owner's, 6 and 7 December 2026) */
 @media (min-width: 721px) { #identity .cc-bk-t.cc-bk-tm { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) max(calc(20.75% + var(--cc-space-xxl) * 2.5), 36%); } }   /* the sizes' colour takes more of a wide block, where the scale's words leave room */   /* the sizes' colour a sample, flush with the block's top, bottom and right; its words where the others' are */
 /* The icon's drawing as wide as the page lets it be, its first icon in line with the title and its big frame reaching
    the right side (the drawing leaves 3.6% of its width before the icons and 2.9% after the frame), and its row as tall as
@@ -825,8 +837,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 /* One text and spacing system across Identity: every block's words start one page margin in and sit one xl step from
    its top and foot; a name over a block's detail (the depth layer in focus, a lens, the duration scale) is the l size,
    semibold, as the lens titles are. */
-#identity .cc-bk-dp-iso { padding: var(--cc-space-xl) var(--cc-main-pad) calc(var(--cc-space-xl) + var(--cc-space-l) * 4); }
-#identity .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-space-xl); }
+#identity .cc-bk-dp-iso { padding: var(--cc-main-pad) var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-space-l) * 4); }
+#identity .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-main-pad); }
 #identity .cc-bk-dp-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
 .cc-bk-tick-row { display: flex; align-items: center; width: max-content; white-space: nowrap; }
 .cc-bk-tick-small { gap: var(--cc-space-m); font-size: var(--cc-m); animation: cc-bk-marquee-back 64s linear infinite; }
@@ -1310,3 +1322,50 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 
 .cc-cx-score-body.cc-cx-score-body { gap: var(--cc-space-s); flex-wrap: wrap; }   /* beside the ring while its areas have 72px, under it only on a narrower card */
 
+/* Identity on a narrower screen (the owner's, 7 December 2026): under 1100px every block takes the whole width, as
+   two or three side by side cut their names and ran their labels into each other; the blocks held to a height on a
+   wide screen (type, personality) take the height their parts need, those parts one under the other. */
+@media (max-width: 1100px) {
+  #identity .cc-bk-bento:not(#cc-none) { grid-template-columns: minmax(0, 1fr); }
+  #identity .cc-bk-bento > .cc-bk-t:not(#cc-none) { grid-column: 1 / -1; }
+  #identity .cc-bk-swatch b:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+  #identity .cc-bk-t.cc-bk-tm:not(#cc-none) { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; padding: 0; }
+  #identity .cc-bk-tm-left:not(#cc-none) { grid-column: 1 / -1; min-height: calc(var(--cc-space-xxl) * 12); padding-inline: var(--cc-main-pad); border-bottom: 1px solid var(--cc-line-colour); }
+  #identity .cc-bk-tm-mid:not(#cc-none) { padding-inline: var(--cc-main-pad); min-height: calc(var(--cc-space-xxl) * 12); }
+  #identity .cc-bk-tm-say:not(#cc-none) { white-space: normal; }
+  #identity .cc-bk-t.cc-bk-pers:not(#cc-none) { height: auto; }
+  #identity .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: var(--cc-main-pad); padding-block: var(--cc-main-pad); }
+  #identity .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none) { height: auto; width: min(100%, 28rem); max-width: 100%; aspect-ratio: 1; margin: var(--cc-space-xl) auto; justify-self: center; }
+}
+@media (max-width: 720px) {
+  #identity .cc-bk-t.cc-bk-tm:not(#cc-none) { grid-template-columns: minmax(0, 1fr); }
+  #identity .cc-bk-tm-mid:not(#cc-none) { min-height: 0; border-bottom: 1px solid var(--cc-line-colour); }
+  #identity .cc-bk-tm-bars:not(#cc-none) { min-height: calc(var(--cc-space-xxl) * 12); }
+  #identity .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none) { width: calc(100% - var(--cc-space-xxl) * 2); }
+}
+@media (max-width: 720px) {
+  /* The depth block as tall as its two cards, one above the other: held to its rows, it ran over the next block. */
+  #identity .cc-bk-bento:has(> .cc-bk-dp):not(#cc-none) { grid-auto-rows: auto; }
+  #identity .cc-bk-t.cc-bk-dp:not(#cc-none) { grid-row: auto; }
+  /* A curve's name wraps under it on a narrow screen. */
+  #identity .cc-bk-curve-name span:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+}
+/* The lenses: the wide drawing, or under 720px the phone's (squares and lenses above, the icon's frame below), never
+   one scrolled sideways (the owner's, 7 December 2026). */
+.cc-bk-lens-wrap--narrow { display: none; aspect-ratio: 760 / 1401; }
+.cc-bk-lens-wrap--narrow .cc-bk-lens-cap { width: calc(100% * 220 / 760); }
+@media (max-width: 720px) {
+  .cc-bk-lens-wrap--wide:not(#cc-none) { display: none; }
+  .cc-bk-lens-wrap--narrow:not(#cc-none) { display: block; }
+  #identity .cc-bk-lens-wrap--narrow:not(#cc-none) { width: calc(100% * 760 / 656); margin: 0 0 0 calc(-100% * 52 / 656); }   /* the squares' left edge and the frame's on the page's margins */
+}
+/* On a large screen the radar's column as wide as the radar and its names, the text taking the rest, its claim growing
+   with its column: the room between them was the radar's column, wider than the radar (the owner's, 7 December 2026). */
+@media (min-width: 1101px) {
+  #identity .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none) { grid-template-columns: minmax(0, 1fr) min(calc(var(--cc-space-xxl) * 20), 47.6%); }   /* never more than its old share (1fr of 2.1): a smaller screen keeps its split */
+  #identity .cc-bk-pers-words:not(#cc-none) { container-type: inline-size; }
+  #identity .cc-bk-pers-t:not(#cc-none) { font-size: clamp(var(--cc-display-m), 7cqw, calc(var(--cc-display-m) * 2)); }
+}
+#identity .cc-bk-pers-t:not(#cc-none) { line-height: 1.02; }   /* the claim's lines set close, as a headline (the owner's, 7 December 2026) */
+@media (min-width: 1101px) {
+}
