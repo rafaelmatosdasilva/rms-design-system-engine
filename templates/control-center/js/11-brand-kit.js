@@ -1669,8 +1669,8 @@
           (/^[aeiou]/.test(adjs[0]) ? 'An ' : 'A ') + adjs.join(' and ') + ' brand' + (touch && feel ? ', ' + touch + ' and ' + feel : touch ? ', ' + touch : feel ? ' with ' + feel : '') + '.';
         // The brand's weights, heaviest for the strongest.
         var wAt = function (i) { return weights.length ? 'font-weight:' + esc(bkCss(weights[Math.max(0, weights.length - 1 - i)])) + ';' : ''; };
-        var chips = function (x) { return x.bits.slice(0, 3).map(function (t) { return '<span class="cc-bk-tick-pill">' + esc(t) + '</span>'; }).join(''); };
-        var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b><span>' + Math.round(x.k * 100) + '%</span><div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
+        var chips = function (x) { return x.bits.slice(0, 3).map(function (t) { return '<span class="cc-dep-tag">' + esc(t) + '</span>'; }).join(''); };   // the page's own tag and counter, not styles of their own (the owner's, 7 December 2026)
+        var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b>' + countHTML(Math.round(x.k * 100) + '%') + '<div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
         var DOES = { Bold: 'speaks up', Quiet: 'lowers its voice', Flat: 'keeps it simple', Dimensional: 'gives things weight', Technical: 'sweats the details', Human: 'tells you a story', Sharp: 'gets to the point', Soft: 'takes the edge off',
           Corporate: 'means business', Friendly: 'holds the door open', Fast: 'never keeps you waiting', Calm: 'takes its time', Premium: 'cares about the finish', Safe: 'plays it safe', Warm: 'makes you feel at home', Cool: 'keeps a cool head' };
         var said = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x) { return esc(DOES[x.pole] || lc(x.pole)); });   // one weight: a sentence, not a ranking

@@ -520,8 +520,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-t.cc-bk-pers { padding: var(--cc-space-xl); display: flex; flex-direction: column; gap: var(--cc-space-s); color: var(--t-fg); }   /* the brand's personality, at the foot of the page */
 .cc-bk-pers-top { display: flex; justify-content: space-between; gap: var(--cc-space-m); }
 .cc-bk-pers-h { font-size: var(--cc-s); opacity: .75; }
-.cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-xs); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
-.cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-m); }
+.cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-s); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
+.cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-xl); }   /* the key's line and its name apart, and its two pairs further apart (the owner's, 7 December 2026) */
 .cc-bk-pers-h.cc-bk-pers-key { opacity: 1; } .cc-bk-pers-kl { color: var(--cc-text); }   /* the key's lines in the chart's own inks, at full strength: dimmed with the heading, both read grey and matched neither shape */
 .cc-bk-pers { --pers-w: var(--bk-line-w, 1px); }   /* the brand's own line, however thick: the points, dashes and grid adapt so it still reads */
 .cc-bk .cc-bk-pers-svg.cc-bk-pers-svg :is(line, circle, polygon) { stroke-width: max(1px, calc(var(--pers-w) / 2)); }   /* the grid half as thick as the shapes */
@@ -534,7 +534,6 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-pers-w { margin: 0; font-size: max(var(--cc-xs), calc(var(--cc-title) * 0.42)); line-height: normal; color: var(--cc-text); text-wrap: balance; }   /* what it does, each part as heavy as it leans */
 .cc-bk-pers-ev { margin-top: var(--cc-space-s); }   /* 24px under the line above, with the column's gap */
 .cc-bk-pers-chips { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
-.cc-bk-pers-chips .cc-bk-tick-pill { padding: 0 var(--cc-space-s); font-size: var(--cc-xs); }
 
 .cc-bk-pers-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--cc-space-xl); align-items: center; }
 .cc-bk-pers-chart { position: relative; max-width: 105%; max-height: 105%; aspect-ratio: 1; margin: auto; color: var(--cc-text); }   /* as tall as its row, square: never cut by the tile */
@@ -803,7 +802,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 #identity .cc-bk-bento--fit { grid-auto-rows: auto; }
 #identity:not([hidden]) { margin-bottom: 0; } .cc-main:has(> #identity:not([hidden])) { padding-bottom: 0; }
 #identity .cc-bk-wall > span:last-child { justify-content: flex-end; text-align: right; }   /* the ramp's last name ending on the page's right margin, as its first starts on the left */   /* the kit's last line the page's end: no empty room under it (the owner's, 6 December 2026) */
-#identity .cc-bk-t.cc-bk-pers { height: calc(var(--cc-space-xxl) * 19 + var(--cc-space-s)); }   /* its earlier height and 56px more (the owner's, 6 December 2026) */
+#identity .cc-bk-t.cc-bk-pers { height: calc(var(--cc-space-xxl) * 19 + var(--cc-space-s) + 56px); }   /* its earlier height and 56px more (the owner's, 6 December 2026), and 56px more for the radar (7 December 2026) */
 #identity .cc-bk-bento--fit .cc-bk-pers-body { padding-block: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
 #identity .cc-bk-bento--fit .cc-bk-pers-words { justify-content: center; }   /* the claim, its line and its evidence in the middle of the block's height, only the small heading kept at the top (the owner's, 7 December 2026) */
 #identity .cc-bk-bento--fit .cc-bk-pers-chart { height: calc(100% + var(--pers-up, 0px) + var(--pers-down, 0px) - var(--pers-ot, 0px) - var(--pers-ob, 0px)); width: auto; aspect-ratio: 1; max-width: calc(100% - var(--pers-over, 0px) - var(--pers-ol, 0px)); max-height: none; margin: calc(var(--pers-ot, 0px) - var(--pers-up, 0px)) var(--pers-over, 0px) calc(var(--pers-ob, 0px) - var(--pers-down, 0px)) auto; justify-self: end; }   /* as tall as its block lets it be, on the right, its poles' names inside the block and ending on the page's margin (the owner's, 6 December 2026) */   /* on the right, its poles' names ending on the page's margin (the owner's, 6 December 2026) */
@@ -1360,4 +1359,14 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   .cc-bk-lens-wrap--wide:not(#cc-none) { display: none; }
   .cc-bk-lens-wrap--narrow:not(#cc-none) { display: block; }
   #identity .cc-bk-lens-wrap--narrow:not(#cc-none) { width: calc(100% * 760 / 656); margin: 0 0 0 calc(-100% * 52 / 656); }   /* the squares' left edge and the frame's on the page's margins */
+}
+/* On a large screen the radar's column as wide as the radar and its names, the text taking the rest, its claim growing
+   with its column: the room between them was the radar's column, wider than the radar (the owner's, 7 December 2026). */
+@media (min-width: 1101px) {
+  #identity .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none) { grid-template-columns: minmax(0, 1fr) min(calc(var(--cc-space-xxl) * 20), 47.6%); }   /* never more than its old share (1fr of 2.1): a smaller screen keeps its split */
+  #identity .cc-bk-pers-words:not(#cc-none) { container-type: inline-size; }
+  #identity .cc-bk-pers-t:not(#cc-none) { font-size: clamp(var(--cc-display-m), 7cqw, calc(var(--cc-display-m) * 2)); }
+}
+#identity .cc-bk-pers-t:not(#cc-none) { line-height: 1.02; }   /* the claim's lines set close, as a headline (the owner's, 7 December 2026) */
+@media (min-width: 1101px) {
 }

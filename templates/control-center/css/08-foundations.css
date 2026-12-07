@@ -153,7 +153,7 @@
 .cc-dep-legend svg { width: var(--cc-space-l); height: var(--cc-space-xs); overflow: visible; }
 /* A node that nothing uses, drawn dashed; what it says of itself in a small tag after its name. */
 .cc-dep-node.is-unused .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }
-.cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: 1.6; color: var(--cc-muted); white-space: nowrap; }
+.cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: 1.6; color: var(--cc-muted); white-space: nowrap; }
 .cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
 .cc-dep-places { flex: none; align-self: center; }
 /* What if: a value tried on the components it reaches, drawn live, never saved. */
@@ -161,12 +161,12 @@
 .cc-dep-try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
 .cc-dep-try-field { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--cc-space-s); }
 .cc-dep-try-field b { font-family: var(--cc-font-mono); font-weight: normal; }
-.cc-dep-try-pick { width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); background: none; }
+.cc-dep-try-pick { width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-radius: var(--cc-control-radius); background: none; }
 .cc-dep-try-val { width: calc(var(--cc-space-xxl) * 4); font-family: var(--cc-font-mono); }
 .cc-dep-try-note { font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-dep-try-row { display: flex; gap: var(--cc-space-m); overflow-x: auto; padding-bottom: var(--cc-space-xs); }
 .cc-dep-try-item { flex: none; margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line); border-radius: var(--cc-control-radius); }
+.cc-dep-try-view { position: relative; width: calc(var(--cc-space-xxl) * 8); height: calc(var(--cc-space-xxl) * 3.5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-radius: var(--cc-control-radius); }
 .cc-dep-try-view > * { flex: none; transform-origin: center; pointer-events: none; }
 .cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: transparent; }   /* a node on the tables' own background till it is pressed (the owner's, 6 December 2026) */
 .cc-dep-impact { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
