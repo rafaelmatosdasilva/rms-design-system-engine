@@ -253,7 +253,8 @@
 /* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
    each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
 .cc-wi-form .pg-controls > .pg-ctl:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); padding-bottom: var(--cc-space-m); }
-.cc-wi .cc-ts-colour.cc-input:not(#cc-none) { padding-block: var(--cc-space-xs); padding-left: var(--cc-space-s); }   /* the swatch sits the same 9px from the top, bottom and left edge: 8px left = 4px + half of (36px rows - 28px swatch) (the owner's, 7 December 2026) */
+.cc-wi .cc-ts-colour.cc-input:not(#cc-none):not(#cc-none-2) { padding-block: var(--cc-space-xs); padding-left: var(--cc-space-s); row-gap: var(--cc-space-xs); }   /* its value and its mode 4px apart (the owner's, 7 December 2026); the swatch the small control's 32px, so it sits the same 9px from the top, bottom and left edge: 8px left = 4px + half of (40px rows - 32px swatch) */
+.cc-wi .cc-ts-colour input[type="color"]:not(#cc-none):not(#cc-none-2) { width: var(--cc-control-h-s); height: var(--cc-control-h-s); }
 .cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: var(--cc-space-m); color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
 .cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: 1.2; }
 .cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
@@ -270,7 +271,8 @@
    the components on the right, the panel's head still. Each half's first head (Value, Affected components) one height,
    on the halves' top line, a line under it, in view as its half scrolls. */
 @media (min-width: 721px) {
-  #cc-whatif-panel .cc-tk-detail:not(#cc-none) { display: flex; flex-direction: column; overflow: hidden; }
+  #cc-whatif-panel .cc-tk-detail:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }   /* each half scrolls to the panel's bottom edge, no frame under it (the owner's, 7 December 2026) */
+  #cc-whatif-panel .cc-wi-preview > .pg-inspect:last-child:not(#cc-none):not(#cc-none-2) { padding-bottom: 0; }   /* the last card ends the list, nothing under it */
   #cc-whatif-panel .cc-tk-detail > .cc-panel-head { flex: none; }
   #cc-whatif-panel .cc-tk-detail > .cc-panel-body:not(#cc-none) { flex: 1 1 auto; min-height: 0; }
   #cc-whatif-panel .cc-wi.cc-ts-split:not(#cc-none) { height: 100%; min-height: 0; align-items: stretch; }
