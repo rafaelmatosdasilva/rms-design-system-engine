@@ -475,3 +475,7 @@ Each of these is said when the control center is built, gives the same answer ev
 - An option of a Playground control that its build drew other options of, never this one, so choosing it shows nothing new.
 - A Playground control that opens on a value that is none of its own options.
 - Two options of one Playground control that draw the same markup, so the code does nothing with the choice.
+- A token the Playground lists behind its drawing that, given another value, moves nothing the drawing shows.
+- A value the Playground lists as bare that a token sets, so changing that token changes it.
+
+The last two are read in Chrome, on each component's page as it opens, with the control center's own page checks: a full `--control-center` build runs them, and `"a11y": { "controlCenter": false }` turns them off with those. Each token listed is given another value on every element of the drawing, and something drawn must change. A bare value that a variable holds is tried the same way: when it changes, the list should have named that token.
