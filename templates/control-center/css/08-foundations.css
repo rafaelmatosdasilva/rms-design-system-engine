@@ -176,8 +176,9 @@
 .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-line-width, 1px); }   /* in every column, the first node one line under the heads' line, where a lit node sticks: lighting it no longer nudges it down; the columns' side lines run through that line (the owner's, 7 December 2026) */
 .cc-dep-col:not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 7); }   /* wide enough for a code name to say which token it is; a narrow window scrolls the map sideways */
 .cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; }
-.cc-dep-cols > .cc-dep-col:nth-child(n+3):not(#cc-none):not(#cc-none-2), .cc-dep-heads > .cc-dep-col-head:nth-child(n+3):not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 5); }   /* components and products have short names */
-.cc-dep-heads > .cc-dep-col-head:nth-child(-n+2):not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:nth-child(-n+2):not(#cc-none):not(#cc-none-2) { flex: 0 0 calc((100% - (var(--dep-n, 4) - 1) * var(--cc-dep-gap)) * 1.6 / (var(--dep-n, 4) + 1.2)); }   /* the first two columns, with the longest names, a set share of the width, chosen or not, so nothing jumps (the owner's, 6 December 2026) */
+/* Every column of the map one width, in every view (the owner's, 7 December 2026): a token chosen or a component, the
+   columns stand where they stood, none wider for what it holds; a name too long for its column is cut from the start. */
+.cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex-basis: calc((var(--dep-n, 4) - 2) * (var(--cc-dep-gap) + var(--cc-space-m))); }   /* nothing chosen: the room the other columns will take, their gaps and their right padding counted (the last has none), so the first column keeps its width when one is chosen */
 .cc-dep-node:not(#cc-none), .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none) { border-radius: 0; }
 .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-radius: 0; }
 .cc-dep-node + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }
