@@ -2256,12 +2256,14 @@
       // The view first on the line, an icon each, as tall as the chips (the owner's, 6 December 2026); the filters are the
       // table's alone, so the map hides them and keeps the line.
       var viewSwitch = viewSwitchHTML([{ v: '', label: 'Table', mark: 'table' }, { v: 'map', label: 'Map', mark: 'map' }], 'View', state.view, 'data-tk-view');   // the template's one view switch, as Components' list and bento
-      // On the map, one filter after the switch: whether its first column lists the tokens or the components (the owner's,
-      // 6 December 2026). Its choice is always one of the two, so never shown as a filter set.
       var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
-      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Filter">' + tkChip('list', 'List', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
-        // The map's first column by reach (named Most used, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
-        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
+      // The map's line: its Sort first (the owner's, 7 December 2026), then whether its first column lists the tokens or
+      // the components, two chips as Status's Fix and Decide are, each its mark and its count, one pressed at a time
+      // (the owner's, 7 December 2026: they are one or the other, never a menu).
+      // The map's first column by reach (named Most used, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
+      var listOne = function (v, word, mark, n) { var on = (state.list === 'components') === (v === 'components'); return '<button type="button" class="cc-chip cc-tk-list-chip" data-tko="list" data-v="' + v + '" aria-pressed="' + on + '">' + navMark(mark).replace('cc-nav-mark', 'cc-chip-mark') + esc(word) + (n == null ? '' : countHTML(n)) + '</button>'; };
+      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Sort">' + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>'
+        + '<span class="cc-chips" role="group" aria-label="List">' + listOne('tokens', 'Tokens', 'tokens', mapN.tokens) + listOne('components', 'Components', 'component', mapN.components) + '</span>' : '';
       tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)

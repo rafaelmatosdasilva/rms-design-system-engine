@@ -576,7 +576,20 @@
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
           var a = at[to], b = at[k]; if (!a || !b) return;
-          if (focus.kind === 'component' && BY[k].kind === 'product') return;   // a component's products sit past its token columns: a line there would seem to come from a referenced token
+          // A component's products sit past its token columns: each joined to the chosen component alone (the owner's,
+          // 7 December 2026: connected, but no line to show it), along a rail at the columns' top edge. It rises from the
+          // component, runs under the token columns (seen only between them, at their top, never at a token's middle as a
+          // token's own line meets it, so it is never read as coming from one) and comes down to the product.
+          if (focus.kind === 'component' && BY[k].kind === 'product') {
+            if (to !== f) return;
+            var cc = cols.children, g1 = cc[1] && cc[1].getBoundingClientRect(), gl = cc[cc.length - 2] && cc[cc.length - 2].getBoundingClientRect(); if (!g1 || !gl) return;
+            var rx1 = a.right - mb.left, ry1 = a.top + a.height / 2 - mb.top, rx2 = b.left - mb.left, ry2 = b.top + b.height / 2 - mb.top, rail = 0.5;
+            var in1 = g1.left - mb.left, out1 = gl.right - mb.left, m1 = (rx1 + in1) / 2, m2 = (out1 + rx2) / 2;
+            var rp = 'M' + rx1.toFixed(1) + ' ' + ry1.toFixed(1) + 'C' + m1.toFixed(1) + ' ' + ry1.toFixed(1) + ' ' + m1.toFixed(1) + ' ' + rail + ' ' + in1.toFixed(1) + ' ' + rail
+              + 'L' + out1.toFixed(1) + ' ' + rail + 'C' + m2.toFixed(1) + ' ' + rail + ' ' + m2.toFixed(1) + ' ' + ry2.toFixed(1) + ' ' + rx2.toFixed(1) + ' ' + ry2.toFixed(1);
+            if (on ? (on[k] || k === f) && (on[to] || to === f) : true) hot += rp; else d += rp;
+            return;
+          }
           if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);
