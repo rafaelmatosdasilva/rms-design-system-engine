@@ -249,6 +249,20 @@ test('setup reads a shadcn/ui project from its components.json: its tokens are t
   assert.equal(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')).paths.themeCSS, 'src/index.css');
 });
 
+test('setup holds the stylesheet components.json names to the token test: one with no custom properties is not the tokens', { timeout: 300000 }, async () => {
+  const { spawnSync, execFileSync } = await import('node:child_process');
+  const { rmSync } = await import('node:fs');
+  const dir = tempDir('shadcn-setup-plain-');
+  cpSync(FIXTURE, dir, { recursive: true });
+  rmSync(join(dir, 'ds-config.json'));
+  writeFileSync(join(dir, 'src', 'index.css'), '@import "tailwindcss";\n');
+  writeFileSync(join(dir, 'src', 'tokens.css'), ':root {\n  --primary: #123456;\n}\n');
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--init', '--theme-css=', '--no-hooks'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CI: '1', NO_COLOR: '1' } });
+  assert.match(r.stdout, /src\/index\.css, the stylesheet it names, declares no custom properties in :root, so it is not taken as its tokens/, r.stdout.slice(0, 2000));
+  assert.equal(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')).paths.themeCSS, 'src/tokens.css');
+});
+
 // Found building a shadcn/ui system's control center: the page carried its theme file as written (@import "tailwindcss",
 // @theme), so none of its utilities applied and its switch was drawn 16px by 6px and grey, and a component Figma has
 // was not drawn at all, its markup carrying no class of its name. The compiled Tailwind comes from the build, its reset

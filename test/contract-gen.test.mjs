@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { makeFixture } from './helpers.mjs';
-import { generateContracts, usageCounts } from '../lib/contract-gen.mjs';
+import { generateContracts, usageCounts, clashLine } from '../lib/contract-gen.mjs';
 
 const cfg = {
   paths: {
@@ -274,6 +274,33 @@ test('a token whose path collides with another is surfaced in droppedTokens, not
   // a cleanly-namespaced DS drops nothing
   const r2 = await generateContracts(fixture(), cfg, {});
   assert.deepEqual(r2.droppedTokens, []);
+  assert.deepEqual(r2.tokenClashes, []);
+});
+
+test('a token and a group of the same name are both named, with their collections, and the one file is kept', async () => {
+  // Either order: the group placed first (xs/raised, then xs) and the token first (gap, then gap/inner).
+  const figmaTokens = { tokens: [
+    { name: 'xs/raised', collection: 'Shadows' }, { name: 'xs', collection: 'Spacing' },
+    { name: 'gap', collection: 'Spacing' }, { name: 'gap/inner', collection: 'Layout' },
+  ] };
+  const dir = makeFixture({
+    'theme.css': ':root{}\n',
+    'vars.json': { color: { light: { 'xs/raised': '#111' }, dark: { 'xs/raised': '#111' } }, sizing: { xs: '4px', gap: '8px', 'gap/inner': '4px' }, typography: {}, figmaTokens },
+    'struct.json': { components: { widget: { nodeId: '1:1', h: 10, paddingVar: { tb: null, lr: null } } } },
+    'props.json': { widget: { nodeId: '1:1', properties: {}, annotations: [] } },
+    'structure-contract.mjs': "export const CONTRACT = { widget: { h:10, paddingVar:{tb:null,lr:null} } };\n",
+  });
+  const r = await generateContracts(dir, { paths: cfg.paths, figma: cfg.figma }, {});
+  assert.deepEqual(r.droppedTokens.sort(), ['gap/inner', 'xs']);
+  const lines = Object.fromEntries(r.tokenClashes.map((c) => [c.name, c.line]));
+  assert.equal(lines.xs, 'In Figma, `xs` (collection Spacing) is a variable and `xs/…` (collection Shadows) is a group of variables: one tokens.json cannot hold both. Rename one in Figma.');
+  assert.equal(lines['gap/inner'], 'In Figma, `gap` (collection Spacing) is a variable and `gap/…` (collection Layout) is a group of variables: one tokens.json cannot hold both. Rename one in Figma.');
+  // One tokens.json still, holding the side placed first.
+  const tokens = JSON.parse(readFileSync(r.tokensOut, 'utf8'));
+  assert.equal(tokens.xs.raised.$type, 'color');
+  assert.equal(tokens.gap.$type, 'dimension');
+  // No collection captured (an older snapshot): the line still names both sides.
+  assert.equal(clashLine({ leaf: { name: 'a', kind: 'variable', collection: null }, group: { name: 'a', kind: 'variable', collection: null } }), 'In Figma, `a` is a variable and `a/…` is a group of variables: one tokens.json cannot hold both. Rename one in Figma.');
 });
 
 test('emits a grounded usage scaffold from the contract props (default / first option)', async () => {

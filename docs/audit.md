@@ -743,6 +743,7 @@ A screen that lays its own control over a component (a clear button over a text 
 - **Each state.** `hover:`, `active:`, `focus-visible:`, `disabled:` and `aria-`/`data-` classes are compared with the colour Figma binds in that state. A state Figma draws differently with no class for it is named, with the class to add.
 - **Each mode.** In dark mode (or a brand), each colour is checked as the theme's override block or a `dark:` class draws it, against the value Figma gives that variable in the mode.
 - **Tailwind v3 too.** A `tailwind.config` theme (and its `extend`) is read as text, never run, so its colours, spacing, corners, type, shadows and durations name the utility to write, as a v4 `@theme` does.
+- **A variable's shorthand reads as its utility.** `p-(--spacing-xl)` draws what `p-xl` draws, so it is compared as `p-xl`. A variable outside the utility's namespace (`w-(--card-width)`) is kept as written, and is never a literal value.
 - A class with a value in brackets (`rounded-[4px]`, `bg-[#b42318]`) steps outside the theme. When your `@theme` has the same value, it names the utility to write. Otherwise it says the value is not in the design system.
 - `--init` sees a Tailwind theme and sets `"namingConvention": { "preset": "tailwind" }`. Figma's token names are then matched to the theme's own (`surface/base/color` to `--color-surface-base`), and a theme variable used through its utility counts as used.
 
@@ -903,6 +904,15 @@ The engine reads what your design system defines in Figma, its tokens and each c
 
 Every difference comes with its fix in plain words and who acts, you in Figma or Claude in the code.
 
+### How the code's CSS is read
+
+Every gate reads your theme and app CSS through one reader, so they all see the same tokens.
+
+- **`@import` is followed.** A token file your theme pulls in is read as if it were written there, in the order the browser applies it.
+- **Tailwind's `@theme` counts as `:root`.** Variables in `@theme`, `@theme inline` or `@theme inline reference` are tokens, and an alias to one resolves.
+- **Any variable name.** A name that starts with a digit (`--2xs`, `--3xl`) is read like any other.
+- **A use is a use however it is written.** `var(--x)` is one, and so is a utility class's shorthand (`p-(--spacing-xl)`, `bg-(color:--brand)`).
+
 ### Data and tokens
 
 - **Data is up to date.** You are checking against today's Figma, not an old copy.
@@ -915,6 +925,7 @@ Every difference comes with its fix in plain words and who acts, you in Figma or
   - The family is compared once for all the styles that use it: with the token they bind, else with the font your page text uses. A difference is one finding.
   - A field nothing names is listed as not compared, never passed.
 - **Tokens used in screens exist.** Nothing a screen uses is missing from the code.
+- **Figma's names, as CSS can write them.** A Figma name with a space, a comma or brackets (`heading 1/font-size`, `space/0,75`) is paired with the CSS variable it can become: each such character is a hyphen (`--heading-1-font-size`, `--space-0-75`). A name CSS can already write is unchanged.
 - **Every mode is covered.** Things that should change between modes really do. Gate [5] (Every mode is covered) finds where the theme sets each mode, in an `@media`, a `[data-…]` or a class block. A mode the code never implements fails with every value it owes.
 - **Exception lists are valid.** Your "ignore this" notes still point at real things.
 - **No invented tokens.** Every token in the code traces back to a real Figma token.
@@ -1011,6 +1022,8 @@ A full audit writes `.design-system-engine-out/differences.md` and `differences.
   - **a product is on an older version:** the product's pinned version of the system is behind the system's own, so moving it up may settle it;
   - **kept on purpose:** the team's kept differences, listed apart.
   - Any other is **not sorted**, with the question that would settle it, never a guess. Whether the spec never said, or the system disagrees with itself, is not read yet.
+
+- **"Change it to match Figma" names what to change.** A difference that names no component says the file it names, else "the component", never another word of the line.
 
 Under its verdict, the summary of a full audit counts the components that pass, drift (an open difference) and were not checked, with the names when there are few. Beside them, `findings.json` holds every finding of every check as one record, with its rule in plain words, its evidence and its verdict.
 

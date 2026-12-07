@@ -140,6 +140,7 @@ It only reads: nothing is installed or changed. `--harness --json` gives the sam
 - **Found from its `components.json`.** Setup says it is a shadcn/ui project and where its components are.
 - **A registry too.** When the project publishes a registry, its components are the folder its `registry.json` lists.
 - **Its tokens are the stylesheet it names.** The CSS `components.json` names (`tailwind.css`, such as `src/index.css`), with its `--primary` kind of variables, is taken as your tokens, with nothing asked.
+- **Only when it holds tokens.** That stylesheet passes the same test as any other: custom properties in `:root`. One that only imports Tailwind is not taken, setup says so, and the files it found are asked instead.
 
 ### Tokens your product loads at runtime
 
@@ -532,6 +533,7 @@ A project that says never gets the list of Figma changes and no script to run. A
   - Leave it out (or set `auto`) and the engine asks in turn: a `design.json` newer than the saved data, figma-cli, Figma Console MCP, the Figma API with a token, then the Figma tool of your session.
   - A route you chose that does not answer stops the read and says why. The engine never reads through another one in its place.
   - With figma-cli or Figma Console MCP, the engine runs every script and takes every answer itself, so there is nothing to copy. After you run `figma-cli snapshot`, the next check reads its `design.json` on its own.
+  - A figma-cli with no `snapshot` command (or one that fails) still reads Figma. The engine reads the variables, styles and components through figma-cli's `eval` alone, as it does through Figma Console MCP. The line it prints says `design.json` was not written, so what only that file gives (the Figma file's name) is missing.
 - **Which TypeScript reads your components.** Your project's own, else one installed for the whole machine (a global npm folder, `NODE_PATH`, `tsc` on the PATH). The global folder is found even when `npm` is not on the PATH, as in an agent's shell that skips the profile setting up nvm or Volta. Set `DESIGN_SYSTEM_ENGINE_TYPESCRIPT=project` to use only the project's own. `DESIGN_SYSTEM_ENGINE_CHROME=none` reads the code with no browser, even where Chrome is installed.
 
 ## Environment variables
@@ -566,6 +568,8 @@ In the terminal it is `rms-design-system-engine --look`.
 
 - **Nothing is written in your project.** Not its setup, not a report, not a snapshot. The engine copies the project to a folder of its own outside it (a copy-on-write clone where the disk supports one, so it is quick and takes no room) and runs there.
 - **No questions.** The copy is set up from what the project holds. Add `--figma-url=<link>` to compare Figma too, and `--documentation=<link or folder>` for your docs.
+- **Your token CSS too.** Add `--theme-css=<file>` when setup should read a stylesheet it would not find, and `--figma-source-url=<link>` for an upstream Figma file. The look keeps what you gave it for the next one.
+- **Set up again when it matters.** A later look sets the copy up again when you give `--theme-css`, when another option differs from the last look, or when one of the project's stylesheets changed since then. A project with a `ds-config.json` of its own is always read with it.
 - **What you get.** Where Figma, the code and the docs already disagree, grouped and ranked, what to fix first, and who would change each one. A source it could not read is named, and the rest is still reported.
 - **Proved, not promised.** Every file of the project is checked before and after. The run ends by saying all of them are as they were, or names any that changed.
 - **The copy stays outside the project** (`~/.cache/rms-design-system-engine/look/`, or `DESIGN_SYSTEM_ENGINE_LOOK_DIR`), with the full list in `first-look.md`. A second look copies only what changed and reuses what it read of Figma.
