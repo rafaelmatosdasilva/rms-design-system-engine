@@ -163,7 +163,8 @@
       if (field) finish();
       field = input; started = norm(input.value) || '#000000'; hsv = toHsv(started);
       input.dispatchEvent(new CustomEvent('cc-colour-open', { bubbles: true }));   // its editor keeps what it had, for Esc
-      var host = input.closest('dialog[open]') || document.body; if (pop.parentNode !== host) host.appendChild(pop);   // inside a modal dialog, or it would be inert
+      var modal = null; try { modal = input.closest('dialog:modal'); } catch (e) { /* a browser without :modal */ }
+      var host = modal || document.querySelector('.cc-layout') || document.body;   // in the page's chrome, so it takes its face and sizes as every popup of the page does if (pop.parentNode !== host) host.appendChild(pop);   // inside a modal dialog (or it would be inert), never inside a panel, whose own rules it would take
       // The mode the field is for: its own (data-mode, or its tag's word), else the page's.
       var box = input.closest('.cc-ts-colour'), tag = box && box.querySelector('.cc-ts-mode-tag');
       var mode = (input.getAttribute('data-mode') || (tag && tag.textContent) || '').toLowerCase();
