@@ -59,6 +59,7 @@
 /* A page's view switch (viewSwitchHTML, the owner's, 6 December 2026): the page's one switch, an icon in each option. */
 .cc-view-switch > button:not(#cc-none):not(#cc-none-2) { padding: 0; width: calc(var(--cc-control-h-s) + var(--cc-space-s)); flex: none; }   /* an icon each, a little wider than tall; the rest is every switch's look */
 .cc-view-switch svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-view-switch svg.cc-vm-table:not(#cc-none) { width: calc(var(--cc-mark) + 2px); height: calc(var(--cc-mark) + 2px); stroke-width: 1.3333; }   /* the table 2px larger, its rows given air, its line still 1.5px (1.33 of 16 units at 18px) (the owner's, 7 December 2026) */
 /* The view switch and a page's filters share one line, never wrapping (the owner's, 6 December 2026): the switch keeps its
    size, the chips beside it scroll sideways (fading where more of them is), and Components' search shrinks before it goes. */
 .cc-tk-filter:not(#cc-none):not(#cc-none-2), .cc-cards-filter:not(#cc-none):not(#cc-none-2) { flex-wrap: nowrap; }

@@ -1215,7 +1215,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 .pg-preview-card > .pg-panel .pg-controls:has(> .pg-empty--state) { flex: 1 1 auto; display: flex; }
 .pg-empty--state:not(#cc-none):not(#cc-none-2) { flex: 1 1 auto; }   /* the props panel's empty state fills the panel's height */
 /* The info button that opens a page's About panel: its icon 2px bigger (the owner's, 1 December 2026). */
-.cc-about-btn svg:not(#cc-none):not(#cc-none-2) { width: 18px; height: 18px; }
+.cc-about-btn svg:not(#cc-none):not(#cc-none-2) { width: 18px; height: 18px; stroke-width: 1.3333; }   /* its 16-unit drawing at 18px: the line 1.5px, as every icon beside it (the owner's, 7 December 2026) */
 /* The bold bar (the owner's, 1 December 2026): every summary card's one chart, Status and the pages alike. As tall as a
    control, its states side by side, drawn at once (the owner's, 1 December 2026: no animation on entering a page). */
 .cc-bold-bar { display: flex; gap: var(--cc-space-xs); width: 100%; }

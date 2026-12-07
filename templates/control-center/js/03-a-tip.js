@@ -60,13 +60,13 @@
     light: '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M3.6 12.4l1.05-1.05M11.35 4.65l1.05-1.05"/>',   // a sun: a light mode (the owner's, 7 December 2026)
     dark: '<path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z"/>',   // a moon: a dark mode
     both: '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11M8 5.25h4.6M8 8h5.5M8 10.75h4.6"/>',   // the page's own light-and-dark mark, its dark half shaded with three lines (the owner's, 1 and 7 December 2026)
-    map: '<rect x="1.75" y="6.25" width="3.5" height="3.5" rx="0.75"/><rect x="10.75" y="2.25" width="3.5" height="3.5" rx="0.75"/><rect x="10.75" y="10.25" width="3.5" height="3.5" rx="0.75"/><path d="M5.25 8C8 8 8 4 10.75 4M5.25 8C8 8 8 12 10.75 12"/>'   // one node to two, left to right as the map runs, its nodes square as the map's are (the owner's, 6 December 2026)
+    map: '<rect x="1.5" y="5.75" width="4.5" height="4.5" rx="1"/><rect x="10" y="1.5" width="4.5" height="4.5" rx="1"/><rect x="10" y="10" width="4.5" height="4.5" rx="1"/><path d="M6 8C8 8 8 3.75 10 3.75M6 8C8 8 8 12.25 10 12.25"/>'   // one node to two, left to right as the map runs, its nodes square as the map's are (the owner's, 6 December 2026), each open enough inside that it reads as a line, not a block (7 December 2026)
   };
   // attr: the attribute a choice is read from, when the page's own handler reads another than data-v (Tokens' data-tk-view).
   function viewSwitchHTML(items, name, on, attr) {
     attr = attr || 'data-v';
     return '<span class="cc-switch cc-switch--default cc-view-switch" role="group" aria-label="' + esc(name) + '">' + items.map(function (o) {
-      return '<button type="button" ' + attr + '="' + esc(o.v) + '" aria-pressed="' + (o.v === on ? 'true' : 'false') + '" aria-label="' + esc(o.label) + '" title="' + esc(o.label) + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (VIEW_MARK[o.mark] || o.mark) + '</svg></button>';
+      return '<button type="button" ' + attr + '="' + esc(o.v) + '" aria-pressed="' + (o.v === on ? 'true' : 'false') + '" aria-label="' + esc(o.label) + '" title="' + esc(o.label) + '"><svg class="cc-vm cc-vm-' + esc(VIEW_MARK[o.mark] ? o.mark : 'own') + '" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (VIEW_MARK[o.mark] || o.mark) + '</svg></button>';
     }).join('') + '</span>';
   }
   function segHTML(items, name) {
