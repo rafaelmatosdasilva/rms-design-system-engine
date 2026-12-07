@@ -319,12 +319,15 @@ Name a component the way your system does (button primary, Button Primary and pr
 - The reason shown beside the prop, token or rule it is about.
 - An option already ruled out shows its decision before anyone asks for it again, and is found the moment it comes back in Figma or the code.
 - Agents read every decision before they build.
+- A value with a recorded reason is held before an agent changes it: the hook shows the decisions that name it, its description in Figma and the last change to it, and the edit waits for your yes.
+- The reasons left in commits, merged pull requests, Figma comments and named Figma versions, each offered for you to accept as a decision, so what somebody once explained stops living only in the history.
 
 ### What to ask
 
 | Ask in Claude Code | What you get |
 |---|---|
 | `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, on the Decisions page and in History, and given to agents |
+| `/rms-design-system-engine find the reasons we never wrote down, in the history` | Every reason somebody wrote in a commit, a pull request, a Figma comment or a named Figma version, with what it is about and who wrote it, each for you to accept as a decision |
 
 ## Publish a living control center
 
