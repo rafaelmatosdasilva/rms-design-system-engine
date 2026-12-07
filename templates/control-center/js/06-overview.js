@@ -145,7 +145,7 @@
     var other = listOnly ? 'bento' : 'grid', dflt = listOnly ? 'list' : 'grid', bq = null, bclr = null, bnone = null;
     if (listOnly) {
       bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
-      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'List', mark: 'list' }, { v: 'bento', label: 'Bento', mark: 'bento' }], 'View')
+      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'List', mark: 'table' }, { v: 'bento', label: 'Bento', mark: 'bento' }], 'View')
         + '<span class="cc-cards-find" hidden><span class="cc-search-field" role="search"><input type="search" class="cc-input" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden></button></span></span></div>';
       // The page's own search marks (its icon, its clear button), once the page has drawn its search
       setTimeout(function () { var ps = document.getElementById('cc-search'), sm = ps && ps.querySelector('.cc-search-mark'), cm = ps && ps.querySelector('.cc-search-clear'); if (sm) bq.insertAdjacentHTML('beforebegin', sm.outerHTML); if (cm) bclr.innerHTML = cm.innerHTML; }, 0);

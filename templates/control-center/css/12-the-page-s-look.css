@@ -622,6 +622,9 @@
 :root:not([data-cc-scheme="dark"]) .cc-area-list.cc-nav a.active { color: var(--cc-text); }
 /* Every side panel, the Info panel among them, has the page's own side margins (the owner's, 1 December 2026) */
 .cc-tk-detail:not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-page-x); padding-right: var(--cc-page-x); }
+/* Its head's ground and line reach the panel's edges, as far as its padding and no further: past it, every panel scrolled
+   sideways on a narrow screen (12px of padding, the line 20px out). */
+.cc-tk-detail > .cc-panel-head:not(#cc-none):not(#cc-none-2)::before, .cc-tk-detail > .cc-panel-head:not(#cc-none):not(#cc-none-2)::after { left: calc(-1 * var(--cc-page-x)); right: calc(-1 * var(--cc-page-x)); }
 .cc-about-dock-in:not(#cc-none):not(#cc-none-2) { padding-left: var(--cc-page-x); padding-right: var(--cc-page-x); }
 /* The menu scrolls on its own: reaching its end never carries the scroll on to the page (the owner's, 1 December 2026) */
 .cc-areas-col, .cc-area, .cc-sidebar { overscroll-behavior: contain; }
@@ -1342,5 +1345,6 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { padding-bottom: 0; margin-bottom: calc(var(--cc-space-xxl) - var(--cc-card-gap)); }
 @media (min-width: 1101px) { #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { margin-bottom: calc(var(--cc-space-xxl) + var(--cc-space-s) - var(--cc-card-gap)); } }
 /* A filter's chip in its bar keeps its whole height to press, its fill under the pointer 8px shorter, 4px off the top
-   and the bottom (the owner's, 3 December 2026): one rule for every bar. */
-.pg-par-sum .cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-block: var(--cc-space-xs) solid transparent; background-clip: padding-box; }
+   and the bottom (the owner's, 3 December 2026): one rule for every bar. Its corners taller by that border, so the ring
+   and the fill inside it keep the segmented control's 6px, never 6px wide and 2px high (the owner's, 7 December 2026). */
+.pg-par-sum .cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-block: var(--cc-space-xs) solid transparent; background-clip: padding-box; border-radius: var(--cc-control-radius) / calc(var(--cc-control-radius) + var(--cc-space-xs)); }

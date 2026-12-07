@@ -54,7 +54,6 @@
   // every page that shows the same things more than one way (Tokens' table and map, Components' list and bento). Each
   // item: v, its label (said and shown on hover) and its mark, a VIEW_MARK or a 16px drawing of its own.
   var VIEW_MARK = {
-    list: '<path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/>',
     bento: '<rect x="2" y="2.5" width="7" height="11" rx="1"/><rect x="10.5" y="2.5" width="3.5" height="4.75" rx="1"/><rect x="10.5" y="8.75" width="3.5" height="4.75" rx="1"/>',
     table: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/>',
     light: '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M3.6 12.4l1.05-1.05M11.35 4.65l1.05-1.05"/>',   // a sun: a light mode (the owner's, 7 December 2026)

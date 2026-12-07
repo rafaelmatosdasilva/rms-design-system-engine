@@ -90,6 +90,8 @@
 #cc-brand-select-list .cc-ts-new-row.is-open .cc-ts-chev { transform: rotate(90deg); }
 #cc-brand-select-list .cc-ts-start-sub { display: flex; align-items: center; gap: var(--cc-space-s); padding-left: calc(var(--cc-space-m) + var(--cc-space-l)); }
 @media (prefers-reduced-motion: reduce) { #cc-brand-select-list .cc-ts-new-row .cc-ts-chev { transition: none; } }
+/* Its rows read from the left, the name by its mark: the lists' rows otherwise spread their two ends apart. */
+#cc-brand-select-list .cc-dd-option:is(.cc-ts-new-row, .cc-ts-start-sub):not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
 /* A component picked in the preview: its tokens by what they are for, each with its control. */
 #cc-theme-panel .cc-panel-body .pg-inspect-head.cc-ts-pick-head { position: sticky; top: var(--ts-head, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); background: var(--cc-bg-2); border-bottom: var(--cc-line); border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; }   /* as a table's header: stays under the panel's own while its tokens scroll */
 .cc-ts-pick { overflow: visible; }

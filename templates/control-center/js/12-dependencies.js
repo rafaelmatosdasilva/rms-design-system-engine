@@ -45,12 +45,16 @@
     });
     // The products each component is used in, and in how many places (the audit's own count).
     var USE = {};
-    (DATA.components || []).forEach(function (c) { USE[c.name] = (c.usage || []).map(function (u) { return { name: u.name, places: +u.places || 0 }; }); });
+    (DATA.components || []).forEach(function (c) { USE[c.name] = (c.usage || []).map(function (u) { return { name: u.name, places: +u.places || 0, figma: !!u.figmaOnly }; }); });
     // Each product a node too, after the components that it uses (the owner's, 6 December 2026): it reads them.
     (DATA.components || []).forEach(function (c) { (c.usage || []).forEach(function (u) { var id = 'p:' + u.name, p = BY[id] || (BY[id] = { id: id, kind: 'product', name: u.name, sub: '', href: u.href || '', reads: {}, readBy: {}, how: {} }), cn = BY['c:' + c.name]; if (cn) { p.reads[cn.id] = []; cn.readBy[id] = []; } }); });
     var HAS_PRODUCTS = Object.keys(BY).some(function (k) { return BY[k].kind === 'product'; });   // a system with no products named: no column for them
     var places = function (n) { return (USE[n.name] || []).reduce(function (a, u) { return a + u.places; }, 0); };
     var products = function (list) { var p = {}; list.forEach(function (c) { (USE[c.name] || []).forEach(function (u) { p[u.name] = (p[u.name] || 0) + u.places; }); }); return p; };
+    // The products whose screens use these components in Figma while their code builds them by hand: no place in the code
+    // to count, so their node says Figma, never 0 (the owner's, 7 December 2026: "connected, but the counter is zero").
+    var inFigma = function (list) { var p = {}; list.forEach(function (c) { (USE[c.name] || []).forEach(function (u) { if (u.figma) p[u.name] = true; }); }); return p; };
+    var placesHTML = function (k, counts, fig) { return counts[k] > 0 || !fig[k] ? countHTML(counts[k] || 0) : '<span class="cc-dep-tag" title="Its screens use these components in Figma; its code builds them by hand">Figma</span>'; };
     // Everything a change to a node reaches, and everything it is made of: walked once each way, nearest first.
     var walk = function (start, dir, depth) {
       var levels = [], seen = {}; seen[start.id] = 1; var now = [start];
@@ -111,11 +115,11 @@
     };
     // What a node says of itself besides its name: a component's places in the products, or that none uses it; a token
     // nothing reads; an alias that leads nowhere, to a token that is not there or back to itself.
-    var NOW = {};   // the places each product uses the chosen token's components in
+    var NOW = {}, NOW_FIGMA = {};   // the places each product uses the chosen token's components in, and those that use them in Figma only
     var unused = function (n) { if (n.kind === 'product') return false; return n.kind === 'component' ? !(USE[n.name] || []).length : !Object.keys(n.readBy).length; };
     var tagHTML = function (n) {
       if (n.kind === 'token' && (n.broken || n.loop)) return '<span class="cc-dep-tag is-bad" title="' + esc(n.broken ? 'Points at ' + n.broken + ', which is not there' : 'Comes back to ' + n.loop) + '">Leads nowhere</span>';
-      if (n.kind === 'product') return '<span class="cc-dep-places" title="Places these components are used in it">' + countHTML(NOW[n.name] || 0) + '</span>';
+      if (n.kind === 'product') return '<span class="cc-dep-places" title="Places these components are used in it">' + placesHTML(n.name, NOW, NOW_FIGMA) + '</span>';
       return '';
     };
     // Pressed, a node opens what it is in the side panel, a token's as the Tokens table opens it, a component's page as
@@ -164,7 +168,7 @@
         cols.innerHTML = firstCol(null) + '<div class="cc-dep-pick" style="flex-grow: ' + (HAS_PRODUCTS ? 3 : 2) + '"><div class="cc-empty" role="status">' + emptyHTML(comps0 ? 'component' : 'pick', comps0 ? 'Select a component\nto see the tokens it uses.' : 'Select a token\nto see what it affects.') + '</div></div>';
       } else if (n.kind === 'token') {
         down = walk(n, 'readBy', 12); al = flat(down, 'token'); cs = flat(down, 'component').sort(byName);
-        NOW = products(cs); var ps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
+        NOW = products(cs); NOW_FIGMA = inFigma(cs); var ps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
         heads.innerHTML = headHTML('Token', TOKEN_IDS.length) + headHTML('Alias token', al.length) + headHTML('Affected component', cs.length) + (HAS_PRODUCTS ? headHTML('Affected product', ps.length) : '');
         // The components that use the token itself run behind the alias column, its nodes one block with no gap between
         // them, so a line is never seen across a node (the owner's, 6 December 2026).
@@ -173,7 +177,7 @@
         // A component: the tokens bound to it, then the tokens those point at, however many steps away.
         var up = walk(n, 'reads', 12), own = (up[0] || []).slice().sort(byName), src = flat(up.slice(1), 'token').sort(byName);
         // and the products that use it, as the token view ends with them (the owner's, 6 December 2026)
-        NOW = {}; (USE[n.name] || []).forEach(function (u) { NOW[u.name] = u.places; });
+        NOW = {}; (USE[n.name] || []).forEach(function (u) { NOW[u.name] = u.places; }); NOW_FIGMA = inFigma([n]);
         var cps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
         heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Referenced token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
         cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2)) + (HAS_PRODUCTS ? colHTML(cps) : '');
@@ -554,8 +558,8 @@
       Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node]'), function (x) { var k = x.getAttribute('data-node'); x.classList.toggle('is-lit', !!lit && (!!on[k] || k === focus.id)); var b = x.querySelector('[data-dep-lit]'); if (b) b.setAttribute('aria-pressed', k === lit ? 'true' : 'false'); });
       // Each product's number counts only the lit components' places in it, so it follows what is pressed (the owner's, 6 December 2026).
       var litComps = lit ? Object.keys(on).concat([focus.id]).map(function (k) { return BY[k]; }).filter(function (b) { return b && b.kind === 'component'; }) : null;
-      var counts = litComps ? products(litComps) : NOW;
-      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node^="p:"] .cc-dep-places'), function (el) { var k = el.closest('[data-node]').getAttribute('data-node').slice(2); el.innerHTML = countHTML(counts[k] || 0); });
+      var counts = litComps ? products(litComps) : NOW, figs = litComps ? inFigma(litComps) : NOW_FIGMA;
+      Array.prototype.forEach.call(cols.querySelectorAll('.cc-dep-node[data-node^="p:"] .cc-dep-places'), function (el) { var k = el.closest('[data-node]').getAttribute('data-node').slice(2); el.innerHTML = placesHTML(k, counts, figs); });
       stack(); lines();
     };
     // Every lit node stays in view in its column, one under another at the top and the bottom as the column scrolls; where

@@ -1851,10 +1851,13 @@
   }
   if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once its variables are read from Figma.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
+  // The Themes Coming soon, one for its page and for the side panel each Create new theme… start opens (window.CC.themesSoon).
+  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Check and save|Contrast in every mode'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
   (function () {
-    hr(); foundationLink('themes', 'themes');
-    var sec = section('themes', 'Brand', 'Themes', null);
-    sec.insertAdjacentHTML('beforeend', soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Check and save|Contrast in every mode'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'));
+    // Themes live in the Theme choice only (the owner's, 7 December 2026): no link in the menu; its Create new theme…
+    // opens this page, which says what is coming.
+    hr(); var sec = section('themes', 'Brand', 'Themes', null);
+    sec.insertAdjacentHTML('beforeend', themesSoon());
   })();
   // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each
   // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.
@@ -2207,7 +2210,7 @@
             var at = r.labels.indexOf(fc.c); return at < 0 ? '<td></td>' : tkCell(r, fc.c, at, fc.first ? ' data-mod-start' : '');
           }).join('') + '<td class="cc-tk-open-cell"><button type="button" class="cc-mx-go" data-detail="' + esc(r.t.figma) + '" aria-label="Details of ' + esc(r.t.figma) + '">' + TK_ARROW + '</button></td></tr>';
         });
-        var headRow = '<tr' + (ci ? ' class="cc-tk-collhead"' : '') + '><th scope="col" class="cc-token-name-col">' + (many ? '<b>' + esc(c || 'No collection read yet') + '</b> <span class="cc-tk-n">' + rows.length + '</span>' : 'Name') + '</th>' +
+        var headRow = '<tr' + (ci ? ' class="cc-tk-collhead"' : '') + '><th scope="col" class="cc-token-name-col"' + (ci ? '' : ' data-sort-default') + '>' + (many ? '<b>' + esc(c || 'No collection read yet') + '</b> <span class="cc-tk-n">' + rows.length + '</span>' : 'Name') + '</th>' +
           modes.map(function (m, i) { var fc = flat && FLAT_COLS[i]; return '<th scope="col"' + span(i) + (fc && fc.first && fc.m ? ' class="cc-tk-mod-start"' : '') + '>' + (fc && fc.first && fc.m ? '<span class="cc-tk-th-mod">' + esc(fc.m) + '</span>' : '') + esc(m) + '</th>'; }).join('') + '<th scope="col" class="cc-tk-open-cell"><span class="cc-hidden-text">Details</span></th></tr>';
         return { head: headRow, body: body };
       });
@@ -2323,9 +2326,22 @@
       var onMap = state.view === 'map' && !!tkMapHost.draw;
       tables.hidden = onMap; mapBox.hidden = !onMap;
       if (onMap) { tkMapHost.draw(); tkLink(); stickHeight(tk); return; }   // the map draws itself, the table waits
-      tables.innerHTML = !shown.length ? '<p class="cc-info cc-area-na">No token matches.</p>' : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
-      tkHeadRoom(tables);
+      tables.innerHTML = !shown.length ? (tkNameFind._open ? '<div class="pg-inspect cc-token-card cc-tk-table"><table><thead><tr><th scope="col" class="cc-token-name-col">Name</th></tr></thead></table></div><div class="cc-cards-none">' + searchEmptyHTML('tokens') + '</div>' : '<p class="cc-info cc-area-na">No token matches.</p>') : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
+      tkHeadRoom(tables); setTimeout(tkNameFind, 0);   // once the page's sorter has made Name a button (35), its search mark beside it, as Components'
       tkLink(); stickHeight(tk);
+    };
+    // Name finds, as Components' does (the owner's, 7 December 2026): the search mark in the first table's Name head,
+    // what is typed narrowing every table by a token's name (state.q, every row, not only those drawn). The tables are
+    // drawn again as it narrows, the field open again over them where it was, with what was typed.
+    var tkNameFind = function () {
+      var th = tables.querySelector('th.cc-token-name-col'); if (!th || th.querySelector('.cc-col-find-btn') || typeof columnFind !== 'function') return;
+      var later = null, f = columnFind(th, 'Find a token', {
+        hold: function (on) { tkNameFind._open = on; },
+        input: function (w) { if (w === (state.q || '').toLowerCase()) return; state.q = w; clearTimeout(later); later = setTimeout(function () { th.classList.remove('is-finding'); draw(); }, 0); }
+      });
+      if (!tkNameFind._open) return;
+      th.querySelector('.cc-col-find-btn').click();
+      f.q.value = state.q || ''; f.clr.hidden = !f.q.value; f.q.setSelectionRange(f.q.value.length, f.q.value.length);
     };
     // The brand or mode changed: its values again, when it shows, and an open token's details with them.
     var tkRun = lazyDraw(tk, function () { draw(); var m = document.getElementById('cc-tk-panel'); if (m && m._open && openTokenPanel._name) openTokenPanel(openTokenPanel._name, m._from); }); DRAWERS.push(tkRun);
@@ -2340,7 +2356,7 @@
         var fresh = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens', sort: '' };
         var moved = Object.keys(fresh).some(function (k) { return (state[k] || '') !== (fresh[k] || ''); }) || !!tkLevel || !!state.mapAt || !!(tkMapHost && tkMapHost.focusId && tkMapHost.focusId());
         if (!moved) return;
-        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = '';
+        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = ''; tkNameFind._open = false;
         if (tkMapHost && tkMapHost.pick) tkMapHost.pick(null);
         tkRun(); return;   // drawn when the page next shows
       }
