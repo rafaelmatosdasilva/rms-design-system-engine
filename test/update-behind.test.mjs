@@ -72,6 +72,19 @@ test('the queue asks the state, because the merge that matters never arrives as 
   assert.match(yml, /push:\n {4}branches: \[main\]/, 'and the push trigger stays, because it is immediate when it fires');
 });
 
+test('the queue also wakes when a pull request\'s checks pass, because the cron runs hours late', () => {
+  // A scheduled run starts when GitHub has room: here once every six to eight hours, and a Dependabot merge at 07:45
+  // left two green pull requests behind until 08:41 (7 December 2026). The checks' own runs do start this.
+  const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'update-behind.yml'), 'utf8');
+  assert.match(yml, /workflow_run:\n {4}workflows: \[Tests, Windows, Privacy, Sync docs, CodeQL\]\n {4}types: \[completed\]/);
+  for (const f of ['tests', 'windows', 'privacy', 'sync-docs', 'codeql']) {
+    const name = readFileSync(join(ENGINE, '.github', 'workflows', `${f}.yml`), 'utf8').match(/^name: (.+)$/m)?.[1];
+    assert.ok(/workflows: \[([^\]]+)\]/.exec(yml)[1].split(', ').includes(name), `${f}.yml is named ${name}, and the trigger names it so`);
+  }
+  assert.match(yml, /github\.event\.workflow_run\.conclusion == 'success'/, 'a failed check wakes nothing');
+  assert.match(yml, /if: github\.event_name == 'workflow_run'\n {8}run: sleep 90/, 'the merge is given a moment to land first');
+});
+
 // Made with the default GITHUB_TOKEN, the update is the bot's push: the pull request's runs wait for an approval, and
 // runs started any other way are not counted by the branch rules (#863, 2 December 2026, green and unmergeable).
 test('the update is made as the owner, and says so plainly when it cannot be', () => {
