@@ -175,7 +175,7 @@
         // and the products that use it, as the token view ends with them (the owner's, 6 December 2026)
         NOW = {}; (USE[n.name] || []).forEach(function (u) { NOW[u.name] = u.places; });
         var cps = Object.keys(NOW).sort(function (a, b) { return NOW[b] - NOW[a] || a.localeCompare(b); }).map(function (k) { return BY['p:' + k]; }).filter(Boolean);
-        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Source token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
+        heads.innerHTML = headHTML('Component', COMP_IDS.length) + headHTML('Bound token', own.length) + headHTML('Referenced token', src.length) + (HAS_PRODUCTS ? headHTML('Affected product', cps.length) : '');
         cols.innerHTML = firstCol(n) + (own.length ? colHTML(own) + colHTML(src) : unlinked('No tokens are bound\nto this component.', 2)) + (HAS_PRODUCTS ? colHTML(cps) : '');
       }
       box.style.setProperty('--dep-n', HAS_PRODUCTS ? 4 : 3);   // each column's width from how many there are, never from what is in them: choosing does not move them (the owner's, 6 December 2026)
@@ -266,7 +266,7 @@
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
           var a = at[to], b = at[k]; if (!a || !b) return;
-          if (focus.kind === 'component' && BY[k].kind === 'product') return;   // a component's products sit past its token columns: a line there would seem to come from a source token
+          if (focus.kind === 'component' && BY[k].kind === 'product') return;   // a component's products sit past its token columns: a line there would seem to come from a referenced token
           if (a.left === b.left) {   // an alias pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             var arc = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);

@@ -2313,6 +2313,16 @@
     window.addEventListener('hashchange', function () {
       // The page itself, from the menu or a plain link, always opens on the table (the owner's, 6 December 2026): only an
       // address that asks for the map opens it.
+      // Any other page: the Tokens page goes back to how it opens (the owner's, 7 December 2026), the table with every
+      // filter at its start and nothing chosen on the map, so it never comes back as it was left.
+      if (location.hash.indexOf('#tokens') !== 0) {
+        var fresh = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens', sort: '' };
+        var moved = Object.keys(fresh).some(function (k) { return (state[k] || '') !== (fresh[k] || ''); }) || !!tkLevel || !!state.mapAt || !!(tkMapHost && tkMapHost.focusId && tkMapHost.focusId());
+        if (!moved) return;
+        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = '';
+        if (tkMapHost && tkMapHost.pick) tkMapHost.pick(null);
+        tkRun(); return;   // drawn when the page next shows
+      }
       if (location.hash === '#tokens') { if (state.view === 'map') { state.view = ''; draw(); } return; }
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
