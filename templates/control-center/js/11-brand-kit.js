@@ -1328,6 +1328,8 @@
       BK_ALL.forEach(function (t) { var m = /^(.*)\/background(\/default|\/idle|\/primary)?\/colou?r$/i.exec(t.figma); if (m && shBases.indexOf(m[1]) < 0) shBases.push(m[1]); });
       if (shBases.length) {
         var dpBy = {}; BK_ALL.forEach(function (t) { dpBy[t.figma.toLowerCase()] = t; });
+        // A surface's radius in the system's own radius set (radii/modal): its name, else the longest radius name it starts with.
+        var dpRadOf = function (base) { var n = base.split('/').pop().toLowerCase(), best = null; Object.keys(dpBy).forEach(function (k) { var m = k.match(/^radi(?:i|us)\/([^\/]+)$/); if (m && n.indexOf(m[1]) === 0 && (!best || m[1].length > best.n)) best = { n: m[1].length, t: dpBy[k] }; }); return best ? best.t : null; };
         var dpTk = function (base, rest) { for (var i = 0; i < rest.length; i++) { var t = dpBy[(base + '/' + rest[i]).toLowerCase()]; if (t) return t; } return null; };
         var BG = ['background/default/color', 'background/color', 'background/idle/color', 'background/primary/color'];
         var dpSurf = function (base, bgT) {
@@ -1339,7 +1341,7 @@
           // A background with a switch of its own (a header that has none in dark) is drawn only where it is on; where it
           // is off the page shows through, so it takes the page's own background.
           var bgOn = bgT ? null : dpTk(base, ['background/default/display', 'background/display']);
-          var bg = bgT || (bgOn && !/^true$/i.test(bkNow(bgOn)) ? dpBy['base/appbackground/color'] || null : dpTk(base, BG)), r = dpTk(base, ['radius/all', 'radius/topLeft', 'radius/leftRight']);
+          var bg = bgT || (bgOn && !/^true$/i.test(bkNow(bgOn)) ? dpBy['base/appbackground/color'] || null : dpTk(base, BG)), r = dpTk(base, ['radius/all', 'radius/topLeft', 'radius/leftRight']) || dpRadOf(base);   // its own radius, else the system's radius named after it (radii/modal, radii/tooltip for tooltipPopover)
           var bd = dpTk(base, ['border/default/color', 'border/color']), bw = dpTk(base, ['border/default/all', 'border/all']), bdOn = dpTk(base, ['border/display', 'border/default/display']);
           var border = bd && bw && (!bdOn || /^true$/i.test(bkNow(bdOn))) && parseFloat(bkNow(bw)) > 0;
           var num = function (t) { return String(Math.round((parseFloat(bkNow(t)) || 0) * 10) / 10); };
@@ -1548,11 +1550,21 @@
         var line = lineT ? px(lineT) : 1, thick = line > 1 ? Math.min(1, line - 1) : 0;   // 2px already reads thick
         // Shadows: how many are on, how blurred, how dark. A marked one (little blur, dark) reads graphic, technical,
         // retro; a faded one (wide blur, faint) refined; none at all direct, flat, without distraction.
-        var shD = BK_ALL.filter(function (t) { return /shadow\/(.*\/)?display$/i.test(t.figma); }), shOn = shD.filter(function (t) { return /^true$/i.test(bkNow(t)); }).length;
+        // Each part with a shadow: its own switch when it has one, else on when the shadow draws something (an offset,
+        // a blur or a spread, and a colour). A shadow without a switch is as much a shadow as one with.
+        var shD = [], shSeen = {};
+        BK_ALL.forEach(function (t) {
+          var m = t.figma.match(/^(.*\/shadow)\/(?:.*\/)?(display|blur|x|y|spread|colou?r)$/i); if (!m || shSeen[m[1].toLowerCase()]) return; shSeen[m[1].toLowerCase()] = 1;
+          var get = function (k) { return BK_ALL.find(function (x) { return x.figma.toLowerCase() === (m[1] + '/' + k).toLowerCase(); }); };
+          var sw = get('display'), n = function (k) { var g = get(k); return g ? Math.abs(px(g) || 0) : 0; };
+          var on = sw ? /^true$/i.test(bkNow(sw)) : !!((n('blur') || n('x') || n('y') || n('spread')) && (get('color') || get('colour')));
+          shD.push({ figma: m[1], on: on });
+        });
+        var shOn = shD.filter(function (t) { return t.on; }).length;
         // Prevalence: a shadow counts as much as its component is used across the interface (the screens that hold it),
         // so a card shadow seen everywhere weighs more than a pop-over's.
         var shW = function (t) { var p = t.figma.split('/'), i = p.map(function (x) { return x.toLowerCase(); }).indexOf('shadow'); return compUse[norm(i > 0 ? p[i - 1] : p[0])] || 1; };
-        var shAll = shD.reduce(function (n, t) { return n + shW(t); }, 0), shOnW = shD.filter(function (t) { return /^true$/i.test(bkNow(t)); }).reduce(function (n, t) { return n + shW(t); }, 0);
+        var shAll = shD.reduce(function (n, t) { return n + shW(t); }, 0), shOnW = shD.filter(function (t) { return t.on; }).reduce(function (n, t) { return n + shW(t); }, 0);
         var share = shAll ? shOnW / shAll : 0, blur = med(BK_ALL.filter(function (t) { return /shadow\/blur$/i.test(t.figma); }).map(px).filter(function (n) { return n != null; })) || 0;
         var alpha = med(BK_ALL.filter(function (t) { return /shadow\/colou?r$/i.test(t.figma); }).map(function (t) { var v = String(bkNow(t)).trim(), m = v.match(/rgba?\(([^)]+)\)/); if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean); return q.length > 3 ? parseFloat(q[3]) * (/%/.test(q[3]) ? 0.01 : 1) : 1; } m = v.match(/^#?([0-9a-f]{8})$/i); return m ? parseInt(m[1].slice(6), 16) / 255 : /^#?[0-9a-f]{6}$/i.test(v) ? 1 : null; }).filter(function (n) { return n != null && isFinite(n); }));
         if (alpha == null) alpha = 0.15;
@@ -1727,8 +1739,8 @@
       // name and line in the hue, its shadow's tokens below; a name picked holds it. Still, with reduced motion: the top.
       clearInterval(bkOut._dpTimer);
       var dpIso = bkOut.querySelector('.cc-bk-dp-iso');
-      // Where the stack sits: centred in the view while no layer is in focus; with one, centred in what the layer's text
-      // below leaves, so the text has its room. Measured from the planes as drawn, moved by the difference.
+      // Where the stack sits: centred in what the tallest layer's text below leaves, focus or none, so it never moves
+      // as the focus does (the owner's, 7 December 2026). Measured from the planes as drawn, moved by the difference.
       var dpPlace = function () {
         var st = dpIso && dpIso.querySelector('.cc-bk-dp-stack'); if (!st) return;
         var ir = dpIso.getBoundingClientRect(); if (!ir.height) return;
@@ -1736,8 +1748,9 @@
         if (!ps.length) return;
         var top = Math.min.apply(null, ps.map(function (r) { return r.top; })), bot = Math.max.apply(null, ps.map(function (r) { return r.bottom; }));
         var tr = getComputedStyle(st).translate, cur = tr && tr !== 'none' ? parseFloat(tr.split(' ')[1] || '0') || 0 : 0;
-        var spec = dpIso.hasAttribute('data-focus') ? dpIso.querySelector('.cc-bk-dp-spec:not([hidden])') : null;
-        var room = spec ? spec.getBoundingClientRect().height + (function () { var v = getComputedStyle(dpIso).getPropertyValue('--cc-space-l').trim(); return (parseFloat(v) || 0) * (/rem$/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1); })() : 0;
+        // The room is the tallest layer's text, whichever is in focus: the stack stays put as the focus moves.
+        var specH = 0; Array.prototype.forEach.call(dpIso.querySelectorAll('.cc-bk-dp-spec'), function (t) { var was = t.hidden; t.hidden = false; specH = Math.max(specH, t.getBoundingClientRect().height); t.hidden = was; });
+        var room = specH ? specH + (function () { var v = getComputedStyle(dpIso).getPropertyValue('--cc-space-l').trim(); return (parseFloat(v) || 0) * (/rem$/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1); })() : 0;
         var want = Math.max(ir.top, ir.top + (ir.height - room - (bot - top)) / 2);   // never cut at the top, where the view is too short for both
         var tx = tr && tr !== 'none' ? tr.split(' ')[0] : '0px';
         var dy = Math.round(want - top); if (!dy) return;

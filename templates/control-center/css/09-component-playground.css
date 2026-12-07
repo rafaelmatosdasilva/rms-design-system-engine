@@ -765,6 +765,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-dp-spec { position: absolute; left: var(--cc-space-l); right: var(--cc-space-l); bottom: var(--cc-space-l); border-collapse: collapse; font-size: var(--cc-s); }   /* the focused layer's shadow, as its tokens */
 .cc-bk-dp-name { caption-side: top; text-align: left; padding-bottom: var(--cc-space-s); font-size: var(--cc-display-s); color: var(--dp-hue); }   /* the layer in focus named over its specs, as the radius values are set */
 .cc-bk-dp-spec td { padding: 0 var(--cc-space-m) var(--cc-space-xxs) 0; vertical-align: baseline; }
+.cc-main table.cc-bk-dp-spec:not(#cc-none) > tbody > tr { height: auto; }
+.cc-main table.cc-bk-dp-spec:not(#cc-none) > tbody > tr > td { padding: 0 var(--cc-space-m) var(--cc-space-xxs) 0; line-height: var(--cc-lh); height: auto; }   /* a legend, line under line: the tables' row padding is not its own */
 .cc-bk-dp-spec td:first-child, .cc-bk-dp-spec td:last-child, .cc-bk-dp-spec .cc-bk-dp-v { color: color-mix(in srgb, var(--t-fg) 55%, transparent); }
 .cc-bk-dp-spec .cc-bk-dp-v { white-space: nowrap; } .cc-bk-dp-spec b { color: var(--t-fg); } .cc-bk-dp-spec td span { opacity: .75; }
 .cc-bk-dp-sw { display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-space-xxs); margin-right: var(--cc-space-xs); vertical-align: -1px; box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour); }
