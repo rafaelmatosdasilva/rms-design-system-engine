@@ -110,17 +110,26 @@
 
 /* ── The page's own colour picker (03-b-colour-picker.js): the dropdown's look (its surface, line, corner and lift), the
    system's colours first, then the square, the hue strip and the hex in the page's mono face. ──────────────────── */
-.cc-cp { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 16.5rem; padding: var(--cc-space-m); display: none; flex-direction: column; gap: var(--cc-space-m); color: var(--cc-text); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); z-index: 60; }
+.cc-cp { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 17.5rem; padding: var(--cc-space-m); display: none; flex-direction: column; gap: var(--cc-space-m); color: var(--cc-text); background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); z-index: 60; }
 .cc-cp:popover-open { display: flex; }
-.cc-cp-swatches { display: flex; flex-direction: column; gap: var(--cc-space-s); max-height: 9.5rem; overflow: auto; }
-.cc-cp-swatches:empty { display: none; }
-.cc-cp-group { display: flex; flex-direction: column; gap: var(--cc-space-xs); }
-.cc-cp-group-name { font-family: var(--cc-font-mono); font-size: var(--cc-xxs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cc-muted); }
-.cc-cp-grid { display: grid; grid-template-columns: repeat(auto-fill, 1.25rem); gap: var(--cc-space-xs); }
-.cc-cp-swatch { appearance: none; width: 1.25rem; height: 1.25rem; padding: 0; margin: 0; border-radius: var(--cc-radius-s); border: 0; background: var(--cc-cp-c); box-shadow: inset 0 0 0 1px var(--cc-line-colour); cursor: pointer; }
-.cc-cp-swatch:hover { box-shadow: inset 0 0 0 1px var(--cc-border-hover); transform: scale(1.1); }
-.cc-cp-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cc-surface), 0 0 0 3px var(--cc-text); }
-.cc-cp :is(.cc-cp-swatch, .cc-cp-sv, .cc-cp-hue):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
+.cc-cp-head { display: flex; }
+.cc-cp-tabs.cc-ts-seg:not(#cc-none) { width: 100%; }
+.cc-cp-tabs > button { flex: 1 1 0; }
+.cc-cp-pane { display: flex; flex-direction: column; gap: var(--cc-space-m); }
+.cc-cp-pane[hidden] { display: none; }
+.cc-cp-find.cc-input { height: var(--cc-control-h); font-size: var(--cc-s); }
+/* System: as Figma's library list, simpler: a collection's name, its groups' paths, a row a token (its chip, its name). */
+.cc-cp-list { display: flex; flex-direction: column; max-height: 17rem; overflow: auto; margin-inline: calc(var(--cc-space-m) * -1); padding-inline: var(--cc-space-xs); }
+.cc-cp-col { padding: var(--cc-space-s) var(--cc-space-s) var(--cc-space-xs); font-size: var(--cc-s); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.cc-cp-grp { padding: var(--cc-space-s) var(--cc-space-s) var(--cc-space-xxs); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); overflow-wrap: anywhere; }
+.cc-cp-col[hidden], .cc-cp-grp[hidden], .cc-cp-tok[hidden], .cc-cp-none[hidden] { display: none; }
+.cc-cp-tok { appearance: none; display: flex; align-items: center; gap: var(--cc-space-s); width: 100%; min-height: calc(var(--cc-control-h) - var(--cc-space-xs)); padding: var(--cc-space-xxs) var(--cc-space-s) var(--cc-space-xxs) var(--cc-space-l); border: 0; border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-s); text-align: left; cursor: pointer; }
+.cc-cp-tok:hover { background: var(--cc-hover-fill); }
+.cc-cp-tok[aria-pressed="true"] { background: var(--cc-a3); }
+.cc-cp-chip { flex: none; width: 1.125rem; height: 1.125rem; border-radius: var(--cc-radius-s); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }
+.cc-cp-tok-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-cp-none { margin: 0; padding: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-cp :is(.cc-cp-tok, .cc-cp-sv, .cc-cp-hue):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
 .cc-cp-sv { position: relative; height: 8.5rem; border-radius: var(--cc-radius-s); cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--cc-cp-hue, red)); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }
 .cc-cp-hue { position: relative; height: 0.625rem; border-radius: 999px; cursor: pointer; touch-action: none; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
 .cc-cp-sv-thumb, .cc-cp-hue-thumb { position: absolute; width: 0.875rem; height: 0.875rem; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 0.35); pointer-events: none; }

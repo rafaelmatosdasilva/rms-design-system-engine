@@ -369,6 +369,14 @@
       // Its value now in a mode, read where that mode is drawn (inside the brand, as a preview is).
       var readIn = function (m) { var pr = document.createElement('div'); pr.className = 'cc-wi-view'; pr.style.cssText = 'position:absolute;visibility:hidden'; pr.setAttribute(AX.attr, m.value); document.body.appendChild(pr); var v = getComputedStyle(pr).getPropertyValue(n.v).trim(); pr.remove(); return v; };
       var FIELDS = MODES.length ? MODES.map(function (m) { return { key: m.value, label: m.label, now: readIn(m) || now }; }) : [{ key: '', label: '', now: now }];
+      // A colour linked to another token (picked from the System list, or typed {its name}): the value tried is that token's
+      // variable, so the change runs through it, and the field names it as Figma does, {name}, never its hex.
+      var LINKS = (function () { var out = [], seen = {}; ((window.CC && CC.allVars) || []).forEach(function (t) { if (t.var && /colou?r/i.test(t.type || '') && !seen[t.figma]) { seen[t.figma] = 1; out.push({ name: t.figma, v: t.var, modes: t.modes || [], values: t.values || [] }); } }); ((TOKENS && TOKENS.colors) || []).forEach(function (g) { (g.items || []).forEach(function (t) { if (t.primitive && t.var) { var nm = (g.group ? g.group + '/' : '') + (t.figma || t.var); if (!seen[nm]) { seen[nm] = 1; out.push({ name: nm, v: t.var, modes: ['Light', 'Dark'], values: [(t.values || {}).light || t.value, (t.values || {}).dark || (t.values || {}).light || t.value] }); } } }); }); return out; })();
+      var linkOf = function (val) { var m = /^var\((--[\w-]+)\)$/.exec(String(val || '').trim()); return m ? m[1] : null; };
+      var linkName = function (v) { var l = LINKS.filter(function (x) { return x.v === v; })[0]; return l ? l.name : v; };
+      var linkHex = function (v, key) { var l = LINKS.filter(function (x) { return x.v === v; })[0]; if (!l) return ''; var dk = /dark|night/i.test(key || ''), i = l.modes.findIndex(function (m) { return /dark|night/i.test(m) === dk; }); return hexOf(l.values[i < 0 ? 0 : i] || ''); };
+      var shownAs = function (val) { var v = linkOf(val); return v ? '{' + linkName(v) + '}' : val; };
+      var readTyped = function (txt) { var m = /^\{(.+)\}$/.exec(txt); if (!m) return txt; var l = LINKS.filter(function (x) { return x.name.toLowerCase() === m[1].trim().toLowerCase(); })[0]; return l ? 'var(' + l.v + ')' : txt; };
       var WI_RESET = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 0 1.5-3.5"/><path d="M3 3v2.5h2.5"/></svg>';
       var fieldHTML = function (f) {
         return '<label class="cc-ts-colour cc-input cc-wi-mode-field" data-mode="' + esc(f.key) + '">'
@@ -456,8 +464,10 @@
         var lay = both ? BOTH : shown; if (lay !== drawn) { drawn = lay; fill(); }   // drawn again when the views shown change: a view hidden until now was never drawn
         boxes.forEach(function (b) {
           var v = on && tried[b.f.key] ? tried[b.f.key] : b.f.now;   // Before: the value it was; After: the one tried
-          if (b.txt.value.trim() !== v) b.txt.value = v;
-          if (b.pk) { var h3 = hexOf(v); if (h3) b.pk.value = h3; }
+          var lk = linkOf(v);
+          if (readTyped(b.txt.value.trim()) !== v && document.activeElement !== b.txt) b.txt.value = shownAs(v);
+          if (b.pk) { var h3 = lk ? linkHex(lk, b.f.key) : hexOf(v); if (h3) b.pk.value = h3; if (lk) b.pk.setAttribute('data-linked', lk); else b.pk.removeAttribute('data-linked'); }
+          b.box.classList.toggle('is-linked', !!lk);
           b.undo.hidden = !on || !tried[b.f.key] || tried[b.f.key] === b.f.now;
           // Before is the value it has: shown, never changed there (the owner's, 7 December 2026). Only After is tried.
           b.txt.readOnly = !on; if (b.pk) b.pk.disabled = !on; b.box.classList.toggle('is-before', !on);
@@ -466,8 +476,15 @@
       };
       var set = function (b, val) { tried[b.f.key] = val; if (shown !== BOTH) shown = b.f.key; cmp.setAttribute('aria-checked', 'true'); show(); };   // a value typed is seen, in its mode: back to After
       boxes.forEach(function (b) {
-        b.txt.addEventListener('input', function () { set(b, b.txt.value.trim()); });
-        if (b.pk) b.pk.addEventListener('input', function () { b.txt.value = b.pk.value; set(b, b.pk.value); });
+        b.txt.addEventListener('input', function () { set(b, readTyped(b.txt.value.trim())); });
+        b.txt.addEventListener('blur', function () { show(); });   // a link typed reads back as its name
+        if (b.pk) {
+          b.pk.addEventListener('input', function () { b.txt.value = b.pk.value; set(b, b.pk.value); });
+          // The picker's System list: this field links to the token picked (itself: back to where it started).
+          b.pk.addEventListener('cc-colour-token', function (e) { e.preventDefault(); set(b, e.detail.v === n.v ? '' : 'var(' + e.detail.v + ')'); });
+          b.pk.addEventListener('cc-colour-open', function () { b.snap = tried[b.f.key] || ''; });
+          b.pk.addEventListener('cc-colour-revert', function (e) { e.preventDefault(); set(b, b.snap || ''); });
+        }
         b.box.addEventListener('focusin', function () { if (shown !== b.f.key && shown !== BOTH && MODES.length) { shown = b.f.key; show(); } });
         b.undo.addEventListener('click', function (e) { e.preventDefault(); set(b, ''); b.txt.focus(); });
       });

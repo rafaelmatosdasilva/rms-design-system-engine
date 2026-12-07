@@ -2,8 +2,10 @@
      so a colour field (input type=color) opens this one instead. The field stays the value's home: what is picked here is
      written into it and announced with the events the browser's picker sends (input while picking, change when it
      closes), so every editor that reads a colour field works unchanged. First the system's own colours, grouped as its
-     Colors page, each in the mode the field is for; then a square for saturation and brightness, a strip for hue, the
-     hex, and the browser's eyedropper where it has one. ─────────────────────────────────────────────────────────── */
+     Two tabs, as Figma's own (the owner's, 7 December 2026): Custom, a square for saturation and brightness, a strip
+     for hue, the hex and the browser's eyedropper where it has one; System, every colour token of the system, found
+     by a search and listed by collection and group, each in the mode the field is for, since nobody knows which one
+     a person means to link to. ─────────────────────────────────────────────────────────── */
   (function () {
     if (typeof document === 'undefined' || typeof window === 'undefined' || !document.addEventListener) return;   // a page with no browser around it (the tests' own) has no picker to open
     var escC = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -20,24 +22,39 @@
       var f = function (k) { var x = (k + c.h / 60) % 6; return c.v - c.v * c.s * Math.max(0, Math.min(x, 4 - x, 1)); };
       return '#' + [f(5), f(3), f(1)].map(function (x) { return ('0' + Math.round(x * 255).toString(16)).slice(-2); }).join('');
     };
-    // The system's colours (its Colors page's groups), each with its value in the mode asked for.
-    var groups = function (dark) {
+    // Every colour token of the system with a variable the code declares: Figma's (CC.allVars), by collection and group,
+    // and the Colors page's primitives Figma does not list (each name once), each with its value in the mode asked for.
+    var tokenList = function (dark) {
+      var out = [], seen = {};
+      var pickMode = function (modes, values) { if (!values || !values.length) return null; var i = (modes || []).findIndex(function (m) { return /dark|night/i.test(m) === dark; }); return values[i < 0 ? 0 : i]; };
+      var add = function (col, name, v, hex) { hex = norm(hex); if (!v || !hex || seen[name]) return; seen[name] = 1; var p = String(name).split('/'); out.push({ col: col, group: p.slice(0, -1).join('/'), leaf: p[p.length - 1], name: name, v: v, hex: hex }); };
+      ((window.CC && CC.allVars) || []).forEach(function (t) { if (/colou?r/i.test(t.type || '')) add(t.collection || 'Tokens', t.figma, t.var, pickMode(t.modes, t.values)); });
       var cols = (typeof TOKENS !== 'undefined' && TOKENS && TOKENS.colors) || (window.CC && CC.tokens && CC.tokens.colors) || [];
-      return cols.map(function (g) {
-        var items = (g.items || []).map(function (t) { var v = t.values || {}, val = norm(dark ? v.dark || v.light || t.value : v.light || t.value || v.dark); return val ? { name: t.figma || String(t.var || '').replace(/^--/, ''), hex: val } : null; }).filter(Boolean);
-        return { name: g.group || g.name || '', items: items };
-      }).filter(function (g) { return g.items.length; });
+      cols.forEach(function (g) { (g.items || []).forEach(function (t) { if (!t.primitive) return; var vs = t.values || {}; add('Primitives', (g.group ? g.group + '/' : '') + (t.figma || String(t.var).replace(/^--/, '')), t.var, dark ? vs.dark || vs.light || t.value : vs.light || t.value || vs.dark); }); });
+      return out;
     };
+    var listHTML = function (rows) {
+      var html = '', col = null, grp = null;
+      rows.forEach(function (r) {
+        if (r.col !== col) { col = r.col; grp = null; html += '<div class="cc-cp-col">' + escC(col) + '</div>'; }
+        if (r.group !== grp) { grp = r.group; if (grp) html += '<div class="cc-cp-grp">' + escC(grp) + '</div>'; }
+        html += '<button type="button" class="cc-cp-tok" data-hex="' + r.hex + '" data-var="' + escC(r.v) + '" data-name="' + escC(r.name) + '" data-find="' + escC((r.col + ' ' + r.name).toLowerCase()) + '" title="' + escC(r.name + ' · ' + r.hex) + '" aria-pressed="false"><span class="cc-cp-chip" style="background:' + r.hex + '"></span><span class="cc-cp-tok-name">' + escC(r.leaf) + '</span></button>';
+      });
+      return html || '<p class="cc-cp-none">The system has no colour tokens.</p>';
+    };
+    var lastTab = 'custom';
     var pop = null, field = null, hsv = { h: 0, s: 0, v: 0 }, started = '';
     var build = function () {
       pop = document.createElement('div');
       pop.className = 'cc-cp'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Colour');
       if ('popover' in pop) pop.setAttribute('popover', 'auto');   // the top layer: over any panel, shut by Esc or a click outside
-      pop.innerHTML = '<div class="cc-cp-swatches"></div>'
+      pop.innerHTML = '<div class="cc-cp-head"><div class="cc-switch cc-switch--default cc-ts-seg cc-cp-tabs" role="group" aria-label="Colour from"><button type="button" data-tab="custom" aria-pressed="true">Custom</button><button type="button" data-tab="system" aria-pressed="false">System</button></div></div>'
+        + '<div class="cc-cp-pane cc-cp-system" hidden><input type="search" class="cc-input cc-cp-find" placeholder="Search" aria-label="Search the system\'s colours" spellcheck="false"><div class="cc-cp-list" role="group" aria-label="The system\'s colours"></div><p class="cc-cp-none" hidden>No colour token matches.</p></div>'
+        + '<div class="cc-cp-pane cc-cp-custom">'
         + '<div class="cc-cp-sv" tabindex="0" role="slider" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100"><span class="cc-cp-sv-thumb"></span></div>'
         + '<div class="cc-cp-hue" tabindex="0" role="slider" aria-label="Hue" aria-valuemin="0" aria-valuemax="360"><span class="cc-cp-hue-thumb"></span></div>'
         + '<div class="cc-cp-row">' + (window.EyeDropper ? '<button type="button" class="cc-btn cc-btn--icon cc-cp-drop" aria-label="Pick a colour from the screen" title="Pick from the screen"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 4.5 2 2M3 13l1-3 5.5-5.5 2 2L6 12z"/><path d="m10.5 3.5 1-1a1.4 1.4 0 0 1 2 2l-1 1"/></svg></button>' : '')
-        + '<span class="cc-cp-now" aria-hidden="true"></span><input type="text" class="cc-input cc-cp-hex" spellcheck="false" aria-label="Hex"></div>';
+        + '<span class="cc-cp-now" aria-hidden="true"></span><input type="text" class="cc-input cc-cp-hex" spellcheck="false" aria-label="Hex"></div></div>';
       document.body.appendChild(pop);
       // Its own hex field's events stay inside it: an editor around it (a dialog it sits in) hears only the colour field's.
       ['input', 'change'].forEach(function (t) { pop.addEventListener(t, function (e) { e.stopPropagation(); }); });
@@ -65,7 +82,36 @@
       });
       hexIn.addEventListener('input', function () { var h = norm(hexIn.value); if (h) { hsv = toHsv(h); send(true); } });
       hexIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); close(true); } });
-      pop.querySelector('.cc-cp-swatches').addEventListener('click', function (e) { var b = e.target.closest('[data-hex]'); if (!b) return; hsv = toHsv(b.getAttribute('data-hex')); send(); });
+      // A colour of the system's: offered to the field's editor as that token (cc-colour-token), so it links to it rather
+      // than copy its hex (the owner's, 7 December 2026). An editor that takes it says so (preventDefault); one that
+      // does not gets the hex, as from the square.
+      pop.querySelector('.cc-cp-list').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-hex]'); if (!b || !field) return;
+        var h = b.getAttribute('data-hex'), ev = new CustomEvent('cc-colour-token', { bubbles: true, cancelable: true, detail: { v: b.getAttribute('data-var'), name: b.getAttribute('data-name'), hex: h } });
+        field.dispatchEvent(ev); hsv = toHsv(h);
+        if (ev.defaultPrevented) { field.value = h; field.setAttribute('data-linked', b.getAttribute('data-var')); send(false, true); }
+        else send();
+      });
+      Array.prototype.forEach.call(pop.querySelectorAll('[data-tab]'), function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-tab')); }); });
+      var find = pop.querySelector('.cc-cp-find');
+      find.addEventListener('input', function () {
+        var q = find.value.trim().toLowerCase(), any = false;
+        Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-tok'), function (b) { var hit = !q || b.getAttribute('data-find').indexOf(q) >= 0; b.hidden = !hit; any = any || hit; });
+        // A collection's or group's name only over a token it still shows.
+        var col = null, grp = null;
+        Array.prototype.forEach.call(pop.querySelector('.cc-cp-list').children, function (x) {
+          if (x.classList.contains('cc-cp-col')) { col = x; grp = null; x.hidden = true; }
+          else if (x.classList.contains('cc-cp-grp')) { grp = x; x.hidden = true; }
+          else if (!x.hidden) { if (col) col.hidden = false; if (grp) grp.hidden = false; }
+        });
+        pop.querySelector('.cc-cp-system > .cc-cp-none').hidden = any;
+      });
+      find.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { var f = pop.querySelector('.cc-cp-tok:not([hidden])'); if (f) { e.preventDefault(); f.focus(); } } });
+      pop.querySelector('.cc-cp-list').addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        var all = Array.prototype.filter.call(pop.querySelectorAll('.cc-cp-tok'), function (b) { return !b.hidden; }), i = all.indexOf(document.activeElement); if (i < 0) return;
+        e.preventDefault(); if (e.key === 'ArrowUp' && i === 0) find.focus(); else (all[clamp(i + (e.key === 'ArrowDown' ? 1 : -1), 0, all.length - 1)]).focus();
+      });
       var drop = pop.querySelector('.cc-cp-drop');
       if (drop) drop.addEventListener('click', function () { new window.EyeDropper().open().then(function (r) { var h = norm(r.sRGBHex); if (h) { hsv = toHsv(h); send(); } }).catch(function () {}); });
       pop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); } });
@@ -74,7 +120,7 @@
       window.addEventListener('resize', function () { if (field) place(); });
     };
     // What is picked: drawn here, written into the field and announced as the browser's picker does while it is open.
-    var send = function (fromHex) {
+    var send = function (fromHex, quiet) {
       var h = toHex(hsv), sv = pop.querySelector('.cc-cp-sv'), hue = pop.querySelector('.cc-cp-hue');
       sv.style.setProperty('--cc-cp-hue', 'hsl(' + Math.round(hsv.h) + ' 100% 50%)');
       pop.querySelector('.cc-cp-sv-thumb').style.cssText = 'left:' + (hsv.s * 100) + '%;top:' + ((1 - hsv.v) * 100) + '%;background:' + h;
@@ -83,8 +129,15 @@
       sv.setAttribute('aria-valuenow', Math.round(hsv.s * 100)); sv.setAttribute('aria-valuetext', 'Saturation ' + Math.round(hsv.s * 100) + '%, brightness ' + Math.round(hsv.v * 100) + '%');
       hue.setAttribute('aria-valuenow', Math.round(hsv.h)); hue.setAttribute('aria-valuetext', Math.round(hsv.h) + ' degrees');
       if (!fromHex) pop.querySelector('.cc-cp-hex').value = h;
-      Array.prototype.forEach.call(pop.querySelectorAll('[data-hex]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-hex') === h)); });
-      if (field && field.value !== h) { field.value = h; field.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (!quiet && field) { field.removeAttribute('data-linked'); if (field.value !== h) { field.value = h; field.dispatchEvent(new Event('input', { bubbles: true })); } }
+      var link = field && field.getAttribute('data-linked');   // the token the field links to, as its editor marks it
+      Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-tok'), function (b) { b.setAttribute('aria-pressed', String(!!link && b.getAttribute('data-var') === link)); });
+    };
+    var tab = function (t) {
+      lastTab = t;
+      Array.prototype.forEach.call(pop.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === t)); });
+      pop.querySelector('.cc-cp-system').hidden = t !== 'system'; pop.querySelector('.cc-cp-custom').hidden = t !== 'custom';
+      if (field) place();
     };
     var place = function () {
       var r = (field.closest('.cc-ts-colour') || field).getBoundingClientRect(), w = pop.offsetWidth, ht = pop.offsetHeight, gap = 6;
@@ -95,20 +148,21 @@
       if (!pop) build();
       if (field) finish();
       field = input; started = norm(input.value) || '#000000'; hsv = toHsv(started);
+      input.dispatchEvent(new CustomEvent('cc-colour-open', { bubbles: true }));   // its editor keeps what it had, for Esc
       var host = input.closest('dialog[open]') || document.body; if (pop.parentNode !== host) host.appendChild(pop);   // inside a modal dialog, or it would be inert
       // The mode the field is for: its own (data-mode, or its tag's word), else the page's.
       var box = input.closest('.cc-ts-colour'), tag = box && box.querySelector('.cc-ts-mode-tag');
       var mode = (input.getAttribute('data-mode') || (tag && tag.textContent) || '').toLowerCase();
       var dark = mode ? /dark|night/.test(mode) : document.documentElement.getAttribute('data-cc-scheme') === 'dark';
-      pop.querySelector('.cc-cp-swatches').innerHTML = groups(dark).map(function (g) {
-        return '<div class="cc-cp-group">' + (g.name ? '<span class="cc-cp-group-name">' + escC(g.name) + '</span>' : '') + '<div class="cc-cp-grid">'
-          + g.items.map(function (t) { return '<button type="button" class="cc-cp-swatch" data-hex="' + t.hex + '" style="--cc-cp-c:' + t.hex + '" title="' + escC(t.name + ' · ' + t.hex) + '" aria-label="' + escC(t.name + ', ' + t.hex) + '" aria-pressed="false"></button>'; }).join('')
-          + '</div></div>';
-      }).join('');
+      pop.querySelector('.cc-cp-list').innerHTML = listHTML(tokenList(dark));
+      var find = pop.querySelector('.cc-cp-find'); find.value = ''; find.dispatchEvent(new Event('input'));
+      // On System when the field links to a token already, else the tab last used.
+      tab(input.getAttribute('data-linked') ? 'system' : lastTab);
       if ('popover' in pop) { try { pop.showPopover(); } catch (e) {} } else pop.style.display = 'flex';
-      place(); send();
-      var on = pop.querySelector('.cc-cp-swatch[aria-pressed="true"]');
-      (on || pop.querySelector('.cc-cp-sv')).focus({ preventScroll: true });
+      place(); send(false, true);
+      var on = pop.querySelector('.cc-cp-tok[aria-pressed="true"]');
+      if (lastTab === 'system') { if (on) on.scrollIntoView({ block: 'center' }); (on || find).focus({ preventScroll: true }); }
+      else pop.querySelector('.cc-cp-sv').focus({ preventScroll: true });
     };
     // Shut: kept (change sent) or, with Esc, back to the colour it opened on.
     var finish = function () {
@@ -118,7 +172,13 @@
     };
     var close = function (keep) {
       if (!field) return;
-      if (!keep && field.value !== started) { field.value = started; field.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (!keep) {
+        // Back to what it opened on: its editor's own (a link it had included) when it keeps one, else the colour.
+        var back = new CustomEvent('cc-colour-revert', { bubbles: true, cancelable: true });
+        field.dispatchEvent(back);
+        if (back.defaultPrevented) field.value = started;
+        else if (field.value !== started) { field.value = started; field.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
       if ('popover' in pop) { try { pop.hidePopover(); } catch (e) {} finish(); } else { pop.style.display = 'none'; finish(); }
     };
     var mine = function (t) { return t && t.tagName === 'INPUT' && t.type === 'color' && !t.disabled && !t.hasAttribute('data-native'); };

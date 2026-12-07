@@ -1235,6 +1235,22 @@
       else if (k === 'colour-hex') { var hx = hexOf(t.value); if (hx) { t.parentNode.querySelector('[data-kind="colour"]').value = hex6(hx); showMode(md); setTok(v, 'colour', hx, md); } }
       else if (k === 'size') { var n = parseFloat(t.value); if (!isNaN(n)) { if (t.getAttribute('data-px')) { n = Math.round(n); if (String(n) !== t.value) t.value = n; } n = n / (+t.getAttribute('data-scale') || 1); setTok(v, 'size', String(Math.round(n * 10000) / 10000) + (t.getAttribute('data-px') ? 'px' : '')); } }
     });
+    // The colour picker's System list (03-b): a token's colour field links to the token picked, in that mode, as a pick from
+    // this card's own list does; Esc puts back what the token had when the picker opened.
+    var tokSnap = null, tokOf = function (t) { return t && t.getAttribute('data-kind') === 'colour' && t.getAttribute('data-tok'); };
+    pickCard.addEventListener('cc-colour-open', function (e) { var tv = tokOf(e.target); tokSnap = tv ? { tv: tv, was: JSON.stringify(['alias', 'light', 'dark', 'all', 'detached'].map(function (k) { return tokOver[k][tv]; })) } : null; });
+    pickCard.addEventListener('cc-colour-token', function (e) {
+      var tv = tokOf(e.target); if (!tv || e.detail.v === tv) return; e.preventDefault();
+      var pm = e.target.getAttribute('data-mode');
+      tokOver.alias[tv] = linkSet(tokOver.alias[tv], pm, e.detail.v); (pm ? [pm] : ['light', 'dark', 'all']).forEach(function (k) { delete tokOver[k][tv]; }); delete tokOver.detached[tv];
+      var hx = e.target.parentNode.querySelector('[data-kind="colour-hex"]'); if (hx) hx.value = e.detail.hex;
+      changed(); repaint();
+    });
+    pickCard.addEventListener('cc-colour-revert', function (e) {
+      var tv = tokOf(e.target); if (!tv || !tokSnap || tokSnap.tv !== tv) return; e.preventDefault();
+      JSON.parse(tokSnap.was).forEach(function (x, i) { var k = ['alias', 'light', 'dark', 'all', 'detached'][i]; if (x === undefined || x === null) delete tokOver[k][tv]; else tokOver[k][tv] = x; });
+      changed(); repaint(); setTimeout(function () { if (picked) pick(picked, true); }, 80);
+    });
     pickCard.addEventListener('change', function (e) {
       e.stopPropagation();
       var t = e.target; if (t.getAttribute('data-kind') !== 'bp') return;
