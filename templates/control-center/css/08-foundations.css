@@ -299,3 +299,7 @@
 .cc-wi-link > .cc-tk-alias { max-width: 100%; min-width: 0; pointer-events: none; }
 .cc-wi-link .cc-trunc-start { display: block; min-width: 0; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-wi .cc-wi-mode-field > input.cc-wi-val[hidden] { display: none; }
+/* One height for a colour field's value, whether it shows a hex or a linked token's pill, so the field never grows or
+   shrinks with what is picked (the owner's, 7 December 2026): the value row is a fixed 24px and the pill fits inside it. */
+.cc-wi .cc-wi-mode-field > :is(.cc-wi-val, .cc-wi-link):not(#cc-none):not(#cc-none-2) { height: var(--cc-space-xl); box-sizing: border-box; margin-block: 0; }
+.cc-wi .cc-wi-mode-field > .cc-wi-link > .cc-tk-alias:not(#cc-none):not(#cc-none-2) { height: var(--cc-space-xl); min-height: 0; padding-block: 0; }
