@@ -238,7 +238,7 @@
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
 .cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
 .cc-wi-head .cc-wi-mode { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
-.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-m); }
+.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-l) var(--cc-space-m); }   /* a row's cards 12px apart, rows 16px, their names between */
 .cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); min-width: 0; }
 .cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
 .cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
@@ -256,7 +256,8 @@
 .cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: 1.2; }
 .cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
 /* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
-.cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: var(--cc-control-radius); overflow: hidden; }
+.cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* each component's area edged by the page's line, so where one ends and the next begins reads on any page colour (the owner's, 7 December 2026) */
+.cc-wi-stage.is-both > .cc-wi-view + .cc-wi-view:not(#cc-none) { border-left: var(--cc-line); }   /* Both: its Light and Dark halves parted by the same line */
 .cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; }
 .cc-wi-stage > .cc-wi-view[hidden] { display: none; }
 /* Each half's mode named in the page's own label face, JetBrains Mono, never the system's font the stage carries (the owner's, 7 December 2026). */
