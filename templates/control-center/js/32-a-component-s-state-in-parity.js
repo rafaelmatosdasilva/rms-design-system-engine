@@ -299,7 +299,7 @@
     ['Accessibility', 'acc', function (o) { return o.acc.say; }]
   ];
   // A state's dot, the cards' legend colour: done green, to check amber, to fix red.
-  var MX_DOT = { Found: 'match', Built: 'match', Match: 'match', Met: 'match', Done: 'match', Unsure: 'figma', Review: 'figma', Missing: 'differs', Differs: 'differs', Issues: 'differs' };
+  var MX_DOT = { Found: 'match', Built: 'match', Match: 'match', Met: 'match', Done: 'match', Partial: 'figma', Unsure: 'figma', Review: 'figma', Untested: 'none', Missing: 'differs', Differs: 'differs', Issues: 'differs' };
   var MX_COL_OF = { figma: 'Figma', code: 'Code', par: 'Parity', acc: 'Accessibility', doc: 'Documentation' };
   // The columns with nothing to say in any row, left out of the table with their filter (built from the code alone:
   // no Figma, so nothing found there, compared with it or documented from it). Set when the table is drawn
