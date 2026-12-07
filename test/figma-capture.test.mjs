@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, OUT_OF_TIME, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue } from '../lib/figma-capture.mjs';
+import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, OUT_OF_TIME, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue, COUNT_NAME } from '../lib/figma-capture.mjs';
 import { snapshotsFromDesign } from '../lib/figma-cli-import.mjs';
 import { largeVarsFile, asFigma as asLargeFigma } from './figma-standin.mjs';
 import { tempDir } from './helpers.mjs';
@@ -108,6 +108,37 @@ test('the snapshot is the one the recipe gives through the Figma tool; a chunk c
   assert.deepEqual(snap.brokenAliases, []);
   assert.match(snap._source, /read in \d+ checked chunks$/);
   assert.ok(snap._built?.at && 'figmaRead' in snap._built, 'stamped with what it was built from');
+});
+
+test('a number Figma keeps with no unit stays with no unit: a count is known by its name, a length keeps px', async () => {
+  const f = makeFile(), size = f.collections.find((c) => c.id === 'size');
+  const add = (id, name, S1, S2, scopes = ['ALL_SCOPES']) => { f.vars[id] = { id, name, resolvedType: 'FLOAT', variableCollectionId: 'size', valuesByMode: { S1, S2 }, scopes, description: '', remote: false }; size.variableIds.push(id); };
+  add('n1', 'grid/columns', 12, 4);
+  add('n2', 'elevation/z-index', 10, 10);
+  add('n3', 'grid/column-count', 12, 6);
+  add('n4', 'layout/column-gap', 16, 8, ['GAP']);
+  const run = runIn(f), root = project(), dir = join(root, 'cap');
+  mkdirSync(dir, { recursive: true });
+  const { of } = await run(varsScript('sums'));
+  for (let n = 0; n < of; n++) writeFileSync(join(dir, `vars-${n}.json`), JSON.stringify(await run(varsScript(n))));
+  const r = await importCapture(root, cfg, { dir });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const snap = JSON.parse(readFileSync(join(root, 'src/figma-vars.snapshot.json'), 'utf8'));
+  // The recipe's own scripts (the sizing, each mode) and the engine's token list agree.
+  assert.equal(snap.sizing['grid/columns'], '12', 'a grid of 12 columns, never 12px');
+  assert.equal(snap.sizing['elevation/z-index'], '10');
+  assert.equal(snap.sizing['grid/column-count'], '12');
+  assert.equal(snap.sizing['layout/column-gap'], '16px', 'a gap is a length');
+  assert.equal(snap.sizing['gap/m'], '12px');
+  assert.deepEqual(snap.modeVariants.Sizing.vars['grid/columns'].values, { desktop: '12', phone: '4' });
+  const token = (name) => snap.figmaTokens.tokens.find((t) => t.name === name).values;
+  assert.deepEqual(token('grid/columns'), { Desktop: '12', Phone: '4' });
+  assert.deepEqual(token('layout/column-gap'), { Desktop: '16px', Phone: '8px' });
+  // One pattern, in the engine and in the recipe a person reads.
+  const recipe = readFileSync(join(fileURLToPath(new URL('..', import.meta.url)), 'cookbook', 'refresh-figma.md'), 'utf8');
+  assert.ok(recipe.includes(`COUNT=/${COUNT_NAME.source}/${COUNT_NAME.flags}`), 'the recipe holds the engine\'s own pattern');
+  for (const n of ['grid/columns', 'Grid Cols', 'z-index', 'zIndex', 'layout/order', 'image/aspect-ratio', 'flex/grow', 'menu/layer']) assert.ok(COUNT_NAME.test(n), n);
+  for (const n of ['layout/column-gap', 'grid/gutter', 'radius/m', 'border/width', 'grid/columns/gap']) assert.ok(!COUNT_NAME.test(n), n);
 });
 
 test('on a refresh only the checksums are asked, and only the chunk that changed is read again', async () => {
