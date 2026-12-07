@@ -58,7 +58,8 @@
       pop = document.createElement('div');
       pop.className = 'cc-cp'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Colour');
       if ('popover' in pop) pop.setAttribute('popover', 'auto');   // the top layer: over any panel, shut by Esc or a click outside
-      pop.innerHTML = '<div class="cc-cp-head"><div class="cc-switch cc-switch--default cc-ts-seg cc-cp-tabs" role="group" aria-label="Colour from"><button type="button" data-tab="custom" aria-pressed="true">Custom</button><button type="button" data-tab="system" aria-pressed="false">System</button></div></div>'
+      // Its two tabs are the page's own segmented control (the system's, else the page's default), as every switch is.
+      pop.innerHTML = '<div class="cc-cp-head">' + segHTML([{ v: 'custom', label: 'Custom' }, { v: 'system', label: 'System' }], 'Colour from') + '</div>'
         + '<div class="cc-cp-pane cc-cp-system" hidden>' + findHTML()
         + '<div class="cc-cp-list" role="group" aria-label="The system\'s colours"></div><p class="cc-cp-none" hidden>No colour token matches.</p></div>'
         + '<div class="cc-cp-pane cc-cp-custom">'
@@ -103,7 +104,7 @@
         if (ev.defaultPrevented) { field.value = h; field.setAttribute('data-linked', b.getAttribute('data-var')); send(false, true); }
         else send();
       });
-      Array.prototype.forEach.call(pop.querySelectorAll('[data-tab]'), function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-tab')); }); });
+      Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-head [data-v]'), function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-v')); }); });
       var find = pop.querySelector('.cc-cp-find');
       find.addEventListener('input', function () {
         var q = find.value.trim().toLowerCase(), any = false;
@@ -146,7 +147,7 @@
     };
     var tab = function (t) {
       lastTab = t;
-      Array.prototype.forEach.call(pop.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === t)); });
+      Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-head [data-v]'), function (b) { segSelect(b, b.getAttribute('data-v') === t); });
       pop.querySelector('.cc-cp-system').hidden = t !== 'system'; pop.querySelector('.cc-cp-custom').hidden = t !== 'custom';
       if (field) place();
     };

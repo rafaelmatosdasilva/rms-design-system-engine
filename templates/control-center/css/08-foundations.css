@@ -236,7 +236,7 @@
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
 .cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
-.cc-wi-head .cc-ts-seg:not(#cc-none) { width: auto; flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
+.cc-wi-head .cc-wi-mode { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
 .cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-m); }
 .cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); min-width: 0; }
 .cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
@@ -293,3 +293,9 @@
 /* The token editor's Light and Dark one over the other, each the full width, so a value or a token's name reads whole
    (the owner's, 7 December 2026). */
 .cc-wi .cc-ts-pair:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); }
+/* A colour linked to a token: the page's token pill in the field, where its value was, cut at its start. */
+.cc-wi-link[hidden] { display: none; }
+.cc-wi-link { min-width: 0; display: flex; align-items: center; cursor: pointer; }
+.cc-wi-link > .cc-tk-alias { max-width: 100%; min-width: 0; pointer-events: none; }
+.cc-wi-link .cc-trunc-start { display: block; min-width: 0; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-wi .cc-wi-mode-field > input.cc-wi-val[hidden] { display: none; }
