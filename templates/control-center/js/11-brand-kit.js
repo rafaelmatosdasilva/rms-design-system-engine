@@ -1331,8 +1331,11 @@
         var dpTk = function (base, rest) { for (var i = 0; i < rest.length; i++) { var t = dpBy[(base + '/' + rest[i]).toLowerCase()]; if (t) return t; } return null; };
         var BG = ['background/default/color', 'background/color', 'background/idle/color', 'background/primary/color'];
         var dpSurf = function (base, bgT) {
-          var on = dpTk(base, ['shadow/display']), lifted = on ? /^true$/i.test(bkNow(on)) : false;
+          var on = dpTk(base, ['shadow/display']);
           var x = dpTk(base, ['shadow/X']), y = dpTk(base, ['shadow/Y']), b = dpTk(base, ['shadow/blur']), sp = dpTk(base, ['shadow/spread']), c = dpTk(base, ['shadow/color']);
+          // Lifted where its switch is on; a system with no switch lifts every surface its shadow tokens draw (the owner's,
+          // 7 December 2026: shadow tokens with no display token).
+          var lifted = on ? /^true$/i.test(bkNow(on)) : !!((b || y || x || sp) && c);
           // A background with a switch of its own (a header that has none in dark) is drawn only where it is on; where it
           // is off the page shows through, so it takes the page's own background.
           var bgOn = bgT ? null : dpTk(base, ['background/default/display', 'background/display']);
@@ -1852,7 +1855,7 @@
   if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
   // The Themes Coming soon, one for its page and for the side panel each Create new theme… start opens (window.CC.themesSoon).
-  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Start from a theme|Light, Dark or a brand', 'Change its tokens|Only the system\'s own', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
+  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Choose a start|A file, your tokens or blank', 'Change its values|Colours, type, corners, spacing', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
   (function () {
     // Themes live in the Theme choice only (the owner's, 7 December 2026): no link in the menu; its Create new theme…
     // opens this page, which says what is coming.
@@ -2259,11 +2262,10 @@
       var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
       // The map's line: its Sort first (the owner's, 7 December 2026), then where it starts.
       // The map's first column by reach (named Most used, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
-      // Then whether its first column lists the tokens or the components: two chips as Status's Fix and Decide are, each
-      // its word and its count, one pressed at a time (the owner's, 7 December 2026: one or the other, never a menu; no mark).
-      var listOne = function (v, word, n) { var on = (state.list === 'components') === (v === 'components'); return '<button type="button" class="cc-chip cc-tk-list-chip" data-tko="list" data-v="' + v + '" aria-pressed="' + on + '">' + esc(word) + (n == null ? '' : countHTML(n)) + '</button>'; };
-      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Sort">' + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>'
-        + '<span class="cc-chips" role="group" aria-label="List" data-seps-between>' + listOne('tokens', 'Tokens', mapN.tokens) + listOne('components', 'Components', mapN.components) + '</span>' : '';
+      // Then where it starts, its first column: Tokens or Components, a chip with its menu as Sort is (the owner's,
+      // 7 December 2026: "Start from", the map's origin).
+      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Map">' + tkChip('list', 'Start from', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
+        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
       tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)

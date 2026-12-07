@@ -326,11 +326,10 @@
 })();
 
 // A thin divider before each filter and one after the last (the owner's, 3 December 2026), its own element: the page
-// draws nothing on a button. The search's own chips are a list of kinds, not a page's filters, and only have them between;
-// so does a group marked data-seps-between (the token map's Tokens | Components, after the Sort that already ends in one).
+// draws nothing on a button. The search's own chips are a list of kinds, not a page's filters, and only have them between.
 // Put again whenever a bar's chips are drawn again, and touched only when they are not already right, so it never loops.
 function chipSeps(g) {
-  var sep = function (el) { return el && el.classList.contains('cc-chip-sep'); }, bare = !!g.closest('.cc-search-flyout') || g.hasAttribute('data-seps-between');
+  var sep = function (el) { return el && el.classList.contains('cc-chip-sep'); }, bare = !!g.closest('.cc-search-flyout');
   var items = Array.prototype.filter.call(g.children, function (el) { return !sep(el) && !el.classList.contains('cc-mx-clear'); });
   if (!items.length) return;
   var want = [], kids = Array.prototype.slice.call(g.children);

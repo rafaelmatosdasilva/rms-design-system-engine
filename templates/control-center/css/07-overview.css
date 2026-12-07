@@ -323,6 +323,9 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 .cc-empty[hidden] { display: none; }
 .cc-empty-mark { display: inline-flex; margin-bottom: var(--cc-space-s); color: var(--cc-muted); }
 .cc-empty-ic { width: calc(var(--cc-space-xxl) * 1.5); height: calc(var(--cc-space-xxl) * 1.5); }
+/* Drawn three times a 16px mark's size, so its line is thinned to read as the page's own 1.5px icons do, every empty
+   state alike, whatever line its mark was drawn with (the owner's, 7 December 2026). */
+.cc-empty-ic:not(#cc-none), .cc-empty-ic:not(#cc-none) * { stroke-width: 0.75; }
 .cc-empty-title:not(#cc-none) { display: block; margin: 0; font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
 .cc-empty-hint:not(#cc-none) { display: block; margin: 0; max-width: 36ch; font-size: var(--cc-s); line-height: var(--cc-lh); color: var(--cc-muted); }
 .cc-empty-act { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-s); margin-top: var(--cc-space-m); }

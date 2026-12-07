@@ -213,7 +213,6 @@
 .cc-dep-go[aria-pressed="true"] .cc-dep-kind:not(#cc-none), .cc-dep-node.is-lit .cc-dep-kind:not(#cc-none) { opacity: 1; }
 
 .cc-dep-body:not(#cc-none) { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* the first node's top line on the heads' line: one line, never two (the owner's, 6 December 2026) */
-.cc-dep-pick .cc-empty-ic:not(#cc-none) { stroke-width: 1; }   /* drawn large here: a thinner stroke (the owner's, 6 December 2026) */
 #tokens .cc-tk-main:has(> .cc-tk-map:not([hidden])) > .cc-todo-head:not(#cc-none):not(#cc-none-2) { position: relative; top: auto; }   /* the map's columns scroll on their own: its filters' line stays above them, never sliding over the nodes (the owner's, 6 December 2026) */
 .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none):not(#cc-none-2) { z-index: 3; }   /* the chosen node over the impact names it sits between: its whole frame shows (the owner's, 6 December 2026) */
 /* Each column drawn whole: its side lines run its full height, under the nodes and on past the last one (the owner's,
