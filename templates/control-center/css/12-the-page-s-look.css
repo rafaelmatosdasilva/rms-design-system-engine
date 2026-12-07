@@ -115,6 +115,7 @@
 /* Mode, one of the rail's buttons at its foot (the owner's, 1 December 2026) */
 .cc-rail > .cc-rail-mode { margin-top: auto; }
 .cc-rail-mode .cc-rail-ic svg { width: calc(var(--cc-mark) * 1.25); height: calc(var(--cc-mark) * 1.25); }
+.cc-rail-mode .cc-rail-ic svg :is(path, circle):not(#cc-none) { stroke-width: 1.0667; }   /* the sun and the moon are 16-unit drawings at 20px: lines as thin as the rail's 24-unit marks beside them (1.6 of 24 units, 1.33px) (the owner's, 7 December 2026) */
 /* An area's title stays at the top of its list while it scrolls (the owner's, 1 December 2026) */
 .cc-area-head { position: sticky; top: 0; z-index: 1; background: var(--cc-bg-2); }
 /* Fold the menu: its button at the head's right; folded, the rail stays, with a button at its top to open the menu

@@ -126,7 +126,8 @@
     var sb = scheme.querySelector('button');
     var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'cc-rail-btn cc-rail-mode';
     mb.innerHTML = '<span class="cc-rail-ic">' + (sb ? sb.innerHTML : '') + '</span><span class="cc-rail-lb" aria-hidden="true">Mode</span>';
-    var say = function () { var l = sb && sb.getAttribute('aria-label') || 'Mode'; mb.setAttribute('aria-label', l); mb.title = l; };
+    // Its icon follows the page's button, which says the mode a click goes to (a sun or a moon, the owner's, 7 December 2026).
+    var say = function () { var l = sb && sb.getAttribute('aria-label') || 'Mode'; mb.setAttribute('aria-label', l); mb.title = l; var ic = mb.querySelector('.cc-rail-ic'); if (sb && ic && ic.innerHTML !== sb.innerHTML) ic.innerHTML = sb.innerHTML; };
     mb.addEventListener('click', function () { if (sb) { sb.click(); say(); } });
     if (sb) new MutationObserver(say).observe(sb, { attributes: true, attributeFilter: ['aria-label'] });
     say(); scheme.hidden = true; rail.appendChild(mb);
