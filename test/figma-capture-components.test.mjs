@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { unpublished, publishedByNode, componentsScript, componentsCall, captureScript, readComponents, importComponents, captureWithFigmaCli, cyrb53, importLines, recipeFunctions, TIME, FIGMA_CLI_TIME,
-  COMPONENT_FUNCTIONS, AUDIT_FUNCTIONS, STRUCTURE_KEYS, SCRIPT_MAX, ANSWER, varsScript, partsBack, unzip, withoutProse, spansLines } from '../lib/figma-capture.mjs';
+  COMPONENT_FUNCTIONS, AUDIT_FUNCTIONS, STRUCTURE_KEYS, SCRIPT_MAX, ANSWER, varsScript, partsBack, unzip, withoutProse, spansLines, pageInventory } from '../lib/figma-capture.mjs';
 import * as standin from './figma-standin.mjs';
 import { examplesCaptureScript } from '../lib/figma-examples.mjs';
 import { brandsCaptureScript } from '../lib/figma-brands.mjs';
@@ -251,6 +251,50 @@ test('components: no capture script the engine writes switches Figma\'s page; ea
   const a = await run(componentsScript('sums'));
   assert.equal(a.sums.length, 6, "the sets, the card and the two building blocks");
   assert.deepEqual(f.loaded, ['0:1']);
+});
+
+test('components: the pages read are the ones chosen, a list of them, and a page left out is never loaded', async () => {
+  // Two pages: the components, and an archive with one old component. Each page says when it is loaded.
+  const f = makeFile(2), loaded = f.loaded;
+  const old = frame({ type: 'COMPONENT', id: '500:1', name: 'oldCard', description: 'An archived card.' }, []);
+  const archive = node({ type: 'PAGE', id: '5:1', name: 'Archive', loadAsync: async () => { loaded.push('5:1'); } }, [old]);
+  const pages = [f.page, archive], all = () => pages.flatMap((p) => [p, ...p.findAll()]);
+  const figma = { ...asFigma(f), root: { children: pages }, getNodeByIdAsync: async (id) => all().find((x) => x.id === id) ?? null };
+  const run = (code) => new AsyncFunction('figma', code)(figma);
+  const ids = (a) => a.sums.map(([id]) => id);
+  const read = async (opts) => { loaded.length = 0; const a = await run(componentsScript('sums', opts)); return { ids: ids(a), loaded: [...loaded] }; };
+
+  const every = await read({});
+  assert.ok(every.ids.includes('500:1'), 'with no choice, every page is read');
+  assert.deepEqual(every.loaded, ['0:1', '5:1']);
+  const left = await read({ exclude: ['5:1'] });
+  assert.ok(!left.ids.includes('500:1'), 'what is on a page left out is not read');
+  assert.deepEqual(left.loaded, ['0:1'], 'a page left out is never loaded');
+  assert.deepEqual((await read({ exclude: '5-1' })).loaded, ['0:1'], 'one id, as a link writes it, is a list of one');
+  const both = await read({ pages: ['0:1', '5-1'] });
+  assert.deepEqual(both.loaded, ['0:1', '5:1'], 'a list of pages is read whole');
+  assert.ok(both.ids.includes('500:1') && both.ids.length === every.ids.length);
+  assert.deepEqual((await read({ pages: ['0:1', '5:1'], exclude: ['5:1'] })).loaded, ['0:1'], 'a page left out stays out when a list names it');
+  // ds-config.json says it: the call the engine writes carries it.
+  const dir = join(project(), 'cap');
+  const call = componentsCall(dir, 'sums', { cfg: { ...cfg, figma: { componentsPage: ['0:1', '5:1'], excludePages: ['5:1'] } }, fresh: true });
+  loaded.length = 0; await run(call.script);
+  assert.deepEqual(loaded, ['0:1']);
+  for (const s of [componentsScript('sums', { exclude: ['5:1'] }), componentsScript('read', { ids: ['1:0'], exclude: ['5:1'] })]) assert.ok(s.length < SCRIPT_MAX - 1000, `${s.length} characters, with room under the ${SCRIPT_MAX}`);
+  // The effects capture leaves the same pages out.
+  assert.match(effectsCaptureScript(null, { exclude: ['5-1'] }), /NOT = \["5:1"\];/);
+  assert.match(motionCaptureScript(null, { exclude: '5:1' }), /NOT = \["5:1"\];/);
+  assert.match(effectsCaptureScript(), /NOT = \[\];/, 'nothing left out unless asked');
+
+  // Gate 1's inventory: every page named, from what the Figma REST API's /nodes answers, a page left out not counted.
+  const nodes = {
+    '1:439': { document: { children: [{ type: 'COMPONENT_SET', name: 'button' }, { type: 'FRAME', name: 'Notes' }] } },
+    '2:10': { document: { children: [{ type: 'COMPONENT', name: 'card' }] } },
+    '5:1': { document: { children: [{ type: 'COMPONENT', name: 'oldCard' }] } },
+  };
+  assert.deepEqual([...pageInventory(nodes, '1:439')], ['button'], 'one id, as before');
+  assert.deepEqual([...pageInventory(nodes, ['1-439', '2:10', '5:1'])], ['button', 'card', 'oldCard'], 'a list of pages');
+  assert.deepEqual([...pageInventory(nodes, ['1:439', '2:10', '5:1'], ['5:1'])], ['button', 'card'], 'a page left out');
 });
 
 test('components: every answer fits the Figma tool, each component is checked against its own checksum, and a large one travels in slices', async () => {
