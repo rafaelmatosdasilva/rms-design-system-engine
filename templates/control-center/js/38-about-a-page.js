@@ -370,4 +370,9 @@ function chipSeps(g) {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && on() && !document.fullscreenElement && !e.defaultPrevented && !root.classList.contains('cc-panel-open')) set(false); });
   if (rail) rail.insertBefore(b, rail.querySelector('.cc-rail-mode')); else bar.appendChild(b);
   paint();
+  // Not on a phone, nor where the browser cannot go full screen (an iPhone's lets only a video): there it changed
+  // nothing (the owner's, 7 December 2026). Made narrow while full, the page gives the window back.
+  if (!document.fullscreenEnabled) b.hidden = true;
+  var phone = window.matchMedia && window.matchMedia('(max-width: 720px)');
+  if (phone && phone.addEventListener) phone.addEventListener('change', function () { if (phone.matches && on()) { set(false); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } });
 })();

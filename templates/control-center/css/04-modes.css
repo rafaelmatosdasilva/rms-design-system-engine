@@ -108,3 +108,8 @@
 .cc-rail-full .cc-rail-ic svg :is(path, rect, line, polyline):not(#cc-none) { stroke-width: 1.18; }   /* its 16-unit drawing at 17px: lines as thin as the 24-unit marks beside it (1.25px) */
 .cc-rail > :is(.cc-rail-full, .cc-rail-mode) .cc-rail-lb:not(#cc-none):not(#cc-none-2) { display: none; }   /* secondary: their icons alone, named on hover (the owner's, 6 December 2026) */
 .cc-nav a[href="#tokens"] .cc-nav-mark:not(#cc-none) { width: calc(var(--cc-mark) + 1px); height: calc(var(--cc-mark) + 1px); }   /* the token mark reads a size smaller than the others: 1px more (the owner's, 6 December 2026) */
+
+@media (max-width: 720px) { .cc-rail-full:not(#cc-none), .cc-full-btn:not(#cc-none) { display: none; } }   /* no full screen on a phone (the owner's, 7 December 2026) */
+.cc-rail-full[hidden]:not(#cc-none), .cc-full-btn[hidden]:not(#cc-none) { display: none; }
+@media (max-width: 720px) { .cc-rail > .cc-rail-mode:not(#cc-none):not(#cc-none-2) { margin-top: auto; } }   /* with no full screen, Mode itself at the rail's foot */
+.cc-rail > .cc-rail-full[hidden] ~ .cc-rail-mode:not(#cc-none):not(#cc-none-2) { margin-top: auto; }
