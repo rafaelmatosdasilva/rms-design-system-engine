@@ -275,6 +275,7 @@
   #cc-whatif-panel .cc-tk-detail > .cc-panel-body:not(#cc-none) { flex: 1 1 auto; min-height: 0; }
   #cc-whatif-panel .cc-wi.cc-ts-split:not(#cc-none) { height: 100%; min-height: 0; align-items: stretch; }
   #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview):not(#cc-none) { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2) { padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* the cards clear of the scroll bar by the room they keep between them, the bar's room kept so nothing moves when it shows (the owner's, 7 December 2026) */
   #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { position: sticky; top: 0; z-index: 3; }   /* stacked (narrow), the panel's own sticky heads stand */
 }
 #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-sizing: border-box; min-height: calc(var(--cc-control-h) + var(--cc-space-s)); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
