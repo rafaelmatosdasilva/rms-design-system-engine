@@ -503,7 +503,7 @@
       // A rule's panel (cx:<id>) opens wherever its row is, the Rules page or a component's Rules area.
       // A documentation row's (doc:<file>) wherever its row is too, the Documentation page or a component's area, and a
       // decision's (dec:<key>) the same, the Decisions page's or a component's Decisions area.
-      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
+      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tke:/.test(panelWant) ? !!(tkEditOpen && tkEditOpen(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
     }, function () {});
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== target; });
     pageTop();
@@ -662,6 +662,8 @@
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], title: o.title || '', body: o.body || '' });
       panelShow(m, o.from || document.activeElement);
+      // Its own address when it has one (panel=<key>), as every panel has: written as it opens, taken off as it closes.
+      m._key = o.key || null; if (o.key) setHashQuery({ panel: o.key });
       if (o.onOpen) o.onOpen(m.querySelector('.cc-panel-body'), m);
       return { el: m, close: function () { m._shut(); } };
     },

@@ -398,7 +398,7 @@
             + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (pr.say ? ' · ' + esc(pr.say) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
             + (pr.unseen ? '<span class="cc-wi-unseen">' + (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') + '</span>' : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
-      var panel = CC.openPanel({ id: 'cc-whatif-panel', title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
+      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
       // Each alias in the chain is read again on each view tried, so the value runs through it.
       var rewire = function (el) { al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v; })[0]; if (up) el.style.setProperty(x.v, 'var(' + BY[up].v + ')'); }); };
@@ -433,7 +433,9 @@
           var v = on && tried[b.f.key] ? tried[b.f.key] : b.f.now;   // Before: the value it was; After: the one tried
           if (b.txt.value.trim() !== v) b.txt.value = v;
           if (b.pk) { var h3 = hexOf(v); if (h3) b.pk.value = h3; }
-          b.undo.hidden = !tried[b.f.key] || tried[b.f.key] === b.f.now;
+          b.undo.hidden = !on || !tried[b.f.key] || tried[b.f.key] === b.f.now;
+          // Before is the value it has: shown, never changed there (the owner's, 7 December 2026). Only After is tried.
+          b.txt.readOnly = !on; if (b.pk) b.pk.disabled = !on; b.box.classList.toggle('is-before', !on);
         });
         Array.prototype.forEach.call(segB, function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === shown)); });
       };
@@ -451,6 +453,8 @@
       return true;
     };
     tkMapHost.whatIf = function (name, from) { return whatIf(BY['t:' + name] || BY_VAR[name], from); };
+    // The editor an address names (panel=tke:<name>): a link straight to it, as to every panel.
+    tkEditOpen = function (key) { return !!tkMapHost.whatIf(String(key).replace(/^tke:/, ''), null); };
     tkMapHost.canTry = function (name) { var n = BY['t:' + name] || BY_VAR[name]; return !!(n && n.v && flat(walk(n, 'readBy', 12), 'component').some(function (c) { return thumbOf(c); })); };
     // The impact and its buttons sit on the filters' line, a row of the page's height saved for the columns.
     var head0 = sec.querySelector('.cc-tk-main > .cc-todo-head'); if (head0) head0.appendChild(reach);

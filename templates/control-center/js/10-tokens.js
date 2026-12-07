@@ -35,6 +35,7 @@
     move();   // before the Tokens page reads its address, and before the page opens its first page
     window.addEventListener('hashchange', move);   // first of every page's listeners, so each reads the new address
   })();
+  var tkEditOpen = null;   // set by the token map: opens the token editor an address names (panel=tke:<name>)
   var tkPanelOpen = null;   // set by the Tokens page: opens the token panel an address names (panel=tk:<name>)
   var tkFoundation = null;   // set by the Tokens page: a foundation page's own tables (null with no Figma tokens)
   var tkMapHost = null;   // set by the Tokens page: where its Map view is drawn, whether it shows, and its address (12-dependencies.js draws in it)

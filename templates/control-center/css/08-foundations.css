@@ -257,3 +257,5 @@
 .cc-wi .cc-ts-colour.cc-input:not(#cc-none) { padding-block: var(--cc-space-xs); }
 .cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: var(--cc-space-xxs); color: var(--cc-muted); }
 .cc-wi-was:not(#cc-none) { margin-top: var(--cc-space-m); }
+.cc-wi .cc-ts-colour.is-before:not(#cc-none) { cursor: default; opacity: 0.72; }   /* Before: the value it has, read only */
+.cc-wi .cc-ts-colour.is-before input[type="color"]:not(#cc-none) { cursor: default; }
