@@ -199,7 +199,8 @@
 .cc-dep-node:not(#cc-none), .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none) { border-radius: 0; }
 .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-radius: 0; }
 .cc-dep-node + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }
-.cc-dep-node:has(.cc-dep-go[aria-pressed="true"]) { z-index: 1; }   /* a chosen or lit node's outline over its neighbours' */
+.cc-dep-node:has(.cc-dep-go[aria-pressed="true"]) { z-index: 1; }
+.cc-dep-node:has(> .cc-dep-go:hover) { z-index: 2; }   /* a node under the pointer over its neighbours, so its lighter outline shows on all four sides (the owner's, 7 December 2026) */   /* a chosen or lit node's outline over its neighbours' */
 .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-color: var(--cc-text); }   /* every node lit, marked, not only left undimmed (the owner's, 6 December 2026) */
 .cc-dep-map.is-lighting .cc-dep-node.is-lit { z-index: 1; }
 .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-shadow: none; }   /* one border, one thickness, on every node, chosen, pressed or lit (the owner's, 6 December 2026) */
