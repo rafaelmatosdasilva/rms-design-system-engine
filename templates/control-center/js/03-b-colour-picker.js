@@ -33,23 +33,34 @@
       cols.forEach(function (g) { (g.items || []).forEach(function (t) { if (!t.primitive) return; var vs = t.values || {}; add('Primitives', (g.group ? g.group + '/' : '') + (t.figma || String(t.var).replace(/^--/, '')), t.var, dark ? vs.dark || vs.light || t.value : vs.light || t.value || vs.dark); }); });
       return out;
     };
+    // A row a token, named as the Tokens table names it: its name in the code over its Figma name, each one line, cut
+    // at its start so the end of the name, its own part, stays in view (the owner's, 7 December 2026).
+    // The table's rule (tkExportOfPath, 11): each part of the Figma name in lower case, its words joined by dashes.
+    var codeName = function (r) { if (!((window.CC && CC.allVars) || []).length) return r.v; return '--' + String(r.name).split('/').map(function (x) { return String(x).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); };
     var listHTML = function (rows) {
-      var html = '', col = null, grp = null;
+      var html = '', col = null;
       rows.forEach(function (r) {
-        if (r.col !== col) { col = r.col; grp = null; html += '<div class="cc-cp-col">' + escC(col) + '</div>'; }
-        if (r.group !== grp) { grp = r.group; if (grp) html += '<div class="cc-cp-grp">' + escC(grp) + '</div>'; }
-        html += '<button type="button" class="cc-cp-tok" data-hex="' + r.hex + '" data-var="' + escC(r.v) + '" data-name="' + escC(r.name) + '" data-find="' + escC((r.col + ' ' + r.name).toLowerCase()) + '" title="' + escC(r.name + ' · ' + r.hex) + '" aria-pressed="false"><span class="cc-cp-chip" style="background:' + r.hex + '"></span><span class="cc-cp-tok-name">' + escC(r.leaf) + '</span></button>';
+        if (r.col !== col) { col = r.col; html += '<div class="cc-cp-col">' + escC(col) + '</div>'; }
+        var code = codeName(r), fig = escC(r.name).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>');
+        html += '<button type="button" class="cc-cp-tok" data-hex="' + r.hex + '" data-var="' + escC(r.v) + '" data-name="' + escC(r.name) + '" data-find="' + escC((r.col + ' ' + r.name + ' ' + code).toLowerCase()) + '" title="' + escC(code + '\n' + r.name + ' · ' + r.hex) + '" aria-pressed="false"><span class="cc-cp-chip" style="background:' + r.hex + '"></span>'
+          + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + escC(code) + '</bdi></span>' + (code !== r.name ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + fig + '</bdi></span>' : '') + '</span></button>';
       });
       return html || '<p class="cc-cp-none">The system has no colour tokens.</p>';
     };
     var lastTab = 'custom';
+    // The page's own search field (its mark and its clear button, as the Tokens page's group search draws them).
+    var findHTML = function () {
+      var ps = document.getElementById('cc-search'), smark = (ps && ps.querySelector('.cc-search-mark') || {}).outerHTML || '', cmark = (ps && ps.querySelector('.cc-search-clear') || {}).innerHTML || '';
+      return '<span class="cc-search-field cc-cp-search" role="search">' + smark + '<input type="search" class="cc-input cc-cp-find" placeholder="Find a colour token" aria-label="Find a colour token" autocomplete="off" spellcheck="false"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>';
+    };
     var pop = null, field = null, hsv = { h: 0, s: 0, v: 0 }, started = '';
     var build = function () {
       pop = document.createElement('div');
       pop.className = 'cc-cp'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Colour');
       if ('popover' in pop) pop.setAttribute('popover', 'auto');   // the top layer: over any panel, shut by Esc or a click outside
       pop.innerHTML = '<div class="cc-cp-head"><div class="cc-switch cc-switch--default cc-ts-seg cc-cp-tabs" role="group" aria-label="Colour from"><button type="button" data-tab="custom" aria-pressed="true">Custom</button><button type="button" data-tab="system" aria-pressed="false">System</button></div></div>'
-        + '<div class="cc-cp-pane cc-cp-system" hidden><input type="search" class="cc-input cc-cp-find" placeholder="Search" aria-label="Search the system\'s colours" spellcheck="false"><div class="cc-cp-list" role="group" aria-label="The system\'s colours"></div><p class="cc-cp-none" hidden>No colour token matches.</p></div>'
+        + '<div class="cc-cp-pane cc-cp-system" hidden>' + findHTML()
+        + '<div class="cc-cp-list" role="group" aria-label="The system\'s colours"></div><p class="cc-cp-none" hidden>No colour token matches.</p></div>'
         + '<div class="cc-cp-pane cc-cp-custom">'
         + '<div class="cc-cp-sv" tabindex="0" role="slider" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100"><span class="cc-cp-sv-thumb"></span></div>'
         + '<div class="cc-cp-hue" tabindex="0" role="slider" aria-label="Hue" aria-valuemin="0" aria-valuemax="360"><span class="cc-cp-hue-thumb"></span></div>'
@@ -98,14 +109,14 @@
         var q = find.value.trim().toLowerCase(), any = false;
         Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-tok'), function (b) { var hit = !q || b.getAttribute('data-find').indexOf(q) >= 0; b.hidden = !hit; any = any || hit; });
         // A collection's or group's name only over a token it still shows.
-        var col = null, grp = null;
+        var col = null;
         Array.prototype.forEach.call(pop.querySelector('.cc-cp-list').children, function (x) {
-          if (x.classList.contains('cc-cp-col')) { col = x; grp = null; x.hidden = true; }
-          else if (x.classList.contains('cc-cp-grp')) { grp = x; x.hidden = true; }
-          else if (!x.hidden) { if (col) col.hidden = false; if (grp) grp.hidden = false; }
+          if (x.classList.contains('cc-cp-col')) { col = x; x.hidden = true; } else if (!x.hidden && col) col.hidden = false;
         });
+        pop.querySelector('.cc-cp-search .cc-search-clear').hidden = !find.value;
         pop.querySelector('.cc-cp-system > .cc-cp-none').hidden = any;
       });
+      pop.querySelector('.cc-cp-search .cc-search-clear').addEventListener('click', function () { find.value = ''; find.dispatchEvent(new Event('input')); find.focus(); });
       find.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { var f = pop.querySelector('.cc-cp-tok:not([hidden])'); if (f) { e.preventDefault(); f.focus(); } } });
       pop.querySelector('.cc-cp-list').addEventListener('keydown', function (e) {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -140,7 +151,10 @@
       if (field) place();
     };
     var place = function () {
-      var r = (field.closest('.cc-ts-colour') || field).getBoundingClientRect(), w = pop.offsetWidth, ht = pop.offsetHeight, gap = 6;
+      var r = (field.closest('.cc-ts-colour') || field).getBoundingClientRect(), gap = 6;
+      // As wide as its field, never narrower than 20rem (the owner's, 7 December 2026), inside the window.
+      pop.style.width = Math.min(Math.max(r.width, 20 * parseFloat(getComputedStyle(document.documentElement).fontSize || 16)), innerWidth - 16) + 'px';
+      var w = pop.offsetWidth, ht = pop.offsetHeight;
       var top = r.bottom + gap; if (top + ht > innerHeight - 8 && r.top - gap - ht > 8) top = r.top - gap - ht;
       pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(top, 8, innerHeight - ht - 8) + 'px';
     };
