@@ -42,3 +42,57 @@ test('[regression exemption] a declared mapped var with the WRONG value is still
   assert.equal(code, 1, out);
   assert.match(out, /value mismatch/i, out);
 });
+
+test('a mapped var declared in a @theme block of a theme file pulled in by @import is declared, its value checked', () => {
+  const files = (value) => ({
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': MAP,
+    'theme.css': '@import "tailwindcss";\n@import "./tokens.css";\n:root { --x: 1px; }\n',
+    'tokens.css': `@theme inline {\n  --advanced-toast-margin-bottom: ${value};\n}\n`,
+    'snap.json': { sizing: { 'advanced/toast/margin/bottom': '8px' } },
+  });
+  const ok = runGate('exemption-check.mjs', files('8px'));
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /VALID\s+1/, ok.out);
+  const wrong = runGate('exemption-check.mjs', files('99px'));
+  assert.equal(wrong.code, 1, wrong.out);
+  assert.match(wrong.out, /value mismatch/i, wrong.out);
+});
+
+test('a mapped var used only through a utility class\'s shorthand, mb-(--x), is runtime-injected, not BROKEN', () => {
+  const { code, out } = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': MAP,
+    'theme.css': ':root { --x: 1px; }\n',
+    'snap.json': { sizing: { 'advanced/toast/margin/bottom': '8px' } },
+    'src/Toast.jsx': 'export const Toast = () => <div className="mb-(--advanced-toast-margin-bottom)" />;\n',
+  });
+  assert.equal(code, 0, out);
+  assert.match(out, /VALID\s+1/, out);
+});
+
+// parity-check maps each string token (a font family) through EXPLICIT_SIZING, so the exception check reads the same
+// entry as live: no project could pass both while one called it stale.
+const FONT_MAP = 'export const EXPLICIT={};export const SKIP_TOKENS=new Set();export const EXPLICIT_SIZING={"font/family/body":"--font-body"};';
+test('an EXPLICIT_SIZING entry for a string token is valid, compared as parity-check compares strings', () => {
+  const ok = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': FONT_MAP,
+    'theme.css': ':root { --font-body: "inter"; }\n',
+    'snap.json': { strings: { 'font/family/body': 'Inter' } },
+  });
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /STALE\s+0/, ok.out);
+  assert.match(ok.out, /VALID\s+1/, ok.out);
+  const wrong = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': FONT_MAP,
+    'theme.css': ':root { --font-body: Georgia; }\n',
+    'snap.json': { strings: { 'font/family/body': 'Inter' } },
+  });
+  assert.equal(wrong.code, 1, wrong.out);
+  assert.match(wrong.out, /value mismatch - Figma: Inter, CSS: Georgia/);
+  const gone = runGate('exemption-check.mjs', {
+    'ds-config.json': CFG, 'design-system-engine-map.mjs': FONT_MAP,
+    'theme.css': ':root { --font-body: Inter; }\n',
+    'snap.json': { strings: { 'font/family/other': 'Inter' } },
+  });
+  assert.equal(gone.code, 1, gone.out);
+  assert.match(gone.out, /STALE\s+1/, gone.out);
+});

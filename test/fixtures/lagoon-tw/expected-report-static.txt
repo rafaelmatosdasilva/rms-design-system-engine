@@ -13,7 +13,7 @@
        ⏭ No frames configured in ds-config.json - visual regression skipped
 
 ❌  [3] Token values  (color · sizing · typography · breakpoints · text)
-       ✅ PASS  7   (color · radius · gap · padding · stroke · typography)
+       ✅ PASS  17   (color · radius · gap · padding · stroke · typography)
        ❌ FAIL  1
        ⚠️  NO PARITY MAP  1 token(s) not found under the naming convention and no design-system-engine-map.mjs to map them - if the CSS names them another way, copy design-system-engine-map.example.mjs to design-system-engine-map.mjs and map them
        ❌ [sizing/-] stroke/default → --stroke-default: CSS var not declared
@@ -108,7 +108,7 @@
        ✅ MODELLED   0/3 DS components have at least one check
        ℹ️  NO RENDERED 0  (geometry/color only checked statically - no browser assertion)
        ℹ️  SINGLE-VARIANT 0  (no per-variant capture - sibling states invisible to the audit)
-       ℹ️  CODE CAPTURE tokens 7 (0 verified · 0 uncertain) · components 0/3 measured · props 5 on 2 component(s) (0 uncertain) · icons 0 · nesting 0 (source only)  - read by static CSS only
+       ℹ️  CODE CAPTURE tokens 10 (0 verified · 0 uncertain) · components 0/3 measured · props 5 on 2 component(s) (0 uncertain) · icons 0 · nesting 0 (source only)  - read by static CSS only
        ⚠️  CODE CAPTURE no control center configured (ds-config.json → controlCenter.template)
        ✅ MODE COVERAGE  every mode-pinned rendered assertion covers all 2 modes (light/dark)
        ⚠️  UNCHECKED (3) - DS component modelled by NOTHING (no contract, selector, or assertion):
@@ -129,7 +129,7 @@
   VARIABLES  (design tokens)
   VARIABLE        MODE  FIGMA    CODE       
   stroke/default  -     (bound)  not in code  ✗
-  ✓ 7 match   ✗ 1 diverge
+  ✓ 17 match   ✗ 1 diverge
 
 ────────────────────────────────────────────────────────────
   GATE SUMMARY
@@ -231,7 +231,7 @@
   ● AI guidance      0/3 carry whenNotToUse/useInstead (0%)
   ● Props described  0/5 props say what they are for (0%)
 
-ℹ️  Agreed values: 7 of 7 compared facts agree (recorded in design-system-engine-agreed.json, updated).
+ℹ️  Agreed values: 17 of 17 compared facts agree (recorded in design-system-engine-agreed.json, updated).
 
 ℹ️  Since the last run: this is the first recorded run; the next one lists what is new, gone or changed.
 
