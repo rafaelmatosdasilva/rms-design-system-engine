@@ -70,6 +70,17 @@ test("a marquee's content is cut at the edges of the box it moves through by des
   });
 });
 
+test('a page is read from its top, so a header that sticks is never read over the rows scrolled under it', { skip, timeout: 120000 }, async () => {
+  const rows = Array.from({ length: 6 }, (_, g) => `<tr class="group"><th>Group ${g}</th></tr>` + Array.from({ length: 8 }, (_, i) => `<tr><td>Row ${g}.${i}</td></tr>`).join('')).join('');
+  const page = `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}table{border-collapse:collapse;width:300px}
+td,th{padding:8px;text-align:left}.group th{position:sticky;top:0;background:#fff}</style></head><body><main><table>${rows}</table></main></body></html>`;
+  await withPage(page, async (send, sessionId) => {
+    await send('Runtime.evaluate', { expression: 'window.scrollTo(0, 900)' }, sessionId);
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Phone', px: 360 }, { name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'textovertext').map(faultLine), []);
+  });
+});
+
 test('a check that misses its planted fault is said, and what it found is left out', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const proof = { proved: new Set(KINDS.filter((k) => k !== 'textovertext')), missed: ['textovertext'] };
