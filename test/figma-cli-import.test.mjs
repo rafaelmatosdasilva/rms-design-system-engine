@@ -24,6 +24,19 @@ test('every colour in every mode, aliases followed to their value, and sizing in
   assert.deepEqual(v.sizing, tpVars.sizing);
 });
 
+test('a number Figma keeps with no unit stays with no unit: a count by its name, as the capture keeps it', () => {
+  const design = tidepoolDesign();
+  const sizing = design.variables.find((c) => c.name === 'Sizing');
+  sizing.variables.push({ name: 'grid/columns', type: 'FLOAT', values: { Mode: 12 } }, { name: 'layout/column-gap', type: 'FLOAT', values: { Mode: 16 } });
+  // A collection of two modes, as modeVariants keeps it.
+  design.variables.push({ name: 'Grid', modes: ['Desktop', 'Phone'], variables: [{ name: 'grid/cols', type: 'FLOAT', values: { Desktop: 12, Phone: 4 } }, { name: 'grid/margin', type: 'FLOAT', values: { Desktop: 24, Phone: 16 } }] });
+  const v = varsFromDesign(design, tpCfg);
+  assert.equal(v.sizing['grid/columns'], '12', 'a grid of 12 columns, never 12px');
+  assert.equal(v.sizing['layout/column-gap'], '16px');
+  assert.deepEqual(v.modeVariants.Grid.vars['grid/cols'].values, { desktop: '12', phone: '4' });
+  assert.deepEqual(v.modeVariants.Grid.vars['grid/margin'].values, { desktop: '24px', phone: '16px' });
+});
+
 test('each component: variant props, height, the variables bound to padding, gap, radius and colours, a raw colour as is', () => {
   const out = snapshotsFromDesign(tidepoolDesign(), tpCfg, {}, 'T');
   const c = out.structure.components;
