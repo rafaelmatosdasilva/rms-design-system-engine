@@ -280,16 +280,17 @@
         return p;
       };
       var form = '<div class="cc-ts cc-wi-form">'
-        + panelCard('Value', '<label class="cc-wi-field"><span class="cc-wi-label">Try a value for <code>' + esc(n.v) + '</code></span><span class="cc-wi-inputs">'
+        // The value, and beside it the switch between it (After) and the value it has now (Before), the field saying which.
+        + panelCard('Value', '<div class="cc-wi-field"><label class="cc-wi-label" for="cc-wi-val">Try a value for <code>' + esc(n.v) + '</code></label><span class="cc-wi-inputs">'
           + (hex ? '<input type="color" class="cc-dep-try-pick" value="' + hex + '" aria-label="Pick a colour">' : '')
-          + '<input type="text" class="cc-input cc-wi-val" value="' + esc(now) + '" spellcheck="false"></span></label>'
+          + '<input type="text" class="cc-input cc-wi-val" id="cc-wi-val" value="' + esc(now) + '" spellcheck="false"><span class="cc-wi-compare"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-before cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></span></span></div>'
           + '<p class="cc-wi-was">Now <code>' + esc(now) + '</code><span class="cc-wi-note"> · Nothing is saved.</span></p>'
           + '<p><button type="button" class="cc-btn cc-btn--s cc-wi-reset" hidden>Reset</button></p>')
         + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
           + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li><code>' + esc(x.name) + '</code></li>'; }).join('') + '</ul>' : ''))
         + '</div>';
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
-        + '<span class="cc-wi-compare"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-before cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></span></div>'
+        + '</div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
           var t = through(c), st = stateOf(c);
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-view cc-wi-after"></div>'
@@ -320,7 +321,12 @@
       var txt = root.querySelector('.cc-wi-val'), pk = root.querySelector('.cc-dep-try-pick'), reset = root.querySelector('.cc-wi-reset');
       // After (the switch on, as it opens): the value tried; Before: the components as they are, the same views.
       var cmp = root.querySelector('.cc-wi-cmp'), tried = '';
-      var show = function () { var on = cmp.getAttribute('aria-checked') === 'true'; Array.prototype.forEach.call(after, function (el) { if (on && tried && tried !== now) el.style.setProperty(n.v, tried); else el.style.removeProperty(n.v); }); };
+      var show = function () {
+        var on = cmp.getAttribute('aria-checked') === 'true', v = on && tried ? tried : now;
+        Array.prototype.forEach.call(after, function (el) { if (on && tried && tried !== now) el.style.setProperty(n.v, tried); else el.style.removeProperty(n.v); });
+        if (txt.value.trim() !== v) txt.value = v;   // Before: the value it was; After: the one tried
+        if (pk) { var h3 = hexOf(v); if (h3) pk.value = h3; }
+      };
       var set = function (val) { tried = val; cmp.setAttribute('aria-checked', 'true'); show(); reset.hidden = !val || val === now; };   // a value typed is seen: back to After
       txt.addEventListener('input', function () { set(txt.value.trim()); if (pk) { var h2 = hexOf(txt.value.trim()); if (h2) pk.value = h2; } });
       if (pk) pk.addEventListener('input', function () { txt.value = pk.value; set(pk.value); });

@@ -235,7 +235,8 @@
 /* as wide as the theme editor: the components need the room the page's 900px panels do not have */
 @media (min-width: 721px) { #cc-whatif-panel.cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }
 .cc-wi-field { display: flex; flex-direction: column; gap: var(--cc-space-s); }
-.cc-wi-inputs { display: flex; gap: var(--cc-space-s); }
+.cc-wi-inputs { display: flex; align-items: center; gap: var(--cc-space-s); }
+.cc-wi-inputs > .cc-wi-compare { flex: none; margin-left: var(--cc-space-s); }
 .cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
 .cc-wi-was { margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-wi-chain { margin: var(--cc-space-s) 0 0; padding-left: var(--cc-space-l); }
