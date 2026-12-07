@@ -90,8 +90,10 @@
         var p = a.getBoundingClientRect(); rows.push({ c: c, x: p.left - box.left, y: p.top - box.top, h: c.offsetHeight });
       });
       if (!rows.length) { svg.innerHTML = ''; return; }
-      var gap = parseFloat(getComputedStyle(iso).getPropertyValue('--cc-space-xs')) || 4;
-      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 9;
+      // The step in pixels: the token is in rem, and read as a bare number it was a quarter pixel, the names on the corners
+      // with no line to see (the owner's, 7 December 2026).
+      var gv = getComputedStyle(iso).getPropertyValue('--cc-space-xs').trim(), gap = (parseFloat(gv) || 0.25) * (/rem$/.test(gv) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : /px$/.test(gv) ? 1 : 16);
+      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 12;
       // A layer picked lifts: the names keep the places they have at rest (only the leader lines follow the layer), and
       // the drawing is not centred again, so nothing moves under the pointer.
       // A layer is always picked: the places are kept per card size and spread (worked out once for each), never per pick.
@@ -222,11 +224,16 @@
       // Each lens, large, side by side beside the icon: the icon drawn so the point sits in the middle, clipped to the
       // circle, its name and what it shows under it.
       // One scale for all four, so the stroke is as thick in each: the one that holds both ends of the gap, if smaller.
+      // A sharp join's point as the lens draws it (thinned by cut: a point moves in by cut / sin of half its angle, along
+      // the bisector toward the turn), the lens centred just inside it, so the point itself is what it shows (the owner's,
+      // 7 December 2026: on the bend's middle, the point sat at the lens's edge and its dot halfway in, on nothing).
+      var sharpAt = an.corner && !an.corner.round && an.corner.tip && (function () { var t = an.corner.tip, a = an.corner.at, d = Math.hypot(a[0] - t[0], a[1] - t[1]) || 1, u = [(a[0] - t[0]) / d, (a[1] - t[1]) / d], m = Math.min(d, cut / Math.max(0.2, an.corner.sn || 0.7)); return { tip: [t[0] + u[0] * m, t[1] + u[1] * m], u: u }; })();
       var lensZoom = Math.min(LR * 2 / (an.w * 3.2), an.gap ? LR * 1.8 / (an.gap.gap + cut * 2 + wd) : Infinity);
       lenses.forEach(function (l, i) {
         // The group, lenses and their words, centred on the icon's frame.
         var cx = 345 + (i % 2) * (LR * 2 + 80), cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * (LR * 2 + 95 + 28) / 2 + LR + Math.floor(i / 2) * (LR * 2 + 95 + 28), id = 'cc-bk-lens-' + i;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
         var zoom = lensZoom;
+        if (l.kind === 'corner' && sharpAt) { var inset = LR * 0.3 / zoom; l.p = [sharpAt.tip[0] + sharpAt.u[0] * inset, sharpAt.tip[1] + sharpAt.u[1] * inset]; }
         var on = function (p) { return [cx + (p[0] - l.p[0]) * zoom, cy + (p[1] - l.p[1]) * zoom]; };
         // The icon's own pixel grid: a line at each whole unit of its drawing.
         // The grid, half a stroke apart, laid on the stroke's own edges: a line runs along each edge of a straight stretch.
@@ -251,7 +258,7 @@
             var oc = on(an.corner.o), rr = Math.max(an.corner.r - cut, 0) * zoom + 6, grow = function (p) { var q = on(p), k = rr / (Math.hypot(q[0] - oc[0], q[1] - oc[1]) || 1); return [oc[0] + (q[0] - oc[0]) * k, oc[1] + (q[1] - oc[1]) * k]; };
             var p1 = grow(an.corner.ta), p2 = grow(an.corner.tb), sw = ((p1[0] - oc[0]) * (p2[1] - oc[1]) - (p1[1] - oc[1]) * (p2[0] - oc[0])) > 0 ? 1 : 0;
             out += '<path d="M' + p1[0] + ' ' + p1[1] + ' A' + rr + ' ' + rr + ' 0 0 ' + sw + ' ' + p2[0] + ' ' + p2[1] + '" class="cc-bk-lens-mark"/>';
-          } else { var ct = an.corner.tip, kk = ct ? Math.min(1, cut / (an.w / 2)) : 0, tp0 = ct ? on([ct[0] + (l.p[0] - ct[0]) * kk, ct[1] + (l.p[1] - ct[1]) * kk]) : [cx, cy]; /* the lens draws the icon thinned by cut: the point moved in as far, onto the drawn tip */ out += '<circle cx="' + tp0[0] + '" cy="' + tp0[1] + '" r="8" class="cc-bk-lens-dot"/>'; }
+          } else { var tp0 = sharpAt ? on(sharpAt.tip) : [cx, cy]; out += '<circle cx="' + tp0[0] + '" cy="' + tp0[1] + '" r="8" class="cc-bk-lens-dot"/>'; }   // on the drawn point
         }
         if (l.kind === 'gap') {
           // The gap measured tip to tip.
@@ -491,7 +498,7 @@
           // Where the curve meets each arm's outer edge (out from its centre, away from the other arm), and its middle.
           var out = function (u, v) { var k = u[0] * v[0] + u[1] * v[1]; return unit(-(v[0] - k * u[0]), -(v[1] - k * u[1])); }, nA = out(A.u, B.u), nB = out(B.u, A.u);
           var mr = Math.max(0, r - wid / 2);   // the lens on the middle of the stroke where it turns
-          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), tip: toU(Q[0], Q[1]), o: toU(O[0], O[1]), r: r / S, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
+          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), tip: toU(Q[0], Q[1]), o: toU(O[0], O[1]), r: r / S, sn: sn, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
         };
         var turn = cq ? turnAt(cq) : null;
         // A plain stretch of line, for its thickness: the straight point of the line farthest from every end and turn
@@ -523,7 +530,7 @@
           return at && bestF < 0.3 ? toU(at[0], at[1]) : null;   // pointed: under a third of the disc round it filled (a straight edge fills half)
         };
         var cRound = cq ? (joinIs ? joinIs === 'round' : round(cq.q)) : false;   // a sharp join's dot on its point, where the arms' outer edges meet (the lens stays on the stroke's middle)
-        var corner = cq ? { at: turn ? turn.at : pt(cq.q), tip: cRound ? null : (sharpTip(cq) || (turn && turn.tip)), r: turn ? turn.r : 0, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: cRound } : null;
+        var corner = cq ? { at: turn ? turn.at : pt(cq.q), tip: cRound ? null : (sharpTip(cq) || (turn && turn.tip)), r: turn ? turn.r : 0, sn: turn ? turn.sn : 0.7, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: cRound } : null;
         // The construction line: the thinned line traced into paths (a staircase pixel the thinning leaves is skipped),
         // a spur shorter than the stroke dropped, each end carried on to its cap's centre, and simplified to its corners
         // (Ramer-Douglas-Peucker, a twentieth of a unit). Its turns: one per corner, at its sharpest.
@@ -1724,7 +1731,7 @@
         var top = Math.min.apply(null, ps.map(function (r) { return r.top; })), bot = Math.max.apply(null, ps.map(function (r) { return r.bottom; }));
         var tr = getComputedStyle(st).translate, cur = tr && tr !== 'none' ? parseFloat(tr.split(' ')[1] || '0') || 0 : 0;
         var spec = dpIso.hasAttribute('data-focus') ? dpIso.querySelector('.cc-bk-dp-spec:not([hidden])') : null;
-        var room = spec ? spec.getBoundingClientRect().height + (parseFloat(getComputedStyle(dpIso).getPropertyValue('--cc-space-l')) || 0) : 0;
+        var room = spec ? spec.getBoundingClientRect().height + (function () { var v = getComputedStyle(dpIso).getPropertyValue('--cc-space-l').trim(); return (parseFloat(v) || 0) * (/rem$/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1); })() : 0;
         var want = Math.max(ir.top, ir.top + (ir.height - room - (bot - top)) / 2);   // never cut at the top, where the view is too short for both
         var tx = tr && tr !== 'none' ? tr.split(' ')[0] : '0px';
         var dy = Math.round(want - top); if (!dy) return;

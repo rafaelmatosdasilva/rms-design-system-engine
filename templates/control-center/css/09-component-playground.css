@@ -1324,3 +1324,35 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 
 .cc-cx-score-body.cc-cx-score-body { gap: var(--cc-space-s); flex-wrap: wrap; }   /* beside the ring while its areas have 72px, under it only on a narrower card */
 
+/* Identity on a narrower screen (the owner's, 7 December 2026): under 1100px every block takes the whole width, as
+   two or three side by side cut their names and ran their labels into each other; the blocks held to a height on a
+   wide screen (type, personality) take the height their parts need, those parts one under the other. */
+@media (max-width: 1100px) {
+  #identity .cc-bk-bento:not(#cc-none) { grid-template-columns: minmax(0, 1fr); }
+  #identity .cc-bk-bento > .cc-bk-t:not(#cc-none) { grid-column: 1 / -1; }
+  #identity .cc-bk-swatch b:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+  #identity .cc-bk-t.cc-bk-tm:not(#cc-none) { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; padding: 0; }
+  #identity .cc-bk-tm-left:not(#cc-none) { grid-column: 1 / -1; min-height: calc(var(--cc-space-xxl) * 12); padding-inline: var(--cc-main-pad); border-bottom: 1px solid var(--cc-line-colour); }
+  #identity .cc-bk-tm-mid:not(#cc-none) { padding-inline: var(--cc-main-pad); min-height: calc(var(--cc-space-xxl) * 12); }
+  #identity .cc-bk-tm-say:not(#cc-none) { white-space: normal; }
+  #identity .cc-bk-t.cc-bk-pers:not(#cc-none) { height: auto; }
+  #identity .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: var(--cc-main-pad); padding-block: var(--cc-main-pad); }
+  #identity .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none) { height: auto; width: min(100%, 28rem); max-width: 100%; aspect-ratio: 1; margin: var(--cc-space-xl) auto; justify-self: center; }
+}
+@media (max-width: 720px) {
+  #identity .cc-bk-t.cc-bk-tm:not(#cc-none) { grid-template-columns: minmax(0, 1fr); }
+  #identity .cc-bk-tm-mid:not(#cc-none) { min-height: 0; border-bottom: 1px solid var(--cc-line-colour); }
+  #identity .cc-bk-tm-bars:not(#cc-none) { min-height: calc(var(--cc-space-xxl) * 12); }
+  #identity .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none) { width: calc(100% - var(--cc-space-xxl) * 2); }
+}
+@media (max-width: 720px) {
+  /* The depth block as tall as its two cards, one above the other: held to its rows, it ran over the next block. */
+  #identity .cc-bk-bento:has(> .cc-bk-dp):not(#cc-none) { grid-auto-rows: auto; }
+  #identity .cc-bk-t.cc-bk-dp:not(#cc-none) { grid-row: auto; }
+  /* The lenses' drawing kept at a size its captions read at, the block scrolled sideways under a finger: shrunk to a
+     phone's width its captions ran into each other. */
+  #identity .cc-bk-t.cc-bk-lens-t:not(#cc-none) { overflow-x: auto; overscroll-behavior-x: contain; justify-content: flex-start; padding-inline: var(--cc-main-pad); }
+  #identity .cc-bk-lens-wrap:not(#cc-none) { width: calc(var(--cc-space-xxl) * 32); flex: none; margin: 0; }
+  /* A curve's name wraps under it on a narrow screen. */
+  #identity .cc-bk-curve-name span:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+}
