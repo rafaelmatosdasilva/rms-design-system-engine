@@ -174,3 +174,25 @@ test('[bugfix colour] a colour in a collection of sizes matches its CSS whatever
   assert.ok(r.passList.includes('strings brand/ink'), JSON.stringify(r.fail));
   assert.deepEqual(r.fail.map((f) => f.token), ['brand/other'], 'a different colour still fails');
 });
+
+// A Sizing collection per breakpoint, declared in ds-config with Desktop as the base: snap.sizing holds Figma's first
+// mode (Phone), which is not what :root carries. Each mode is compared where its selector applies.
+const BREAKPOINTS = {
+  ...BASE,
+  'ds-config.json': { ...BASE['ds-config.json'], figma: { ...BASE['ds-config.json'].figma, collections: [{ name: 'Sizing', kind: 'scalar', modes: [
+    { name: 'Desktop', snapshotKey: 'desktop', cssSelector: 'root' }, { name: 'Phone', snapshotKey: 'phone', cssSelector: 'data:breakpoint=phone' }] }] } },
+  'snap.json': { sizing: { 'gap/m': '4px' }, modeVariants: { Sizing: { modes: [{ name: 'Phone', snapshotKey: 'phone' }, { name: 'Desktop', snapshotKey: 'desktop' }], vars: { 'gap/m': { values: { phone: '4px', desktop: '8px' } } } } } },
+};
+
+test('[bugfix] a sizing token of a declared breakpoint collection is compared in each mode, not with the first mode at :root', () => {
+  const { dir } = runGate('parity-check.mjs', { ...BREAKPOINTS, 'theme.css': ':root { --gap-m: 8px; }\n:root[data-breakpoint="phone"] { --gap-m: 4px; }\n' }, ['--json']);
+  const r = result(dir);
+  assert.equal(r.fail.length, 0, 'Desktop at :root and Phone in its block both match: ' + JSON.stringify(r.fail));
+  assert.ok(r.passList.includes('sizing gap/m'), JSON.stringify(r.passList));
+});
+
+test('[regression] a breakpoint mode with the wrong value still fails, named by its mode', () => {
+  const { dir } = runGate('parity-check.mjs', { ...BREAKPOINTS, 'theme.css': ':root { --gap-m: 8px; }\n:root[data-breakpoint="phone"] { --gap-m: 6px; }\n' }, ['--json']);
+  const f = result(dir).fail.find((x) => x.token === 'gap/m');
+  assert.ok(f && f.mode === 'Phone' && f.css === '6px', JSON.stringify(result(dir).fail));
+});
