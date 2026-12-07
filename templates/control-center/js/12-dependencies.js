@@ -386,8 +386,11 @@
           + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-cmp-l" for="cc-wi-cmp">Compare</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" id="cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
           + '</div>'
           + '')
-        + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
-          + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li>' + (tkMapHost.pill ? tkMapHost.pill(x.name) : '<code>' + esc(x.name) + '</code>') + '</li>'; }).join('') + '</ul>' : ''))
+        // What changes: the tokens the value runs through, folded away as the editor opens, its head a toggle with how many
+        // (the owner's, 7 December 2026), as the menu's areas fold.
+        + panelCard({ html: '<button type="button" class="cc-wi-fold" aria-expanded="false" aria-controls="cc-wi-changes">' + (typeof CHEV_DOWN === 'string' ? CHEV_DOWN : '') + '<span>What changes</span>' + countHTML(cs.length) + '</button>' },
+          '<div class="cc-row-detail-body" id="cc-wi-changes" hidden><p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
+          + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li>' + (tkMapHost.pill ? tkMapHost.pill(x.name) : '<code>' + esc(x.name) + '</code>') + '</li>'; }).join('') + '</ul>' : '') + '</div>', { bare: true })
         + '</div>';
       var BOTH = '*both';   // the mode switch's third choice: each card's stage halved, the component in each mode
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(cs.length) + '</span>'
@@ -397,8 +400,13 @@
           var t = through(c), pr = prep(c);
           // One view in each mode on one stage: one shown at a time, or both side by side, Light then Dark (Both).
           return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-stage">' + (MODES.length ? MODES.map(function (m) { return '<div class="cc-wi-view cc-wi-after" data-m="' + esc(m.value) + '" data-label="' + esc(m.label) + '"></div>'; }).join('') : '<div class="cc-wi-view cc-wi-after"></div>') + '</div>'
-            + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (pr.say ? ' · ' + esc(pr.say) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
-            + (pr.unseen ? '<span class="cc-wi-unseen">' + (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') + '</span>' : '') + '</figcaption></figure>';
+            // Its caption only the component's name, quiet; the part, the alias it reads through and why a card cannot show
+            // the change are the name's tip, so the grid reads as components, not as text (the owner's, 7 December 2026).
+            + (function () {
+              var why = pr.unseen ? (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') : '';
+              var tip = [pr.say ? 'Part: ' + pr.say : '', t ? 'Through ' + t : '', why].filter(Boolean).join('\n');
+              return '<figcaption><a href="#' + cid(c.name) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(c.name) + '</a>' + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">Not drawn</span>' : '') + '</figcaption>';
+            })() + '</figure>';
         }).join('') + '</div></div></div>';
       var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
@@ -407,13 +415,23 @@
       var place = function (v, c) {
         var k = prep(c).el;
         k.setAttribute('inert', ''); v.appendChild(k);
-        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, most = w < 48 && h < 48 ? 4 : 1.5;   // a small one (a highlight's 8px square) drawn big enough to see
-        var s = Math.min(most, (v.clientWidth - 24) / w, (v.clientHeight - 32) / h);
+        // Each card fits its component (the owner's, 7 December 2026): one wider than its stage takes the whole row, one
+        // taller has a taller stage, and a small one is drawn up to fill about half its stage, so its details show; a
+        // tiny one (a highlight's 8px square) up to four times, any other up to twice, never past the room it has.
+        // One that stretches to its room (a list row, a bar) and has no width of its own to keep (its card measured on a
+        // page not shown) is drawn as wide as a card, never as wide as the stage with its content lost in it.
+        if (!k.style.width && (k.offsetWidth >= v.clientWidth - 1 || !k.offsetWidth)) k.style.width = '20rem';   // a line (dividerLine) has no width at all until given one
+        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, f = v.closest('.cc-wi-item');
+        if (f && w > v.clientWidth - 24) f.classList.add('is-wide');
+        if (h > v.clientHeight - 32) v.style.height = Math.min(h + 48, 520) + 'px';
+        var fit = Math.min((v.clientWidth - 24) / w, (v.clientHeight - 32) / h), want = Math.min(0.5 * v.clientWidth / w, 0.5 * v.clientHeight / h);
+        var s = Math.min(w < 24 && h < 24 ? 4 : 2, fit, Math.max(1, want));
         k.style.transform = 'scale(' + Math.max(0.1, s).toFixed(3) + ')';
       };
       var fill = function () {
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
           var c = BY[f.getAttribute('data-c')];
+          f.classList.remove('is-wide'); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { v.style.height = ''; });   // sized again for the room it has now
           Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { var old = v.firstElementChild; if (old) old.remove(); if (!v.hidden) place(v, c); });   // each drawn to the room it has: half a stage in Both
         });
       };
@@ -421,7 +439,9 @@
       // After (the switch on, as it opens): the values tried; Before: the components as they are, the same views. The views
       // are drawn in one mode at a time, the page's own as it opens, and the one whose field is being changed.
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode button');
-      var shown = MODES.length ? (MODES.filter(function (m) { return m.value === document.documentElement.getAttribute(AX.attr); })[0] || MODES[0]).value : '';
+      // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
+      var pageMode = function () { var h = document.documentElement, dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
+      var shown = MODES.length ? pageMode() : '';
       var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo') }; });
       var drawn = null;
       var show = function () {
@@ -452,6 +472,9 @@
         b.undo.addEventListener('click', function (e) { e.preventDefault(); set(b, ''); b.txt.focus(); });
       });
       Array.prototype.forEach.call(segB, function (x) { x.addEventListener('click', function () { shown = x.getAttribute('data-v'); show(); }); });
+      if (MODES.length && typeof MutationObserver !== 'undefined') { var turn = new MutationObserver(function () { if (!root.isConnected) { turn.disconnect(); return; } if (shown !== BOTH && shown !== pageMode()) { shown = pageMode(); show(); } }); turn.observe(document.documentElement, { attributes: true, attributeFilter: ['data-cc-scheme', AX.attr] }); }
+      var fold = root.querySelector('.cc-wi-fold');
+      fold.addEventListener('click', function () { var open = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', String(open)); root.querySelector('#cc-wi-changes').hidden = !open; });
       // A token of What changes opens its own panel, as its pill does in the token panel.
       root.addEventListener('click', function (e) { var a = e.target.closest('.cc-tk-alias[data-alias]'); if (a && tkPanelOpen) tkPanelOpen('tk:' + a.getAttribute('data-alias')); });
       cmp.addEventListener('click', function () { cmp.setAttribute('aria-checked', cmp.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); show(); });

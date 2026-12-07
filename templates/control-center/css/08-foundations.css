@@ -246,9 +246,11 @@
 .cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: var(--cc-space-xs); min-width: 0; }
 .cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
 .cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
-.cc-wi-item figcaption { font-size: var(--cc-s); }
-.cc-wi-via { color: var(--cc-muted); }
-.cc-wi-unseen { display: block; color: var(--cc-muted); }
+.cc-wi-item figcaption { display: flex; align-items: baseline; gap: var(--cc-space-s); min-width: 0; font-size: var(--cc-xs); }
+/* The name quiet, as a label under its picture: muted, no underline until the pointer is on it. */
+.cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):hover, .cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):focus-visible { color: var(--cc-text); text-decoration: underline; }
+.cc-wi-unseen { margin-left: auto; flex: none; color: var(--cc-muted); opacity: 0.8; cursor: help; }
 
 /* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
    each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
@@ -276,3 +278,15 @@
 }
 #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-sizing: border-box; min-height: calc(var(--cc-control-h) + var(--cc-space-s)); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
 #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect:first-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; }   /* the head on its half's top edge, where it stays as the half scrolls */
+.cc-wi-grid { grid-auto-flow: row dense; }   /* a wide card on its own row leaves no hole: the next small ones fill in */
+.cc-wi-item.is-wide { grid-column: 1 / -1; }
+/* No line but the heads' (the owner's, 7 December 2026): none under the last row, none between the sections. */
+.cc-wi-form .pg-controls > .pg-ctl:last-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-bottom: 0; }
+.cc-wi-form > .pg-inspect + .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-top: 0; }
+/* What changes folds as the menu's areas do: its head a button, the chevron turned while shut, no line under it shut. */
+.cc-wi-fold { appearance: none; background: none; border: 0; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: var(--cc-space-s); font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.cc-wi-fold:hover { color: var(--cc-text); }
+.cc-wi-fold:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-wi-fold .cc-area-chev { width: 12px; height: 12px; flex: none; transition: transform var(--cc-fast); }
+.cc-wi-fold[aria-expanded="false"] .cc-area-chev { transform: rotate(-90deg); }
+#cc-whatif-panel .cc-wi-form .pg-inspect-head:has(.cc-wi-fold[aria-expanded="false"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-bottom: 0; margin-bottom: 0; }
