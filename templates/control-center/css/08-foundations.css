@@ -235,9 +235,10 @@
 @media (min-width: 721px) { #cc-whatif-panel.cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }
 .cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
 .cc-wi-was { margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-muted); }
-.cc-wi-chain { margin: var(--cc-space-s) 0 0; padding-left: var(--cc-space-l); }
+.cc-wi-chain { margin: var(--cc-space-s) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }   /* each token in its pill, as the token panel lists them */
+.cc-wi-chain .cc-tk-alias { max-width: 100%; }
 .cc-tk-try { margin: var(--cc-space-s) 0 0; }
-.cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: none; }   /* a section's head on the page, as the token panel's; no bar behind it */
+.cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); }   /* the panel's own colour, no bar: it stays in view over the stages scrolling under it   /* a section's head on the page, as the token panel's; no bar behind it */
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
 .cc-wi-count { color: var(--cc-muted); }
@@ -257,5 +258,9 @@
 .cc-wi .cc-ts-colour.cc-input:not(#cc-none) { padding-block: var(--cc-space-xs); }
 .cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: var(--cc-space-xxs); color: var(--cc-muted); }
 .cc-wi-was:not(#cc-none) { margin-top: var(--cc-space-m); }
-.cc-wi .cc-ts-colour.is-before:not(#cc-none) { cursor: default; opacity: 0.72; }   /* Before: the value it has, read only */
-.cc-wi .cc-ts-colour.is-before input[type="color"]:not(#cc-none) { cursor: default; }
+.cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
+/* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
+.cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: var(--cc-control-radius); overflow: hidden; }
+.cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; }
+.cc-wi-stage > .cc-wi-view[hidden] { display: none; }
+.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-size: var(--cc-xs); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }

@@ -387,14 +387,16 @@
           + '</div>'
           + '<p class="cc-wi-was">Now ' + FIELDS.map(function (f) { return (f.label ? esc(f.label) + ' ' : '') + '<code>' + esc(f.now) + '</code>'; }).join(' · ') + ' in <code>' + esc(n.v) + '</code><span class="cc-wi-note"> · Nothing is saved.</span></p>')
         + panelCard('What changes', '<p>' + plural(cs.length, 'component', 'components') + (al.length ? ', through ' + plural(al.length, 'alias token', 'alias tokens') : '') + '.</p>'
-          + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li><code>' + esc(x.name) + '</code></li>'; }).join('') + '</ul>' : ''))
+          + (al.length ? '<ul class="cc-wi-chain">' + al.map(function (x) { return '<li>' + (tkMapHost.pill ? tkMapHost.pill(x.name) : '<code>' + esc(x.name) + '</code>') + '</li>'; }).join('') + '</ul>' : ''))
         + '</div>';
+      var BOTH = '*both';   // the mode switch's third choice: each card's stage halved, the component in each mode
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components <span class="cc-wi-count">' + cs.length + '</span></span>'
-        + (MODES.length ? '<div class="cc-switch cc-switch--default cc-ts-seg cc-wi-mode" role="group" aria-label="Components drawn in">' + MODES.map(function (m) { return '<button type="button" data-v="' + esc(m.value) + '" aria-pressed="false">' + esc(m.label) + '</button>'; }).join('') + '</div>' : '')
+        + (MODES.length ? '<div class="cc-switch cc-switch--default cc-ts-seg cc-wi-mode" role="group" aria-label="Components drawn in">' + MODES.map(function (m) { return '<button type="button" data-v="' + esc(m.value) + '" aria-pressed="false">' + esc(m.label) + '</button>'; }).join('') + '<button type="button" data-v="' + BOTH + '" aria-pressed="false">Both</button></div>' : '')
         + '</div>'
         + '<div class="cc-wi-grid">' + cs.map(function (c) {
           var t = through(c), pr = prep(c);
-          return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-view cc-wi-after"></div>'
+          // One view in each mode on one stage: one shown at a time, or both side by side, Light then Dark (Both).
+          return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-stage">' + (MODES.length ? MODES.map(function (m) { return '<div class="cc-wi-view cc-wi-after" data-m="' + esc(m.value) + '" data-label="' + esc(m.label) + '"></div>'; }).join('') : '<div class="cc-wi-view cc-wi-after"></div>') + '</div>'
             + '<figcaption><a href="#' + cid(c.name) + '">' + esc(c.name) + '</a>' + (pr.say ? ' · ' + esc(pr.say) : '') + (t ? '<span class="cc-wi-via"> via <code>' + esc(t) + '</code></span>' : '')
             + (pr.unseen ? '<span class="cc-wi-unseen">' + (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') + '</span>' : '') + '</figcaption></figure>';
         }).join('') + '</div></div></div>';
@@ -412,23 +414,26 @@
       var fill = function () {
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
           var c = BY[f.getAttribute('data-c')];
-          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { var old = v.firstElementChild; if (old) old.remove(); place(v, c); });
+          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { var old = v.firstElementChild; if (old) old.remove(); if (!v.hidden) place(v, c); });   // each drawn to the room it has: half a stage in Both
         });
       };
       Array.prototype.forEach.call(after, rewire);
-      fill();
       // After (the switch on, as it opens): the values tried; Before: the components as they are, the same views. The views
       // are drawn in one mode at a time, the page's own as it opens, and the one whose field is being changed.
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode button');
       var shown = MODES.length ? (MODES.filter(function (m) { return m.value === document.documentElement.getAttribute(AX.attr); })[0] || MODES[0]).value : '';
       var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo') }; });
+      var drawn = null;
       var show = function () {
-        var on = cmp.getAttribute('aria-checked') === 'true', t = tried[shown];
+        var on = cmp.getAttribute('aria-checked') === 'true', both = shown === BOTH;
         Array.prototype.forEach.call(after, function (el) {
-          // The view in the mode shown, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
-          if (AX && MODES.length) { el.setAttribute(AX.attr, shown); var lab = (MODES.filter(function (m) { return m.value === shown; })[0] || {}).label || shown; el.style.colorScheme = /dark|night/i.test(lab + ' ' + shown) ? 'dark' : 'light'; }
-          if (on && t && t !== (FIELDS.filter(function (f) { return f.key === shown; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
+          // Each view in its own mode, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
+          var md = el.getAttribute('data-m') || shown, t = tried[md] || (MODES.length ? '' : tried['']);
+          if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = /dark|night/i.test((el.getAttribute('data-label') || '') + ' ' + md) ? 'dark' : 'light'; }
+          if (on && t && t !== (FIELDS.filter(function (f) { return f.key === md; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
         });
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-stage'), function (sg) { sg.classList.toggle('is-both', both); });
+        var lay = both ? BOTH : 'one'; if (lay !== drawn) { drawn = lay; fill(); }   // drawn again only when the room each has changes
         boxes.forEach(function (b) {
           var v = on && tried[b.f.key] ? tried[b.f.key] : b.f.now;   // Before: the value it was; After: the one tried
           if (b.txt.value.trim() !== v) b.txt.value = v;
@@ -439,14 +444,16 @@
         });
         Array.prototype.forEach.call(segB, function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === shown)); });
       };
-      var set = function (b, val) { tried[b.f.key] = val; shown = b.f.key; cmp.setAttribute('aria-checked', 'true'); show(); };   // a value typed is seen, in its mode: back to After
+      var set = function (b, val) { tried[b.f.key] = val; if (shown !== BOTH) shown = b.f.key; cmp.setAttribute('aria-checked', 'true'); show(); };   // a value typed is seen, in its mode: back to After
       boxes.forEach(function (b) {
         b.txt.addEventListener('input', function () { set(b, b.txt.value.trim()); });
         if (b.pk) b.pk.addEventListener('input', function () { b.txt.value = b.pk.value; set(b, b.pk.value); });
-        b.box.addEventListener('focusin', function () { if (shown !== b.f.key && MODES.length) { shown = b.f.key; show(); } });
+        b.box.addEventListener('focusin', function () { if (shown !== b.f.key && shown !== BOTH && MODES.length) { shown = b.f.key; show(); } });
         b.undo.addEventListener('click', function (e) { e.preventDefault(); set(b, ''); b.txt.focus(); });
       });
       Array.prototype.forEach.call(segB, function (x) { x.addEventListener('click', function () { shown = x.getAttribute('data-v'); show(); }); });
+      // A token of What changes opens its own panel, as its pill does in the token panel.
+      root.addEventListener('click', function (e) { var a = e.target.closest('.cc-tk-alias[data-alias]'); if (a && tkPanelOpen) tkPanelOpen('tk:' + a.getAttribute('data-alias')); });
       cmp.addEventListener('click', function () { cmp.setAttribute('aria-checked', cmp.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); show(); });
       show();
       (boxes[0].pk || boxes[0].txt).focus({ preventScroll: true });

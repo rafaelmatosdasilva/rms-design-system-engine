@@ -2056,6 +2056,14 @@
     // The map's place, filled by 12-dependencies.js (draw, pick, key): it draws in mapBox while the page shows it, and its
     // choice goes in the page's address beside the view.
     tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null, counts: null, list: function () { return state.list; }, sort: function () { return state.sort === 'az' ? 'az' : 'impact'; }, setList: function (v) { state.list = v; draw(); }, ready: function () { if (state.mapAt) { tkMapHost.pick(state.mapAt); state.mapAt = null; } if (!tk.hidden) draw(); } };   // the map's part runs after this page drew: once it is in, the line gains the switch and the map its pick from the address
+    // A token in the pill the token panel shows an alias in (its swatch, or its type's mark, and its exported name), for
+    // a list of tokens drawn elsewhere (the token editor's What changes); data-alias opens its panel.
+    tkMapHost.pill = function (name) {
+      var r = tkAll().find(function (x) { return x.t.figma === name; }); if (!r) return '<code>' + esc(name) + '</code>';
+      var v = (r.t.var && getComputedStyle(document.documentElement).getPropertyValue(r.t.var).trim()) || String(r.values[0] == null ? '' : r.values[0]), c = tkKind(r) === 'colour' || CSS.supports('color', v) && /^(#|rgb|hsl|color\()/i.test(v);
+      var sw = c ? '<span class="cc-token-swatch" style="background:' + esc(v) + '"></span>' : '<span class="cc-tk-mark" aria-hidden="true">' + (TK_MARK[tkKind(r)] || '') + '</span>';
+      return '<button type="button" class="cc-btn cc-btn--s cc-tk-alias" data-alias="' + esc(name) + '" title="' + esc(name + (v ? '\n' + v : '')) + '">' + sw + '<span class="cc-link-words cc-trunc-start"><bdi>' + esc(tkExportOfPath(name)) + '</bdi></span>' + TK_GO + '</button>';
+    };
     var matches = function (r, ignore) {
       if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
