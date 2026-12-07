@@ -1349,10 +1349,15 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   /* The depth block as tall as its two cards, one above the other: held to its rows, it ran over the next block. */
   #identity .cc-bk-bento:has(> .cc-bk-dp):not(#cc-none) { grid-auto-rows: auto; }
   #identity .cc-bk-t.cc-bk-dp:not(#cc-none) { grid-row: auto; }
-  /* The lenses' drawing kept at a size its captions read at, the block scrolled sideways under a finger: shrunk to a
-     phone's width its captions ran into each other. */
-  #identity .cc-bk-t.cc-bk-lens-t:not(#cc-none) { overflow-x: auto; overscroll-behavior-x: contain; justify-content: flex-start; padding-inline: var(--cc-main-pad); }
-  #identity .cc-bk-lens-wrap:not(#cc-none) { width: calc(var(--cc-space-xxl) * 32); flex: none; margin: 0; }
   /* A curve's name wraps under it on a narrow screen. */
   #identity .cc-bk-curve-name span:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+}
+/* The lenses: the wide drawing, or under 720px the phone's (squares and lenses above, the icon's frame below), never
+   one scrolled sideways (the owner's, 7 December 2026). */
+.cc-bk-lens-wrap--narrow { display: none; aspect-ratio: 760 / 1401; }
+.cc-bk-lens-wrap--narrow .cc-bk-lens-cap { width: calc(100% * 220 / 760); }
+@media (max-width: 720px) {
+  .cc-bk-lens-wrap--wide:not(#cc-none) { display: none; }
+  .cc-bk-lens-wrap--narrow:not(#cc-none) { display: block; }
+  #identity .cc-bk-lens-wrap--narrow:not(#cc-none) { width: calc(100% * 760 / 656); margin: 0 0 0 calc(-100% * 52 / 656); }   /* the squares' left edge and the frame's on the page's margins */
 }

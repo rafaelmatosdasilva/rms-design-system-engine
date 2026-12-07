@@ -157,8 +157,11 @@
     // The magnified icon and its two lenses, drawn from iconAnatomy(): the icon on its grid at the left with a ring
     // where each lens looks and the stroke measured across its line; at the right each lens drawn large, the icon's own
     // pixel grid behind it, the cap's half-stroke circle and the corner's turn marked, named underneath.
-    function lensTile(an, sw) {
-      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, VWd = 1694, fL = 815, fT = 48, fW = VWd - fL, fH = 583,   /* the frame: from beside the lenses to the drawing's right edge, the icon centred in it */
+    // narrow: a phone's arrangement, one above the other (the owner's, 7 December 2026: nothing on Identity scrolls
+    // sideways): the squares and the lenses as they are, the icon's frame under them as wide as they are.
+    function lensTile(an, sw, narrow) {
+      var NS = narrow ? '-n' : '';
+      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, VWd = narrow ? 760 : 1694, fL = narrow ? 52 : 815, fT = narrow ? 770 : 48, fW = narrow ? 656 : VWd - fL, fH = 583,   /* the frame: from beside the lenses to the drawing's right edge, the icon centred in it */
         frameX = fL + (fW - bx[2] * big) / 2, frameY = fT + (fH - bx[3] * big) / 2, ox = frameX - bx[0] * big, oy = frameY - bx[1] * big;
       var at = function (p) { return [ox + p[0] * big, oy + p[1] * big]; }, num = function (n) { return String(Math.round(n * 100) / 100); };
       // The icon's own drawing in the words' colour (its fills from a class would not reach a <use>).
@@ -208,7 +211,7 @@
       var longest = an.build && an.build.paths.slice().sort(function (a, b) { return b.length - a.length; })[0];
       var closedAt = !an.gap && longest && longest.length > 2 ? longest[Math.floor(longest.length / 2)] : null;
       var lenses = [an.corner && { p: an.corner.at, kind: 'corner', round: an.corner.round }, an.gap ? { p: an.gap.at, kind: 'gap' } : closedAt && { p: closedAt, kind: 'closed' }, an.thick && { p: an.thick.at, kind: 'thick' }, an.end && { p: an.end.at, kind: 'end', round: an.end.round }].filter(Boolean);
-      var R = 55, LR = 95, out = '', caps = '', VW = VWd, VH = 680;
+      var R = 55, LR = 95, out = '', caps = '', VW = VWd, VH = narrow ? fT + fH + 48 : 680;
       // The icon, large, on its pixel grid inside its own box.
       // Its frame is drawn by the page (lensFrame below), in the brand's own corner radius.
       out += icon(frameX, frameY, big, bigCut);
@@ -231,7 +234,7 @@
       var lensZoom = Math.min(LR * 2 / (an.w * 3.2), an.gap ? LR * 1.8 / (an.gap.gap + cut * 2 + wd) : Infinity);
       lenses.forEach(function (l, i) {
         // The group, lenses and their words, centred on the icon's frame.
-        var cx = 345 + (i % 2) * (LR * 2 + 80), cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * (LR * 2 + 95 + 28) / 2 + LR + Math.floor(i / 2) * (LR * 2 + 95 + 28), id = 'cc-bk-lens-' + i;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
+        var colW = narrow ? LR * 2 + 40 : LR * 2 + 80, rowH = LR * 2 + 95 + 28 + (narrow ? 50 : 0), cx = (narrow ? 310 : 345) + (i % 2) * colW, cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * rowH / 2 + LR + Math.floor(i / 2) * rowH, id = 'cc-bk-lens-' + i + NS;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
         var zoom = lensZoom;
         if (l.kind === 'corner' && sharpAt) { var inset = LR * 0.3 / zoom; l.p = [sharpAt.tip[0] + sharpAt.u[0] * inset, sharpAt.tip[1] + sharpAt.u[1] * inset]; }
         var on = function (p) { return [cx + (p[0] - l.p[0]) * zoom, cy + (p[1] - l.p[1]) * zoom]; };
@@ -300,13 +303,13 @@
       for (var gv = gAt[0] - Math.floor((gAt[0] - fb[0]) / gStep) * gStep; gv <= fb[0] + fb[2] + 1e-6; gv += gStep) gLines += '<line x1="' + pct(gv, fb[0], fb[2]) + '" y1="0" x2="' + pct(gv, fb[0], fb[2]) + '" y2="100%"/>';
       for (var gh = gAt[1] - Math.floor((gAt[1] - fb[1]) / gStep) * gStep; gh <= fb[1] + fb[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, fb[1], fb[3]) + '" x2="100%" y2="' + pct(gh, fb[1], fb[3]) + '"/>';
       var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (fL / VW * 100) + '%;top:' + (fT / VH * 100) + '%;width:' + (fW / VW * 100) + '%;height:' + (fH / VH * 100) + '%">' +
-        '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip)" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
+        '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip' + NS + '"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip' + NS + ')" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
         '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '') + ' icon') + '</span></div>';   // the icon's name, inside its frame, said as an icon's: alone ("reset") it read as a button (the owner's, 6 December 2026)
       // The colour squares, stacked at the left, the icon in each: drawn by the page, in the brand's corner radius.
-      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = fT + (fH - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
+      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = 48 + (583 - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
         return '<div class="cc-bk-lens-sw" style="left:' + ((105 - sq / 2) / VW * 100) + '%;top:' + ((sqTop + k * (sq + sqGap)) / VH * 100) + '%;width:' + (sq / VW * 100) + '%;height:' + (sq / VH * 100) + '%;background:' + esc(o.bg) + ';color:' + esc(o.fg) + '"><svg viewBox="' + bx.join(' ') + '" fill="currentColor" aria-hidden="true">' + body + '</svg></div>';
       }).join('');
-      return '<div class="cc-bk-lens-wrap">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
+      return '<div class="cc-bk-lens-wrap' + (narrow ? ' cc-bk-lens-wrap--narrow' : ' cc-bk-lens-wrap--wide') + '">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
     }
     var anatomyCache = {};
     function iconAnatomy(ids) {
@@ -1162,7 +1165,7 @@
           if (iconSw[0].bg !== LIGHT) iconSw[0] = { bg: LIGHT, fg: DARK };
           if (iconSw[1].bg !== DARK) iconSw[1] = { bg: DARK, fg: LIGHT };
         }
-        if (an) addI('w6 h5 cc-bk-bare-pad cc-bk-lens-t', bg2, lensTile(an, iconSw));
+        if (an) addI('w6 h5 cc-bk-bare-pad cc-bk-lens-t', bg2, lensTile(an, iconSw) + lensTile(an, iconSw, true));   // both arrangements: the page shows the one its width takes
       }
       ICON = '<div class="cc-bk-bento">' + IT.join('') + '</div>'; IT = [];   // the charts follow, at the end of the kit
       // The charts, moving: the system's own chart tokens (the pie's slices and separator, the columns' bars, column,
