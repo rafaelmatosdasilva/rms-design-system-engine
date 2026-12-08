@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { budget, tempDir } from './helpers.mjs';
@@ -34,7 +34,7 @@ test('the branch\'s folder names the branch and no store; each build writes only
   const b = builtConfig(cfg);
   assert.deepEqual(b.contracts, { only: ['chip'] }, 'no output the project names elsewhere');
   const br = branchConfig(cfg, '/tmp/branch');
-  assert.equal(br.paths.snapshotVars, join('/tmp/branch', 'src/v.json'));
+  assert.equal(br.paths.snapshotVars, resolve('/tmp/branch', 'src/v.json'));
   assert.equal(br.figmaFileKey, 'AbC123main', 'the code and the rest of the setup are the project\'s');
 });
 
