@@ -126,6 +126,7 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 
 - **A value no format of 2025.10 holds is kept as written.** A colour CSS spells another way (`color-mix()`), and a size in `%` or `em`, are left as the design file gives them.
 - **A reference stays a reference** (`{color.blue}`).
+- **A token and a group of the same name.** One file cannot hold both (`xs` a token, and `xs/raised` a token inside a group `xs`). The first is kept, and the audit names both, each with its Figma collection, so you know which to rename in Figma.
 - **What you read is unchanged.** Whatever the engine shows you or an agent says the value as CSS writes it: `#0a84ff`, `24px`. The Style Dictionary and Tokens Studio files carry the same text their formats always held.
 - **The same tokens from the control center.** The Tokens page's **Export** button opens a menu of the six formats `--export-tokens` writes, each with its mark. They are made from one dictionary when the page is built:
 
@@ -451,6 +452,10 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A prop a written spec names that its component does not take any more.
 - An option a written spec says a prop takes that the prop does not take any more.
 - A token a written spec styles a part with that the system does not declare any more.
+- A prop a Storybook describes that the code does not have.
+- An option a Storybook lists for a prop that the code or Figma does not have.
+- An option the code or Figma has for a prop that its Storybook does not list.
+- A default a Storybook gives a prop that is not the code's, or Figma's where the code gives none.
 
 ## Maintain usage guidelines
 
@@ -694,6 +699,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - Two components whose pages say the same, so an agent cannot tell when to use which.
 - A DSDS link to a page or a part of one that was renamed or deleted.
 - An example on a page that throws or draws nothing when the system's own build draws it.
+- A Do example that, drawn with the real component, breaks an accessibility check: text or an icon below contrast, a control the keyboard never reaches, or text cut off.
 - A link on a page to a Figma node or file that Figma says is no longer there.
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
@@ -720,6 +726,9 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - One rule written twice in different words in two places.
 - A rule that names nothing the system has and that no check can read.
 - A common mistake written without why it fails or what to use instead.
+- A date the code writes in an order or padding the writing rules do not give.
+- A month the code writes with a capital where the writing rules write it in lowercase, or the other way.
+- Two helpers of the code that write the month two ways, one with a capital and one without.
 
 ## Record design decisions
 
@@ -729,23 +738,23 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 
 Each of these is a finding with the decision it is about, gives the same answer every time, and is tested with a mistake planted on purpose:
 
-- **A ruled-out option that is back.** An option, prop, component or token a decision ruled out, there again in Figma or the code ([Ruled out, and back again](#ruled-out-and-back-again)).
-- **A ruled-out option written back in an edit.** A value or token a decision ruled out, added by an edit, said as it is made.
-- **A decision about something gone.** A decision that still stands for a component the system no longer has.
-- **A decision to look at again.** An answered proposal whose component changed since it was decided.
-- **An option already ruled out, asked for.** A prototype that lacks it, or a request that asks for it, shown the decision that ruled it out.
-- **A record edited in place.** An accepted record whose decision was rewritten after the first release, with each commit that did it.
-- **A record that is not there.** A record that says it supersedes, or is superseded by, one the folder does not have.
-- **Records that overrule each other in a loop.** Records that supersede each other round in a circle, so none of them is in force.
-- **Two decisions in force.** A record another one supersedes that still says Accepted.
-- **Superseded by nothing.** A record that says Superseded with no record that supersedes it, so what replaced it cannot be found.
-- **A status nobody can read.** A record whose status is none of draft, proposed, accepted, rejected, deprecated and superseded.
-- **A replacement that does not exist.** A component said to be replaced by one that is not in the system.
-- **A component replaced by itself.** A replacement that points back at the component it replaces.
-- **A replacement that is retired too.** A component replaced by one that is itself deprecated, with the one to point at instead.
-- **A retirement with no why.** A component deprecated with neither a replacement nor a reason, so nobody can tell what won.
-- **Guidance that sends people to a retired component.** A page that says to use a component that is deprecated.
-- **A component built on a retired one.** A component that still composes one that is deprecated.
+- **A ruled-out option that is back.** An option, prop, component or token a standing decision ruled out that is back in Figma or the code.
+- **A ruled-out option written back in an edit.** An edit that writes a value or token back that a standing decision ruled out.
+- **A decision about something gone.** A standing decision about a component the system no longer has.
+- **A decision to look at again.** An answered proposal whose component changed since it was decided, marked to look at again.
+- **An option already ruled out, asked for.** A component asked about whose option a decision ruled out, shown that decision.
+- **A record edited in place.** An accepted decision record whose decision was edited in place after the first release.
+- **A record that is not there.** A decision record that says it supersedes, or is superseded by, a record not in the folder.
+- **Records that overrule each other in a loop.** Decision records that supersede each other round in a loop, so none of them is in force.
+- **Two decisions in force.** A decision record another one supersedes that still says Accepted, so two decisions are in force.
+- **Superseded by nothing.** A decision record that says Superseded with no record that supersedes it.
+- **A status nobody can read.** A decision record whose status is none of the lifecycle's.
+- **A replacement that does not exist.** A component superseded by a name that is not a component of the system.
+- **A component replaced by itself.** A component marked as superseded by itself.
+- **A replacement that is retired too.** A component superseded by a replacement that is itself deprecated.
+- **A retirement with no why.** A deprecated component with neither a replacement nor a reason.
+- **Guidance that sends people to a retired component.** A live component whose guidance says to use a deprecated one instead.
+- **A component built on a retired one.** A live component that still composes a deprecated one.
 
 ### What the team already decided
 

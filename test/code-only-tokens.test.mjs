@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { codeVariables } from '../lib/control-center-data.mjs';
-import { rootTokens } from '../lib/css-source.mjs';
+import { rootTokens, loadCssSources } from '../lib/css-source.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -29,6 +29,19 @@ test("a system's own token file read as its tokens: every mode it sets, an alias
   assert.equal(by['--acme-accent'].collection, 'tokens.css', 'its collection is the file it is declared in, never one made up');
   // A project that sets no modes: one value a token, never a light and a dark it did not write.
   assert.deepEqual(codeVariables([{ file: 't.css', text: ':root { --x-gap: 4px; }' }], [], rootTokens)[0].modes, ['Value']);
+});
+
+test("a Tailwind system's @theme tokens, in a file its theme pulls in by @import, are its tokens too, and an alias to one resolves", () => {
+  const dir = tempDir('code-only-theme-');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'app.css'), '@import "tailwindcss";\n@import "./theme.css";\n:root { --acme-ink: var(--color-acme-accent); }\n');
+  writeFileSync(join(dir, 'src', 'theme.css'), '@theme inline {\n  --color-acme-accent: #1f5fd6;\n  --spacing-2xs: 2px;\n}\n');
+  const rows = codeVariables(loadCssSources(dir, ['src/app.css']).files, [], rootTokens);
+  const by = Object.fromEntries(rows.map((r) => [r.var, r]));
+  assert.deepEqual(rows.map((r) => r.var).sort(), ['--acme-ink', '--color-acme-accent', '--spacing-2xs']);
+  assert.equal(by['--color-acme-accent'].collection, 'theme.css', 'listed in the file its @theme block is in');
+  assert.deepEqual(by['--acme-ink'].aliases, ['color-acme-accent'], 'the alias points at the theme variable');
+  assert.deepEqual(by['--spacing-2xs'].values, ['2px'], 'a name that starts with a digit is read');
 });
 
 const READY = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome';

@@ -60,7 +60,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
-[8 deterministic checks](audit.md#the-figma-file-itself)
+[130 deterministic checks](audit.md#what-the-library-is-checked-for)
 
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
@@ -83,7 +83,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[38 deterministic checks](audit.md#lint-your-codebase-rules)
+[38 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -197,7 +197,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
 
-[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#what-it-tries)
+[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#each-check-it-runs)
 
 *Today: automated checks against WCAG 2.2 A and AA. They find many failures, but they cannot prove a product meets WCAG or judge whether its words make sense. What a screen reader says is read from the browser, and from VoiceOver or NVDA themselves only when you ask.*
 
@@ -236,7 +236,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Developers and AI tools build from the same spec, and nobody keeps it up to date by hand.
 
-[12 deterministic checks](documentation.md#what-the-specs-are-checked-for)
+[16 deterministic checks](documentation.md#what-the-specs-are-checked-for)
 
 *Today: contracts are rewritten on every run. A component with no description is listed, since a description is what an agent reads first.*
 
@@ -269,7 +269,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
 
-[33 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
+[37 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
 
 *Today: it reads DSDS or Markdown and MDX pages from GitLab, GitHub (Enterprise too) or a folder in your project, and pages kept in Notion or Confluence. Its own fixes go back where the layer lives, in its own format: a commit or a merge request on GitLab, a commit or a pull request on GitHub, or the pages in your folder rewritten for you to commit. Notion and Confluence are only read: each fix is listed for a person to make there. The engine writes only what it is sure of. Everything else is a draft for a person to approve.*
 
@@ -330,7 +330,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
 
-[4 deterministic checks](collaboration.md#what-the-page-is-checked-for)
+[13 deterministic checks](collaboration.md#what-the-page-is-checked-for)
 
 *Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
 
@@ -363,7 +363,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Early development** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
 
-[3 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
+[5 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
 *Today: each prop is a control read from Figma and the code. The controls are still being tuned, so some props are missing or not shown well.*
 

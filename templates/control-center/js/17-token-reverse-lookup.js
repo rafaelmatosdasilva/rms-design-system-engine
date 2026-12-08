@@ -51,6 +51,23 @@
   }
   var SHORT = { 'background-color': ['background'], 'border-top-color': ['border-color', 'border-top', 'border'], 'padding-top': ['padding'], 'padding-right': ['padding'], 'padding-bottom': ['padding'], 'padding-left': ['padding'], 'border-top-left-radius': ['border-radius'], 'border-top-right-radius': ['border-radius'], 'border-bottom-right-radius': ['border-radius'], 'border-bottom-left-radius': ['border-radius'], 'row-gap': ['gap'], 'column-gap': ['gap'] };
   var INHERITS = /^(color|font-size|font-weight|line-height|letter-spacing|fill|stroke)$/;
+  // A shorthand gives each side, corner or axis its own value by position (padding: var(--a) var(--b) gives the top and
+  // bottom --a, the sides --b): the part this property takes, never the first variable of the whole.
+  var SIDE_AT = { 'padding-top': 0, 'padding-right': 1, 'padding-bottom': 2, 'padding-left': 3, 'border-top-left-radius': 0, 'border-top-right-radius': 1, 'border-bottom-right-radius': 2, 'border-bottom-left-radius': 3, 'row-gap': 0, 'column-gap': 1 };
+  function sidePart(value, prop, from) {
+    var at = SIDE_AT[prop]; if (at == null || !/^(padding|border-radius|gap)$/.test(from)) return value;
+    var parts = [], depth = 0, cur = '';
+    String(value).split('/')[0].trim().split('').forEach(function (ch) {
+      if (ch === '(') depth++; if (ch === ')') depth--;
+      if (/\s/.test(ch) && !depth) { if (cur) parts.push(cur); cur = ''; } else cur += ch;
+    });
+    if (cur) parts.push(cur);
+    var n = parts.length; if (!n) return value;
+    // One value is every side; two are top and bottom, then the sides; three add the bottom; four go round.
+    var i = n === 1 ? 0 : at === 3 ? (n > 3 ? 3 : 1) : at === 2 ? (n > 2 ? 2 : 0) : at === 1 ? 1 : 0;
+    if (from === 'gap') i = n > 1 ? at : 0;
+    return parts[i];
+  }
   // → the variable's name; '' when a rule sets it with a value of its own (no token), or, inside a preview, when nothing
   // of the component sets it; null when nothing says.
   function declaredVar(el, prop) {
@@ -62,7 +79,7 @@
       if (/var\(/.test(own)) return /var\(\s*(--[\w-]+)/.exec(own)[1];
       var best = null, bestSp = -1;
       styleRules().forEach(function (r) {
-        var v = r.style.getPropertyValue(prop); (SHORT[prop] || []).forEach(function (sp) { if (!v) v = r.style.getPropertyValue(sp); });
+        var v = r.style.getPropertyValue(prop); (SHORT[prop] || []).forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
         if (!v) return;
         r.selectorText.split(',').forEach(function (sel) { var ok = false; try { ok = at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
       });

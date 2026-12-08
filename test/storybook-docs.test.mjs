@@ -40,11 +40,11 @@ test("the contract takes what the stories say as written: descriptions, options,
 
 test('where the stories and the code or Figma disagree, it is said with both sides', () => {
   const { differs } = storybookPart(docsFor('Field', READING), { codeProps: CODE, figmaProps: FIGMA });
-  assert.deepEqual(differs.find((d) => d.prop === 'tone'), { prop: 'tone', what: 'not in the code', storybook: 'Replaced by status.' }, 'a prop the code no longer has');
-  assert.ok(differs.some((d) => d.prop === 'size' && d.what === 'options the code does not have' && d.storybook === 'xl'));
-  assert.ok(differs.some((d) => d.prop === 'size' && d.what === 'options Storybook does not list' && d.code === 'lg'));
+  assert.deepEqual(differs.find((d) => d.prop === 'tone'), { kind: 'not-in-code', prop: 'tone', what: 'not in the code', storybook: 'Replaced by status.' }, 'a prop the code no longer has');
+  assert.ok(differs.some((d) => d.kind === 'option-not-there' && d.prop === 'size' && d.what === 'options the code does not have' && d.storybook === 'xl'));
+  assert.ok(differs.some((d) => d.kind === 'option-not-listed' && d.prop === 'size' && d.what === 'options Storybook does not list' && d.code === 'lg'));
   assert.ok(differs.some((d) => d.prop === 'size' && d.what === 'options Figma does not have' && d.figma === 'sm, md, lg'));
-  assert.deepEqual(differs.find((d) => d.what === 'a different default'), { prop: 'size', what: 'a different default', storybook: 'md', code: 'sm' }, "a quoted default and a bare one are compared as values");
+  assert.deepEqual(differs.find((d) => d.what === 'a different default'), { kind: 'other-default', prop: 'size', what: 'a different default', storybook: 'md', code: 'sm' }, "a quoted default and a bare one are compared as values");
   assert.equal(differs.filter((d) => d.prop === 'hint').length, 0, 'a prop both describe alike says nothing');
   const lines = differLines([{ component: 'Field', differs }]);
   assert.ok(lines.some((l) => /^⚠️  \[storybook\] Field: tone, not in the code \(Storybook says Replaced by status\.\)\. Change the story or the code/.test(l)), lines.join('\n'));

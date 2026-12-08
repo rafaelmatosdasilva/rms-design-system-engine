@@ -165,11 +165,12 @@ for(const m of MODES){
   }
 }
 // A number is a length (px), except a variable for a unitless property: a weight or an opacity (its scopes say so, or a
-// text style binds it as its weight, through any alias).
-const UNITLESS=['FONT_WEIGHT','OPACITY','FONT_VARIATIONS'],weightIds=new Set();
+// text style binds it as its weight, through any alias), or a count, known by its name since Figma has no scope for one
+// (grid/columns, z-index, order, ratio: COUNT, the engine's COUNT_NAME).
+const UNITLESS=['FONT_WEIGHT','OPACITY','FONT_VARIATIONS'],weightIds=new Set(),COUNT=/(^|[/\s_-])(columns?|cols?|count|z-?index|layers?|order|ratio|flex|grow|shrink)$/i;
 const markWeight=(id,n=0)=>{const v=idToVar[id];if(!v||weightIds.has(id)||n>10)return;weightIds.add(id);for(const x of Object.values(v.valuesByMode))if(x?.type==='VARIABLE_ALIAS')markWeight(x.id,n+1);};
 for(const st of styles){const a=st.boundVariables?.fontWeight;if(a?.id)markWeight(a.id);}
-const unitless=(id)=>{const v=idToVar[id];return weightIds.has(id)||(v?.scopes?.length>0&&v.scopes.every(s=>UNITLESS.includes(s)));};
+const unitless=(id)=>{const v=idToVar[id];return weightIds.has(id)||COUNT.test(v?.name??'')||(v?.scopes?.length>0&&v.scopes.every(s=>UNITLESS.includes(s)));};
 function resolveScalarVal(id,modeId,d=0){let v=idToVar[id];if(!v)return null;if(v.resolvedType==='COLOR')return resolve(id,modeId); // a colour, its own opacity included ({ color, opacity })
 let val=v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0];let n=0;while(typeof val==='object'&&val?.type==='VARIABLE_ALIAS'&&n++<10){const a=idToVar[val.id];val=a?.valuesByMode[modeId]??Object.values(a?.valuesByMode??{})[0];}if(val==null)return null;if(typeof val==='number')return (Math.round(val*1000)/1000)+(unitless(id)?'':'px');if(typeof val==='boolean')return String(val);if(typeof val==='object'&&'r'in val)return toHex(val);if(typeof val==='object')return null;return String(val);}
 const COLLECTIONS=[]; // from figma.collections, e.g. [{name:'Breakpoint',modes:[{name:'Phone',snapshotKey:'phone'},{name:'Tablet',snapshotKey:'tablet'}]}]

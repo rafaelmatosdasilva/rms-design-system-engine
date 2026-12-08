@@ -19,6 +19,14 @@
 # what makes the queue move whoever did the merging. Fifteen minutes bounds how long the front of the queue waits; the
 # job itself is one API call and a rebase, and does nothing at all when nothing is behind.
 #
+# Fifteen minutes is what the cron asks for, not what GitHub gives: a scheduled run is started when GitHub has room,
+# and here that was once every six to eight hours. A Dependabot bump merged at 07:45 and two green pull requests sat
+# behind it until somebody started this by hand at 08:41, the last scheduled run having been at 00:47 (7 December
+# 2026). So it also wakes when a pull request's checks finish green (workflow_run below). Those runs are the pull
+# request's own, started by its author's push, so GitHub does start this from them, Dependabot's included. The last
+# required check to finish is the one auto-merge waits on, so the run gives the merge a minute and a half to land
+# before it asks the state. A check that finishes and merges nothing makes a run that finds nothing to do.
+#
 # The update is made with UPDATE_BEHIND_TOKEN, a token of the owner's own (a fine-grained one with Contents and Pull
 # requests read and write on this repository alone). Made with the default GITHUB_TOKEN, the merge commit it pushes is
 # the bot's: the pull request's own runs were created but held for an approval nobody gives, and runs this job started
@@ -33,6 +41,9 @@ on:
     branches: [main]
   schedule:
     - cron: '*/15 * * * *'
+  workflow_run:
+    workflows: [Tests, Windows, Privacy, Sync docs, CodeQL]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -46,15 +57,21 @@ concurrency:
 
 jobs:
   move:
+    # Only a check that passed can let a pull request merge; a failed one has nothing to wake.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # Woken by a check, the merge it lets through lands a moment later: asked at once, main has not moved yet.
+      - name: Give the merge a moment to land
+        if: github.event_name == 'workflow_run'
+        run: sleep 90
       - name: Bring the pull request at the front of the queue up to date
         env:
           GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}

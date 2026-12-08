@@ -62,7 +62,8 @@ accessibility" or "only the token values gate" into the right `--only`.
 
 **Utility flags (no full audit - run the terminal command directly):**
 ```bash
-rms-design-system-engine --init                          # first-time setup only: asks where the code is and for the Figma link (optional), scaffolds config files, then exits; a project already set up keeps its ds-config.json (--reconfigure replaces it)
+rms-design-system-engine --init                          # first-time setup only: asks where the code is and for the Figma link (optional), scaffolds config files, adds the hooks, then exits; a project already set up keeps its ds-config.json (--reconfigure replaces it)
+rms-design-system-engine --init --no-hooks               # the same setup with no hooks (none in Claude Code, no git hooks); "hooks": false in ds-config.json does the same, and --install-hooks adds them later
 rms-design-system-engine --init --project=<. | folder | GitHub or GitLab link> --figma-url=<url>   # non-interactive setup (for agents/CI): --project required (or --theme-css=<path>), --figma-url and --figma-source-url=<url> optional; --then='<request>' routes the request that led to setup once it is done
 rms-design-system-engine --init --figma-url=<url>           # a project already set up: read another Figma file or a branch of it (a branch link names the branch); only figmaFileKey changes, then refresh the Figma data
 rms-design-system-engine --version                       # am I on the latest? compares local vs remote (a normal run also nudges once/day)

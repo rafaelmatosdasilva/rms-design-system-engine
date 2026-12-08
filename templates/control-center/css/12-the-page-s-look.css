@@ -1125,7 +1125,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
    row one height (the owner's, 1 December 2026). */
 .pg-preview-card > .pg-panel .pg-ctl:is(.pg-width, .pg-controls > *):not(#cc-none):not(#cc-none-2) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); flex-direction: row; align-items: center; column-gap: var(--cc-space-m); min-height: calc(var(--cc-control-h) + var(--cc-space-m)); padding-top: var(--cc-space-s); padding-bottom: var(--cc-space-s); box-sizing: border-box; border-bottom: var(--cc-line); }
 .pg-preview-card > .pg-panel .pg-controls > .pg-ctl:last-child:not(#cc-none):not(#cc-none-2) { border-bottom: 0; }
-.pg-preview-card > .pg-panel .pg-ctl > .pg-ctl-label:not(#cc-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-preview-card > .pg-panel .pg-ctl > .pg-ctl-label:not(#cc-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* room for the focus ring of the About button inside it, which the cut would hide */
 .pg-preview-card > .pg-panel .pg-ctl > :is(.cc-select-wrap, .cc-input, input):not(#cc-none):not(#cc-none-2) { width: 100%; min-width: 0; max-width: none; flex: none; min-height: var(--cc-control-h); }
 .pg-preview-card > .pg-panel .pg-ctl .cc-select-trigger:not(#cc-none) { width: 100%; min-height: var(--cc-control-h); }
 .pg-preview-card > .pg-panel .pg-ctl > .pg-switch { justify-self: end; }

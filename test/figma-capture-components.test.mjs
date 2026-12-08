@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { unpublished, publishedByNode, componentsScript, componentsCall, captureScript, readComponents, importComponents, captureWithFigmaCli, cyrb53, importLines, recipeFunctions, TIME, FIGMA_CLI_TIME,
-  COMPONENT_FUNCTIONS, AUDIT_FUNCTIONS, STRUCTURE_KEYS, SCRIPT_MAX, ANSWER, varsScript, partsBack, unzip, withoutProse, spansLines } from '../lib/figma-capture.mjs';
+  COMPONENT_FUNCTIONS, AUDIT_FUNCTIONS, STRUCTURE_KEYS, SCRIPT_MAX, ANSWER, varsScript, partsBack, unzip, withoutProse, spansLines, pageInventory } from '../lib/figma-capture.mjs';
 import * as standin from './figma-standin.mjs';
 import { examplesCaptureScript } from '../lib/figma-examples.mjs';
 import { brandsCaptureScript } from '../lib/figma-brands.mjs';
@@ -251,6 +251,50 @@ test('components: no capture script the engine writes switches Figma\'s page; ea
   const a = await run(componentsScript('sums'));
   assert.equal(a.sums.length, 6, "the sets, the card and the two building blocks");
   assert.deepEqual(f.loaded, ['0:1']);
+});
+
+test('components: the pages read are the ones chosen, a list of them, and a page left out is never loaded', async () => {
+  // Two pages: the components, and an archive with one old component. Each page says when it is loaded.
+  const f = makeFile(2), loaded = f.loaded;
+  const old = frame({ type: 'COMPONENT', id: '500:1', name: 'oldCard', description: 'An archived card.' }, []);
+  const archive = node({ type: 'PAGE', id: '5:1', name: 'Archive', loadAsync: async () => { loaded.push('5:1'); } }, [old]);
+  const pages = [f.page, archive], all = () => pages.flatMap((p) => [p, ...p.findAll()]);
+  const figma = { ...asFigma(f), root: { children: pages }, getNodeByIdAsync: async (id) => all().find((x) => x.id === id) ?? null };
+  const run = (code) => new AsyncFunction('figma', code)(figma);
+  const ids = (a) => a.sums.map(([id]) => id);
+  const read = async (opts) => { loaded.length = 0; const a = await run(componentsScript('sums', opts)); return { ids: ids(a), loaded: [...loaded] }; };
+
+  const every = await read({});
+  assert.ok(every.ids.includes('500:1'), 'with no choice, every page is read');
+  assert.deepEqual(every.loaded, ['0:1', '5:1']);
+  const left = await read({ exclude: ['5:1'] });
+  assert.ok(!left.ids.includes('500:1'), 'what is on a page left out is not read');
+  assert.deepEqual(left.loaded, ['0:1'], 'a page left out is never loaded');
+  assert.deepEqual((await read({ exclude: '5-1' })).loaded, ['0:1'], 'one id, as a link writes it, is a list of one');
+  const both = await read({ pages: ['0:1', '5-1'] });
+  assert.deepEqual(both.loaded, ['0:1', '5:1'], 'a list of pages is read whole');
+  assert.ok(both.ids.includes('500:1') && both.ids.length === every.ids.length);
+  assert.deepEqual((await read({ pages: ['0:1', '5:1'], exclude: ['5:1'] })).loaded, ['0:1'], 'a page left out stays out when a list names it');
+  // ds-config.json says it: the call the engine writes carries it.
+  const dir = join(project(), 'cap');
+  const call = componentsCall(dir, 'sums', { cfg: { ...cfg, figma: { componentsPage: ['0:1', '5:1'], excludePages: ['5:1'] } }, fresh: true });
+  loaded.length = 0; await run(call.script);
+  assert.deepEqual(loaded, ['0:1']);
+  for (const s of [componentsScript('sums', { exclude: ['5:1'] }), componentsScript('read', { ids: ['1:0'], exclude: ['5:1'] })]) assert.ok(s.length < SCRIPT_MAX - 1000, `${s.length} characters, with room under the ${SCRIPT_MAX}`);
+  // The effects capture leaves the same pages out.
+  assert.match(effectsCaptureScript(null, { exclude: ['5-1'] }), /NOT = \["5:1"\];/);
+  assert.match(motionCaptureScript(null, { exclude: '5:1' }), /NOT = \["5:1"\];/);
+  assert.match(effectsCaptureScript(), /NOT = \[\];/, 'nothing left out unless asked');
+
+  // Gate 1's inventory: every page named, from what the Figma REST API's /nodes answers, a page left out not counted.
+  const nodes = {
+    '1:439': { document: { children: [{ type: 'COMPONENT_SET', name: 'button' }, { type: 'FRAME', name: 'Notes' }] } },
+    '2:10': { document: { children: [{ type: 'COMPONENT', name: 'card' }] } },
+    '5:1': { document: { children: [{ type: 'COMPONENT', name: 'oldCard' }] } },
+  };
+  assert.deepEqual([...pageInventory(nodes, '1:439')], ['button'], 'one id, as before');
+  assert.deepEqual([...pageInventory(nodes, ['1-439', '2:10', '5:1'])], ['button', 'card', 'oldCard'], 'a list of pages');
+  assert.deepEqual([...pageInventory(nodes, ['1:439', '2:10', '5:1'], ['5:1'])], ['button', 'card'], 'a page left out');
 });
 
 test('components: every answer fits the Figma tool, each component is checked against its own checksum, and a large one travels in slices', async () => {
@@ -712,4 +756,50 @@ test('components: a call through figma-cli reads for less than Safe Mode stops i
     assert.ok(times.length >= 2, `${via}: the checksums and a read`);
     assert.deepEqual([...new Set(times)], [want], `${via}: every call reads for ${want} ms`);
   }
+});
+
+// A clock the script reads, moved on only by reading a component (each itemsOf asks Figma for its node once): every
+// component takes `cost` ms, whatever the machine. The script's own Date.now is the one global Date.
+async function withClock(cost, fn) {
+  const real = Date.now;
+  let clock = 1e12;
+  Date.now = () => clock;
+  try { return await fn((figma) => ({ ...figma, getNodeByIdAsync: async (id) => { clock += cost; return figma.getNodeByIdAsync(id); } })); }
+  finally { Date.now = real; }
+}
+
+// One heavy set read last took a call through figma-cli past the 25 s its Safe Mode allows: a call never starts a
+// component when the slowest one so far would take it past its reading time.
+test('components: a call stops before the slowest component so far would take it past its reading time', async () => {
+  await withClock(3000, async (wrap) => {
+    const f = makeFile(12), run = async (code) => new AsyncFunction('figma', code)(wrap(asFigma(f)));
+    const sums = await run(componentsScript('sums', { time: 10000 }));
+    // 3 s a component and 10 s to read: three (9 s), never a fourth that would end at 12 s.
+    assert.equal(sums.sums.length, 3);
+    assert.notEqual(sums.after, null, 'the checksums go on in the next call');
+  });
+});
+
+// "Plugin execution timeout (25s)": figma-cli's Safe Mode stopped the script. The same script again is stopped again,
+// so the call is asked once more with half the reading time, and the calls after it keep the shorter time.
+test('components: a call stopped for time is asked again with half the time, and the calls after it keep it', async () => {
+  const timeOf = (code) => Number(/TIME=(\d+)/.exec(code)[1]);
+  const f = makeFile(), root = project(), dir = join(root, 'cap'), times = [];
+  const run = async (code) => {
+    const t = timeOf(code); times.push(t);
+    if (t > 2500) throw new Error('figma-cli eval did not finish, once: Plugin execution timeout (25s)');
+    return JSON.stringify(await runIn(f)(code));
+  };
+  const r = await captureWithFigmaCli(root, cfg, { run, dir, kind: 'components' });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+  assert.deepEqual(times.slice(0, 3), [FIGMA_CLI_TIME, FIGMA_CLI_TIME / 2, FIGMA_CLI_TIME / 4]);
+  assert.deepEqual([...new Set(times.slice(2))], [2500], 'every call after the cut reads for the shorter time');
+  // Another failure is not a matter of time: it still ends the capture, said as it was.
+  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { throw new Error('figma-cli eval did not finish, twice: Make sure Figma is running'); }, dir: join(project(), 'cap'), kind: 'components' }),
+    /Make sure Figma is running/);
+  // Cut even at a second a call: said, never asked for ever.
+  let n = 0;
+  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { n++; throw new Error('figma-cli eval did not finish, once: Plugin execution timeout (25s)'); }, dir: join(project(), 'cap'), kind: 'components' }),
+    /Plugin execution timeout/);
+  assert.equal(n, 5, '10 s, 5 s, 2.5 s, 1.25 s and 1 s, then it stops');
 });

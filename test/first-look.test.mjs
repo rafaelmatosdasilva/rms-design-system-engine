@@ -2,12 +2,13 @@
 // left exactly as it was, byte for byte, even with no setup in it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, lstatSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, lstatSync, rmSync, existsSync, writeFileSync, mkdirSync, utimesSync } from 'node:fs';
 import { join, dirname, basename, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixtureProject, bareEnv, tempDir, budget } from './helpers.mjs';
-import { fingerprint, changedFiles, lookDir, lookReport } from '../lib/first-look.mjs';
+import { fingerprint, changedFiles, lookDir, lookReport, setupPlan, cssPrint, firstLook } from '../lib/first-look.mjs';
+import { plainAction } from '../lib/run-diff.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const FIXTURE = join(ENGINE, 'test', 'fixtures', 'demo-ds');
@@ -75,4 +76,62 @@ test('a project with no setup is looked at on a copy, and every file in it is le
   const report = readFileSync(join(lookDir(dir, { DESIGN_SYSTEM_ENGINE_LOOK_DIR: looks }), 'first-look.md'), 'utf8');
   assert.match(report, /^# First look/);
   assert.match(report, /## Token values \(1\)/);
+});
+
+test('a later look sets the copy up again when the token CSS is given, an option moved or a stylesheet changed', () => {
+  const css = (t) => new Map([['src/theme.css', `10:${t}`]]);
+  const last = { options: { '--figma-url': 'https://www.figma.com/design/abc/Acme' }, css: [...css(1)] };
+  // First look: set up, with what was given.
+  assert.deepEqual(setupPlan({ given: { '--theme-css': 'src/theme.css' } }).args, ['--init', '--project=.', '--no-hooks', '--theme-css=src/theme.css']);
+  // Nothing moved: the copy's setup is used as it is.
+  assert.equal(setupPlan({ last, copyHasConfig: true, cssNow: css(1) }).args, null);
+  // --theme-css given: set up again, keeping the Figma link the last look had.
+  const theme = setupPlan({ given: { '--theme-css': 'src/tokens.css' }, last, copyHasConfig: true, cssNow: css(1) });
+  assert.deepEqual(theme.args, ['--init', '--project=.', '--no-hooks', '--figma-url=https://www.figma.com/design/abc/Acme', '--theme-css=src/tokens.css', '--reconfigure']);
+  assert.equal(theme.why, '--theme-css was given');
+  // An upstream Figma file new to this look, and a stylesheet changed since the last.
+  const moved = setupPlan({ given: { '--figma-source-url': 'https://www.figma.com/design/up/Acme-Core' }, last, copyHasConfig: true, cssNow: css(2) });
+  assert.ok(moved.args.includes('--figma-source-url=https://www.figma.com/design/up/Acme-Core') && moved.args.includes('--reconfigure'));
+  assert.equal(moved.why, '--figma-source-url differs from the last look, and 1 stylesheet changed since the last look (src/theme.css)');
+  // The same option again is no change.
+  assert.equal(setupPlan({ given: { '--figma-url': last.options['--figma-url'] }, last, copyHasConfig: true, cssNow: css(1) }).args, null);
+  // A project with its own setup is never set up over.
+  assert.equal(setupPlan({ given: { '--theme-css': 'src/tokens.css' }, last, copyHasConfig: true, projectHasConfig: true, cssNow: css(2) }).args, null);
+  // Only the project's own stylesheets count.
+  assert.deepEqual([...cssPrint(new Map([['src/a.css', '1'], ['node_modules/x/b.css', '1'], ['src/a.ts', '1'], ['src/b.scss', '1']]))].map(([p]) => p), ['src/a.css', 'src/b.scss']);
+});
+
+test('the look passes --theme-css on to setup, and sets the copy up again when the project\'s stylesheet changes', async () => {
+  const dir = tempDir('look-setup-');
+  mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src', 'theme.css'), ':root { --acme-primary: #123456; }\n');
+  const looks = tempDir('looks-setup-');
+  const asked = [];
+  // A stand-in for the engine: setup writes the copy's ds-config.json, the audit writes nothing.
+  const spawn = (args, opts) => { asked.push(args.slice(1)); if (args[1] === '--init') writeFileSync(join(opts.cwd, 'ds-config.json'), '{}'); return { status: 0, stdout: '', stderr: '' }; };
+  const look = (...flags) => firstLook({ root: dir, argv: ['node', 'audit.mjs', '--look', ...flags], env: { DESIGN_SYSTEM_ENGINE_LOOK_DIR: looks }, log: () => {}, spawn });
+  await look('--theme-css=src/theme.css');
+  assert.deepEqual(asked.shift(), ['--init', '--project=.', '--no-hooks', '--theme-css=src/theme.css']);
+  assert.deepEqual(asked.shift(), [], 'then the audit');
+  await look();
+  assert.deepEqual(asked, [[]], 'nothing moved: the audit only');
+  asked.length = 0;
+  writeFileSync(join(dir, 'src', 'theme.css'), ':root { --acme-primary: #654321; --acme-space: 4px; }\n');
+  const later = new Date(Date.now() + 60000); utimesSync(join(dir, 'src', 'theme.css'), later, later);
+  const said = [];
+  await firstLook({ root: dir, argv: ['node', 'audit.mjs', '--look'], env: { DESIGN_SYSTEM_ENGINE_LOOK_DIR: looks }, log: (l) => said.push(l), spawn });
+  assert.deepEqual(asked[0], ['--init', '--project=.', '--no-hooks', '--theme-css=src/theme.css', '--reconfigure'], 'the token CSS the last look was given is kept');
+  assert.match(said.join('\n'), /Setting the copy up again, as 1 stylesheet changed since the last look \(src\/theme\.css\)/);
+});
+
+test('"change X to match Figma" names the component or the file, never a word of the evidence', () => {
+  const as = { truth: { truth: 'figma' }, decided: true, assumed: true };
+  const todo = (evidence, check = 'Structure') => plainAction(evidence, '', { truth: as, check }).todo;
+  assert.match(todo('src/components/Chip.vue has a padding of its own'), /^In the code, change src\/components\/Chip\.vue to match Figma\./);
+  assert.match(todo('and the code writes a border Figma has no stroke for'), /^In the code, change the component to match Figma\./);
+  assert.match(todo('figma-structure snapshot holds a part the code does not draw'), /^In the code, change the component to match Figma\./);
+  assert.match(todo('acmeChip: a part Figma has is not drawn'), /^In the code, change acmeChip to match Figma\./);
+  const records = [{ check: 'Structure', component: null, evidence: 'src/Chip.vue draws a part Figma does not have', verdict: 'fails', difference: true }];
+  assert.match(lookReport(records, { project: 'acme', sources: { figma: true, code: true } }).markdown, /change src\/Chip\.vue to match Figma/);
+  assert.doesNotMatch(lookReport(records, { project: 'acme', sources: { figma: true, code: true } }).markdown, /change src to match/);
 });

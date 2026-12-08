@@ -57,7 +57,7 @@ irm https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engin
 - **A company's setup** passes its two values: `& ([scriptblock]::Create((irm <the installer's link>))) -Client <team> -Profile <the profile's link>`.
 - **PowerShell, the command prompt and Git Bash** all run the command it writes. Git Bash is the shell Claude Code runs its commands in on Windows, so the installer puts a bash script beside the `.cmd` for it.
 - **WSL** is Linux: inside it, run the bash installer above, as on Linux.
-- **Proven on every change.** The full suite runs on a Windows runner beside Ubuntu's for every pull request, and the run fails if a single test is skipped. The tests that need Playwright run in a job of their own, on Windows too, and that job fails on any skip. The same run installs the engine from PowerShell, and from the bash installer inside WSL, and starts the terminal command (from PowerShell and Git Bash), the MCP server and the hooks.
+- **Proven on every change, and required.** The full suite runs on six Windows machines beside Ubuntu's for every pull request, and all six must pass before anything merges, as Ubuntu's do. The run fails if a single test is skipped. The tests that need Playwright run in a job of their own, on Windows too, and that job fails on any skip. The same run installs the engine from PowerShell, and from the bash installer inside WSL, and starts the terminal command (from PowerShell and Git Bash), the MCP server and the hooks.
 - **The skill evaluation on Windows.** The guide's tasks run in Claude Code on a Windows runner (the Skill evaluation on Windows workflow, started by hand), scored as on a Mac. Its first full run passed 82 of 82 (22 November 2026).
 
 ### A company's own setup
@@ -97,12 +97,31 @@ cd my-project
 rms-design-system-engine --init
 ```
 
+Setup also adds the engine's [hooks](#the-hooks-keep-the-rules). To set up without them, add `--no-hooks`:
+
+```bash
+rms-design-system-engine --init --no-hooks
+```
+
+`"hooks": false` in `ds-config.json` keeps them off too. `rms-design-system-engine --install-hooks` adds them at any time, and `--remove-hooks` takes them out.
+
 Setup ends with a first result, so you see what the engine is for before learning anything else:
 
 - **One component, checked.** The one Figma and your code pair most fully, compared with Figma (`--first-result`, or `--first-result <component>` for another).
 - **Its three main findings.** What fails first, one per check, each with what to do and who does it.
 - **What to ask next.** Three requests to try, such as showing that component in the control center.
 - With no Figma data yet, it says to run the first audit, which reads Figma, then shows the first result.
+
+### Working alone
+
+The engine runs the same checks for one designer as for a team. What only a team needs stays out until you ask for it:
+
+- **No git hooks.** In a repository with no remote and one author, setup adds only the [hooks that keep the rules](#the-hooks-keep-the-rules) in Claude Code. The git hooks that warn before a commit and refuse a push come in by themselves on the first run after the project gains a remote or a second author. `rms-design-system-engine --install-hooks` adds them at any time.
+- **No hooks at all, if you prefer.** `rms-design-system-engine --init --no-hooks` sets up without the Claude Code hooks either.
+- **No control center until you ask.** Nothing builds one by itself. Ask for it when you want to see your system on one page.
+- **One update a day.** The engine [updates itself](#staying-up-to-date) before a check, once a day, and only to code that passed the full test suite.
+
+The installer ends by saying what it installed and what runs by itself. It installs no browser: the checks that draw components use the Chrome already on your computer.
 
 ### Which layers keep an agent inside your system
 
@@ -121,6 +140,7 @@ It only reads: nothing is installed or changed. `--harness --json` gives the sam
 - **Found from its `components.json`.** Setup says it is a shadcn/ui project and where its components are.
 - **A registry too.** When the project publishes a registry, its components are the folder its `registry.json` lists.
 - **Its tokens are the stylesheet it names.** The CSS `components.json` names (`tailwind.css`, such as `src/index.css`), with its `--primary` kind of variables, is taken as your tokens, with nothing asked.
+- **Only when it holds tokens.** That stylesheet passes the same test as any other: custom properties in `:root`. One that only imports Tailwind is not taken, setup says so, and the files it found are asked instead.
 
 ### Tokens your product loads at runtime
 
@@ -460,8 +480,14 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
 - Each component's Figma page comes from the checksums. When the answers name none (answers saved before the checksums did), the page the file already held is kept, and the import names once the components left with none, whose specs then name no page.
 - On a refresh only the checksums are asked, and only the components that changed are read again.
 - No script switches Figma's page: switching it is saved with the file, so a capture that only reads would still change it.
+- You choose which pages are read:
+  - `figma.componentsPage` names the page of your components, or a list of pages. Only those are read.
+  - `figma.excludePages` names pages never read, such as an archive. They are not even loaded.
+  - Both are in `reference/config.md`.
 - With figma-cli connected, the engine runs the same scripts through it, so both ways of reading Figma give the same snapshots.
   - In Safe Mode figma-cli stops every script after 25 s, so each component read through it takes 10 s of components, about 14 s in all.
+  - A call never starts a component when the slowest one it has read so far would take it past that time, so one heavy component set read last cannot run it over.
+  - When figma-cli still stops a call for time, the call is asked again with half the time, down to one second, and the calls after it keep the shorter time. Each call still reads at least one component.
   - A busy Figma can make figma-cli lose its own daemon for a moment, after which the daemon refuses every call. The engine tries such a call again with longer pauses, and restarts the daemon once when it refuses figma-cli's token. Its plugin reconnects within seconds, with nothing to click.
 - With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) configured in the project, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
   - It starts the server your `.mcp.json` (or `.cursor/mcp.json`, `.vscode/mcp.json`) names, for that read only, and stops it after.
@@ -507,6 +533,7 @@ A project that says never gets the list of Figma changes and no script to run. A
   - Leave it out (or set `auto`) and the engine asks in turn: a `design.json` newer than the saved data, figma-cli, Figma Console MCP, the Figma API with a token, then the Figma tool of your session.
   - A route you chose that does not answer stops the read and says why. The engine never reads through another one in its place.
   - With figma-cli or Figma Console MCP, the engine runs every script and takes every answer itself, so there is nothing to copy. After you run `figma-cli snapshot`, the next check reads its `design.json` on its own.
+  - A figma-cli with no `snapshot` command (or one that fails) still reads Figma. The engine reads the variables, styles and components through figma-cli's `eval` alone, as it does through Figma Console MCP. The line it prints says `design.json` was not written, so what only that file gives (the Figma file's name) is missing.
 - **Which TypeScript reads your components.** Your project's own, else one installed for the whole machine (a global npm folder, `NODE_PATH`, `tsc` on the PATH). The global folder is found even when `npm` is not on the PATH, as in an agent's shell that skips the profile setting up nvm or Volta. Set `DESIGN_SYSTEM_ENGINE_TYPESCRIPT=project` to use only the project's own. `DESIGN_SYSTEM_ENGINE_CHROME=none` reads the code with no browser, even where Chrome is installed.
 
 ## Environment variables
@@ -541,6 +568,8 @@ In the terminal it is `rms-design-system-engine --look`.
 
 - **Nothing is written in your project.** Not its setup, not a report, not a snapshot. The engine copies the project to a folder of its own outside it (a copy-on-write clone where the disk supports one, so it is quick and takes no room) and runs there.
 - **No questions.** The copy is set up from what the project holds. Add `--figma-url=<link>` to compare Figma too, and `--documentation=<link or folder>` for your docs.
+- **Your token CSS too.** Add `--theme-css=<file>` when setup should read a stylesheet it would not find, and `--figma-source-url=<link>` for an upstream Figma file. The look keeps what you gave it for the next one.
+- **Set up again when it matters.** A later look sets the copy up again when you give `--theme-css`, when another option differs from the last look, or when one of the project's stylesheets changed since then. A project with a `ds-config.json` of its own is always read with it.
 - **What you get.** Where Figma, the code and the docs already disagree, grouped and ranked, what to fix first, and who would change each one. A source it could not read is named, and the rest is still reported.
 - **Proved, not promised.** Every file of the project is checked before and after. The run ends by saying all of them are as they were, or names any that changed.
 - **The copy stays outside the project** (`~/.cache/rms-design-system-engine/look/`, or `DESIGN_SYSTEM_ENGINE_LOOK_DIR`), with the full list in `first-look.md`. A second look copies only what changed and reuses what it read of Figma.

@@ -417,12 +417,48 @@
   // one thing this exists to stop. It is tried until it sticks, or until the page has stopped growing and plainly
   // cannot take it. Only from where the page asked for is already the one shown: tried earlier it lands on the page
   // being left, reads as done, and the router scrolls to the top after it.
+  // What was being read when an address was left: the row, card or paragraph at the middle of the window, its words
+  // and how far down the window it stood. The scroll's own number is not enough: on the way back the title steps to its
+  // small size and the bars under it are measured again (up to 380 ms later), and the browser keeps whatever is under
+  // the window still by moving the scroll a little, so the same number landed on a slow machine 16 px from what the
+  // person was reading, another line of the same card.
+  var READ = {};
+  var READ_BOX = 'tr, .cc-health-tile, li, p, h2, h3';
+  function readingNow() {
+    var el = document.elementFromPoint(Math.round(window.innerWidth * 0.6), Math.round(window.innerHeight / 2));
+    var box = el && el.closest(READ_BOX);
+    if (!box || !main.contains(box)) return null;
+    return { box: box, tag: box.tagName, words: box.textContent.replace(/\s+/g, ' ').trim().slice(0, 60), top: box.getBoundingClientRect().top };
+  }
+  // The same content found again: the element itself, or, drawn again since (Status fills as components are tried), the
+  // one of its kind on the page shown whose words begin the same.
+  function foundAgain(r) {
+    if (r.box.isConnected && r.box.offsetParent !== null) return r.box;
+    var shown = Array.prototype.find.call(main.children, function (e) { return e.matches('section') && !e.hidden; });
+    if (!shown) return null;
+    return Array.prototype.find.call(shown.querySelectorAll(r.tag), function (e) { return e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) === r.words; }) || null;
+  }
+  // Holds that content where it stood while the page around it settles, then lets go: a key, a wheel, a touch or a press
+  // ends it at once, so a person's own scroll is never taken back. Only a small move is made (what the title and bars
+  // change), never a jump to content found far away.
+  function keepReading(at) {
+    var r = READ[at]; if (!r) return;
+    var moved = false, frames = 0, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    var stop = function () { moved = true; };
+    kinds.forEach(function (k) { window.addEventListener(k, stop, { passive: true }); });
+    (function hold() {
+      var el = !moved && (location.hash || '#') === at ? foundAgain(r) : null;
+      if (el) { var d = Math.round(el.getBoundingClientRect().top - r.top); if (d !== 0 && Math.abs(d) <= 120) window.scrollBy(0, d); }
+      if (!el || ++frames > 45) { kinds.forEach(function (k) { window.removeEventListener(k, stop, { passive: true }); }); return; }
+      requestAnimationFrame(hold);
+    })();
+  }
   function putBack(y, at) {
     var tries = 0, lastH = -1, still = 0;
     (function go() {
       if ((location.hash || '#') !== at) return;
       window.scrollTo(0, y);
-      if (Math.abs(window.scrollY - y) <= 2) return;
+      if (Math.abs(window.scrollY - y) <= 2) { keepReading(at); return; }
       var h = document.documentElement.scrollHeight;
       still = h === lastH ? still + 1 : 0;
       lastH = h;
@@ -453,14 +489,14 @@
     backTo = y;
     // Browsers differ on whether popstate or hashchange comes first, so the scroll is put back from here too, once
     // the page the address asks for is the one shown.
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if ((location.hash || '#') === at && backTo === y) { backTo = null; if (window.CC.settleTitle) window.CC.settleTitle(y); window.scrollTo(0, y); } }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if ((location.hash || '#') === at && backTo === y) { backTo = null; if (window.CC.settleTitle) window.CC.settleTitle(y); window.scrollTo(0, y); keepReading(at); } }); });
   });
   function route(e) {
     // Kept under the address being left as it read then, from the browser's own record of it: the page rewrites its
     // address in place (an old #health made #status, a filter or a sort written in), and the address last routed was
     // then not the one Back returns to, so Back found nothing kept and landed at the top.
     var was = e && e.oldURL ? (e.oldURL.indexOf('#') >= 0 ? e.oldURL.slice(e.oldURL.indexOf('#')) : '#') : route.hash;
-    if (was && was !== (location.hash || '#')) SCROLL[was] = window.scrollY;
+    if (was && was !== (location.hash || '#')) { SCROLL[was] = window.scrollY; READ[was] = window.scrollY > 0 ? readingNow() : null; }
     route.hash = location.hash || '#';
     if (!location.hash || /^#(index|overview)$/.test(location.hash)) { if (homeId() !== 'index') history.replaceState(null, '', location.search + '#' + homeId()); }
     else if (/^#(documentation|coverage|intent-layer|for-agents)$/.test(location.hash)) history.replaceState(null, '', location.search + (document.getElementById('documentation') ? '#documentation' : '#status/documentation'));   // the address says where it lives now: the Documentation page, else (no intent layer) the Status page's

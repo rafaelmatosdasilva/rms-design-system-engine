@@ -17,7 +17,7 @@ a.pg-usage-name { color: var(--cc-text); }
    below it, as the page lays them out. */
 /* On a narrow screen the areas scroll sideways inside the bar, never wrap or squeeze: the system's segmented control
    keeps its own size, and the area chosen scrolls into view. */
-.pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pg-areas-scroll::-webkit-scrollbar { display: none; }   /* no bar, as the chips have none: the row fades where more of it is (below) */
 /* A row that scrolls sideways fades, on any screen, where more of it is (cc-more-start / cc-more-end, 35-every-table-sorts.js). */
 :is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-end { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent); }
@@ -1239,6 +1239,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   /* On a phone the stage gives the component room of its own below the mode switches, never squeezed under them. */
   .pg-preview-card, :root.cc-panel-sized .pg-preview-card { grid-template-columns: minmax(0, 1fr); } .pg-preview-card > .pg-preview-col { border-right: 0; border-bottom: var(--cc-line); } .pg-panel { min-width: 0; } .pg-panel-grip { display: none; }
   .pg-ctl { min-width: 0; } .pg-ctl > :not(.pg-ctl-label) { max-width: 100%; overflow-x: auto; }   /* a control with many options scrolls sideways on a narrow screen */
+  .pg-ctl > :not(.pg-ctl-label):not(input, textarea, select) { box-sizing: content-box; max-width: 100%; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* with room for the focus ring of what it holds, which the scroll would cut; a field draws its own ring outside itself and keeps its padding */
   .pg-updated > div { grid-template-columns: 1fr; gap: 0; }   /* the documentation in one column: each name above its text */
   .pg-examples { grid-template-columns: 1fr; }   /* Parity and Do and Don't in one column on a phone */
 }
