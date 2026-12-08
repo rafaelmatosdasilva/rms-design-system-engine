@@ -24,7 +24,7 @@ const loadReview = () => {
   // A sentence's names in pills, shared by the Documentation and Rules pages, from where the page says it once.
   const pillNamesIn = new Function('esc', `return (${/var pillNamesIn = (function \(t, names\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)(esc);
   // The guide's one list of names (00-start.js), as the page defines it.
-  const namePills = new Function('esc', 'PILLS_SHOWN', 'pillsMore', `return (${/function namePills(\(names\) \{[^\n]*\})/.exec(tpl)[1].replace(/^/, 'function ')})`)(esc, 5, (n) => `<button data-pills-more>${n} more</button>`);
+  const namePills = new Function('esc', 'PILLS_SHOWN', 'pillsMore', `return (${/function namePills(\(names(?:, go, label)?\) \{[^\n]*\})/.exec(tpl)[1].replace(/^/, 'function ')})`)(esc, 5, (n) => `<button data-pills-more>${n} more</button>`);
   const isRuleChange = new Function(`return (${/var isRuleChange = (function \(x\) \{[^\n]*\});/.exec(tpl)[1]})`)();
   return new Function('esc', 'decideMark', 'sysButton', 'copyAction', 'SAID', 'capital', 'ENGINE', 'ilOn', 'ilTaskOf', 'ilAnsweredBy', 'isRuleChange', 'pillNamesIn', 'namePills', `${src}\nreturn { ilChanges: ilChanges, ilGroupDecision: ilGroupDecision, ilDraftFrom: ilDraftFrom, ilDraftSources: ilDraftSources };`)(esc, decideMark, sysButton, copyAction, SAID, capital, ENGINE, ilOn, ilTaskOf, ilAnsweredBy, isRuleChange, pillNamesIn, namePills);
 };

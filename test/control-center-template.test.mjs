@@ -359,7 +359,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`!document.querySelector('#c-chip .pg-compare-amount').hidden && /inset\\(0px? 50%/.test(document.querySelector('#c-chip .pg-compare-img').style.clipPath)`), true);
     await run(`(() => { const s = [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'M')); s.value = 'M'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     for (let i = 0; i < 40 && !(await run(`/no image of this variant/.test(document.querySelector('#c-chip .pg-compare').textContent)`)); i++) await new Promise((r) => setTimeout(r, 50));
-    assert.match(await run(`document.querySelector('#c-chip .pg-compare').textContent`), /Figma has no image of this variant yet \(it has 1\)/);
+    assert.match(await run(`document.querySelector('#c-chip .pg-compare').textContent`), /Figma has no image of this variant yet \(it has 1 of others\)/);
     await run(`${figmaBtn}.click()`);
     await run(`(() => { const s = [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'L')); s.value = 'L'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     // A token's name opens a panel in place: its value, the components that use it and a copy button; the page stays where
@@ -1638,22 +1638,12 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
       assert.ok(sum >= 99.5 && sum <= 100.5, `${tiles[i][0]}: ${pct}% and the legend's ${shares.join(', ')} add up to 100`);
     }
     if (tiles[2][2]) assert.match(tiles[2][2], /^(<?\d+% (Review|Missing))+$/, 'the Documentation card\'s words for what is left, the Documentation page\'s: Review, Missing');
-    // How each card's number is counted: no tip on the card any more. Its words go into the Status page's Info panel,
-    // a part a card under the card's name (the owner's, 1 December 2026: a calmer page).
+    // No tip on a card, and the Info panel does not say the cards' words again: the cards say them (the owner's,
+    // 3 December 2026).
     assert.equal(await run(`document.querySelectorAll('#status .cc-health-tile .cc-tip, #status .cc-health-tile .cc-btn--info').length`), 0, 'no card holds a tip');
     await run(`document.querySelector('#status .cc-about-btn').click()`);
-    const about = await until(`(() => { const p = document.querySelector('.cc-about-dock.is-open, #cc-about-panel:not([hidden])'); return p ? p.innerText : ''; })()`, (v) => /How closely the code matches Figma/.test(v));
-    assert.match(about, /How closely the code matches Figma, in every property, token and value\./, 'said simply, in a sentence or two');
-    // Under each sentence: what the number was counted from, when that side was last read and what it could not see,
-    // each labelled. A number with no method behind it is trusted blindly or not at all.
-    const aboutParts = await run(`[...document.querySelectorAll('.cc-about-dock.is-open .cc-about-part, #cc-about-panel:not([hidden]) .cc-about-part')].map((p) => [(p.querySelector(':scope > h3.cc-about-label') || {}).textContent || '', [...p.querySelectorAll('p.cc-about-text b')].map((b) => b.textContent.trim())])`);
-    for (const [name] of tiles) {
-      const part = aboutParts.find(([label]) => label.trim() === name);
-      assert.ok(part, `${name}: a part of its own in the Info panel, under its name (${aboutParts.map((x) => x[0]).join(', ')})`);
-      assert.equal(part[1][0], 'Counted from', `${name}: what it was counted from, first`);
-    }
-    assert.match(about, /last (read|tried)/i, 'when that side was last read');
-    assert.match(about, /Not counted/, 'what a number could not see is said where there is any');
+    const about = await until(`(() => { const p = document.querySelector('.cc-about-dock.is-open, #cc-about-panel:not([hidden])'); return p ? p.innerText : ''; })()`, (v) => /This is where your design system stands/.test(v));
+    assert.doesNotMatch(about, /How closely the code matches Figma/, 'a card\'s words are not said again in the panel');
     await run(`(document.querySelector('.cc-about-dock.is-open .cc-about-close') || document.querySelector('#cc-about-panel [data-panel-close]') || { click() {} }).click()`);
     // One bold bar a card (the owner's, 1 December 2026, in place of the bar's "See …" link): only the three states, the
     // words under it naming each state the bar draws besides done, and the count at the card's foot. No card has a

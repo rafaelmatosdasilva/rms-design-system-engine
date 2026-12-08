@@ -206,9 +206,10 @@ test('control center: a style shows only when every field Figma gives it agrees,
   assert.match(typographyTodos({ fail: [{ dimension: 'typography', family: true, figma: 'Lumen Sans', css: 'Serifa', cssVar: '--type-family', styles: ['a', 'b'] }] }).at(-1).say, /family differs: Figma Lumen Sans, 2 styles; the code's --type-family is Serifa/);
 });
 
-test('control center page: no Typography page of its own; the system\'s family still sets what the page draws of it', () => {
+// A Typography page again, after Tokens (the owner's, 3 December 2026): every text style, largest first.
+test('control center page: a Typography page of its own; the system\'s family still sets what the page draws of it', () => {
   const tpl = templateText();
-  assert.doesNotMatch(tpl, /foundationLink\('typography'/, 'its text styles are on Tokens, its type set large on Identity');
+  assert.match(tpl, /foundationLink\('typography', 'typography'\)/, 'Typography has a page of its own');
   const block = tpl.slice(tpl.indexOf('/* ── The system\'s own font family ─'));
   assert.match(block, /var TYPE_FAMILY = TOKENS\.typeFamily \|\| null;/);
   assert.match(block, /tfs\.id = 'cc-system-family'/);

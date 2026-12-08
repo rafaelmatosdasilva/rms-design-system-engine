@@ -135,9 +135,11 @@
 .cc-cp-chip { flex: none; width: 1.125rem; height: 1.125rem; border-radius: var(--cc-radius-s); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }
 .cc-cp-none { margin: 0; padding: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-cp :is(.cc-cp-tok, .cc-cp-sv, .cc-cp-hue):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
-.cc-cp-sv { position: relative; height: 8.5rem; border-radius: var(--cc-radius-s); cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--cc-cp-hue, red)); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }
-.cc-cp-hue { position: relative; height: 0.625rem; border-radius: 999px; cursor: pointer; touch-action: none; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
-.cc-cp-sv-thumb, .cc-cp-hue-thumb { position: absolute; width: 0.875rem; height: 0.875rem; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 0.35); pointer-events: none; }
+/* A colour picker shows every colour, not the page's look: its spectrum, its shades and the ring that keeps its thumb seen on any of them are the picker's own values. */
+.cc-cp { --cc-cp-spectrum: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); --cc-cp-thumb-ring: 0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 0.35); }
+.cc-cp-sv { position: relative; height: 8.5rem; border-radius: var(--cc-radius-s); cursor: crosshair; touch-action: none; --cc-cp-shades: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--cc-cp-hue, red)); background: var(--cc-cp-shades); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }
+.cc-cp-hue { position: relative; height: 0.625rem; border-radius: var(--cc-radius-pill); cursor: pointer; touch-action: none; background: var(--cc-cp-spectrum); }
+.cc-cp-sv-thumb, .cc-cp-hue-thumb { position: absolute; width: 0.875rem; height: 0.875rem; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: var(--cc-cp-thumb-ring); pointer-events: none; }
 .cc-cp-hue-thumb { top: 50%; }
 .cc-cp-row { display: flex; align-items: center; gap: var(--cc-space-s); }
 .cc-cp-now { flex: none; width: var(--cc-control-h); height: var(--cc-control-h); border-radius: var(--cc-radius-s); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }

@@ -56,7 +56,7 @@
      two weights only: the text weight (--cc-m-weight) for every word, the heading weight for titles, tabs and names. */
   --cc-xxs: 0.625rem;   /* 10px: the menu's tagline under the system's name and the rail's labels, the only words under 12px (the owner's, 2 and 3 December 2026) */
   --cc-xs: 0.75rem; --cc-s: 0.875rem;  --cc-m: var(--cc-s);  --cc-l: 1rem; --cc-xl: 1.25rem;
-  --cc-h1: var(--cc-l); --cc-h2: var(--cc-l);  --cc-lh: 1.4; --cc-lh-read: 1.6;
+  --cc-h1: var(--cc-l); --cc-h2: var(--cc-l);  --cc-lh: 1.4; --cc-lh-read: 1.6; --cc-lh-tight: 1.2; --cc-lh-headline: 1.02;
   /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
      names in its heading weight. */
   

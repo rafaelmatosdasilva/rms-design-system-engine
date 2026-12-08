@@ -1369,6 +1369,6 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   #identity .cc-bk-pers-words:not(#cc-none) { container-type: inline-size; }
   #identity .cc-bk-pers-t:not(#cc-none) { font-size: clamp(var(--cc-display-m), 7cqw, calc(var(--cc-display-m) * 2)); }
 }
-#identity .cc-bk-pers-t:not(#cc-none) { line-height: 1.02; }   /* the claim's lines set close, as a headline (the owner's, 7 December 2026) */
+#identity .cc-bk-pers-t:not(#cc-none) { line-height: var(--cc-lh-headline); }   /* the claim's lines set close, as a headline (the owner's, 7 December 2026) */
 @media (min-width: 1101px) {
 }

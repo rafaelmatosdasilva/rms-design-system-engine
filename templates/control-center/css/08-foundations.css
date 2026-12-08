@@ -146,14 +146,14 @@
 .cc-dep-go--still { cursor: default; }   /* a component only in Figma: shown, with no page to open */
 /* What a choice on the map reaches, over it: the count in words, then what the lines and numbers mean. */
 .cc-dep-reach:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s) var(--cc-space-l); padding-block: var(--cc-space-s); color: var(--cc-text-2); }
-.cc-dep-say b { color: var(--cc-text); font-weight: 600; }
+.cc-dep-say b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
 .cc-dep-say > span[title] { text-decoration: underline dotted; text-underline-offset: 3px; }
 .cc-dep-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-l); margin-left: auto; font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-dep-legend > span { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
 .cc-dep-legend svg { width: var(--cc-space-l); height: var(--cc-space-xs); overflow: visible; }
 /* A node that nothing uses, drawn dashed; what it says of itself in a small tag after its name. */
 .cc-dep-node.is-unused .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }
-.cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: 1.6; color: var(--cc-muted); white-space: nowrap; }
+.cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: var(--cc-lh-read); color: var(--cc-muted); white-space: nowrap; }
 .cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
 .cc-dep-places { flex: none; align-self: center; }
 /* The token editor: a value tried on the components it reaches, drawn live, never saved. */
@@ -258,7 +258,7 @@
 .cc-wi .cc-ts-colour input[type="color"]:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-control-h-s) + var(--cc-space-xs)); height: calc(var(--cc-control-h-s) + var(--cc-space-xs)); }   /* 4px over a small control (the owner's, 7 December 2026) */
 .cc-wi .cc-ts-colour.cc-input.cc-wi-mode-field:not(#cc-none):not(#cc-none-2) { min-height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + 2 * var(--cc-space-s) + 2 * var(--cc-line-width, 1px)); }   /* as much room above and below the swatch as at its left */
 .cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: var(--cc-space-m); color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
-.cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: 1.2; }
+.cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: var(--cc-lh-tight); }
 .cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
 /* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
 .cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* each component's area edged by the page's line, so where one ends and the next begins reads on any page colour (the owner's, 7 December 2026) */
@@ -266,7 +266,7 @@
 .cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; }
 .cc-wi-stage > .cc-wi-view[hidden] { display: none; }
 /* Each half's mode named in the page's own label face, JetBrains Mono, never the system's font the stage carries (the owner's, 7 December 2026). */
-.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: 1.2; color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
+.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh-tight); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
 /* Its rows on the section's left line, every row's name a label in one colour (the owner's, 7 December 2026). */
 .cc-wi-form .pg-controls:not(#cc-none):not(#cc-none-2) { padding-left: 0; padding-right: 0; }
 /* Side by side, each half scrolls on its own, as the theme editor's (the owner's, 7 December 2026): the value on the left,

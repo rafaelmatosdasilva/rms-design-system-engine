@@ -1432,7 +1432,7 @@
     };
     // Where a page's text comes from, as words: the Sources column joins them, and the Source filter offers them.
     var ilSourceWords = function (p) {
-      if (p.tokens) return ['Figma', 'Intent layer'];
+      if (p.tokens) return NO_LAYER ? ['Figma'] : ['Figma', 'Intent layer'];   // a system with no intent layer has no token page there either: never 1 of 1 done
       if (p.absent) return ['Intent layer'];
       if (p.noLayer) { var c0 = docComp(p), w0 = []; try { docIssueRows(c0).forEach(function (r) { if (r.st === 'done') docSrcNames(r.src || []).forEach(function (x) { if (x && w0.indexOf(x) < 0) w0.push(x); }); }); } catch (e) { /* none */ } return w0; }
       var r = p.reads || {}, out = [];

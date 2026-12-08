@@ -58,7 +58,7 @@
     var placesHTML = function (k, counts, fig) {
       if (counts[k] > 0 || !fig[k]) return countHTML(counts[k] || 0);
       return fig[k] === 'unread' ? '<span class="cc-dep-tag" title="Its screens use these components in Figma. This build could not read its code, so where they are in it is not known">Code not read</span>'
-        : '<span class="cc-dep-tag" title="Its screens use these components in Figma; its code builds them by hand, so there is no place in it to count">In Figma only</span>';
+        : '<span class="cc-dep-tag" title="Its screens use these components in Figma, but its code builds them by hand, so there is no place in it to count">In Figma only</span>';
     };
     // Everything a change to a node reaches, and everything it is made of: walked once each way, nearest first.
     var walk = function (start, dir, depth) {
