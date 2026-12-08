@@ -1,6 +1,6 @@
   /* ── Icons: every icon is a real one from the system's symbol sheet, referenced by id ───────────────────────── */
   if ((DATA.icons || []).length) {
-    hr(); foundationLink('iconography', 'iconography');   // Iconography, name and address alike (the owner's, 3 December 2026)
+    hr(); foundationLink('iconography');   // Iconography, name and address alike (the owner's, 3 December 2026)
     var is = section('iconography', 'Foundations', 'Iconography', null);
     foundationLead(is, plural(DATA.icons.length, 'icon', 'icons') + ' of the system, each at its own size.');
     // Every icon in one file at the top right: the system's sheet as an SVG sprite, each icon a <symbol> by its id.
@@ -36,7 +36,7 @@
     }
     drawIcons();
   }
-  if (!document.getElementById('iconography')) emptyPage('iconography', 'iconography', 'Foundations', 'Iconography', 'No icons yet', 'The system\'s icons show here, each at its own size, once it has them.', null, true);
+  if (!document.getElementById('iconography')) emptyPage('iconography', null, 'Foundations', 'Iconography', 'No icons yet', 'The system\'s icons show here, each at its own size, once it has them.', null, true);
 
   // Motion is built and reachable by its address, kept off the menu: Identity plays it, and Tokens lists its values.
   (function () { var a = nav.querySelector('a[href="#motion"]'); if (a) a.hidden = true; })();

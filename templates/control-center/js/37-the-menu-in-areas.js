@@ -18,17 +18,13 @@
     adoption: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'   // a target: the system reaching the products it is for (the owner's, 3 December 2026)
   };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + '</svg>'; };
-  var AREAS = [
-    { id: 'audit', label: 'Audit' }, { id: 'foundations', label: 'Foundations' }, { id: 'brand', label: 'Brand' }, { id: 'activity', label: 'Activity' }, { id: 'adoption', label: 'Adoption' }
-  ];
+  // The areas and each page's place in them come from the page's one table of pages (00-start.js, through CC.pages and
+  // CC.areas): a page in no area follows the group name above it (Components, Templates). A page not built for this
+  // system is simply not there.
+  var AREAS = CC.areas.map(function (a) { return { id: a[0], label: a[1] }; });
   var BY = {}; AREAS.forEach(function (a) { BY[a.id] = a; a.links = []; a.count = ''; });
-  // The pages that belong to an area by their address, in the area's order; every other link follows the group name
-  // above it (Foundations, Components, Templates). A page not built for this system is simply not there.
   var PAGE_AREA = {}, PAGE_ORDER = {};
-  [['audit', ['index', 'status', 'rules', 'accessibility', 'documentation']], ['foundations', ['identity', 'tokens', 'components', 'templates', 'typography', 'iconography', 'motion']], ['brand', ['themes']],   // Foundations in the owner's order, Identity first: the whole system at a glance (6 December 2026), then Brand
-    ['activity', ['decisions', 'history']], ['adoption', ['prototypes', 'requests', 'usage']]].forEach(function (p) {
-    p[1].forEach(function (id, i) { PAGE_AREA[id] = p[0]; PAGE_ORDER[id] = i; });
-  });
+  CC.pages.forEach(function (p) { PAGE_AREA[p.id] = p.area; PAGE_ORDER[p.id] = p.order; });
   var at = BY.audit;
   Array.prototype.slice.call(nav.children).forEach(function (el) {
     if (el.classList.contains('cc-nav-label')) {
