@@ -48,13 +48,17 @@ const atWidthWith = (send, run, until, sessionId) => async (width, { mobile = wi
   await until('innerWidth', (v) => v === width, `the page at ${width}px`);
 };
 
+// Closing a panel, the way the page closes it (_shut) and then hidden at once. One implementation, because the two
+// halves are each a fault on their own and each has already been one here. _shut is what takes the panel out of the
+// address: closed by hand instead, "?panel=" is left behind for a panel no longer open and a redirect further down
+// sometimes follows it. Hiding at once is what clears the scrim: _shut only hides on a 200ms timer, a busy runner
+// throttles that timer, and until it fires the scrim lies over the page and takes the next click (a click on the
+// anatomy view landed on it).
+const SHUT = (id) => `(() => { const m = document.getElementById('${id}'); if (m) { if (m._shut) m._shut(); m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } })()`;
+
 // A row of a component's table read whole: what the table shows and what only its side panel holds (what was found,
 // what to do), the panel closed again after. In the page, as a script expression.
-// Closed the way the page closes it (_shut), which also takes the panel out of the address - setting the flags by hand
-// left "?panel=" behind for a panel no longer open, and a redirect further down sometimes followed it - and then
-// hidden at once: _shut hides it on a 200ms timer, and until then its scrim lies over the page and takes the next
-// click (a busy runner throttles that timer, and a click on the anatomy view further down landed on the scrim).
-const ROW_FULL = (trExpr) => `((tr) => { if (!tr) return ''; tr.click(); const d = document.querySelector('#cc-row-panel .cc-row-detail'); const t = tr.textContent + ' ' + (d ? d.textContent : ''); const m = document.getElementById('cc-row-panel'); if (m) { if (m._shut) m._shut(); m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } return t; })(${trExpr})`;
+const ROW_FULL = (trExpr) => `((tr) => { if (!tr) return ''; tr.click(); const d = document.querySelector('#cc-row-panel .cc-row-detail'); const t = tr.textContent + ' ' + (d ? d.textContent : ''); ${SHUT('cc-row-panel')}; return t; })(${trExpr})`;
 const ROWS_FULL = (sel) => `[...document.querySelectorAll('${sel} tr.cc-row-open')].map((tr) => ${ROW_FULL('tr')}).join(' | ')`;
 // Whether a table's rows hold a text yet, read from each row and what it carries (its finding), opening no panel. A wait
 // polls this, then reads the rows in full once: polling ROWS_FULL opened every row's panel on each try, each a step in
@@ -569,7 +573,7 @@ test('in the browser: no script error, a control changes the real component, the
     await until(`!!document.querySelector('#cc-il-panel .pg-examples .pg-example')`, (v) => v === true);
     assert.equal(await run(`[...document.querySelectorAll('#cc-il-panel .pg-examples .pg-example')].map((e) => e.querySelector('.pg-ctl-label').textContent + ':' + e.querySelector('.pg-example-caption').textContent).join('|')`), "Do:One filter per chip|Don't:A sentence in a chip");
     const docPanel = await run(`document.querySelector('#cc-il-panel .cc-row-detail').textContent`);
-    await run(`(() => { const m = document.getElementById('cc-il-panel'); if (m) { m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } })()`);
+    await run(SHUT('cc-il-panel'));
     // Its Documentation first, in the table every task shares (as Parity and Accessibility are), then each section of
     // rows in the Playground's tables, its title the head (Details).
     assert.equal(await run(`document.querySelector('#c-chip [data-area="docs"] .pg-footer > .pg-doc').matches('.pg-knowledge') && !!document.querySelector('#c-chip [data-area="docs"] .pg-knowledge table.cc-il')`), true);
