@@ -59,7 +59,7 @@
   // components that move so (each once), Figma's timing for them, and what the system could do (a purpose that has other
   // timings too, a timing several components share, one written as values, a variable nothing uses).
   if (MOTION && (MOTION.overview || []).length) {
-    hr(); foundationLink('motion', 'motion');
+    hr(); foundationLink('motion');
     // One short line: how many, and whether they stop for someone who asks for less motion.
     var less = MOTION.reduced ? 'They stop when someone asks for less motion.' : 'They don\'t stop yet when someone asks for less motion.';
     var mo = section('motion', 'Foundations', 'Motion', less);
@@ -110,5 +110,5 @@
       });
     });
   }
-  if (!document.getElementById('motion')) emptyPage('motion', 'motion', 'Foundations', 'Motion', 'No motion yet', 'The system\'s durations and easings, played on demand, show here once Figma or the code has them.', null, true);
+  if (!document.getElementById('motion')) emptyPage('motion', null, 'Foundations', 'Motion', 'No motion yet', 'The system\'s durations and easings, played on demand, show here once Figma or the code has them.', null, true);
 

@@ -827,7 +827,7 @@ test('in the browser: no script error, a control changes the real component, the
 
 test('no page repeats another: Colors, Spacing, Radii and In use are gone, their old addresses open where it lives now', () => {
   // Typography is a page of Foundations again, coming soon (the owner's, 3 December 2026).
-  assert.match(templateText(), /foundationLink\('typography', 'typography'\)/);
+  assert.match(templateText(), /foundationLink\('typography'\)/);
   const tpl = templateText();
   assert.doesNotMatch(tpl, /foundationLink\('(colors|spacing|radii)'|sizeList\(|navLink\('in-use'/, 'Identity and Tokens show the foundations, a component\'s Used in where it is used');
   assert.match(tpl, /\^#\(colors\|spacing\|radii\)\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#tokens'\)/);
@@ -848,7 +848,7 @@ test('a page with nothing to show keeps its place in the menu and says so, Templ
   assert.match(tpl, /soonPage\('templates', /, 'Templates is Coming soon while there are none');
   assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/, 'Templates in the menu only when there are templates, a page each');
   // Each page's place is its area's (the owner's, 3 December 2026): Prototypes, Requests and Usage in Adoption.
-  assert.match(tpl, /\['adoption', \['prototypes', 'requests', 'usage'\]\]/);
+  assert.match(tpl, /\{ id: 'prototypes', label: 'prototypes', area: 'adoption'[^\n]*\n\s*\{ id: 'requests', label: 'requests', area: 'adoption'[^\n]*\n\s*\{ id: 'usage', label: 'usage', area: 'adoption'/, 'in the table of pages (00-start.js), in that order');
 });
 
 test('the template\'s heading and paragraph rules reach only its own chrome, never a component in a preview', () => {
@@ -1343,8 +1343,8 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   assert.doesNotMatch(tpl, /<dt>Code last changed<\/dt>/, 'the dates live in the changelog, not the documentation');
   // Changelog: every component's changes by release, newest version first, dated by its tag; one row per ticket (the
   // team's unit of work) with the components its commits touched, each commit a line; a commit for no ticket on its own.
-  assert.match(tpl, /navLink\('history', 'history'\)/, 'called History again, at its address');
-  assert.match(tpl, /\['activity', \['decisions', 'history'\]\]/, 'in the Activity area, after Decisions');
+  assert.match(tpl, /navLink\('history'\)/, 'called History again, at its address');
+  assert.match(tpl, /\{ id: 'decisions', label: 'decisions', area: 'activity'[^\n]*\n\s*\{ id: 'history', label: 'history', area: 'activity'/, 'in the Activity area, after Decisions');
   assert.doesNotMatch(tpl, /Download for (Excel|Claude)|data-il-export/, 'the Documentation page has no downloads');
   assert.match(tpl, /var logHead = \['Date', 'Source', 'What', 'Affects', 'Done by'\]\.map/, 'when, where it comes from, what was done or decided, what it affects, then who did it, each column named');
   assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Done by': [^}]+\} \};/, 'the three columns rows of one moment share are the ones that sort, never What or Affects');
@@ -1506,7 +1506,7 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
   assert.match(tpl, /var TK_FILTER = \[\['', 'All'\], \['colour', 'Colors'\], \['typography', 'Typography'\], \['spacing', 'Spacing'\], \['radius', 'Radii'\], \['motion', 'Motion'\]\];/);
   // The brand kit: the system at a glance, first of the foundations, every value through its token's variable (the
   // brand and mode chosen show), its words on a colour the secondary hue or black or white, whichever reads.
-  assert.match(tpl, /foundationLink\('identity', 'identity'\)/, 'an identity page among the foundations (#brand-kit, its old address, opens it)');
+  assert.match(tpl, /foundationLink\('identity'\)/, 'an identity page among the foundations (#brand-kit, its old address, opens it)');
   assert.ok(tpl.indexOf("foundationLink('identity'") < tpl.indexOf("foundationLink('tokens'"), 'identity first, before the tokens');
   // Every page's address is its name in the menu: rename one, and its address follows.
   // Activity keeps the address it had as History, so every link to it still opens it (the owner's, 1 December 2026).
