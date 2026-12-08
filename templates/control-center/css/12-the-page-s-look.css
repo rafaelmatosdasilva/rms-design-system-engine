@@ -1350,6 +1350,8 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
    and the bottom (the owner's, 3 December 2026): one rule for every bar. Its corners taller by that border, so the ring
    and the fill inside it keep the segmented control's 6px, never 6px wide and 2px high (the owner's, 7 December 2026). */
 .pg-par-sum .cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-block: var(--cc-space-xs) solid transparent; background-clip: padding-box; border-radius: var(--cc-control-radius) / calc(var(--cc-control-radius) + var(--cc-space-xs)); }
+/* Its focus ring round the pill it draws, inside the clear border that makes it shorter: the bar's own edge, which clips, never cuts it. */
+.pg-par-sum .cc-chips .cc-chip:focus-visible:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { outline-offset: calc(var(--cc-focus-offset) - var(--cc-space-xs)); }
 /* The map's Tokens and Components chips: each its mark before its name, as a status chip has its dot (the owner's,
    7 December 2026), drawn as every mark of the page is. */
 /* The token map's Sort and Start from: as wide as its chips, not stretched across the bar. */

@@ -64,7 +64,7 @@
    size, the chips beside it scroll sideways (fading where more of them is), and Components' search shrinks before it goes. */
 .cc-tk-filter:not(#cc-none):not(#cc-none-2), .cc-cards-filter:not(#cc-none):not(#cc-none-2) { flex-wrap: nowrap; }
 :is(.cc-tk-filter, .cc-cards-filter) > .cc-view-switch { flex: none; }
-.cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: var(--cc-space-xxs); box-sizing: border-box; }   /* room above and below so the scroll edge never clips a chip's outline or corners */
+.cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: calc(var(--cc-space-xxs) + var(--cc-focus-offset) * 2); box-sizing: border-box; }   /* room above and below so the scroll edge never clips a chip's outline or corners */
 .cc-tk-filter > .cc-chips::-webkit-scrollbar { display: none; }
 .cc-cards-filter > .cc-cards-find { flex: 0 1 auto; min-width: 0; }
 .cc-cards-filter > .cc-cards-find .cc-search-field { min-width: 0; }
@@ -72,3 +72,6 @@
    would cut the menu to the row's height. */
 .cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }
 .cc-tk-filter > .cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none):not(#cc-none-2) { overflow: visible; }
+
+/* A switch clips what is inside its border, so the ring of its focused half is drawn inside that half, never cut. */
+.cc-switch--default:not(#cc-none) > :focus-visible:not(#cc-none-2) { outline-offset: calc(-2px - var(--cc-focus-offset)); }

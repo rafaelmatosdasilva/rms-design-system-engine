@@ -19,7 +19,7 @@
 }
 @media (max-width: 720px) {
   /* The filters over a table on one line that swipes, from the screen's edge to the other. */
-  .cc-chips { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: 2px var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); }
+  .cc-chips { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: calc(2px + var(--cc-focus-offset) * 2) var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); }
   .cc-chips::-webkit-scrollbar { display: none; }
   .cc-chips > * { flex: none; }
   .cc-search-flyout > .cc-chips { margin-inline: calc(-1 * var(--cc-space-s)); padding: var(--cc-space-s); }   /* the search's own, as it was */
