@@ -173,7 +173,7 @@
       var one = cs.length === 1, u = one ? urls[0] : urls[0].replace(/([?&])node-id=[^&#]*&?/, '$1').replace(/[?&]$/, '');
       return '<p class="cc-see">' + sysButton('a', 'See in Figma', ' href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(one ? 'Open ' + cs[0] + ' in Figma' : 'Open the Figma file') + '" data-see="cc-cx-figma"', null, null, FIGMA_SVG) + '</p>';
     };
-    var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Copies the decision: paste it in your agent'); };
+    var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Sends the decision to your agent'); };
     var decideRow = function (btns) { return '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
     var rowHTML = function (r, i) {
       return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
@@ -1505,12 +1505,12 @@
       all = all || {};
       var said = function (k) { return all[k] ? ' data-il-all-' + k + '="' + esc(all[k]) + '"' : ''; };
       var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + IL_DO.map(function (d) {
-        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
-      }).join('') + '<span class="cc-decide-said" role="status"></span></div>' : '';
+        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
+      }).join('') + '<span class="cc-decide-said"></span></div>' : '';
       return '<div class="cc-il-group-decide" data-il-group="' + key + '"' + said('approve') + said('change') + said('drop') + '>' + (bare ? '' : '<div class="cc-il-group-head"><strong>' + esc(head + ' (' + n + ')') + '</strong></div>') + (intro || '') + (items.length ? '<ul class="cc-il-points' + (bare && items.length === 1 && !quiet.length ? ' cc-il-points--one' : '') + '">' + items.join('') + '</ul>' : '') + acts
         + (quiet.length ? '<div class="cc-il-quiet"><ul class="cc-il-points">' + quiet.join('') + '</ul>'
           // its own way to say yes, a button as the group's: it copies the decision on these alone
-          + '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head + ', optional') + '">' + sysButton('button', quiet.length === 1 ? 'Turn it on' : 'Turn all ' + quiet.length + ' on', ' data-il-all="' + key + '" data-il-do="approve" data-il-quiet title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-btn--l cc-btn--approve', null, decideMark('approve')) + SAID + '</div></div>' : '') + '</div>';
+          + '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head + ', optional') + '">' + sysButton('button', quiet.length === 1 ? 'Turn it on' : 'Turn all ' + quiet.length + ' on', ' data-il-all="' + key + '" data-il-do="approve" data-il-quiet title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--approve', null, decideMark('approve')) + SAID + '</div></div>' : '') + '</div>';
     };
     // A group's decision, in the person's words: the group's own words for it when it has them (all: "Approve all 3
     // drafts"), else each item's in turn (steps: those the group proposes, never one it has no ground for).
@@ -1832,7 +1832,7 @@
         var all = e.target.closest('[data-il-all]');
         if (all && box) {
           var k = all.getAttribute('data-il-do'), g = all.closest('[data-il-group]'), q = all.hasAttribute('data-il-quiet'), shown = Array.prototype.filter.call(g.querySelectorAll('[data-il-item]'), function (it) { return !!it.closest('.cc-il-quiet') === q; });
-          copyText(ilGroupDecision(box.getAttribute('data-il-on'), q ? null : g.getAttribute('data-il-all-' + k), shown.map(function (it) { return it.getAttribute('data-il-' + k); })), all, all.parentNode.querySelector('.cc-decide-said'), PASTE);
+          toAgent(ilGroupDecision(box.getAttribute('data-il-on'), q ? null : g.getAttribute('data-il-all-' + k), shown.map(function (it) { return it.getAttribute('data-il-' + k); })), all, all.parentNode.querySelector('.cc-decide-said'), e);
           return;
         }
       };

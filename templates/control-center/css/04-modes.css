@@ -75,6 +75,19 @@
 .cc-dialog-title.is-danger { color: var(--cc-danger); }
 .cc-dialog-text { margin: 0 0 var(--cc-space-xl); font-size: var(--cc-m); line-height: var(--cc-lh); color: var(--cc-text-2); }
 .cc-dialog-acts { display: flex; justify-content: flex-end; gap: var(--cc-space-s); }
+.cc-decide-said:has(.cc-agent-now) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-top: var(--cc-space-xs); padding-top: var(--cc-space-m); border-top: var(--cc-line); }   /* a line apart from the buttons above it (the owner's, 8 December 2026) */
+.cc-agent-now { display: inline-flex; align-items: center; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); opacity: 0.8; }   /* the agent requests go to, under their buttons: the page's label face, quieter (the owner's, 8 December 2026) */
+.cc-agent-menu { right: auto; width: max-content; min-width: 14rem; }   /* "Send to", under the button clicked (27-changelog.js → chooseAgent) */
+.cc-agent-menu-head { padding: var(--cc-space-xs) var(--cc-space-m) var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.cc-agent-menu-name { margin-right: auto; padding-right: var(--cc-space-l); }
+.cc-agent-menu-key { flex: none; width: 1em; height: 1em; }   /* the tick on the agent in use, drawn in line as the marks are */
+.cc-agent-menu [aria-checked="true"] { background: var(--cc-hover-fill); font-weight: var(--cc-heading-weight); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
+.cc-agent-menu [aria-checked="false"] { color: var(--cc-text-2); }   /* the others quieter: words a little, marks more (the owner's, 8 December 2026) */
+.cc-agent-menu [aria-checked="true"] > svg:first-child { color: var(--cc-text); }   /* each mark placed as the Export menu's are (.cc-menu-item > svg) */
+.cc-agent-menu [aria-checked="false"] > svg:first-child { color: var(--cc-muted); }
+.cc-agent-swap { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-text); }   /* the agent's mark in a sent request's button, where its own mark was (27-changelog.js → agentMark) */
+.cc-dd-icon { display: inline-flex; flex: none; width: 1em; height: 1em; margin-right: var(--cc-space-s); vertical-align: -0.125em; }   /* an agent's mark before its name in the line under the buttons (27-changelog.js → agentLine) */
+.cc-dd-icon svg { width: 100%; height: 100%; }
 .cc-dd-option { border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); font-size: var(--cc-s); color: var(--cc-text); cursor: pointer; }
 .cc-dd-option.is-active { background: var(--cc-hover-fill); }
 .cc-dd-option + .cc-dd-option { margin-top: var(--cc-space-xxs); }   /* each option a little apart, so two marked ones never touch */

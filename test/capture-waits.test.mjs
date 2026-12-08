@@ -74,9 +74,16 @@ test('in Chrome: the Rules page says which checks wait, with the request to copy
     // Requests too, always in the menu below Prototypes, with the same empty state.
     const req = await run(`(() => { const n = document.querySelector('#requests .cc-soon-page'); const nav = [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')); return n && { head: n.querySelector('.cc-soon-head').textContent, soon: (n.querySelector('.cc-soon-name') || {}).textContent, below: nav.indexOf('#requests') > nav.indexOf('#prototypes') }; })()`);
     assert.deepEqual(req, { head: 'What your prototypes ask for', soon: 'Coming soon', below: true });
-    // The Refresh Figma request is copied by the one copy button every page uses, which says what to do once clicked.
+    // The Refresh Figma request goes to the person's agent by the one button every page uses for it. The first click
+    // asks where, at the button (Send to): the agents the engine supports in full, and Copy only. Copy only is picked
+    // here; the button says it is copied, and the line under it says so from then on.
     await run(`document.querySelector('#rules .cc-cx-wait [data-copy]').click()`);
-    assert.ok(await waitForTrue(send, sessionId, `/^(Paste it in your agent|Selected: Press)/.test(document.querySelector('#rules .cc-cx-wait .cc-decide-said').textContent)`, { attempts: 100 }), 'the line under the button says what to do');
+    const ways = await run(`[...document.querySelectorAll('.cc-agent-menu [data-way]')].map((x) => x.getAttribute('data-way')).sort()`);
+    assert.deepEqual(ways, ['claude', 'claude-terminal', 'copy'], 'Send to offers only the agents the engine supports, and Copy only');
+    await run(`document.querySelector('.cc-agent-menu [data-way="copy"]').click()`);
+    assert.ok(await waitForTrue(send, sessionId, `/^(Copied|Press)/.test(document.querySelector('#rules .cc-cx-wait [data-copy]').textContent.trim())`, { attempts: 100 }), 'the button says the request is copied');
+    assert.equal(await run(`document.querySelector('#rules .cc-cx-wait .cc-decide-said').textContent`), 'Copies the requestSwitch', 'the line under the button says what a click does, with Switch');
+    assert.equal(await run(`!!document.querySelector('.cc-agent-menu')`), false, 'the menu is gone once an agent is picked');
     assert.doesNotMatch(await run(`document.body.innerText`), /Claude Code/, 'no agent named anywhere on the page');
     assert.deepEqual(errors, []);
     close();

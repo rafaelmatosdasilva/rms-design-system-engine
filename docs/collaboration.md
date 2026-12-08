@@ -346,7 +346,7 @@ Every table shows each mode as a column of its own, side by side, never a switch
 - **Iconography.** Grouped by size, shown at the size Figma gives them, with their stroke widths.
   - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `controlCenter.iconSource` names either one.
 
-A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request to copy), else nothing to do but wait.
+A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request for your agent), else nothing to do but wait.
 
 A token shows only when the token check finds it equal to Figma in every mode. Anything named after a component, its colours or sizes, is shown in that component instead.
 
@@ -375,6 +375,16 @@ The control center is held to what a page owes the people who read it, as a prod
 ### Modes
 
 Each component and foundation has its own switch for each mode collection, and the page has one for colour. By default everything follows your device (Dark when it is set to dark, Phone sizes in a narrow window) until you pick a mode. A mode your code has no CSS for yet is shown as such, never drawn with Figma's values.
+
+### Requests for your agent
+
+Every button that asks your agent for something (approve the drafts, answer a question, refresh Figma) sends the request to it.
+
+- **Claude Code opens with the request written in.** In its app, or in a terminal in your project's clone. Nothing is sent by itself: you read the request and press Enter there. A request too long for the link is copied instead.
+- **You choose once, at the button.** The first click asks where, in a small Send to menu under it: Claude Code, Claude Code in a terminal, or Copy only. Your choice is kept in your browser, and the line under the buttons says what a click does ("Opens in Claude Code"), with Switch to change it. Alt-click (Option on a Mac) asks again.
+- **Only the agents the engine supports in full.** Claude Code today. Codex and Cursor join the menu once they run every feature; until then, Copy only puts a request on your clipboard for any agent.
+- **A page opened from its file opens the agent in your project.** A page served from anywhere else names no folder: the page may be published.
+- **Your team can choose for everyone.** `controlCenter.agent` in `ds-config.json` sets where requests go when nobody has chosen in their browser: `"claude"` (the Claude app), `"claude-terminal"` (a terminal) or `"copy"`. Unset, the first click asks. Each person's own choice wins.
 
 ### The keyboard
 
