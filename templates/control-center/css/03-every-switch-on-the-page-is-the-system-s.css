@@ -46,12 +46,21 @@
 .cc-btn--icon:disabled { cursor: not-allowed; opacity: 0.4; }
 .cc-btn--icon[hidden] { display: none; }
 .cc-btn--icon svg { width: var(--cc-mark); height: var(--cc-mark); }
-/* Actions in cells, for anything that ends in a few actions (a row, a card, a node): the page's own icon buttons, each a
-   cell as tall as the group, a faint line before each (the owner's, 8 December 2026: every button shared, none made for
-   one place). Whatever holds it only places it. */
-:root { --cc-cell-act: calc(var(--cc-space-xxl) + var(--cc-space-m)); }   /* one cell's width, for what gives the group its room */
-.cc-cell-acts { display: flex; align-items: stretch; }
-.cc-cell-acts > .cc-btn--icon { width: var(--cc-cell-act); height: auto; border-radius: 0; border-inline-start: var(--cc-line-width, 1px) solid var(--cc-a2); }
+/* Actions at the end of something (a row, a card, a node): the page's own icon buttons exactly as they are everywhere
+   (their size, corners and hover untouched), side by side, centred, the page's separator between two (the owner's,
+   8 December 2026: the most basic button, no button made for one place). Whatever holds it only places it. */
+:root { --cc-cell-act: calc(var(--cc-icon-btn) + var(--cc-space-xs)); }   /* one action and the room after it, for what gives the group its room */
+.cc-cell-acts { display: flex; align-items: center; justify-content: flex-end; gap: var(--cc-space-xs); }
+/* The one separator between things in a row (a bar's filters, a cell's actions): a short line in the line's colour,
+   centred on the row (the owner's, 8 December 2026: one style, wherever a separator is). */
+.cc-sep { flex: none; align-self: center; width: var(--cc-line-width, 1px); height: var(--cc-space-l); background: var(--cc-line-colour); }
+/* In a table, the last cell of a row: as tall as the row and as wide as its actions, ending where the table's last
+   cell ends its words (its right padding, the page's own in a table as wide as the page: the owner's, 8 December
+   2026). A row that opens lights its last action (its arrow) as the pointer comes over any of it, the arrow still (a
+   nudge set it off centre). */
+td:has(> .cc-cell-acts):not(#cc-none):not(#cc-none-2) { height: 1px; width: 1%; padding-top: 0; padding-bottom: 0; padding-left: 0; text-align: right; }
+td > .cc-cell-acts { height: 100%; }
+tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon:hover)) > td > .cc-cell-acts > .cc-btn--icon:last-child { background: var(--cc-switch-hover); color: var(--cc-text); }   /* the row's arrow in its own hover, as if under the pointer (the owner's, 8 December 2026); never while a pill or another action in it is the one hovered */
 /* The page's own tabs, when the system has none: words in a row, the chosen one in the text colour with a line under it. */
 .cc-tabs { display: flex; gap: var(--cc-space-xs); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-a5); }   /* tabs 4px apart over one line that runs the row's whole width, clearer than a table's: a line of each tab's own broke between them and read as a line down each side (the owner's, 22 November 2026) */
 .cc-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--cc-cell-x); border-radius: var(--cc-radius-s) var(--cc-radius-s) 0 0; font: inherit; font-size: var(--cc-control-text); color: var(--cc-muted); white-space: nowrap; cursor: pointer; }
@@ -81,3 +90,8 @@
 
 /* A switch clips what is inside its border, so the ring of its focused half is drawn inside that half, never cut. */
 .cc-switch--default:not(#cc-none) > :focus-visible:not(#cc-none-2) { outline-offset: calc(-2px - var(--cc-focus-offset)); }
+
+/* A segmented control's choice sliding to the option chosen: a copy of the chosen look, carried across, the chosen
+   option's own look held back until it lands (the owner's, 8 December 2026). */
+.cc-switch-glide { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; }
+:is(.cc-switch, [data-cc-seg]).is-gliding > .is-glide-to:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-shadow: none; background-color: transparent; }

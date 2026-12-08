@@ -24,7 +24,7 @@ test('the page is made of the rows a component\'s own area shows, and the try fi
   assert.match(tpl, /if \(target\.id === 'accessibility'\) \{ fillA11yPage\(\); setTimeout\(a11ySweep, 300\); \}/, 'opening the page tries every component, as the Status page does');
   assert.match(tpl, /if \(sweepAt >= list\.length\) \{ sweeping = false; pageTrying\(false\);/, 'and the try goes on whichever page is opened, until every component is tried');
   assert.match(tpl, /fillTodoNos\(document\);\n    fillA11yPage\(\);/, 'drawn with the task numbers it shares');
-  assert.match(tpl, /href="#accessibility\?show=differs"/, 'the Status page counts what differs by browser and opens the page on it');
+  assert.doesNotMatch(tpl, /href="#accessibility\?show=differs"/, 'the Status page links to no count of what differs by browser: the page\'s own filter says it (the owner\'s, 8 December 2026)');
   // The component panel loaded ahead and parked out of sight is no person reading: counted as one, it held the try
   // forever after the second component, and the table never filled.
   assert.match(tpl, /\.cc-comp-panel:not\(\[hidden\]\):not\(\.is-parked\)'\)\); \};/);

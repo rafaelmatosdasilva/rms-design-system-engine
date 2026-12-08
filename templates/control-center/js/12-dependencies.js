@@ -140,9 +140,7 @@
       // node selects it, and what it can do comes with the selection, never before): a token's editor, a pencil, when it
       // has components to try a value on, then what it is, an arrow. One in the first column's list not chosen has none.
       var edit = opens && !pick && n.kind === 'token' && canEdit(n);
-      var acts = opens && !pick ? '<span class="cc-cell-acts">'
-        + (edit ? '<button type="button" class="cc-btn cc-btn--icon" data-dep-edit="' + esc(n.id) + '" aria-haspopup="dialog" aria-label="Edit the value of ' + esc(n.name) + '" title="Edit value">' + EDIT_SVG + '</button>' : '')
-        + '<button type="button" class="cc-btn cc-btn--icon" data-dep-detail="' + esc(n.id) + '" aria-label="Open the details of ' + esc(n.name) + '" title="Details">' + USERS_ARROW + '</button></span>' : '';
+      var acts = opens && !pick ? cellActsHTML((edit ? [{ icon: EDIT_SVG, label: 'Edit the value of ' + n.name, title: 'Edit value', attrs: ' data-dep-edit="' + esc(n.id) + '" aria-haspopup="dialog"' }] : []).concat([{ icon: USERS_ARROW, label: 'Open the details of ' + n.name, title: 'Details', attrs: ' data-dep-detail="' + esc(n.id) + '"' }])) : '';
       return '<div class="cc-dep-node' + (n.kind === 'token' && unused(n) ? ' is-unused' : '') + (at ? ' is-at' : '') + '"' + (acts ? ' style="--cc-acts: ' + (edit ? 2 : 1) + '"' : '') + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
         + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</button>'   // no mark of its own: pressed again it lets go, as every node does (the owner's, 6 December 2026)
         + acts + '</div>';
@@ -230,7 +228,7 @@
       reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + LEGEND;   // its editor is on its node (the owner's, 8 December 2026)
     };
     // A component's live preview, as its card on the Components page draws it.
-    var canEdit = function (n) { return !!(n && n.v && flat(walk(n, 'readBy', 12), 'component').some(function (c) { return thumbOf(c); })); };   // a value to try, and a component it shows on
+    var canEdit = function (n) { return !!(n && n.v); };   // every token with a value can be edited, shown on a component or not (the owner's, 8 December 2026)
     var thumbOf = function (c) { return c.page && document.querySelector('#components .cc-card[href="#' + cid(c.name) + '"] .cc-thumb-live'); };
     var hexOf = function (v) { var x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = v; return /^#[0-9a-f]{6}$/i.test(x.fillStyle) ? x.fillStyle : ''; };
     // The token editor: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
@@ -239,7 +237,6 @@
     var whatIf = function (n, from) {
       if (!n || n.kind !== 'token' || !n.v || !window.CC || !CC.openPanel) return false;
       var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName).filter(thumbOf);
-      if (!cs.length) return false;
       var now = getComputedStyle(document.documentElement).getPropertyValue(n.v).trim(), hex = CSS.supports('color', now) ? hexOf(now) : '';
       var chain = [n].concat(al), inChain = {}; chain.forEach(function (x) { inChain[x.id] = x; });
       // Each component through the token of the chain it reads: the one tried, or the alias it reaches it by.
@@ -451,7 +448,12 @@
               return '<figcaption><a href="#' + cid(c.name) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(c.name) + '</a>' + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">Not drawn</span>' : '') + '</figcaption>';
             })() + '</figure>';
         }).join('') + '</div></div></div>';
-      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
+      // A token no component shows: its value still edited, the components' side saying so in the page's one empty state.
+      if (!cs.length) grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(0) + '</span></div><div class="cc-empty" role="note">' + emptyHTML('none', 'No component shows it', 'Nothing on this page draws with it, so there is nothing to preview. Its new value still applies wherever it is used.') + '</div></div></div>';
+      // Named as the token's own panel names it: its exported name, Figma's path under it, its groups and Edit value as the
+      // trail (the owner's, 8 December 2026: the title is the token being edited).
+      var tkName = n.v && window.CC_TK && CC_TK.name ? CC_TK.name(n.v) : n.name;
+      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: tkName, sub: tkName !== n.name ? n.name : '', crumbs: ['Tokens'].concat(n.name.split('/').slice(0, -1)).concat(['Edit value']), from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
       // Each alias in the chain is read again on each view tried, so the value runs through it: in the view's own mode only,
       // where the alias reads the chain in that mode. An alias that reads it in Light alone keeps its own Dark value in a
@@ -697,7 +699,7 @@
     // (the owner's, 3 December 2026).
     var narrow = function (col, w, say) {
       var n = 0;
-      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (codeName(k) + ' ' + k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
+      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && !findsIn(codeName(k) + ' ' + k.name + ' ' + k.sub, w); if (!x.hidden) n++; });
       var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
       none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;
       lines();
@@ -716,7 +718,7 @@
     var alignHeads = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.children;
       Array.prototype.forEach.call(cs, function (c) { if (!c.classList.contains('cc-dep-col')) return; var st = getComputedStyle(c); c.style.setProperty('--cc-dep-node-w', (c.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) + 'px'); });   // the column's right line on its nodes' right edge, not past its scrollbar's room
-      Array.prototype.forEach.call(hs, function (h, i) { var c = cs[i]; if (c && c.classList.contains('cc-dep-col') && hs.length === cs.length) { h.style.flex = 'none'; h.style.width = c.getBoundingClientRect().width + 'px'; } else { h.style.flex = ''; h.style.width = ''; } });
+      Array.prototype.forEach.call(hs, function (h, i) { var c = cs[i], col = c && c.classList.contains('cc-dep-col'); if (col && hs.length === cs.length) { h.style.flex = 'none'; h.style.width = c.getBoundingClientRect().width + 'px'; } else { h.style.flex = ''; h.style.width = ''; } if (col) h.style.setProperty('--cc-dep-node-w', c.style.getPropertyValue('--cc-dep-node-w')); else h.style.removeProperty('--cc-dep-node-w'); });   // its search as wide as the nodes under it, not their scrollbar too, chosen or not
     };
     function fit() {
       if (!shown() || !body.offsetHeight) return;   // measured only where it shows

@@ -125,7 +125,7 @@
 .cc-dep-pick { flex: 2 1 0; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); }
 .cc-dep-col-head:not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-xs); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); box-sizing: border-box; height: var(--cc-head-h); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* a table head's look, over the columns */
 .cc-dep-col-head.is-finding > :not(.cc-col-find) { display: none; }   /* finding, the field takes the head as a table's does */
-.cc-dep-col-head .cc-col-find:not(#cc-none) { flex: 1 1 auto; }
+.cc-dep-col-head .cc-col-find:not(#cc-none) { flex: 1 1 auto; max-width: var(--cc-dep-node-w, none); }   /* as wide as the nodes under it (the owner's, 8 December 2026) */
 .cc-dep-node { position: relative; flex: none; }
 .cc-dep-go:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; gap: var(--cc-space-m); width: 100%; min-width: 0; height: auto; min-height: var(--cc-control-h-l); padding: var(--cc-space-s) var(--cc-space-m); text-align: left; overflow: hidden; white-space: normal; }
 .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2) { border-color: var(--cc-text); }   /* the centre, marked as a chosen chip is */
@@ -161,8 +161,8 @@
 /* A node's details: an arrow of its own beside it, apart from the node, which lights what it is linked to. */
 /* A node's actions: the page's cell actions, on the chosen node and every node it lights, at the node's right edge and its
    whole height, its name given back their room (the owner's, 8 December 2026). */
-.cc-dep-node > .cc-cell-acts { position: absolute; top: var(--cc-line-width, 1px); bottom: var(--cc-line-width, 1px); right: var(--cc-line-width, 1px); z-index: 1; }
-.cc-dep-node:not(.is-at):not(.is-lit) > .cc-cell-acts { display: none; }
+.cc-dep-node > .cc-cell-acts { position: absolute; top: var(--cc-line-width, 1px); bottom: var(--cc-line-width, 1px); right: var(--cc-space-s); z-index: 1; }   /* the node's own room at its right, as at its left */
+.cc-dep-node:not(.is-at):not(.is-lit) > .cc-cell-acts { visibility: hidden; opacity: 0; pointer-events: none; }   /* hidden, so it can fade (below) */
 .cc-dep-node:is(.is-at, .is-lit):has(> .cc-cell-acts) > .cc-dep-go:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-acts, 1) * (var(--cc-cell-act) + var(--cc-line-width, 1px)) + var(--cc-space-m)); }
 /* Lit: what the pressed node is linked to, the rest of the map faded. */
 .cc-dep-map.is-lighting .cc-dep-node[data-node]:not(.is-lit) { opacity: 0.35; }
@@ -310,3 +310,19 @@
    shrinks with what is picked (the owner's, 7 December 2026): the value row is a fixed 24px and the pill fits inside it. */
 .cc-wi .cc-wi-mode-field > :is(.cc-wi-val, .cc-wi-link):not(#cc-none):not(#cc-none-2) { height: var(--cc-space-xl); box-sizing: border-box; margin-block: 0; }
 .cc-wi .cc-wi-mode-field > .cc-wi-link > .cc-tk-alias:not(#cc-none):not(#cc-none-2) { height: var(--cc-space-xl); min-height: 0; padding-block: 0; }
+
+/* A node going from unselected to selected eases there, never jumps (the owner's, 8 December 2026): a node lit or let go
+   fades its fill, outline, room and actions, on the page's ease, quickly; the node chosen, drawn anew with the map, fills in and shows its actions. */
+@keyframes cc-dep-pick { from { background-color: var(--cc-a2); border-color: var(--cc-border-hover); border-radius: 0; padding-inline-end: var(--cc-space-m); } }   /* chosen: from under the pointer, as it was clicked */
+@keyframes cc-dep-light { from { background-color: transparent; border-color: var(--cc-line-colour); border-radius: 0; padding-inline-end: var(--cc-space-m); } }   /* lit: from at rest */
+@keyframes cc-dep-round { from { border-radius: 0; } }
+@keyframes cc-dep-acts-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-dep-node, .cc-dep-node > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: background-color var(--cc-move-quick), border-color var(--cc-move-quick), border-radius var(--cc-move-quick), opacity var(--cc-move-quick), padding var(--cc-move-quick); }
+  .cc-dep-node > .cc-cell-acts { transition: opacity var(--cc-move-quick), visibility 0s; }
+  .cc-dep-node:not(.is-at):not(.is-lit) > .cc-cell-acts { transition: opacity var(--cc-fast), visibility var(--cc-fast); }   /* visible till it has faded */
+  .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation: cc-dep-light var(--cc-move-quick); }
+  .cc-dep-node > .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { animation: cc-dep-pick var(--cc-move-quick); }
+  .cc-dep-node:is(.is-at, .is-lit, :has(> .cc-dep-go[aria-pressed="true"])) { animation: cc-dep-round var(--cc-move-quick); }
+  .cc-dep-node:is(.is-at, .is-lit) > .cc-cell-acts { animation: cc-dep-acts-in var(--cc-move-quick); }   /* a node drawn chosen or lit, in every column: its chain fills in with it */
+}

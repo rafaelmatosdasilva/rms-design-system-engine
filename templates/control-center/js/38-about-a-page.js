@@ -329,7 +329,7 @@
 // draws nothing on a button. The search's own chips are a list of kinds, not a page's filters, and only have them between.
 // Put again whenever a bar's chips are drawn again, and touched only when they are not already right, so it never loops.
 function chipSeps(g) {
-  var sep = function (el) { return el && el.classList.contains('cc-chip-sep'); }, bare = !!g.closest('.cc-search-flyout');
+  var sep = function (el) { return el && el.classList.contains('cc-sep'); }, bare = !!g.closest('.cc-search-flyout');
   var items = Array.prototype.filter.call(g.children, function (el) { return !sep(el) && !el.classList.contains('cc-mx-clear'); });
   if (!items.length) return;
   var want = [], kids = Array.prototype.slice.call(g.children);
@@ -338,7 +338,7 @@ function chipSeps(g) {
     && kids.every(function (el, i) { return !sep(el) || (kids[i + 1] && !sep(kids[i + 1]) && !kids[i + 1].classList.contains('cc-mx-clear')) || (!bare && kids[i - 1] === items[items.length - 1]); });
   if (ok) return;
   kids.forEach(function (el) { if (sep(el)) el.remove(); });
-  var html = '<span class="cc-chip-sep" aria-hidden="true"></span>';
+  var html = '<span class="cc-sep" aria-hidden="true"></span>';
   want.forEach(function (el) { el.insertAdjacentHTML('beforebegin', html); });
   if (!bare) items[items.length - 1].insertAdjacentHTML('afterend', html);
 }

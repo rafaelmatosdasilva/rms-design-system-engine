@@ -2014,7 +2014,6 @@
     window.CC_TK.mark = function (name) { var r = tkAll().find(function (x) { return x.t.figma === name; }) || tkOfVar(name); if (!r) return ''; var k = tkKind(r); return k === 'colour' ? TK_PALETTE : TK_MARK[k] || ''; };
     // The Status table's own arrow (it opens what it points at).
     var TK_GO = '<svg class="cc-link-go" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
-    var TK_ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
     // A token's details in a panel from the right, as the Status table opens a component: what it is, its code name, its
     // values in each mode, and the components that use it. Simple, one screen.
     var openTokenPanel = function (name, from) {
@@ -2118,7 +2117,7 @@
       if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
       if (ignore !== 'kind' && state.kind && tkDtcgType(r) !== state.kind) return false;
-      if (state.q) { var q = state.q.toLowerCase(); if (String(r.t.figma).toLowerCase().indexOf(q) < 0 && String(r.t.var || '').toLowerCase().indexOf(q) < 0 && String(tkExportName(r)).toLowerCase().indexOf(q) < 0) return false; }   // its code name or its Figma name alike
+      if (state.q && !findsIn(r.t.figma + ' ' + (r.t.var || '') + ' ' + tkExportName(r), state.q)) return false;   // its code name or its Figma name alike
       return true;
     };
     // The tables of a list of tokens: one a collection, its modes as columns, its tokens under a row naming their group
@@ -2227,7 +2226,7 @@
             if (!mine) return i === 0 ? tkCell(r, r.labels[0], 0, ' colspan="' + FLAT_COLS.length + '"') : '';
             if (fc.m !== mine) return '<td class="cc-tk-na"' + (fc.first ? ' data-mod-start' : '') + '></td>';
             var at = r.labels.indexOf(fc.c); return at < 0 ? '<td></td>' : tkCell(r, fc.c, at, fc.first ? ' data-mod-start' : '');
-          }).join('') + '<td class="cc-tk-open-cell"><button type="button" class="cc-mx-go" data-detail="' + esc(r.t.figma) + '" aria-label="Details of ' + esc(r.t.figma) + '">' + TK_ARROW + '</button></td></tr>';
+          }).join('') + '<td class="cc-tk-open-cell">' + cellActsHTML((tkMapHost && tkMapHost.canTry && tkMapHost.canTry(r.t.figma) ? [{ icon: EDIT_SVG, label: 'Edit the value of ' + r.t.figma, title: 'Edit value', attrs: ' data-tk-edit="' + esc(r.t.figma) + '" aria-haspopup="dialog"' }] : []).concat([{ icon: USERS_ARROW, label: 'Details of ' + r.t.figma, title: 'Details', attrs: ' data-detail="' + esc(r.t.figma) + '"' }])) + '</td></tr>';
         });
         var headRow = '<tr' + (ci ? ' class="cc-tk-collhead"' : '') + '><th scope="col" class="cc-token-name-col"' + (ci ? '' : ' data-sort-default') + '>' + (many ? '<b>' + esc(c || 'No collection read yet') + '</b> <span class="cc-tk-n">' + rows.length + '</span>' : 'Name') + '</th>' +
           modes.map(function (m, i) { var fc = flat && FLAT_COLS[i]; return '<th scope="col"' + span(i) + (fc && fc.first && fc.m ? ' class="cc-tk-mod-start"' : '') + '>' + (fc && fc.first && fc.m ? '<span class="cc-tk-th-mod">' + esc(fc.m) + '</span>' : '') + esc(m) + '</th>'; }).join('') + '<th scope="col" class="cc-tk-open-cell"><span class="cc-hidden-text">Details</span></th></tr>';
@@ -2400,7 +2399,7 @@
       var fill = lazyDraw(sec, function () { box.innerHTML = tkTablesHTML(rows); tkHeadRoom(box); }); fill(); DRAWERS.push(fill);   // drawn when its page shows, again on a brand change
       var go = function (coll, group, token) { location.hash = '#tokens?' + (coll ? 'collection=' + encodeURIComponent(coll) + '&' : '') + (group ? 'group=' + encodeURIComponent(group) + '&' : '') + (token ? 'token=' + encodeURIComponent(token) : '').replace(/&$/, ''); };
       box.addEventListener('click', function (e) {
-        var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
+        var ed = e.target.closest('[data-tk-edit]'); if (ed) { tkMapHost.whatIf(ed.getAttribute('data-tk-edit'), ed); return; } var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
         var tr = !e.target.closest('button, a') && e.target.closest('tr[data-token]'); if (tr) { openTokenPanel(tr.getAttribute('data-token'), tr.querySelector('[data-detail]')); return; }
         var a = e.target.closest('.cc-tk-alias'); if (a) { var name = a.getAttribute('data-alias'), to = tkRows.find(function (r) { return r.t.figma === name; }); if (to) go(to.coll, to.path.slice(0, -1).join('/'), name); return; }
       });
@@ -2409,7 +2408,7 @@
     // An alias opens the token it points at: its collection and group, the row in view and marked a moment.
     tables.addEventListener('click', function (e) {
       if (e.target.closest('[data-tk-more]')) { draw._all = true; draw(); return; }
-      var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
+      var ed = e.target.closest('[data-tk-edit]'); if (ed) { tkMapHost.whatIf(ed.getAttribute('data-tk-edit'), ed); return; } var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
       var tr = !e.target.closest('button, a') && e.target.closest('tr[data-token]'); if (tr) { openTokenPanel(tr.getAttribute('data-token'), tr.querySelector('[data-detail]')); return; }
       var a = e.target.closest('.cc-tk-alias'); if (!a) return;
       var name = a.getAttribute('data-alias'), to = tkRows.find(function (r) { return r.t.figma === name; }); if (!to) return;
