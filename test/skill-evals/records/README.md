@@ -373,5 +373,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-01-the-rename-carried-into-what` | The 25 guide tasks on Haiku (engine fc8d333f) | "The rename carried into what main added while this branch waited" |
 | `2026-12-02-merge-main-the-control-center` | The 25 guide tasks on Haiku (engine b4de10a8) | "Merge main: the control center's rename (#805) carried into this branch's work" |
 | `2026-12-06-figma-pages-chosen-and-left` | The 25 guide tasks on Haiku (engine e07156a1) | "Figma pages chosen and left out, counts kept unitless, setup without hooks said" |
+| `2026-12-07-the-reason-a-value-holds` | The 25 guide tasks on Haiku (engine 38af4eaf) | "The reason a value holds, in front of the agent before it moves it" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
