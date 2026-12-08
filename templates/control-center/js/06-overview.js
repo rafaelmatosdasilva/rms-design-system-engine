@@ -5,7 +5,7 @@
   /* ── Overview ─────────────────────────────────────────────────────────────────────────────────────────────── */
   // The menu's first group under its own label, as Foundations and Components are under theirs.
   (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Audit'; nav.appendChild(lab); })();
-  navLink('index', 'index'); nav.querySelector('a[href="#index"]').hidden = true;   // the index stays built, off the menu: the page opens on Status
+  navLink('index');   // the index stays built, off the menu: the page opens on Status
   var ov = document.getElementById('index');
   if (START && START !== 'index') ov.hidden = true;   // built hidden, as the other pages (section)
   document.getElementById('cc-hero-title').textContent = DATA.title || 'Design system';
@@ -132,7 +132,7 @@
   // Components is a page of Foundations (the owner's, 3 December 2026): the components' cards, each opening its page.
   // The same cards as the index's, moved, never a second copy.
   var CSEC = null;
-  if (cGrid) { hr(); navLink('components', 'components'); navCount('components', cGrid.querySelectorAll(':scope > .cc-card').length); CSEC = section('components', 'Foundations', 'Components', ''); var cGroup = cGrid.parentElement, cHead = cGroup.querySelector(':scope > h3'); if (cHead) cHead.remove(); CSEC.appendChild(cGroup); }
+  if (cGrid) { hr(); navLink('components'); navCount('components', cGrid.querySelectorAll(':scope > .cc-card').length); CSEC = section('components', 'Foundations', 'Components', ''); var cGroup = cGrid.parentElement, cHead = cGroup.querySelector(':scope > h3'); if (cHead) cHead.remove(); CSEC.appendChild(cGroup); }
   // Components and Templates show their cards in a grid or as a list (the owner's, 3 December 2026): the page's one
   // switch beside the title, as Prototypes has, kept in the address and on this device.
   function cardsView(sec, grid, key, cols) {
@@ -760,7 +760,7 @@
   // Status: how the system stands, its four numbers at the top (fillHealth), then everything still open by kind, each
   // with who does it (fillTodo, its lists once the accessibility checks below are defined). Once two pages, Health and
   // Tasks: their addresses open it.
-  hr(); navLink('status', 'status');
+  hr(); navLink('status');
 
   // A column's own search (the owner's, 3 December 2026): a search mark beside the column's name opens the head into the
   // page's search field. Escape, or leaving it empty, gives the name back, and a press anywhere outside the head closes it,
