@@ -35,6 +35,9 @@ test('is there a component the system does not have: answered by a rule for ever
   // A rule about one kind or one component answers for that one only; a rule for every case answers them all.
   const specific = absentComponent(names, { layer: { ...layer, entities: [...layer.entities, { kind: 'entry', name: 'A11y', rules: [{ text: 'Do not invent a custom alert component.' }] }, { kind: 'entry', name: 'Slots', rules: [{ text: 'Never invent a `headerSlot` component.' }] }] } });
   assert.equal(specific.rule, null);
+  // The rule the control center suggests, word for word, on the system's own page, answers it.
+  const own = absentComponent(names, { layer: { ...layer, system: { sections: [{ title: 'Rules', text: '- Use only the components in this system. If none fits, say so and ask before building one.' }] } } });
+  assert.equal(own.rule?.where, 'the system', 'the engine\'s own suggestion is read as the rule');
   const general = absentComponent(names, { more: [{ name: 'AGENTS.md', lines: ['- Never invent a component: if none fits, say so and ask.'] }], layer });
   assert.deepEqual([general.rule?.where, general.answered === general.asked], ['AGENTS.md', true]);
   assert.match(questionLines(null, general)[0], /^Is there a component the system does not have\? Answered: AGENTS\.md says/);
