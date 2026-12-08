@@ -1,0 +1,44 @@
+# The README shows one screen of real output: a control center this engine builds, published from the design
+# system's own repository. Every merge here is meant to reach it.
+#
+# Nothing here can see whether it did. A page that stops being rebuilt does not break - it keeps answering 200 with
+# the last thing built, still a page, quietly describing an engine from last week. That is the same risk badges.yml
+# names for the README's badges, and it happened: the example sat six days behind main, its workflow disabled after
+# failing, and the failing was GitHub Pages never having been configured on that repository. Two layers deep, and
+# invisible from here.
+#
+# So this asks the state, the way badges.yml and release-due.yml do, and never an event: it reads the stamp the
+# published page carries (stamp.mjs writes it into every control center) and compares that engine with main. Asking
+# the page rather than the other repository's runs is the point - a disabled workflow has no failing runs to find.
+name: example fresh
+
+on:
+  schedule:
+    # Off the hour, for the reason the other schedules here carry: a run on the hour waits longest and is dropped most.
+    - cron: '41 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: example-fresh
+
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Is the public example still being rebuilt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node lib/example-fresh.mjs check
