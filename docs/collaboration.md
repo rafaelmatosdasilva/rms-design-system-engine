@@ -44,6 +44,7 @@ How the engine publishes the living control center and the playground. What each
 - **The component panel downloads nothing twice.** The panel is the page again, in a frame. It takes the data the page around it already holds, so a host that sends no cache header costs no second download.
 - **One template for every project.** Every project fills the same template (`templates/control-center.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`controlCenter.template` in `ds-config.json`).
 - **The template comes in parts.** Its file is the page's frame; its styles and its script are parts of their own under `templates/control-center/` (`css/` and `js/`, one area of the page each, such as the Overview, the Tokens page or the Status page), joined in order when the page is built. A change is reviewed and tested one area at a time, and the page they make is the same. A project's own template can be one file, or use parts the same way (a line `/*@part …*/` in its styles, `//@part …` in its script).
+- **Its pages in one table.** Every page of the control center is listed once, at the top of its script: its address, its name in the menu, its area and its order there, and when it is built. The parts that build a page name it by its address, and the menu is laid out from the table, so adding, moving or renaming a page is a change to that table alone.
 
 ### Rebuilt when you ask
 
