@@ -257,15 +257,15 @@
   // with no agent's prefix. Every agent the engine runs in takes it as written: Claude Code's and Codex's hooks route a
   // request that starts with it (guard.mjs), and Cursor's guide routes it (agent-rules.mjs). Nobody picks an agent.
   var ENGINE = String(DATA.engineCommand || 'rms-design-system-engine').replace(/^[/$]+/, '');   // a page built before the command lost its prefix too
-  // The one way the page hands a request to the person's agent (the owner's, 23 November 2026): a button that copies it,
-  // with its decision's mark, and the line under it that says it was copied (SAID, once for the buttons beside it). The
-  // agent is never named: it is whichever one the person uses. One handler below serves every such button.
-  var PASTE = 'Paste it in your agent';
-  var SAID = '<span class="cc-decide-said" role="status"></span>';
+  // The one way the page hands a request to the person's agent (the owner's, 23 November 2026): a button with its
+  // decision's mark, and the line under it that says where the request went (SAID, once for the buttons beside it).
+  // Which agent is the person's choice, asked at the first click (toAgent, 27-changelog.js; the owner's, 8 December
+  // 2026). One handler below serves every such button.
+  var SAID = '<span class="cc-decide-said"></span>';   // the agent the requests go to, and Change (27-changelog.js → agentLine)
   function copyAction(label, text, mark, title) {
-    return sysButton('button', label, ' data-copy="' + esc(text) + '" title="' + esc(title || 'Copies the request: paste it in your agent') + '"', 'cc-btn--l' + (mark ? ' cc-btn--' + mark : ''), null, mark ? decideMark(mark) : null);
+    return sysButton('button', label, ' data-copy="' + esc(text) + '" title="' + esc(title || 'Sends the request to your agent') + '"', 'cc-btn--l' + (mark ? ' cc-btn--' + mark : ''), null, mark ? decideMark(mark) : null);
   }
-  document.addEventListener('click', function (e) { var cp = e.target.closest && e.target.closest('[data-copy]'); if (cp) copyText(cp.getAttribute('data-copy'), cp, cp.parentNode.querySelector('.cc-decide-said'), PASTE); });
+  document.addEventListener('click', function (e) { var cp = e.target.closest && e.target.closest('[data-copy]'); if (cp) toAgent(cp.getAttribute('data-copy'), cp, cp.parentNode.querySelector('.cc-decide-said'), e); });
   // A request to copy, written out above its button: the words it starts with, and "…" where the person's own go.
   function askHTML(ask, label) { return '<div class="cc-ask"><code>' + esc(ask) + '…</code>' + copyAction(label, ask, 'approve') + SAID + '</div>'; }
   // A page with nothing on it yet (the owner's, 23 November 2026): its menu mark drawn large, what it will hold, and how
