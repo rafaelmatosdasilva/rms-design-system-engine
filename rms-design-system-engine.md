@@ -77,8 +77,7 @@ reference it points to say, never from memory or from this table alone.
 |---|---|
 | to check one component or part ("audit the chip", "verifica o badge") | `audit-component` |
 | the whole design system checked | `full-audit` |
-| the Figma data refreshed, or it is stale | `refresh-figma` |
-| the frames the team's pages are built from kept as page templates (a link to them) | `refresh-figma` |
+| the Figma data refreshed, or it is stale; or the frames the team's pages are built from kept as page templates (a link to them) | `refresh-figma` |
 | to set the parity up (no `ds-config.json` yet) | `first-setup` |
 | to add a GitLab or Notion guidelines link, or where the intent layer is | `guidelines-links` |
 | a difference fixed (in code, or what to change in Figma) | `fix-a-difference` |
