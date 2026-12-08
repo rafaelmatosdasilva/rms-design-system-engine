@@ -13,7 +13,7 @@ import { tempDir } from './helpers.mjs';
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 import {
   PW_VERSION, PW_INTEGRITY, intact, pwCacheDir, findPlaywright, pwBrowsersRoot, revisionOf, pwBrowser, drivenBy,
-  extractTgz, fetchPlaywright, playwrightHere, playwrightLine,
+  extractTgz, fetchPlaywright, playwrightHere, playwrightLine, installBrowsers,
 } from '../lib/playwright.mjs';
 import { openBrowser } from '../lib/page-driver.mjs';
 import { altTabIn, untriedIn, browserRows } from '../lib/a11y-browsers.mjs';
@@ -77,6 +77,27 @@ function standInPlaywright(dir, version = PW_VERSION) {
     { name: 'webkit', revision: '2388', revisionOverrides: { mac14: '2251', 'mac14-arm64': '2251' } },
   ] }));
 }
+
+test('a browser Playwright builds none of for this operating system is said as that, not as a step to run again', () => {
+  const dir = tempDir('pw-install-');
+  // Playwright's own install command, standing in: what it writes, and on which stream, is what the real one does.
+  const cli = (body) => writeFileSync(join(dir, 'cli.js'), body);
+  try {
+    cli('process.exit(0);');
+    assert.deepEqual(installBrowsers({ dir }), { ok: true, unsupported: [], says: null, platform: null });
+    // It refuses by name, on its stdout, and leaves with a failure's code.
+    cli("console.log('Failed to install browsers');\nconsole.log('Error: ERROR: Playwright does not support firefox on mac12');\nprocess.exit(1);");
+    const r = installBrowsers({ dir });
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.unsupported, ['firefox'], 'the browser it will not build, by its own words');
+    assert.equal(r.platform, 'mac12', 'and the operating system it named');
+    // A failure that might pass next time is not that: nothing is said to be unsupported.
+    cli("console.error('Error: socket hang up');\nprocess.exit(1);");
+    const off = installBrowsers({ dir });
+    assert.equal(off.ok, false);
+    assert.deepEqual(off.unsupported, [], 'offline is a step to run again, and is left as one');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('Playwright is found in the project first, then in the engine\'s cache, and never when it is turned off', () => {
   const root = tempDir('pw-root-'), home = tempDir('pw-home-');
