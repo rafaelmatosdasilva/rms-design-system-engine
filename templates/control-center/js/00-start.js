@@ -293,8 +293,37 @@
       + '<ol class="cc-soon-flow">' + steps.slice(0, 3).map(function (t, i) { var p = String(t).split('|'); return '<li><span class="cc-soon-n"><i>' + (i + 1) + '</i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><strong>' + esc(p[0]) + '</strong>' + (p[1] ? '<span>' + esc(p[1]) + '</span>' : '') + '</li>'; }).join('') + '</ol></div></div>';   // no scene and nothing moving: the page's ground says it is being built (the owner's, 1 December 2026)
   }
   function soonLabel() { return '<span class="cc-soon" role="note"><span class="cc-soon-dot" aria-hidden="true"></span>Coming soon</span>'; }
+  // Every page of the control center, in one table: its address, the name the menu gives it, the area it sits in and,
+  // by its place here, its order in that area. The areas come in the menu's order. When says what has to hold for the
+  // page to be built: the part that builds it checks that, since only it holds the data, and calls navLink with the
+  // page's address alone. A page whose menu is false is built and opened from elsewhere, with no link of its own.
+  // Foundations in the owner's order, Identity first: the whole system at a glance (6 December 2026), then Brand.
+  // Each component's and each template's page is listed by Components and Templates, never here. Adding, moving or
+  // renaming a page is a change to this table, and test/control-center-pages-table.test.mjs holds the parts to it.
+  var MENU_AREAS = [['audit', 'Audit'], ['foundations', 'Foundations'], ['brand', 'Brand'], ['activity', 'Activity'], ['adoption', 'Adoption']];
+  var MENU_PAGES = [
+    { id: 'index', label: 'index', area: 'audit', menu: false, when: 'always: the page every card starts from, off the menu, since the page opens on Status' },
+    { id: 'status', label: 'status', area: 'audit', when: 'always' },
+    { id: 'rules', label: 'rules', area: 'audit', when: 'always: empty until the code\'s rules are read' },
+    { id: 'accessibility', label: 'accessibility', area: 'audit', when: 'always: empty until a component has its accessibility checked' },
+    { id: 'documentation', label: 'documentation', area: 'audit', when: 'always: empty until the documentation is read' },
+    { id: 'identity', label: 'identity', area: 'foundations', when: 'always: empty until the system has tokens' },
+    { id: 'tokens', label: 'tokens', area: 'foundations', when: 'always: empty until the system has tokens' },
+    { id: 'components', label: 'components', area: 'foundations', when: 'the system has a component' },
+    { id: 'templates', label: 'templates', area: 'foundations', when: 'always: Coming soon until the system lists the frames its pages are made of' },
+    { id: 'typography', label: 'typography', area: 'foundations', when: 'always: coming soon until a text style is read' },
+    { id: 'iconography', label: 'iconography', area: 'foundations', when: 'always: empty until the system has an icon sheet' },
+    { id: 'motion', label: 'motion', area: 'foundations', when: 'always: empty until the system has motion' },
+    { id: 'themes', label: 'themes', area: 'brand', menu: false, when: 'always: opened from the Theme choice\'s Create new theme' },
+    { id: 'decisions', label: 'decisions', area: 'activity', when: 'always' },
+    { id: 'history', label: 'history', area: 'activity', when: 'always: empty until something changed' },
+    { id: 'prototypes', label: 'prototypes', area: 'adoption', when: 'always' },
+    { id: 'requests', label: 'requests', area: 'adoption', when: 'always: empty until something is asked of the system' },
+    { id: 'usage', label: 'usage', area: 'adoption', when: 'always: Coming soon' }
+  ];
+  var MENU_PAGE = {}; MENU_PAGES.forEach(function (p, i) { MENU_PAGE[p.id] = p; p.order = i; });
   // A page's name starts with a capital (Status, Identity, In use); a component's is written as the system names it.
-  function navLink(id, label, parent) { var a = document.createElement('a'); a.href = '#' + id; var l = String(label); if (!/^c-/.test(id)) l = l.charAt(0).toUpperCase() + l.slice(1); a.innerHTML = navMark(id) + '<span class="cc-nav-words">' + esc(l) + '</span>'; a.title = l; (parent || nav).appendChild(a); }   // its name in a box of its own, cut with … when the menu is narrow
+  function navLink(id, label, parent) { var a = document.createElement('a'); a.href = '#' + id; var l = String(label == null ? (MENU_PAGE[id] || {}).label || id : label); if (!/^c-/.test(id)) l = l.charAt(0).toUpperCase() + l.slice(1); a.innerHTML = navMark(id) + '<span class="cc-nav-words">' + esc(l) + '</span>'; a.title = l; if (MENU_PAGE[id] && MENU_PAGE[id].menu === false) a.hidden = true; (parent || nav).appendChild(a); }   // its name in a box of its own, cut with … when the menu is narrow
   // How many a page holds, at its menu item's right in the count's small badge (the owner's, 3 December 2026:
   // Components and Tokens)
   // Nothing to show, one look everywhere (the owner's, 3 December 2026): a mark, what is missing, what to try, left in
