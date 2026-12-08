@@ -176,7 +176,7 @@
     var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Sends the decision to your agent'); };
     var decideRow = function (btns) { return '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
     var rowHTML = function (r, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A column head sorts by it; clicked again, the other way round. A name A to Z, a share and a status with what is
     // most open first; rules of the same value keep the page's own order. A row keeps its number (data-cx-row), so it
@@ -524,7 +524,7 @@
         + '<td>' + (versionOf(x) ? esc(versionOf(x)) : '<span class="pg-dim">' + (x.screen ? 'This build' : 'Not checked') + '</span>') + '</td>'
         + '<td>' + (x.screen ? '<span class="pg-dim">Designed in Figma</span>' : x.asked && x.asked.by ? esc(x.asked.by) : '<span class="pg-dim">Not known</span>') + '</td>'
         + '<td>' + (x.screen ? '<span class="pg-dim">Not known</span>' : day(x.asked && x.asked.at)) + '</td>'
-        + '<td data-sort-value="' + s[2] + '">' + protoDot(x) + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+        + '<td data-sort-value="' + s[2] + '">' + protoDot(x) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A card: its widest screen in small, its name, its product with who asked and when, its status.
     var cardHTML = function (x, i) {
@@ -669,7 +669,7 @@
     var dot = parDot;
     var KIND = { component: 'A component', option: 'An option', token: 'A token', icon: 'An icon', layout: 'A layout', pattern: 'A pattern' };
     var rowHTML = function (x, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-req-row="' + i + '" data-chip="' + esc(x.status === 'merged' ? 'closed' : x.status) + '"><td><strong>' + esc(x.need) + '</strong><span class="pg-par-val">' + esc(KIND[x.kind] || capital(x.kind)) + '</span></td><td>' + (x.count ? esc(x.count + ' prototype' + (x.count === 1 ? '' : 's')) : '<span class="pg-dim">Nobody now</span>') + '</td><td>' + (x.decisionSaid ? esc(capital(x.decisionSaid)) : '<span class="pg-dim">Not decided</span>') + '</td><td>' + dot(ST[x.status][0], ST[x.status][1]) + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-req-row="' + i + '" data-chip="' + esc(x.status === 'merged' ? 'closed' : x.status) + '"><td><strong>' + esc(x.need) + '</strong><span class="pg-par-val">' + esc(KIND[x.kind] || capital(x.kind)) + '</span></td><td>' + (x.count ? esc(x.count + ' prototype' + (x.count === 1 ? '' : 's')) : '<span class="pg-dim">Nobody now</span>') + '</td><td>' + (x.decisionSaid ? esc(capital(x.decisionSaid)) : '<span class="pg-dim">Not decided</span>') + '</td><td>' + dot(ST[x.status][0], ST[x.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     var reqPanel = function (i, from) {
       var x = REQ[i]; if (!x) return;
@@ -1785,7 +1785,7 @@
     var waitsKey = function (d) { return 'waits-' + String(d).toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
     var rowHTML = function (p, i) {
       var c = ilCellsOf(p);
-      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td>' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td>' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A row's own address: its file, the component it is missing for, or the Tokens and system rows by their name.
     var ilKey = function (p, i) { return 'doc:' + (p.tokens ? 'tokens' : p.absent ? 'system' : p.file || p.missingFor || (p.recheckFor ? 'recheck:' + p.recheckFor : null) || p.name || i) + (p._part ? ':' + p._part : ''); };
@@ -1966,7 +1966,7 @@
         // When, then who, each a column of its own, as Activity has them.
         + '<td' + (d.at ? ' data-at="' + esc(d.at) + '"' : '') + '>' + (d.at ? esc(dayShort(d.at)) : '<span class="pg-dim">Not known</span>') + '</td>'   // sorts by its date, not its words
         + '<td>' + (d.by ? esc(d.by) : '<span class="pg-dim">Not known</span>') + '</td>'
-        + '<td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+        + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
     var panel = function (i, from) {

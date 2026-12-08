@@ -621,7 +621,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-knowledge thead th')].map((d) => d.textContent).join('|')`), await run(`[...document.querySelectorAll('#documentation table.cc-il thead th')].map((d) => d.textContent).join('|')`), 'the Documentation page\'s own columns, and the arrow that opens the row');
     // A link in a table to another page of the guide is a link pill, its words then its arrow (a template rule); one out of
     // the guide stays an underlined link.
-    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !a.classList.contains('cc-mx-go') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
+    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
     // What it is, when to use it, Do and don't, its role, an example and its stage (a task when the team has set none):
     // what is still to write, and how, in the row's panel.
     assert.match(docPanel, /What to do[\s\S]*Stage/);
@@ -655,7 +655,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`!!document.querySelector('#status .cc-todo-filter, #status .cc-todo-kind')`), false, 'no tabs of kinds');
     // A row's arrow opens the component's own page in a panel over the table (?embed); a cell's arrow opens it on that
     // area, filtered; the X closes it.
-    const panel = await run(`(() => { document.querySelector('#status tr.cc-mx-row[data-name="chip"] .cc-mx-go:not(.cc-mx-go--cell)').click(); const p = document.getElementById('cc-comp-panel'); return [!p.hidden, p.querySelector('.cc-comp-panel-box').getAttribute('aria-label'), p.querySelector('iframe').getAttribute('data-at'), location.hash]; })()`);
+    const panel = await run(`(() => { document.querySelector('#status tr.cc-mx-row[data-name="chip"] td.cc-mx-open-cell [data-open]').click(); const p = document.getElementById('cc-comp-panel'); return [!p.hidden, p.querySelector('.cc-comp-panel-box').getAttribute('aria-label'), p.querySelector('iframe').getAttribute('data-at'), location.hash]; })()`);
     assert.match(panel[3], /[?&]open=c-chip(&|$)/, 'the address says which component is open');
     assert.deepEqual(panel.slice(0, 2), [true, 'chip']);
     assert.match(panel[2], /[?&]embed#c-chip$/, 'the component\'s own page, alone');
@@ -1255,7 +1255,7 @@ test('a control the system lacks: the page draws its default (segmented control,
   const doc = { addEventListener() {}, querySelectorAll: () => [] };
   const run = (ui) => new Function('DATA', 'esc', 'nudge', 'document', src + 'return { segHTML: segHTML, segSelect: segSelect, tipHTML: tipHTML };')({ ui }, esc, () => {}, doc);
   const d = run({});
-  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');
+  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" data-cc-seg class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');   // marked, so its choice slides like every switch's
   // One segmented control on the page (the owner's, 7 December 2026): the choice outlined in the text colour, no fill.
   assert.match(tpl, /\.cc-switch--default > button:is\(\[aria-pressed="true"\], \.selected\)[^{]*\{ background: transparent; color: var\(--cc-text\); box-shadow: inset 0 0 0 var\(--cc-line-width, 1px\) var\(--cc-text\);/);
   assert.match(tpl, /\.cc-switch--default > button \{[^}]*height: var\(--cc-control-h-s\);/, 'each option the small control\'s 32px, past 24px (WCAG 2.5.8)');
@@ -1273,7 +1273,7 @@ test('a control the system lacks: the page draws its default (segmented control,
   assert.equal(attrs['aria-selected'], 'true');
   // The system's own control, when it has one: its markup and its selected look.
   const s = run({ segmented: segmentedUi([seg]) });
-  assert.match(s.segHTML([{ v: 'a', label: 'A' }], 'Mode'), /^<div aria-label="Mode" class="seg"><button type="button" data-v="a">A<\/button><\/div>$/);
+  assert.match(s.segHTML([{ v: 'a', label: 'A' }], 'Mode'), /^<div aria-label="Mode" data-cc-seg class="seg"><button type="button" data-v="a">A<\/button><\/div>$/);
   // The tip: the system's own trigger, else the page's default one, its words in a bubble the trigger describes.
   assert.equal(d.tipHTML('Counted so', 'How X is counted'), '<span class="cc-tip"><button type="button" class="cc-btn cc-btn--info" aria-label="How X is counted" aria-describedby="cc-tip-1">?</button><span class="cc-tip-bubble" role="tooltip" id="cc-tip-1">Counted so</span></span>');
   assert.equal(run({ tip: { markup: '<button class="info" data-tip="{tip}" aria-label="{name}"></button>' } }).tipHTML('A & B', 'N'), '<button class="info" data-tip="A &amp; B" aria-label="N"></button>');
@@ -1975,10 +1975,9 @@ test('a component named with a note in brackets gives no part to draw, and the p
 test('the Status matrix: only an area\'s pill opens that area; hovering a row lights its arrow, never while a pill is the one hovered', () => {
   const tpl = templateText();
   assert.doesNotMatch(tpl, /cc-mx-cell-go/, 'no cell of its own answers: the rest of it is the row\'s');
-  // The arrow only brightens, no fill behind it (the owner's, 1 December 2026), on its own hover and the row's.
-  assert.match(tpl, /\.cc-matrix \.cc-mx-row\.is-link:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover\)\) \.cc-mx-go \{ color: var\(--cc-text\); \}/);
-  assert.match(tpl, /\.cc-mx-go:hover \{ color: var\(--cc-text\); \}/);
-  assert.doesNotMatch(tpl, /\.cc-mx-go \{[^}]*background: var\(--cc-hover-fill\)/, 'no fill');
+  // Its arrow is the page's shared cell action (the owner's, 8 December 2026), lit with the row, never while a pill is the one hovered.
+  assert.match(tpl, /tr:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover, \.cc-cell-acts > \.cc-btn--icon:hover\)\) > td > \.cc-cell-acts > \.cc-btn--icon:last-child \{ background: var\(--cc-switch-hover\); color: var\(--cc-text\); \}/);
+  assert.doesNotMatch(tpl, /\.cc-mx-go[ :{>]/, 'no arrow button of its own');
   assert.match(tpl, /\.cc-matrix \.cc-mx-row \.cc-btn--s \{ cursor: pointer; \}/);
   assert.match(tpl, /\.cc-btn--s:focus-visible \{ outline: 2px solid var\(--cc-accent\)/, 'the pill keeps its focus ring');
 });

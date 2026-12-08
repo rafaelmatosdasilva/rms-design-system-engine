@@ -185,7 +185,7 @@
     var filter = function () {
       if (!box || !q) return;
       var w = q.value.trim().toLowerCase(), n = 0; clr.hidden = !w;
-      Array.prototype.forEach.call(box.querySelectorAll('tbody tr'), function (tr) { var nm = (tr.querySelector('strong') || tr).textContent.toLowerCase(), on = !w || nm.indexOf(w) >= 0; tr.hidden = !on; if (on) n++; });
+      Array.prototype.forEach.call(box.querySelectorAll('tbody tr'), function (tr) { var nm = (tr.querySelector('strong') || tr).textContent.toLowerCase(), on = findsIn(nm, w); tr.hidden = !on; if (on) n++; });
       none.hidden = n > 0;
     };
     var findIn = function (th) {
@@ -207,7 +207,7 @@
         var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('h3');
         return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? h.innerHTML : '') + '</strong></span></td>'
           + (listOnly ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '')
-          + cols.slice(listOnly ? 2 : 1).map(function (k, i) { return '<td>' + esc(cell(['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+          + cols.slice(listOnly ? 2 : 1).map(function (k, i) { return '<td>' + esc(cell(['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
       }).join('');
       box.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr>' + cols.map(function (k, i) { return '<th' + (i ? '' : ' data-sort-default') + '>' + esc(k) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + body + '</tbody></table></div>';
       grid.insertAdjacentElement('afterend', box);
@@ -765,16 +765,41 @@
   // A column's own search (the owner's, 3 December 2026): a search mark beside the column's name opens the head into the
   // page's search field. Escape, or leaving it empty, gives the name back, and a press anywhere outside the head closes it,
   // what was typed with it, unless o.keep says the press is on a result. One implementation, every column that finds.
+  // Whether a name holds what was typed, word by word: spaces, dashes, slashes, dots and underscores alike, each word
+  // anywhere in it, in any order ("neutral 300" finds primitives/Neutral 300 and --primitives-neutral-300; the owner's,
+  // 8 December 2026). Every column's search matches with it.
+  function findsIn(text, w) {
+    var t = String(text || '').toLowerCase(), joined = t.replace(/[\s\-_\/.]+/g, '');
+    return String(w || '').toLowerCase().split(/[\s\-_\/.]+/).filter(Boolean).every(function (p) { return t.indexOf(p) >= 0 || joined.indexOf(p) >= 0; });
+  }
   function columnFind(th, say, o) {
     var smark = SEARCH_MARK, cmark = CLEAR_MARK;
     th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + smark.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
       + '<span class="cc-search-field cc-col-find" role="search" hidden>' + smark + '<input type="search" class="cc-input" placeholder="' + esc(say) + '" aria-label="' + esc(say) + '" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>');
     var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');
     var hold = o.hold || function () {}, input = function () { clr.hidden = !q.value.trim(); o.input(q.value.trim().toLowerCase()); };
-    var shut = function (back) { q.value = ''; input(); th.classList.remove('is-finding'); field.hidden = true; hold(false); if (back) { open.classList.add('is-quiet'); open.focus(); } };   // back on its mark, unringed until a key moves on (the owner's, 3 December 2026)
+    // One magnifier, carried across (the owner's, 8 December 2026): opening, the field's box fades in as the mark beside the
+    // label glides to the field's start, never faded itself; shutting, it glides back and the label fades in. On the page's quick ease (--cc-move-quick), never when
+    // motion is turned down.
+    var markIn = field.querySelector('.cc-search-mark'), markOut = open.querySelector('.cc-col-find-mark');
+    var glide = function (from, to, fade) {
+      if (!from || !to || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !to.animate) return;
+      var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (!a.width || !b.width) return;
+      var mv = (getComputedStyle(document.documentElement).getPropertyValue('--cc-move-quick') || '0.2s ease').trim(), ms = parseFloat(mv) * (/ms/.test(mv.split(' ')[0]) ? 1 : 1000) || 200, ease = mv.replace(/^\S+\s*/, '') || 'ease';
+      to.animate([{ translate: (a.left - b.left) + 'px ' + (a.top - b.top) + 'px' }, { translate: '0 0' }], { duration: ms, easing: ease });   // translate, not transform: the field's mark keeps its own centring (translateY) as it moves
+      // The fade on an even ease and the page's full move (--cc-move), so it reads as a fade, not a cut: the quick ease
+      // is nearly there in its first frames (the owner's, 8 December 2026).
+      var mf = (getComputedStyle(document.documentElement).getPropertyValue('--cc-move') || '0.3s').trim(), fms = parseFloat(mf) * (/ms/.test(mf.split(' ')[0]) ? 1 : 1000) || 300;
+      if (fade) Array.prototype.forEach.call(fade, function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fms, easing: 'ease-in-out' }); });
+    };
+    var shut = function (back) {
+      var at = !field.hidden && markIn ? markIn.getBoundingClientRect() : null;   // where it sits, measured before the field goes
+      q.value = ''; input(); th.classList.remove('is-finding'); field.hidden = true; hold(false); if (back) { open.classList.add('is-quiet'); open.focus(); }
+      if (at) glide({ getBoundingClientRect: function () { return at; } }, markOut, th.querySelectorAll(':scope > :not(.cc-col-find):not(.cc-col-find-btn)'));
+    };   // back on its mark, unringed until a key moves on (the owner's, 3 December 2026)
     open.addEventListener('blur', function () { open.classList.remove('is-quiet'); });
     open.addEventListener('keydown', function () { open.classList.remove('is-quiet'); });
-    open.addEventListener('click', function () { hold(true); th.classList.add('is-finding'); field.hidden = false; q.focus(); });
+    open.addEventListener('click', function () { var from = markOut && markOut.getBoundingClientRect(); hold(true); th.classList.add('is-finding'); field.hidden = false; q.focus(); glide({ getBoundingClientRect: function () { return from; } }, markIn, [q]); });   // the input fades, the mark (beside it, not in it) does not
     q.addEventListener('input', input);
     q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); shut(true); } if (e.key === 'Enter' && o.enter) { e.preventDefault(); o.enter(); } });
     q.addEventListener('blur', function () { setTimeout(function () { if (!q.value.trim() && !field.contains(document.activeElement)) shut(false); }, 0); });

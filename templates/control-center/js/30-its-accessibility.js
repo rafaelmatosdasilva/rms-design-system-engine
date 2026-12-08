@@ -284,7 +284,7 @@
         (o.codeWhy && o.figma ? '<td data-ok="0"><span class="cc-mx-why">' + pill(o.code === 'unsure' ? 'figma' : 'differs', MX_WORD.code[o.code]) + tipHTML(o.codeWhy, 'What to do about ' + o.name) + '</span></td>' : CODE[o.code]) +
         areaCell(o, o.par, 'parity', 'Parity') + areaCell(o, o.acc, 'accessibility', 'Accessibility') + areaCell(o, o.doc, 'documentation', 'Documentation') +
         '<td class="cc-mx-at" data-at="' + esc(o.at || '') + '"' + (o.at ? ' title="' + esc(when(o.at)) + '"' : '') + '>' + (o.at ? esc(ago(o.at)) : '–') + '</td>' +
-        '<td class="cc-mx-open-cell">' + (o.href ? '<button type="button" class="cc-mx-go" data-open="' + esc(o.href) + '" data-name="' + esc(o.name) + '" aria-label="Open ' + esc(o.name) + '">' + MX_ARROW + '</button>' : '') + '</td></tr>';
+        '<td class="cc-mx-open-cell">' + (o.href ? cellActsHTML([{ icon: USERS_ARROW, label: 'Open ' + o.name, title: 'Details', attrs: ' data-open="' + esc(o.href) + '" data-name="' + esc(o.name) + '"' }]) : '') + '</td></tr>';
     };
     var mxRows = COMPONENTS.map(function (c) {
       var st = componentStates(c, ALL || !!c.__a11y), all = st.all, untested = st.untested, parC = st.par, accC = st.acc, docC = st.doc, fix = st.fix, dec = st.dec;
@@ -404,8 +404,8 @@
       }
       // The rest of a row opens the component's own page, as its arrow does: an area cell too, but for its pill, which
       // alone opens that area.
-      var rowGo = !e.target.closest('.cc-tip, .cc-mx-go, a, button') && e.target.closest('tr.cc-mx-row.is-link'); if (rowGo) { var rb = rowGo.querySelector('td.cc-mx-open-cell .cc-mx-go'); if (rb) openComponentPanel(rb.dataset.name, rb.dataset.open, '', '', rb); return; }
-      var go = e.target.closest('.cc-mx-go, .cc-mx-go--cell'); if (go) { openComponentPanel(go.dataset.name, go.dataset.open, go.dataset.area || '', go.dataset.filter || '', go); return; }
+      var rowGo = !e.target.closest('.cc-tip, a, button') && e.target.closest('tr.cc-mx-row.is-link'); if (rowGo) { var rb = rowGo.querySelector('td.cc-mx-open-cell [data-open]'); if (rb) openComponentPanel(rb.dataset.name, rb.dataset.open, '', '', rb); return; }
+      var go = e.target.closest('td.cc-mx-open-cell [data-open], .cc-mx-go--cell'); if (go) { openComponentPanel(go.dataset.name, go.dataset.open, go.dataset.area || '', go.dataset.filter || '', go); return; }
       // A column head sorts by it; again, the other way round. A name or a date first A to Z and oldest first, the
       // rest with the most left first.
       var th = e.target.closest('th[data-sort]'); if (th) { var k = th.dataset.sort; todoDir = todoKey === k ? -todoDir : k === 'Component' || k === 'Last checked' ? 1 : -1; todoKey = k; todoArea = MX_AREAS.indexOf(k) >= 0 ? k : null; showTodoArea(box); todoLink(); }
@@ -501,7 +501,7 @@
     var f = { component: x.c.name, status: rowWord(r.st, 'Accessibility'), level: a11yLevelOf(r), principle: a11yPrincipleOf(r), who: a11yWhoOf(r) };
     var tb = document.createElement('tbody');
     tb.innerHTML = '<tr class="cc-row-open" tabindex="0" data-row-detail="' + id + '" data-status="' + r.st + '" data-a11y-comp="' + esc(x.c.name) + '"' + (r.said ? ' data-said="1"' : '') + ' data-f' + Object.keys(f).map(function (k) { return f[k] ? ' data-f-' + k + '="' + esc(f[k]) + '"' : ''; }).join('') + (a11yDiffers(x) ? ' data-f-differs="1"' : '') + '>' +
-      cols.map(function (col) { return col[2](x); }).join('') + '<td class="cc-row-go">' + ROW_GO_SVG + '</td></tr>';
+      cols.map(function (col) { return col[2](x); }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
     var tr = tb.firstChild; tr._x = x; tr._sig = a11ySig(x); return tr;
   }
   // What a row shows: when it changes, the row is drawn again (in its place).

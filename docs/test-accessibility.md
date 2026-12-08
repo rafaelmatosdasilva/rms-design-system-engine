@@ -413,8 +413,6 @@ on each component the control center draws:
   what fails in one browser only says *Fails in Firefox 133 only*, and where a row was read says *Tested in Chrome 131,
   Firefox 133 and WebKit 18.2*. A row tried on the page itself names the reader's own browser: *Tested in this browser
   (Safari 18.2)*. A run saved before versions were kept names the browser alone.
-- **Counted on the Status page.** Its Accessibility card says how many criteria differ by browser, and opens
-  [the Accessibility page](#the-accessibility-page) on them.
 
 Rendered parity and the drawn prototypes are tried in the same
 browsers (see [Measure Figma-code parity](audit.md#in-the-browser) and [In Firefox and WebKit too](creation.md#in-firefox-and-webkit-too)), through the same drivers.

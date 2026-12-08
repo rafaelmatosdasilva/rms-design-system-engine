@@ -45,6 +45,13 @@
   var EXTERNAL_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2H14v4.5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"/></svg>';
   var DOWNLOAD_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13h11"/></svg>';
   var CODE_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4 1.5 8l4 4m5-8 4 4-4 4M9.5 2.5l-3 11"/></svg>';
+  // Editing a value, wherever one is edited (a token's editor, from its panel or the map): a pencil (the owner's, 8 December 2026).
+  var EDIT_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3.5l2 2L6 12H4v-2zM9 5l2 2"/></svg>';
+  // The actions a row, a card or a node ends in, each a cell of the page's own icon button (.cc-cell-acts), in order:
+  // [{ icon, label, title, attrs }]. A row that opens itself (tr.cc-row-open, already one stop for the keyboard) shows
+  // its arrow as rowMark(): the same cell and look, not a second control (the owner's, 8 December 2026).
+  var cellActsHTML = function (acts) { return '<span class="cc-cell-acts">' + acts.map(function (a) { return '<button type="button" class="cc-btn cc-btn--icon"' + (a.attrs || '') + ' aria-label="' + esc(a.label) + '" title="' + esc(a.title) + '">' + a.icon + '</button>'; }).join('<span class="cc-sep" aria-hidden="true"></span>') + '</span>'; };
+  var rowMark = function () { return '<span class="cc-cell-acts" aria-hidden="true"><span class="cc-btn cc-btn--icon">' + USERS_ARROW + '</span></span>'; };
   var WARN_SVG = '<svg class="cc-switch-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8.5M8 11.25h.01"/></svg>';
   // name: what the switch chooses. The group says it (WCAG 1.3.1, 4.1.2): the page's own row is a named group, and the
   // system's control carries the name itself, so the role its script gives it (a radio group) has its name.
@@ -71,6 +78,7 @@
   function segHTML(items, name) {
     var tag = SEG ? SEG.item.tag : 'button', cls = SEG ? SEG.item.classes.join(' ') : '', group = 'cc-r' + (++RADIO_NO);
     var open = SEG ? SEG.open : '<div class="cc-switch cc-switch--default" role="group">';
+    open = open.replace(/^<([\w-]+)/, '<$1 data-cc-seg');   // every segmented control, the system's or the page's, known as one (its choice slides: below)
     if (name && !/\saria-label(ledby)?=/.test(open.slice(0, open.indexOf('>')))) open = open.replace(/^<([\w-]+)/, '<$1 aria-label="' + esc(name) + '"');
     return open + items.map(function (o) {
       var text = SEG && SEG.item.label ? '<span class="' + esc(SEG.item.label) + '">' + esc(o.label) + '</span>' : esc(o.label);
