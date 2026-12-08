@@ -257,3 +257,10 @@ test('the drafts alone: one sentence says what and where, each draft a bullet, n
   assert.match(html, /<ul class="cc-il-points"><li class="cc-il-line cc-il-change cc-il-item"[^>]*><span class="pg-par-val">Use only the components of the system\.<\/span><\/li>/);
   assert.doesNotMatch(html, /cc-il-group-head|<strong>Rules<\/strong>|Source: none found/, 'no heading the sentence already says, no section or source on each');
 });
+
+test('a page the layer holds counts on the Intent layer card while all it has is drafts, never left out as if the layer were done', () => {
+  const src = /var ilSourceWords = function \(p\) \{[\s\S]*?\n    \};/.exec(tpl)?.[0] ?? '';
+  const ilSourceWords = new Function('NO_LAYER', 'IL_READ', 'ilOthersOf', 'docComp', 'docIssueRows', 'docSrcNames', `${src}; return ilSourceWords;`)(false, [['purpose', 'Intent']], () => [], () => null, () => [], () => []);
+  assert.deepEqual(ilSourceWords({ file: 'intent/components/button.md', reads: {} }), ['Intent layer'], 'drafts only: still the layer\'s page');
+  assert.deepEqual(ilSourceWords({ missingFor: 'button', reads: {} }), [], 'a page not written yet is not the layer\'s');
+});
