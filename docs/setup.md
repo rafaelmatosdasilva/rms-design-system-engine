@@ -38,10 +38,11 @@ Four more are optional, and each decides how much a run can see. The installer c
 
 The engine opens every browser with its own small drivers, which need nothing but the browser. [Playwright](https://playwright.dev/) is free and open source (Apache 2.0), and when it is here it opens the browsers it has instead. Every check runs the same either way and gives the same answers.
 
-- **Where it is found.** The project's own `playwright` or `playwright-core` comes first. After that the engine looks for its pinned copy (Playwright 1.65.1), kept in `~/.cache/rms-design-system-engine` and checked against its SHA-512. Nothing is put in your project.
+- **Where it is found.** The project's own `playwright` or `playwright-core` comes first. After that the engine looks for its pinned copy (Playwright 1.65.2), kept in `~/.cache/rms-design-system-engine` and checked against its SHA-512. Nothing is put in your project.
 - **What it drives.** Chrome is always the one on your computer. Firefox and WebKit are Playwright's own builds for its version, so they count only once they are installed (`--browsers`).
 - **What you gain.** WebKit, Safari's engine, runs headless on macOS, Linux and Windows and can be put in light or dark. Rendered parity and the accessibility criteria a browser decides are then tried in WebKit by default, beside Firefox.
-- **What a run says.** Its browser lines name the driver: `Playwright 1.65.1 (the engine's pinned copy): drives Chrome, Firefox and WebKit`.
+- **What a run says.** Its browser lines name the driver: `Playwright 1.65.2 (the engine's pinned copy): drives Chrome, Firefox and WebKit`.
+- **When your computer's operating system is too old.** Playwright builds its Firefox and WebKit only for the systems it supports, and refuses the rest by name (`Playwright does not support firefox on mac12`). `--browsers` says so and leaves with nothing to fix: no download, no permission and no later attempt changes it, only a newer operating system or an older Playwright. Chrome is still Playwright's to drive, and the engine's own drivers open Firefox and Safari where they are, giving the same answers.
 - **Turning it off.** `DESIGN_SYSTEM_ENGINE_PLAYWRIGHT=none` keeps the engine's own drivers, wherever Playwright is. A browser named by its own setting (`FIREFOX_PATH`, `WEBKIT_PATH`) is always opened by the engine's own driver.
 
 ### On Windows
