@@ -850,3 +850,45 @@ Each decision says who made it, and that is the person who decided, not only who
 - **Asked when it is somebody else.** When your message to Claude Code says somebody else decided (the team agreed in the review, a person named, "decided by"), the command waits until Claude asks you who and names them.
 - **Said when nobody is named.** A decision recorded with no `--by` takes the name your git uses, and the command says so, with how to name who decided instead.
 - **Read from a record's history.** A decision record that does not say who decided is the decision of whoever wrote it: the author of the commit that first added it, never whoever edited it since.
+
+### The reason, before the value moves
+
+A token's value outlives every migration; its reason does not. Somebody darkens a border to clear 4.5:1, writes why in the commit, and a year later an agent tidying the palette moves it back to the step it looks like it belongs to. Nothing was hidden — and none of it was anywhere the agent looked at the moment it typed the value.
+
+So the hook that runs before an edit reads the system's own theme file, and when an edit moves a value it already holds, it puts in front of the agent everything that is known about why:
+
+- **The decisions that name it**, from the decisions log, strongest first.
+- **Its description in Figma**, as the variable's own words.
+- **The last change to it**, from the commit behind that line: what the person said and who they were.
+
+A value with any of those is not an agent's to change alone. The edit waits for your yes, and the agent says what it is bending if it goes ahead.
+
+It speaks where nothing else already held the edit. A value on a token the system shares is held first, and harder: it waits for a named person to sign it off, whatever anyone once wrote about it. What the reason catches is the case that rule deliberately lets through — a token one component is drawn with, which is that component's to change, and where the only thing that should stop an agent is the reason somebody left.
+
+Three things keep this quiet enough to live with:
+
+- **Only a value that moves counts.** A token renamed, reordered or merely mentioned is not a value change, and a token this edit introduces has no value to move away from.
+- **A token nobody explained says nothing at all.** Silence is the common case, and it costs nothing.
+- **A commit message of filler is not a reason.** "update tokens", "fix styles", "wip" say what changed and never why, and are judged on the whole line, not the first word.
+
+Nothing is read over the network here, and a reader that is not there is one source fewer rather than a failure: the hook must never be the thing that stops an edit by breaking.
+
+### The reasons left in the history
+
+The other way round. A team writes down why in the places agents never read: a commit message, a merged pull request, a comment on the Figma file, a named version of it. Ask for them:
+
+```
+rms-design-system-engine --reasons-in-history
+```
+
+It reads all four, keeps only the messages that give a cause rather than describe the change, and names what each one is about from the system's own tokens and components, whole, so `discard` is never the `Card`. Each is printed for a person to read.
+
+Nothing is recorded on the engine's own say. A message is evidence that somebody once had a reason, not evidence that the team still stands behind it, so each one waits for you:
+
+```
+rms-design-system-engine --accept-reason "--border-strong" --by "<who>"
+```
+
+That writes a decision record in your own decisions folder, in the words you were shown and never retyped, with where it was found, who wrote it and who accepted it. From there it is a decision like any other: agents read it before they change the value, and it shows on the Decisions page and on the component's own.
+
+`gh` and a Figma token are optional, as everywhere else. Without them it reads the git log alone.

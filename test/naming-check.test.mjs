@@ -162,3 +162,32 @@ test('no vars snapshot: the naming gate is not run (exit 2), never failed', asyn
   assert.equal(parsed.pass, true);
   assert.match(parsed.notRun, /not found/);
 });
+
+test('[bugfix] a number in the colour collection (a shadow\'s offset and blur) traces back to its Figma token', () => {
+  // Figma keeps modal/shadow/x and blur beside modal/shadow/color in the colour collection: the snapshot lists them in
+  // figmaTokens only, not in sizing, so the gate took --modal-shadow-x for invented.
+  const { code, out } = runGate(GATE, {
+    'ds-config.json': { paths },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --modal-shadow-x: 0px; --modal-shadow-blur: 12px; --modal-shadow: #d6d6d6; }',
+    'figma-vars.snapshot.json': {
+      color: { light: { 'modal/shadow/color': '#d6d6d6' }, dark: { 'modal/shadow/color': '#212121' } },
+      figmaTokens: { collections: [{ name: 'Styling', modes: ['Dark', 'Light'] }], tokens: [
+        { name: 'modal/shadow/x', collection: 'Styling', kind: 'FLOAT', values: { Dark: '0px', Light: '0px' } },
+        { name: 'modal/shadow/blur', collection: 'Styling', kind: 'FLOAT', values: { Dark: '12px', Light: '12px' } },
+      ] },
+    },
+  });
+  assert.equal(code, 0, out);
+});
+
+test('[regression] a var with no token in figmaTokens either is still invented', () => {
+  const { code, out } = runGate(GATE, {
+    'ds-config.json': { paths },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --modal-shadow-wobble: 3px; }',
+    'figma-vars.snapshot.json': { color: { light: {}, dark: {} }, figmaTokens: { tokens: [{ name: 'modal/shadow/x', kind: 'FLOAT', values: {} }] } },
+  });
+  assert.equal(code, 1, out);
+  assert.match(out, /modal-shadow-wobble/);
+});
