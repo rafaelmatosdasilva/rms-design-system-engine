@@ -39,13 +39,26 @@ const untilWith = (run, errors) => async (expr, ok, what = 'the page') => {
     const at = await run('location.hash').catch(() => '?');
     assert.fail(`${what} stopped changing ${Math.round((Date.now() - moved) / 1000)}s ago (${Math.round((Date.now() - began) / 1000)}s in all) without becoming ready; last read: ${String(v).slice(0, 300)}; the address: ${at}; script errors: ${errors.length ? errors.map((e) => String(e).split('\n').slice(0, 3).join(' ')).join(' | ').slice(0, 1500) : 'none'}`);
   };
+// A width the page has really taken. The override returns as soon as it is asked for, and what follows it is work the
+// page does afterwards (a table decides in the browser which columns a phone keeps), so the width is read back from
+// the page itself before anything is measured. A fixed wait is the clock this file stopped trusting just above, and
+// two of these four had no wait at all.
+const atWidthWith = (send, run, until, sessionId) => async (width, { mobile = width < 700, height = 800 } = {}) => {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, sessionId);
+  await until('innerWidth', (v) => v === width, `the page at ${width}px`);
+};
+
+// Closing a panel, the way the page closes it (_shut) and then hidden at once. One implementation, because the two
+// halves are each a fault on their own and each has already been one here. _shut is what takes the panel out of the
+// address: closed by hand instead, "?panel=" is left behind for a panel no longer open and a redirect further down
+// sometimes follows it. Hiding at once is what clears the scrim: _shut only hides on a 200ms timer, a busy runner
+// throttles that timer, and until it fires the scrim lies over the page and takes the next click (a click on the
+// anatomy view landed on it).
+const SHUT = (id) => `(() => { const m = document.getElementById('${id}'); if (m) { if (m._shut) m._shut(); m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } })()`;
+
 // A row of a component's table read whole: what the table shows and what only its side panel holds (what was found,
 // what to do), the panel closed again after. In the page, as a script expression.
-// Closed the way the page closes it (_shut), which also takes the panel out of the address - setting the flags by hand
-// left "?panel=" behind for a panel no longer open, and a redirect further down sometimes followed it - and then
-// hidden at once: _shut hides it on a 200ms timer, and until then its scrim lies over the page and takes the next
-// click (a busy runner throttles that timer, and a click on the anatomy view further down landed on the scrim).
-const ROW_FULL = (trExpr) => `((tr) => { if (!tr) return ''; tr.click(); const d = document.querySelector('#cc-row-panel .cc-row-detail'); const t = tr.textContent + ' ' + (d ? d.textContent : ''); const m = document.getElementById('cc-row-panel'); if (m) { if (m._shut) m._shut(); m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } return t; })(${trExpr})`;
+const ROW_FULL = (trExpr) => `((tr) => { if (!tr) return ''; tr.click(); const d = document.querySelector('#cc-row-panel .cc-row-detail'); const t = tr.textContent + ' ' + (d ? d.textContent : ''); ${SHUT('cc-row-panel')}; return t; })(${trExpr})`;
 const ROWS_FULL = (sel) => `[...document.querySelectorAll('${sel} tr.cc-row-open')].map((tr) => ${ROW_FULL('tr')}).join(' | ')`;
 // Whether a table's rows hold a text yet, read from each row and what it carries (its finding), opening no panel. A wait
 // polls this, then reads the rows in full once: polling ROWS_FULL opened every row's panel on each try, each a step in
@@ -278,6 +291,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Thirty, not six: the accessibility table settles last, and six times this machine's scale still missed it
     // under a full run. A longer wait costs nothing until something is actually wrong.
     const until = untilWith(run, errors);
+    const atWidth = atWidthWith(send, run, until, sessionId);
     const shownIs = (id) => until(`[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`, (v) => v === id);
     // One view at a time: the page opens on Status (the index stays built, off the menu, each component's thumbnail in
     // it), and a component is drawn when it is opened.
@@ -366,8 +380,7 @@ test('in the browser: no script error, a control changes the real component, the
     // it is, and Escape closes it, the focus back on the name.
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
     // On a wide window, where the table shows every column (narrower, a column may be in the row's panel only).
-    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
-    await new Promise((r) => setTimeout(r, 200));
+    await atWidth(1200);
     const tokenBtn = `document.querySelector('#c-chip .pg-par .cc-token-link[data-token="--chip-background"]')`;
     const hashBefore = await run(`location.hash`);
     await run(`${tokenBtn}.click()`);
@@ -560,7 +573,7 @@ test('in the browser: no script error, a control changes the real component, the
     await until(`!!document.querySelector('#cc-il-panel .pg-examples .pg-example')`, (v) => v === true);
     assert.equal(await run(`[...document.querySelectorAll('#cc-il-panel .pg-examples .pg-example')].map((e) => e.querySelector('.pg-ctl-label').textContent + ':' + e.querySelector('.pg-example-caption').textContent).join('|')`), "Do:One filter per chip|Don't:A sentence in a chip");
     const docPanel = await run(`document.querySelector('#cc-il-panel .cc-row-detail').textContent`);
-    await run(`(() => { const m = document.getElementById('cc-il-panel'); if (m) { m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } })()`);
+    await run(SHUT('cc-il-panel'));
     // Its Documentation first, in the table every task shares (as Parity and Accessibility are), then each section of
     // rows in the Playground's tables, its title the head (Details).
     assert.equal(await run(`document.querySelector('#c-chip [data-area="docs"] .pg-footer > .pg-doc').matches('.pg-knowledge') && !!document.querySelector('#c-chip [data-area="docs"] .pg-knowledge table.cc-il')`), true);
@@ -577,8 +590,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Parity's table head stays in view under the areas as its rows scroll by.
     assert.equal(await run(`getComputedStyle(document.querySelector('#c-chip .pg-par-table th')).position`), 'sticky');
     // On a phone the areas scroll sideways in one row, never wrap; the one chosen scrolls into view.
-    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId);
-    await new Promise((r) => setTimeout(r, 100));
+    await atWidth(375);
     // On a phone the overview keeps two cards side by side, each shorter than on a wide screen.
     // (The overview is out of sight here, so its columns read as declared, repeat(2, …), rather than as two widths.)
     assert.match(await run(`(() => { const g = document.querySelector('#index .cc-card-grid'); const t = g.querySelector('.cc-thumb'); return getComputedStyle(g).gridTemplateColumns + '|' + getComputedStyle(t).height; })()`), /^(repeat\(2, [^|]+|\d+(\.\d+)?px \d+(\.\d+)?px)\|104px$/);
@@ -592,12 +604,17 @@ test('in the browser: no script error, a control changes the real component, the
     // the side panel its row opens, where every column is (the owner's, 29 November 2026).
     for (const area of ['parity', 'a11y']) {
       await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === '${area}').click()`);
-      await new Promise((r) => setTimeout(r, 150));
-      assert.equal(await run(`(() => { const t = document.querySelector('#c-chip [data-area="${area}"] .pg-par-table'), rows = [...t.querySelectorAll('tbody tr')].filter((r) => r.cells.length > 1), card = t.closest('.pg-par-card').getBoundingClientRect();
-        return t.classList.contains('cc-fit') && getComputedStyle(t.querySelector('thead')).position !== 'absolute' && rows.length > 0 && rows.every((r) => getComputedStyle(r).display === 'table-row' && [...r.cells].every((td) => td.classList.contains('cc-col-off') || td.getBoundingClientRect().right <= card.right + 1) && [...r.cells].filter((td) => td.textContent.trim() && !td.classList.contains('cc-row-go')).every((td) => td.getAttribute('data-label') || td.classList.contains('cc-fit-title'))) && t.getBoundingClientRect().width <= card.width + 1; })()`), true, `${area} keeps its important columns on a phone, within its card`);
+      // Waited for, not slept on. The clause that fails is not knowable in advance - the fitting sets a class, the
+      // rows take their widths and the card its box, and a read between any two of those is a read of a half-laid-out
+      // table. So the whole of what is asked below is the thing waited for, and a layout that never arrives fails
+      // with what it last said rather than with false !== true.
+      const fitted = `(() => { const t = document.querySelector('#c-chip [data-area="${area}"] .pg-par-table'), rows = [...t.querySelectorAll('tbody tr')].filter((r) => r.cells.length > 1), card = t.closest('.pg-par-card').getBoundingClientRect();
+        return t.classList.contains('cc-fit') && getComputedStyle(t.querySelector('thead')).position !== 'absolute' && rows.length > 0 && rows.every((r) => getComputedStyle(r).display === 'table-row' && [...r.cells].every((td) => td.classList.contains('cc-col-off') || td.getBoundingClientRect().right <= card.right + 1) && [...r.cells].filter((td) => td.textContent.trim() && !td.classList.contains('cc-row-go')).every((td) => td.getAttribute('data-label') || td.classList.contains('cc-fit-title'))) && t.getBoundingClientRect().width <= card.width + 1; })()`;
+      await until(fitted, (v) => v === true, `${area}'s table fitted to the phone`);
+      assert.equal(await run(fitted), true, `${area} keeps its important columns on a phone, within its card`);
     }
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'docs').click()`);
-    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await atWidth(1200);
     // Its Documentation is the table every task shares: each kind with what is written, what to do and its status, every
     // kind here, written or not, what is to write first; the Status page lists the same rows, only those not written yet.
     // Where it is used is its own area, never a kind of documentation.
@@ -614,7 +631,7 @@ test('in the browser: no script error, a control changes the real component, the
     // The menu: three lines named Menu, first in the page's top bar on a smaller screen, and a worded Close menu; on a
     // wide screen it is always there, with nothing to hide it.
     assert.equal(await run(`document.getElementById('cc-menu').getAttribute('aria-label') + '|' + !!document.querySelector('#cc-controlbar > #cc-menu svg') + '|' + document.getElementById('cc-nav-close').getAttribute('aria-label')`), 'Show the menu|true|Close menu');
-    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await atWidth(1200);
     assert.equal(await run(`!document.getElementById('cc-hide-nav') && getComputedStyle(document.getElementById('cc-sidebar')).display !== 'none' && getComputedStyle(document.getElementById('cc-topbar')).display === 'none'`), true);
     // The overview holds the cards, never notes on what is left off, usage counts, statuses or a To do button.
     assert.doesNotMatch(await run(`document.getElementById('index').textContent`), /Left off this page|Usage written|Status: |Open the To do list/);
@@ -1607,6 +1624,7 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     const until = untilWith(run, errors);
+    const atWidth = atWidthWith(send, run, until, sessionId);
     assert.equal(await run(`location.hash`), '#status', 'the old Health address opens Status');
     assert.deepEqual(await run(`[...document.querySelectorAll('.cc-nav > a')].slice(0, 2).map((a) => a.textContent.replace(/ \\(\\d+\\)$/, ''))`), ['Index', 'Status'], 'second in the side panel, under the index');
     assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#health"], .cc-nav a[href="#tasks"]')`), false, 'one page, not two');
