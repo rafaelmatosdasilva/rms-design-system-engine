@@ -384,11 +384,10 @@
       tp.appendChild(a);
     });
   } else {
-    // With none, Templates is a Coming soon page in Foundations, never an empty one asking for work the guide cannot
-    // start (the owner's, 3 December 2026).
-    hr(); navLink('templates');
-    var tplSoon = section('templates', 'Foundations', 'Templates', '');
-    tplSoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Your pages, from your components', ['Layouts named|Each page your team builds', 'Parts listed|Each component they use', 'Code matched|The file each one lives in'], 'The page layouts your team builds from the system, each with the components it is made of and where it lives in the code.'));
+    // With none, Templates is an empty page like every other, with the request that fills it: a link to the frames the
+    // team's pages are built from (--templates-from). It was Coming soon while nothing could start it (the owner's,
+    // 3 December 2026); setup now names it and the engine reads the frames.
+    emptyPage('templates', null, 'Foundations', 'Templates', 'No templates yet', 'The page layouts your team builds from the system show here, each with the components it is made of and whether its code uses each one, once you link the Figma frames they are drawn in.', askHTML(ENGINE + ' use these Figma frames as page templates ', 'Copy the request'));
   }
   // Each page's place in the menu is its place in the table of pages (00-start.js).
 
