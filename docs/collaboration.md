@@ -344,7 +344,7 @@ Every table shows each mode as a column of its own, side by side, never a switch
   - **Every token's panel says what it points at and what points at it**, each name opening that token, with **Open in the map** to see the rest.
 - **Colours, type, spacing and radii** have no page of their own: Identity draws them, and Tokens lists each one in every mode. An old link to one of those pages opens Tokens.
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
-- **Iconography.** Grouped by size, shown at the size Figma gives them, with their stroke widths.
+- **Iconography.** Grouped by size, shown at the size Figma gives them, with their stroke widths. **Export** saves one SVG per icon (a .zip, each file named as in Figma) or the sprite sheet, which shows every icon when it is opened.
   - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `controlCenter.iconSource` names either one.
 
 A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request for your agent), else nothing to do but wait.
