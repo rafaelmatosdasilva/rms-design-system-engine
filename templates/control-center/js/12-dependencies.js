@@ -75,18 +75,16 @@
     // Each token's impact, after the score of an impact plugin for Figma: the alias tokens that point at it, however far, six each; the
     // components that use it or any of them, four each; and the products those are used in, eight each, for a change
     // reaches people only there. No weight for where it sits in its chain: a primitive many tokens point at reaches all of
-    // them, so it scores them all (the owner's, 6 December 2026). Its tier: Unused at 0, Low to 40, Medium to 100, High past it.
-    var SCORE = {}, PARTS = {}, COMP_SCORE;
+    // them, so it scores them all (the owner's, 6 December 2026). The lists sort by it; no label over the map shows it.
+    var SCORE = {}, COMP_SCORE;
     TOKEN_IDS.forEach(function (k) {
       var deps = 0, cs0 = []; walk(BY[k], 'readBy', 12).forEach(function (l) { l.forEach(function (x) { if (x.kind === 'token') deps++; else if (x.kind === 'component') cs0.push(x); }); });
       var prods = Object.keys(products(cs0)).length;
-      PARTS[k] = [deps, cs0.length, prods]; SCORE[k] = deps * 6 + cs0.length * 4 + prods * 8;
+      SCORE[k] = deps * 6 + cs0.length * 4 + prods * 8;
     });
-    var TIERS = [['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['none', 'Unused']];
     // A component's: the products it is used in, eight each, and each place it is used in them, one; with no products
     // named, none (and the list stays in name order).
     COMP_SCORE = function (k) { var u = USE[BY[k].name] || []; return u.length * 8 + places(BY[k]); };
-    var tierOf = function (k) { var v = (BY[k].kind === 'component' ? COMP_SCORE(k) : SCORE[k]) || 0; return !v ? 'none' : v <= 40 ? 'low' : v <= 100 ? 'medium' : 'high'; };
 
     // The first column's list of components, every one the map knows, by name.
     var COMP_IDS = Object.keys(BY).filter(function (k) { return BY[k].kind === 'component'; }).sort(function (a, b) { return BY[a].name.localeCompare(BY[b].name); });
@@ -138,9 +136,14 @@
       var title = esc((n.kind === 'token' ? codeName(n) + ' · ' + n.name : n.name) + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
       var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
       var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
-      return '<div class="cc-dep-node' + (n.kind === 'token' && unused(n) ? ' is-unused' : '') + (opens ? ' has-detail' : '') + '"' + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
+      // Its actions, the page's cell actions, shown only once it is chosen or lit (the owner's, 8 December 2026: pressing a
+      // node selects it, and what it can do comes with the selection, never before): a token's editor, a pencil, when it
+      // has components to try a value on, then what it is, an arrow. One in the first column's list not chosen has none.
+      var edit = opens && !pick && n.kind === 'token' && canEdit(n);
+      var acts = opens && !pick ? cellActsHTML((edit ? [{ icon: EDIT_SVG, label: 'Edit the value of ' + n.name, title: 'Edit value', attrs: ' data-dep-edit="' + esc(n.id) + '" aria-haspopup="dialog"' }] : []).concat([{ icon: USERS_ARROW, label: 'Open the details of ' + n.name, title: 'Details', attrs: ' data-dep-detail="' + esc(n.id) + '"' }])) : '';
+      return '<div class="cc-dep-node' + (n.kind === 'token' && unused(n) ? ' is-unused' : '') + (at ? ' is-at' : '') + '"' + (acts ? ' style="--cc-acts: ' + (edit ? 2 : 1) + '"' : '') + (pick ? '' : ' data-node="' + esc(n.id) + '"') + '><button type="button" class="cc-btn cc-btn--l cc-dep-go" aria-pressed="' + (at ? 'true' : 'false') + '" ' + act + '="' + esc(n.id) + '" title="' + (at ? 'Deselect ' : pick ? '' : 'Show what is linked to ') + title + '">'
         + markHTML(n) + wordsHTML(n) + tagHTML(n) + '</button>'   // no mark of its own: pressed again it lets go, as every node does (the owner's, 6 December 2026)
-        + (opens ? '<button type="button" class="cc-btn cc-dep-detail" data-dep-detail="' + esc(n.id) + '" aria-label="Open the details of ' + esc(n.name) + '" title="Details"><span class="cc-row-go" aria-hidden="true">' + USERS_ARROW + '</span></button>' : '') + '</div>';
+        + acts + '</div>';
     };
     // The heads are one row above the columns, a table's head with one line under it the page's whole width, and the
     // columns scroll under it, each on its own (the owner's, 3 December 2026).
@@ -215,17 +218,17 @@
       var say;
       if (n.kind === 'token') {
         var p = products(cs), pn = Object.keys(p), pl = pn.reduce(function (a, k) { return a + p[k]; }, 0);
-        // What it reaches the columns' heads count (the owner's, 6 December 2026): over them only its impact.
-        say = '<span class="cc-dep-tag cc-dep-impact" title="Use score ' + SCORE[n.id] + ': ' + PARTS[n.id][0] + ' alias tokens × 6 + ' + PARTS[n.id][1] + ' components × 4 + ' + PARTS[n.id][2] + ' products × 8">' + esc(tierOf(n.id) === 'none' ? 'Unused' : TIERS.filter(function (t) { return t[0] === tierOf(n.id); })[0][1] + ' use') + '</span>';
-        if (n.broken || n.loop) say += ' ' + tagHTML(n);
+        // What it reaches the columns' heads count (the owner's, 6 December 2026), and its use no label over the map says
+        // (the owner's, 8 December 2026): only what is wrong with it.
+        say = n.broken || n.loop ? tagHTML(n) : '';
       } else {
         var r = Object.keys(n.reads).length, u = USE[n.name] || [];
         say = '';
       }
-      var canTry = n.kind === 'token' && n.v && cs.some(function (c) { return thumbOf(c); });
-      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + (canTry ? '<button type="button" class="cc-btn cc-dep-try-go" aria-haspopup="dialog">Edit value</button>' : '') + LEGEND;
+      reach.innerHTML = '<span class="cc-dep-say">' + say + '</span>' + LEGEND;   // its editor is on its node (the owner's, 8 December 2026)
     };
     // A component's live preview, as its card on the Components page draws it.
+    var canEdit = function (n) { return !!(n && n.v); };   // every token with a value can be edited, shown on a component or not (the owner's, 8 December 2026)
     var thumbOf = function (c) { return c.page && document.querySelector('#components .cc-card[href="#' + cid(c.name) + '"] .cc-thumb-live'); };
     var hexOf = function (v) { var x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = v; return /^#[0-9a-f]{6}$/i.test(x.fillStyle) ? x.fillStyle : ''; };
     // The token editor: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
@@ -234,7 +237,6 @@
     var whatIf = function (n, from) {
       if (!n || n.kind !== 'token' || !n.v || !window.CC || !CC.openPanel) return false;
       var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName).filter(thumbOf);
-      if (!cs.length) return false;
       var now = getComputedStyle(document.documentElement).getPropertyValue(n.v).trim(), hex = CSS.supports('color', now) ? hexOf(now) : '';
       var chain = [n].concat(al), inChain = {}; chain.forEach(function (x) { inChain[x.id] = x; });
       // Each component through the token of the chain it reads: the one tried, or the alias it reaches it by.
@@ -446,7 +448,12 @@
               return '<figcaption><a href="#' + cid(c.name) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(c.name) + '</a>' + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">Not drawn</span>' : '') + '</figcaption>';
             })() + '</figure>';
         }).join('') + '</div></div></div>';
-      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: 'Token editor', crumbs: ['Tokens', n.name], from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
+      // A token no component shows: its value still edited, the components' side saying so in the page's one empty state.
+      if (!cs.length) grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(0) + '</span></div><div class="cc-empty" role="note">' + emptyHTML('none', 'No component shows it', 'Nothing on this page draws with it, so there is nothing to preview. Its new value still applies wherever it is used.') + '</div></div></div>';
+      // Named as the token's own panel names it: its exported name, Figma's path under it, its groups and Edit value as the
+      // trail (the owner's, 8 December 2026: the title is the token being edited).
+      var tkName = n.v && window.CC_TK && CC_TK.name ? CC_TK.name(n.v) : n.name;
+      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: tkName, sub: tkName !== n.name ? n.name : '', crumbs: ['Tokens'].concat(n.name.split('/').slice(0, -1)).concat(['Edit value']), from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
       // Each alias in the chain is read again on each view tried, so the value runs through it: in the view's own mode only,
       // where the alias reads the chain in that mode. An alias that reads it in Light alone keeps its own Dark value in a
@@ -589,12 +596,11 @@
     tkMapHost.whatIf = function (name, from) { return whatIf(BY['t:' + name] || BY_VAR[name], from); };
     // The editor an address names (panel=tke:<name>): a link straight to it, as to every panel.
     tkEditOpen = function (key) { return !!tkMapHost.whatIf(String(key).replace(/^tke:/, ''), null); };
-    tkMapHost.canTry = function (name) { var n = BY['t:' + name] || BY_VAR[name]; return !!(n && n.v && flat(walk(n, 'readBy', 12), 'component').some(function (c) { return thumbOf(c); })); };
+    tkMapHost.canTry = function (name) { return canEdit(BY['t:' + name] || BY_VAR[name]); };
     // The impact and its buttons sit on the filters' line, a row of the page's height saved for the columns.
     var head0 = sec.querySelector('.cc-tk-main > .cc-todo-head'); if (head0) head0.appendChild(reach);
     reach.addEventListener('click', function (e) {
       var dc = e.target.closest('[data-dep-detail]'); if (dc) { var x0 = BY[dc.getAttribute('data-dep-detail')]; if (x0) openTokenPanel(x0.name, dc); return; }
-      var go0 = e.target.closest('.cc-dep-try-go'); if (go0 && focus) whatIf(focus, go0);
     });
     // The lines: each node to each one it reads, drawn between the columns once they are laid out, over the columns'
     // scrollbars (the owner's, 6 December 2026). A token listed but not chosen has none.
@@ -693,12 +699,13 @@
     // (the owner's, 3 December 2026).
     var narrow = function (col, w, say) {
       var n = 0;
-      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && (codeName(k) + ' ' + k.name + ' ' + k.sub).toLowerCase().indexOf(w) < 0; if (!x.hidden) n++; });
+      Array.prototype.forEach.call(col.querySelectorAll('.cc-dep-node'), function (x) { var b = x.querySelector('[data-dep], [data-dep-detail]'), k = BY[x.getAttribute('data-node') || (b && (b.getAttribute('data-dep') || b.getAttribute('data-dep-detail')))]; x.hidden = !!w && !!k && !findsIn(codeName(k) + ' ' + k.name + ' ' + k.sub, w); if (!x.hidden) n++; });
       var none = col.querySelector('.cc-dep-none'); if (!none) { none = document.createElement('div'); none.className = 'cc-dep-none'; col.appendChild(none); }
       none.innerHTML = n ? '' : searchEmptyHTML(say); none.hidden = !!n;
       lines();
     };
     box.addEventListener('click', function (e) {
+      var ed = e.target.closest('[data-dep-edit]'); if (ed) { whatIf(BY[ed.getAttribute('data-dep-edit')], ed); return; }
       var d = e.target.closest('[data-dep-detail]'); if (d) { var x = BY[d.getAttribute('data-dep-detail')]; if (x.kind === 'token') openTokenPanel(x.name, d); else openComponentPanel(x.name, '#' + cid(x.name), null, null, d); return; }
       if (e.target.closest('[data-dep-off]')) { go(null); return; }
       var l = e.target.closest('[data-dep-lit]'); if (l) { var id = l.getAttribute('data-dep-lit'); light(lit === id ? null : id); return; }   // pressed again, the whole map back
@@ -711,7 +718,7 @@
     var alignHeads = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.children;
       Array.prototype.forEach.call(cs, function (c) { if (!c.classList.contains('cc-dep-col')) return; var st = getComputedStyle(c); c.style.setProperty('--cc-dep-node-w', (c.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) + 'px'); });   // the column's right line on its nodes' right edge, not past its scrollbar's room
-      Array.prototype.forEach.call(hs, function (h, i) { var c = cs[i]; if (c && c.classList.contains('cc-dep-col') && hs.length === cs.length) { h.style.flex = 'none'; h.style.width = c.getBoundingClientRect().width + 'px'; } else { h.style.flex = ''; h.style.width = ''; } });
+      Array.prototype.forEach.call(hs, function (h, i) { var c = cs[i], col = c && c.classList.contains('cc-dep-col'); if (col && hs.length === cs.length) { h.style.flex = 'none'; h.style.width = c.getBoundingClientRect().width + 'px'; } else { h.style.flex = ''; h.style.width = ''; } if (col) h.style.setProperty('--cc-dep-node-w', c.style.getPropertyValue('--cc-dep-node-w')); else h.style.removeProperty('--cc-dep-node-w'); });   // its search as wide as the nodes under it, not their scrollbar too, chosen or not
     };
     function fit() {
       if (!shown() || !body.offsetHeight) return;   // measured only where it shows

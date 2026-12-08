@@ -622,7 +622,7 @@
   function pillLinks(root) {
     // Where a Changelog row's commits changed things besides a component (cc-where-pill) is a pill too, in or out of the
     // guide, so the cell reads as one row of pills.
-    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-btn--s):not(.cc-card):not(.cc-mx-go), table a.cc-where-pill:not(.cc-btn--s)'), function (a) {
+    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-btn--s):not(.cc-card), table a.cc-where-pill:not(.cc-btn--s)'), function (a) {
       if (a.closest(PILL_SKIP) || a.closest('.cc-btn--s')) return;
       a.classList.add('cc-btn', 'cc-btn--s', 'cc-btn--table');
       if (!a.title) a.title = a.textContent.trim();   // its whole name on hover, when the pill cuts it short
@@ -697,7 +697,7 @@
     },
     openPanel: function (o) {
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], title: o.title || '', body: o.body || '' });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], title: o.title || '', sub: o.sub || '', body: o.body || '' });
       panelShow(m, o.from || document.activeElement);
       // Its own address when it has one (panel=<key>), as every panel has: written as it opens, taken off as it closes.
       m._key = o.key || null; if (o.key) setHashQuery({ panel: o.key });

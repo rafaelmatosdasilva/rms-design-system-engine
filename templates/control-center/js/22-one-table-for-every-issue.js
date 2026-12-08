@@ -109,7 +109,6 @@
   // its panel.
   var PANEL_ONLY = { Parity: ['todo'], Accessibility: ['todo', 'figma', 'code'], Documentation: ['written', 'todo'], Motion: ['code', 'figma'] };   // Motion: five columns, as most tables have, the timings in the panel (the owner's, 24 November 2026)   // the rest: the row's panel
   var tableColsOf = function (area) { var off = PANEL_ONLY[area] || []; return colsOf(area).filter(function (col) { return off.indexOf(col[1]) < 0; }); };
-  var ROW_GO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
   // A long cell (what is written, what was found, what Figma states) shows its first lines in the table; the whole row
   // opens in the side panel (openRowPanel).
   function firstLine(html) { var d = document.createElement('div'); d.innerHTML = html || ''; Array.prototype.forEach.call(d.querySelectorAll('.cc-panel-only'), function (n) { n.remove(); }); return d.innerHTML; }
@@ -135,7 +134,7 @@
   function issueRowHTML(r, area) {
     var a = area || r.area, id = ROW_DETAIL.push({ r: r, area: a }) - 1;
     return '<tr class="cc-row-open" data-row-detail="' + id + '" tabindex="0" data-status="' + r.st + '"' + (r.area ? ' data-area="' + esc(r.area) + '"' : '') + (r.whoKey ? ' data-who="' + esc(r.whoKey) + '"' : '') + (r.said ? ' data-said="1"' : '') + (r.type ? ' data-type="' + esc(r.type) + '"' : '') + listAttrs(r, a) + (r.extra ? ' data-extra' : '') + '>' +
-      tableColsOf(a).map(function (col) { return ISSUE_CELL[col[1]](r); }).join('') + '<td class="cc-row-go">' + ROW_GO_SVG + '</td></tr>';
+      tableColsOf(a).map(function (col) { return ISSUE_CELL[col[1]](r); }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
   }
   // A row in full, in a panel from the right, as a token opens: each column of its table as a card, nothing cut short,
   // and what the table only counts (what was read from a page) written out.
@@ -264,6 +263,9 @@
   }
   function panelShow(m, from) {
     m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
+    // The panel opened last over every other open one, whatever their order in the page (found 8 December 2026: a
+    // token's editor, opened from its details, opened under them).
+    Array.prototype.forEach.call(document.querySelectorAll('.cc-comp-panel'), function (p) { p.classList.toggle('is-top', p === m); });
     if (m._key) setHashQuery({ panel: m._key });   // its own address, to send
     // Every panel opens at its top, whatever was opened in it before and how far it was scrolled.
     var sc = m.querySelector('.cc-row-detail'); if (sc) sc.scrollTop = 0;

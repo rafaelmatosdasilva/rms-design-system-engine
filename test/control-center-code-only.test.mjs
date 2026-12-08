@@ -155,7 +155,7 @@ test('in the browser: with Figma\'s data a component only the code has has its p
     // A component only the code has is built, so it is in the menu: the menu lists what the Code card counts as built,
     // one number on both (the owner's, 11 November 2026). Its Status row still says what to do about it.
     assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#c-HbChip"]')`), true, 'in the menu, as the Code card counts it');
-    assert.equal(await run(`!!document.querySelector('#status tr.cc-mx-row.is-link[data-name="HbChip"] .cc-mx-go')`), true, 'its row opens its page');
+    assert.equal(await run(`!!document.querySelector('#status tr.cc-mx-row.is-link[data-name="HbChip"] td.cc-mx-open-cell .cc-cell-acts > button.cc-btn--icon[data-open]')`), true, 'its row opens its page');
     assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#c-button"]')`), true, 'Figma\'s components are');
     // A row of the table: in the code, not in Figma; a tip on its Figma cell says what to do.
     const row = await run(`(() => { const tr = document.querySelector('#status tr.cc-mx-row[data-name="HbChip"]'); if (!tr) return ''; return [...tr.cells].slice(1, 4).map((td) => (td.querySelector('.pg-par-status') || td).textContent).join('|') + '|' + tr.cells[1].textContent; })()`);

@@ -1,5 +1,5 @@
 /* ── Component playground ────────────────────────────────────────────────── */
-.pg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cc-space-m); flex-wrap: wrap; }
+.pg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); flex-wrap: wrap; }   /* its actions centred on the title, as every page's are: the info button in one place on every page (the owner's, 8 December 2026) */
 .pg-head > h2 { margin: 0; }
 .pg-head-links { display: flex; flex-wrap: wrap; gap: calc(var(--cc-space-xs) + var(--cc-space-s)); margin-left: auto; }
 .cc-link-icon { width: var(--cc-icon, 1em); height: var(--cc-icon, 1em); flex-shrink: 0; vertical-align: middle; margin-left: var(--cc-space-xs); }   /* after the words, the system's own icon size */
@@ -109,18 +109,12 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 .pg-par--match, .pg-par--none, .pg-par--paired { color: var(--cc-text-2); }
 /* Above a table, its statuses as chips that show only those rows: a dot, the words and the count badge. */
 .cc-mx-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cc-text); }   /* a long name cut short, whole on hover */
-.cc-matrix th.cc-mx-open-cell, .cc-matrix td.cc-mx-open-cell { text-align: right; }
-.cc-matrix :is(td, th).cc-mx-open-cell { padding-left: 0; } .cc-matrix td.cc-mx-open-cell .cc-mx-go { justify-content: flex-end; }   /* its arrow as far from the right edge as the first column's words are from the left */
-.cc-mx-go { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--cc-icon-btn); height: var(--cc-icon-btn); margin: 0; padding: 0; border: 0; border-radius: var(--cc-control-radius); background: transparent; color: var(--cc-text-2); cursor: pointer; vertical-align: middle; }   /* an arrow that opens the component: the page's icon button */
-.cc-mx-go:hover { color: var(--cc-text); }   /* no fill: the arrow alone brightens (the owner's, 1 December 2026) */
 .cc-matrix .cc-mx-row.is-link { cursor: pointer; }   /* a row opens the component's page: its own hover and press */
 .cc-matrix .cc-mx-row.is-link:hover > td { background: var(--cc-a2); }
 .cc-matrix .cc-mx-row.is-link:active > td { background: var(--cc-a3); }
-.cc-matrix .cc-mx-row.is-link:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover)) .cc-mx-go { color: var(--cc-text); }   /* the row and its arrow open the same page: hovering one lights both, never while an area's pill (another place) is the one hovered */
 .cc-matrix .cc-mx-row .cc-btn--s { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
-.cc-mx-go:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-.cc-mx-go > svg { width: var(--cc-mark); height: var(--cc-mark); }
 /* The component's page in a panel over the Status page. */
+.cc-comp-panel.is-top { z-index: 61; }   /* the panel opened last, over another still open */
 .cc-comp-panel { position: fixed; inset: 0; z-index: 60; --cc-bg: color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%); }   /* the app's own background, as behind a component's page */
 [data-cc-scheme="dark"] .cc-comp-panel { --cc-bg: var(--cc-bg-page); }
 .cc-comp-panel[hidden] { display: none; }
@@ -187,8 +181,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
      of its own. Stacked, that width leaves its content nothing and the card's side padding fills it, so the name
      over it wraps a letter a line. It gives the width up and is a block like every other cell here, its arrow
      under its name where every other value sits. */
-  .cc-matrix:not(.cc-fit) :is(td, th).cc-mx-open-cell, .cc-issues:not(.cc-fit) :is(td, th).cc-row-go { width: auto; text-align: left; }
-  .cc-matrix:not(.cc-fit) td.cc-mx-open-cell .cc-mx-go { justify-content: flex-start; }
+  .cc-matrix:not(.cc-fit) th.cc-mx-open-cell, .cc-issues:not(.cc-fit) th.cc-row-go { width: auto; }
   .pg-par-table:not(.cc-fit) td:empty { display: none; }
   .pg-a11y .pg-par-type { min-width: 0; }
 }
@@ -242,8 +235,6 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 .cc-issues .cc-col-rest { width: auto; }
 .cc-issues [data-empty-col] { display: none; }   /* a column with nothing in any row */
 
-.cc-issues :is(th, td).cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-cell-x)); padding-left: 0; padding-right: var(--cc-cell-x); text-align: right; color: var(--cc-muted); }
-.cc-issues td.cc-row-go svg { width: var(--cc-mark); height: var(--cc-mark); vertical-align: middle; }
 /* The Construction table: the rule widest, the rest even, its status last. */
 .cc-cx-table { table-layout: fixed; width: 100%; min-width: 64rem; }   /* narrower, it scrolls: no word broken in two */
 .cc-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
@@ -874,7 +865,6 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-tk-main > .cc-tk-tables { flex: 1; display: flex; flex-direction: column; gap: var(--cc-card-gap); }
 .cc-tk-main > .cc-tk-tables > :last-child { flex: 1; }
 
-.cc-tk-open-cell { width: calc(var(--cc-control-h) + var(--cc-space-m)); text-align: right; }   /* the arrow that opens a token's details */
 .cc-tk-detail { flex: 1; min-width: 0; overflow: auto; padding: 0 var(--cc-card-gap) var(--cc-space-xxl); }
 /* A side panel's page (sidePanelPage): its head stays at the panel's top, painted with the panel, as a component page's
    head stays under the page's bars; its body's cards a card gap apart, the first a stick gap under the head. */
@@ -1292,10 +1282,6 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 /* Edge to edge, a table's stuck head draws no card corner or side edges of its own (the pieces a boxed card's head adds) */
 .cc-main .pg-par-card .pg-par-table.pg-par-table tr:first-child > th:is(:first-child, :last-child, .cc-todo-no-head + th)::before,
 .cc-main .pg-par-card .pg-par-table.pg-par-table tr:first-child > th:is(:first-child, :last-child, .cc-todo-no-head + th)::after { content: none; }
-/* A row's arrow ends on the page's right edge, as the words above it do: its column takes the page's padding, and the
-   button gives back the room around its mark (the owner's, 1 December 2026) */
-.cc-main .pg-par-card .cc-matrix.cc-matrix :is(td, th).cc-mx-open-cell { padding-right: var(--cc-main-pad); width: calc(var(--cc-icon-btn) + var(--cc-main-pad)); box-sizing: content-box; }
-.cc-main .pg-par-card .cc-matrix .cc-mx-go { margin-right: 0; }   /* its mark already sits at its right edge */
 /* Every cell in a row centred on the row's height, so a pill, a word and a status sit on one line (the owner's, 1 December 2026) */
 .cc-main .pg-par-card .pg-par-table.pg-par-table td { vertical-align: middle; }
 /* In light too, the column names a step quieter: 10% towards the page, about 5:1 on white, still over 4.5:1 */

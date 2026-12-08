@@ -168,17 +168,19 @@
   function fitLabel(t, ranks) {
     ranks.forEach(function (col) { if (col.name) Array.prototype.forEach.call(t.tBodies, function (tb) { Array.prototype.forEach.call(tb.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && tr.cells.length > 1 && !c.hasAttribute('data-label')) c.setAttribute('data-label', col.name); }); }); });
   }
-  // Something in a cell drawn into the cell's padding or past it (a status and its i in a column too narrow for them):
-  // every row read, the padding of each column measured once.
+  // Something in a cell drawn into the cell's padding or past it (a status and its i in a column too narrow for them, a
+  // column's name and its sort mark wider than its column): the head and every row read, the padding of each column
+  // measured once for each.
   function fitSpills(t) {
-    var rows = t.tBodies[0] ? t.tBodies[0].rows : [], pad = {};
+    var rows = Array.prototype.slice.call(t.tHead ? t.tHead.rows : []).concat(Array.prototype.slice.call(t.tBodies[0] ? t.tBodies[0].rows : [])), pad = {};
     for (var i = 0; i < rows.length; i++) {
-      var cells = rows[i].cells;
+      var cells = rows[i].cells, head = rows[i].parentNode === t.tHead;
       for (var k = 0; k < cells.length; k++) {
         var c = cells[k]; if (!c.firstElementChild) continue;
         var r = c.getBoundingClientRect(); if (!r.width) continue;
-        var p = pad[k] || (pad[k] = (function (cs) { return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; })(getComputedStyle(c)));
-        for (var n = c.firstElementChild; n; n = n.nextElementSibling) { var b = n.getBoundingClientRect(); if (b.width && (b.right > r.right - p[1] + 1 || b.left < r.left + p[0] - 1)) return true; }
+        var key = (head ? 'h' : 'b') + k;
+        var p = pad[key] || (pad[key] = (function (cs) { return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; })(getComputedStyle(c)));
+        for (var n = c.firstElementChild; n; n = n.nextElementSibling) { if (head && n.matches('.cc-hidden-text, [role="tooltip"]')) continue; var b = n.getBoundingClientRect(); if (b.width && (b.right > r.right - p[1] + 1 || b.left < r.left + p[0] - 1)) return true; }
       }
     }
     return false;

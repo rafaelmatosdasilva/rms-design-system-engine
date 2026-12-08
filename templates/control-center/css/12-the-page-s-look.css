@@ -393,15 +393,6 @@
 .cc-scrolled .cc-main .cc-about-btn { opacity: 0; visibility: hidden; pointer-events: none; }
 /* A row under the pointer nudges its arrow 4px toward where it leads, and eases it back on leaving: on a device that
    can point only (the owner's, 1 December 2026) */
-/* Every arrow to what a row or a card opens, one rule for all (the owner's, 3 December 2026): muted at rest, the text's
-   colour and 4px further under the pointer, on a table's row and on a Dependencies card alike. */
-.cc-main :is(tr, .cc-dep-go) :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) { color: var(--cc-muted); transition: color var(--cc-fast); }
-.cc-main :is(tr, .cc-dep-go):hover :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell):not(#cc-none) { color: var(--cc-text); }
-@media (hover: hover) and (pointer: fine) {
-  .cc-main :is(tr, .cc-dep-go) :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) svg { transition: transform var(--cc-move); }
-  .cc-main :is(tr, .cc-dep-go):hover :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) svg { transform: translateX(var(--cc-space-xs)); }
-}
-@media (prefers-reduced-motion: reduce) { .cc-main :is(tr, .cc-dep-go) :is(.cc-mx-go, .cc-row-go, .cc-tk-open-cell) svg { transition: none; transform: none; } }
 /* The same room around every divider as the menu's: 24px above the line and 24px under it, in the menu, a row's side
    panel and the Info panel alike, and no divider straight under a panel's title (the owner's, 1 December 2026) */
 .cc-about-part:not(#cc-none) { padding: var(--cc-space-xl) 0; gap: var(--cc-space-s); }
@@ -883,7 +874,6 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 .pg-par-sum:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; min-height: var(--cc-head-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }   /* as tall as a table's head (the owner's, 3 December 2026) */
 .pg-par-sum > .cc-chips:not(#cc-none) { padding-top: 0; padding-bottom: 0; }
 .cc-chips:not(#cc-none) { gap: var(--cc-space-m); }
-.cc-chip-sep { flex: none; align-self: center; width: var(--cc-line-width, 1px); height: var(--cc-space-l); background: var(--cc-line-colour); }
 
 /* Every count, in a filter, a list or the menu, set the same way (the owner's, 1 December 2026): the mono figures on
    the line, at the end of their row in a list, on a soft grey ground, never a box */
@@ -1068,8 +1058,8 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 @media (min-width: 901px) {
   #tokens .pg-inspect.cc-token-card.cc-tk-table table { table-layout: fixed !important; width: 100% !important; }   /* over the fitting tables' own (table.cc-fit) */
   #tokens .pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col:not(#cc-none) { width: 36%; }
-  #tokens .cc-tk-table .cc-tk-open-cell:not(#cc-none) { width: calc(var(--cc-space-xxl) + var(--cc-main-pad)); }
-  #tokens .cc-tk-table :is(th, td):not(#cc-none) { overflow: hidden; }
+  #tokens .cc-tk-table .cc-tk-open-cell:not(#cc-none) { width: calc(2 * (var(--cc-cell-act) + var(--cc-line-width, 1px)) + var(--cc-main-pad)); }   /* room for its two actions and the page's padding: a fixed table sizes by its head */
+  #tokens .cc-tk-table :is(th, td):not(.cc-tk-open-cell):not(#cc-none) { overflow: hidden; }   /* its actions' cell keeps their focus ring whole */
   #tokens .cc-tk-table .cc-tk-name, #tokens .cc-tk-table .cc-tk-names, #tokens .cc-tk-table .cc-token-value, #tokens .cc-tk-table .cc-tk-alias { min-width: 0; max-width: 100%; }
   #tokens .cc-tk-table .cc-trunc-start:not(#cc-none):not(#cc-none-2) { display: block; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   #tokens .cc-tk-table .cc-tk-alias:not(#cc-none) { display: inline-flex; overflow: hidden; }
@@ -1274,7 +1264,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 /* One look for the page's small controls (the owner's, 1 December 2026: fewer values): a name tag's corners the
    markers' (2px), and a button with only an icon in it sized from the page's text, never the browser's own 13.3px. */
 .cc-name:not(#cc-none) { border-radius: var(--cc-dot-radius); }
-:is(.cc-mx-go, .pg-switch, .cc-row-go):not(#cc-none) { font: inherit; }
+:is(.pg-switch, .cc-row-go):not(#cc-none) { font: inherit; }
 .pg-stage-bar:not(#cc-none) { background: var(--cc-a1); }
 :root:not([data-cc-scheme="dark"]) .cc-soon-copy > .cc-soon-name:not(#cc-none):not(#cc-none-2) { color: color-mix(in srgb, var(--cc-warning-ink) 55%, var(--cc-text)); }   /* Coming soon readable in light (WCAG AA): its amber darkened toward the text, its ground unchanged (was 3.05:1) */
 /* A page's crumb, Foundations / Components: its last step a link back to the cards (the owner's, 3 December 2026). */

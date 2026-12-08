@@ -77,6 +77,7 @@
   /* The page's two timings: a colour or a line that changes (fast), and something that moves (a card, a panel, a mark). */
   --cc-fast: 0.15s ease;
   --cc-move: 0.3s cubic-bezier(0.2, 0, 0, 1);
+  --cc-move-quick: 0.2s cubic-bezier(0.2, 0, 0, 1);   /* the same ease, quicker: a choice that moves a little (a node chosen) */
   /* Every overlay the page opens over itself (a side panel, the menu on a smaller screen, a dialog): one veil behind it
      and one motion, set here only. The veil dims the page, the text's colour see-through in light, the page's own
      near black in dark (never a grey wash). It comes in as something moves (--cc-move) and leaves a little faster. */
