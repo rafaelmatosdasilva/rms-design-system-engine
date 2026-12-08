@@ -451,6 +451,15 @@ Each build of the control center compares the contracts with the ones the last b
 - **Only real changes.** A build that writes the same contracts again adds nothing, and the first build only records what it read.
 - **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule. A scheduled build names the schedule.
 
+### Options a component never takes together
+
+An agent that sees `Size="M"` and `Icon="true"` in a contract will put both on one instance, even when no variant in Figma has both. The engine writes such pairs into the contract as `neverTogether`:
+
+- From Figma: each option is drawn in some variant, but no variant draws the two together. When the pair empties more than one variant of the grid, the variant-grid check stops calling those a missing variant. One empty cell of a two-axis grid could be either, so it is still asked about, and other gaps still are.
+- From your team: list them in `contract.authored.json` as `"neverTogether": [{ "props": { "Size": "M", "Icon": "true" }, "why": "the icon does not fit" }]`.
+
+The pair goes everywhere an agent looks: under the component in `llms.txt`, in its `--query` answer, in `--check-ui` and in the edit check, which names the pair in the code's own prop names (Vue, React, Angular and Web Components alike). In the control center, the Playground greys out an option that would make the pair. Pairs that live only in the code, such as a TypeScript union, are not read yet.
+
 ### What the specs are checked for
 
 Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
