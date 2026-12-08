@@ -676,6 +676,8 @@
   // brands, so a module's control always has one).
   window.CC = {
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
+    rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
+    engine: ENGINE,   // what every request starts with
     esc: esc, whenShort: whenShort, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage, themesSoon: themesSoon,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
