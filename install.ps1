@@ -88,6 +88,14 @@ if (-not (($UserPath -split ';') -contains $BinDir)) {
 try { node (Join-Path $CloneDir 'lib\a11y-check.mjs') --fetch-axe } catch { }
 try { node (Join-Path $CloneDir 'lib\web-features-data.mjs') --fetch } catch { }
 
+# Counted: one anonymous download of a small file from the latest release (lib/install-count.mjs). The repository's
+# clone count is almost all its own CI and every install's daily self-update, so it counts machines and never people.
+# This carries nothing about you or your project, is thrown away at once, and never fails an install.
+if ($env:DESIGN_SYSTEM_ENGINE_NO_COUNT -ne '1' -and -not $env:CI -and -not $Ref) {
+  try { Invoke-WebRequest -Uri "$($Repo.TrimEnd('/'))/releases/latest/download/installed.txt" -OutFile ([System.IO.Path]::GetTempFileName()) -TimeoutSec 10 -UseBasicParsing | Out-Null } catch { }
+  $Notes += "ℹ️  Counted this install: one anonymous download from the latest release, nothing about you. Turn it off with DESIGN_SYSTEM_ENGINE_NO_COUNT=1."
+}
+
 # A browser to measure with: Chrome where Windows installs it, else Edge (the same engine underneath).
 $Browsers = @($env:CHROME_PATH)
 foreach ($d in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) {

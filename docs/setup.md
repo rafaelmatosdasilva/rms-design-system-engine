@@ -545,6 +545,8 @@ A project that says never gets the list of Figma changes and no script to run. A
 | `GITLAB_TOKEN` | Reads a private GitLab project (a personal access token with `read_api`) |
 | `GITLAB_HOST` | The host of a company GitLab |
 | `DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1` | Turns off the daily self-update |
+| `DESIGN_SYSTEM_ENGINE_NO_COUNT=1` | Leaves out the one download the installer makes to be counted ([counting installs](security.md#counting-installs)) |
+| `DESIGN_SYSTEM_ENGINE_NO_NOTES=1` | Keeps no notes on how the engine behaved ([what it keeps on disk](security.md#what-it-keeps-on-disk)) |
 | `DESIGN_SYSTEM_ENGINE_TYPESCRIPT=project` | Uses only the project's own TypeScript |
 | `DESIGN_SYSTEM_ENGINE_CHROME=none` | Reads the code with no browser, even where Chrome is installed |
 | `DESIGN_SYSTEM_ENGINE_FIGMA_CLI=none` | Never asks figma-cli, even where it is installed and Figma answers |
