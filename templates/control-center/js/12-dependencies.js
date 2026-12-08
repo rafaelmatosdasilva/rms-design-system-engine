@@ -456,11 +456,40 @@
       var rewire = function (el, md) {
         var lab = String(((MODES.filter(function (m) { return m.value === md; })[0]) || {}).label || '').toLowerCase();
         var inMode = function (modes) { return !lab || !modes || !modes.length || modes.some(function (m) { m = String(m || '').toLowerCase(); return !m || AX_LABELS.indexOf(m) < 0 || m === lab; }); };
-        al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v && inMode(x.reads[k]); })[0]; if (up) el.style.setProperty(x.v, 'var(' + BY[up].v + ')'); else el.style.removeProperty(x.v); });
+        al.forEach(function (x) { if (!x.v) return; var up = Object.keys(x.reads).filter(function (k) { return inChain[k] && inChain[k].v && inMode(x.reads[k]); })[0]; if (up && BY[up].v !== x.v) el.style.setProperty(x.v, 'var(' + BY[up].v + ')'); else el.style.removeProperty(x.v); });   // two tokens on one variable (node/label/idle): never pointed at itself, which the browser drops
       };
+      // Whether the change shows on a component drawn in a view: every element's paint and size read with the token at a
+      // value no system uses, then without, in that view's own mode. A token read only in another mode, or by a variant
+      // not drawn, changes nothing there.
+      var PAINT = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'boxShadow', 'textDecorationColor', 'width', 'height', 'paddingTop', 'paddingLeft', 'gap', 'fontSize', 'lineHeight', 'borderTopWidth', 'borderTopLeftRadius', 'opacity'];
+      var PROBE = hex ? 'rgb(3, 251, 9)' : NUM ? (NUM.n * 2 + 5) + NUM.unit : '';
+      var paintOf = function (k) { return [k].concat(Array.prototype.slice.call(k.querySelectorAll('*'))).map(function (e) { var cs = getComputedStyle(e); return PAINT.map(function (p) { return cs[p]; }).join(','); }).join('|'); };
+      var differs = function (v, k) {
+        if (!PROBE) return true;
+        var was = v.style.getPropertyValue(n.v);
+        v.classList.add('is-probing');   // no transition: a colour caught mid-way reads as no change
+        v.style.setProperty(n.v, PROBE); var a = paintOf(k);
+        v.style.removeProperty(n.v); var b = paintOf(k);
+        if (was) v.style.setProperty(n.v, was);
+        v.classList.remove('is-probing');
+        return a !== b;
+      };
+      // A variant of the component's own, tried in turn when the one drawn shows no change (badge: Neutral, not Negative).
+      var optionsOf = function (c) { var out = []; (dataOf(c).controls || []).forEach(function (q) { if (q.type === 'VARIANT' || (q.options || []).length) (q.options || []).forEach(function (o) { if ((o.add || []).length || (o.remove || []).length || Object.keys(o.attrs || {}).length) out.push(o); }); }); return out; };
       var place = function (v, c) {
-        var k = prep(c).el;
+        var k = prep(c).el, f0 = v.closest('.cc-wi-item');
         k.setAttribute('inert', ''); v.appendChild(k);
+        if (f0 && !differs(v, k)) {
+          var opts = optionsOf(c), hit = null;
+          for (var oi = 0; oi < opts.length && !hit; oi++) {
+            var k2 = prep(c).el; k2.setAttribute('inert', ''); setState(k2, c, { opt: opts[oi] }); v.replaceChild(k2, k);
+            if (differs(v, k2)) { hit = opts[oi]; k = k2; } else { v.replaceChild(k, k2); }
+          }
+          // Said on the card: the variant drawn, or that this mode does not read the token (only another mode does).
+          var md = v.getAttribute('data-label') || '', a0 = f0.querySelector('figcaption a'), tag = f0.querySelector('.cc-wi-still[data-m="' + md + '"]');
+          if (hit && a0) a0.title = ('Drawn as ' + hit.label + '\n' + (a0.title || '')).trim();
+          if (!hit && md && !tag && !f0.querySelector('.cc-wi-unseen')) { var sp = document.createElement('span'); sp.className = 'cc-wi-unseen cc-wi-still'; sp.setAttribute('data-m', md); sp.textContent = 'Unchanged in ' + md; sp.title = 'Drawn in ' + md + ', no part of it reads this token: it reads it in another mode, or in a state or part this drawing does not hold.'; f0.querySelector('figcaption').appendChild(sp); }
+        } else if (f0) { var t0 = f0.querySelector('.cc-wi-still[data-m="' + (v.getAttribute('data-label') || '') + '"]'); if (t0) t0.remove(); }
         // Each card fits its component (the owner's, 7 December 2026): one wider than its stage takes the whole row, one
         // taller has a taller stage, and a small one is drawn up to fill about half its stage, so its details show; a
         // tiny one (a highlight's 8px square) up to four times, any other up to twice, never past the room it has.
@@ -477,7 +506,7 @@
       var fill = function () {
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
           var c = BY[f.getAttribute('data-c')];
-          f.classList.remove('is-wide'); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { v.style.height = ''; });   // sized again for the room it has now
+          f.classList.remove('is-wide'); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { v.style.height = ''; }); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-still'), function (t) { t.remove(); });   // sized again for the room it has now
           Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { var old = v.firstElementChild; if (old) old.remove(); if (!v.hidden) place(v, c); });   // each drawn to the room it has: half a stage in Both
         });
       };

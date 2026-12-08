@@ -248,6 +248,7 @@
 /* The name quiet, as a label under its picture: muted, no underline until the pointer is on it. */
 .cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):hover, .cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):focus-visible { color: var(--cc-text); text-decoration: underline; }
+.cc-wi-view.is-probing, .cc-wi-view.is-probing * { transition: none !important; animation: none !important; }
 .cc-wi-unseen { margin-left: auto; flex: none; color: var(--cc-muted); opacity: 0.8; cursor: help; }
 
 /* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and

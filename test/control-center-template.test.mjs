@@ -979,7 +979,8 @@ test('a text style named in full (s/regular) keeps its name: each value is after
 
 test('the search covers every part of the page and, while it has words, shows what matches in a flyout under the field, by kind', () => {
   const tpl = templateText();
-  for (const kind of ['Component', 'Colour', 'Type style', 'Icon']) assert.match(tpl, new RegExp("add\\('" + kind));
+  for (const kind of ['Component', 'Type style', 'Icon']) assert.match(tpl, new RegExp("add\\('" + kind));
+  assert.match(tpl, /colour: 'Colour'/, 'every token the Tokens page lists is found, a colour said as Colour');
   // Only components, tokens and icons are searched: no page, no prop, no task.
   for (const kind of ['Section', 'Prop of', 'Status']) assert.doesNotMatch(tpl, new RegExp("add\\('" + kind));
   assert.match(tpl, /fly\.hidden = !words\.length; results\.hidden = !words\.length;/);
