@@ -376,6 +376,16 @@ var pgSelN = 0;
 
   function buildCard(c) {
     var props = c.controls || [];
+    // An option pair the component never takes (its contract's neverTogether): the pair that choosing label=v would
+    // make with what is set (state), else null.
+    var low = function (x) { return String(x).toLowerCase(); };
+    function pairWith(set, label, v) {
+      return (c.neverTogether || []).filter(function (pr) {
+        var ks = Object.keys(pr.props); if (!ks.some(function (k) { return low(k) === low(label) && low(pr.props[k]) === low(v); })) return false;
+        return ks.every(function (k) { if (low(k) === low(label)) return low(pr.props[k]) === low(v); var have = Object.keys(set).filter(function (s) { return low(s) === low(k); })[0]; return have != null && low(set[have]) === low(pr.props[k]); });
+      })[0] || null;
+    }
+    function pairSaid(pr) { return Object.keys(pr.props).map(function (k) { return k + '=' + pr.props[k]; }).join(' with ') + (pr.from === 'figma' ? ': Figma draws no variant with both' : pr.why ? ': ' + pr.why : ': the team rules it out'); }
     var state = {};
     function byDefault(p) { return p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }
     props.forEach(function (p) { state[p.label] = byDefault(p); });
@@ -386,7 +396,7 @@ var pgSelN = 0;
       props.forEach(function (p) {
         if (!q.has(p.label)) return; var v = q.get(p.label);
         if (p.type === 'BOOLEAN') { if (v !== 'true' && v !== 'false') return; state[p.label] = v === 'true'; }
-        else if (p.type === 'VARIANT') { if (!(p.options || []).some(function (o) { return o.label === v && !o.unbuilt; })) return; state[p.label] = v; }
+        else if (p.type === 'VARIANT') { if (!(p.options || []).some(function (o) { return o.label === v && !o.unbuilt; }) || pairWith(state, p.label, v)) return; state[p.label] = v; }
         else state[p.label] = v;
         any = true;
       });
@@ -1204,7 +1214,7 @@ var pgSelN = 0;
       var total = axes.reduce(function (n, a) { return n * a.opts.length; }, 1), combos = [];
       if (total <= 32) (function rec(i, set, names) {
         if (i === axes.length) { combos.push({ set: set, name: names.join(', ') || 'as it is' }); return; }
-        axes[i].opts.forEach(function (o) { var next = {}; Object.keys(set).forEach(function (k) { next[k] = set[k]; }); next[axes[i].label] = o.val; rec(i + 1, next, names.concat(axes[i].label + '=' + o.label)); });
+        axes[i].opts.forEach(function (o) { if (pairWith(set, axes[i].label, o.val)) return; var next = {}; Object.keys(set).forEach(function (k) { next[k] = set[k]; }); next[axes[i].label] = o.val; rec(i + 1, next, names.concat(axes[i].label + '=' + o.label)); });
       })(0, {}, []);
       else { combos.push({ set: {}, name: 'its defaults' }); axes.forEach(function (a) { a.opts.forEach(function (o) { var one = {}; one[a.label] = o.val; combos.push({ set: one, name: a.label + '=' + o.label }); }); }); }
       return { combos: combos, every: total <= 32 };
@@ -1551,6 +1561,19 @@ var pgSelN = 0;
         var met = p.onlyWith.every(function (w) { var v = state[w.label]; return (v === true || String(v).toLowerCase() === 'true') === !!w.on; });
         k.classList.toggle('is-off', !met);
         Array.prototype.forEach.call(k.querySelectorAll('input, select, textarea, button:not(.cc-btn--info)'), function (x) { x.disabled = !met; });
+      });
+      // An option that would make a pair the component never takes, with what the others are set to: listed, disabled,
+      // its title saying why. Its own reason to be off (not built, shown live) stays.
+      if ((c.neverTogether || []).length) Array.prototype.forEach.call(controlsEl ? controlsEl.children : [], function (k) {
+        var p = k._prop, sel = k.querySelector('select'); if (!p || p.type !== 'VARIANT' || !sel) return;
+        var changed = false;
+        Array.prototype.forEach.call(sel.options, function (o) {
+          if (o.dataset.own == null) o.dataset.own = o.disabled ? '1' : '';
+          var pr = o.value !== String(state[p.label]) && pairWith(state, p.label, o.value), off = !!o.dataset.own || !!pr;
+          if (o.disabled !== off) { o.disabled = off; changed = true; }
+          if (pr) { o.title = 'Never with ' + pairSaid(pr); o.dataset.never = '1'; } else if (o.dataset.never) { o.removeAttribute('title'); delete o.dataset.never; }
+        });
+        if (changed && k._sApi && k._sApi()) k._sApi().refresh();
       });
     }
     // Each slot of the component (a Figma SLOT) marked where it sits: the area it takes, named Slot (and its own name when
@@ -1958,7 +1981,8 @@ var pgSelN = 0;
           var sel = ctl.querySelector('select'), sApi = null;
           sync = function () { sel.value = String(state[p.label]); if (sApi) sApi.sync(); };
           sel.addEventListener('change', function () { choose(sel.value); });
-          setTimeout(function () { sApi = customSelect(sel, lid); pinList(sel.parentElement); sync(); }, 0);
+          ctl._sApi = function () { return sApi; };
+          setTimeout(function () { sApi = customSelect(sel, lid); pinList(sel.parentElement); sync(); dependents(); }, 0);
         }
         syncs[p.label] = sync;
         sync();
