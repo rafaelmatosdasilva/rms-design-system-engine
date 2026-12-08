@@ -106,9 +106,9 @@ test('the control center carries each template with its parts, its Figma link an
   } finally { c.kill(); }
 });
 
-test('a project with no templates has a Coming soon Templates page', () => {
+test('a project with no templates has an empty Templates page with the request that fills it', () => {
   const page = templateText();
   assert.match(page, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/);
-  assert.doesNotMatch(page, /emptyPage\('templates'/);
-  assert.match(page, /\} else \{[\s\S]*?soonPage\('templates', /);
+  assert.match(page, /\} else \{[\s\S]*?emptyPage\('templates', null, 'Foundations', 'Templates', 'No templates yet', [^\n]*askHTML\(ENGINE \+ ' use these Figma frames as page templates '/);
+  assert.doesNotMatch(page, /soonPage\('templates'/, 'no longer Coming soon: a link to the frames starts it');
 });

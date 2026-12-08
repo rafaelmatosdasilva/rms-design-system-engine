@@ -344,7 +344,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - A task list that says who acts and which team owns each component or token layer.
 - An Activity page where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
 - Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
-- A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma.
+- A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
 - One look of its own on every system, with every component, token and preview drawn in your own font and look.
 - Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
 - Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
