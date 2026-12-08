@@ -1,6 +1,10 @@
+  // The page's search and clear marks, one drawing for the page's search and every column's (a column drawn before the page's
+  // search, as the token map opened at its address is, has it too: the owner's, 7 December 2026).
+  var SEARCH_MARK = '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>';
+  var CLEAR_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   /* ── Overview ─────────────────────────────────────────────────────────────────────────────────────────────── */
   // The menu's first group under its own label, as Foundations and Components are under theirs.
-  (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'System'; nav.appendChild(lab); })();
+  (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Audit'; nav.appendChild(lab); })();
   navLink('index', 'index'); nav.querySelector('a[href="#index"]').hidden = true;   // the index stays built, off the menu: the page opens on Status
   var ov = document.getElementById('index');
   if (START && START !== 'index') ov.hidden = true;   // built hidden, as the other pages (section)
@@ -51,11 +55,14 @@
     return (f.version || f.changedAt) ? '<dl class="pg-facts">' + (f.version ? item('Version', f.version) : '') + (f.changedAt ? item('Updated', when(f.changedAt)) : '') + '</dl>' : '';
   }
   var THUMBS = {};
-  function card(grid, id, label, title, sub, thumb, status, facts) {
+  // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
+  // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
+  var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { if (e.contentRect.width) fitThumb(e.target); }); }) : null;
+  function card(grid, id, label, title, sub, thumb, status, facts, cells) {
     var a = document.createElement('a'); a.className = 'cc-card' + (DATA.ui && DATA.ui.card ? ' ' + DATA.ui.card.cls : ' cc-card--own'); a.href = '#' + id; a.dataset.name = title.toLowerCase();
     // The thumbnail and the name, with how ready it is when the team said so: the group heading says what it is.
-    a.innerHTML = '<div class="cc-thumb" aria-hidden="true">' + (thumb || '') + '</div><h3>' + esc(title) + (status ? ' ' + statusPill(status) : '') + '</h3>' + (facts || '');
-    grid.appendChild(a); THUMBS[id] = a.querySelector('.cc-thumb'); return a;
+    a.innerHTML = '<div class="cc-thumb" aria-hidden="true">' + (thumb || '') + '</div><h3>' + esc(title) + (status ? ' ' + statusPill(status) : '') + '</h3>' + (facts || '') + (cells || '');
+    grid.appendChild(a); THUMBS[id] = a.querySelector('.cc-thumb'); if (THUMB_RO) THUMB_RO.observe(THUMBS[id]); return a;
   }
   var fGrid = group('Foundations', GROUPS.foundations || 'The values every component is made of: colours, type, spacing, radii and icons, each the token itself, in every mode.');
   var ramp = ((TOKENS.colors || [])[0] || { items: [] }).items, step = Math.max(1, Math.floor(ramp.length / 5));
@@ -98,7 +105,7 @@
     return '<div class="cc-thumb-spline"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="cc-thumb-spline-axis" d="M12 12V108H188"/><path class="cc-thumb-spline-curve" d="' + d + '"/></svg><span class="cc-thumb-spline-dot" style="offset-path: path(\'' + d + '\')"></span></div>';
   }
   if (MOT && (MOT.overview || []).length) card(fGrid, 'motion', 'Foundations', 'motion', motTimings ? motTimings + (motTimings === 1 ? ' timing' : ' timings') + ' the components move with.' : motN + ' duration and easing tokens.', motionThumb());
-  if ((DATA.icons || []).length) card(fGrid, 'icons', 'Foundations', 'icons', DATA.icons.length + ' icons from the system\'s sheet.', DATA.icons.slice(0, 5).map(function (id) { return '<svg width="24" height="24" aria-hidden="true"><use href="#' + esc(id) + '"/></svg>'; }).join(''));
+  if ((DATA.icons || []).length) card(fGrid, 'iconography', 'Foundations', 'iconography', DATA.icons.length + ' icons from the system\'s sheet.', DATA.icons.slice(0, 5).map(function (id) { return '<svg width="24" height="24" aria-hidden="true"><use href="#' + esc(id) + '"/></svg>'; }).join(''));
   var cGrid = SHOWN.length ? group('Components', GROUPS.components || 'Each one drawn from the code itself, with what Figma and the code agree on. Open one to try it, read how to use it and see where it is used.', SHOWN.length) : null;
   // Its Figma description, else its note, else the props it offers.
   var about = function (c) {
@@ -106,7 +113,149 @@
     var ps = (c.controls || []).map(function (p) { return p.label; });
     return ps.length ? ps.slice(0, 3).join(', ') + (ps.length > 3 ? ' and ' + (ps.length - 3) + ' more' : '') + '.' : c.role ? 'A ' + c.role + '.' : 'No props yet.';
   };
-  SHOWN.forEach(function (c) { card(cGrid, cid(c.name), 'Components', c.name, about(c), '', c.status); });   // its card: the thumbnail and the name only
+  // A card for each component the menu listed: a family with no component of its own is one card, named for the
+  // family and opening its first member in Figma's order, as its one Status row does (the owner's, 3 December 2026).
+  // As a table (the owner's, 3 December 2026), each row says more than its card: the release its last
+  // change shipped in and when that was. Shown in the list alone; the grid's cards stay the picture and the name.
+  var rowCells = function (c) {
+    var f = factsOf(c), v = f.version && /^Merged/.test(f.version) ? 'Not released' : f.version;
+    return '<span class="cc-card-cell cc-card-ver">' + esc(v || '—') + '</span><span class="cc-card-cell cc-card-upd">' + esc(f.changed ? whenDay(f.changedAt) : '—') + '</span>';
+  };
+  var whenDay = function (iso) { return String(when(iso)).replace(/, \d\d:\d\d$/, ''); };
+  var famSeen = {}, famFirst = {};
+  COMPONENTS.forEach(function (c) { var f = menuFamily(c); if (f && !famFirst[f]) famFirst[f] = c; });
+  if (cGrid) COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
+    if (inMenu(c)) { card(cGrid, cid(c.name), 'Components', c.name, about(c), '', c.status, '', rowCells(c)); return; }   // its card: the thumbnail and the name only
+    var f = menuFamily(c); if (!f || famSeen[f]) return; famSeen[f] = 1;
+    var first = famFirst[f] || c; card(cGrid, cid(first.name), 'Components', f, about(first), '', first.status, '', rowCells(first));
+  });
+  // Components is a page of Foundations (the owner's, 3 December 2026): the components' cards, each opening its page.
+  // The same cards as the index's, moved, never a second copy.
+  var CSEC = null;
+  if (cGrid) { hr(); navLink('components', 'components'); navCount('components', cGrid.querySelectorAll(':scope > .cc-card').length); CSEC = section('components', 'Foundations', 'Components', ''); var cGroup = cGrid.parentElement, cHead = cGroup.querySelector(':scope > h3'); if (cHead) cHead.remove(); CSEC.appendChild(cGroup); }
+  // Components and Templates show their cards in a grid or as a list (the owner's, 3 December 2026): the page's one
+  // switch beside the title, as Prototypes has, kept in the address and on this device.
+  function cardsView(sec, grid, key, cols) {
+    var what0 = function () { return key === 'templates' ? 'template' : 'component'; };
+    var h2 = sec.querySelector(':scope > h2'), bar = document.createElement('div'); bar.className = 'cc-proto-view cc-cards-view';
+    // Grid or list as two icon buttons in the page's own look, the menu's chosen fill on the one shown (the owner's,
+    // 3 December 2026: icons alone, not the system's switch)
+    var VIEW_IC = { grid: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>', list: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/></svg>' };
+    bar.innerHTML = '<span class="cc-view-icons" role="group" aria-label="View">' + ['grid', 'list'].map(function (v) { return '<button type="button" class="cc-view-ic" data-v="' + v + '" aria-pressed="false" aria-label="' + (v === 'grid' ? 'Grid' : 'List') + '" title="' + (v === 'grid' ? 'Grid' : 'List') + '"><span class="cc-view-ic-in">' + VIEW_IC[v] + '</span></button>'; }).join('') + '</span>';
+    var listOnly = key === 'components';   // Components has its Status column, from the Status table
+    // Components shows a list or a bento (the owner's, 6 December 2026): the page's view switch (viewSwitchHTML), where a page's
+    // filter chips sit (as on Tokens), and in the bento a search field of its own beside it, the list keeping the search
+    // in its Name column.
+    var other = listOnly ? 'bento' : 'grid', dflt = listOnly ? 'list' : 'grid', bq = null, bclr = null, bnone = null;
+    if (listOnly) {
+      bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
+      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'List', mark: 'table' }, { v: 'bento', label: 'Bento', mark: 'bento' }], 'View')
+        + '<span class="cc-cards-find" hidden><span class="cc-search-field" role="search"><input type="search" class="cc-input" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden></button></span></span></div>';
+      grid.classList.add('cc-bento');
+      bq = bar.querySelector('.cc-cards-find input'); bclr = bar.querySelector('.cc-cards-find .cc-search-clear');
+      // The page's own search marks (its icon, its clear button), the page's own drawing of them
+      bq.insertAdjacentHTML('beforebegin', SEARCH_MARK); bclr.innerHTML = CLEAR_MARK;
+      bnone = document.createElement('div'); bnone.className = 'cc-cards-none'; bnone.hidden = true; bnone.innerHTML = searchEmptyHTML(what0()); grid.insertAdjacentElement('afterend', bnone);
+      // A card hidden when its name does not hold what was typed; the others close up, the bento filling the gaps.
+      var bfind = function () {
+        var w = bq.value.trim().toLowerCase(), n = 0; bclr.hidden = !w;
+        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var on = !w || (a.dataset.name || '').indexOf(w) >= 0; a.hidden = !on; if (on) n++; });
+        bnone.hidden = n > 0;
+      };
+      // Each tile knows whether it starts or ends a row, so the first and last keep the page's own side padding while the
+      // lines run the main column's full width (the owner's, 6 December 2026).
+      var bcols = function () {
+        if (grid.classList.contains('cc-card-grid--list')) return;
+        var gs = getComputedStyle(grid), gr = grid.getBoundingClientRect(), L = gr.left + parseFloat(gs.paddingLeft), R = gr.right - parseFloat(gs.paddingRight);
+        var topY = Infinity; Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card:not([hidden])'), function (a) { topY = Math.min(topY, a.getBoundingClientRect().top); });
+        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var r = a.getBoundingClientRect(); a.classList.toggle('is-row-first', Math.abs(r.left - L) < 2); a.classList.toggle('is-row-last', Math.abs(r.right - R) < 2); a.classList.toggle('is-top', !a.hidden && Math.abs(r.top - topY) < 2); });
+      };
+      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { bcols(); }).observe(grid);
+      var bfind0 = bfind; bfind = function () { bfind0(); bcols(); };
+      bq.addEventListener('input', bfind);
+      bq.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bq.value) { e.preventDefault(); bq.value = ''; bfind(); } });
+      bclr.addEventListener('click', function () { bq.value = ''; bfind(); bq.focus(); });
+    }
+    if (h2) h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
+    // A component (or a template) is found from the list's own Name column (the owner's, 3 December 2026: in the
+    // column, not beside the switch): a search mark beside the column's name opens the head into the page's search
+    // field; Escape, or leaving it empty, gives the name back.
+    var what = what0();
+    var none = null, q = null, clr = null;
+    var filter = function () {
+      if (!box || !q) return;
+      var w = q.value.trim().toLowerCase(), n = 0; clr.hidden = !w;
+      Array.prototype.forEach.call(box.querySelectorAll('tbody tr'), function (tr) { var nm = (tr.querySelector('strong') || tr).textContent.toLowerCase(), on = !w || nm.indexOf(w) >= 0; tr.hidden = !on; if (on) n++; });
+      none.hidden = n > 0;
+    };
+    var findIn = function (th) {
+      none = document.createElement('div'); none.className = 'cc-cards-none'; none.hidden = true; none.innerHTML = searchEmptyHTML(what); box.appendChild(none);
+      // While it finds, the columns keep the widths they had (the owner's, 3 December 2026: the table never jumps as rows go)
+      var hold = function (on) { Array.prototype.forEach.call(th.parentNode.cells, function (c) { c.style.width = on ? c.getBoundingClientRect().width + 'px' : ''; }); };
+      var f = columnFind(th, 'Find a ' + what, { input: filter, hold: hold, keep: function (t) { return t.closest && t.closest('tr[data-href]') && box.contains(t); } });
+      q = f.q; clr = f.clr;
+    };
+    // The list is the page's one table style (the owner's, 3 December 2026), never a second look: a row per card, its
+    // name alone (no picture, no line under it: the owner's, 3 December 2026), and the columns asked for,
+    // from the cells the card holds. A row opens what its card does.
+    cols = cols || [key === 'templates' ? 'Template' : 'Name'];
+    var box = null;
+    var tableOf = function () {
+      if (box) return box;
+      box = document.createElement('div'); box.className = 'pg-par-card cc-cards-table'; box.hidden = true;
+      var body = Array.prototype.map.call(grid.querySelectorAll(':scope > .cc-card'), function (a) {
+        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('h3');
+        return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? h.innerHTML : '') + '</strong></span></td>'
+          + (listOnly ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '')
+          + cols.slice(listOnly ? 2 : 1).map(function (k, i) { return '<td>' + esc(cell(['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+      }).join('');
+      box.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr>' + cols.map(function (k, i) { return '<th' + (i ? '' : ' data-sort-default') + '>' + esc(k) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + body + '</tbody></table></div>';
+      grid.insertAdjacentElement('afterend', box);
+      if (listOnly) setTimeout(function () { rowStatus(box); }, 0);   // once the Status table has counted each component's tasks
+      setTimeout(function () { findIn(box.querySelector('thead th')); }, 0);   // once the page's sorter has made its name a button (35), the search mark beside it
+      var go = function (tr) { if (tr) location.hash = tr.getAttribute('data-href'); };
+      box.addEventListener('click', function (e) { if (!e.target.closest('a, button')) go(e.target.closest('tr[data-href]')); });
+      box.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-href]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); go(tr); } });
+      return box;
+    };
+    var KEY = 'cc-view-' + key, cur = null;
+    var set = function (v, kept) {
+      Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; sayChoice(b, on); b.classList.toggle('is-on', on); });
+      var list = v === 'list';
+      if (bq) { bar.querySelector('.cc-cards-find').hidden = list; if (list) bnone.hidden = true; else bfind(); }
+      grid.classList.toggle('cc-card-grid--list', list);
+      if (list || box) tableOf().hidden = !list;
+      if (list && box) requestAnimationFrame(function () { Array.prototype.forEach.call(box.querySelectorAll('.cc-row-thumb'), fitThumb); });
+      if (!kept) { var shown = list ? box : grid; if (shown) { shown.classList.remove('cc-view-in'); void shown.offsetWidth; shown.classList.add('cc-view-in'); } }   // the new view eases in, never a jump
+      cur = v;
+      // Components (the owner's, 6 December 2026): every view has its own link (#components?view=list, ?view=bento) and the page opens in the list unless a link names another, so nothing is remembered between visits
+      if (!kept) { try { if (listOnly || v === dflt) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} if (!sec.hidden) setHashQuery({ view: listOnly ? v : v === dflt ? null : v }); }
+      if (!sec.hidden) Array.prototype.forEach.call(sec.querySelectorAll('.cc-thumb'), function (t) { if (t.querySelector('.cc-thumb-live')) fitThumb(t); });
+    };
+    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) set(b.getAttribute('data-v')); });
+    var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })(), kept = null;
+    if (!listOnly) { try { kept = localStorage.getItem(KEY); } catch (e) {} }
+    var ok = function (v) { return v === 'list' || v === other; };
+    set(ok(asked) ? asked : ok(kept) ? kept : dflt, true);
+    if (listOnly) window.addEventListener('hashchange', function () {   // a link to a view opens it, even from the page itself; a bare link opens the list
+      var h = location.hash.slice(1).split('?'); if (h[0] !== sec.id) return;
+      var a = null; try { a = new URLSearchParams(h[1] || '').get('view'); } catch (e) {}
+      var v = ok(a) ? a : dflt; if (v !== cur) set(v, true);
+    });
+  }
+  // A component's status, from everything it still has to do (the owner's, 3 December 2026): the Status table's own
+  // count of its tasks, in its words. Ready to fix while one is, Needs a decision while one waits, else Done.
+  function rowStatus(box) {
+    var by = {}; Array.prototype.forEach.call(document.querySelectorAll('#status tr.cc-mx-row[data-name]'), function (tr) { by[tr.getAttribute('data-name')] = tr; });
+    Array.prototype.forEach.call(box.querySelectorAll('tr[data-href]'), function (tr) {
+      var td = tr.querySelector('.cc-row-status'), nm = (tr.querySelector('strong') || tr).textContent.trim(), m = by[nm]; if (!td || !m) return;
+      var fix = +m.getAttribute('data-fix') || 0, dec = +m.getAttribute('data-dec') || 0, st = fix ? 'todo' : dec ? 'check' : 'done';
+      td.setAttribute('data-sort-value', String({ todo: 0, check: 1, done: 2 }[st]) + String(1000 - fix - dec).padStart(4, '0'));
+      td.innerHTML = statusHTML(st) + (fix + dec ? ' ' + countHTML(fix + dec) : '');
+    });
+  }
+  if (CSEC) cardsView(CSEC, cGrid, 'components', ['Component', 'Status', 'Version', 'Updated']);
+  var thumbsShown = function () { return !ov.hidden || !!(CSEC && !CSEC.hidden); };
   // A component's thumbnail is its own preview, drawn small and inert, once its section has drawn it. Never with ?all:
   // the engine measures that page, and a shrunken copy would be read as the component.
   function thumbOf(c, src) {
@@ -114,11 +263,18 @@
     // Its ids made its own: a copy sharing the preview's ids takes the preview's labels (a checkbox's label ticks the
     // thumbnail's box, the one that comes first on the page).
     at.innerHTML = ''; var k = src.cloneNode(true); uniqueIds(k); k.classList.add('cc-thumb-live'); k.setAttribute('inert', ''); at.appendChild(k);
-    if (!ov.hidden) fitThumb(at);   // the index hidden: fitted when it opens (route), nothing to measure before
+    rowThumb(cid(c.name), k);
+    if (thumbsShown()) fitThumb(at);   // the cards hidden: fitted when their page opens (route), nothing to measure before
   }
   // Scaled to fit its card once the overview is on screen (a hidden card has no size to fit). What it draws is measured,
   // not only its own box: a part may reach past it (a modal's buttons wider than its panel, a row wider than its cell),
   // and what a part clips (a list that scrolls) is not drawn. The drawing is then centred in the picture.
+  // The list's row picture of a card (Components as a list): a copy of the card's drawing, fitted to the row.
+  function rowThumb(id, live) {
+    var at = document.querySelector('.cc-cards-table tr[data-href="#' + id + '"] .cc-row-thumb'); if (!at || !live) return;
+    var k = live.cloneNode(true); uniqueIds(k); k.style.transform = ''; at.innerHTML = ''; at.appendChild(k);
+    if (THUMB_RO) THUMB_RO.observe(at); if (at.clientWidth) fitThumb(at);
+  }
   function fitThumb(at) {
     var k = at.querySelector('.cc-thumb-live'); if (!k || !at.clientWidth) return;
     // A still picture: a component's own animation (a modal that scales in) would hold its transform over the fit.
@@ -126,7 +282,28 @@
     // Squeezed to the card, a component can spill out of its own box (a modal's buttons past its panel): it is drawn
     // as wide as its content needs, then scaled down with the rest.
     k.style.width = ''; k.style.maxWidth = '';
+    // In the bento a component that takes the room it is given (a bar, a table row) fills its box, inset as the card's
+    // title is, never drawn at the least it needs and left floating (the owner's, 6 December 2026). One with a size of
+    // its own (a swatch) keeps it. Its box is judged on what it needs first, below.
+    var fill = '', bc0 = at.parentNode, inBento = bc0 && bc0.dataset && bc0.dataset.bento && bc0.parentNode.classList.contains('cc-bento');
+    if (inBento && !/^inline/.test(getComputedStyle(k).display) && !/^(BUTTON|A|LABEL|INPUT)$/.test(k.tagName) && k.getAttribute('role') !== 'button') {
+      // Fluid, and made to fill: given the room, its own parts spread over it (a bar's ends apart, a field's input
+      // growing). A button or a badge only grows its padding, so it keeps the size it needs.
+      var spread = function () { var l = Infinity, r = -Infinity; Array.prototype.forEach.call(k.children, function (e) { var b = e.getBoundingClientRect(); if (b.width) { l = Math.min(l, b.left); r = Math.max(r, b.right); } }); return r > l ? r - l : 0; };
+      var dir = at.style.flexDirection, al = k.style.alignSelf, was0 = spread(); at.style.flexDirection = 'column'; k.style.alignSelf = 'stretch';
+      var fluid = k.offsetWidth >= at.clientWidth - 2 && spread() > was0 + 8; at.style.flexDirection = dir; k.style.alignSelf = al;
+      var side = parseFloat(getComputedStyle(bc0.querySelector('h3') || at).paddingLeft) || 16;
+      if (fluid) { fill = (at.clientWidth - 2 * side) + 'px'; k.style.maxWidth = 'none'; k.style.width = fill; }
+    }
     var over = k.scrollWidth - k.clientWidth; if (over > 1) { k.style.maxWidth = 'none'; k.style.width = (k.offsetWidth + over) + 'px'; }
+    // Nor squeezed so its parts run into each other (a bar's label under its search, the owner's, 3 December 2026): when
+    // it needs more room than the card gives, it is drawn at the width its content asks for, then scaled down whole.
+    else { var was = k.offsetWidth; k.style.maxWidth = 'none'; k.style.width = 'max-content'; var need = k.offsetWidth; if (need > was + 1) k.style.width = need + 'px'; else { k.style.width = fill || ''; k.style.maxWidth = fill ? 'none' : ''; } }
+    // and a part whose words still run past its own box (a label squeezed beside a search) widens it the rest
+    for (var tries = 0; tries < 3; tries++) {
+      var extra = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) { var cs = getComputedStyle(e); if (cs.overflowX !== 'visible' || !e.clientWidth) return; var d = e.scrollWidth - e.clientWidth; if (d > extra) extra = d; });
+      if (extra <= 1) break; k.style.maxWidth = 'none'; k.style.width = (k.offsetWidth + extra) + 'px';
+    }
     var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
     (function drawn(e) {
       var s = getComputedStyle(e); if (s.display === 'none') return;
@@ -136,8 +313,13 @@
       for (var i = 0; i < e.children.length; i++) drawn(e.children[i]);
     })(k);
     if (!(R > L && B > T)) return;
+    // In the bento every box is one size; it is marked once laid out, then fitted again, filling it if it is fluid.
+    var bc = at.parentNode; if (bc && bc.classList && bc.classList.contains('cc-card') && !bc.dataset.bento && bc.parentNode && bc.parentNode.classList.contains('cc-bento')) {
+      bc.dataset.bento = 'one';   // every box one size since the owner chose fewer, bigger boxes (6 December 2026); kept as the mark that its box is set
+      return fitThumb(at);   // fitted again in its box, filling it if it is fluid
+    }
     var a = at.getBoundingClientRect(), kb = k.getBoundingClientRect();
-    var f = Math.min(1, (at.clientWidth - 24) / (R - L), (at.clientHeight - 24) / (B - T));
+    var pad = at.clientHeight < 100 ? 8 : 24, f = Math.min(1, (at.clientWidth - pad) / (R - L), (at.clientHeight - pad) / (B - T));   // a row's small picture keeps a smaller margin
     var cx = (kb.left + kb.right) / 2, cy = (kb.top + kb.bottom) / 2;
     var tx = (a.left + a.right) / 2 - cx - f * ((L + R) / 2 - cx), ty = (a.top + a.bottom) / 2 - cy - f * ((T + B) / 2 - cy);
     if (f < 1 || Math.abs(tx) > 0.5 || Math.abs(ty) > 0.5) k.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + f.toFixed(3) + ')';
@@ -420,7 +602,7 @@
       var count = function (k) { return notes.filter(function (x) { return x.kind === k; }).length; };
       // The filter in a few words, so its choices sit on one line beside the screen.
       var SHORT = { missing: 'Not in code', fixed: 'Fixed', code: 'As code' };
-      var kinds = [{ v: 'all', label: 'All', count: notes.length }].concat(['missing', 'fixed', 'code'].filter(count).map(function (k) { return { v: k, label: SHORT[k], count: count(k), say: NOTE_KIND[k] }; }));
+      var kinds = [].concat(['missing', 'fixed', 'code'].filter(count).map(function (k) { return { v: k, label: SHORT[k], count: count(k), say: NOTE_KIND[k] }; }));
       srSwitch.querySelector('.cc-showroom-tools').innerHTML = (s.markup ? sysButton('button', 'Full browser', ' data-full', '', null, FULL_SVG) : '') +
         (notes.length ? sysButton('button', 'Differences', ' data-differences aria-pressed="false" aria-expanded="false" aria-controls="cc-notes-' + esc(s.key) + '"') : '');
       var dBtn = srSwitch.querySelector('[data-differences]'); if (dBtn) dBtn.insertAdjacentHTML('beforeend', countHTML(notes.length));
@@ -432,7 +614,7 @@
               (notes.length ? '<div class="cc-notes-top"><div class="cc-showroom-filter"><span class="cc-chips" role="group" aria-label="Show">' + kinds.map(function (k) {
                 // Each kind a chip in its pins' colour (the dot is the legend), its count in the badge.
                 return '<button type="button" class="cc-chip" data-v="' + esc(k.v) + '" aria-pressed="' + (k.v === 'all') + '"' + (k.say ? ' title="' + esc(k.say) + '"' : '') + '>' + (k.v === 'all' ? '' : '<span class="cc-chip-dot cc-pin--' + esc(k.v) + '" aria-hidden="true"></span>') + esc(k.label) + countHTML(k.count) + '</button>';
-              }).join('') + '</span></div></div>' : '') +
+              }).join('') + '<button type="button" class="cc-mx-clear" data-v-clear hidden>Clear filters</button></span></div></div>' : '') +   // no All chip (the owner's, 3 December 2026)
               (notes.length ? '<ol class="cc-notes">' + notes.map(noteItem).join('') + '</ol>' : '<p>Nothing: every part is the system\'s own, as Figma draws it.</p>') +
             '</section>' +
           '</div>' +
@@ -556,12 +738,15 @@
       if (filter) Array.prototype.forEach.call(filter.querySelectorAll('.cc-chip'), function (b) {
         b.setAttribute('aria-pressed', b.dataset.v === shown ? 'true' : 'false');
         b.addEventListener('click', function () {
-          shown = b.dataset.v; Array.prototype.forEach.call(filter.querySelectorAll('.cc-chip'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          shown = b.getAttribute('aria-pressed') === 'true' ? 'all' : b.dataset.v; Array.prototype.forEach.call(filter.querySelectorAll('.cc-chip'), function (x) { x.setAttribute('aria-pressed', x.dataset.v === shown ? 'true' : 'false'); });
+          filter.querySelector('[data-v-clear]').hidden = shown === 'all';
           setHashQuery({ kind: shown });
           Array.prototype.forEach.call(srDetail.querySelectorAll('.cc-note'), function (li) { li.hidden = shown !== 'all' && li.dataset.kind !== shown; });
           closeCard(); placePins();
         });
       });
+      var vClear = filter && filter.querySelector('[data-v-clear]');
+      if (vClear) { vClear.hidden = shown === 'all'; vClear.addEventListener('click', function () { var on = filter.querySelector('.cc-chip[aria-pressed="true"]'); if (on) on.click(); }); }
       detailFit = fit ? function () { fit(); placePins(); } : null;   // the screen's size is set at once, so its parts can be found at once
       // Drawn again whenever its own column changes (the differences beside it growing, a window resized): the screen
       // shrinks to the room, never cut.
@@ -576,3 +761,24 @@
   // with who does it (fillTodo, its lists once the accessibility checks below are defined). Once two pages, Health and
   // Tasks: their addresses open it.
   hr(); navLink('status', 'status');
+
+  // A column's own search (the owner's, 3 December 2026): a search mark beside the column's name opens the head into the
+  // page's search field. Escape, or leaving it empty, gives the name back, and a press anywhere outside the head closes it,
+  // what was typed with it, unless o.keep says the press is on a result. One implementation, every column that finds.
+  function columnFind(th, say, o) {
+    var smark = SEARCH_MARK, cmark = CLEAR_MARK;
+    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + smark.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
+      + '<span class="cc-search-field cc-col-find" role="search" hidden>' + smark + '<input type="search" class="cc-input" placeholder="' + esc(say) + '" aria-label="' + esc(say) + '" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>');
+    var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');
+    var hold = o.hold || function () {}, input = function () { clr.hidden = !q.value.trim(); o.input(q.value.trim().toLowerCase()); };
+    var shut = function (back) { q.value = ''; input(); th.classList.remove('is-finding'); field.hidden = true; hold(false); if (back) { open.classList.add('is-quiet'); open.focus(); } };   // back on its mark, unringed until a key moves on (the owner's, 3 December 2026)
+    open.addEventListener('blur', function () { open.classList.remove('is-quiet'); });
+    open.addEventListener('keydown', function () { open.classList.remove('is-quiet'); });
+    open.addEventListener('click', function () { hold(true); th.classList.add('is-finding'); field.hidden = false; q.focus(); });
+    q.addEventListener('input', input);
+    q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); shut(true); } if (e.key === 'Enter' && o.enter) { e.preventDefault(); o.enter(); } });
+    q.addEventListener('blur', function () { setTimeout(function () { if (!q.value.trim() && !field.contains(document.activeElement)) shut(false); }, 0); });
+    clr.addEventListener('click', function () { q.value = ''; input(); q.focus(); });
+    document.addEventListener('pointerdown', function (e) { if (th.classList.contains('is-finding') && !th.contains(e.target) && !(o.keep && o.keep(e.target))) shut(false); });
+    return { q: q, clr: clr, shut: shut };
+  }

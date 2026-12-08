@@ -1,8 +1,8 @@
   /* ── Icons: every icon is a real one from the system's symbol sheet, referenced by id ───────────────────────── */
   if ((DATA.icons || []).length) {
-    hr(); foundationLink('icons', 'icons');
-    var is = section('icons', 'Foundations', 'Icons', null);
-    foundationLead(is, plural(DATA.icons.length, 'icon', 'icons') + ' of the system, each at the size Figma gives it.');
+    hr(); foundationLink('iconography', 'iconography');   // Iconography, name and address alike (the owner's, 3 December 2026)
+    var is = section('iconography', 'Foundations', 'Iconography', null);
+    foundationLead(is, plural(DATA.icons.length, 'icon', 'icons') + ' of the system, each at its own size.');
     // Every icon in one file at the top right: the system's sheet as an SVG sprite, each icon a <symbol> by its id.
     var dl = document.createElement('div'); dl.className = 'cc-section-actions'; dl.innerHTML = sysButton('button', 'Download all icons', null, null, null, DOWNLOAD_SVG); (is.querySelector(':scope > h2') || is).appendChild(dl);
     dl.querySelector('button').addEventListener('click', function () {
@@ -36,7 +36,7 @@
     }
     drawIcons();
   }
-  if (!document.getElementById('icons')) emptyPage('icons', 'icons', 'Foundations', 'Icons', 'No icons yet', 'The system\'s icons, at the size Figma gives each, show here once Figma has them.', null, true);
+  if (!document.getElementById('iconography')) emptyPage('iconography', 'iconography', 'Foundations', 'Iconography', 'No icons yet', 'The system\'s icons show here, each at its own size, once it has them.', null, true);
 
   // Motion is built and reachable by its address, kept off the menu: Identity plays it, and Tokens lists its values.
   (function () { var a = nav.querySelector('a[href="#motion"]'); if (a) a.hidden = true; })();

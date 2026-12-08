@@ -18,13 +18,19 @@
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
     history: 'Everything that changed in the system, newest first. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
-    tokens: 'Every design token, named as the export writes it. Choose a modifier, such as theme or breakpoint, to see each token\'s value in every one of its contexts, then narrow by group and by type. Export them in the format your tools read.',
-    icons: 'Every icon in the system, at each of its sizes, and the stroke widths they are drawn with.',
-    templates: 'Page layouts made from the system\'s components.',
+    tokens: 'The table lists every token with its value. Choose a modifier, such as theme or breakpoint, to see each context, narrow the list by group or type, and export the tokens for your tools.\n\nThe map shows what a change reaches. Start from a token or a component to see the tokens, components and products it touches, press a node to light up its links, and try a new value with Edit value.',
+    typography: 'Every text style the system has, largest first, each drawn in its own tokens. Each part of a style (its family, size, weight, line height and letter spacing) has a column for every breakpoint, with the token it reads. The family it is set in is shown above.',
+    dependencies: 'What a change to one token or component reaches. Choose a token to see every alias token pointing at it, however many steps away, the components they affect and the products that use them. Choose a component to see the tokens bound to it and the products using it. Sorted by most used or by name. Each column has its own search, a pressed node lights up its links, and its arrow opens its details in the side panel.',
+    iconography: 'Every icon in the system, at each of its sizes, and the stroke widths they are drawn with.',
+    templates: 'A page layout made from the system\'s components: the components it holds, in their order, and whether its code uses each one.',
+    themes: 'Where you make a theme of your own: start from one your system has, give its tokens new values, and see every component take them. Each change is one of your tokens, and the colours are checked for contrast before you save.',
+    usage: 'Which products use each component of the system, and how often, so your team knows what matters most and what nobody uses.',
     prototypes: 'Screens your AI agent builds from the system\'s own components. Describe a screen and it is put together from what the system has, and whatever it is missing becomes a request.'
   };
   // Where each page's information comes from, and the engine's own documentation of it (the owner's, 1 December 2026:
   // a team should know what it is looking at and where to read more).
+  // A template's page says what Templates says (each template has its own page, the owner's, 3 December 2026).
+  var aboutOf = function (id) { return ABOUT[/^template-/.test(id) ? 'templates' : id]; };
   var DOCS = 'https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/';
   // Learn more only where the engine's documentation has a page about that very area (the owner's, 1 December 2026).
   var LEARN = {
@@ -94,7 +100,7 @@
     return g ? String(g.text).trim() : '';
   };
   var open = function (sec, from) {
-    var id = sec.id, isComp = /^c-/.test(id), text = isComp ? ownWords(sec) : ABOUT[id];
+    var id = sec.id, isComp = /^c-/.test(id), text = isComp ? ownWords(sec) : aboutOf(id);
     var badge = sec.querySelector('.cc-section-badge'), h = titleOf(sec);
     // Each part a line of its own under a small label, lines between them as a table has, never a boxed card (the
     // owner's, 1 December 2026).
@@ -104,7 +110,7 @@
     if (id === 'documentation' && il && window.CC.sysButton && !links.some(function (x) { return x.indexOf(il) >= 0; })) links.unshift(window.CC.sysButton('a', 'Intent layer', ' href="' + esc(il) + '" target="_blank" rel="noopener"'));
     // A page with no links of its own still says which of the team's files it reads, from the system's own links: its
     // Figma file and its code (the owner's, 1 December 2026: where do the icons come from?).
-    var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], icons: ['figma', 'code'] };
+    var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], iconography: ['figma', 'code'] };
     if (!links.length && READS[id]) {
       var SYS = (D.links || []), M = window.CC.marks || {};
       READS[id].forEach(function (k) {
@@ -126,12 +132,10 @@
     var learn = isComp ? null : LEARN[id];
     var btn = function (label, url) { return window.CC.sysButton ? window.CC.sysButton('a', label, ' href="' + esc(url) + '" target="_blank" rel="noopener"') : '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(label) + '</a>'; };
     // The page's own paragraph says what its cards show, in running words (the owner's, 1 December 2026).
-    var body = '<div class="cc-about">' + (text ? part('What it is', '<p class="cc-about-text">' + esc(text) + '</p>') : '') +
+    var body = '<div class="cc-about">' + (text ? part('What it is', String(text).split('\n\n').map(function (t) { return '<p class="cc-about-text">' + esc(t) + '</p>'; }).join('')) : '') +
       (links.length ? part('Your sources', '<div class="cc-about-links">' + links.join('') + '</div>') : '') +
       (sec._aboutParts || []).map(function (r) { return part(r[0], '<p class="cc-about-text">' + r[1] + '</p>'); }).join('') +
-      // What each card's ? said, now that the cards carry none (take, above): a part per card, under its name, what it
-      // counts, then each fact as the tip labelled it (Counted from, Last read, Not counted).
-      (sec._aboutCards || []).map(function (c) { return part(c.name, (c.said ? '<p class="cc-about-text">' + esc(c.said) + '</p>' : '') + c.facts.map(function (f) { return '<p class="cc-about-text">' + (f[0] ? '<b>' + esc(f[0]) + '</b> ' : '') + esc(f[1]) + '</p>'; }).join('')); }).join('') +
+      // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)
       (built && !isComp && !sec.querySelector('.cc-page-none, .cc-soon-page') ? part('Updated', '<p class="cc-about-text">' + esc(built) + '</p>') : '') +
       (learn ? part('Learn more', '<div class="cc-about-links">' + btn('How it works', DOCS + learn) + '</div>') : '') + '</div>';
@@ -142,13 +146,20 @@
     // On a large screen it opens beside the page, which makes room for it, never over it: it is about the page (the
     // owner's, 1 December 2026). A smaller screen has no room beside it: there it is the page's side panel.
     if (WIDE.matches) showDock(page, sec);
-    else window.CC.openPanel({ id: 'cc-about-panel', crumbs: page.crumbs, title: page.title, body: page.body, from: from });
+    else {
+      window.CC.openPanel({ id: 'cc-about-panel', crumbs: page.crumbs, title: page.title, body: page.body, from: from });
+      // The info panel always closes with an X, as its docked form does, never the row panels' collapse arrows (the
+      // owner's, 3 December 2026)
+      var x = document.querySelector('#cc-about-panel .cc-comp-panel-close'); if (x) { x.innerHTML = CLOSE; x.title = 'Close'; }
+    }
   };
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1101px)') : { matches: true, addEventListener: function () {} };
   var CLOSE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   var dock = null, dockSec = null;
   var pressed = function () { Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
-  var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed(); };
+  var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; var had = dock.contains(document.activeElement), from = dockSec; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed();
+    // The Info button was gone while the panel was open: focus goes back to it, the page left where it was
+    if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (ib) ib.focus({ preventScroll: true }); } };
   var showDock = function (page, sec) {
     if (!dock) {
       dock = document.createElement('aside'); dock.className = 'cc-about-dock'; dock.setAttribute('aria-label', 'About this page'); dock.setAttribute('aria-hidden', 'true');
@@ -181,7 +192,7 @@
     });
   };
   var markOne = function (sec) {
-    if (!(/^c-/.test(sec.id) || ABOUT[sec.id])) return;
+    if (!(/^c-/.test(sec.id) || aboutOf(sec.id))) return;
     var h = titleOf(sec); if (!h) return;
     take(sec);
     var acts = h.querySelector(':scope > .cc-section-actions'); if (acts) iconOnly(acts);
@@ -196,10 +207,7 @@
   };
   // Every page written so far, shown or not, so moving between them changes nothing on their title lines.
   var mark = function () {
-    // A thin divider between one filter and the next, its own element: the page draws nothing on a button.
-    Array.prototype.forEach.call(document.querySelectorAll('.cc-chips'), function (g) {
-      Array.prototype.forEach.call(g.children, function (el, i) { if (!i || el.classList.contains('cc-chip-sep') || el.classList.contains('cc-mx-clear')) return; var p = el.previousElementSibling; if (p && !p.classList.contains('cc-chip-sep')) el.insertAdjacentHTML('beforebegin', '<span class="cc-chip-sep" aria-hidden="true"></span>'); });
-    });
+    Array.prototype.forEach.call(document.querySelectorAll('.cc-chips'), chipSeps);
     if (!window.CC || !window.CC.openPanel) return;
     Array.prototype.forEach.call(main.children, function (e) { if (e.matches('section')) markOne(e); });
     // Open beside the page, it follows to the page shown next, and closes on a page it has nothing to say about.
@@ -208,7 +216,7 @@
       // A component's page is put in place while it loads, so the page shown for a moment may not be the one asked for:
       // it closes only when the page still shown a moment later has nothing to say (the owner's, 1 December 2026:
       // Info closed on the way to a component).
-      var about = function (e) { return e && (/^c-/.test(e.id) || ABOUT[e.id]); };
+      var about = function (e) { return e && (/^c-/.test(e.id) || aboutOf(e.id)); };
       if (shown && shown !== dockSec) { if (about(shown)) open(shown); else setTimeout(function () {
         var now = Array.prototype.find.call(main.children, function (e) { return e.matches('section') && !e.hidden; });
         if (!about(now) && now === shown && dock.classList.contains('is-open') && !/^#c-/.test(location.hash)) closeDock();
@@ -315,4 +323,56 @@
   var sb = document.querySelector('.cc-sidebar'), hd = sb && sb.querySelector('.cc-sidebar-header'); if (!hd) return;
   var set = function () { sb.style.setProperty('--cc-side-head-h', hd.getBoundingClientRect().height + 'px'); };
   set(); if (typeof ResizeObserver !== 'undefined') new ResizeObserver(set).observe(hd);
+})();
+
+// A thin divider before each filter and one after the last (the owner's, 3 December 2026), its own element: the page
+// draws nothing on a button. The search's own chips are a list of kinds, not a page's filters, and only have them between.
+// Put again whenever a bar's chips are drawn again, and touched only when they are not already right, so it never loops.
+function chipSeps(g) {
+  var sep = function (el) { return el && el.classList.contains('cc-chip-sep'); }, bare = !!g.closest('.cc-search-flyout');
+  var items = Array.prototype.filter.call(g.children, function (el) { return !sep(el) && !el.classList.contains('cc-mx-clear'); });
+  if (!items.length) return;
+  var want = [], kids = Array.prototype.slice.call(g.children);
+  items.forEach(function (el, i) { if (!(bare && !i)) want.push(el); });
+  var ok = want.every(function (el) { return sep(el.previousElementSibling); }) && (bare || sep(items[items.length - 1].nextElementSibling))
+    && kids.every(function (el, i) { return !sep(el) || (kids[i + 1] && !sep(kids[i + 1]) && !kids[i + 1].classList.contains('cc-mx-clear')) || (!bare && kids[i - 1] === items[items.length - 1]); });
+  if (ok) return;
+  kids.forEach(function (el) { if (sep(el)) el.remove(); });
+  var html = '<span class="cc-chip-sep" aria-hidden="true"></span>';
+  want.forEach(function (el) { el.insertAdjacentHTML('beforebegin', html); });
+  if (!bare) items[items.length - 1].insertAdjacentHTML('afterend', html);
+}
+(function () {
+  if (typeof MutationObserver === 'undefined') return;
+  new MutationObserver(function (rs) { rs.forEach(function (r) { var g = r.target.nodeType === 1 && r.target.closest('.cc-chips'); if (g) chipSeps(g); }); }).observe(document.body, { childList: true, subtree: true });
+})();
+
+// The whole control center in full screen (the owner's, 6 December 2026): the browser itself full screen, everything in
+// the page kept. One toggle at the rail's foot, over Mode, the two that change how everything shows; it, or Escape,
+// gives the window back.
+(function () {
+  var rail = document.querySelector('.cc-rail'), bar = document.getElementById('cc-controlbar'); if (!rail && !bar) return;
+  var root = document.documentElement, b = document.createElement('button');
+  b.type = 'button'; b.className = rail ? 'cc-rail-btn cc-rail-full' : 'cc-btn cc-full-btn';
+  var OPEN = '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>', SHUT = '<path d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/>';
+  var on = function () { return root.classList.contains('cc-full'); };
+  var paint = function () {
+    var say = on() ? 'Leave full screen' : 'Full screen', mark = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (on() ? SHUT : OPEN) + '</svg>';
+    b.setAttribute('aria-pressed', String(on())); b.setAttribute('aria-label', say); b.title = say;
+    b.innerHTML = rail ? '<span class="cc-rail-ic">' + mark + '</span><span class="cc-rail-lb" aria-hidden="true">' + (on() ? 'Exit' : 'Fullscreen') + '</span>' : mark;
+  };
+  var set = function (v) { root.classList.toggle('cc-full', v); paint(); window.dispatchEvent(new Event('cc:bars')); window.dispatchEvent(new Event('resize')); };
+  b.addEventListener('click', function () {
+    if (!on()) { set(true); if (root.requestFullscreen) root.requestFullscreen().catch(function () {}); }
+    else { set(false); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); }
+  });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && on()) set(false); });   // the browser's own Escape
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && on() && !document.fullscreenElement && !e.defaultPrevented && !root.classList.contains('cc-panel-open')) set(false); });
+  if (rail) rail.insertBefore(b, rail.querySelector('.cc-rail-mode')); else bar.appendChild(b);
+  paint();
+  // Not on a phone, nor where the browser cannot go full screen (an iPhone's lets only a video): there it changed
+  // nothing (the owner's, 7 December 2026). Made narrow while full, the page gives the window back.
+  if (!document.fullscreenEnabled) b.hidden = true;
+  var phone = window.matchMedia && window.matchMedia('(max-width: 720px)');
+  if (phone && phone.addEventListener) phone.addEventListener('change', function () { if (phone.matches && on()) { set(false); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } });
 })();

@@ -524,7 +524,7 @@
         + '<td>' + (versionOf(x) ? esc(versionOf(x)) : '<span class="pg-dim">' + (x.screen ? 'This build' : 'Not checked') + '</span>') + '</td>'
         + '<td>' + (x.screen ? '<span class="pg-dim">Designed in Figma</span>' : x.asked && x.asked.by ? esc(x.asked.by) : '<span class="pg-dim">Not known</span>') + '</td>'
         + '<td>' + (x.screen ? '<span class="pg-dim">Not known</span>' : day(x.asked && x.asked.at)) + '</td>'
-        + '<td data-sort-value="' + s[2] + '">' + protoDot(x) + '</td><td class="cc-row-go"><span aria-hidden="true">›</span></td></tr>';
+        + '<td data-sort-value="' + s[2] + '">' + protoDot(x) + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
     };
     // A card: its widest screen in small, its name, its product with who asked and when, its status.
     var cardHTML = function (x, i) {
@@ -669,7 +669,7 @@
     var dot = parDot;
     var KIND = { component: 'A component', option: 'An option', token: 'A token', icon: 'An icon', layout: 'A layout', pattern: 'A pattern' };
     var rowHTML = function (x, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-req-row="' + i + '" data-chip="' + esc(x.status === 'merged' ? 'closed' : x.status) + '"><td><strong>' + esc(x.need) + '</strong><span class="pg-par-val">' + esc(KIND[x.kind] || capital(x.kind)) + '</span></td><td>' + (x.count ? esc(x.count + ' prototype' + (x.count === 1 ? '' : 's')) : '<span class="pg-dim">Nobody now</span>') + '</td><td>' + (x.decisionSaid ? esc(capital(x.decisionSaid)) : '<span class="pg-dim">Not decided</span>') + '</td><td>' + dot(ST[x.status][0], ST[x.status][1]) + '</td><td class="cc-row-go"><span aria-hidden="true">›</span></td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-req-row="' + i + '" data-chip="' + esc(x.status === 'merged' ? 'closed' : x.status) + '"><td><strong>' + esc(x.need) + '</strong><span class="pg-par-val">' + esc(KIND[x.kind] || capital(x.kind)) + '</span></td><td>' + (x.count ? esc(x.count + ' prototype' + (x.count === 1 ? '' : 's')) : '<span class="pg-dim">Nobody now</span>') + '</td><td>' + (x.decisionSaid ? esc(capital(x.decisionSaid)) : '<span class="pg-dim">Not decided</span>') + '</td><td>' + dot(ST[x.status][0], ST[x.status][1]) + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
     };
     var reqPanel = function (i, from) {
       var x = REQ[i]; if (!x) return;
@@ -718,6 +718,12 @@
     // they use meanwhile.
     REQ_PAGE = { of: function (name) { return REQ.filter(function (x) { return x.closest === name || x.used === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
+  // Usage, after Requests: coming soon (the owner's, 3 December 2026).
+  (function () {
+    hr(); navLink('usage', 'usage');
+    var sec = section('usage', 'Adoption', 'Usage', '');
+    sec.insertAdjacentHTML('beforeend', soonPage('usage', 'Where your system is used', ['Products read|Their code, each one', 'Uses counted|Per component and product', 'Gaps shown|What is never used'], 'Which products use each component and how often, so your team knows what matters most and what nobody uses.'));
+  })();
   // Activity: every change in one table, newest first, a row each, with its date and time, who did it and what it
   // affects: the code's commits (the issues each names, the release it shipped in), what each read of Figma changed in a
   // component, the intent layer's commits, and what the team decided (a component, a pattern, a template, a foundation,
@@ -729,14 +735,14 @@
   var RLOG = DATA.releaseLog || [];
   var DECISIONS = (DATA.decisions || []).slice();
   if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length) {
-    hr(); navLink('history', 'activity');
-    // Named Activity (the owner's, 1 December 2026); its address stays #history. Its table is drawn the first time the page
+    hr(); navLink('history', 'history');
+    // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
     // most visits never open (the owner's, 1 December 2026: the guide must feel like an app).
-    var historySec = section('history', 'Changes', 'Activity', '');
+    var historySec = section('history', 'Activity', 'History', '');
     lazyDraw(historySec, function () { historyTable(historySec); })();
   }
-  if (!document.getElementById('history')) emptyPage('history', 'activity', 'Changes', 'Activity', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
+  if (!document.getElementById('history')) emptyPage('history', 'history', 'Activity', 'History', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
   // Every change in the order Activity reads them: the code's releases, the decisions of each day, each read of Figma
   // and each change of the intent layer, a group each.
   function historyOrder() {
@@ -1049,7 +1055,7 @@
     headH(); if (typeof ResizeObserver !== 'undefined') new ResizeObserver(headH).observe(logHeadEl);
     // The code, Figma, the intent layer or the decisions: a chip for each type the page has, when it has two.
     var kinds = [['code', 'Code'], ['figma', 'Figma'], ['intent', 'Intent layer'], ['contracts', 'Contracts'], ['decisions', 'Decisions']].map(function (x) { return { key: x[0], label: x[1], n: box.querySelectorAll('tr[data-chip="' + x[0] + '"]').length }; }).filter(function (c) { return c.n; });
-    if (kinds.length > 1) pageBar(wn, { said: 'changes', chips: kinds });
+    if (kinds.length > 1) pageBar(wn, { said: 'changes', chips: kinds, menu: 'Source' });
     // A ticket's commits alone, said above the table with a way back to every row.
     var onlyBar = box.querySelector('.cc-log-only-bar');
     var showTicket = function (t) {
@@ -1057,7 +1063,7 @@
       tableNone(logTable, 'changes');
       onlyBar.hidden = !t;
       onlyBar.innerHTML = t ? esc('The commits of ' + t) + ' ' + sysButton('button', 'Show every change', ' data-ticket-all') : '';
-      if (t) Array.prototype.forEach.call(wn.querySelectorAll('.cc-chip[data-chip]'), function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-chip') === 'all' ? 'true' : 'false'); });
+      var pb = wn.querySelector('.cc-todo-head'); if (t && pb && pb._show) pb._show('all');
       logShown = ROWS_SHOWN; logPage(true);
     };
     // The first ROWS_SHOWN changes the chips and a ticket leave, a moment's rows together, and every one left behind one
@@ -1140,7 +1146,6 @@
     var bar = document.createElement('div'); bar.className = 'cc-todo-head';
     var paint = function () {
       bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Filter">' +
-        '<button type="button" class="cc-chip" data-f-all aria-pressed="true">All' + countHTML(o.total == null ? trs.length : o.total) + '</button>' +
         cols.map(function (c) {
           var id = 'cc-f-' + (sec.id || 'page') + '-' + c.key;
           return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-fg="' + esc(c.key) + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
@@ -1179,9 +1184,7 @@
       rowsMore(n - shown);
       if (trs.length) tableNone(tableOf(), o.said);
       var on = cols.filter(function (c) { return F[c.key]; }).length + (C ? 1 : 0);
-      bar.querySelector('[data-f-all]').setAttribute('aria-pressed', on ? 'false' : 'true');
       bar.querySelector('[data-f-clear]').hidden = !on;
-      var allN = bar.querySelector('[data-f-all] .cc-count'); if (allN && o.total == null) allN.outerHTML = countHTML(trs.length);
       chips.forEach(function (c) {
         var b = bar.querySelector('.cc-chip[data-chip="' + c.key + '"]');
         b.setAttribute('aria-pressed', C === c.key ? 'true' : 'false');
@@ -1211,7 +1214,7 @@
     bar.addEventListener('click', function (e) {
       if (!e.target.closest('.cc-chip--menu')) shown = ROWS_SHOWN;   // a new filter starts from the first rows again
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
-      if (e.target.closest('[data-f-all], [data-f-clear]')) { F = {}; C = ''; draw(); return; }
+      if (e.target.closest('[data-f-clear]')) { F = {}; C = ''; draw(); return; }
       var ch = e.target.closest('.cc-chip[data-chip]'); if (ch) { C = C === ch.getAttribute('data-chip') ? '' : ch.getAttribute('data-chip'); draw(); return; }
       var op = e.target.closest('.cc-dd-option[data-f]'); if (!op) return;
       var dd = op.closest('.cc-chip-dd'); if (dd) mxMenu(dd.querySelector('.cc-chip--menu'), false, true);
@@ -1240,12 +1243,30 @@
     var total = o.total != null ? o.total : o.chips.reduce(function (t, c) { return t + c.n; }, 0);   // total: when a row may count under two chips
     var chip = function (k, label, n, dot) { return '<button type="button" class="cc-chip" data-chip="' + esc(k) + '" aria-pressed="' + (k === 'all') + '">' + (dot ? '<span class="pg-par-status pg-par--' + esc(dot) + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' : '') + esc(label) + countHTML(n) + '</button>'; };
     var bar = document.createElement('div'); bar.className = 'cc-todo-head';
-    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + chip('all', 'All', total) + o.chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('') + '</span></p>';
+    // o.menu: the kinds in one list under its name ("Source"), as every other filter on the page is (the owner's,
+    // 3 December 2026: History's Code and Figma), not a chip each.
+    var menuId = 'cc-pb-' + (sec.id || 'page'), menu = o.menu ? '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + menuId + '" aria-pressed="false"><span class="cc-chip-label">' + esc(o.menu) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
+      + '<span class="cc-select-list" id="' + menuId + '" role="listbox" aria-label="' + esc(o.menu) + '" tabindex="-1" hidden>' + [{ key: 'all', label: 'All', n: total }].concat(o.chips).map(function (c, i) { return '<span class="cc-dd-option" role="option" id="' + menuId + '-' + i + '" data-chip="' + esc(c.key) + '" aria-selected="' + (c.key === 'all') + '"><span>' + esc(c.label) + '</span>' + countHTML(c.n) + '</span>'; }).join('') + '</span></span>' : '';
+    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + (o.menu ? menu : o.chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('')) + '<button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>';   // no All chip: Clear filters, once something is chosen (the owner's, 3 December 2026)
+    var menuBtn = bar.querySelector('.cc-chip--menu');
+    // What is chosen, drawn: the chip pressed, or the list's word, its count and its option marked.
+    bar._show = function (k) {
+      bar.querySelector('[data-pb-clear]').hidden = k === 'all';
+      Array.prototype.forEach.call(bar.querySelectorAll('.cc-chip[data-chip]'), function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
+      if (!menuBtn) return;
+      var c = o.chips.filter(function (x) { return x.key === k; })[0];
+      Array.prototype.forEach.call(bar.querySelectorAll('.cc-dd-option[data-chip]'), function (x) { x.setAttribute('aria-selected', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
+      menuBtn.querySelector('.cc-chip-word').textContent = c ? c.label : 'All';
+      menuBtn.querySelector('.cc-chip-n').innerHTML = c ? countHTML(c.n) : '';
+      menuBtn.setAttribute('aria-pressed', c ? 'true' : 'false');
+    };
     if (h) h.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     bar.addEventListener('click', function (e) {
-      var b = e.target.closest('.cc-chip[data-chip]'); if (!b) return;
-      var k = b.getAttribute('data-chip');
-      Array.prototype.forEach.call(bar.querySelectorAll('.cc-chip[data-chip]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
+      var b = e.target.closest('[data-chip], [data-pb-clear]'); if (!b) return;
+      if (menuBtn && b.classList.contains('cc-dd-option')) mxMenu(menuBtn, false, true);
+      var k = b.hasAttribute('data-pb-clear') || (b.classList.contains('cc-chip') && b.getAttribute('aria-pressed') === 'true') ? 'all' : b.getAttribute('data-chip');   // a chosen chip, pressed again, lets go
+      bar._show(k);
       var chipped = [];
       Array.prototype.forEach.call(sec.querySelectorAll('tr[data-chip]'), function (tr) { tr.hidden = k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
       chipped.forEach(function (t) { tableNone(t, o.said); });
@@ -1411,7 +1432,7 @@
     };
     // Where a page's text comes from, as words: the Sources column joins them, and the Source filter offers them.
     var ilSourceWords = function (p) {
-      if (p.tokens) return ['Figma', 'Intent layer'];
+      if (p.tokens) return NO_LAYER ? ['Figma'] : ['Figma', 'Intent layer'];   // a system with no intent layer has no token page there either: never 1 of 1 done
       if (p.absent) return ['Intent layer'];
       if (p.noLayer) { var c0 = docComp(p), w0 = []; try { docIssueRows(c0).forEach(function (r) { if (r.st === 'done') docSrcNames(r.src || []).forEach(function (x) { if (x && w0.indexOf(x) < 0) w0.push(x); }); }); } catch (e) { /* none */ } return w0; }
       var r = p.reads || {}, out = [];
@@ -1911,7 +1932,7 @@
       }).join('');
     }
     if (!DEC_ALL.length) {
-      sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none" role="note">' + decFlow() + '<p class="cc-page-none-head">No decisions yet</p><p class="cc-page-none-say">Every choice your team makes on these pages shows up here, with who decided and why.</p></div>');
+      sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none cc-empty" role="note">' + decFlow() + emptyHTML('', 'No decisions yet', 'Every choice your team makes on these pages shows up here, with who decided and why.') + '</div>');
       var flow = sec.querySelector('.cc-dec-flow');
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { decLines(flow); }).observe(flow); else decLines(flow);
       return;

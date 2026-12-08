@@ -54,9 +54,9 @@
   --cc-border-hover: var(--cc-a4);   /* a line under the pointer: a step brighter, never a heavy one, over any background */
   /* The default type: its lines 1.4 apart. The page has
      two weights only: the text weight (--cc-m-weight) for every word, the heading weight for titles, tabs and names. */
-  --cc-xxs: 0.625rem;   /* 10px: the menu's tagline under the system's name alone, the one word under 12px (the owner's, 2 December 2026) */
+  --cc-xxs: 0.625rem;   /* 10px: the menu's tagline under the system's name and the rail's labels, the only words under 12px (the owner's, 2 and 3 December 2026) */
   --cc-xs: 0.75rem; --cc-s: 0.875rem;  --cc-m: var(--cc-s);  --cc-l: 1rem; --cc-xl: 1.25rem;
-  --cc-h1: var(--cc-l); --cc-h2: var(--cc-l);  --cc-lh: 1.4; --cc-lh-read: 1.6;
+  --cc-h1: var(--cc-l); --cc-h2: var(--cc-l);  --cc-lh: 1.4; --cc-lh-read: 1.6; --cc-lh-tight: 1.2; --cc-lh-headline: 1.02;
   /* The page's two weights: every word a step above the system's text weight (readable on a screen), titles, tabs and
      names in its heading weight. */
   
@@ -98,6 +98,7 @@
      /* every control's fill at rest, so each stands a little off the page: a button, a chip, a link pill, a select, a switch, the "i" (the owner's, 30 November 2026) */
   --cc-control-h-xs: calc(var(--cc-control-h) - 2 * var(--cc-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
   --cc-control-h-s: calc(var(--cc-control-h) - var(--cc-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
+  --cc-head-h: calc(var(--cc-control-h) + var(--cc-space-xs) + var(--cc-space-xxs));   /* every table head's height, a column's search open in it or not (46px on an 8px system): one value, set here (the owner's, 3 December 2026) */
   --cc-control-h-l: calc(var(--cc-control-h) + var(--cc-space-s));   /* the large control: a tab, a large button (48px on an 8px system). The three heights the owner set, 30 November 2026 */
   --cc-icon-btn: var(--cc-control-h-s);   /* the page's icon button: square, the small control's height, which fits inside a control's 4px inset */
   --cc-radius-s: 6px; --cc-radius: 8px; --cc-radius-l: 10px; --cc-radius-pill: 999px;   /* half what they were (the owner's, 1 December 2026) */   /* the template's own corners, whatever the system's */
@@ -118,8 +119,8 @@
   --cc-text: #e6e6e8; --cc-text-2: #d4d4d8; --cc-muted: #a1a1aa; --cc-border: #52525b; --cc-accent: #6cb4ff;
   --cc-danger: #f47174; --cc-on-danger: #1b0a0a;
   --cc-positive: #3fb950; --cc-warning: #d29922; --cc-status-grey: #6e6e73;   /* the page's own status colours in dark (red is its danger's) */
-  --cc-line-colour: color-mix(in srgb, var(--cc-text) 18%, transparent);
-  --cc-line-solid: color-mix(in srgb, var(--cc-text) 18%, var(--cc-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
+  --cc-line-colour: color-mix(in srgb, var(--cc-text) 14%, transparent);   /* dark: dimmed a little from 18% (the owner's, 3 December 2026) */
+  --cc-line-solid: color-mix(in srgb, var(--cc-text) 14%, var(--cc-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
   --cc-warning-ink: var(--cc-warning);
   --cc-tint: color-mix(in srgb, var(--cc-text) 2.5%, transparent);
   --cc-overlay: color-mix(in srgb, var(--cc-bg) 75%, transparent);

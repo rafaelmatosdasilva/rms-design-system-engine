@@ -97,3 +97,14 @@ test('a family spec several pages share: each page gets its own beside it, and i
   const idx = specIndex(new Map([['specs/components/badges.md', '# Badges\n\n- Source: `src/badges`\n']]), { codes: ['src/badges/Dot.vue', 'src/tiles/TileOne.vue'] });
   assert.deepEqual(specOf({ name: 'Badge Dot', code: 'src/badges/Dot.vue' }, idx), { spec: 'specs/components/badges.md', shared: false });
 });
+
+test('[bugfix] a Markdown layer with only the system page starts its first component page in a components folder', () => {
+  const snap = { entities: [{ kind: 'system', name: 'System', file: 'intent/system.md' }] };
+  const files = new Map([['intent/system.md', '# System\n']]);
+  const s = startPage({ name: 'buttonPrimary', code: 'src/theme.css' }, snap, files);
+  assert.ok(s, 'a page is started');
+  assert.equal(s.file, 'intent/components/button-primary.md');
+  assert.match(s.files.get(s.file), /^---\ntitle: Button Primary\nkind: component\ncomponent: src\/theme\.css\nstatus: draft\n---\n$/);
+  assert.equal(startPage({ name: 'buttonPrimary', code: 'src/theme.css' }, snap, new Map([...files, ['intent/components/button-primary.md', 'x']])), null, 'never over a page that is there');
+  assert.equal(startPage({ name: 'buttonPrimary', code: 'src/theme.css' }, { entities: [] }, new Map()), null, 'no page of any kind: nothing to model it on');
+});

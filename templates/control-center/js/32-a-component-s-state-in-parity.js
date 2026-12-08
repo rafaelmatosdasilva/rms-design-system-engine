@@ -290,13 +290,16 @@
   // One order for a column's states, the cards' legends and the filters' lists alike: done first, then what is to
   // check, then what is to fix, then what was not tried.
   var MX_ORDER = ['Found', 'Built', 'Match', 'Met', 'Done', 'Unsure', 'Review', 'Missing', 'Differs', 'Issues', 'Untested', 'N/A'];
+  // The filters in the cards' order, Parity, Code, Documentation, Accessibility; Figma's column has no filter (the
+  // owner's, 3 December 2026).
   var MX_CHIP_COLS = [
-    ['Figma', 'figma', function (o) { return o.figma ? 'Found' : 'Missing'; }],
-    ['Code', 'code', function (o) { return MX_WORD.code[o.code]; }],
     ['Parity', 'par', function (o) { return o.par.say; }],
-    ['Accessibility', 'acc', function (o) { return o.acc.say; }],
-    ['Documentation', 'doc', function (o) { return o.doc.say; }]
+    ['Code', 'code', function (o) { return MX_WORD.code[o.code]; }],
+    ['Documentation', 'doc', function (o) { return o.doc.say; }],
+    ['Accessibility', 'acc', function (o) { return o.acc.say; }]
   ];
+  // A state's dot, the cards' legend colour: done green, to check amber, to fix red.
+  var MX_DOT = { Found: 'match', Built: 'match', Match: 'match', Met: 'match', Done: 'match', Partial: 'figma', Unsure: 'figma', Review: 'figma', Untested: 'none', Missing: 'differs', Differs: 'differs', Issues: 'differs' };
   var MX_COL_OF = { figma: 'Figma', code: 'Code', par: 'Parity', acc: 'Accessibility', doc: 'Documentation' };
   // The columns with nothing to say in any row, left out of the table with their filter (built from the code alone:
   // no Figma, so nothing found there, compared with it or documented from it). Set when the table is drawn

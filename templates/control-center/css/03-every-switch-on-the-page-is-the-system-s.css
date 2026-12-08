@@ -25,12 +25,15 @@
 .cc-btn:hover { --cc-btn-step: 7%; border-color: var(--cc-border-hover); }
 .cc-btn:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-btn[aria-pressed="true"] { --cc-btn-step: 10%; }   /* a switch's words keep the browser's weight, whatever the text around it takes */
-.cc-switch--default { box-sizing: border-box; min-height: var(--cc-control-h); padding: var(--cc-space-xxs); border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); }   /* see-through: on the page, a card or a bar alike; a control's corners, as a select's beside it */   /* the track on the page's own background */
-.cc-switch--default > button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--cc-space-xs); min-height: 1.5rem; margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border: 0; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs)); background: transparent; color: var(--cc-text-2); font-size: var(--cc-control-text); line-height: var(--cc-lh); cursor: pointer; white-space: nowrap; }   /* each option at least 24px tall (WCAG 2.5.8) */
-.cc-switch--default > button { height: auto; align-self: stretch; }
+/* One segmented control on the whole page (the owner's, 7 December 2026): the look the Tokens page's view switch set, a
+   plain toggle in a line, no track fill and no room round the choice, the chosen option outlined in the text colour and
+   the rest muted. Words or icons, every page-drawn switch is this one. */
+.cc-switch--default:not(#cc-none) { box-sizing: border-box; min-height: 0; align-items: stretch; padding: 0; gap: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: transparent; overflow: hidden; font-family: var(--cc-font-text); letter-spacing: normal; text-transform: none; }   /* the text's own face wherever it sits, never a heading's code face round it */
+.cc-switch--default > button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--cc-space-xs); min-height: 0; height: var(--cc-control-h-s); margin: 0; padding: 0 var(--cc-space-m); border: 0; border-radius: var(--cc-control-radius); background: transparent; color: var(--cc-muted); font-size: var(--cc-control-text); line-height: var(--cc-lh); cursor: pointer; white-space: nowrap; }   /* each option 32px tall, past WCAG 2.5.8's 24px */
+.cc-switch--default > button:not(#cc-none) { height: var(--cc-control-h-s); min-height: 0; align-self: stretch; }
 .cc-tabs > .cc-tab { height: var(--cc-control-h-l); min-height: 0; }   /* a tab the large control's height, whatever height a system gives its own buttons */   /* each option fills the control's height, whatever height a system gives its own buttons */
 .cc-switch--default > button:hover { color: var(--cc-text); }
-.cc-switch--default > button[aria-pressed="true"], .cc-switch--default > button.selected { background: var(--cc-switch-on); color: var(--cc-text); }   /* the choice by its fill alone, no ring */
+.cc-switch--default > button:is([aria-pressed="true"], .selected):not(#cc-none):not(#cc-none-2), .cc-switch--default > button:is([aria-pressed="true"], .selected):not(#cc-none):not(#cc-none-2):hover { background: transparent; color: var(--cc-text); box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }   /* the choice by its outline, as a chosen filter chip is */
 .cc-switch--default > button:not([aria-pressed="true"]):not(.selected):not(:disabled):hover { background: var(--cc-switch-hover); }   /* an option under the pointer, a step under the chosen one */   /* the choice a clear step lighter than its track */
 .cc-switch--default > button:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-switch--default > button:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -53,3 +56,22 @@
 .cc-area-na { margin-bottom: var(--cc-space-m); }
 .cc-tab.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var(--cc-radius-pill); background: var(--cc-text); pointer-events: none; }   /* the chosen tab's line, its ends rounded */
 
+/* A page's view switch (viewSwitchHTML, the owner's, 6 December 2026): the page's one switch, an icon in each option. */
+.cc-view-switch > button:not(#cc-none):not(#cc-none-2) { padding: 0; width: calc(var(--cc-control-h-s) + var(--cc-space-s)); flex: none; }   /* an icon each, a little wider than tall; the rest is every switch's look */
+.cc-view-switch svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-view-switch svg.cc-vm-table:not(#cc-none) { width: calc(var(--cc-mark) + 2px); height: calc(var(--cc-mark) + 2px); stroke-width: 1.3333; }   /* the table 2px larger, its rows given air, its line still 1.5px (1.33 of 16 units at 18px) (the owner's, 7 December 2026) */
+/* The view switch and a page's filters share one line, never wrapping (the owner's, 6 December 2026): the switch keeps its
+   size, the chips beside it scroll sideways (fading where more of them is), and Components' search shrinks before it goes. */
+.cc-tk-filter:not(#cc-none):not(#cc-none-2), .cc-cards-filter:not(#cc-none):not(#cc-none-2) { flex-wrap: nowrap; }
+:is(.cc-tk-filter, .cc-cards-filter) > .cc-view-switch { flex: none; }
+.cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: calc(var(--cc-space-xxs) + var(--cc-focus-offset) * 2); box-sizing: border-box; }   /* room above and below so the scroll edge never clips a chip's outline or corners */
+.cc-tk-filter > .cc-chips::-webkit-scrollbar { display: none; }
+.cc-cards-filter > .cc-cards-find { flex: 0 1 auto; min-width: 0; }
+.cc-cards-filter > .cc-cards-find .cc-search-field { min-width: 0; }
+/* A chip's menu is drawn from inside the scrolling row: while one is open the row neither fades nor clips, as either
+   would cut the menu to the row's height. */
+.cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }
+.cc-tk-filter > .cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none):not(#cc-none-2) { overflow: visible; }
+
+/* A switch clips what is inside its border, so the ring of its focused half is drawn inside that half, never cut. */
+.cc-switch--default:not(#cc-none) > :focus-visible:not(#cc-none-2) { outline-offset: calc(-2px - var(--cc-focus-offset)); }

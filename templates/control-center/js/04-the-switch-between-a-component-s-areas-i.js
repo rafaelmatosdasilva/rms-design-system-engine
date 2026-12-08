@@ -46,7 +46,10 @@
     // query of its own (a data-theme the product sets): then the page sets the mode the device asks for, and follows it
     // when it changes, until a mode is picked by hand.
     var PREFERS = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, AUTO = {};
-    function darkOf(axis) { return axis.colour && !axis.media && !axis.classes && axis.attr ? axis.values.filter(function (v) { return v.value && /dark|night/i.test(v.label + ' ' + v.value); })[0] || null : null; }
+    // A mode the system writes as a media query (dark-media) is followed by its attribute too: a brand's own dark values
+    // sit under it ([data-color="dark"]), so a page opened in Auto on a dark device drew its components light until the
+    // mode was switched by hand (the owner's, 6 December 2026: the components follow the mode chosen).
+    function darkOf(axis) { return axis.colour && !axis.classes && axis.attr ? axis.values.filter(function (v) { return v.value && /dark|night/i.test(v.label + ' ' + v.value); })[0] || null : null; }
     function deviceValue(axis) {
       var d = darkOf(axis); if (d && PREFERS && PREFERS.matches) return d.value;
       return axis.restValue != null ? axis.restValue : (axis.values.filter(function (v) { return v !== d; })[0] || axis.values[0]).value;
@@ -91,16 +94,18 @@
     }
     // The page's own light and dark: one icon button that switches to the other mode, when the system's colour modes are
     // exactly those two. More colour modes keep the switch.
-    var SCHEME_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8h6.9M12 12h8M12 16h6.9" stroke-linecap="round"/></svg>';   // its dark half shaded with three lines, never a fill (the owner's, 1 December 2026)
+    // Its icon says the mode a click goes to (the owner's, 7 December 2026): a sun to go light, a moon to go dark, the
+    // marks the page's segmented switches draw them with (VIEW_MARK); the half-shaded mark is now the switches' Both.
+    var schemeIcon = function (v) { var k = v && /dark|night/i.test(v.label + ' ' + v.value) ? 'dark' : 'light'; return '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK[k] + '</svg>'; };
     function schemeButton(axis, scope, onChange) {
       var wrap = document.createElement('div'); wrap.className = 'cc-mode-ctl cc-mode-ctl--toggle';
       // The system's own button, as every action on the page is (sysButton), its icon as the mark and no words, as the
       // theme editor's Full screen button is.
       // The page's own icon button (cc-btn--icon), the kind it already draws for an icon alone (the owner's, 1 December 2026).
-      wrap.innerHTML = '<button type="button" class="cc-btn cc-btn--icon" data-scheme-toggle>' + SCHEME_ICON + '</button>';
+      wrap.innerHTML = '<button type="button" class="cc-btn cc-btn--icon" data-scheme-toggle></button>';
       var b = wrap.querySelector('[data-scheme-toggle]');
       var other = function () { var c = effective(axis, scope); return axis.values.filter(function (v) { return v.value !== c; })[0]; };
-      wrap._sync = function () { var o = other(), say = 'Switch to ' + (o ? o.label : ''); b.setAttribute('aria-label', say); b.title = say; nudge(); };
+      wrap._sync = function () { var o = other(), say = 'Switch to ' + (o ? o.label : ''); b.innerHTML = schemeIcon(o); b.setAttribute('aria-label', say); b.title = say; nudge(); };
       b.addEventListener('click', function () { var o = other(); if (!o) return; if (scope === html) AUTO[axis.attr] = false; apply(scope, axis, o.value); wrap._sync(); if (onChange) onChange(axis); });
       wrap._sync();
       return wrap;

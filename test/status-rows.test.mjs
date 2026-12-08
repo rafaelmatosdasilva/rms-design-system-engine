@@ -54,12 +54,11 @@ test('the Status table gives each component one row: a part counts inside it how
     // The cards count the rows the table shows, so a part counted in its component's row is never counted twice.
     const done = await run(`[...document.querySelectorAll('#status .cc-health-done')].map((p) => p.textContent.replace(/\\s+/g, ' ').trim())`);
     for (const line of done) assert.match(line, /of 4 complete$/, 'every card counts the rows the table has');
-    // The menu lists what the Code card counts as built: the same number on both, the same components in both.
-    // The menu in areas: the Components area's list, its head saying how many.
-    const menu = await run(`(() => { const box = document.querySelector('.cc-area[data-area="components"]'); return { label: box.querySelector('.cc-area-name').textContent.trim() + ' ' + box.querySelector('.cc-area-count').textContent.trim(), names: [...box.querySelectorAll('a[href^="#c-"]')].map((a) => a.textContent.trim()) }; })()`);
+    // The Components page (a page of Foundations since 3 December 2026) has a card for each component the Code card
+    // counts as built, and nothing else.
+    const menu = { names: await run(`[...document.querySelectorAll('#components .cc-card[href^="#c-"] > h3')].map((h) => h.childNodes[0].textContent.trim())`) };
     const built = await run(`[...document.querySelectorAll('#status .cc-matrix tr.cc-mx-row')].filter((tr) => tr.dataset.stCode === 'Built').map((tr) => tr.dataset.name)`);
-    assert.deepEqual(menu.names.slice().sort(), built.slice().sort(), 'the menu lists every component the Code card counts as built, and nothing else');
-    assert.match(menu.label, new RegExp('\\b' + built.length + '\\b'), 'the menu says the number the Code card says');
+    assert.deepEqual(menu.names.slice().sort(), built.slice().sort(), 'the Components page shows every component the Code card counts as built, and nothing else');
     assert.ok(done.some((line) => line.startsWith(built.length + ' of ')), 'the Code card says that many built');
     assert.deepEqual(errors, []);
     close();

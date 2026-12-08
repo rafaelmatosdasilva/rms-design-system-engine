@@ -83,7 +83,10 @@ a.pg-usage-name { color: var(--cc-text); }
 .pg-par-table td { padding: var(--cc-space-s) var(--cc-space-m); border-bottom: var(--cc-line); color: var(--cc-text); overflow-wrap: anywhere; line-height: var(--cc-lh-read); }   /* body text with room to read */
 /* Every table on the page: rows of one height at least, taller only for what they hold, their content centred in it. */
 .pg-par-table td, .pg-inspect td { height: var(--cc-row-h); vertical-align: middle; }
-.pg-par-table th { vertical-align: middle; }   /* a table's own head as tall as the card's head above it, the shorter of the two */
+.pg-par-table th { vertical-align: middle; }
+/* Every table head the page draws is one height, a column's search open in it or not, and the filter bar above a table
+   is the same (the owner's, 3 December 2026): one rule, --cc-head-h set in 00-start.css. */
+:is(.pg-par-table thead th, .pg-inspect thead th, .pg-tokens thead th):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { box-sizing: border-box; height: var(--cc-head-h); padding-top: 0; padding-bottom: 0; vertical-align: middle; }   /* a table's own head as tall as the card's head above it, the shorter of the two */
 /* its content starts and ends with the card's head and the chips above it */
 .pg-par-table td > code { display: block; }
 .pg-par-table .pg-par-val, .cc-menu-text > .pg-par-val { display: block; color: var(--cc-muted); font-size: var(--cc-s); }
@@ -140,6 +143,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
    edge with no empty track beside it (the owner's, 14 November 2026). The page keeps its place: the room the bar took
    (--cc-gutter, measured as the page loads) is added to its right instead. */
 .cc-panel-open { overflow: hidden; }
+@media (min-width: 721px) { html.cc-panel-open { padding-right: var(--cc-gutter, 0px); } }   /* the room the bar took, given to the page, so nothing under the panel moves (a map's columns widened by it: the owner's, 3 December 2026) */
 .cc-embed .cc-sidebar, .cc-embed .cc-topbar, .cc-embed .cc-controlbar, .cc-embed .cc-scrim, .cc-embed .cc-nav-close { display: none; }   /* opened in the panel: the page alone */
 .cc-chips { display: flex; flex-wrap: wrap; align-items: center; }
 .cc-chip--menu > .cc-chip-label { color: var(--cc-muted); }
@@ -240,7 +244,6 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 
 .cc-issues :is(th, td).cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-cell-x)); padding-left: 0; padding-right: var(--cc-cell-x); text-align: right; color: var(--cc-muted); }
 .cc-issues td.cc-row-go svg { width: var(--cc-mark); height: var(--cc-mark); vertical-align: middle; }
-.cc-issues tr.cc-row-open:hover td.cc-row-go { color: var(--cc-text); }
 /* The Construction table: the rule widest, the rest even, its status last. */
 .cc-cx-table { table-layout: fixed; width: 100%; min-width: 64rem; }   /* narrower, it scrolls: no word broken in two */
 .cc-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
@@ -306,9 +309,10 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 :root.cc-panel-dragging, :root.cc-panel-dragging * { cursor: col-resize !important; user-select: none; }
 .pg-preview { min-width: 0; overflow: auto; padding: var(--cc-space-xl); display: flex; align-items: safe center; align-content: safe center; justify-content: safe center; gap: var(--cc-space-m); flex-wrap: wrap; position: relative; isolation: isolate; }   /* a component wider than the stage scrolls inside it, never over the controls */
 /* A transparency checkerboard over the system's own page surface: a transparent component shows it, an opaque one covers it. */
-.pg-preview, .pg-frame, .pg-compare-stage {
+/* One stage for every preview (the Playground's, its story, the token editor's), its checker faint (the owner's, 7 December 2026). */
+.pg-preview, .pg-frame, .pg-compare-stage, .cc-wi-view, .pg-preview-col > .pg-story {
   background-color: var(--cc-stage, var(--cc-bg));
-  --cc-checker: var(--cc-a2);
+  --cc-checker: var(--cc-a1);
   background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%);
   background-size: 16px 16px; background-position: 0 0, 8px 8px; }   /* square: the stage's bars round its corners */
 .pg-actions { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
@@ -320,7 +324,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 /* A property's row: its name on the left, its control on the right, one line (a switch, a small segmented control, a
    dropdown or a field); Width keeps its full segmented control under its name. */
 /* A property's row control: 32px, the knob of its switch as tall as a segmented control's option inside it. */
-.pg-controls { --pg-row-ctl: calc(var(--cc-control-h) - var(--cc-space-s)); --pg-knob: calc(var(--pg-row-ctl) - var(--cc-line-width, 1px) * 2 - var(--cc-space-xs) * 2); }   /* the knob 4px inside its track all round */
+.pg-controls, .cc-wi-compare-field { --pg-row-ctl: calc(var(--cc-control-h) - var(--cc-space-s)); --pg-knob: calc(var(--pg-row-ctl) - var(--cc-line-width, 1px) * 2 - var(--cc-space-xs) * 2); }   /* the knob 4px inside its track all round */
 .pg-controls > .pg-ctl { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--cc-space-m); min-height: calc(var(--cc-control-h) + var(--cc-space-xs) + var(--cc-space-s)); padding-block: var(--cc-space-s); border-bottom: var(--cc-line); }   /* 4px more room above and below each row */
 .pg-controls > .pg-ctl > .pg-ctl-label, .pg-ctl.pg-width > .pg-ctl-label { font-size: var(--cc-m); color: var(--cc-text-2); }   /* a property's name in the page's running text size
    (13px), as a list's words are */
@@ -456,7 +460,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    arrives through its token's variable: a colour as --bk (the words on it as --bk-on), the kit's corners as --bk-rad
    (-s, -l), its hues as --bk-1 and --bk-2. */
 .cc-bk { display: flex; flex-direction: column; gap: var(--cc-card-gap); --bk-card: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg)); }   /* one ground for every card that is not a colour sample: the page's own, a step up */
-[data-cc-scheme="dark"] .cc-bk { --cc-line-colour: color-mix(in srgb, var(--cc-text) 18%, var(--cc-bg)); }   /* every edge on the page one solid colour: see-through, it took the colour of what it sat on */
+[data-cc-scheme="dark"] .cc-bk { --cc-line-colour: color-mix(in srgb, var(--cc-text) 14%, var(--cc-bg)); }   /* every edge on the page one solid colour: see-through, it took the colour of what it sat on */
 .cc-bk-hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--cc-card-gap); min-height: calc(var(--cc-space-xxl) * 10 + var(--cc-space-s)); }
 .cc-bk-tile { display: flex; flex-direction: column; justify-content: space-between; gap: var(--cc-space-xl); min-height: calc(var(--cc-space-xxl) * 9); padding: var(--cc-space-l); border-radius: var(--bk-rad, var(--cc-radius)); background: var(--bk); color: var(--bk-on); box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), var(--bk-shadow, 0 0 #0000); }
 .cc-bk-tile--hero { position: relative; overflow: clip; container-type: inline-size; }
@@ -517,8 +521,9 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-t.cc-bk-pers { padding: var(--cc-space-xl); display: flex; flex-direction: column; gap: var(--cc-space-s); color: var(--t-fg); }   /* the brand's personality, at the foot of the page */
 .cc-bk-pers-top { display: flex; justify-content: space-between; gap: var(--cc-space-m); }
 .cc-bk-pers-h { font-size: var(--cc-s); opacity: .75; }
-.cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-xs); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
-.cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-m); }
+.cc-bk-pers-key { display: flex; align-items: center; gap: var(--cc-space-s); }   /* at the foot, on the left: light drawn whole, dark dashed, as thick as the shapes */
+.cc-bk-pers-kl { width: calc(var(--cc-space-xxl) * 2); height: var(--cc-space-s); overflow: visible; } .cc-bk-pers-kl.is-dark { margin-left: var(--cc-space-xl); }   /* the key's line and its name apart, and its two pairs further apart (the owner's, 7 December 2026) */
+.cc-bk-pers-h.cc-bk-pers-key { opacity: 1; } .cc-bk-pers-kl { color: var(--cc-text); }   /* the key's lines in the chart's own inks, at full strength: dimmed with the heading, both read grey and matched neither shape */
 .cc-bk-pers { --pers-w: var(--bk-line-w, 1px); }   /* the brand's own line, however thick: the points, dashes and grid adapt so it still reads */
 .cc-bk .cc-bk-pers-svg.cc-bk-pers-svg :is(line, circle, polygon) { stroke-width: max(1px, calc(var(--pers-w) / 2)); }   /* the grid half as thick as the shapes */
 .cc-bk .cc-bk-pers-svg.cc-bk-pers-svg .cc-bk-pers-shape, .cc-bk .cc-bk-pers-kl.cc-bk-pers-kl line { stroke-width: var(--pers-w); }
@@ -530,7 +535,6 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-pers-w { margin: 0; font-size: max(var(--cc-xs), calc(var(--cc-title) * 0.42)); line-height: normal; color: var(--cc-text); text-wrap: balance; }   /* what it does, each part as heavy as it leans */
 .cc-bk-pers-ev { margin-top: var(--cc-space-s); }   /* 24px under the line above, with the column's gap */
 .cc-bk-pers-chips { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
-.cc-bk-pers-chips .cc-bk-tick-pill { padding: 0 var(--cc-space-s); font-size: var(--cc-xs); }
 
 .cc-bk-pers-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--cc-space-xl); align-items: center; }
 .cc-bk-pers-chart { position: relative; max-width: 105%; max-height: 105%; aspect-ratio: 1; margin: auto; color: var(--cc-text); }   /* as tall as its row, square: never cut by the tile */
@@ -592,7 +596,9 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-runner { /* wider than the line it runs on, ringed in the card's ground: it reads on any line */ animation-name: cc-bk-run-x, cc-bk-run-y; animation-iteration-count: infinite; animation-direction: alternate; animation-fill-mode: both; }
 @keyframes cc-bk-run-x { from { left: 0; } to { left: 100%; } }
 @keyframes cc-bk-run-y { from { top: 100%; } to { top: 0; } }
-.cc-bk-curve-name { position: absolute; top: var(--cc-space-s); left: var(--cc-space-s); display: flex; flex-direction: column; font-size: var(--cc-s); color: var(--cc-muted); font-variant-numeric: tabular-nums; }
+.cc-bk-curve-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--cc-s); color: var(--cc-muted); font-variant-numeric: tabular-nums; }   /* above the plot, so the curve and its dot never run under it */
+.cc-bk-curve-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* its values on one line, cut where the column ends: the plot keeps its height */
+.cc-bk-curve-plot { min-height: calc(var(--cc-space-xxl) * 1.5); }
 .cc-bk-curve-name > b { color: var(--cc-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); }
 .cc-bk-curve-axis { display: flex; justify-content: space-between; font-size: var(--cc-s); color: var(--cc-muted); font-variant-numeric: tabular-nums; }
 .cc-bk-geo-axis { stroke: var(--cc-line-colour); }
@@ -614,11 +620,11 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-durs > i { display: block; height: var(--cc-space-s); border-radius: var(--cc-radius-pill); animation: cc-bk-fill 1s ease infinite alternate; }
 @keyframes cc-bk-fill { from { width: 0; } to { width: 100%; } }
 /* Icons and charts. */
-.cc-bk-lens .cc-bk-lens-grid { stroke: color-mix(in srgb, var(--cc-line-colour) 30%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.cc-bk-lens .cc-bk-lens-grid { stroke: color-mix(in srgb, var(--cc-line-colour) 45%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .cc-bk-lens-frame { position: absolute; }
 .cc-bk-lens-frame > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cc-bk-lens-frame rect { rx: var(--bk-rad, var(--cc-radius)); }   /* the frame and its grid in the brand's corner radius */
-.cc-bk-lens-fgrid { stroke: color-mix(in srgb, var(--cc-line-colour) 30%, transparent); stroke-width: 1px; }
+.cc-bk-lens-fgrid { stroke: color-mix(in srgb, var(--cc-line-colour) 45%, transparent); stroke-width: 1px; }
 .cc-bk-lens-fline { fill: none; stroke: var(--cc-muted); stroke-width: var(--bk-line-w, 1px); stroke-dasharray: 3 7; }
 .cc-bk-lens .cc-bk-lens-ring { fill: none; stroke: var(--bk-mark, var(--bk-1, var(--cc-system-accent, var(--cc-accent)))); stroke-width: calc(max(2px, var(--bk-line-w, 1px)) * 0.8); vector-effect: non-scaling-stroke; }
 .cc-bk-lens .cc-bk-lens-ground { fill: var(--bk-card); }
@@ -638,12 +644,12 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-lens .cc-bk-lens-num { fill: var(--bk-mark, var(--bk-1, var(--cc-system-accent, var(--cc-accent)))); font-size: var(--cc-display-s); }
 /* The drawing as large as the tile holds it (five rows, as tall as the type card, less the padding) at its own proportions, so the words laid over it
    stay under their lenses; the words in the page's sizes. */
-.cc-bk-lens-wrap { position: relative; width: min(100%, calc((var(--cc-space-xxl) * 15 + var(--cc-card-gap) * 4 - var(--cc-space-l) * 2) * 1440 / 680)); aspect-ratio: 1440 / 680; margin: auto; }
+.cc-bk-lens-wrap { position: relative; width: min(100%, calc((var(--cc-space-xxl) * 15 + var(--cc-card-gap) * 4 - var(--cc-space-l) * 2) * 1694 / 680)); aspect-ratio: 1694 / 680; margin: auto; }
 .cc-bk-lens-sw { position: absolute; display: grid; place-items: center; border-radius: var(--bk-rad, var(--cc-radius)); box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour); }
 .cc-bk-lens-sw > svg { width: 55%; height: 55%; }
 .cc-bk-t.cc-bk-lens-t { justify-content: center; }   /* the drawing in the middle of its card */
 .cc-bk-lens-wrap > .cc-bk-lens { position: absolute; inset: 0; }
-.cc-bk-lens-cap { position: absolute; width: 18%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xxs); text-align: center; }
+.cc-bk-lens-cap { position: absolute; width: calc(100% * 250 / 1694);   /* a lens and most of the gap to the next, in the drawing's units: two captions never meet */ transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xxs); text-align: center; }
 .cc-bk-lens-cap b { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--bk-mark, var(--bk-1, var(--cc-system-accent, var(--cc-accent)))); }
 .cc-bk-lens-cap span { font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-bk-lens-name { position: absolute; left: var(--cc-space-m); bottom: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-muted); }
@@ -697,13 +703,14 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-num-roll span { height: 1.1em; }
 @keyframes cc-bk-nroll { 0%, 20% { transform: translateY(0); } 33%, 53% { transform: translateY(-25%); } 66%, 86% { transform: translateY(-50%); } 100% { transform: translateY(-75%); } }
 /* Regular to Display and the scale: the letters measured, the sizes set in their own tokens, the sizes as bars. */
-.cc-bk-t.cc-bk-tm { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(20.75% + var(--cc-space-xxl) * 2.5); gap: 0; padding: 0; }
+.cc-bk-t.cc-bk-tm { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(20.75% + var(--cc-space-xxl) * 2.5); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; }   /* its columns held to its height: on a wide screen the drawing grew with the width and its line height was cut off at the foot */
 .cc-bk-tm-left, .cc-bk-tm-mid, .cc-bk-tm-bars { position: relative; display: flex; flex-direction: column; gap: var(--cc-space-m); padding: var(--cc-space-l); min-width: 0; }
 .cc-bk-tm-kicker { font-size: var(--cc-s); opacity: .7; }   /* in the system's own case: no capitals it does not use */
 .cc-bk-tm-svg { flex: 1; width: 100%; min-height: 0; overflow: visible; }   /* as large as its panel allows; its labels kept at the kit's label size (--tm-k, its scale) */
 .cc-bk-tm-svg .is-acc { stroke: var(--bk-1); fill: var(--bk-1); }
 .cc-bk-tm-svg .is-mute { stroke: currentColor; fill: currentColor; opacity: .7; }   /* readable in both modes */
 .cc-bk-tm-svg .is-dash { stroke-dasharray: 4 4; }
+.cc-bk-tm-svg line { vector-effect: non-scaling-stroke; } .cc-bk-tm-svg .cc-tm-lh line { opacity: 1; stroke: var(--cc-muted); }   /* every guide 1px however the drawing scales; the line height's at full strength: dashed, muted and dimmed it all but vanished */
 .cc-bk-tm-svg text:not(.cc-bk-tm-aa) { font-size: calc(var(--cc-s) / var(--tm-k, 1)); stroke: none; fill: currentColor; }   /* small words in the tile's ink: the hue is for the large letters and the lines */
 .cc-bk-tm-aa { fill: var(--bk-1); }
 .cc-bk-tm::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), inset 0 0 0 var(--bk-line-w, 1px) var(--t-bg); pointer-events: none; }   /* its outline over what fills it to the edge (the bars' panel), on a ring of the card's own ground so it is one colour all round */
@@ -758,6 +765,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-dp-spec { position: absolute; left: var(--cc-space-l); right: var(--cc-space-l); bottom: var(--cc-space-l); border-collapse: collapse; font-size: var(--cc-s); }   /* the focused layer's shadow, as its tokens */
 .cc-bk-dp-name { caption-side: top; text-align: left; padding-bottom: var(--cc-space-s); font-size: var(--cc-display-s); color: var(--dp-hue); }   /* the layer in focus named over its specs, as the radius values are set */
 .cc-bk-dp-spec td { padding: 0 var(--cc-space-m) var(--cc-space-xxs) 0; vertical-align: baseline; }
+.cc-main table.cc-bk-dp-spec:not(#cc-none) > tbody > tr { height: auto; }
+.cc-main table.cc-bk-dp-spec:not(#cc-none) > tbody > tr > td { padding: 0 var(--cc-space-m) var(--cc-space-xxs) 0; line-height: var(--cc-lh); height: auto; }   /* a legend, line under line: the tables' row padding is not its own */
 .cc-bk-dp-spec td:first-child, .cc-bk-dp-spec td:last-child, .cc-bk-dp-spec .cc-bk-dp-v { color: color-mix(in srgb, var(--t-fg) 55%, transparent); }
 .cc-bk-dp-spec .cc-bk-dp-v { white-space: nowrap; } .cc-bk-dp-spec b { color: var(--t-fg); } .cc-bk-dp-spec td span { opacity: .75; }
 .cc-bk-dp-sw { display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-space-xxs); margin-right: var(--cc-space-xs); vertical-align: -1px; box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour); }
@@ -784,6 +793,55 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 @media (max-width: 720px) { .cc-bk-t.cc-bk-tm { grid-template-columns: 1fr; } }
 /* The ticker: two rows running opposite ways, names large with their colour, values small in pills. */
 .cc-bk-ticker { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); overflow: clip; color: var(--cc-text); }   /* edge to edge of the page, no side margins */
+/* Identity at the page's full width, in lines and no cards (the owner's, 6 December 2026): the kit reaches both sides
+   of the page, and a 1px line, the page's own, stands where the gaps and the cards' edges were, between its blocks and
+   between the tiles side by side. A colour sample keeps its colour; what was a card keeps only its lines, on the page's
+   own background. Each tile's words stay in line with the page's title, the page's margin inside it. */
+#identity { --bk-grow: calc((var(--cc-main-pad) - var(--cc-space-xl)) * 2); }   /* the room the page's margin added above and below each block (it was xl): the blocks grow by it, what is in them stays its size (the owner's, 6 December 2026) */
+#identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 10 + var(--cc-space-s) + var(--bk-grow)); }
+#identity .cc-bk-wall { height: calc(var(--cc-space-xxl) * 5 + var(--bk-grow)); }
+#identity .cc-bk-bento { grid-auto-rows: calc(var(--cc-space-xxl) * 3 + var(--bk-grow) / 2); }
+#identity .cc-bk-bento--geo { grid-auto-rows: calc(var(--cc-space-xxl) * 4 + var(--cc-space-s) + (var(--bk-grow) + 40px) / 3); }   /* the radius row 40px taller (the owner's, 6 December 2026) */
+#identity .cc-bk-bento--fit { grid-auto-rows: auto; }
+#identity:not([hidden]) { margin-bottom: 0; } .cc-main:has(> #identity:not([hidden])) { padding-bottom: 0; }
+#identity .cc-bk-wall > span:last-child { justify-content: flex-end; text-align: right; }   /* the ramp's last name ending on the page's right margin, as its first starts on the left */   /* the kit's last line the page's end: no empty room under it (the owner's, 6 December 2026) */
+#identity .cc-bk-t.cc-bk-pers { height: calc(var(--cc-space-xxl) * 19 + var(--cc-space-s) + 56px); }   /* its earlier height and 56px more (the owner's, 6 December 2026), and 56px more for the radar (7 December 2026) */
+#identity .cc-bk-bento--fit .cc-bk-pers-body { padding-block: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+#identity .cc-bk-bento--fit .cc-bk-pers-words { justify-content: safe center; }   /* the claim, its line and its evidence in the middle of the block's height, only the small heading kept at the top (the owner's, 7 December 2026); safe: words taller than the block (a wider fallback font) run down, never up over the heading */
+#identity .cc-bk-bento--fit .cc-bk-pers-chart { height: calc(100% + var(--pers-up, 0px) + var(--pers-down, 0px) - var(--pers-ot, 0px) - var(--pers-ob, 0px)); width: auto; aspect-ratio: 1; max-width: calc(100% - var(--pers-over, 0px) - var(--pers-ol, 0px)); max-height: none; margin: calc(var(--pers-ot, 0px) - var(--pers-up, 0px)) var(--pers-over, 0px) calc(var(--pers-ob, 0px) - var(--pers-down, 0px)) auto; justify-self: end; }   /* as tall as its block lets it be, on the right, its poles' names inside the block and ending on the page's margin (the owner's, 6 December 2026) */   /* on the right, its poles' names ending on the page's margin (the owner's, 6 December 2026) */
+#identity .cc-bk { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); gap: 1px; background: var(--cc-line-colour); border-block: 1px solid var(--cc-line-colour); --bk-card: var(--cc-bg); }
+#identity .cc-bk > * { background: var(--cc-bg); }
+#identity .cc-bk-ticker { margin-inline: 0; padding-block: var(--cc-main-pad); }   /* the kit already reaches the sides; between its lines, the tiles' own room above and below */
+#identity :is(.cc-bk-hero, .cc-bk-side, .cc-bk-swatches, .cc-bk-bento, .cc-bk-t.cc-bk-dp) { gap: 1px; background: var(--cc-line-colour); }
+#identity :is(.cc-bk-tile, .cc-bk-t, .cc-bk-wall, .cc-bk-swatch, .cc-bk-ramp, .cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene) { border-radius: 0; outline: 0; box-shadow: none; }
+#identity :is(.cc-bk-dp-iso, .cc-bk-dp > .cc-bk-dp-scene)::after { display: none; }
+#identity :is(.cc-bk-tile, .cc-bk-t:not(.cc-bk-dp)) { padding: var(--cc-main-pad); }   /* as much room above and below as the page's side margin (the owner's, 6 December 2026) */
+#identity .cc-bk-wall i { padding-block: var(--cc-main-pad); }
+#identity .cc-bk .cc-bk-swatches { padding: var(--cc-main-pad) var(--cc-main-pad); gap: var(--cc-card-gap); background: var(--cc-bg); }   /* the colours that stand alone inside the page's margins, apart, no line between them (the owner's, 6 December 2026) */
+#identity .cc-bk-wall > span:first-child i { padding-left: var(--cc-main-pad); } #identity .cc-bk-wall > span:last-child i { padding-right: var(--cc-main-pad); }   /* the ramp's two ends named inside the page's margins: its first name in line with the title */
+#identity .cc-bk-hero-ghost { font-size: calc(58cqw + var(--cc-space-l)); }   /* the big faint family 16px larger (the owner's, 6 December 2026) */
+#identity .cc-bk-swatch > span { background: var(--cc-bg); box-shadow: inset 0 1px 0 var(--cc-line-colour), inset 0 -1px 0 var(--cc-line-colour), inset -1px 0 0 var(--cc-line-colour); }   /* a line above, below and on the right, flush with its colour, which is its left side */   /* beside its colour, never at the page's side: its own padding */
+#identity .cc-bk-rl-cap { align-items: last baseline; } #identity .cc-bk-rl-cap > b { align-self: last baseline; }   /* the big value on the line of the legend's last words, not on the bottom of its own box (its font's descent lifted it 3px) */
+@media (min-width: 1280px) { #identity .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s) + var(--bk-grow)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
+#identity :is(.cc-bk-side, .cc-bk-tile) { min-width: 0; } #identity .cc-bk-tile { overflow-wrap: anywhere; }   /* a long token name wraps in its tile: kept whole, it pushed the page sideways on a narrow window */
+#identity .cc-bk-t.cc-bk-tm { padding: 0 0 0 calc(var(--cc-main-pad) - var(--cc-space-l)); }   /* its columns carry 16px of their own: the first one's words in line with the title */
+#identity .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } #identity .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs) + var(--bk-grow) + 40px); }   /* and 40px more (the owner's, 6 December 2026) */   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
+#identity .cc-bk-tm::after { display: none; }   /* its own outline drew a second line beside the page's */
+#identity :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-main-pad); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
+#identity .cc-bk-tm-bars { padding: var(--cc-main-pad); }   /* the page's margin on all four sides, as the other blocks have (the owner's, 6 and 7 December 2026) */
+@media (min-width: 721px) { #identity .cc-bk-t.cc-bk-tm { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) max(calc(20.75% + var(--cc-space-xxl) * 2.5), 36%); } }   /* the sizes' colour takes more of a wide block, where the scale's words leave room */   /* the sizes' colour a sample, flush with the block's top, bottom and right; its words where the others' are */
+/* The icon's drawing as wide as the page lets it be, its first icon in line with the title and its big frame reaching
+   the right side (the drawing leaves 3.6% of its width before the icons and 2.9% after the frame), and its row as tall as
+   the drawing, with the page's margin above and below: held to five rows, a wide page cut its captions off. */
+#identity .cc-bk-bento:has(> .cc-bk-lens-t) { grid-auto-rows: auto; }
+#identity .cc-bk-t.cc-bk-lens-t { grid-row: auto; padding-block: var(--cc-main-pad); }
+#identity .cc-bk-lens-wrap { width: calc(100% * 1694 / 1641); margin: 0 0 0 calc(-100% * 53 / 1641); }   /* the squares' left edge on the margin, the frame's right edge on the other: the frame takes the room left */
+/* One text and spacing system across Identity: every block's words start one page margin in and sit one xl step from
+   its top and foot; a name over a block's detail (the depth layer in focus, a lens, the duration scale) is the l size,
+   semibold, as the lens titles are. */
+#identity .cc-bk-dp-iso { padding: var(--cc-main-pad) var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-space-l) * 4); }
+#identity .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-main-pad); }
+#identity .cc-bk-dp-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
 .cc-bk-tick-row { display: flex; align-items: center; width: max-content; white-space: nowrap; }
 .cc-bk-tick-small { gap: var(--cc-space-m); font-size: var(--cc-m); animation: cc-bk-marquee-back 64s linear infinite; }
 @keyframes cc-bk-marquee-back { from { transform: translateX(-50%); } to { transform: translateX(0); } }
@@ -863,13 +921,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 
 .cc-tk-n { color: var(--cc-muted); font-variant-numeric: tabular-nums; }
 .cc-tk-main { min-width: 0; display: flex; flex-direction: column; gap: var(--cc-card-gap); }
-.pg-inspect.cc-token-card .cc-tk-group > th { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--pg-card-head-h, 0px) + var(--tk-colhead-h, 0px)); z-index: 4; background: linear-gradient(var(--cc-tint), var(--cc-tint)) var(--cc-bg); }   /* the group in view stays named under the modes' row, the next one taking its place */
 .pg-inspect.cc-token-card .cc-tk-collhead > th { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--pg-card-head-h, 0px)); z-index: 6; background: var(--cc-bg-2); border-top: var(--cc-line); }   /* the next collection's names take the head's place as it scrolls in */
 .cc-token-card :is(thead, .cc-tk-collhead) th b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
-.cc-tk-group > th b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
-.cc-tk-crumb { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }   /* a part of the group's path: opens that folder */
-.cc-tk-crumb:hover { color: var(--cc-text); text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
-.cc-tk-crumb:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-btn--s { display: inline-flex; align-items: center; gap: var(--cc-space-s); box-sizing: border-box; min-height: var(--cc-control-h-s); max-width: 100%; margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border: var(--cc-line); border-radius: var(--cc-radius-s); color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); text-align: left; white-space: normal; overflow-wrap: break-word; word-break: normal; cursor: pointer; text-decoration: none; }   /* the small button (cc-btn cc-btn--s), the page's button at the small control's height: anything that opens something else, in a table, a card or an empty page, its words then an arrow (a token's alias, a component's area). Its fill and hover are the button's (the owner's, 30 November 2026) */
 .cc-btn--s[hidden] { display: none; }   /* a pill past the first ten of a list stays out of view until its More asks for it */
 .cc-btn--table { margin: var(--cc-space-xxs) var(--cc-space-xxs) var(--cc-space-xxs) 0; vertical-align: middle; }
@@ -1022,10 +1075,6 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }   /* a request written out, its button beside it, and the line under them once copied */
 .cc-ask > code { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); overflow-wrap: anywhere; }   /* the words it starts with, on their own line above the button */
 .cc-page-none { padding: calc(var(--cc-space-xxl) + var(--cc-space-l)) var(--cc-cell-x); text-align: center; }   /* a page with nothing yet: a dashed space where its entries will be, never a tinted box, since nothing is wrong */
-.cc-page-none-mark { width: calc(var(--cc-space-xxl) + var(--cc-space-xl)); height: calc(var(--cc-space-xxl) + var(--cc-space-xl)); color: var(--cc-muted); stroke-width: 0.8; }   /* its menu mark, drawn large and thin */
-.cc-page-none-head { margin: var(--cc-space-s) 0 var(--cc-space-xs); }   /* between the text and the page's title */
-.cc-page-none-say { margin: 0 auto; max-width: 24rem; font-size: var(--cc-s); color: var(--cc-muted); line-height: var(--cc-lh); }
-.cc-page-none-act { margin-top: var(--cc-space-l); }
 .cc-page-none-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-s); }   /* the page's own buttons, side by side: only their spacing is set here */
 .cc-page-none .cc-ask { flex-direction: column; }   /* the request, then its button under it, then what to do once copied */
 .cc-page-none .cc-ask > code { flex-basis: auto; }
@@ -1224,9 +1273,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
    it, unseen, for what reads markup (its tokens, its code, its variants). The frame is as tall as its story. */
 .pg-preview-col > .pg-preview.pg-preview--model { position: absolute; inset: 0 auto auto 0; width: 100%; visibility: hidden; pointer-events: none; z-index: -1; }
 .pg-preview-col > .pg-story { min-width: 0; min-height: 140px; overflow: auto; flex-shrink: 1; display: flex; align-items: safe center; justify-content: safe center; padding: var(--cc-space-m);
-  background-color: var(--cc-stage, var(--cc-bg)); --cc-checker: var(--cc-a2);
-  background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%);
-  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+}   /* its stage: the common one above */
 .pg-story-frame { display: block; flex: none; width: 100%; height: 120px; border: 0; padding: 0; margin: 0; background: transparent; color-scheme: normal; visibility: hidden; }
 .pg-story-frame.is-drawn { visibility: visible; }
 /* Inspecting a story: the marks laid over its frame, where it is drawn, catching the clicks its controls would take. */
@@ -1278,3 +1325,50 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 
 .cc-cx-score-body.cc-cx-score-body { gap: var(--cc-space-s); flex-wrap: wrap; }   /* beside the ring while its areas have 72px, under it only on a narrower card */
 
+/* Identity on a narrower screen (the owner's, 7 December 2026): under 1100px every block takes the whole width, as
+   two or three side by side cut their names and ran their labels into each other; the blocks held to a height on a
+   wide screen (type, personality) take the height their parts need, those parts one under the other. */
+@media (max-width: 1100px) {
+  #identity .cc-bk-bento:not(#cc-none) { grid-template-columns: minmax(0, 1fr); }
+  #identity .cc-bk-bento > .cc-bk-t:not(#cc-none) { grid-column: 1 / -1; }
+  #identity .cc-bk-swatch b:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+  #identity .cc-bk-t.cc-bk-tm:not(#cc-none) { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; padding: 0; }
+  #identity .cc-bk-tm-left:not(#cc-none) { grid-column: 1 / -1; min-height: calc(var(--cc-space-xxl) * 12); padding-inline: var(--cc-main-pad); border-bottom: 1px solid var(--cc-line-colour); }
+  #identity .cc-bk-tm-mid:not(#cc-none) { padding-inline: var(--cc-main-pad); min-height: calc(var(--cc-space-xxl) * 12); }
+  #identity .cc-bk-tm-say:not(#cc-none) { white-space: normal; }
+  #identity .cc-bk-t.cc-bk-pers:not(#cc-none) { height: auto; }
+  #identity .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: var(--cc-main-pad); padding-block: var(--cc-main-pad); }
+  #identity .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none) { height: auto; width: min(100%, 28rem); max-width: 100%; aspect-ratio: 1; margin: var(--cc-space-xl) auto; justify-self: center; }
+}
+@media (max-width: 720px) {
+  #identity .cc-bk-t.cc-bk-tm:not(#cc-none) { grid-template-columns: minmax(0, 1fr); }
+  #identity .cc-bk-tm-mid:not(#cc-none) { min-height: 0; border-bottom: 1px solid var(--cc-line-colour); }
+  #identity .cc-bk-tm-bars:not(#cc-none) { min-height: calc(var(--cc-space-xxl) * 12); }
+  #identity .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none) { width: calc(100% - var(--cc-space-xxl) * 2); }
+}
+@media (max-width: 720px) {
+  /* The depth block as tall as its two cards, one above the other: held to its rows, it ran over the next block. */
+  #identity .cc-bk-bento:has(> .cc-bk-dp):not(#cc-none) { grid-auto-rows: auto; }
+  #identity .cc-bk-t.cc-bk-dp:not(#cc-none) { grid-row: auto; }
+  /* A curve's name wraps under it on a narrow screen. */
+  #identity .cc-bk-curve-name span:not(#cc-none) { white-space: normal; overflow-wrap: anywhere; }
+}
+/* The lenses: the wide drawing, or under 720px the phone's (squares and lenses above, the icon's frame below), never
+   one scrolled sideways (the owner's, 7 December 2026). */
+.cc-bk-lens-wrap--narrow { display: none; aspect-ratio: 760 / 1401; }
+.cc-bk-lens-wrap--narrow .cc-bk-lens-cap { width: calc(100% * 220 / 760); }
+@media (max-width: 720px) {
+  .cc-bk-lens-wrap--wide:not(#cc-none) { display: none; }
+  .cc-bk-lens-wrap--narrow:not(#cc-none) { display: block; }
+  #identity .cc-bk-lens-wrap--narrow:not(#cc-none) { width: calc(100% * 760 / 656); margin: 0 0 0 calc(-100% * 52 / 656); }   /* the squares' left edge and the frame's on the page's margins */
+}
+/* On a large screen the radar's column as wide as the radar and its names, the text taking the rest, its claim growing
+   with its column: the room between them was the radar's column, wider than the radar (the owner's, 7 December 2026). */
+@media (min-width: 1101px) {
+  #identity .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none) { grid-template-columns: minmax(0, 1fr) min(calc(var(--cc-space-xxl) * 20), 47.6%); }   /* never more than its old share (1fr of 2.1): a smaller screen keeps its split */
+  #identity .cc-bk-pers-words:not(#cc-none) { container-type: inline-size; }
+  #identity .cc-bk-pers-t:not(#cc-none) { font-size: clamp(var(--cc-display-m), 7cqw, calc(var(--cc-display-m) * 2)); }
+}
+#identity .cc-bk-pers-t:not(#cc-none) { line-height: var(--cc-lh-headline); }   /* the claim's lines set close, as a headline (the owner's, 7 December 2026) */
+@media (min-width: 1101px) {
+}

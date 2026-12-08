@@ -8,7 +8,9 @@
 .cc-health-top > :last-child:not(:first-child) { flex-shrink: 0; }
 /* The page's default tooltip, where the system has none (or none read yet): a round trigger and its words in a bubble,
    shown on hover and focus, kept while the pointer is on it and closed with Escape (WCAG 1.4.13). */
-.cc-tip { position: relative; display: inline-flex; }
+.cc-tip { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.cc-tip-bubble { position: absolute; left: 0; }   /* the bubble floats over the page, never takes room beside its ? (a criterion's long one stretched it to the bubble's height: the owner's, 3 December 2026) */
+.cc-tip > .cc-btn--info { flex: none; }
 .cc-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); transition: background-color var(--cc-fast), border-color var(--cc-fast); color: var(--cc-text-2); font: inherit; line-height: normal; cursor: help; }
 .cc-btn--info:hover, .cc-btn--info:focus-visible { color: var(--cc-text); }
 .cc-btn--info:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }   /* the shared hover */
@@ -59,8 +61,6 @@
 .cc-health-bar > .is-done { background: var(--cc-positive); } .cc-health-bar > .is-check { background: var(--cc-warning-ink); } .cc-health-bar > .is-fix { background: var(--cc-negative); }   /* done, to check, to fix: the status dots' colours */
 /* A table a filter left with no row: the head is hidden with the rows, so this stands alone in the card. Shared, as the
    sort and filter marks are: every page that filters a table uses it. */
-.cc-none { margin: 0; padding: calc(var(--cc-space-xxl) + var(--cc-space-l)) var(--cc-cell-x); text-align: center; color: var(--cc-muted); font-size: var(--cc-s); line-height: var(--cc-lh); }
-.cc-none > strong { display: block; margin-bottom: var(--cc-space-xs); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
 th:is([data-sort], [data-sort-col]) .cc-mx-sort { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }   /* a column head sorts by it, on every table (data-sort-col: the page's one sorter) */
 th:is([data-sort], [data-sort-col]) .cc-mx-sort { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
 .cc-mx-tri { flex: none; width: calc(0.6em + var(--cc-space-xs)); height: calc(0.6em + var(--cc-space-xs)); opacity: 0; transition: opacity var(--cc-fast), transform var(--cc-fast); }   /* the sorted column: a triangle, down or up */

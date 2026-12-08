@@ -226,18 +226,18 @@
     // A signpost: which way the team went, and the way it did not. Its two signs are one shape, mirrored (the owner's,
     // 30 November 2026).
     decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>',
-    tokens: '<path d="M8 2 14 5 8 8 2 5Z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/>',
+    tokens: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>',   // a token, the same mark as the map's empty state (the owner's, 6 December 2026)
     index: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
     health: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',   // a pulse in a square: the system's health
     status: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',
-    history: '<circle cx="4" cy="4.5" r="1.5"/><circle cx="4" cy="11.5" r="1.5"/><path d="M7.5 4.5h6M7.5 11.5h6M7.5 8h4"/>',   // who changed what
+    history: '<circle cx="8" cy="8" r="6"/><path d="M8 4.7V8l2.1 1.3"/>',   // a clock: what changed, and when (the Activity area's mark gave it, the owner's, 3 December 2026)
     documentation: '<rect x="2.5" y="2.25" width="11" height="11.5" rx="1.25"/><path d="M5.75 2.25V1.75h4.5v.5"/><path d="M5.25 6.75h5.5M5.25 9.75h3.25"/>',   // a clipboard of what is written
     colors: '<circle cx="8" cy="8" r="6"/><path d="M8 2v12M2.8 5h10.4M2.8 11h10.4"/>',
     typography: '<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',
     spacing: '<path d="M2 3v10M14 3v10M5 8h6M5 8l1.5-1.5M5 8l1.5 1.5M11 8l-1.5-1.5M11 8l-1.5 1.5"/>',
     radii: '<path d="M3 13V8a5 5 0 0 1 5-5h5"/>',
     motion: '<path d="M2 11c3 0 3-6 6-6s3 6 6 6"/><circle cx="8" cy="5" r="1.2"/>',
-    icons: '<path d="M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z"/>',
+    iconography: '<path d="M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z"/>',
     showroom: '<rect x="1.5" y="2.5" width="13" height="9" rx="1.5"/><path d="M5.5 14h5M8 11.5V14"/>',
     templates: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 6h12M6 6v8"/>',   // a page frame: its header, a side column and the content
     component: '<path d="M8 1.6l2.2 2.2L8 6 5.8 3.8zM3.8 5.8 6 8l-2.2 2.2L1.6 8zM12.2 5.8 14.4 8l-2.2 2.2L10 8zM8 10l2.2 2.2L8 14.4l-2.2-2.2z"/>',   // four diamonds, as Figma marks a component
@@ -245,8 +245,10 @@
     accessibility: '<circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="4.6" r=".9"/><path d="M5 6.6l3 .6 3-.6M8 7.2v2M8 9.2l-1.4 2.6M8 9.2l1.4 2.6"/>',   // a person, arms open, in a circle: the system as everyone uses it
   };
   NAV_MARK.requests = '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>';   // a lightbulb: what others ask the system for
+  NAV_MARK.themes = '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75v12.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" stroke="none"/>';   // a circle half filled: one system, light and dark and every theme
+  NAV_MARK.usage = '<path d="M2 13.5h12"/><path d="M4 13.5V9M8 13.5V4.5M12 13.5V7"/>';   // bars: how much each component is used
   NAV_MARK.prototypes = '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6.5 5.6v4.8l4.1-2.4Z"/>';   // a screen that plays: a page somebody can try
-  function navMark(id) { return '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (NAV_MARK[id] || (/^c-/.test(id) ? NAV_MARK.component : NAV_MARK.component)) + '</svg>'; }
+  function navMark(id) { return '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (NAV_MARK[id] || (/^template-/.test(id) ? NAV_MARK.templates : NAV_MARK.component)) + '</svg>'; }
   // A decision's mark, to tell approve, change and drop apart at a glance. Set here, before any page is drawn, so every
   // page has them.
   var DECIDE_MARK = { approve: '<path d="m3 8.5 3.2 3L13 4.5"/>', change: '<path d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5V10.5Z"/><path d="m9 4 3 3"/>', drop: '<path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 9h6.6l.7-9"/>' };
@@ -270,8 +272,7 @@
   // to start it (an askHTML, or soonLabel while it cannot be started yet), in a dashed space where its entries will be.
   // Never a tinted box: nothing is wrong, it is only empty.
   function pageNone(id, head, say, action) {
-    return '<div class="cc-page-none" role="note">' + navMark(id).replace('class="cc-nav-mark"', 'class="cc-page-none-mark"')
-      + '<p class="cc-page-none-head">' + esc(head) + '</p><p class="cc-page-none-say">' + esc(say) + '</p>' + (action ? '<div class="cc-page-none-act">' + action + '</div>' : '') + '</div>';
+    return '<div class="cc-page-none cc-empty" role="note">' + emptyHTML(navMark(id), head, say, action) + '</div>';
   }
   // A page with nothing to show still has its place in the menu and its title, and says so with pageNone (the owner's,
   // 23 November 2026): no page is left out of the menu for being empty, Templates apart (08-each-kind-once.js), which
@@ -294,6 +295,30 @@
   function soonLabel() { return '<span class="cc-soon" role="note"><span class="cc-soon-dot" aria-hidden="true"></span>Coming soon</span>'; }
   // A page's name starts with a capital (Status, Identity, In use); a component's is written as the system names it.
   function navLink(id, label, parent) { var a = document.createElement('a'); a.href = '#' + id; var l = String(label); if (!/^c-/.test(id)) l = l.charAt(0).toUpperCase() + l.slice(1); a.innerHTML = navMark(id) + '<span class="cc-nav-words">' + esc(l) + '</span>'; a.title = l; (parent || nav).appendChild(a); }   // its name in a box of its own, cut with … when the menu is narrow
+  // How many a page holds, at its menu item's right in the count's small badge (the owner's, 3 December 2026:
+  // Components and Tokens)
+  // Nothing to show, one look everywhere (the owner's, 3 December 2026): a mark, what is missing, what to try, left in
+  // line with the page. A search finds nothing (the search mark, its lens struck through), filters leave nothing (the
+  // filter mark struck through), or nothing is there yet (an empty box).
+  var EMPTY_MARK = {
+    search: '<path d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/><path d="M4.2 9.8 9.8 4.2"/>',
+    filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/><path d="M3 13.5 13 2.5"/>',
+    component: '<g transform="scale(0.6667)" stroke-width="2.25"><path d="M12 2.5l3.3 3.3L12 9.1 8.7 5.8zM5.8 8.7 9.1 12l-3.3 3.3L2.5 12zM18.2 8.7 21.5 12l-3.3 3.3L14.9 12zM12 14.9l3.3 3.3-3.3 3.3-3.3-3.3z"/></g>',   // the menu's Components mark, drawn on the empty state's 16px grid
+    none: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 7.5h3l1 1.5h3l1-1.5h3"/>',
+    pick: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>',   // nothing chosen yet: a token, waiting to be picked
+    unlinked: '<path d="M8.8 5.4l1.7-1.7a2.1 2.1 0 0 1 3 3l-1.7 1.7M7.2 10.6l-1.7 1.7a2.1 2.1 0 0 1-3-3l1.7-1.7"/><path d="M6 2.5V4M2.5 6H4M10 13.5V12M13.5 10H12"/>'   // a link broken: nothing reaches it, or it reaches nothing
+  };
+  // Every empty state in the control center is this one (the owner's, 6 December 2026): its mark centred over a title,
+  // a line on what to try, and the action that fills it, if any. The mark is a kind above, a page's own menu mark
+  // (its svg) or none (a page that draws its own picture, as Decisions does).
+  function emptyHTML(kind, title, hint, act) {
+    var mark = kind === '' ? '' : /^<svg/.test(kind || '') ? kind.replace(/class="[^"]*"/, 'class="cc-empty-ic"')
+      : '<svg class="cc-empty-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (EMPTY_MARK[kind] || EMPTY_MARK.none) + '</svg>';
+    return (mark ? '<span class="cc-empty-mark">' + mark + '</span>' : '')
+      + '<strong class="cc-empty-title">' + esc(title).replace(/\n/g, '<br>') + '</strong>' + (hint ? '<span class="cc-empty-hint">' + esc(hint) + '</span>' : '') + (act ? '<div class="cc-empty-act">' + act + '</div>' : '');
+  }
+  function searchEmptyHTML(what) { return '<div class="cc-empty" role="status">' + emptyHTML('search', 'No ' + what + ' found', 'Check the spelling, or try part of the name.') + '</div>'; }
+  function navCount(id, n) { var a = nav.querySelector('a[href="#' + id + '"]'); if (a && n) a.insertAdjacentHTML('beforeend', '<span class="cc-nav-end">' + countHTML(n) + '</span>'); }
   // The foundations in the menu under their own label, as the components are under theirs.
   function foundationLink(id, label) {
     if (!foundationLink.labelled) { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Foundations'; nav.appendChild(lab); foundationLink.labelled = true; }
@@ -415,7 +440,7 @@
     if (!html) return '';
     // A card with nothing to say (a dash, or no words at all) is left out, never shown empty (the owner's, 1 December 2026).
     if (!opts.see && /^\s*(—|-|–)?\s*$/.test(String(html).replace(/<[^>]*>/g, ''))) return '';
-    return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + esc(head) + '</div>' +
+    return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + (head && head.html ? head.html : esc(head)) + '</div>' +
       (opts.bare ? html + (opts.see || '') : '<div class="cc-row-detail-body">' + html + (opts.see || '') + '</div>') + '</div>';
   }
   // The components a token is used by, as the Status table shows them: whether Figma has each (Found) and the code (Built), and an
@@ -448,15 +473,15 @@
     var none = bare ? !!yet : !Array.prototype.some.call(table.tBodies[0].rows, function (tr) { return !tr.hidden; });
     if (table.tHead) table.tHead.hidden = none;
     var note = table.nextElementSibling;
-    if (!note || note.className !== 'cc-none') {
+    if (!note || !note.classList.contains('cc-none')) {
       if (!none) return;   // nothing to say, and nothing said before: no note to make
-      note = document.createElement('p'); note.className = 'cc-none'; note.setAttribute('role', 'status');
+      note = document.createElement('div'); note.className = 'cc-none cc-empty'; note.setAttribute('role', 'status');
       table.parentNode.insertBefore(note, table.nextSibling);
     }
     note.hidden = !none;
     if (!none) return;
-    note.innerHTML = bare ? '<strong>' + esc(yet.head) + '</strong>' + (yet.say ? '<span>' + esc(yet.say) + '</span>' : '')
-      : '<strong>Nothing matches these filters</strong>' + (said ? '<span>' + esc(rows.length + ' ' + said + ' in all, none of them this combination.') + '</span>' : '');
+    note.innerHTML = bare ? emptyHTML('none', yet.head, yet.say)
+      : emptyHTML('filter', 'Nothing matches these filters', said ? rows.length + ' ' + said + ' in all, none of them this combination.' : '');
   }
   // What a table would say, inside a panel that opens from a table's row: labelled values, never another table (the
   // owner's rule). kvOne: one item, each label over its value; kvList: several, each its own block. An empty value is left out.
@@ -494,7 +519,9 @@
   var PILLS_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5v9M3.5 8h9"/></svg>';   // a plus: every "N more" adds the rest (the owner's choice, 1 December 2026)
   function pillsMore(n, attr) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" ' + (attr || 'data-pills-more') + '>' + PILLS_CHEV + esc(n.toLocaleString('en') + ' more') + '</button>'; }
   function namePill(n) { return '<code class="cc-name">' + esc(n) + '</code>'; }
-  function namePills(names) { names = names || []; return '<span class="cc-il-codes">' + names.map(function (n, i) { return '<code class="cc-name"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(n) + '</code>'; }).join('') + (names.length > PILLS_SHOWN ? pillsMore(names.length - PILLS_SHOWN) : '') + '</span>'; }
+  // A token's name as the export writes it, from its Figma path: one name for a token on every page (the owner's, 6 December 2026).
+  function tkCodeOf(f) { return /^--/.test(String(f)) ? String(f) : '--' + String(f).split('/').map(function (p) { return String(p).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); }
+  function namePills(names, go, label) { names = names || []; return '<span class="cc-il-codes">' + names.map(function (n, i) { return go ? '<button type="button" class="cc-btn cc-btn--s cc-btn--table" ' + go + '="' + esc(n) + '"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(label ? label(n) : n) + '</button>' : '<code class="cc-name"' + (i >= PILLS_SHOWN ? ' hidden' : '') + '>' + esc(n) + '</code>'; }).join('') + (names.length > PILLS_SHOWN ? pillsMore(names.length - PILLS_SHOWN) : '') + '</span>'; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pills-more]'); if (!b || !b.parentNode) return;
     Array.prototype.forEach.call(b.parentNode.querySelectorAll(':scope > [hidden]'), function (p) { p.hidden = false; }); b.remove();

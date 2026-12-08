@@ -15,7 +15,52 @@
   // What this browser keeps is kept per system: every control center opened from disk shares one storage, so a theme made
   // on one guide never shows on another's Theme list. (What the keys held before, for every system at once, is left as
   // it was and read by none.)
-  if (EDITOR.enabled !== true) return;   // Coming soon: on only where the page's data turns it on (the demo)
+  var ICON = function (d) { return '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+  var STARTS = [
+    ['figma', 'From a Figma file', CC.icons && CC.icons.figma ? CC.icons.figma.replace(/class="[^"]*"/, 'class="cc-ts-icon"') : ICON('<path d="M6 2h4a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z"/>')],   // the guide's own Figma mark
+    ['file', 'Upload tokens', ICON('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/>')],
+    ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
+    ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
+  ];
+  var PLUS_ICON = '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
+  // Create new theme… in the Theme choice, last, under a line: one row, no unfolding, that closes the list and opens the
+  // side panel, start(trigger) (the owner's, 7 December 2026). With the editor off (Coming soon) the panel says what is
+  // coming; themes live in the Theme choice only, not in the menu.
+  function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = 'Create new theme…'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
+  function newThemeList(choice, start) {
+    var esc = CC.esc, list = choice.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
+    var o = list.querySelector('.cc-dd-option[data-v="__ts-new"]');
+    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
+    if (list._tsStarts) return; list._tsStarts = true;
+    // Create new theme…, by the pointer or by Enter, closes the list and opens the panel.
+    var trigOf = function () { return list.parentElement.querySelector('.cc-select-trigger'); };
+    var shut = function () { list.hidden = true; var t = trigOf(); if (t) t.setAttribute('aria-expanded', 'false'); };
+    var act = function (o) {
+      if (!o) return false;
+      if (o.dataset.v !== '__ts-new') return false;
+      var t = trigOf(); shut(); start(t); return true;
+    };
+    ['mousedown', 'click'].forEach(function (type) { list.addEventListener(type, function (e) {
+      var o = e.target.closest('.cc-dd-option'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (type === 'click') act(o);
+    }, true); });
+    list.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var o = list.querySelector('.cc-dd-option.is-active'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); act(o);   // before the list's own Enter, which would choose it
+    }, true);
+  }
+  if (EDITOR.enabled !== true) {   // Coming soon: on only where the page's data turns it on (the demo)
+    var SOON = CC.brandChoice; if (!SOON) return;
+    // Create new theme… opens the side panel a token's Edit value opens in, the Themes Coming soon inside it (the
+    // owner's, 7 December 2026); the native list's the same.
+    var toThemes = function (from) { if (CC.openPanel && CC.themesSoon) CC.openPanel({ id: 'cc-new-theme-panel', title: 'Create new theme', crumbs: ['Themes'], from: from, body: '<div class="cc-ts-soon">' + CC.themesSoon() + '</div>' }); };
+    newThemeOption(SOON.select); SOON.refresh(); newThemeList(SOON, toThemes);
+    var was = SOON.select.value;   // chosen by the native list (no script list): the choice before stays, the page opens
+    SOON.select.addEventListener('change', function (e) { if (SOON.select.value !== '__ts-new') { was = SOON.select.value; return; } e.stopImmediatePropagation(); SOON.select.value = was; SOON.sync(); toThemes(SOON.select.parentElement.querySelector('.cc-select-trigger')); }, true);
+    return;
+  }
   var PER = ':' + ((EDITOR.system || 'system'));
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
   // Every variable of the system, each with its CSS variable: its own, else its Figma name as the system writes it
@@ -165,13 +210,6 @@
   var brief = Object.assign({}, start, draft.brief || {});
   brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
   var source = draft.source || 'scratch';
-  var ICON = function (d) { return '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
-  var STARTS = [
-    ['figma', 'From a Figma file', CC.icons && CC.icons.figma ? CC.icons.figma.replace(/class="[^"]*"/, 'class="cc-ts-icon"') : ICON('<path d="M6 2h4a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z"/>')],   // the guide's own Figma mark
-    ['file', 'Upload tokens', ICON('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/>')],
-    ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
-    ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
-  ];
   var START_SAYS = { figma: 'Read the variables of another Figma file and match them to these tokens.', file: 'Bring tokens as JSON (DTCG or a theme), CSS variables, or a .zip of them.', scratch: 'Set the colours, the type, the corners and the spacing yourself.', references: 'Upload pictures (screens, moodboards) to build a theme from them.' };
 
   // The specimen: a screen of the system's own components, so every system has one to preview, Showroom or not. What it
@@ -1235,6 +1273,22 @@
       else if (k === 'colour-hex') { var hx = hexOf(t.value); if (hx) { t.parentNode.querySelector('[data-kind="colour"]').value = hex6(hx); showMode(md); setTok(v, 'colour', hx, md); } }
       else if (k === 'size') { var n = parseFloat(t.value); if (!isNaN(n)) { if (t.getAttribute('data-px')) { n = Math.round(n); if (String(n) !== t.value) t.value = n; } n = n / (+t.getAttribute('data-scale') || 1); setTok(v, 'size', String(Math.round(n * 10000) / 10000) + (t.getAttribute('data-px') ? 'px' : '')); } }
     });
+    // The colour picker's System list (03-b): a token's colour field links to the token picked, in that mode, as a pick from
+    // this card's own list does; Esc puts back what the token had when the picker opened.
+    var tokSnap = null, tokOf = function (t) { return t && t.getAttribute('data-kind') === 'colour' && t.getAttribute('data-tok'); };
+    pickCard.addEventListener('cc-colour-open', function (e) { var tv = tokOf(e.target); tokSnap = tv ? { tv: tv, was: JSON.stringify(['alias', 'light', 'dark', 'all', 'detached'].map(function (k) { return tokOver[k][tv]; })) } : null; });
+    pickCard.addEventListener('cc-colour-token', function (e) {
+      var tv = tokOf(e.target); if (!tv || e.detail.v === tv) return; e.preventDefault();
+      var pm = e.target.getAttribute('data-mode');
+      tokOver.alias[tv] = linkSet(tokOver.alias[tv], pm, e.detail.v); (pm ? [pm] : ['light', 'dark', 'all']).forEach(function (k) { delete tokOver[k][tv]; }); delete tokOver.detached[tv];
+      var hx = e.target.parentNode.querySelector('[data-kind="colour-hex"]'); if (hx) hx.value = e.detail.hex;
+      changed(); repaint();
+    });
+    pickCard.addEventListener('cc-colour-revert', function (e) {
+      var tv = tokOf(e.target); if (!tv || !tokSnap || tokSnap.tv !== tv) return; e.preventDefault();
+      JSON.parse(tokSnap.was).forEach(function (x, i) { var k = ['alias', 'light', 'dark', 'all', 'detached'][i]; if (x === undefined || x === null) delete tokOver[k][tv]; else tokOver[k][tv] = x; });
+      changed(); repaint(); setTimeout(function () { if (picked) pick(picked, true); }, 80);
+    });
     pickCard.addEventListener('change', function (e) {
       e.stopPropagation();
       var t = e.target; if (t.getAttribute('data-kind') !== 'bp') return;
@@ -1539,19 +1593,19 @@
     if (!CHOICE) return;
     Array.prototype.forEach.call(CHOICE.select.querySelectorAll('option[data-ts]'), function (o) { o.remove(); });
     savedThemes().forEach(function (t) { var o = document.createElement('option'); o.value = 'ts:' + t.id; o.textContent = t.name; o.setAttribute('data-ts', ''); CHOICE.select.appendChild(o); });
-    var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = 'Create new theme…'; nw.setAttribute('data-ts', ''); CHOICE.select.appendChild(nw);
+    newThemeOption(CHOICE.select);
     var on = document.documentElement.getAttribute('data-ts-theme');   // the list drawn again keeps the theme in use chosen
     if (on && CHOICE.select.querySelector('option[value="ts:' + on + '"]')) CHOICE.select.value = 'ts:' + on;
     CHOICE.refresh();
     var list = CHOICE.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
     Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option'), function (o) {
-      if (o.dataset.v === '__ts-new') { o.classList.add('cc-ts-new-row'); o.setAttribute('aria-expanded', 'false'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>' + CHEVRON; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); return; }
       var id = /^ts:/.test(o.dataset.v || '') ? o.dataset.v.slice(3) : null; if (!id) return;
       var name = o.textContent; o.classList.add('cc-ts-saved');
       o.innerHTML = '<span class="cc-ts-saved-name">' + esc(name) + '</span><span class="cc-ts-saved-acts">' +
         CC.sysButton('button', '', ' data-ts-edit="' + esc(id) + '" data-size="s" title="Edit" aria-label="Edit ' + esc(name) + '"', 'cc-ts-act', null, PENCIL) +
         CC.sysButton('button', '', ' data-ts-delete="' + esc(id) + '" data-size="s" title="Delete" aria-label="Delete ' + esc(name) + '"', 'cc-ts-act', null, TRASH) + '</span>';
     });
+    newThemeList(CHOICE, function (t) { choose(t); });   // the panel opens on the four starts
     if (!list._tsActs) {
       list._tsActs = true;
       // A pencil or a trash acts on its theme, never choosing it: its press stops before the list's own choice.
@@ -1563,33 +1617,6 @@
         list.hidden = true; var trig = list.parentElement.querySelector('.cc-select-trigger'); if (trig) trig.setAttribute('aria-expanded', 'false');
         if (b.hasAttribute('data-ts-edit')) open(trig, 'scratch', t); else confirmDelete(t, trig);
       }, true); });
-      // Create new theme… opens in the list itself: the four starts under it, each opening the panel on its form. The
-      // list stays open while it unfolds; a start, by the pointer or by Enter, closes it.
-      var trigOf = function () { return list.parentElement.querySelector('.cc-select-trigger'); };
-      var shut = function () { list.hidden = true; var t = trigOf(); if (t) t.setAttribute('aria-expanded', 'false'); };
-      var unfold = function (row, on) {
-        Array.prototype.forEach.call(list.querySelectorAll('.cc-ts-start-sub'), function (x) { x.remove(); });
-        row.setAttribute('aria-expanded', String(!!on)); row.classList.toggle('is-open', !!on);
-        if (on) row.insertAdjacentHTML('afterend', STARTS.map(function (x) { return '<div class="cc-dd-option cc-ts-start-sub" role="option" aria-selected="false" data-v="__ts-start:' + x[0] + '">' + x[2] + '<span>' + esc(x[1]) + '</span></div>'; }).join(''));
-      };
-      var act = function (o) {
-        if (!o) return false;
-        if (o.dataset.v === '__ts-new') { unfold(o, !o.classList.contains('is-open')); return true; }
-        var m = /^__ts-start:(\w+)$/.exec(o.dataset.v || ''); if (!m) return false;
-        var t = trigOf(); shut(); open(t, m[1]); return true;
-      };
-      ['mousedown', 'click'].forEach(function (type) { list.addEventListener(type, function (e) {
-        var o = e.target.closest('.cc-dd-option'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
-        e.preventDefault(); e.stopPropagation();
-        if (type === 'click') act(o);
-      }, true); });
-      list.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        var o = list.querySelector('.cc-dd-option.is-active'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
-        e.preventDefault(); e.stopImmediatePropagation(); act(o);   // before the list's own Enter, which would choose it
-      }, true);
-      // Closed: folded again, for the next time it opens.
-      new MutationObserver(function () { if (list.hidden) { var r = list.querySelector('.cc-ts-new-row'); if (r) unfold(r, false); } }).observe(list, { attributes: true, attributeFilter: ['hidden'] });
     }
   };
   var FULL_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
@@ -1597,8 +1624,6 @@
   var LINK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1"/><path d="M9 11.5l-1 1a2.5 2.5 0 0 1-3.5-3.5l1-1"/></svg>';
   var UNLINK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1"/><path d="M9 11.5l-1 1a2.5 2.5 0 0 1-3.5-3.5l1-1"/><path d="M3 3l2 2M11 11l2 2"/></svg>';
   var LIB = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="5" r="2.25"/><circle cx="11" cy="5" r="2.25"/><circle cx="5" cy="11" r="2.25"/><circle cx="11" cy="11" r="2.25"/></svg>';
-  var CHEVRON = '<svg class="cc-ts-icon cc-ts-chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>';
-  var PLUS_ICON = '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
   var PENCIL = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/></svg>';
   var TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg>';
   // Resetting asks first, in the same modal as deleting: every change since the editor opened goes.

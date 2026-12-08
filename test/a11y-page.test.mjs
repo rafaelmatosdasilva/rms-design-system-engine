@@ -51,13 +51,13 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     assert.equal(await run(`!!document.querySelector('nav a[href="#accessibility"]')`), true, 'in the menu');
     // Drawn at once, before every component is tried: the rows still being tried say so, and each ends in place.
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#accessibility .cc-a11y-table tbody tr')`, { attempts: 40 }), true, 'the table shows at once');
-    const order0 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.dataset.rowDetail ? tr.cells[1].textContent + tr.cells[2].textContent.split(' ')[0] : '').join('|')`);
+    const order0 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.dataset.rowDetail ? tr.cells[2].textContent + tr.cells[1].textContent.split(' ')[0] : '').join('|')`);
     assert.equal(await waitForTrue(send, sessionId, `(() => { const t = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')]; return t.length > 0 && !t.some((tr) => tr.dataset.status === 'pending'); })()`, { attempts: 600 }), true, 'every row ends with its result');
-    const order1 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.cells[1].textContent + tr.cells[2].textContent.split(' ')[0]).join('|')`);
+    const order1 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.cells[2].textContent + tr.cells[1].textContent.split(' ')[0]).join('|')`);
     assert.ok(order0.split('|').filter((x) => order1.split('|').includes(x)).join('|') === order1.split('|').filter((x) => order0.split('|').includes(x)).join('|'), 'no row moved while the tries ended');
     const seen = await run(`(() => {
       const sec = document.getElementById('accessibility'), trs = [...sec.querySelectorAll('.cc-a11y-table tbody tr')];
-      return { rows: trs.length, comps: [...new Set(trs.map((tr) => tr.cells[1].textContent.trim()))].length,
+      return { rows: trs.length, comps: [...new Set(trs.map((tr) => tr.cells[2].textContent.trim()))].length,
         heads: [...sec.querySelectorAll('.cc-a11y-table thead th[data-sort]')].map((th) => th.textContent.trim()).filter(Boolean),
         filters: [...sec.querySelectorAll('.cc-todo-head .cc-chip--menu .cc-chip-label')].map((x) => x.textContent),
         chips: [...sec.querySelectorAll('.cc-todo-head .cc-chip[data-chip]')].map((x) => x.getAttribute('data-chip')),
@@ -67,7 +67,7 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     })()`);
     assert.ok(seen.rows > 10 && seen.comps > 1, JSON.stringify(seen));
     // What a row affects (a component, or the whole system), no Level column: the level is a filter (the owner's, 1 December 2026).
-    assert.deepEqual(seen.heads, ['Task nr', 'Affects', 'WCAG', 'Who acts', 'Status', 'Last checked']);
+    assert.deepEqual(seen.heads, ['Task nr', 'WCAG', 'Affects', 'Who acts', 'Status', 'Last checked']);
     assert.deepEqual(seen.filters, ['Level', 'Who acts'], 'the level and who acts, nothing else: the component, the principle and what it depends on are in each row and its panel');
     // The criteria AA asks for, and, as rows of the same table, what goes beyond WCAG at A and AA (the owner's, 1 December 2026).
     const levels = await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fLevel))].sort()`);
@@ -83,7 +83,7 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
       const trs = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')], rank = { done: 0, check: 1, todo: 2 }, all = {};
       const out = ['A', 'AA'].map((lv) => {
         const by = {};
-        trs.filter((t) => (lv === 'AA' ? /^(A|AA)$/ : /^A$/).test(t.dataset.fLevel || '') && t.dataset.fPrinciple).forEach((t) => { const sc = t.cells[2].textContent.trim().split(' ')[0]; by[sc] = Math.max(by[sc] ?? 0, rank[t.dataset.status]); all[sc] = by[sc]; });
+        trs.filter((t) => (lv === 'AA' ? /^(A|AA)$/ : /^A$/).test(t.dataset.fLevel || '') && t.dataset.fPrinciple).forEach((t) => { const sc = t.cells[1].textContent.trim().split(' ')[0]; by[sc] = Math.max(by[sc] ?? 0, rank[t.dataset.status]); all[sc] = by[sc]; });
         const v = Object.values(by), card = [...document.querySelectorAll('#accessibility .cc-cx-score')].find((c) => c.querySelector('.cc-health-label').textContent === 'Level ' + lv);
         return { want: v.filter((x) => x === 0).length + ' of ' + v.length, got: card.querySelector('.cc-health-go > .cc-health-done').textContent };   // the count at the card's foot (12 of 22 met)
       });
@@ -102,7 +102,7 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     assert.match(seen.comp, /^#c-/, 'a row names its component, a link to its page');
     // The rows are the component's own: the same criteria its Accessibility area lists.
     // Read and counted in the page, so nothing read from it is written back into the code that runs there.
-    const here = await run(`(() => { const rows = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')]; const name = rows[0].cells[1].textContent.trim(); return rows.filter((tr) => tr.cells[1].textContent.trim() === name).length; })()`);
+    const here = await run(`(() => { const rows = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')]; const name = rows[0].cells[2].textContent.trim(); return rows.filter((tr) => tr.cells[2].textContent.trim() === name).length; })()`);
     assert.ok(here > 0);
     // A status chip leaves only its rows; Clear filters brings them all back.
     const chip = seen.chips.includes('todo') ? 'todo' : 'check';

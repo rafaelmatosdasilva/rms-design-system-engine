@@ -1110,7 +1110,7 @@ var pgSelN = 0;
       if (!compareOn || !cur) return;
       var body = compareEl.querySelector('.pg-compare-body'), sh = shotFor(), amount = compareEl.querySelector('input[type="range"]');
       compareEl.querySelector('.pg-compare-amount').hidden = compareMode !== 'over' || !sh;
-      if (!sh) { body.innerHTML = '<p class="pg-empty">Figma has no image of this variant yet' + ((c.figmaShots || []).length ? ' (it has ' + c.figmaShots.length + ')' : '') + '.</p>'; return; }
+      if (!sh) { body.innerHTML = '<div class="cc-empty" role="status">' + emptyHTML('none', 'No Figma image yet', 'Figma has no image of this variant yet' + ((c.figmaShots || []).length ? ' (it has ' + c.figmaShots.length + ' of others)' : '') + '.') + '</div>'; return; }
       var src = preview.firstElementChild;
       if ((c.motion && c.motion.overlay) || getComputedStyle(src).position === 'fixed') { var own = c.cls && src.querySelector(clsSel(clsName(c))); if (own) src = own; }
       var copy = src.cloneNode(true), w = src.getBoundingClientRect().width;
@@ -1976,7 +1976,7 @@ var pgSelN = 0;
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'pg-empty'; if (c.codeOnly) none.textContent = (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.';
+    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('none', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
       else {
         // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
         // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).
@@ -1984,9 +1984,8 @@ var pgSelN = 0;
         pr.forEach(function (r) { if (r.status in st) st[r.status]++; });
         var gaps = [st.differs ? st.differs + (st.differs === 1 ? ' differs' : ' differ') : '', st.figma ? st.figma + ' only in Figma' : '', st.code ? st.code + ' only in the code' : ''].filter(Boolean);
         // Shown as an empty state: centred in the panel, its words and a real button (the owner's, 1 December 2026).
-        none.classList.add('pg-empty--state');
-        none.innerHTML = !pr.length ? '<p>' + esc('Figma gives it no props, so there is nothing to set here.') + '</p>'
-          : '<p>' + esc('A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.') + '</p>' + sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"');
+        none.innerHTML = !pr.length ? emptyHTML('none', 'No props to set', 'Figma gives it no props, so there is nothing to set here.')
+          : emptyHTML('none', 'No props to set yet', 'A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.', sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"'));
       }
       controlsEl.appendChild(none); }
     return sec;

@@ -58,6 +58,47 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .pg-usedin-title { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0 0 var(--cc-space-m); }
 .pg-usedin + .pg-usedin-title { margin-top: var(--cc-card-gap); }   /* the Showroom's screens a card's gap under the products */
 .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* The cards as a list (the owner's, 3 December 2026): the page's one table style, full width, the same as every
+   other table's; the grid's cards step aside while it shows. */
+.cc-card-grid.cc-card-grid--list:not(#cc-none) { display: none; }
+/* Components as a bento (the owner's, 6 December 2026): a card two columns wide when its drawing fills a tile, two by
+   two when it is tall as well (06-overview.js measures it), the smaller ones filling the gaps; found cards close up. */
+.cc-card-grid.cc-bento:not(#cc-none):not(#cc-none-2) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* fewer, bigger boxes (the owner's choice, 6 December 2026): two even columns, every box the same size, the component given room around it */
+@media (max-width: 640px) { .cc-card-grid.cc-bento:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); } }
+.cc-bento > .cc-card:not(#cc-none) > .cc-thumb:not(#cc-none) { height: 280px; }
+.cc-bento > .cc-card[hidden]:not(#cc-none) { display: none; }
+/* No cards in the bento (the owner's, 6 December 2026): the drawings on the page itself, parted by hairlines that run the
+   main column's full width, as a table's rows do. */
+.cc-card-grid.cc-bento:not(#cc-none) { gap: 0; margin-inline: calc(-1 * var(--cc-main-pad)); padding-inline: var(--cc-main-pad); margin-top: 0; }
+/* The tiles right under the bar's line, no gap above them (the owner's, 6 December 2026); the list keeps its room. */
+.cc-section:has(.cc-bento:not(.cc-card-grid--list)) > .cc-cards-head:not(#cc-none):not(#cc-none-2) { margin-bottom: 0; }
+.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; box-shadow: none; background: transparent; border-right: var(--cc-line); border-bottom: var(--cc-line); transform: none; overflow: visible; }
+/* A line on the grid's left and right as well, where the page's padding starts (the owner's, 6 December 2026). */
+.cc-bento > .cc-card.is-row-first:not(#cc-none):not(#cc-none-2) { border-left: var(--cc-line); }
+/* A row's line carried through the side padding, under the first and the last tile, so every line runs edge to edge. */
+.cc-bento > .cc-card.is-row-first::before, .cc-bento > .cc-card.is-row-last::before { content: ''; position: absolute; bottom: -1px; width: var(--cc-main-pad); border-bottom: var(--cc-line); pointer-events: none; }
+.cc-bento > .cc-card.is-row-first::before { left: calc(-1 * var(--cc-main-pad)); }
+.cc-bento > .cc-card.is-row-last::before { right: calc(-1 * var(--cc-main-pad)); }
+.cc-bento > .cc-card.is-row-first.is-row-last::before { width: auto; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad)); }
+/* The name with room under it, level with the arrow: one 24px line, the arrow's 16px centred on it. A row's first name
+   starts where the page's title does, its last arrow ends where the page's padding begins, as a table's row does. */
+.cc-bento > .cc-card:not(#cc-none) > h3:not(#cc-none) { padding: var(--cc-space-m) calc(var(--cc-space-l) * 2 + var(--cc-mark)) var(--cc-space-xl) var(--cc-space-l); line-height: var(--cc-space-xl); font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); transition: color var(--cc-fast); }
+.cc-bento > .cc-card:hover > h3:not(#cc-none) { color: var(--cc-text); }   /* the name quiet under its component, full only on hover */
+.cc-bento > a.cc-card:not(#cc-none)::after { opacity: 0; transition: opacity var(--cc-fast); }
+.cc-bento > a.cc-card:not(#cc-none):hover::after, .cc-bento > a.cc-card:not(#cc-none):focus-visible::after { opacity: 1; }   /* its arrow only on hover: the whole box is the link */   /* a name the size of the page's controls, never a heading's (the owner's, 6 December 2026) */
+.cc-bento > a.cc-card:not(#cc-none)::after { bottom: calc(var(--cc-space-xl) + (24px - var(--cc-mark)) / 2); right: var(--cc-space-l); }
+
+.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2):hover { position: relative; z-index: 1; background: transparent; border-right-color: var(--cc-text-2); border-bottom-color: var(--cc-text-2); box-shadow: 0 calc(0px - var(--cc-line-width, 1px)) 0 0 var(--cc-text-2), calc(0px - var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2), calc(0px - var(--cc-line-width, 1px)) calc(0px - var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* hovered, the box's four lines light up, never its fill (the owner's, 6 December 2026): its own right and bottom, and the neighbours' lines above and to its left drawn over */
+.cc-bento > .cc-card.is-row-first:not(#cc-none):not(#cc-none-2):hover { border-left-color: var(--cc-text-2); box-shadow: 0 calc(0px - var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* the first in its row has a left line of its own */
+.cc-bento > .cc-card.is-top:not(#cc-none):not(#cc-none-2):hover { box-shadow: inset 0 var(--cc-line-width, 1px) 0 0 var(--cc-text-2), calc(0px - var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2); }   /* the top row: the bar above sits over the line above it, so its top is drawn just inside */
+.cc-bento > .cc-card.is-top.is-row-first:not(#cc-none):not(#cc-none-2):hover { box-shadow: inset 0 var(--cc-line-width, 1px) 0 0 var(--cc-text-2); }
+.cc-bento > .cc-card:not(#cc-none) > .cc-thumb { background: transparent; }
+.cc-bento > .cc-card:not(#cc-none) > h3 { border-top: 0; background: transparent; }
+.cc-bento > .cc-card:not(#cc-none) > :last-child { background: transparent; }
+/* The view's own bar, where a page's filters sit: a line above and under it across the main column, nothing between. */
+.cc-cards-filter:not(#cc-none) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); box-sizing: border-box; min-height: var(--cc-head-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }
+.cc-cards-find:not([hidden]) { display: flex; align-items: center; }
+.cc-card-cell { display: none; }
 @media (max-width: 1100px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: minmax(0, 1fr); } }
 .cc-showroom-thumb { display: block; padding: 0; }   /* the screen from its top left corner, its whole width in the card */
@@ -78,7 +119,7 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 .cc-showroom-body.is-open { grid-template-columns: minmax(0, 1fr) minmax(340px, auto); }   /* its differences beside it, asked for: at least 340px, wider when its filter needs it to stay on one line */
 .cc-showroom-gaps > .cc-notes, .cc-showroom-gaps > p { contain: inline-size; }   /* the notes wrap to the panel; only the filter and its legend set its width */
 
-.cc-section-actions:not([hidden]) { display: flex; align-items: center; gap: calc(var(--cc-space-s) * 2); }   /* a page's actions in a row, a gap between each (Showroom's, the Tokens downloads) */
+.cc-section-actions:not([hidden]) { display: flex; align-items: center; --cc-actions-gap: calc(var(--cc-space-s) * 2); gap: var(--cc-actions-gap); }   /* a page's actions in a row, a gap between each (Showroom's, the Tokens downloads) */
 .cc-showroom-frames:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-l); }   /* the breakpoint, and beside it the screen's own buttons */
 .cc-showroom-tools { display: inline-flex; align-items: center; gap: var(--cc-space-s); }   /* a screen's page only: never on the grid */
 /* A screen full browser: the product alone over the whole window, the way out at its bottom left corner. */
@@ -188,7 +229,6 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 :is(#cc-search, .cc-search-field) input::-webkit-search-cancel-button, :is(#cc-search, .cc-search-field) input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }   /* the page's own clear button instead */
 .cc-search-clear { position: absolute; right: var(--cc-space-xs); top: 50%; transform: translateY(-50%); box-sizing: border-box; width: calc(var(--cc-control-h) - var(--cc-space-s)); height: calc(var(--cc-control-h) - var(--cc-space-s)); min-height: 0; padding: 0; }   /* a button of the page's, 32px square in the 40px field */
 .cc-search-clear[hidden] { display: none; }
-.cc-search-none { font-size: var(--cc-s); color: var(--cc-muted); padding: var(--cc-space-xs) var(--cc-space-l); }
 .cc-results { padding-bottom: 0; }
 /* The search's flyout: under the field, over the page, what to look in, then what matches. */
 #cc-search { position: relative; }
@@ -238,3 +278,59 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 /* A Figma prototype's page, opened on the Prototypes page: its screen's own parts alone, the page's list hidden around
    them until it is closed (cc-at-screen, 06-overview.js), never by setting each one's hidden. */
 .cc-at-screen > :not([data-screen-part]) { display: none !important; }
+/* The search beside the Grid and List switch: at the row's left, as wide as a name needs, the switch at its right */
+.cc-proto-view.cc-cards-view { justify-content: space-between; align-items: center; gap: var(--cc-space-m); }
+/* Grid or list: two icon buttons in the menu's look, square, muted at rest, the text's colour under the pointer, the
+   chosen one on the menu's chosen fill; the view shown eases in when it changes (the owner's, 3 December 2026) */
+.cc-view-icons { display: inline-flex; gap: var(--cc-space-xxs); flex: none; }
+.cc-view-ic { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; color: var(--cc-muted); }
+.cc-view-ic-in { width: var(--cc-control-h); height: var(--cc-control-h); border-radius: var(--cc-control-radius); display: grid; place-items: center; transition: background-color var(--cc-fast), color var(--cc-fast); }
+.cc-view-ic-in svg { width: var(--cc-mark); height: var(--cc-mark); }
+.cc-view-ic:hover { color: var(--cc-text); } .cc-view-ic:hover .cc-view-ic-in { background: var(--cc-nav-hover); }
+.cc-view-ic.is-on { color: var(--cc-text); } .cc-view-ic.is-on .cc-view-ic-in { background: var(--cc-nav-chosen, var(--cc-nav-on)); }
+.cc-view-ic:focus-visible .cc-view-ic-in { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-view-in { animation: cc-view-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes cc-view-in { from { opacity: 0; transform: translateY(var(--cc-space-xs)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cc-view-in { animation: none; } .cc-view-ic-in { transition: none; } }
+/* The Name column's search (the owner's, 3 December 2026): a mark beside the column's name, the head turning into the
+   page's search field while it is used */
+.cc-col-find-btn { all: unset; cursor: pointer; display: inline-flex; vertical-align: middle; margin-left: var(--cc-space-xs); }
+.cc-col-find-in { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cc-control-h) - var(--cc-space-s)); height: calc(var(--cc-control-h) - var(--cc-space-s)); border-radius: var(--cc-radius); color: var(--cc-muted); }
+.cc-col-find-btn:hover .cc-col-find-in { background: var(--cc-nav-hover); color: var(--cc-text); }
+.cc-col-find-btn:focus-visible .cc-col-find-in { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-col-find-mark { width: var(--cc-mark); height: var(--cc-mark); }
+th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
+.cc-col-find { display: block; max-width: calc(var(--cc-space-xxl) * 10); text-transform: none; letter-spacing: normal; }
+.cc-col-find[hidden] { display: none; }
+.cc-col-find > .cc-input { width: 100%; }
+/* The list's head is as tall as the search field it can become, so opening it never moves the table (the owner's,
+   3 December 2026); the field takes its column's width, never more */
+.cc-col-find:not(#cc-none) { width: 100%; max-width: none; }
+.cc-col-find > .cc-input { min-width: 0; }
+.cc-col-find:not(#cc-none) { font-family: var(--cc-font-text); }   /* what is typed reads as the page's search does, not as the head's label */
+.cc-col-find > .cc-input:not(#cc-none) { font-weight: normal; }   /* typed as the page's search is, not in the head's weight */
+/* The column's search opens out from its mark, left to right, and fades in (the owner's, 3 December 2026: not at once) */
+@keyframes cc-col-find-in { from { opacity: 0; clip-path: inset(0 100% 0 0 round var(--cc-control-radius)); } to { opacity: 1; clip-path: inset(0 0 0 0 round var(--cc-control-radius)); } }
+.cc-col-find:not([hidden]) { animation: cc-col-find-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .cc-col-find:not([hidden]) { animation: none; } }
+/* In use, its own line in the text's colour says so, no ring round it (the owner's, 3 December 2026) */
+.cc-col-find > .cc-input:focus-visible:not(#cc-none) { outline: 0; }
+.cc-col-find > .cc-input:focus:not(#cc-none) { border-color: var(--cc-text); }
+.cc-col-find-btn.is-quiet:focus-visible .cc-col-find-in:not(#cc-none) { outline: 0; }
+/* Nothing to show, one look on every page (the owner's, 3 December 2026): its mark, a title and a quieter line, left,
+   in line with the page's edge */
+.cc-empty:not(#cc-none) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--cc-space-xs); margin: 0; padding: var(--cc-space-xxl) var(--cc-main-pad, var(--cc-page-x)); }   /* one empty state everywhere, centred in its room (the owner's, 6 December 2026) */
+.cc-empty[hidden] { display: none; }
+.cc-empty-mark { display: inline-flex; margin-bottom: var(--cc-space-s); color: var(--cc-muted); }
+.cc-empty-ic { width: calc(var(--cc-space-xxl) * 1.5); height: calc(var(--cc-space-xxl) * 1.5); }
+/* Drawn three times a 16px mark's size, so its line is thinned to read as the page's own 1.5px icons do, every empty
+   state alike, whatever line its mark was drawn with (the owner's, 7 December 2026). */
+.cc-empty-ic:not(#cc-none), .cc-empty-ic:not(#cc-none) * { stroke-width: 0.75; }
+.cc-empty-title:not(#cc-none) { display: block; margin: 0; font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.cc-empty-hint:not(#cc-none) { display: block; margin: 0; max-width: 36ch; font-size: var(--cc-s); line-height: var(--cc-lh); color: var(--cc-muted); }
+.cc-empty-act { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-s); margin-top: var(--cc-space-m); }
+.cc-results .cc-empty:not(#cc-none):not(#cc-none-2) { padding: var(--cc-space-xl) var(--cc-space-l); }   /* in the menu's search, as wide as the menu */
+
+/* A component's picture in the list (the owner's, 3 December 2026): its card's drawing, fitted to a small frame. */
+.cc-row-name { display: inline-flex; align-items: center; gap: var(--cc-space-m); }
+.cc-thumb.cc-row-thumb:not(#cc-none) { flex: none; width: calc(var(--cc-space-xxl) * 3); height: var(--cc-control-h-l); border-radius: var(--cc-radius-s); }

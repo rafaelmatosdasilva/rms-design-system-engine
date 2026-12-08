@@ -6,7 +6,7 @@
   // (the brand kit is drawn when it shows: lazyDraw)
   if (ALL_TOKENS.some(function (t) { return t.modes && t.values; })) {
     hr(); foundationLink('identity', 'identity');
-    var bk = section('identity', 'Foundations', 'Identity', null);
+    var bk = section('identity', 'Brand', 'Identity', null);
     var bkOut = document.createElement('div'); bkOut.className = 'cc-bk'; bk.appendChild(bkOut);
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
     // A colour is any token whose value is one, whatever Figma scopes it to (a ramp scoped to strokes too is still colour).
@@ -90,8 +90,10 @@
         var p = a.getBoundingClientRect(); rows.push({ c: c, x: p.left - box.left, y: p.top - box.top, h: c.offsetHeight });
       });
       if (!rows.length) { svg.innerHTML = ''; return; }
-      var gap = parseFloat(getComputedStyle(iso).getPropertyValue('--cc-space-xs')) || 4;
-      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 6;
+      // The step in pixels: the token is in rem, and read as a bare number it was a quarter pixel, the names on the corners
+      // with no line to see (the owner's, 7 December 2026).
+      var gv = getComputedStyle(iso).getPropertyValue('--cc-space-xs').trim(), gap = (parseFloat(gv) || 0.25) * (/rem$/.test(gv) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : /px$/.test(gv) ? 1 : 16);
+      var x0 = Math.max.apply(null, rows.map(function (r) { return r.x; })) + gap * 12;
       // A layer picked lifts: the names keep the places they have at rest (only the leader lines follow the layer), and
       // the drawing is not centred again, so nothing moves under the pointer.
       // A layer is always picked: the places are kept per card size and spread (worked out once for each), never per pick.
@@ -106,7 +108,7 @@
       rows.forEach(function (r) {
         var z = r.c.getAttribute('data-z'), y = focused && iso._rest.ys[z] != null ? iso._rest.ys[z] : Math.max(r.y, last + r.h + gap); last = y; ys[z] = y;
         r.c.style.left = f(x0) + 'px'; r.c.style.top = f(y) + 'px';
-        var x2 = x0 - 3, mx = Math.max(r.x + 4, x2 - 10);
+        var x2 = x0 - gap * 3, mx = Math.max(r.x + 4, x2 - 10);   /* the line stops short of the name: room between them */
         out += '<g class="' + (r.c.getAttribute('data-z') === iso.getAttribute('data-focus') ? 'is-on' : '') + '"><polyline points="' + f(r.x) + ',' + f(r.y) + ' ' + f(mx) + ',' + f(r.y) + ' ' + f(x2) + ',' + f(y) + '"/><path d="M' + f(r.x - 4) + ' ' + f(r.y) + 'h8M' + f(r.x) + ' ' + f(r.y - 4) + 'v8"/></g>';
       });
       if (!focused && !moving) iso._rest = { key: restKey, x0: x0, ys: ys };
@@ -155,8 +157,12 @@
     // The magnified icon and its two lenses, drawn from iconAnatomy(): the icon on its grid at the left with a ring
     // where each lens looks and the stroke measured across its line; at the right each lens drawn large, the icon's own
     // pixel grid behind it, the cap's half-stroke circle and the corner's turn marked, named underneath.
-    function lensTile(an, sw) {
-      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, frameX = 815, frameY = 48, ox = frameX - bx[0] * big, oy = frameY - bx[1] * big;
+    // narrow: a phone's arrangement, one above the other (the owner's, 7 December 2026: nothing on Identity scrolls
+    // sideways): the squares and the lenses as they are, the icon's frame under them as wide as they are.
+    function lensTile(an, sw, narrow) {
+      var NS = narrow ? '-n' : '';
+      var bx = an.box, z = Math.max(bx[2], bx[3]), big = 583 / z, VWd = narrow ? 760 : 1694, fL = narrow ? 52 : 815, fT = narrow ? 770 : 48, fW = narrow ? 656 : VWd - fL, fH = 583,   /* the frame: from beside the lenses to the drawing's right edge, the icon centred in it */
+        frameX = fL + (fW - bx[2] * big) / 2, frameY = fT + (fH - bx[3] * big) / 2, ox = frameX - bx[0] * big, oy = frameY - bx[1] * big;
       var at = function (p) { return [ox + p[0] * big, oy + p[1] * big]; }, num = function (n) { return String(Math.round(n * 100) / 100); };
       // The icon's own drawing in the words' colour (its fills from a class would not reach a <use>).
       var body = String(document.getElementById(an.id).innerHTML).replace(/(fill|stroke)="(?!none)[^"]*"/gi, '$1="currentColor"').replace(/(fill|stroke):\s*(?!none)[^;"]+/gi, '$1:currentColor');
@@ -181,9 +187,31 @@
         var oo = an.corner.o, ta = an.corner.ta, tb = an.corner.tb, sideX = Math.abs(ta[0] - oo[0]) > Math.abs(ta[1] - oo[1]), p = [sideX ? ta[0] : tb[0], sideX ? tb[1] : ta[1]];
         return [p[0] + Math.sign(oo[0] - p[0]) * c, p[1] + Math.sign(oo[1] - p[1]) * c];
       };
+      // The construction line tidied once, for the frame and the lenses: a scrap shorter than the stroke is wide (a
+      // corner's pixel left by the thinning, drawn as a stray triangle) dropped, and a line that stops short of the turn it
+      // runs into (the thinning breaks near a junction) carried on to the nearest line or turn within a stroke and a half.
+      if (an.build && !an.build.tidy) {
+        var bLen = function (ps) { var n = 0; for (var k = 1; k < ps.length; k++) n += Math.hypot(ps[k][0] - ps[k - 1][0], ps[k][1] - ps[k - 1][1]); return n; };
+        var bPaths = an.build.paths.filter(function (ps) { return ps.length > 1 && bLen(ps) >= an.w; }).map(function (ps) { return ps.slice(); });
+        var nearOf = function (p, skip) {
+          var best = null, d0 = an.w * 1.5;
+          an.build.turns.forEach(function (t) { var d = Math.hypot(t[0] - p[0], t[1] - p[1]); if (d > 1e-6 && d < d0) { d0 = d; best = t; } });
+          bPaths.forEach(function (ps, j) { if (j === skip) return; ps.forEach(function (t) { var d = Math.hypot(t[0] - p[0], t[1] - p[1]); if (d > 1e-6 && d < d0) { d0 = d; best = t; } }); });
+          return best;
+        };
+        var atEnd = function (p) { return an.build.ends.some(function (e) { return Math.hypot(e[0] - p[0], e[1] - p[1]) < an.w * 0.75; }); };
+        bPaths.forEach(function (ps, j) {
+          [0, 1].forEach(function (side) { var p = side ? ps[ps.length - 1] : ps[0]; if (atEnd(p)) return; var q = nearOf(p, j); if (q) { if (side) ps.push(q); else ps.unshift(q); } });
+        });
+        an.build.paths = bPaths; an.build.tidy = true;
+      }
       // Two by two at the left, the icon at the right, as they sit on it: the corner and the open gap above, the stroke's thickness and the end below.
-      var lenses = [an.corner && { p: an.corner.at, kind: 'corner', round: an.corner.round }, an.gap && { p: an.gap.at, kind: 'gap' }, an.thick && { p: an.thick.at, kind: 'thick' }, an.end && { p: an.end.at, kind: 'end', round: an.end.round }].filter(Boolean);
-      var R = 55, LR = 95, out = '', caps = '', VW = 1440, VH = 680;
+      // Four attributes for every icon: its join, its stroke (open where the line breaks, closed where it never does), its
+      // weight and its cap. The closed stroke is shown on the middle of the icon's longest line.
+      var longest = an.build && an.build.paths.slice().sort(function (a, b) { return b.length - a.length; })[0];
+      var closedAt = !an.gap && longest && longest.length > 2 ? longest[Math.floor(longest.length / 2)] : null;
+      var lenses = [an.corner && { p: an.corner.at, kind: 'corner', round: an.corner.round }, an.gap ? { p: an.gap.at, kind: 'gap' } : closedAt && { p: closedAt, kind: 'closed' }, an.thick && { p: an.thick.at, kind: 'thick' }, an.end && { p: an.end.at, kind: 'end', round: an.end.round }].filter(Boolean);
+      var R = 55, LR = 95, out = '', caps = '', VW = VWd, VH = narrow ? fT + fH + 48 : 680;
       // The icon, large, on its pixel grid inside its own box.
       // Its frame is drawn by the page (lensFrame below), in the brand's own corner radius.
       out += icon(frameX, frameY, big, bigCut);
@@ -199,11 +227,16 @@
       // Each lens, large, side by side beside the icon: the icon drawn so the point sits in the middle, clipped to the
       // circle, its name and what it shows under it.
       // One scale for all four, so the stroke is as thick in each: the one that holds both ends of the gap, if smaller.
+      // A sharp join's point as the lens draws it (thinned by cut: a point moves in by cut / sin of half its angle, along
+      // the bisector toward the turn), the lens centred just inside it, so the point itself is what it shows (the owner's,
+      // 7 December 2026: on the bend's middle, the point sat at the lens's edge and its dot halfway in, on nothing).
+      var sharpAt = an.corner && !an.corner.round && an.corner.tip && (function () { var t = an.corner.tip, a = an.corner.at, d = Math.hypot(a[0] - t[0], a[1] - t[1]) || 1, u = [(a[0] - t[0]) / d, (a[1] - t[1]) / d], m = Math.min(d, cut / Math.max(0.2, an.corner.sn || 0.7)); return { tip: [t[0] + u[0] * m, t[1] + u[1] * m], u: u }; })();
       var lensZoom = Math.min(LR * 2 / (an.w * 3.2), an.gap ? LR * 1.8 / (an.gap.gap + cut * 2 + wd) : Infinity);
       lenses.forEach(function (l, i) {
         // The group, lenses and their words, centred on the icon's frame.
-        var cx = 345 + (i % 2) * (LR * 2 + 80), cy = 57 + LR + Math.floor(i / 2) * (LR * 2 + 95 + 28), id = 'cc-bk-lens-' + i;
+        var colW = narrow ? LR * 2 + 40 : LR * 2 + 80, rowH = LR * 2 + 95 + 28 + (narrow ? 50 : 0), cx = (narrow ? 310 : 345) + (i % 2) * colW, cy = 57 + Math.max(0, 2 - Math.ceil(lenses.length / 2)) * rowH / 2 + LR + Math.floor(i / 2) * rowH, id = 'cc-bk-lens-' + i + NS;   // one row of lenses centred in the drawing's height, as two rows are: at the top, it left the bottom half empty (the owner's, 6 December 2026)
         var zoom = lensZoom;
+        if (l.kind === 'corner' && sharpAt) { var inset = LR * 0.3 / zoom; l.p = [sharpAt.tip[0] + sharpAt.u[0] * inset, sharpAt.tip[1] + sharpAt.u[1] * inset]; }
         var on = function (p) { return [cx + (p[0] - l.p[0]) * zoom, cy + (p[1] - l.p[1]) * zoom]; };
         // The icon's own pixel grid: a line at each whole unit of its drawing.
         // The grid, half a stroke apart, laid on the stroke's own edges: a line runs along each edge of a straight stretch.
@@ -228,7 +261,7 @@
             var oc = on(an.corner.o), rr = Math.max(an.corner.r - cut, 0) * zoom + 6, grow = function (p) { var q = on(p), k = rr / (Math.hypot(q[0] - oc[0], q[1] - oc[1]) || 1); return [oc[0] + (q[0] - oc[0]) * k, oc[1] + (q[1] - oc[1]) * k]; };
             var p1 = grow(an.corner.ta), p2 = grow(an.corner.tb), sw = ((p1[0] - oc[0]) * (p2[1] - oc[1]) - (p1[1] - oc[1]) * (p2[0] - oc[0])) > 0 ? 1 : 0;
             out += '<path d="M' + p1[0] + ' ' + p1[1] + ' A' + rr + ' ' + rr + ' 0 0 ' + sw + ' ' + p2[0] + ' ' + p2[1] + '" class="cc-bk-lens-mark"/>';
-          } else out += '<circle cx="' + cx + '" cy="' + cy + '" r="8" class="cc-bk-lens-dot"/>';
+          } else { var tp0 = sharpAt ? on(sharpAt.tip) : [cx, cy]; out += '<circle cx="' + tp0[0] + '" cy="' + tp0[1] + '" r="8" class="cc-bk-lens-dot"/>'; }   // on the drawn point
         }
         if (l.kind === 'gap') {
           // The gap measured tip to tip.
@@ -242,10 +275,21 @@
           out += '<g class="cc-bk-lens-measure"><line x1="' + k1[0] + '" y1="' + k1[1] + '" x2="' + k2[0] + '" y2="' + k2[1] + '"/>' +
             '<line x1="' + (k1[0] - dx3) + '" y1="' + (k1[1] - dy3) + '" x2="' + (k1[0] + dx3) + '" y2="' + (k1[1] + dy3) + '"/><line x1="' + (k2[0] - dx3) + '" y1="' + (k2[1] - dy3) + '" x2="' + (k2[0] + dx3) + '" y2="' + (k2[1] + dy3) + '"/></g>';
         }
-        var title = l.kind === 'end' ? (l.round ? 'Round cap' : 'Flat cap') : l.kind === 'gap' ? 'Open stroke' : l.kind === 'thick' ? 'Even stroke' : (l.round ? 'Round join' : 'Sharp join');
+        if (l.kind === 'closed') {
+          // The line's own centre, dashed through the lens: it runs on, with no break, from edge to edge.
+          // Smoothed first: the thinned line steps pixel by pixel, and at the lens's zoom its stairs read as a crooked line.
+          var sm = longest;
+          for (var it = 0; it < 3; it++) sm = sm.map(function (p, k) { if (!k || k === sm.length - 1) return p; var a0 = sm[Math.max(0, k - 2)], a1 = sm[k - 1], a3 = sm[k + 1], a4 = sm[Math.min(sm.length - 1, k + 2)]; return [(a0[0] + a1[0] + p[0] + a3[0] + a4[0]) / 5, (a0[1] + a1[1] + p[1] + a3[1] + a4[1]) / 5]; });
+          var sc = sm.map(on), dd = 'M' + sc[0][0].toFixed(1) + ' ' + sc[0][1].toFixed(1);
+          for (var k4 = 1; k4 < sc.length - 1; k4++) dd += ' Q' + sc[k4][0].toFixed(1) + ' ' + sc[k4][1].toFixed(1) + ' ' + ((sc[k4][0] + sc[k4 + 1][0]) / 2).toFixed(1) + ' ' + ((sc[k4][1] + sc[k4 + 1][1]) / 2).toFixed(1);
+          dd += ' L' + sc[sc.length - 1][0].toFixed(1) + ' ' + sc[sc.length - 1][1].toFixed(1);
+          out += '<path clip-path="url(#' + id + ')" class="cc-bk-lens-mark" fill="none" d="' + dd + '"/>';
+        }
+        var title = l.kind === 'end' ? (l.round ? 'Round cap' : 'Flat cap') : l.kind === 'gap' ? 'Open stroke' : l.kind === 'closed' ? 'Closed stroke' : l.kind === 'thick' ? 'Even stroke' : (l.round ? 'Round join' : 'Sharp join');
         // Said in words, no measures: what a person sees.
         var sub = l.kind === 'end' ? (l.round ? 'the line ends, in a soft round tip' : 'the line ends, cut square')
           : l.kind === 'gap' ? 'the line breaks, then starts again'
+          : l.kind === 'closed' ? 'the line runs on, unbroken'
           : l.kind === 'thick' ? (an.set.sameW === an.set.read ? 'one weight, on every icon' : 'one weight, all along the line')
           : (l.round ? 'turns in a curve, no sharp points' : 'turns to a point, no curve');
         // Its name and what it shows under it, in the page's own text sizes (laid over the drawing, not scaled with it).
@@ -255,17 +299,17 @@
       // radius), with a grid behind the icon half a stroke apart, laid on the icon's own outer edges, clipped to the frame.
       var gStep = bigWd / 2, gAt = an.thick ? edgesAt(BIG_THIN)[0] : an.end ? an.end.at : [bx[0], bx[1]];
       if (an.corner && an.corner.ta) gAt = cornerEdge(bigCut);
-      var gLines = '', pct = function (v, o, n) { return ((v - o) / n * 100) + '%'; };
-      for (var gv = gAt[0] - Math.floor((gAt[0] - bx[0]) / gStep) * gStep; gv <= bx[0] + bx[2] + 1e-6; gv += gStep) gLines += '<line x1="' + pct(gv, bx[0], bx[2]) + '" y1="0" x2="' + pct(gv, bx[0], bx[2]) + '" y2="100%"/>';
-      for (var gh = gAt[1] - Math.floor((gAt[1] - bx[1]) / gStep) * gStep; gh <= bx[1] + bx[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, bx[1], bx[3]) + '" x2="100%" y2="' + pct(gh, bx[1], bx[3]) + '"/>';
-      var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (frameX / VW * 100) + '%;top:' + (frameY / VH * 100) + '%;width:' + (bx[2] * big / VW * 100) + '%;height:' + (bx[3] * big / VH * 100) + '%">' +
-        '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip)" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
-        '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '')) + '</span></div>';   // the icon's name, inside its frame
+      var gLines = '', pct = function (v, o, n) { return ((v - o) / n * 100) + '%'; }, fb = [(fL - ox) / big, (fT - oy) / big, fW / big, fH / big];   /* the frame, in the icon's units */
+      for (var gv = gAt[0] - Math.floor((gAt[0] - fb[0]) / gStep) * gStep; gv <= fb[0] + fb[2] + 1e-6; gv += gStep) gLines += '<line x1="' + pct(gv, fb[0], fb[2]) + '" y1="0" x2="' + pct(gv, fb[0], fb[2]) + '" y2="100%"/>';
+      for (var gh = gAt[1] - Math.floor((gAt[1] - fb[1]) / gStep) * gStep; gh <= fb[1] + fb[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, fb[1], fb[3]) + '" x2="100%" y2="' + pct(gh, fb[1], fb[3]) + '"/>';
+      var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (fL / VW * 100) + '%;top:' + (fT / VH * 100) + '%;width:' + (fW / VW * 100) + '%;height:' + (fH / VH * 100) + '%">' +
+        '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip' + NS + '"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip' + NS + ')" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
+        '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '') + ' icon') + '</span></div>';   // the icon's name, inside its frame, said as an icon's: alone ("reset") it read as a button (the owner's, 6 December 2026)
       // The colour squares, stacked at the left, the icon in each: drawn by the page, in the brand's corner radius.
-      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = frameY + (583 - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
+      var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = 48 + (583 - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
         return '<div class="cc-bk-lens-sw" style="left:' + ((105 - sq / 2) / VW * 100) + '%;top:' + ((sqTop + k * (sq + sqGap)) / VH * 100) + '%;width:' + (sq / VW * 100) + '%;height:' + (sq / VH * 100) + '%;background:' + esc(o.bg) + ';color:' + esc(o.fg) + '"><svg viewBox="' + bx.join(' ') + '" fill="currentColor" aria-hidden="true">' + body + '</svg></div>';
       }).join('');
-      return '<div class="cc-bk-lens-wrap">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
+      return '<div class="cc-bk-lens-wrap' + (narrow ? ' cc-bk-lens-wrap--narrow' : ' cc-bk-lens-wrap--wide') + '">' + squares + lensFrame + '<svg class="cc-bk-geo cc-bk-lens" viewBox="0 0 ' + VW + ' ' + VH + '" aria-hidden="true" data-stroke="' + an.w + '" data-cap="' + (an.end ? (an.end.round ? 'round' : 'flat') : '') + '" data-join="' + (an.corner ? (an.corner.round ? 'round' : 'sharp') : '') + '" data-gap="' + (an.gap ? num(an.gap.gap) : '') + '">' + out + '</svg>' + caps + '</div>';
     }
     var anatomyCache = {};
     function iconAnatomy(ids) {
@@ -434,7 +478,9 @@
         var free = tips.filter(function (t) { return !gap || (t !== gap.a && t !== gap.b); });
         var low = (free.length ? free : tips).sort(function (a, b) { return b.at[1] - a.at[1]; })[0];
         var end = low ? { at: low.at, toward: low.toward, wid: low.wid, round: capIs ? capIs === 'round' : round(low.q) } : null;
-        var tl = corners.slice().sort(function (a, b) { var p1 = pt(a.q), p2 = pt(b.q); return p1[0] + p1[1] - p2[0] - p2[1]; })[0], cq = null;
+        // The join shown is the icon's sharpest turn (an arrow's tip, not where its shaft bends into a curve), the one
+        // furthest to the top left among turns as sharp: the top left alone once showed a gentle bend as a sharp join.
+        var tl = corners.slice().sort(function (a, b) { if (Math.abs(b.cos - a.cos) > 0.1) return b.cos - a.cos; var p1 = pt(a.q), p2 = pt(b.q); return p1[0] + p1[1] - p2[0] - p2[1]; })[0], cq = null;
         if (tl) { var tp = pt(tl.q); cq = corners.filter(function (c) { var p2 = pt(c.q); return Math.hypot(p2[0] - tp[0], p2[1] - tp[1]) < w * 2; }).sort(function (a, b) { return b.cos - a.cos; })[0]; }
         // A turn, exactly: each arm's middle line read across it, where the two lines meet, the corner their outer edges
         // make, and how far in the drawing's outer curve starts from it along the turn's bisector: its radius, and centre.
@@ -455,24 +501,39 @@
           // Where the curve meets each arm's outer edge (out from its centre, away from the other arm), and its middle.
           var out = function (u, v) { var k = u[0] * v[0] + u[1] * v[1]; return unit(-(v[0] - k * u[0]), -(v[1] - k * u[1])); }, nA = out(A.u, B.u), nB = out(B.u, A.u);
           var mr = Math.max(0, r - wid / 2);   // the lens on the middle of the stroke where it turns
-          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), o: toU(O[0], O[1]), r: r / S, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
+          return { at: toU(O[0] - bis[0] * mr, O[1] - bis[1] * mr), tip: toU(Q[0], Q[1]), o: toU(O[0], O[1]), r: r / S, sn: sn, ta: toU(O[0] + nA[0] * r, O[1] + nA[1] * r), tb: toU(O[0] + nB[0] * r, O[1] + nB[1] * r), wid: wid / S };
         };
         var turn = cq ? turnAt(cq) : null;
         // A plain stretch of line, for its thickness: the straight point of the line farthest from every end and turn
         // whose cross-section is clean, read edge to edge.
         var keys = tips.map(function (t) { return t.at; }).concat(corners.map(function (c) { return pt(c.q); })), thick = null, far0 = 0;
-        for (var q3 = 0; q3 < W * H; q3++) {
+        // Straight first; an icon with no straight stretch (all curves) is measured on its gentlest curve, so every icon
+        // shows its weight (the owner's, 6 December 2026: four attributes for every icon).
+        for (var pass3 = 0; pass3 < 2 && !thick; pass3++) for (var q3 = 0; q3 < W * H; q3++) {
           if (!sk[q3]) continue;
           var n3 = nbs(q3); if (n3.length !== 2) continue;
           var P3 = pt(q3), dmin = keys.reduce(function (m, k) { return Math.min(m, Math.hypot(k[0] - P3[0], k[1] - P3[1])); }, Infinity);
           if (dmin <= far0) continue;
           var a3 = walk(n3[0], q3, Math.round(best)), b3 = walk(n3[1], q3, Math.round(best)); if (a3 == null || b3 == null) continue;
           var K3 = cen(q3), A3 = cen(a3), B3 = cen(b3), ua3 = unit(A3[0] - K3[0], A3[1] - K3[1]), ub3 = unit(B3[0] - K3[0], B3[1] - K3[1]);
-          if (ua3[0] * ub3[0] + ua3[1] * ub3[1] > -0.985) continue;   // straight there
+          if (ua3[0] * ub3[0] + ua3[1] * ub3[1] > (pass3 ? -0.9 : -0.985)) continue;   // straight there (or, on the second pass, gently curved)
           var u3 = unit(A3[0] - B3[0], A3[1] - B3[1]), m3 = across(K3[0], K3[1], u3); if (!m3) continue;
           far0 = dmin; thick = { at: toU(m3.x, m3.y), e1: toU(m3.x - u3[1] * m3.w / 2, m3.y + u3[0] * m3.w / 2), e2: toU(m3.x + u3[1] * m3.w / 2, m3.y - u3[0] * m3.w / 2), dir: u3, wid: m3.w / S };
         }
-        var corner = cq ? { at: turn ? turn.at : pt(cq.q), r: turn ? turn.r : 0, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: joinIs ? joinIs === 'round' : round(cq.q) } : null;
+        // A sharp join's point, read from the icon's own shape: of the edge near the turn, the spot least filled round it
+        // (an arrow's tip, where its shaft and both barbs meet, defeats any reading from two arms).
+        var sharpTip = function (c) {
+          var K = cen(c.q), R0 = Math.max(3, Math.round(best * 0.75)), R1 = Math.round(best * 2), bestF = 1, at = null;
+          for (var yy = Math.max(1, Math.floor(K[1] - R1)); yy < Math.min(H - 1, K[1] + R1); yy++) for (var xx = Math.max(1, Math.floor(K[0] - R1)); xx < Math.min(W - 1, K[0] + R1); xx++) {
+            var q = yy * W + xx; if (!on[q] || (on[q - 1] && on[q + 1] && on[q - W] && on[q + W])) continue;   // a filled pixel on the shape's edge
+            var n = 0, f = 0;
+            for (var dy = -R0; dy <= R0; dy++) for (var dx = -R0; dx <= R0; dx++) { if (dx * dx + dy * dy > R0 * R0) continue; var X = xx + dx, Y = yy + dy; n++; if (X >= 0 && Y >= 0 && X < W && Y < H && on[Y * W + X]) f++; }
+            if (f / n < bestF) { bestF = f / n; at = [xx + 0.5, yy + 0.5]; }
+          }
+          return at && bestF < 0.3 ? toU(at[0], at[1]) : null;   // pointed: under a third of the disc round it filled (a straight edge fills half)
+        };
+        var cRound = cq ? (joinIs ? joinIs === 'round' : round(cq.q)) : false;   // a sharp join's dot on its point, where the arms' outer edges meet (the lens stays on the stroke's middle)
+        var corner = cq ? { at: turn ? turn.at : pt(cq.q), tip: cRound ? null : (sharpTip(cq) || (turn && turn.tip)), r: turn ? turn.r : 0, sn: turn ? turn.sn : 0.7, o: turn && turn.o, ta: turn && turn.ta, tb: turn && turn.tb, round: cRound } : null;
         // The construction line: the thinned line traced into paths (a staircase pixel the thinning leaves is skipped),
         // a spur shorter than the stroke dropped, each end carried on to its cap's centre, and simplified to its corners
         // (Ramer-Douglas-Peucker, a twentieth of a unit). Its turns: one per corner, at its sharpest.
@@ -602,7 +663,7 @@
       if (all.length) {
         var wCount = {}; all.forEach(function (a) { wCount[a.w] = (wCount[a.w] || 0) + 1; });
         var wSet = Number(Object.keys(wCount).sort(function (a, b) { return wCount[b] - wCount[a]; })[0]);
-        var pick = all.filter(function (a) { return a.end && a.corner && a.gap && a.w === wSet; })[0] || all.filter(function (a) { return a.end && a.corner && a.w === wSet; })[0] || all.filter(function (a) { return a.end || a.corner; })[0];
+        var pick = all.filter(function (a) { return a.end && a.corner && a.gap && a.thick && a.w === wSet; })[0] || all.filter(function (a) { return a.end && a.corner && a.thick && a.w === wSet; })[0] || all.filter(function (a) { return a.end && a.corner && a.w === wSet; })[0] || all.filter(function (a) { return a.end || a.corner; })[0];
         if (pick) {
           var ends = all.filter(function (a) { return a.end; }), corners = all.filter(function (a) { return a.corner; });
           out = { id: pick.id, w: pick.w, src: pick.src, box: pick.box, end: pick.end, corner: pick.corner, gap: pick.gap, thick: pick.thick, build: pick.build,
@@ -727,12 +788,12 @@
       if (third && (ofComponent(third) || !differs(third, [hero, second]) || (/tertiary/i.test(third.figma) && !/(^|\/)tertiary/i.test(third.figma)))) third = own.find(function (t) { return differs(t, [hero, second]) && /(^|\/)tertiary/i.test(t.figma); }) ||
         prim.filter(function (t) { return !ofComponent(t) && differs(t, [hero, second]); }).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
       if (hero) {
-        var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(t.figma) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
+        var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(tkCodeOf(t.figma)) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
         html += '<div class="cc-bk-hero"><div class="cc-bk-tile cc-bk-tile--hero" ' + paint(hero) + '><span class="cc-bk-hero-ghost" aria-hidden="true"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</span><div class="cc-bk-tile-head"><b class="cc-bk-brand">' + esc(bkBrand()) + '</b><span>' +
           (DATA.version ? 'v' + esc(String(DATA.version).replace(/^v/, '')) + '  ·  ' : '') + plural(Object.keys(colls).length, 'collection', 'collections') + '  ·  ' + plural(BK_ALL.length, 'token', 'tokens') + '</span></div>' +
           '<div><div class="cc-bk-big"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</div><div class="cc-bk-tile-sub">' + esc(famName) +
           weights.map(function (w) { return '<span class="cc-bk-weight" style="' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:' + esc(bkCss(w)) + '">' + esc(bkLeaf(w.figma).replace(/weight$/i, '') || 'weight') + '</span>'; }).join('') + '</div></div>' +
-          '<div class="cc-bk-tile-foot"><span>' + esc(hero.figma) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
+          '<div class="cc-bk-tile-foot"><span>' + esc(tkCodeOf(hero.figma)) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
           '<div class="cc-bk-side">' + (second ? tile(second) : '') + (third ? tile(third) : '') + '</div></div>';
       }
       // 2. Colour: the primitive ramps in Figma's order, the greyest one as a wall; the colours that stand alone as cards.
@@ -744,11 +805,11 @@
       var wall = strips.slice().sort(function (a, b) { return greyOf(a) - greyOf(b) || byKey[b].length - byKey[a].length; })[0];
       if (wall) {
         var wl = byKey[wall];
-        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(t.figma + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
+        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
       }
       html += '%%BK-SW%%';   /* the colours that stand alone go here, under the neutral ramp (built just below) */
       strips.filter(function (k) { return k !== wall; }).forEach(function (k) {
-        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(t.figma + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
+        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
       });
       alone = alone.filter(function (t) { return used[t.figma] && t !== hero && t !== second && t !== third; });
       html += '%%BK-RUN%%';   // the running values go here, above the colour cards (built further down, from the motion and shapes)   // a colour other tokens point at, never the hero's own   // a colour other tokens point at, or a hue: never a one-off
@@ -767,7 +828,7 @@
       if (stCols.length >= 2) alone = stCols.slice(0, 5).map(function (t) { return { figma: t.figma, _self: t }; });   /* one per role, five at most */
       if (alone.length) SWATCHES = '<div class="cc-bk-swatches">' + alone.slice(0, 12).map(function (p) {
         var t = p._self || semOf(p) || p;
-        return '<div class="cc-bk-swatch" title="' + esc(t.figma) + '"><i ' + paint(t) + '></i><span><b>' + esc(t.figma) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
+        return '<div class="cc-bk-swatch" title="' + esc(tkCodeOf(t.figma)) + '"><i ' + paint(t) + '></i><span><b>' + esc(tkCodeOf(t.figma)) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
       }).join('') + '</div>';
       html = html.replace('%%BK-SW%%', SWATCHES);
       // 3. Semantic pairs: a background and the text Figma names for it, its words on it, the contrast between them.
@@ -990,13 +1051,14 @@
         // crisp, and the running dot moves across in even time and up along the easing, as the value does.
         var plot = function (e) {
           var b = e.b, dur = Math.max(e.m.ms, 160) * 2, P = 'M0 100 C' + b[0] * 100 + ' ' + (1 - b[1]) * 100 + ' ' + b[2] * 100 + ' ' + (1 - b[3]) * 100 + ' 100 0';
-          return '<div class="cc-bk-curve"><div class="cc-bk-curve-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+          // Its name above the plot, never over it: an ease-out curve climbs through the plot's top left, where the name sat.
+          return '<div class="cc-bk-curve"><span class="cc-bk-curve-name"><b>' + esc(e.m.name) + '</b><span>cubic-bezier(' + b.join(', ') + ')</span></span><div class="cc-bk-curve-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
             '<line x1="0" y1="100" x2="100" y2="100" class="cc-bk-geo-axis"/><line x1="0" y1="100" x2="0" y2="0" class="cc-bk-geo-axis"/><line x1="0" y1="0" x2="100" y2="0" class="cc-bk-guide-l"/>' +
             // The curve's handles, faint and without knobs: drawn to explain the curve, nothing to drag.
             '<line x1="0" y1="100" x2="' + b[0] * 100 + '" y2="' + (1 - b[1]) * 100 + '" class="cc-bk-handle-l"/><line x1="100" y1="0" x2="' + b[2] * 100 + '" y2="' + (1 - b[3]) * 100 + '" class="cc-bk-handle-l"/>' +
             '<path d="' + P + '" class="is-strong" style="fill:none;stroke:' + esc(ac1) + '"/></svg>' +
             '<i class="cc-bk-runner" style="animation-duration:' + dur + 'ms, ' + dur + 'ms;animation-timing-function:linear, ' + esc(e.m.ease) + '"></i>' +
-            '<span class="cc-bk-curve-name"><b>' + esc(e.m.name) + '</b>cubic-bezier(' + b.join(', ') + ')</span></div>' +
+            '</div>' +
             '<div class="cc-bk-curve-axis"><span>0ms</span><span>' + e.m.ms + 'ms</span></div></div>';
         };
         var CURVES = '<div class="cc-bk-curves">' + EZ.map(plot).join('') + '</div>';   // placed after the duration scale, on its right
@@ -1043,7 +1105,7 @@
         var corner = '<svg class="cc-bk-corner" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 26 V' + (2 + rn) + (rn ? ' A' + rn + ' ' + rn + ' 0 0 1 ' + (2 + rn) + ' 2' : '') + ' H26"/></svg>';
         return '<span class="cc-bk-surface" style="--bk:' + esc(bkCss(o.b)) + ';--bk-on:' + esc(bkCss(o.t)) + ';height:calc(var(--cc-space-l) * ' + SURF_H[i % SURF_H.length] + ')' + (o.rad ? ';border-radius:' + esc(bkCss(o.rad, 'px')) : '') + '" title="' + esc(o.t.figma + ' on ' + o.b.figma + (o.rad ? ', ' + o.rad.figma : '')) + '">' + corner +
           '<span class="cc-bk-surface-top"><b style="' + fam + strong + '">Aa</b><span>' + (o.r ? o.r.toFixed(1) + ':1' : '') + '</span></span>' +
-          '<span class="cc-bk-surface-meta">' + esc(o.b.figma) + '</span></span>';   // its background's variable only (the rest in its title)
+          '<span class="cc-bk-surface-meta">' + esc(tkCodeOf(o.b.figma)) + '</span></span>';   // its background's variable only (the rest in its title)
       };
       var pchips;
       if (SURF.length) pchips = SURF.map(surfaceHTML).join('');
@@ -1103,7 +1165,7 @@
           if (iconSw[0].bg !== LIGHT) iconSw[0] = { bg: LIGHT, fg: DARK };
           if (iconSw[1].bg !== DARK) iconSw[1] = { bg: DARK, fg: LIGHT };
         }
-        if (an) addI('w6 h5 cc-bk-bare-pad cc-bk-lens-t', bg2, lensTile(an, iconSw));
+        if (an) addI('w6 h5 cc-bk-bare-pad cc-bk-lens-t', bg2, lensTile(an, iconSw) + lensTile(an, iconSw, true));   // both arrangements: the page shows the one its width takes
       }
       ICON = '<div class="cc-bk-bento">' + IT.join('') + '</div>'; IT = [];   // the charts follow, at the end of the kit
       // The charts, moving: the system's own chart tokens (the pie's slices and separator, the columns' bars, column,
@@ -1188,8 +1250,8 @@
         var cv = document.createElement('canvas').getContext('2d'), metric = function (ch) { cv.font = disp.w + ' 100px ' + famFont; var m = cv.measureText(ch); return (m.actualBoundingBoxAscent || 0) / 100; };
         // Measured in the family itself: when it has not loaded yet (a fallback's letters measured), drawn again once it has.
         var fontStr = disp.w + ' 100px ' + famFont;
-        if (document.fonts && !document.fonts.check(fontStr) && !bkOut._fontWait) { bkOut._fontWait = 1; document.fonts.load(fontStr).then(function () { if (document.fonts.check(fontStr)) bkDraw(); }); }
-        var capR = metric('H') || 0.7, xR = metric('x') || 0.5;
+        if (document.fonts && !document.fonts.check(fontStr) && bkOut._fontWait !== fontStr) { bkOut._fontWait = fontStr; document.fonts.load(fontStr).then(function () { if (document.fonts.check(fontStr)) bkDraw(); }); }   // waited for once per family: a theme with a family of its own was measured in a fallback's letters, its cap height and x-height off the letters
+        var capR = metric('A') || metric('H') || 0.7, xR = metric('a') || metric('x') || 0.5;   // measured on the letters drawn (Aa): on H and x, an A's point and an a's round top rose past their lines in a serif (the owner's, 6 December 2026)
         var F = 250, BASE = 250, W2 = 480, aaX = W2 - 4;   // the drawing: letters 250 units tall on a baseline at 250, wide enough that the guides' names (on the left) never reach the letters (on the right)
         // The weights the text styles use, each named as the styles name it (m/regular: regular): the letters and the
         // scale step through them together, one after the other.
@@ -1236,7 +1298,7 @@
         var nTok = typeof tkRows !== 'undefined' && tkRows ? tkRows.length : BK_ALL.length;   // as the Tokens page counts them: every collection
         var SAYS = ['100% system', nTok.toLocaleString('en') + ' tokens', plural(nCol, 'collection', 'collections') + (nComp ? ', ' + plural(nComp, 'component', 'components') : ''),
           (famName ? 'Set in ' + famName + ', ' : '') + plural(scale.length, 'size', 'sizes') + ' and ' + plural(WTS.length, 'weight', 'weights'),
-          'Every value here is a token', 'Built from Figma, checked against code', 'One name for each value, in every theme', 'Change it once, it changes everywhere'];
+          'Every value here is a token', 'Read from design and code', 'One name for each value, in every theme', 'Change it once, it changes everywhere'];
         // The primary hue on the largest only: large text reads at 3:1, where small text needs 4.5. Each sample set at the
         // breakpoint shown (its size in px), in the weight shown (--tm-w), its other values its own tokens.
         var rows = scale.map(function (x, i) {
@@ -1261,21 +1323,31 @@
       // from them, the modal on top and see-through, beside every surface the system gives a shadow, one size each.
       var DEPTH = '', shBases = [];
       BK_ALL.forEach(function (t) { var m = /^(.*)\/shadow\/blur$/i.exec(t.figma); if (m && shBases.indexOf(m[1]) < 0) shBases.push(m[1]); });
+      // The surfaces without a shadow of their own follow, drawn flat: a system with no shadow tokens still shows its
+      // layers, each in its own background, corner and border, none lifted (no shadow is made up).
+      BK_ALL.forEach(function (t) { var m = /^(.*)\/background(\/default|\/idle|\/primary)?\/colou?r$/i.exec(t.figma); if (m && shBases.indexOf(m[1]) < 0) shBases.push(m[1]); });
       if (shBases.length) {
         var dpBy = {}; BK_ALL.forEach(function (t) { dpBy[t.figma.toLowerCase()] = t; });
+        // A surface's radius in the system's own radius set (radii/modal): its name, else the longest radius name it starts with.
+        var dpRadOf = function (base) { var n = base.split('/').pop().toLowerCase(), best = null; Object.keys(dpBy).forEach(function (k) { var m = k.match(/^radi(?:i|us)\/([^\/]+)$/); if (m && n.indexOf(m[1]) === 0 && (!best || m[1].length > best.n)) best = { n: m[1].length, t: dpBy[k] }; }); return best ? best.t : null; };
         var dpTk = function (base, rest) { for (var i = 0; i < rest.length; i++) { var t = dpBy[(base + '/' + rest[i]).toLowerCase()]; if (t) return t; } return null; };
-        var BG = ['background/default/color', 'background/color', 'background/idle/color'];
+        var BG = ['background/default/color', 'background/color', 'background/idle/color', 'background/primary/color'];
         var dpSurf = function (base, bgT) {
-          var on = dpTk(base, ['shadow/display']), lifted = on ? /^true$/i.test(bkNow(on)) : false;
+          var on = dpTk(base, ['shadow/display']);
           var x = dpTk(base, ['shadow/X']), y = dpTk(base, ['shadow/Y']), b = dpTk(base, ['shadow/blur']), sp = dpTk(base, ['shadow/spread']), c = dpTk(base, ['shadow/color']);
+          // Lifted where its switch is on; a system with no switch lifts every surface its shadow tokens draw (the owner's,
+          // 7 December 2026: shadow tokens with no display token).
+          var lifted = on ? /^true$/i.test(bkNow(on)) : !!((b || y || x || sp) && c);
           // A background with a switch of its own (a header that has none in dark) is drawn only where it is on; where it
           // is off the page shows through, so it takes the page's own background.
           var bgOn = bgT ? null : dpTk(base, ['background/default/display', 'background/display']);
-          var bg = bgT || (bgOn && !/^true$/i.test(bkNow(bgOn)) ? dpBy['base/appbackground/color'] || null : dpTk(base, BG)), r = dpTk(base, ['radius/all', 'radius/topLeft', 'radius/leftRight']);
-          var bd = dpTk(base, ['border/default/color', 'border/color']), bw = dpTk(base, ['border/default/all', 'border/all']), bdOn = dpTk(base, ['border/display', 'border/default/display']);
+          var bg = bgT || (bgOn && !/^true$/i.test(bkNow(bgOn)) ? dpBy['base/appbackground/color'] || null : dpTk(base, BG)), r = dpTk(base, ['radius/all', 'radius/topLeft', 'radius/leftRight']) || dpRadOf(base);   // its own radius, else the system's radius named after it (radii/modal, radii/tooltip for tooltipPopover)
+          var bd = dpTk(base, ['border/default/color', 'border/color']), bw = dpTk(base, ['border/default/all', 'border/all']) || (bd ? dpBy['general/thickness'] || dpBy['border/width'] || null : null), bdOn = dpTk(base, ['border/display', 'border/default/display']);
+          // A border colour with no width of its own takes the system's line (general/thickness), as the code draws it:
+          // a secondary button as light as the modal shows by its border.
           var border = bd && bw && (!bdOn || /^true$/i.test(bkNow(bdOn))) && parseFloat(bkNow(bw)) > 0;
           var num = function (t) { return String(Math.round((parseFloat(bkNow(t)) || 0) * 10) / 10); };
-          return { name: base, lifted: lifted, bare: !bg && !border, rad: r ? num(r) : null, fx: lifted && x && y && b ? [x, y, b, sp].map(function (t) { return t ? num(t) : '0'; }).join(' ') + (c ? ' · ' + bkHex(c) : '') : null, bgHex: bg ? bkHex(bg) : null, line: border ? '--dp-line:' + bkCss(bd) + ';--dp-line-w:' + bkCss(bw, 'px') + ';' : '',
+          return { name: base, shadowed: !!b, lifted: lifted, bare: !bg && !border, rad: r ? num(r) : null, fx: lifted && x && y && b ? [x, y, b, sp].map(function (t) { return t ? num(t) : '0'; }).join(' ') + (c ? ' · ' + bkHex(c) : '') : null, bgHex: bg ? bkHex(bg) : null, line: border ? '--dp-line:' + bkCss(bd) + ';--dp-line-w:' + bkCss(bw, 'px') + ';' : '',
             css: 'background:' + (bg ? bkCss(bg) : 'transparent') + ';' + (r ? 'border-radius:calc(' + bkCss(r, 'px') + ' * var(--dp-k, 1));' : '') + (border ? 'border:calc(' + bkCss(bw, 'px') + ' * var(--dp-k, 1)) solid ' + bkCss(bd) + ';' : '') +
               'box-shadow:' + (lifted && x && y && b ? [x, y, b].concat(sp ? [sp] : []).map(function (t) { return 'calc(' + bkCss(t, 'px') + ' * var(--dp-k, 1))'; }).join(' ') + ' ' + (c ? bkCss(c) : 'currentColor') : 'none') + ';' };   /* all at the drawing's scale */
         };
@@ -1289,7 +1361,7 @@
         dpList = dpList.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return dpRank(a[0].name) - dpRank(b[0].name) || a[1] - b[1]; }).map(function (p) { return p[0]; });
         var dpFind = function (re) { return dpList.find(function (x) { return re.test(x.name); }); };
         var dpCard = dpFind(/cardPrimary$/i) || dpFind(/card/i);
-        var dpP = { card: dpCard, card2: dpCard, card3: dpCard, card4: dpCard, header: dpFind(/^header/i) || dpFind(/header/i), button: dpFind(/buttonPrimary$/i) || dpFind(/button/i), button2: dpFind(/buttonSecondary$/i), drop: dpFind(/drop$/i) || dpFind(/pop-?over$/i), toast: dpList.find(function (x) { return /toast/i.test(x.name) && x.status === 'positive'; }) || dpFind(/toast/i), panel: dpFind(/^\w*panel$/i) || dpFind(/panel/i),   // the action bar's own panel
+        var dpP = { card: dpCard, card2: dpCard, card3: dpCard, card4: dpCard, header: dpFind(/^header/i) || dpFind(/header/i) || dpFind(/(app|top|title)-?bar$|window-?chrome$/i), button: dpFind(/buttonPrimary$/i) || dpFind(/button/i), button2: dpFind(/buttonSecondary$/i), drop: dpFind(/drop$/i) || dpFind(/pop-?over$/i), toast: dpList.find(function (x) { return /toast/i.test(x.name) && x.status === 'positive'; }) || dpFind(/toast/i), panel: dpFind(/^\w*panel$/i) || dpFind(/panel/i),   // the action bar's own panel
           fab: dpFind(/floating.*primary$/i) || dpFind(/floating/i), modal: dpFind(/modal$/i) || dpFind(/modal/i) };
         // Each in proportion to the header as Figma draws them (header 80, button 40, floating button 64), the toast a little lower.
         // Drawn back to front: the page's cards (two columns in two rows, one margin from the sides and between them, running
@@ -1305,7 +1377,7 @@
         var dpRow = [['-12%', 'calc(50% + ' + dpM + ' / 2)'], ['calc(50% + ' + dpM + ' / 2)', '-12%']];
         var dpPlace = { card: dpCol('left', dpRow[0][0], dpRow[0][1]), card2: dpCol('right', dpRow[0][0], dpRow[0][1]), card3: dpCol('left', dpRow[1][0], dpRow[1][1]),
           card4: dpCol('right', dpRow[1][0], dpRow[1][1]), header: 'left:0;top:0;right:0;height:9%',
-          drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:0;right:0;bottom:0;height:9%', fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
+          side: 'left:0;top:9%;bottom:9%;width:24%', drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:0;right:0;bottom:0;height:9%', fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
           toast: 'left:50%;bottom:calc(' + dpM + ' + var(--cc-space-s));width:50%;height:7.2%;transform:translateX(-50%)',
           modal: 'left:50%;top:50%;width:52%;height:34%;transform:translate(-50%,-50%)' };
         // A toast holds its buttons at its end: the system's quietest button (its fourth level, else its third), in that
@@ -1324,9 +1396,20 @@
         // Figma paints it with, under its own name.
         var dpBarC = (typeof COMPONENTS !== 'undefined' ? COMPONENTS : []).find(function (c) { return /^action-?bar$/i.test(c.name); });
         if (dpBarC) { var dpBarB = shBases.find(function (b) { return /(^|\/)action-?bar$/i.test(b); }); dpP.panel = dpBarB ? dpSurf(dpBarB) : dpP.panel ? Object.assign({}, dpP.panel, { name: dpBarC.name, css: dpP.panel.css.replace(/border-radius:[^;]*;/, 'border-radius:0;') }) : null;   /* the panel's colours, not its corners: the bar itself has none */ }
+        // A side panel along the left edge, between the header and the bar: one named so (a sidebar, drawer or sheet), else
+        // the system's panel when the bar along the foot has its own tokens and leaves it free.
+        var dpPanelOwn = dpFind(/^\w*panel$/i);
+        dpP.side = dpFind(/side-?(bar|panel|nav)|drawer|sheet/i) || (dpBarC && dpBarB && dpPanelOwn && dpPanelOwn !== dpP.panel ? dpPanelOwn : null);
         // The bars run along the page's edges: their corners on the edge are square.
-        var dpEdge = { header: 'border-top-left-radius:0;border-top-right-radius:0;', panel: 'border-bottom-left-radius:0;border-bottom-right-radius:0;' };
-        var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, header: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
+        var dpEdge = { side: 'border-top-left-radius:0;border-bottom-left-radius:0;', header: 'border-top-left-radius:0;border-top-right-radius:0;', panel: 'border-bottom-left-radius:0;border-bottom-right-radius:0;' };
+        var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, header: 2, side: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
+        // Only the heights the system has a surface for: one with none (no toast, no cards) is left out, not drawn empty,
+        // and the rest close up, numbered from the page.
+        var dpLevelAll = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
+        var dpUsed = [0].concat([1, 2, 3, 4, 5, 6].filter(function (z) { return Object.keys(dpPlace).some(function (k) { return dpP[k] && dpZ[k] === z; }); }));
+        Object.keys(dpZ).forEach(function (k) { dpZ[k] = dpUsed.indexOf(dpZ[k]); });
+        var dpN = dpUsed.length, dpTop = dpN - 1, dpModalZ = dpP.modal ? dpZ.modal : -1;
+        bkOut._dpN = dpN; if (bkOut._dpFocus != null && bkOut._dpFocus >= dpN) bkOut._dpFocus = dpTop;
         var dpScene = Object.keys(dpPlace).map(function (k) { return dpP[k] ? '<i data-z="' + dpZ[k] + '" title="' + dpTitle(dpP[k]) + '" style="' + dpPlace[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>' : ''; }).join('');
         var dpOn = dpList.filter(function (x) { return x.lifted; }).length;
         // The same stack pulled apart, one plane per height: the page, the cards on it, the bars, what floats (a drop-down
@@ -1347,17 +1430,17 @@
             (function step(n) { var k = Math.min(1, (n - a) / 1400), ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; dpmSet(st, (from + (to - from) * ease).toFixed(3)); if (k < 1) requestAnimationFrame(step); })(a);
           });
         }
-        var dpPlanesOf = function (place) { return [0, 1, 2, 3, 4, 5, 6].map(function (z) {
+        var dpPlanesOf = function (place) { return dpUsed.map(function (_, z) {
           var own = Object.keys(place).filter(function (k) { return dpP[k] && dpZ[k] === z; });
-          return '<div class="cc-bk-dp-plane" data-z="' + z + '"' + (own.some(function (k) { return dpP[k].lifted; }) || (z === 6 && dpModalBtns.some(function (x) { return x.lifted; })) ? ' data-lifts' : '') + ' style="--z:' + z + (z ? '' : ';background:' + esc(appBgT ? bkCss(appBgT) : dpBg)) + '">' + own.map(function (k) { return '<i title="' + dpTitle(dpP[k]) + '" style="' + place[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>'; }).join('') + '<i class="cc-bk-dp-anchor"></i></div>';
+          return '<div class="cc-bk-dp-plane" data-z="' + z + '"' + (own.some(function (k) { return dpP[k].lifted; }) || (z === dpModalZ && dpModalBtns.some(function (x) { return x.lifted; })) ? ' data-lifts' : '') + ' style="--z:' + z + (z ? '' : ';background:' + esc(appBgT ? bkCss(appBgT) : dpBg)) + '">' + own.map(function (k) { return '<i title="' + dpTitle(dpP[k]) + '" style="' + place[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>'; }).join('') + '<i class="cc-bk-dp-anchor"></i></div>';
         }).join(''); };
         var dpPlanes = dpPlanesOf(dpPlace);
         // Each height named (what sits there and its depth on hover: the shadow, x y blur spread · colour, of the first
         // that casts one, else flat, and the radius).
-        var dpLevel = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
+        var dpLevel = dpUsed.map(function (z) { return dpLevelAll[z]; });
         var dpShort = function (x) { return String(x.name).replace(/^(advanced|semantic|base)\//, '') + (x.status ? ' · ' + x.status : ''); };
         var dpCalls = dpLevel.map(function (label, z) {
-          var on = Object.keys(dpPlace).filter(function (k) { return dpP[k] && dpZ[k] === z; }).map(function (k) { return dpP[k]; }).concat(z === 6 ? dpModalBtns : []);
+          var on = Object.keys(dpPlace).filter(function (k) { return dpP[k] && dpZ[k] === z; }).map(function (k) { return dpP[k]; }).concat(z === dpModalZ ? dpModalBtns : []);
           var names = on.map(dpShort).filter(function (n, i, a) { return a.indexOf(n) === i; });
           var cast = on.find(function (x) { return x.fx; }), rad = on.find(function (x) { return x.rad != null; });
           var spec = z ? (cast ? 'shadow ' + cast.fx : 'flat') + (rad ? ' · r ' + rad.rad : '') : (appBgT ? bkHex(appBgT) : '');
@@ -1376,7 +1459,7 @@
           var row = function (k, v, t) { return '<tr><td>' + k + '</td><td class="cc-bk-dp-v">' + v + '</td><td>' + (t || '') + '</td></tr>'; };
           var rows = '';
           if (!z || !main) rows = row('shadow', '<b style="' + strong + '">no shadow</b>');
-          else if (!main.lifted) rows = row('shadow', '<b style="' + strong + '">switched off</b>');
+          else if (!main.lifted) rows = row('shadow', '<b style="' + strong + '">' + (main.shadowed ? 'switched off' : 'no shadow') + '</b>');
           else {
             var b = main.name, part = { x: dpTk(b, ['shadow/X']), y: dpTk(b, ['shadow/Y']), blur: dpTk(b, ['shadow/blur']), spread: dpTk(b, ['shadow/spread']) }, col = dpTk(b, ['shadow/color']);
             var vals = ['x', 'y', 'blur', 'spread'].map(function (k) { return k + ' <b style="' + strong + '">' + dpNum(part[k]) + '</b>'; }).join(' ');
@@ -1384,7 +1467,7 @@
             rows = row('shadow', vals, dpTkName(b) + '/shadow/{X, Y, blur, spread}' + (aliased.length ? '  ·  ' + aliased.join('  ·  ') : '')) +
               (col ? row('color', '<i class="cc-bk-dp-sw" style="background:' + esc(bkCss(col)) + '"></i><b style="' + strong + '">' + esc(bkHex(col) || '') + '</b>', dpChainHtml(col)) : '');
           }
-          return '<table class="cc-bk-dp-spec" data-z="' + z + '"' + (z === (bkOut._dpFocus != null ? bkOut._dpFocus : 6) ? '' : ' hidden') + '><caption class="cc-bk-dp-name" style="' + fam + strong + '">' + esc(label) + '</caption>' + rows + '</table>';
+          return '<table class="cc-bk-dp-spec" data-z="' + z + '"' + (z === (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) ? '' : ' hidden') + '><caption class="cc-bk-dp-name" style="' + fam + strong + '">' + esc(label) + '</caption>' + rows + '</table>';
         }).join('');
         // The full-width view: the page wider, its modal as wide as in the preview (52% of a 5:8 stack's width, by height).
         var dpWide = Object.assign({}, dpPlace, { modal: 'left:50%;top:50%;width:32.5cqh;height:34%;transform:translate(-50%,-50%)' });
@@ -1392,7 +1475,7 @@
         // background, as a page built from those surfaces would be.
         DEPTH = '<div class="cc-bk-bento"><div class="cc-bk-t w6 h5 cc-bk-block cc-bk-dp" style="' + esc(dpCard ? dpCard.line : '') + '" role="img" aria-label="' + esc(dpOn + ' of ' + dpList.length + ' surfaces cast a shadow') + '">' +
           '<div class="cc-bk-dp-scene" style="' + esc((appBgT ? 'background:' + bkCss(appBgT) + ';' : '') + (dpCard ? dpCard.line : '') + '--dp-hue:' + onG + ';') + '">' + dpScene + '</div>' +
-          '<div class="cc-bk-dp-iso" data-state="exploded" data-focus="' + (bkOut._dpFocus != null ? bkOut._dpFocus : 6) + '" style="' + esc((dpCard ? dpCard.line : '') + 'background-color:var(--bk-card);--t-fg:var(--cc-text);color:var(--cc-text);--dp-hue:' + onG + ';--bk-hue:' + onG + ';') + '">' +
+          '<div class="cc-bk-dp-iso" data-state="exploded" data-focus="' + (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) + '" style="' + esc((dpCard ? dpCard.line : '') + 'background-color:var(--bk-card);--t-fg:var(--cc-text);color:var(--cc-text);--dp-hue:' + onG + ';--bk-hue:' + onG + ';') + '">' +
           '<div class="cc-bk-dp-stack">' + dpPlanes + '</div><svg class="cc-bk-dp-leads" aria-hidden="true"></svg><div class="cc-bk-dp-calls">' + dpCalls + '</div>' +
           dpSpecs + '</div></div></div>';
       }
@@ -1469,15 +1552,27 @@
         var line = lineT ? px(lineT) : 1, thick = line > 1 ? Math.min(1, line - 1) : 0;   // 2px already reads thick
         // Shadows: how many are on, how blurred, how dark. A marked one (little blur, dark) reads graphic, technical,
         // retro; a faded one (wide blur, faint) refined; none at all direct, flat, without distraction.
-        var shD = BK_ALL.filter(function (t) { return /shadow\/(.*\/)?display$/i.test(t.figma); }), shOn = shD.filter(function (t) { return /^true$/i.test(bkNow(t)); }).length;
+        // Each part with a shadow: its own switch when it has one, else on when the shadow draws something (an offset,
+        // a blur or a spread, and a colour). A shadow without a switch is as much a shadow as one with.
+        var shD = [], shSeen = {};
+        BK_ALL.forEach(function (t) {
+          var m = t.figma.match(/^(.*\/shadow)\/(?:.*\/)?(display|blur|x|y|spread|colou?r)$/i); if (!m || shSeen[m[1].toLowerCase()]) return; shSeen[m[1].toLowerCase()] = 1;
+          var get = function (k) { return BK_ALL.find(function (x) { return x.figma.toLowerCase() === (m[1] + '/' + k).toLowerCase(); }); };
+          var sw = get('display'), n = function (k) { var g = get(k); return g ? Math.abs(px(g) || 0) : 0; };
+          var on = sw ? /^true$/i.test(bkNow(sw)) : !!((n('blur') || n('x') || n('y') || n('spread')) && (get('color') || get('colour')));
+          shD.push({ figma: m[1], on: on });
+        });
+        var shOn = shD.filter(function (t) { return t.on; }).length;
         // Prevalence: a shadow counts as much as its component is used across the interface (the screens that hold it),
         // so a card shadow seen everywhere weighs more than a pop-over's.
         var shW = function (t) { var p = t.figma.split('/'), i = p.map(function (x) { return x.toLowerCase(); }).indexOf('shadow'); return compUse[norm(i > 0 ? p[i - 1] : p[0])] || 1; };
-        var shAll = shD.reduce(function (n, t) { return n + shW(t); }, 0), shOnW = shD.filter(function (t) { return /^true$/i.test(bkNow(t)); }).reduce(function (n, t) { return n + shW(t); }, 0);
+        var shAll = shD.reduce(function (n, t) { return n + shW(t); }, 0), shOnW = shD.filter(function (t) { return t.on; }).reduce(function (n, t) { return n + shW(t); }, 0);
         var share = shAll ? shOnW / shAll : 0, blur = med(BK_ALL.filter(function (t) { return /shadow\/blur$/i.test(t.figma); }).map(px).filter(function (n) { return n != null; })) || 0;
         var alpha = med(BK_ALL.filter(function (t) { return /shadow\/colou?r$/i.test(t.figma); }).map(function (t) { var v = String(bkNow(t)).trim(), m = v.match(/rgba?\(([^)]+)\)/); if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean); return q.length > 3 ? parseFloat(q[3]) * (/%/.test(q[3]) ? 0.01 : 1) : 1; } m = v.match(/^#?([0-9a-f]{8})$/i); return m ? parseInt(m[1].slice(6), 16) / 255 : /^#?[0-9a-f]{6}$/i.test(v) ? 1 : null; }).filter(function (n) { return n != null && isFinite(n); }));
         if (alpha == null) alpha = 0.15;
         var marked = share ? (1 - Math.min(1, blur / 16)) * 0.6 + Math.min(1, alpha / 0.35) * 0.4 : 0, faded = share ? 1 - marked : 0;
+        // Flat colours: a fill with no gradient reads flat, a gradient gives depth (the owner's, 6 December 2026).
+        var grads = BK_ALL.filter(function (t) { return /gradient\(/i.test(String(bkNow(t))); }).length, gradK = Math.min(1, grads / 3);
         var dim = Math.min(1, share * 1.6) * (0.4 + 0.6 * Math.min(1, blur / 24)), mk   /* shadows on half of what is seen already read deep */ = marked * share, fd = faded * share;   // as much as the shadows are on
         // Softness is subtlety, not corners alone: round corners, faded shadows, thin type, fine lines. No shadow, heavy
         // type and thick lines keep a round interface from reading soft.
@@ -1505,6 +1600,7 @@
           hue: function (c) { return c.warmth > 0.3 ? 'a warm hue' : c.warmth < -0.3 ? 'a cool hue' : 'a neutral hue'; },
           corners: rPx <= 2 ? 'square corners' : rPx <= 8 ? 'subtle rounding' : rPx <= 16 ? 'rounded corners' : 'very rounded corners',
           lines: line <= 1 ? 'fine lines' : line < 3 ? 'firm lines' : 'thick lines',
+          fills: grads ? (grads === 1 ? 'a gradient' : 'gradients') : 'flat colours, no gradients',
           shadows: !shD.length || !shOn ? 'no shadows' : marked >= 0.5 ? 'hard shadows' : share < 0.35 ? 'few, subtle shadows' : 'subtle shadows',
           type: (wMax >= 700 ? 'heavy' : wMax >= 600 ? 'strong' : wMax <= 400 ? 'light' : 'regular') + ', ' + ({ monospace: 'code-like', 'grotesque sans': 'neutral', 'geometric sans': 'geometric', 'humanist sans': 'friendly', serif: 'classic', 'rounded sans': 'rounded' }[kind[0]] || 'plain') + ' type',
           motion: !ms ? '' : over ? 'bouncy motion' : ms <= 150 ? 'quick motion' : ms <= 300 ? 'steady motion' : 'slow motion',
@@ -1520,18 +1616,20 @@
           if (safeV < 0 && boldV > 0) safeV *= 1 - boldV;
           return [
           ['Bold', 'Quiet', boldV, 'weight ' + wMax + ', ' + line + 'px lines', c.say + ', contrast ' + c.cr.toFixed(1) + ':1', [P.colour(c), P.contrast(c), P.lines, P.type, P.shadows, P.grounds(c)]],
-          ['Flat', 'Dimensional', cl(1 - 2 * dim), shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system', '', [P.shadows]],
+          ['Flat', 'Dimensional', cl(1 - 2 * dim + (grads ? -gradK * 0.8 : 0.15)), (shD.length ? (shOn ? 'shadows on ' + shOn + ' of ' + shD.length + ' parts, ' + Math.round(share * 100) + '% of where they are used, blur ' + blur + 'px' : 'no shadow on any of ' + shD.length + ' parts') : 'no shadows in the system') + ', ' + (grads ? grads + ' gradient' + (grads === 1 ? '' : 's') : 'no gradients'), '', [P.shadows, P.fills]],
           // Flat reads technical, and so does blue; flat with lines over 1px reads a little sharp too.
-          ['Technical', 'Human', cl(kind[1] * 0.4 + (1 - 2 * soft) * 0.25 + thick * 0.25 + typeW * 0.15 + mk * 0.3 - fd * 0.15 + (1 - Math.min(1, share * 2)) * 0.15 + Math.max(0, 1 - 2 * dim) * 0.3 + c.blue * 0.15), (famName || 'its type') + ' (' + kind[0] + '), ' + line + 'px lines, ' + shSay, '', [P.type, P.blue(c), P.corners, P.lines, P.shadows]],
-          ['Sharp', 'Soft', cl(-((soft * 2 - 1) * 0.25 + shSoft * 0.3 - typeW * 0.2 + (thick ? -thick : 0.3) * 0.25) + Math.max(0, 1 - 2 * dim) * thick * 0.25), rPx + 'px corners, ' + shSay + ', weight ' + wMax + ', ' + line + 'px lines', '', [P.corners, P.shadows, P.lines, P.type]],
-          ['Corporate', 'Friendly', cl(-(soft * 2 - 1) * 0.3 + c.blue * 0.15 - (over ? 0.15 : 0) + (c.pure - 0.2) * 0.5 + (c.neutral - 0.5) * 0.5 - c.tinted * 0.6 + palK * 0.25 + c.crK * 0.2 + 0.1), rPx + 'px corners, ' + hueN + (hueN === 1 ? ' hue' : ' hues') + ' in the palette', 'hue ' + Math.round(c.hue) + '°, contrast ' + c.cr.toFixed(1) + ':1, ' + Math.round(c.neutral * 100) + '% of grounds neutral, ' + Math.round(c.pure * 100) + '% pure ' + (c.mode === 'dark' ? 'black' : 'white'), [P.grounds(c), P.palette, P.corners, P.contrast(c)]],
+          ['Technical', 'Human', cl(kind[1] * 0.4 + (1 - 2 * soft) * 0.25 + thick * 0.25 + typeW * 0.15 + mk * 0.3 - fd * 0.15 + (1 - Math.min(1, share * 2)) * 0.15 + Math.max(0, 1 - 2 * dim) * 0.3 + c.blue * 0.15), (famName || 'its type') + ' (' + kind[0] + '), ' + line + 'px lines, ' + shSay, '', [P.type, P.shadows, P.corners, P.lines, P.blue(c)]],
+          ['Sharp', 'Soft', cl(-((soft * 2 - 1) * 0.25 + shSoft * 0.3 - typeW * 0.2 + (thick ? -thick : 0.3) * 0.25) + Math.max(0, 1 - 2 * dim) * thick * 0.25), rPx + 'px corners, ' + shSay + ', weight ' + wMax + ', ' + line + 'px lines', '', [P.lines, P.shadows, P.corners, P.type]],
+          ['Corporate', 'Friendly', cl(-(soft * 2 - 1) * 0.3 + c.blue * 0.15 - (over ? 0.15 : 0) + (c.pure - 0.2) * 0.5 + (c.neutral - 0.5) * 0.5 - c.tinted * 0.6 + palK * 0.25 + c.crK * 0.2 + 0.1), rPx + 'px corners, ' + hueN + (hueN === 1 ? ' hue' : ' hues') + ' in the palette', 'hue ' + Math.round(c.hue) + '°, contrast ' + c.cr.toFixed(1) + ':1, ' + Math.round(c.neutral * 100) + '% of grounds neutral, ' + Math.round(c.pure * 100) + '% pure ' + (c.mode === 'dark' ? 'black' : 'white'), [P.grounds(c), P.corners, P.palette, P.contrast(c)]],
           ['Fast', 'Calm', cl(speed * 0.6 + (c.vivid - 0.5) * 0.2 + typeW * 0.15 + thick * 0.2 + mk * 0.2 + (over ? 0.15 : 0) + c.crK * 0.2 - (kind[0] === 'serif' ? 0.1 : 0)), (ms ? 'transitions ' + ms + 'ms' + (over ? ', overshoot' : '') : 'no motion tokens') + ', weight ' + wMax, 'contrast ' + c.cr.toFixed(1) + ':1', [P.motion, P.contrast(c), P.colour(c), P.lines]],
           // Premium is elegance: room, thin type, slow motion, faded shadows, hairlines, a softer contrast, quiet colour.
           // Safe is the standard that commits to nothing: the strongest contrast, regular weights and lines, the usual speed.
           ['Premium', 'Safe', safeV,
-            'type ' + wMin + '–' + wMax + (sp ? ', spacing ' + sp + 'px' : '') + (ms ? ', ' + ms + 'ms' : '') + ', ' + shSay, 'contrast ' + c.cr.toFixed(1) + ':1', [P.grounds(c), P.blue(c), P.contrast(c), P.space, P.type, P.motion, P.shadows]],
+            'type ' + wMin + '–' + wMax + (sp ? ', spacing ' + sp + 'px' : '') + (ms ? ', ' + ms + 'ms' : '') + ', ' + shSay, 'contrast ' + c.cr.toFixed(1) + ':1', [P.grounds(c), P.type, P.contrast(c), P.space, P.shadows, P.motion, P.blue(c)]],
           ['Warm', 'Cool', cl(c.warmth * 0.45 + rWarm * 0.3 + shSoft * 0.25), rPx + 'px corners, ' + shSay, 'primary hue ' + Math.round(c.hue) + '°', [P.hue(c), P.corners, P.shadows]]   // colour helps, but corners and soft shadows warm as much
         ]; };
+        // Each axis's reasons in the order they weigh in its lean (the largest share of the formula first): the three
+        // shown beside a lean are the three that move it most.
         var AXM = COL.map(axes), two = AXM.length > 1;
         // Each axis leans as the modes do together; the evidence says each mode's colour where they differ.
         var AX = AXM[0].map(function (ax, k) {
@@ -1588,8 +1686,8 @@
           (/^[aeiou]/.test(adjs[0]) ? 'An ' : 'A ') + adjs.join(' and ') + ' brand' + (touch && feel ? ', ' + touch + ' and ' + feel : touch ? ', ' + touch : feel ? ' with ' + feel : '') + '.';
         // The brand's weights, heaviest for the strongest.
         var wAt = function (i) { return weights.length ? 'font-weight:' + esc(bkCss(weights[Math.max(0, weights.length - 1 - i)])) + ';' : ''; };
-        var chips = function (x) { return x.bits.slice(0, 5).map(function (t) { return '<span class="cc-bk-tick-pill">' + esc(t) + '</span>'; }).join(''); };
-        var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b><span>' + Math.round(x.k * 100) + '%</span><div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
+        var chips = function (x) { return x.bits.slice(0, 3).map(function (t) { return '<span class="cc-dep-tag">' + esc(t) + '</span>'; }).join(''); };   // the page's own tag and counter, not styles of their own (the owner's, 7 December 2026)
+        var proof = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x, i) { return '<b style="' + fam + wAt(i) + '">' + esc(x.pole) + '</b>' + countHTML(Math.round(x.k * 100) + '%') + '<div class="cc-bk-pers-chips">' + chips(x) + '</div>'; }).join('');
         var DOES = { Bold: 'speaks up', Quiet: 'lowers its voice', Flat: 'keeps it simple', Dimensional: 'gives things weight', Technical: 'sweats the details', Human: 'tells you a story', Sharp: 'gets to the point', Soft: 'takes the edge off',
           Corporate: 'means business', Friendly: 'holds the door open', Fast: 'never keeps you waiting', Calm: 'takes its time', Premium: 'cares about the finish', Safe: 'plays it safe', Warm: 'makes you feel at home', Cool: 'keeps a cool head' };
         var said = top3.slice().sort(function (x, y) { return y.k - x.k; }).map(function (x) { return esc(DOES[x.pole] || lc(x.pole)); });   // one weight: a sentence, not a ranking
@@ -1643,8 +1741,8 @@
       // name and line in the hue, its shadow's tokens below; a name picked holds it. Still, with reduced motion: the top.
       clearInterval(bkOut._dpTimer);
       var dpIso = bkOut.querySelector('.cc-bk-dp-iso');
-      // Where the stack sits: centred in the view while no layer is in focus; with one, centred in what the layer's text
-      // below leaves, so the text has its room. Measured from the planes as drawn, moved by the difference.
+      // Where the stack sits: centred in what the tallest layer's text below leaves, focus or none, so it never moves
+      // as the focus does (the owner's, 7 December 2026). Measured from the planes as drawn, moved by the difference.
       var dpPlace = function () {
         var st = dpIso && dpIso.querySelector('.cc-bk-dp-stack'); if (!st) return;
         var ir = dpIso.getBoundingClientRect(); if (!ir.height) return;
@@ -1652,13 +1750,31 @@
         if (!ps.length) return;
         var top = Math.min.apply(null, ps.map(function (r) { return r.top; })), bot = Math.max.apply(null, ps.map(function (r) { return r.bottom; }));
         var tr = getComputedStyle(st).translate, cur = tr && tr !== 'none' ? parseFloat(tr.split(' ')[1] || '0') || 0 : 0;
-        var spec = dpIso.hasAttribute('data-focus') ? dpIso.querySelector('.cc-bk-dp-spec:not([hidden])') : null;
-        var room = spec ? spec.getBoundingClientRect().height + (parseFloat(getComputedStyle(dpIso).getPropertyValue('--cc-space-l')) || 0) : 0;
+        // The room is the tallest layer's text, whichever is in focus: the stack stays put as the focus moves.
+        var specH = 0; Array.prototype.forEach.call(dpIso.querySelectorAll('.cc-bk-dp-spec'), function (t) { var was = t.hidden; t.hidden = false; specH = Math.max(specH, t.getBoundingClientRect().height); t.hidden = was; });
+        var room = specH ? specH + (function () { var v = getComputedStyle(dpIso).getPropertyValue('--cc-space-l').trim(); return (parseFloat(v) || 0) * (/rem$/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1); })() : 0;
         var want = Math.max(ir.top, ir.top + (ir.height - room - (bot - top)) / 2);   // never cut at the top, where the view is too short for both
         var tx = tr && tr !== 'none' ? tr.split(' ')[0] : '0px';
-        st.style.translate = tx + ' ' + Math.round(cur + want - top) + 'px';   // up and down only: across is the centring's
+        var dy = Math.round(want - top); if (!dy) return;
+        st.style.translate = tx + ' ' + Math.round(cur + dy) + 'px';   // up and down only: across is the centring's
+        // The names' resting places move with the stack, and the leader lines are drawn again from where it now is.
+        if (dpIso._rest && dpIso._rest.ys) Object.keys(dpIso._rest.ys).forEach(function (z) { dpIso._rest.ys[z] += dy; });
+        dpLeads(dpIso);
       };
       if (dpIso && typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { dpPlace(); }).observe(dpIso);
+      // The personality chart's poles' names reach past its square: by how much on the right, so they end on the margin.
+      var persFit = function () {
+        var persC = document.querySelector('#identity .cc-bk-pers-chart'); if (!persC || !persC.offsetWidth || !persC.querySelector('.cc-bk-pers-l')) return;
+        // How far the poles' names reach past the square on each side (above and below, how far short of it they stop too: the square grows into that room), as a share of its width: the square shrinks by that much.
+        var host = persC.closest('.cc-bk') || persC; ['--pers-over', '--pers-ol', '--pers-ot', '--pers-ob', '--pers-up', '--pers-down'].forEach(function (k) { host.style.removeProperty(k); });   // on the kit, so a chart drawn again keeps them
+        var cr = persC.getBoundingClientRect(), r = -Infinity, l0 = Infinity, t0 = Infinity, b0 = -Infinity;
+        Array.prototype.forEach.call(persC.querySelectorAll('.cc-bk-pers-l'), function (l) { var q = l.getBoundingClientRect(); r = Math.max(r, q.right); l0 = Math.min(l0, q.left); t0 = Math.min(t0, q.top); b0 = Math.max(b0, q.bottom); });
+        host.style.setProperty('--pers-over', Math.ceil(r - cr.right) + 'px'); host.style.setProperty('--pers-ol', Math.ceil(cr.left - l0) + 'px'); var blk = persC.closest('.cc-bk-pers'), bodyR = persC.parentNode.getBoundingClientRect(), bs = blk ? getComputedStyle(blk) : null;   // the chart reaches up beside the heading and down beside the key, to the block's own margins (the owner's, 6 December 2026)
+        if (blk) { var br = blk.getBoundingClientRect(); host.style.setProperty('--pers-up', Math.max(0, Math.floor(bodyR.top - br.top - parseFloat(bs.paddingTop))) + 'px'); host.style.setProperty('--pers-down', Math.max(0, Math.floor(br.bottom - parseFloat(bs.paddingBottom) - bodyR.bottom)) + 'px'); }
+        host.style.setProperty('--pers-ot', Math.ceil(cr.top - t0) + 'px'); host.style.setProperty('--pers-ob', Math.ceil(b0 - cr.bottom) + 'px');
+      };
+      if (typeof ResizeObserver !== 'undefined' && !bkOut._persRO) { bkOut._persRO = new ResizeObserver(function () { requestAnimationFrame(persFit); }); bkOut._persRO.observe(bkOut); }
+      requestAnimationFrame(persFit); setTimeout(persFit, 300);
       if (dpIso) {
         var dpFocus = function (z) {
           bkOut._dpFocus = z;
@@ -1678,8 +1794,9 @@
         // A click anywhere but on a name shows every layer at once, and holds it so.
         dpIso.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.cc-bk-dp-call')) return; var i = e.target.closest && e.target.closest('.cc-bk-dp-plane > i'); if (i) { dpPick(+i.parentNode.getAttribute('data-z')); return; } bkOut._dpHold = true; dpFocus(-1); });
         dpIso.querySelectorAll('.cc-bk-dp-call').forEach(function (c) { var go = function () { bkOut._dpHold = true; dpFocus(+c.getAttribute('data-z')); }; c.addEventListener('click', go); c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
-        dpFocus(bkOut._dpFocus != null ? bkOut._dpFocus : 6);
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bkOut._dpTimer = setInterval(function () { if (bkOut._dpHold || ccQuiet()) return; dpFocus(((bkOut._dpFocus != null ? bkOut._dpFocus : 6) + 6) % 7); }, 1800);
+        var dpNn = bkOut._dpN || 7;
+        dpFocus(bkOut._dpFocus != null ? bkOut._dpFocus : dpNn - 1);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bkOut._dpTimer = setInterval(function () { if (bkOut._dpHold || ccQuiet()) return; dpFocus(((bkOut._dpFocus != null ? bkOut._dpFocus : dpNn - 1) + dpNn - 1) % dpNn); }, 1800);
       }
       // The type drawing's scale, kept as it is resized, so its labels stay the kit's label size however large the letters.
       var tmSvg = bkOut.querySelector('.cc-bk-tm-svg');
@@ -1750,9 +1867,63 @@
     };
     var bkRun = lazyDraw(bk, bkDraw); DRAWERS.push(bkRun); bkRun();
   }
-  if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once its variables are read from Figma.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
+  // The Themes Coming soon, one for its page and for the side panel each Create new theme… start opens (window.CC.themesSoon).
+  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Choose a start|A file, your tokens or blank', 'Change its values|Colours, type, corners, spacing', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
+  (function () {
+    // Themes live in the Theme choice only (the owner's, 7 December 2026): no link in the menu; its Create new theme…
+    // opens this page, which says what is coming.
+    hr(); var sec = section('themes', 'Brand', 'Themes', null);
+    sec.insertAdjacentHTML('beforeend', themesSoon());
+  })();
+  // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each
+  // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.
+  var typoSoon = function () {
+    var STYLES = (TOKENS.typography || []).filter(function (st) { return st.size; });
+    hr(); foundationLink('typography', 'typography'); if (STYLES.length) navCount('typography', STYLES.length);
+    var sec = section('typography', 'Foundations', 'Typography', null);
+    if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
+    var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || '';
+    var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
+    var px = function (o) { return parseFloat(o && o.value) || 0; };
+    var sorted = STYLES.slice().sort(function (a, b) { return px(b.size) - px(a.size) || px(b.weight) - px(a.weight); });
+    // Only the parts some style sets: a system with no letter spacing has no column of dashes.
+    var PARTS = [['Size', 'size', 'font-size'], ['Line height', 'lh', 'line-height'], ['Weight', 'weight', 'font-weight'], ['Letter spacing', 'ls', 'letter-spacing'], ['Case', 'textTransform', 'text-transform']].filter(function (p) { return STYLES.some(function (st) { return st[p[1]]; }); });
+    // A part's value at a breakpoint: its token's value in that mode when the token has one per screen (Desktop, Phone),
+    // else the value the style was read with (the owner's, 3 December 2026: the sizes as each breakpoint sets them).
+    var TOK = {}; ALL_TOKENS.forEach(function (t) { if (t.var) TOK[t.var] = t; });
+    var isScreen = function (m) { return TK_SCREEN.indexOf(String(m).toLowerCase()) >= 0; };
+    var BPS = [];
+    STYLES.forEach(function (st) { PARTS.forEach(function (p) { var t = st[p[1]] && TOK[st[p[1]].var]; if (t && t.modes && t.modes.every(isScreen)) t.modes.forEach(function (m) { if (BPS.indexOf(m) < 0) BPS.push(m); }); }); });
+    BPS.sort(function (x, y) { return TK_SCREEN.indexOf(String(y).toLowerCase()) - TK_SCREEN.indexOf(String(x).toLowerCase()); });   // the widest first
+    var at = function (o, bp) {
+      var t = o && o.var && TOK[o.var], i = t && t.modes ? t.modes.indexOf(bp) : -1;
+      return i >= 0 ? { v: String(t.values[i]), alias: t.aliases && t.aliases[i] } : { v: o ? String(o.value) : '' };
+    };
+    var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + at(o, bp).v + ';' : ''; }).join(''); };
+    // Each breakpoint its own column, as the Tokens page sets a mode's (the owner's, 3 December 2026): a part's name over
+    // its first breakpoint, the value in each, the token it comes from under the first, and the one that token points
+    // at in each breakpoint, when it is an alias.
+    var COLS = BPS.length ? BPS : [''];
+    var cells = function (o) {
+      if (!o) return COLS.map(function (bp, i) { return '<td class="pg-dim"' + (i ? '' : ' data-mod-start') + '>—</td>'; }).join('');
+      return COLS.map(function (bp, i) { var v = at(o, bp); return '<td' + (i ? '' : ' data-mod-start') + '><span class="cc-ty-val">' + esc(v.v) + '</span>' + (!i && o.var ? '<span class="cc-ty-var cc-trunc-start"><bdi>' + esc(o.var) + '</bdi></span>' : '') + (v.alias ? '<span class="cc-ty-var cc-trunc-start"><bdi>→ ' + esc(v.alias) + '</bdi></span>' : '') + '</td>'; }).join('');
+    };
+    // The part named over its first breakpoint, and said (unseen) over the others, so a row's panel names each one in full.
+    var heads = PARTS.map(function (p) { return COLS.map(function (bp, i) { return '<th' + (i ? '' : ' class="cc-tk-mod-start"') + '><span class="cc-tk-th-mod' + (i ? ' cc-ty-th-again' : '') + '">' + p[0] + (bp ? ' ' : '') + '</span>' + esc(bp || 'Value') + '</th>'; }).join(''); }).join('');
+    var SAMPLE = 'The quick brown fox jumps over the lazy dog';
+    var fam = famName ? '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(STYLES[0])) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(famName) + '</p>' + (famVar ? '<p class="cc-ty-var">' + esc(famVar) + '</p>' : '') + '</div></div>' : '';
+    var rowsAt = function (bp) { return sorted.map(function (st) { return '<tr><td><strong>' + esc(st.scale || st.size.figma) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>' + PARTS.map(function (p) { return cells(st[p[1]]); }).join('') + '</tr>'; }).join(''); };
+    var bp = BPS[0] || '';   // the sample drawn at the widest breakpoint
+    sec.insertAdjacentHTML('beforeend', fam + '<div class="pg-par-card cc-ty-table"><div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr><th>Style</th><th>Preview</th>' + heads + '</tr></thead><tbody>' + rowsAt(bp) + '</tbody></table></div></div>');
+    // The family's name as the theme in use sets it (the owner's, 3 December 2026: Classic and Retro have their own), read
+    // from the letters drawn, again whenever the theme or mode changes.
+    var famNow = function () { var aa = sec.querySelector('.cc-ty-aa'), nm = sec.querySelector('.cc-ty-fam-name'); if (!aa || !nm) return; var f = String(getComputedStyle(aa).fontFamily).split(',')[0].replace(/["']/g, '').trim(); if (f && !/^(system-ui|sans-serif)$/i.test(f)) nm.textContent = f; };
+    var famRun = lazyDraw(sec, famNow); DRAWERS.push(famRun); famRun();
+  };
   if (ALL_TOKENS.length) {
-    hr(); foundationLink('tokens', 'tokens');
+    hr(); foundationLink('tokens', 'tokens'); navCount('tokens', ALL_TOKENS.length);
     var tk = section('tokens', 'Foundations', 'Tokens', null);
     // Only the collections Figma has: a token whose collection the capture did not keep is in none (All collections lists it).
     var tkCollOf = function (t) { return t.collection || ''; };
@@ -1839,6 +2010,8 @@
       easing: tkIcon('<path d="M3 13c4.5 0 4-10 10-10"/>')
     };
     var TK_PALETTE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5a5.5 5.5 0 0 0 0 11c.8 0 1.2-.6 1.2-1.2 0-.7-.5-1-.5-1.6 0-.6.5-1.1 1.1-1.1h1.3a2.9 2.9 0 0 0 2.9-2.9C14 4.7 11.3 2.5 8 2.5Z"/><circle cx="5.2" cy="7.6" r=".6"/><circle cx="6.8" cy="5.2" r=".6"/><circle cx="9.6" cy="5.2" r=".6"/></svg>';
+    // A token's kind as its mark, for a page that draws tokens elsewhere (Dependencies): the very mark the Tokens table shows.
+    window.CC_TK.mark = function (name) { var r = tkAll().find(function (x) { return x.t.figma === name; }) || tkOfVar(name); if (!r) return ''; var k = tkKind(r); return k === 'colour' ? TK_PALETTE : TK_MARK[k] || ''; };
     // The Status table's own arrow (it opens what it points at).
     var TK_GO = '<svg class="cc-link-go" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
     var TK_ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
@@ -1854,11 +2027,13 @@
         m = document.createElement('div'); m.id = 'cc-tk-panel'; m.className = 'cc-comp-panel cc-comp-panel--narrow'; m.hidden = true;
         m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="Token details" tabindex="-1"><button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button><div class="cc-tk-detail"></div></div>';
         (document.querySelector('.cc-layout') || document.body).appendChild(m);
-        var shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus(); };
+        var shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus({ preventScroll: true }); };   // back where it was opened from, the list left where it was scrolled (the owner's, 6 December 2026)
         m.addEventListener('click', function (e) {
           var cp = e.target.closest('.cc-tk-copy'); if (cp) { copyText(cp.getAttribute('data-copy-text'), cp, null); return; }
+          var wi = e.target.closest('.cc-tk-whatif'); if (wi) { if (tkMapHost && tkMapHost.whatIf) tkMapHost.whatIf(openTokenPanel._name, wi); return; }
           // A component's whole row opens it, as a Status row does.
-          var alias = e.target.closest('.cc-tk-detail .cc-tk-alias'); if (alias) { openTokenPanel(alias.getAttribute('data-alias'), m._from); return; }
+          var alias = e.target.closest('.cc-tk-detail [data-alias]'); if (alias) { openTokenPanel(alias.getAttribute('data-alias'), m._from); return; }
+          var onMap = e.target.closest('[data-tk-map]'); if (onMap) { var to = onMap.getAttribute('data-tk-map'); shut(); if (location.hash.indexOf('#tokens') !== 0) location.hash = '#tokens'; tkMapHost.show('t:' + to); window.scrollTo(0, 0); return; }
           // A component that uses the token opens its page, and the panel closes behind it.
           if (e.target.closest('.cc-tk-users a.cc-uses-link')) { shut(); return; }
           if (e.target.closest('[data-panel-close]') || e.target.closest('.cc-tk-detail a[href^="#c-"]')) shut();
@@ -1874,9 +2049,27 @@
       // name (the owner's rule, 29 November 2026): the main table's cell without its cell.
       // Its values in one card, side by side, each mode's name over its value (the owner's, 1 December 2026: a card a
       // mode read as a long list); one value alone is said under the card's name.
+      // Edit value: the value tried on every component it changes, in a panel of its own (the map's, whatIf).
+      var tryIt = tkMapHost && tkMapHost.canTry && tkMapHost.canTry(name) ? '<p class="cc-tk-try"><button type="button" class="cc-btn cc-btn--s cc-tk-whatif">Edit value</button></p>' : '';
       var vals = r.labels.length > 1
-        ? panelCard('Values', '<div class="cc-users-grid cc-tk-vgrid">' + r.labels.map(function (l, i) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(l) + '</span><div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div></div>'; }).join('') + '</div>')
-        : r.labels.map(function (l, i) { return panelCard('Value', '<div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>'); }).join('');
+        ? panelCard('Values', '<div class="cc-users-grid cc-tk-vgrid">' + r.labels.map(function (l, i) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(l) + '</span><div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div></div>'; }).join('') + '</div>', { see: tryIt })
+        : r.labels.map(function (l, i) { return panelCard('Value', '<div class="cc-tk-vals">' + tkCell(r, l, i).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') + '</div>', { see: i ? '' : tryIt }); }).join('');
+      // What it points at and what points at it, each name opening its own panel, and the map on it (the owner's,
+      // 6 December 2026): the map's first step either way, in the panel.
+      var pointsAt = [], aliasedBy = [];
+      (r.t.aliases || []).forEach(function (a) { if (a && pointsAt.indexOf(a) < 0) pointsAt.push(a); });
+      ALL_TOKENS.forEach(function (t) { if (t.figma && t.figma !== r.t.figma && (t.aliases || []).some(function (a) { return a === r.t.figma || (r.t.var && a === r.t.var); }) && aliasedBy.indexOf(t.figma) < 0) aliasedBy.push(t.figma); });
+      // Its links in the map's own order and words, a card for each column (the owner's, 6 December 2026): what it points
+      // at, the alias tokens that point at it however far, the components and the products that reach takes in.
+      var R = tkMapHost && tkMapHost.reach ? tkMapHost.reach(r.t.figma) : null, mapGo = tkMapHost && tkMapHost.draw ? (pointsAt.length || aliasedBy.length || !tkMapHost.linked || tkMapHost.linked(r.t.figma || r.t.var) ? '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK.map + '</svg>Open in the map</button></p>' : '') : '';   // no button when the map would show it alone
+      var aliasesAll = R ? R.aliases : aliasedBy, compsAll = R ? R.components : comps;
+      // Every token named as the table names it, the exported name, never Figma's path beside it (the owner's, 6 December 2026).
+      var codeOf = function (f) { return tkExportName({ t: { figma: f, var: f } }); };
+      var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias', codeOf) : '<p><span class="pg-dim">Nothing</span></p>')
+        + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias', codeOf) : '<p><span class="pg-dim">None</span></p>')
+        + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, compsAll.length ? usersTable(compsAll) : '<p><span class="pg-dim">None</span></p>', { bare: true })   // None, as the other cards say it (the owner's, 6 December 2026)
+        + (R && R.hasProducts ? panelCard({ html: 'Affected products ' + countHTML(R.products.length) }, R.products.length ? '<div class="cc-users-grid cc-tk-products" role="list"><div class="cc-users-head" aria-hidden="true"><span>Product</span><span>Places</span></div>' + R.products.map(function (x) { return '<div class="cc-users-row" role="listitem"><span>' + esc(x.name) + '</span><span>' + countHTML(x.places) + '</span></div>'; }).join('') + '</div>' : '<p><span class="pg-dim">None</span></p>', { bare: true }) : '')
+        + mapGo;
       var det = m.querySelector('.cc-tk-detail');
       det.innerHTML = sidePanelPage({ crumbs: trailHere(from).concat([r.coll || 'Tokens']).concat(r.path.slice(0, -1)), title: tkExportName(r), sub: TK_HAS_FIGMA ? r.t.figma : '', body:   /* named as the table names it, the exported name, Figma's path under it (the owner's, 1 December 2026) */
         // What it is, a label over each value: what it styles, its name in the code, what it is for.
@@ -1888,31 +2081,43 @@
         panelCard('In the code', !r.t.var ? '<p><span class="pg-missing">Not in the code</span></p>' : r.t.var !== tkExportName(r) ? '<p class="cc-tk-code-line"><code>' + esc(r.t.var) + '</code><button type="button" class="cc-btn cc-btn--s cc-tk-copy" data-copy-text="' + esc(r.t.var) + '">Copy</button></p>' : '') +
         panelCard('What it is for', r.t.description ? '<p>' + esc(r.t.description) + '</p>' : '') +
         vals +
-        panelCard('Used by ' + plural(comps.length, 'component', 'components'), usersTable(comps), { bare: true }) });
+        depCard });
       m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
       m._key = key; setHashQuery({ panel: key });
       panelHeads(m);   // its tables' heads stuck under the panel's head as it scrolls
       requestAnimationFrame(function () { requestAnimationFrame(function () { if (m._open) m.classList.add('is-open'); }); });
       m.querySelector('.cc-comp-panel-box').focus({ preventScroll: true });
     };
-    var state = { coll: '', group: '', kind: '', q: '', mod: null };   // mod: null until the page opens on its biggest modifier
+    var state = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens' };   // mod: null until the page opens on its biggest modifier · view: '' the table, 'map' the map · list: what the map's first column lists, tokens or components
     // From the address: #tokens?collection=Theme&group=advanced/button&show=colour&q=gap.
-    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; })();
+    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : ''; state.mapAt = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null; })();   // the map's pick, kept until the map is in
     var tkLink = function () {
       if (location.hash.indexOf('#tokens') !== 0) return;
-      var q = []; if (state.mod) q.push('modifier=' + encodeURIComponent(state.mod)); if (state.group) q.push('group=' + encodeURIComponent(state.group)); if (state.kind) q.push('show=' + encodeURIComponent(state.kind)); if (state.q) q.push('q=' + encodeURIComponent(state.q));
+      var q = [state.view === 'map' ? 'view=map' : 'view=table']; if (state.view === 'map') { var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : state.mapAt ? (state.mapAt[0] === 't' ? 'token=' + encodeURIComponent(state.mapAt.slice(2)).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(state.mapAt.slice(2))) : ''; if (mk) q.push(mk); if (state.list === 'components') q.push('list=components'); if (state.sort) q.push('sort=' + state.sort); }
+      if (state.mod) q.push('modifier=' + encodeURIComponent(state.mod)); if (state.group) q.push('group=' + encodeURIComponent(state.group)); if (state.kind) q.push('show=' + encodeURIComponent(state.kind)); if (state.q) q.push('q=' + encodeURIComponent(state.q));
       var pk = new URLSearchParams(location.hash.split('?')[1] || '').get('panel'); if (pk) q.push('panel=' + encodeURIComponent(pk).replace(/%2F/g, '/').replace(/%3A/g, ':'));   // an open panel's address stays
       var h = '#tokens' + (q.length ? '?' + q.join('&') : ''); if (h !== location.hash) history.replaceState(null, '', h);
     };
     var box = document.createElement('div'); box.className = 'cc-tk';
-    box.innerHTML = '<div class="cc-tk-main"><div class="cc-todo-head"><p class="pg-par-sum cc-tk-filter"></p></div><div class="cc-tk-tables"></div></div>';
+    box.innerHTML = '<div class="cc-tk-main"><div class="cc-todo-head"><p class="pg-par-sum cc-tk-filter"></p></div><div class="cc-tk-tables"></div><div class="cc-tk-map" hidden></div></div>';   // the table or the map, under one filters line
     tk.appendChild(box);   // the filter chips over the table; the foundations have their own pages
-    var tables = box.querySelector('.cc-tk-tables');
+    var tables = box.querySelector('.cc-tk-tables'), mapBox = box.querySelector('.cc-tk-map');
+    // The map's place, filled by 12-dependencies.js (draw, pick, key): it draws in mapBox while the page shows it, and its
+    // choice goes in the page's address beside the view.
+    tkMapHost = { box: mapBox, shown: function () { return !tk.hidden && !mapBox.hidden; }, link: function () { tkLink(); }, show: function (id) { state.view = 'map'; if (tkMapHost.pick) tkMapHost.pick(id); draw(); }, draw: null, pick: null, key: null, counts: null, list: function () { return state.list; }, sort: function () { return state.sort === 'az' ? 'az' : 'impact'; }, setList: function (v) { state.list = v; draw(); }, ready: function () { if (state.mapAt) { tkMapHost.pick(state.mapAt); state.mapAt = null; } if (!tk.hidden) draw(); } };   // the map's part runs after this page drew: once it is in, the line gains the switch and the map its pick from the address
+    // A token in the pill the token panel shows an alias in (its swatch, or its type's mark, and its exported name), for
+    // a list of tokens drawn elsewhere (the token editor's What changes); data-alias opens its panel.
+    tkMapHost.pill = function (name) {
+      var r = tkAll().find(function (x) { return x.t.figma === name; }); if (!r) return '<code>' + esc(name) + '</code>';
+      var v = (r.t.var && getComputedStyle(document.documentElement).getPropertyValue(r.t.var).trim()) || String(r.values[0] == null ? '' : r.values[0]), c = tkKind(r) === 'colour' || CSS.supports('color', v) && /^(#|rgb|hsl|color\()/i.test(v);
+      var sw = c ? '<span class="cc-token-swatch" style="background:' + esc(v) + '"></span>' : '<span class="cc-tk-mark" aria-hidden="true">' + (TK_MARK[tkKind(r)] || '') + '</span>';
+      return '<button type="button" class="cc-btn cc-btn--s cc-tk-alias" data-alias="' + esc(name) + '" title="' + esc(name + (v ? '\n' + v : '')) + '">' + sw + '<span class="cc-link-words cc-trunc-start"><bdi>' + esc(tkExportOfPath(name)) + '</bdi></span>' + TK_GO + '</button>';
+    };
     var matches = function (r, ignore) {
-      if (ignore !== 'mod' && state.mod && (tkModOf(r) || 'none') !== state.mod) return false;
+      if (ignore !== 'mod' && state.mod && state.mod !== 'all' && (tkModOf(r) || 'none') !== state.mod) return false;
       if (ignore !== 'group' && state.group && (r.path.slice(0, -1).join('/') + '/').indexOf(state.group + '/') !== 0) return false;
       if (ignore !== 'kind' && state.kind && tkDtcgType(r) !== state.kind) return false;
-      if (state.q) { var q = state.q.toLowerCase(); if (String(r.t.figma).toLowerCase().indexOf(q) < 0 && String(r.t.var || '').toLowerCase().indexOf(q) < 0) return false; }
+      if (state.q) { var q = state.q.toLowerCase(); if (String(r.t.figma).toLowerCase().indexOf(q) < 0 && String(r.t.var || '').toLowerCase().indexOf(q) < 0 && String(tkExportName(r)).toLowerCase().indexOf(q) < 0) return false; }   // its code name or its Figma name alike
       return true;
     };
     // The tables of a list of tokens: one a collection, its modes as columns, its tokens under a row naming their group
@@ -2006,18 +2211,16 @@
       var cols = colls.reduce(function (n, c) { return Math.max(n, modesOfColl(c).length); }, 1);
       var many = colls.length > 1;
       var sections = colls.map(function (c, ci) {
-        var rows = flat ? shown.slice() : shown.filter(function (r) { return r.coll === c; }), modes = modesOfColl(c), last = null, body = '';
+        var rows = flat ? shown.slice() : shown.filter(function (r) { return r.coll === c; }), modes = modesOfColl(c), body = '';
         // A collection with fewer modes spreads them over the columns, so its values get the same room.
         var span = function (i) { var n = Math.floor(cols / modes.length) + (i < cols % modes.length ? 1 : 0); return n > 1 ? ' colspan="' + n + '"' : ''; };
         var byFigma = tkFigmaOrder(rows.map(function (r) { return r.path; }));
         rows.slice().sort(function (x, y) { return byFigma(x.path, y.path); }).forEach(function (r) {
-          var g = r.path.slice(0, -1);
-          // The group's path, each part opening that folder (advanced / cardTile / background).
-          var part = function (i) { return '<button type="button" class="cc-tk-crumb" data-goto-coll="' + esc(c) + '" data-goto-group="' + esc(g.slice(0, i + 1).join('/')) + '">' + (i === g.length - 1 ? '<b>' + esc(g[i]) + '</b>' : esc(g[i])) + '</button>'; };
-          if (g.join('/') !== last) { last = g.join('/'); body += '<tr class="cc-tk-group"><th scope="rowgroup" colspan="' + ((flat ? FLAT_COLS.length : cols) + 2) + '">' + (g.length ? g.map(function (x, i) { return part(i); }).join(' / ') : '<b>' + esc(c || 'Tokens') + '</b>') + '</th></tr>'; }
+          // No group rows (the owner's, 3 December 2026): every row is a token that opens; its Figma path carries its group,
+          // dimmed, and the folder filter above picks a group.
           // Before its name, what kind of token it is, as Figma marks it (a colour's swatches are in its modes' columns).
           var kind = tkKind(r), mark = '<span class="cc-tk-mark" aria-hidden="true">' + (kind === 'colour' ? TK_PALETTE : TK_MARK[kind]) + '</span>';
-          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma) + '</bdi></span>' : '') + '</span></span>' + DEC_MARK.html(DEC_MARK.forToken(r.t), 'Why this value?') + '</td>' + modes.map(function (m, i) {
+          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>') + '</bdi></span>' : '') + '</span></span>' + DEC_MARK.html(DEC_MARK.forToken(r.t), 'Why this value?') + '</td>' + modes.map(function (m, i) {
             if (!flat) return tkCell(r, modes[i], r.labels.length === modes.length ? i : 0, span(i));
             var fc = FLAT_COLS[i], mine = tkModOf(r);
             if (!mine) return i === 0 ? tkCell(r, r.labels[0], 0, ' colspan="' + FLAT_COLS.length + '"') : '';
@@ -2025,12 +2228,12 @@
             var at = r.labels.indexOf(fc.c); return at < 0 ? '<td></td>' : tkCell(r, fc.c, at, fc.first ? ' data-mod-start' : '');
           }).join('') + '<td class="cc-tk-open-cell"><button type="button" class="cc-mx-go" data-detail="' + esc(r.t.figma) + '" aria-label="Details of ' + esc(r.t.figma) + '">' + TK_ARROW + '</button></td></tr>';
         });
-        var headRow = '<tr' + (ci ? ' class="cc-tk-collhead"' : '') + '><th scope="col" class="cc-token-name-col">' + (many ? '<b>' + esc(c || 'No collection read yet') + '</b> <span class="cc-tk-n">' + rows.length + '</span>' : 'Name') + '</th>' +
+        var headRow = '<tr' + (ci ? ' class="cc-tk-collhead"' : '') + '><th scope="col" class="cc-token-name-col"' + (ci ? '' : ' data-sort-default') + '>' + (many ? '<b>' + esc(c || 'No collection read yet') + '</b> <span class="cc-tk-n">' + rows.length + '</span>' : 'Name') + '</th>' +
           modes.map(function (m, i) { var fc = flat && FLAT_COLS[i]; return '<th scope="col"' + span(i) + (fc && fc.first && fc.m ? ' class="cc-tk-mod-start"' : '') + '>' + (fc && fc.first && fc.m ? '<span class="cc-tk-th-mod">' + esc(fc.m) + '</span>' : '') + esc(m) + '</th>'; }).join('') + '<th scope="col" class="cc-tk-open-cell"><span class="cc-hidden-text">Details</span></th></tr>';
         return { head: headRow, body: body };
       });
       var nAll = total || shown.length;   // the whole view's count, when only its first rows are drawn
-      var title = many ? plural(nAll, 'token', 'tokens') + '  ·  ' + plural(colls.length, 'collection', 'collections') : esc(colls[0] || 'No collection read yet') + '  ·  ' + plural(nAll, 'token', 'tokens');
+      var title = many ? plural(nAll, 'token', 'tokens') + '  ·  ' + plural(colls.length, 'collection', 'collections') : (flat ? 'One value in every mode' : esc(colls[0] || 'No collection read yet')) + '  ·  ' + plural(nAll, 'token', 'tokens');   // the tokens no modifier changes, named so, never by the list's inner key
       // How the code switches this collection's modes, as the export writes it (token-exports.mjs modeAttribute): an
       // attribute named after the collection, data-theme="dark" (the owner's, 1 December 2026). Only with modes to switch.
       var c0 = colls[0], nModes = !many && c0 ? tkModesOf(shown.filter(function (r) { return r.coll === c0; })).length : 0;
@@ -2046,14 +2249,14 @@
     // A chosen filter says how many tokens it leaves, on the chip, as every page's filters do (the owner's, 1 December
     // 2026); the modifier, always chosen, so says how many the table holds.
     var tkChip = function (key, label, word, list, n) { var id = 'cc-tk-dd-' + key; return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-tkf="' + key + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="' + (word ? 'true' : 'false') + '"><span class="cc-chip-label">' + esc(label) + '</span><span class="cc-chip-word">' + esc(word || 'All') + '</span><span class="cc-chip-n">' + (word && n != null ? countHTML(n) : '') + '</span>' + FILTER_MARK + '</button><span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(label) + '" tabindex="-1" hidden>' + list + '</span></span>'; };
-    var tkOpt = function (key, val, word, n, on, more, sub) { return '<span class="cc-dd-option" role="option" data-tko="' + key + '" data-v="' + esc(val) + '" aria-selected="' + (on ? 'true' : 'false') + '"><span>' + esc(word) + (more ? ' \u203a' : '') + (sub ? '<small class="cc-tk-opt-sub">' + esc(sub) + '</small>' : '') + '</span>' + countHTML(n) + '</span>'; };
+    var tkOpt = function (key, val, word, n, on, more, sub) { return '<span class="cc-dd-option" role="option" data-tko="' + key + '" data-v="' + esc(val) + '" aria-selected="' + (on ? 'true' : 'false') + '"><span>' + esc(word) + (more ? ' \u203a' : '') + (sub ? '<small class="cc-tk-opt-sub">' + esc(sub) + '</small>' : '') + '</span>' + (n == null ? '' : countHTML(n)) + '</span>'; };
     var tkGroupOf = function (r, d) { return r.path.slice(0, d).join('/'); };
     var tkPaintFilters = function () {
       var nIn = function (ignore, test) { return tkRows.filter(function (r) { return matches(r, ignore) && test(r); }).length; };
       // Modifier: All, then each one the tokens have, with its contexts.
       var mods = []; tkRows.forEach(function (r) { var m = tkModOf(r); if (m && mods.indexOf(m) < 0) mods.push(m); });
       var hasNone = tkRows.some(function (r) { return !tkModOf(r); });
-      var modList = mods.map(function (m) { var r0 = tkRows.filter(function (r) { return tkModOf(r) === m; })[0]; return tkOpt('mod', m, m, nIn('mod', function (r) { return tkModOf(r) === m; }), state.mod === m, false, 'data-' + m + ' \u00b7 ' + r0.labels.join(', ')); }).join('') + (hasNone ? tkOpt('mod', 'none', 'none', nIn('mod', function (r) { return !tkModOf(r); }), state.mod === 'none', false, 'one value') : '');
+      var modList = (mods.length + (hasNone ? 1 : 0) > 1 ? tkOpt('mod', 'all', 'All modifiers', nIn('mod', function () { return true; }), state.mod === 'all', false, 'a table each, one under the other') : '') + mods.map(function (m) { var r0 = tkRows.filter(function (r) { return tkModOf(r) === m; })[0]; return tkOpt('mod', m, m, nIn('mod', function (r) { return tkModOf(r) === m; }), state.mod === m, false, 'data-' + m + ' \u00b7 ' + r0.labels.join(', ')); }).join('') + (hasNone ? tkOpt('mod', 'none', 'none', nIn('mod', function (r) { return !tkModOf(r); }), state.mod === 'none', false, 'one value') : '');
       // Type: each $type the tokens have.
       var types = []; tkRows.forEach(function (r) { var t = tkDtcgType(r); if (types.indexOf(t) < 0) types.push(t); }); types.sort();
       var typeList = tkOpt('kind', '', 'All', nIn('kind', function () { return true; }), !state.kind) + types.map(function (t) { return tkOpt('kind', t, t, nIn('kind', function (r) { return tkDtcgType(r) === t; }), state.kind === t); }).join('');
@@ -2067,17 +2270,28 @@
         + (tkLevel ? '<span class="cc-dd-option cc-tk-up" role="option" data-tko="up" data-v="" aria-selected="false"><span>\u2039 ' + esc(at.slice(0, -1).join(' \u203a ') || 'All groups') + '</span></span>' : '')
         + tkOpt('group', tkLevel, tkLevel ? 'All in ' + at[at.length - 1] : 'All', nIn('group', function (r) { return !tkLevel || tkGroupOf(r, at.length) === tkLevel; }), state.group === tkLevel)
         + Object.keys(kids).map(function (k) { var deeper = tkRows.some(function (r) { return r.path.length > k.split('/').length + 1 && tkGroupOf(r, k.split('/').length) === k; }); return tkOpt('group', k, k.split('/').pop(), kids[k], state.group === k, deeper); }).join('');
-      var on = !!(state.kind || state.group), nShown = tkRows.filter(function (r) { return matches(r); }).length;
-      tkBar.innerHTML = '<span class="cc-chips" role="group" aria-label="Filter">'
-        + tkChip('mod', 'Modifier', state.mod, modList, nShown)
+      var on = !!(state.kind || state.group || (state.mod && state.mod !== 'all')), nShown = tkRows.filter(function (r) { return matches(r); }).length;
+      // The view first on the line, an icon each, as tall as the chips (the owner's, 6 December 2026); the filters are the
+      // table's alone, so the map hides them and keeps the line.
+      var viewSwitch = viewSwitchHTML([{ v: '', label: 'Table', mark: 'table' }, { v: 'map', label: 'Map', mark: 'map' }], 'View', state.view, 'data-tk-view');   // the template's one view switch, as Components' list and bento
+      var mapN = tkMapHost.counts ? tkMapHost.counts() : {};
+      // The map's line: its Sort first (the owner's, 7 December 2026), then where it starts.
+      // The map's first column by reach (named Most used, the owner's, 6 December 2026) as an impact plugin for Figma ranks it, first of all, or in name order (the owner's, 6 December 2026).
+      // Then where it starts, its first column: Tokens or Components, a chip with its menu as Sort is (the owner's,
+      // 7 December 2026: "Start from", the map's origin).
+      var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Map">' + tkChip('list', 'Start from', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
+        + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
+      tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
+        + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
         + tkChip('kind', 'Type', state.kind || '', typeList, nShown)
         + '<button type="button" class="cc-mx-clear" data-tkf-clear' + (on ? '' : ' hidden') + '>Clear filters</button></span>'
         ;   // how the code switches a modifier is said in its list, under its name, not beside the bar
     };
     tkBar.addEventListener('click', function (e) {
+      var vb = e.target.closest('[data-tk-view]'); if (vb) { var v = vb.getAttribute('data-tk-view'); if (v !== state.view) { state.view = v; if (v === 'map' && tkMapHost.pick) tkMapHost.pick(null); draw(); } return; }   // the map always opens on its start, nothing chosen (the owner's, 6 December 2026)
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); if (m.getAttribute('data-tkf') === 'group') { var f = tkBar.querySelector('[data-tk-find]'); if (f) setTimeout(function () { f.focus(); }, 0); } return; }
-      if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; tkLevel = ''; draw(); return; }
+      if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; state.mod = 'all'; tkLevel = ''; draw(); return; }   // every filter back to where it starts, the modifier too (the owner's, 3 December 2026)
       if (e.target.closest('[data-tk-find-clear]')) { tkPaintFilters(); var gc = tkBar.querySelector('[data-tkf="group"]'); if (gc) { mxMenu(gc, true); var fc = tkBar.querySelector('[data-tk-find]'); if (fc) fc.focus(); } return; }
       var o = e.target.closest('[data-tko]'); if (!o) return;
       var k = o.getAttribute('data-tko'), v = o.getAttribute('data-v');
@@ -2111,10 +2325,10 @@
     var draw = function () {
       if (!state.coll || TK_COLLS.indexOf(state.coll) < 0) state.coll = TK_COLLS[0] || '';   // always one collection, as in Figma
       // A table a collection, its modes as columns, its tokens under a row naming their group (spacing / gap).
-      // The page opens with modes as columns (the owner's, 1 December 2026): on the modifier the most tokens vary by.
-      // Always one modifier, the page opening on the one the most tokens vary by (the owner's, 1 December 2026: tokens
-      // of different modifiers cannot share one table). Tokens with one value are their own choice, none.
-      if ((state.mod === null || state.mod === '')) { var cnt = {}; tkRows.forEach(function (r) { var m = tkModOf(r) || 'none'; cnt[m] = (cnt[m] || 0) + 1; }); state.mod = Object.keys(cnt).sort(function (a, b) { return (b !== 'none') - (a !== 'none') || cnt[b] - cnt[a]; })[0] || 'none'; }
+      // Modes as columns (the owner's, 1 December 2026): tokens of different modifiers never share one table, so each
+      // modifier is its own; tokens with one value are their own choice, none.
+      // Every modifier at once, a table each, one under the other (the owner's, 3 December 2026): the page opens on them all.
+      if (state.mod === null || state.mod === '') state.mod = 'all';
       tkPaintFilters();
       var shown = tkRows.filter(function (r) { return matches(r); });
       // The first rows of a long collection, and one "N more" for the rest, as every long table opens (the owner's,
@@ -2122,17 +2336,57 @@
       var viewKey = [state.coll, state.group, state.kind, state.q].join('\u0000');
       if (draw._view !== viewKey) { draw._view = viewKey; draw._all = false; }
       var cut = draw._all ? shown : shown.slice(0, ROWS_SHOWN);
-      tables.innerHTML = !shown.length ? '<p class="cc-info cc-area-na">No token matches.</p>' : tkTablesHTML(cut, shown.length, state.mod === 'none') + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
-      tkHeadRoom(tables);
+      var allMods = function () {
+        var order = []; shown.forEach(function (r) { var m = tkModOf(r) || 'none'; if (order.indexOf(m) < 0) order.push(m); });
+        order.sort(function (a, b) { return (a === 'none') - (b === 'none'); });   // the tokens with one value last
+        return order.map(function (m) { var mine = shown.filter(function (r) { return (tkModOf(r) || 'none') === m; }); return tkTablesHTML(draw._all ? mine : mine.slice(0, ROWS_SHOWN), mine.length, m === 'none'); }).join('');
+      };
+      if (state.mod === 'all') cut = draw._all ? shown : (function () { var n = {}; return shown.filter(function (r) { var m = tkModOf(r) || 'none'; n[m] = (n[m] || 0) + 1; return n[m] <= ROWS_SHOWN; }); })();
+      var onMap = state.view === 'map' && !!tkMapHost.draw;
+      tables.hidden = onMap; mapBox.hidden = !onMap;
+      if (onMap) { tkMapHost.draw(); tkLink(); stickHeight(tk); return; }   // the map draws itself, the table waits
+      tables.innerHTML = !shown.length ? (tkNameFind._open ? '<div class="pg-inspect cc-token-card cc-tk-table"><table><thead><tr><th scope="col" class="cc-token-name-col">Name</th></tr></thead></table></div><div class="cc-cards-none">' + searchEmptyHTML('tokens') + '</div>' : '<p class="cc-info cc-area-na">No token matches.</p>') : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
+      tkHeadRoom(tables); setTimeout(tkNameFind, 0);   // once the page's sorter has made Name a button (35), its search mark beside it, as Components'
       tkLink(); stickHeight(tk);
+    };
+    // Name finds, as Components' does (the owner's, 7 December 2026): the search mark in the first table's Name head,
+    // what is typed narrowing every table by a token's name (state.q, every row, not only those drawn). The tables are
+    // drawn again as it narrows, the field open again over them where it was, with what was typed.
+    var tkNameFind = function () {
+      var th = tables.querySelector('th.cc-token-name-col'); if (!th || th.querySelector('.cc-col-find-btn') || typeof columnFind !== 'function') return;
+      var later = null, f = columnFind(th, 'Find a token', {
+        hold: function (on) { tkNameFind._open = on; },
+        input: function (w) { if (w === (state.q || '').toLowerCase()) return; state.q = w; clearTimeout(later); later = setTimeout(function () { th.classList.remove('is-finding'); draw(); }, 0); }
+      });
+      if (!tkNameFind._open) return;
+      th.querySelector('.cc-col-find-btn').click();
+      f.q.value = state.q || ''; f.clr.hidden = !f.q.value; f.q.setSelectionRange(f.q.value.length, f.q.value.length);
     };
     // The brand or mode changed: its values again, when it shows, and an open token's details with them.
     var tkRun = lazyDraw(tk, function () { draw(); var m = document.getElementById('cc-tk-panel'); if (m && m._open && openTokenPanel._name) openTokenPanel(openTokenPanel._name, m._from); }); DRAWERS.push(tkRun);
     // Another page sends someone here (#tokens?collection=…&group=…&token=…): that view, the token's row in view.
-    var tkFocus = function (name) { var row = Array.prototype.find.call(tables.querySelectorAll('tr[data-token]'), function (tr) { return tr.getAttribute('data-token') === name; }); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('is-target'); setTimeout(function () { row.classList.remove('is-target'); }, 1600); } };
+    var tkFocus = function (name) { var row = Array.prototype.find.call(tables.querySelectorAll('tr[data-token]'), function (tr) { return tr.getAttribute('data-token') === name; }); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('is-target'); setTimeout(function () { row.classList.remove('is-target'); }, 1600); openTokenPanel(name, row.querySelector('[data-detail]')); } };   // chosen: its details open beside it
     window.addEventListener('hashchange', function () {
+      // The page itself, from the menu or a plain link, always opens on the table (the owner's, 6 December 2026): only an
+      // address that asks for the map opens it.
+      // Any other page: the Tokens page goes back to how it opens (the owner's, 7 December 2026), the table with every
+      // filter at its start and nothing chosen on the map, so it never comes back as it was left.
+      if (location.hash.indexOf('#tokens') !== 0) {
+        var fresh = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens', sort: '' };
+        var moved = Object.keys(fresh).some(function (k) { return (state[k] || '') !== (fresh[k] || ''); }) || !!tkLevel || !!state.mapAt || !!(tkMapHost && tkMapHost.focusId && tkMapHost.focusId());
+        if (!moved) return;
+        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = ''; tkNameFind._open = false;
+        if (tkMapHost && tkMapHost.pick) tkMapHost.pick(null);
+        tkRun(); return;   // drawn when the page next shows
+      }
+      if (location.hash === '#tokens') { if (state.view === 'map') { state.view = ''; draw(); } return; }
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
+      var was = [state.view, state.list, state.sort].join('|');
+      state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : '';
+      var wantId = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null;
+      if (state.view === 'map' && tkMapHost.draw && tkMapHost.shown() && was === [state.view, state.list, state.sort].join('|') && tkMapHost.focusId && tkMapHost.focusId() === wantId) return;   // only a panel opened or shut: the map stays as it is, every column where it was scrolled (the owner's, 6 December 2026)
+      if (state.view === 'map' && tkMapHost.draw) { tkMapHost.pick(q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null); draw(); return; }
       draw(); var want = q.get('token'); if (want) setTimeout(function () { tkFocus(want); }, 60);
     });
     // Every foundation page shows its own tokens in the same tables (colours on Colors, and so on): an alias or a group's
@@ -2148,7 +2402,6 @@
         var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
         var tr = !e.target.closest('button, a') && e.target.closest('tr[data-token]'); if (tr) { openTokenPanel(tr.getAttribute('data-token'), tr.querySelector('[data-detail]')); return; }
         var a = e.target.closest('.cc-tk-alias'); if (a) { var name = a.getAttribute('data-alias'), to = tkRows.find(function (r) { return r.t.figma === name; }); if (to) go(to.coll, to.path.slice(0, -1).join('/'), name); return; }
-        var cr = e.target.closest('.cc-tk-crumb'); if (cr) go(cr.getAttribute('data-goto-coll'), cr.getAttribute('data-goto-group'));
       });
       return rows;
     };
@@ -2157,8 +2410,6 @@
       if (e.target.closest('[data-tk-more]')) { draw._all = true; draw(); return; }
       var dt = e.target.closest('[data-detail]'); if (dt) { openTokenPanel(dt.getAttribute('data-detail'), dt); return; }
       var tr = !e.target.closest('button, a') && e.target.closest('tr[data-token]'); if (tr) { openTokenPanel(tr.getAttribute('data-token'), tr.querySelector('[data-detail]')); return; }
-      var cr = e.target.closest('.cc-tk-crumb');
-      if (cr) { state.coll = cr.getAttribute('data-goto-coll'); state.group = cr.getAttribute('data-goto-group'); draw(); var top = tk.querySelector('.cc-tk'); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' }); return; }
       var a = e.target.closest('.cc-tk-alias'); if (!a) return;
       var name = a.getAttribute('data-alias'), to = tkRows.find(function (r) { return r.t.figma === name; }); if (!to) return;
       // A step of its own in the browser's history, so Back returns to the token it was opened from (the owner's,
@@ -2206,5 +2457,6 @@
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);
     }
   }
-  if (!document.getElementById('tokens')) emptyPage('tokens', 'tokens', 'Foundations', 'Tokens', 'No tokens yet', 'Every variable of the system, in every mode, shows here once Figma is read.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('tokens')) emptyPage('tokens', 'tokens', 'Foundations', 'Tokens', 'No tokens yet', 'Every token of the system, in every mode, shows here once the system has them.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  typoSoon();
 
