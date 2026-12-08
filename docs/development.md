@@ -112,6 +112,20 @@ Neither fetches anything when the README is read, so there is nothing left to ti
 
 Drawing them here moves one risk, and it is worth naming. An outside renderer that fails shows a broken image, which anybody can see; a writer that fails leaves the last badge sitting there, still a badge, quietly out of date. So `badges.yml` also asks the state the way `release-due.yml` does — does the Scorecard badge still say what the API says, and has the suite's badge been written lately? — and opens one issue when it does not. `node lib/badges.mjs report` asks the same from a terminal and writes nothing.
 
+### The public example, and whether it is still being rebuilt
+
+The README shows one screen of real output: a control center this engine builds, published from the design system's own repository. Every merge here is meant to reach it, so what the README shows is what the engine does today.
+
+Nothing in this repository could see whether it did. It is the same quiet failure as the badges above, and it happened: the example sat six days behind `main` and no run anywhere went red, because a page that stops being rebuilt does not break. It keeps answering 200 with the last thing that was built, still a page, quietly describing an engine from last week.
+
+`example-fresh.yml` and `lib/example-fresh.mjs` ask the state daily. Every control center carries a build stamp in its head (`lib/stamp.mjs`), naming the engine commit it was built from, so the question is read from the published page itself: **how far behind `main` is the engine that built it, and since when?**
+
+- Asking the page, rather than the other repository's runs, is the point. When this went wrong, the build workflow had been disabled after failing, so it had no failing runs left to find — and the failures underneath it were GitHub Pages never having been configured there at all. Two layers deep, and neither visible from a run list.
+- A lag has to last to count: a merge that landed an hour ago is the example not having rebuilt yet, not a fault. The age is measured from the first commit the page missed, not the newest, so the question is how long it has been behind.
+- One issue, kept current while it lasts and closed when it comes right.
+
+`node lib/example-fresh.mjs report` asks the same from a terminal and writes nothing.
+
 ### When main itself goes red
 
 Main's ruleset now makes a branch catch up before it merges (`strict` is on, 1 December 2026). It did not until then, deliberately: with a quarter-hour suite and seven pull requests in a day, making every open branch rebase and run again after each merge serializes all of them.
