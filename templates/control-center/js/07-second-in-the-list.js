@@ -734,7 +734,8 @@
   // the commits that changed a component, from the components' changelogs.
   var RLOG = DATA.releaseLog || [];
   var DECISIONS = (DATA.decisions || []).slice();
-  if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length) {
+  // The contracts' changes and what a Figma branch would change open it too, alone as much as with the rest.
+  if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length || (DATA.contractChanges || []).length || DATA.figmaBranchChanges) {
     hr(); navLink('history');
     // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
@@ -1005,6 +1006,24 @@
           b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : []);
       });
     });
+    // What merging a Figma branch would change, said before it merges (--figma-branch): one row a contract, under
+    // Contracts, the branch named; nothing has changed yet, so no one is said to have done it.
+    (function (fb) {
+      if (!fb || !fb.changes) return;
+      var branch = fb.name ? 'the Figma branch ' + fb.name : 'a Figma branch';
+      if (!fb.changes.length) { add(fb.at, 'contracts', 'Contract', line('<strong>' + esc('Merging ' + branch + ' changes no contract') + '</strong>'), [], esc('Every component'), null, 'figma-branch:' + fb.at, null, []); return; }
+      fb.changes.forEach(function (c) {
+        var head = c.change === 'added' ? 'Would add this contract' : c.change === 'removed' ? 'Would remove this contract' : 'Would change this contract';
+        var whatHTML = function (w) { var m = /^(\S+)\s+(\S+)$/.exec(String(w || '')); return m ? esc(capital(m[1])) + ' ' + pill(m[2]) : esc(capital(w)); };
+        var items = (c.items || []).map(function (x) { return line(whatHTML(x.what) + esc(' ' + x.change + (x.detail ? ': ' + x.detail : '')) + (x.breaking ? ' <span class="pg-missing">' + esc('Breaks a product') + '</span>' : '')); }).join('');
+        var by = (c.usedBy || []).map(function (u) { return u.name; }).filter(Boolean);
+        var known = COMPONENTS.some(function (x) { return x.name === c.name; });
+        add(fb.at, 'contracts', 'Contract', line('<strong>' + esc(head) + '</strong> ' + esc('if ' + branch + ' merges')) + items +
+          (c.change === 'removed' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') +
+          (by.length ? line(quiet(esc('Used by ' + by.join(', ')))) : ''),
+          [], known ? pillsHTML([c.name]) : esc(c.name), null, 'figma-branch:' + fb.at, null, known ? [c.name] : []);
+      });
+    })(DATA.figmaBranchChanges);
     var stamp = function (s) { var t = Date.parse(s); return isNaN(t) ? 0 : t; };
     ROWS.sort(function (a, b) { return stamp(b.at) - stamp(a.at); });
     // A component's Activity: only the rows of the changes that affect it, the page's table otherwise as it is.
