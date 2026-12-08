@@ -96,8 +96,6 @@
 #cc-theme-panel .cc-panel-body .pg-inspect-head.cc-ts-pick-head { position: sticky; top: var(--ts-head, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); background: var(--cc-bg-2); border-bottom: var(--cc-line); border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; }   /* as a table's header: stays under the panel's own while its tokens scroll */
 .cc-ts-pick { overflow: visible; }
 .cc-ts-pick-trail { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-xs); min-width: 0; }
-.cc-ts-trail { padding: 0; border: 0; background: none; color: var(--cc-muted); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
-.cc-ts-trail:hover { color: var(--cc-text); }
 .cc-ts-trail-sep { color: var(--cc-muted); }
 
 .cc-ts-tok-group { margin: var(--cc-space-xl) 0 var(--cc-space-xs); padding-top: var(--cc-space-l); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); text-transform: none; }   /* each part of the component a section of its own */
@@ -171,10 +169,7 @@
 .cc-ts-bps .cc-ts-bp.cc-input { width: auto; }
 .cc-showroom-screen:has(> .cc-ts-row) { display: flex; background: transparent !important; }   /* the row as tall as the preview, its screens in the middle of it, the panel behind */
 /* Reset changes: the plainest of the page's buttons, words alone, before Cancel. */
-.cc-ts-reset { align-self: center; padding: 0 var(--cc-space-s); border: 0; background: none; color: var(--cc-text-2); font: inherit; font-size: var(--cc-s); font-weight: var(--cc-text-weight); text-decoration: underline; text-underline-offset: var(--cc-underline-offset); cursor: pointer; }
-.cc-ts-reset:not(:disabled):hover { color: var(--cc-text); }
-.cc-ts-reset:disabled { color: var(--cc-muted); cursor: not-allowed; opacity: 0.5; }   /* nothing to reset yet */
-.cc-ts-reset:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-ts-reset { align-self: center; padding: 0 var(--cc-space-s); }   /* its look the page's one text button (03) */
 /* A number's − and +, inside its field: before the number and after its unit. */
 .cc-ts-num .cc-ts-hex { width: 3.5ch; min-width: 0; }
 .cc-ts-num input:disabled ~ .cc-ts-step-btn, .cc-ts-num:has(input:disabled) .cc-ts-step-btn { opacity: 0.4; cursor: not-allowed; }

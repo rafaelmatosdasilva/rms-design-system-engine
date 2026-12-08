@@ -143,9 +143,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 .cc-chip--menu > .cc-chip-label { color: var(--cc-muted); }
 .cc-chip--menu > .cc-chip-n { margin-left: calc(-1 * var(--cc-space-xxs)); }   /* the chosen state's count 6px from its word */   /* its column's name, quieter than what is chosen (All, or a state), as the Brand selector's */
 .cc-dd-option[hidden] { display: none; }
-.cc-mx-clear { font: inherit; font-size: var(--cc-s); color: var(--cc-text-2); background: none; border: 0; padding: 0 var(--cc-space-s); cursor: pointer; text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
-.cc-mx-clear[hidden] { display: none; }
-.cc-mx-clear:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-mx-clear { padding: 0 var(--cc-space-s); }   /* its look the page's one text button (03) */
 .cc-chip-dd { position: relative; display: inline-flex; }
 .cc-chip--menu > .cc-dd-mark { margin-left: calc(-1 * var(--cc-space-xxs)); }
 .cc-chip-dd > .cc-select-list { right: auto; width: max-content; }
@@ -191,7 +189,6 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 .pg-shot img { display: block; width: 100%; height: auto; }
 .pg-mark { position: absolute; border: 2px solid var(--cc-accent); border-radius: var(--cc-radius-s); pointer-events: none; }
 /* The code a product writes for what the playground shows, with the system's button to copy it. */
-.pg-code-row { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .pg-code { border: var(--cc-line); overflow: clip; flex-direction: column; }
 .pg-code-head { gap: var(--cc-space-s); padding: var(--cc-space-xs) var(--cc-space-m); }
 .pg-code pre { flex: 1; min-height: 0; margin: 0; overflow: auto; line-height: var(--cc-lh); color: var(--cc-text); }
@@ -291,7 +288,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 /* The controls' width, dragged from the line between them and the stage (or the arrow keys on it): the same for every
    component, kept for the next visit, never narrower than the page's own width nor so wide the stage drops under its
    least. A double click puts it back. */
-:root.cc-panel-sized .pg-preview-card { grid-template-columns: minmax(min(100%, var(--cc-stage-min)), 1fr) max(min(340px, 100%), min(var(--pg-panel-w), 100% - var(--cc-stage-min))); }
+:root.cc-panel-sized .pg-preview-card { grid-template-columns: minmax(min(100%, var(--cc-stage-min)), 1fr) max(min(240px, 100%), min(var(--pg-panel-w), 100% - var(--cc-stage-min))); }
 .pg-panel-grip { position: absolute; top: 0; bottom: 0; right: calc(var(--cc-space-s) * -1); width: var(--cc-space-l); z-index: 3; display: flex; align-items: center; justify-content: center; cursor: col-resize; touch-action: none; }
 .pg-panel-grip::before { content: ''; width: var(--cc-space-xs); height: var(--cc-space-xxl); border-radius: var(--cc-radius-pill); background: var(--cc-a3); transition: background-color var(--cc-fast), height var(--cc-fast); }
 .pg-panel-grip:hover::before, .pg-panel-grip.is-dragging::before { background: var(--cc-a5); height: calc(var(--cc-space-xxl) * 2); }
@@ -306,7 +303,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
   --cc-checker: var(--cc-a1);
   background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%);
   background-size: 16px 16px; background-position: 0 0, 8px 8px; }   /* square: the stage's bars round its corners */
-.pg-actions { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
+.pg-actions { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }   /* the bar's one gap between buttons (the owner's, 8 December 2026) */
 .pg-actions:empty { display: none; }
 .pg-panel { display: flex; flex-direction: column; padding: var(--cc-space-l); }
 .pg-controls { display: flex; flex-direction: column; gap: 0; }   /* a property sheet: one row each, a line between */
@@ -354,7 +351,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 /* Variants: one option per row, its name, the component as drawn with it, and Try it to set it in the Playground. */
 .pg-variants { display: flex; flex-direction: column; gap: calc(var(--cc-space-l) + var(--cc-space-s)); }
 .pg-variant-row { display: grid; grid-template-columns: minmax(min(120px, 100%), 1fr) 3fr auto; gap: var(--cc-space-m); align-items: center; padding: var(--cc-space-m); }
-.pg-variant-stage { display: flex; align-items: center; min-width: 0; overflow: auto; padding-block: calc(var(--cc-space-xxl) + var(--cc-space-s) - var(--cc-space-m)); }   /* with its row's own room, 40px above and below the component: never cramped in its list */
+.pg-variant-stage { display: flex; align-items: center; justify-content: safe center; min-width: 0; overflow: auto; padding-block: calc(var(--cc-space-xxl) + var(--cc-space-s) - var(--cc-space-m)); }   /* with its row's own room, 40px above and below the component: never cramped in its list */
 @container (max-width: 720px) { .pg-preview-card, :root.cc-panel-sized .pg-preview-card { grid-template-columns: minmax(0, 1fr); } .pg-panel-grip { display: none; } .pg-preview-card > .pg-preview-col { border-bottom: var(--cc-line); } .pg-panel { min-width: 0; } }
 @media (max-width: 720px) { .pg-variant-row { grid-template-columns: 1fr auto; } .pg-variant-stage { grid-column: 1 / -1; grid-row: 2; } }
 .pg-anat-wrap { position: absolute; left: 0; top: 0; width: max-content; transform-origin: 0 0; }
@@ -367,9 +364,14 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .pg-anat-marks .pg-anat-space { z-index: 2; }
 .pg-anat-marks .pg-anat-num, .pg-anat-marks .pg-anat-lead { z-index: 3; pointer-events: none; }
 .pg-anat-marks [data-hit]:hover, .pg-anat-marks [data-hit].is-picked { outline: 2px solid var(--cc-accent); outline-offset: -1px; }
-/* Something picked: it stands out, the rest of the component dimmed around it and the other boxes faded. */
+/* Something picked: it stands out, the whole stage dimmed around it (.pg-anat-dim, below) and the other boxes faded. */
 .pg-anat-marks.has-pick [data-hit]:not(.is-picked):not(.is-inside) { opacity: 0.3; }
-.pg-anat-marks [data-hit].is-picked { z-index: 4; outline-width: 2px; box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--cc-bg) 60%, transparent); }
+.pg-anat-marks [data-hit].is-picked { z-index: 4; outline-width: 2px; }
+/* The dimming: one layer over the whole stage, the part picked cut out of it, the stage's bars over it (the owner's,
+   8 December 2026); a shadow of the part's own was cut off where the anatomy's scroll box ends. */
+.pg-preview-col > .pg-anat-dim { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--cc-bg) 60%, transparent); }
+.pg-preview-col > .pg-anat-dim[hidden] { display: none; }
+.pg-preview-col > .pg-stage-bar { position: relative; z-index: 4; }
 /* What sits inside the part picked, one level down: drawn over it, so a click picks it (as a double click does in Figma). */
 .pg-anat-marks .pg-anat-part.is-nested { z-index: 5; }
 .pg-anat-space { position: absolute; outline: 1px dotted var(--cc-muted); outline-offset: -1px; }   /* a padding or a gap: outlined, never coloured, so no colour is mistaken for a token's */
@@ -411,16 +413,18 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    thumbnail show it unmarked otherwise. The mark sits outside the flow, with no tint and no pointer, its name above its corner. */
 .pg-slot-host { position: relative; }
 .pg-slot-area.pg-slot-over { display: none; position: absolute; min-width: 0; min-height: 0; background: none; pointer-events: none; outline-offset: 2px; }
-.pg-anat-wrap .pg-slot-area.pg-slot-over, .pg-slots-shown .pg-slot-area.pg-slot-over { display: block; }   /* in Inspect, and while its button beside Inspect is pressed */
+.pg-slots-shown .pg-slot-area.pg-slot-over { display: block; }   /* while its button is pressed, on the stage and in Inspect */
+.pg-slots-hidden .pg-slot-area:not(.pg-slot-over) { outline: none; background: none; }   /* its button off: the room kept, unmarked */
+.pg-slots-hidden .pg-slot-area:not(.pg-slot-over)::after { content: none; }
 .pg-slot-area.pg-slot-over::after { inset: auto auto 100% 0; margin-bottom: var(--cc-space-xs); font-size: var(--cc-xs); }
 .pg-still, .pg-still * { transition: none !important; }   /* while its colours are measured */
 /* The system's modes inside the playground: the colour mode top left, a sizing collection top right, over the stage. */
 .pg-stage-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--cc-space-s); padding: var(--cc-space-s) var(--cc-space-m); }   /* the card's own edge and corners are the stage's */
-.pg-stage-bar--bottom > .pg-stage-mode { margin-left: auto; }   /* the colour mode at the bottom right */
-.pg-stage-bar[hidden], .pg-anat-line[hidden], .pg-anatomy[hidden] { display: none; }
-.pg-stage-tools { display: flex; gap: var(--cc-space-xs); margin-left: auto; }
-.pg-anat-line { margin: 0; font-size: var(--cc-s); color: var(--cc-text); min-width: 0; }
-.pg-preview-col > .pg-anatomy { display: flex; align-items: center; justify-content: safe center; overflow: auto; padding: var(--cc-space-xl); background-color: var(--cc-stage, var(--cc-bg)); }
+.pg-stage-bar[hidden], .pg-anatomy[hidden] { display: none; }
+.pg-stage-tools { display: flex; align-items: center; gap: var(--cc-space-s); margin-left: auto; }
+.pg-preview:not(.pg-preview--zoomed) > *, .pg-frame .pg-frame-box { zoom: var(--pg-zoom, 1); }
+.pg-preview--zoomed > :only-child { width: var(--pg-zoom-w); max-width: none; flex: none; scale: var(--pg-zoom, 1); transform-origin: 0 0; }   /* drawn larger (scale, apart from any transform of its own), never laid out again: a pinch never reflows it (the owner's, 8 December 2026) */   /* zoomed, its own width kept */   /* the zoom at the foot, on the live component too (the owner's, 8 December 2026) */
+.pg-preview-col > .pg-anatomy { display: flex; align-items: safe center; justify-content: safe center; overflow: auto; padding: var(--cc-space-xl); background: transparent; }   /* the stage's own ground shows through, as it does under the Playground (the owner's, 8 December 2026); zoomed past the stage, it scrolls from its start */
 .pg-preview-col > .pg-anatomy[hidden] { display: none; }   /* Done inspecting: the anatomy is gone, the Playground fills the stage */
 .pg-preview-col > .pg-anatomy .pg-anat-num, .pg-preview-col > .pg-anatomy .pg-anat-lead { display: none; }   /* the inspector names what is clicked, not a numbered list */
 .pg-stage-mode .cc-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -431,12 +435,12 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 @media (max-width: 1100px) { .pg-preview-card { --pg-stage-room: 64px; } }
 @media (max-width: 720px) { .pg-preview-card { --pg-stage-room: 40px; } }
 .pg-preview-col > .pg-preview, .pg-preview-col > .pg-anatomy, .pg-preview-col > .pg-frame { padding-top: var(--pg-stage-room); padding-bottom: var(--pg-stage-room); }
-.pg-frame { display: flex; align-items: safe center; justify-content: safe center; min-width: 0; padding: var(--cc-space-l); }
+.pg-frame { display: flex; align-items: safe center; justify-content: safe center; min-width: 0; padding: var(--cc-space-xl); }   /* the live stage's own padding, so a width chosen keeps the component where it was (the owner's, 8 December 2026) */
 .pg-frame-device { display: flex; flex-direction: column; gap: var(--cc-space-xs); max-width: 100%; }
 .pg-frame-label { font-size: var(--cc-s); color: var(--cc-muted); }
 .pg-frame-box { overflow: hidden; border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-stage, var(--cc-bg)); }
 .pg-frame-box > iframe { display: block; border: 0; transform-origin: 0 0; background: transparent; }
-.pg-frame-stage { padding: var(--cc-space-xl); display: flex; flex-wrap: wrap; gap: var(--cc-space-m); justify-content: center; align-items: flex-start; }
+.pg-frame-stage { padding: var(--cc-space-xl) 0; display: flex; flex-wrap: wrap; gap: var(--cc-space-m); justify-content: center; align-items: flex-start; }   /* the width set is all the component's: no room taken at its sides (the owner's, 8 December 2026) */
 .pg-missing { color: var(--cc-muted); }
 .pg-log-date { color: var(--cc-muted); }
 /* Where a commit changed things besides a component: the same link, quieter, so a component still reads first. */
@@ -1120,14 +1124,12 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .pg-par-table.cc-log :is(th, td):nth-child(4) { width: 22%; word-break: normal; }   /* Affects */
 .pg-par-table.cc-log :is(th, td):nth-child(5) { width: 14%; }   /* Done by: the names alone, one a line */
 .pg-par-table.cc-log tr.cc-log-more > td:nth-child(n) { width: auto; white-space: normal; }   /* a row under a shared date: its columns are What and Affects */
-.cc-log-only { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }   /* a ticket's count: its commits alone */
 /* A section of the documentation as one of these tables: its title the head, each row a name and its text. */
 .pg-inspect-head > h3 { font: inherit; color: inherit; margin: 0; }
 /* Every table's head stays in view as its rows scroll by, under whatever sticks at the top of its page (the page's
    title and size switch, a component's areas, the Status page's filter and counts: --pg-areas-h): the card's head first,
    the table's own head row under it (--pg-card-head-h). Its card clips, never hides, its overflow, so it can stick. */
 .pg-code-head { font-size: var(--cc-s); color: var(--cc-muted); }   /* the same head as the tokens card beside it */
-.pg-code-head > .cc-token-link { color: var(--cc-text); text-underline-offset: var(--cc-underline-offset); }   /* a plain action: the words, underlined */
 :is(.pg-inspect-head, .pg-code-head) { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px)); z-index: 6; border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; }   /* stuck, it keeps its card's top corners */
 
 /* Every card's stuck head (a table's head row, a card's own head) keeps a gap under the page's stuck bars: it stops
@@ -1141,7 +1143,7 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-section > .pg-areas ~ .pg-area { padding-top: 0; margin-top: var(--cc-stick-gap); }
 .pg-inspect-head ~ .pg-par-scroll .pg-par-table th { top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--pg-card-head-h, 0px)); }
 :is(.pg-par-card, .pg-inspect, .pg-code) { overflow-clip-margin: var(--cc-clip-m, var(--cc-radius)); }   /* room for the gap and the line it paints above itself (a plain length: the browser drops a calc() here) */
-.cc-tk-tables, .pg-code-row { overflow-x: clip; }   /* a row that runs to the window's edge: the cards' margin above stays, nothing spills past the side (a wide table showed 8px past the window, and the page scrolled sideways) */
+.cc-tk-tables { overflow-x: clip; }   /* a row that runs to the window's edge: the cards' margin above stays, nothing spills past the side (a wide table showed 8px past the window, and the page scrolled sideways) */
 :is(.pg-par-card:not(:has(> .pg-inspect-head)) .pg-par-table tr:first-child > th, .pg-inspect-head, .pg-code-head) { box-shadow: 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid), 0 calc(-1 * var(--cc-stick-gap)) 0 var(--cc-bg), var(--cc-strip-l, 0 0 transparent), var(--cc-strip-r, 0 0 transparent), var(--cc-th-line, 0 0 transparent); }   /* its top line, and the gap above it painted with the page */
 /* The outer heads' strips reach over the card's own side borders too, so no edge of the card shows above a stuck head
    in a system whose cards carry a real border. */
@@ -1362,3 +1364,24 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 .pg-optgrid-part { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
 .pg-optgrid-detail { margin-top: var(--cc-space-m); }
 .cc-optgrid th[scope="row"] { white-space: nowrap; }
+
+/* Layers (the owner's, 8 December 2026): the parts as a tree, a row each, its mark, its name, another component's name
+   at the end when it is one (opened one level); the one picked in Inspect selected. */
+.pg-layers { display: flex; flex-direction: column; padding: var(--cc-space-xs) var(--cc-space-s); }
+.pg-layer { display: flex; align-items: center; gap: var(--cc-space-xs); min-height: var(--cc-control-h-s); padding-right: var(--cc-space-s); border-radius: var(--cc-radius-s); color: var(--cc-text-2); font-size: var(--cc-s); cursor: pointer; }
+.pg-layer:hover, .pg-layer:focus-visible { background: var(--cc-hover-fill); color: var(--cc-text); }
+.pg-layer[aria-selected="true"] { background: color-mix(in srgb, var(--cc-accent) 16%, transparent); color: var(--cc-text); }
+.pg-layer-caret { flex: none; width: var(--cc-space-m); text-align: center; font-size: var(--cc-xs, 0.75rem); }
+.pg-layer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-layer--inst > .cc-link-mark { color: var(--cc-accent); }
+.pg-preview-col > .pg-layer-ghost { position: absolute; z-index: 3; pointer-events: none; outline: 2px solid var(--cc-accent); outline-offset: -1px; }
+.pg-preview-col > .pg-layer-ghost[hidden] { display: none; }
+/* What is picked, at the top of the column on every view: its path (each step a way back up), Whole component to let
+   go; a part that is another component says so, with a link to its page. */
+.pg-pick { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--cc-space-s); row-gap: var(--cc-space-xxs); padding: var(--cc-space-s) var(--cc-space-m); border-bottom: var(--cc-line); font-size: var(--cc-s); }
+.pg-pick-note { margin: 0; color: var(--cc-text-2); }   /* what Inspect reads, when it cannot read the story itself */
+.pg-pick[hidden] { display: none; }
+.pg-pick-trail { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-xs); flex-basis: 100%; color: var(--cc-text-2); }
+.pg-pick-name { font-size: var(--cc-xl); color: var(--cc-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* what is picked: the strongest line of the column */
+span.pg-pick-inst { display: inline-flex; align-items: center; gap: var(--cc-space-xxs); color: var(--cc-text-2); white-space: nowrap; }
+.pg-pick-inst { margin-left: var(--cc-space-xs); align-self: center; }

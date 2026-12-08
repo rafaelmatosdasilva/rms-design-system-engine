@@ -338,21 +338,62 @@ test('in the browser: no script error, a control changes the real component, the
     // system's own button.
     assert.equal(await run(`document.querySelector('#c-chip .pg-code code').textContent`), '<Chip Size="L" Icon={false} Label="Filter" />');
     assert.equal(await run(`document.querySelector('#c-chip .pg-code [data-copy]').tagName`), 'BUTTON');
-    // Inspect sits in the bar above the stage, not with the props.
+    // Inspect sits with the stage's tools, a mark with its name said and on hover, not with the props.
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-actions button')].map((b) => b.textContent).filter((x) => /Inspect|specs/i.test(x)).join()`), '');
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-stage-bar--top .pg-stage-tools button')].map((b) => b.textContent).join()`), 'Inspect');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-stage-bar--tools .pg-stage-tools button')].map((b) => b.textContent + ':' + b.title + ':' + !!b.querySelector('svg') + ':' + b.matches('.cc-btn.cc-btn--square:not(.cc-btn--icon)')).join()`), 'Resize:Resize:true:true,Inspect:Inspect:true:true,Figma beside the code:Figma beside the code:true:true', 'the tools plain square buttons down the stage\'s left, Figma beside the code one of them (the owner\'s, 8 December 2026)');
+    assert.equal(await run(`!!document.querySelector('#c-chip .pg-all-variants, #c-chip .pg-vpick .cc-btn--square')`), false, 'no All variants side by side: Select variant alone (the owner\'s, 8 December 2026)');
+    // Select variant at the top of the properties (the owner's, 8 December 2026): it lists each group's choices by name,
+    // the one in the Playground checked; a click sets it and closes the list, the properties under it showing it.
+    assert.equal(await run(`(() => { const b = document.querySelector('#c-chip .pg-vpick-btn'); return b.querySelector('.cc-dd-label').textContent + '|' + b.querySelector('.cc-dd-value').textContent + '|' + b.getAttribute('aria-expanded') + '|' + document.querySelector('#c-chip .pg-vlist').hidden + '|' + !!document.querySelector('#c-chip [data-left-go]'); })()`), 'Variant|L · Off|false|true|false', 'the page\'s dropdown, saying the variant in the Playground');
+    await run(`document.querySelector('#c-chip .pg-vpick-btn').click()`);
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-vgroup')].map((g) => g.getAttribute('aria-label') + ':' + [...g.querySelectorAll('.pg-vitem')].map((x) => x.textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join('|')).join()`), 'Size:M|L*,Icon:Off*|On');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-vitem')].every((x) => x.matches('.cc-dd-option') && x.lastElementChild.matches('.cc-flyout-on'))`), true, 'the page\'s list option, its check at the right');
+    await run(`[...document.querySelectorAll('#c-chip .pg-vitem')].find((x) => x.textContent === 'M').click()`);
+    assert.equal(await run(`document.querySelector('#c-chip .pg-preview .chip').classList.contains('chip--l') + '|' + document.querySelector('#c-chip .pg-vlist').hidden + '|' + [...document.querySelectorAll('#c-chip .pg-vitem[aria-checked="true"]')].map((x) => x.textContent).join() + '|' + document.querySelector('#c-chip .pg-vpick-btn .cc-dd-value').textContent`), 'false|true|M,Off|M · Off');
+    await run(`document.querySelector('#c-chip .pg-vpick-btn').click()`);
+    await run(`[...document.querySelectorAll('#c-chip .pg-vitem')].find((x) => x.textContent === 'L').click()`);
+    assert.equal(await run(`!!document.querySelector('#c-chip .pg-stage-bar--bottom') + '|' + !!document.querySelector('#c-chip .pg-anat-line')`), 'false|false', 'one bar, no hint line (the owner\'s, 8 December 2026)');
+    // The sizing by the system's own modes (the owner's, 8 December 2026): this system's Sizing has one mode, so no
+    // control at all; with more, one square button showing the size now and its flyout of every size (checked below).
+    assert.equal(await run(`document.querySelector('#c-chip .pg-stage-size').children.length + '|' + document.querySelector('#c-chip .pg-stage-bar--tools').hidden`), '0|false', 'one sizing mode: no control, the tools still shown');
+    // Three columns (the owner's, 8 December 2026): the properties alone at the left, the stage, the layers, tokens and code at the right.
+    assert.equal(await run(`(() => { const card = document.querySelector('#c-chip .pg-preview-card'); return [...card.children].filter((k) => k.offsetParent).map((k) => (k.className.match(/pg-panel--props|pg-preview-col|pg-panel--side/) || [''])[0]).filter(Boolean).join() + '|' + !!card.querySelector('.pg-panel--props .pg-controls > *') + '|' + [...card.querySelectorAll('.pg-panel--side [data-pane-go]')].map((b) => b.dataset.paneGo).join() + '|' + card.querySelectorAll('.pg-panel-grip').length; })()`), 'pg-panel--props,pg-preview-col,pg-panel--side|true|props,layers,tokens,code|2');
+    // Wide, Properties is no pane of the switch (its own column); narrow it is one, open at first (the owner's, 8 December 2026).
+    assert.equal(await run(`(() => { const card = document.querySelector('#c-chip .pg-preview-card'), one = getComputedStyle(card).gridTemplateColumns.trim().split(/\\s+/).length === 1, b = card.querySelector('[data-pane-go="props"]'); return [one === card.classList.contains('pg-pane-narrow'), (getComputedStyle(b).display === 'none') === !one, !one || (b.getAttribute('aria-pressed') === 'true' && [...card.querySelectorAll('.pg-panel--side .pg-panel-pane')].every((p) => !p.offsetParent))].join('|'); })()`), 'true|true|true', 'Properties a pane of the switch only on a narrow page, open at first there');
+    // The tokens' names as wide as the longest too (the owner's, 8 December 2026): measured once their pane shows.
+    assert.equal(await run(`(() => { document.querySelector('#c-chip [data-pane-go="tokens"]').click(); return 'ok'; })()`), 'ok');
+    for (let i = 0; i < 40 && !(await run(`document.querySelector('#c-chip .pg-panel--side .pg-panel-pane[data-pane="tokens"]').style.getPropertyValue('--pg-name-fit')`)); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await run(`(() => { const p = document.querySelector('#c-chip .pg-panel--side .pg-panel-pane[data-pane="tokens"]'); const cells = [...p.querySelectorAll('.pg-tokens tr > :first-child')]; return !!p.style.getPropertyValue('--pg-name-fit') + '|' + cells.filter((t) => t.scrollWidth > t.clientWidth + 1).length; })()`), 'true|0');
+    await run(`document.querySelector('#c-chip [data-pane-go="layers"]').click()`);
+    // The properties' names as wide as the longest, none cut (the owner's, 8 December 2026).
+    for (let i = 0; i < 40 && !(await run(`document.querySelector('#c-chip .pg-panel--props .pg-panel-pane[data-pane="props"]').style.getPropertyValue('--pg-name-fit')`)); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await run(`(() => { const p = document.querySelector('#c-chip .pg-panel--props .pg-panel-pane[data-pane="props"]'); return /^\\d+px$/.test(p.style.getPropertyValue('--pg-name-fit')) + '|' + [...p.querySelectorAll('.pg-ctl-label')].filter((l) => l.scrollWidth > l.clientWidth + 1).length; })()`), 'true|0');
+    // Width lives on the component, not in the Properties column: a handle each side, shown only once the dock's Resize
+    // is on, and Reset width under it only once the width is changed.
+    const resizeBtn = `[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => b.title === 'Resize')`;
+    assert.equal(await run(`!!document.querySelector('#c-chip .pg-panel .pg-width') + '|' + document.querySelectorAll('#c-chip .pg-wsize > .pg-wgrip[role="separator"]').length + '|' + document.querySelector('#c-chip .pg-wsize').hidden + '|' + document.querySelector('#c-chip .pg-wreset').hidden`), 'false|2|true|true');
+    await run(`${resizeBtn}.click()`);
+    assert.equal(await run(`${resizeBtn}.getAttribute('aria-pressed') + '|' + document.querySelector('#c-chip .pg-wsize').hidden + '|' + [...document.querySelectorAll('#c-chip .pg-wgrip')].every((g) => !g.hidden) + '|' + document.querySelector('#c-chip .pg-wreset').hidden`), 'true|false|true|true');
     assert.equal(await run(`document.querySelectorAll('#c-chip .pg-preview [data-hit]').length`), 0);
     // No Full width button: the preview card keeps its layout.
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-actions button')].some((b) => b.textContent === 'Full width')`), false);
     // Width: a chosen width draws it in a frame of that width with the page's own stylesheets; Fit brings the live
     // preview back.
-    await run(`document.querySelector('#c-chip .pg-width [data-v="phone"]').click()`);
-    assert.equal(await run(`document.querySelector('#c-chip .pg-preview').hidden`), true);
+    await run(`(() => { const h = location.hash.replace(/([?&])width=[^&]*&?/, '$1').replace(/[?&]$/, ''); location.hash = h + (h.includes('?') ? '&' : '?') + 'width=phone'; })()`);
+    await until(`document.querySelector('#c-chip .pg-preview').hidden`, (v) => v === true, 'the frame at the width the link names');
     assert.equal(await run(`document.querySelector('#c-chip .pg-frame iframe').style.width`), '375px');
     assert.equal(await run(`(() => { const d = document.querySelector('#c-chip .pg-frame iframe').contentDocument; const e = d.querySelector('.pg-frame-stage .chip'); return !!e && d.defaultView.getComputedStyle(e).height; })()`), '32px', 'styled by the system in the frame, at the size set (L)');
     assert.match(await run(`document.querySelector('#c-chip .pg-frame-label').textContent`), /Phone.*375px wide/);
-    await run(`document.querySelector('#c-chip .pg-width [data-v="fit"]').click()`);
-    assert.equal(await run(`document.querySelector('#c-chip .pg-frame').hidden + '|' + document.querySelector('#c-chip .pg-preview').hidden`), 'true|false');
+    assert.equal(await run(`document.querySelector('#c-chip .pg-wreset').hidden`), false, 'Reset width once the width is changed');
+    await run(`document.querySelector('#c-chip .pg-wreset').click()`);
+    assert.equal(await run(`document.querySelector('#c-chip .pg-frame').hidden + '|' + document.querySelector('#c-chip .pg-preview').hidden + '|' + document.querySelector('#c-chip .pg-wreset').hidden`), 'true|false|true');
+    // A handle moved with the keyboard: the component drawn in a frame that much wider about its middle, its pixels in
+    // the chip and in the address; a width near a named one lands on it.
+    await run(`(() => { const g = document.querySelector('#c-chip .pg-wgrip[data-side="r"]'); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); })()`);
+    assert.match(await run(`document.querySelector('#c-chip .pg-frame iframe').style.width + '|' + document.querySelector('#c-chip .pg-wgrip[data-side="r"]').getAttribute('aria-valuenow') + 'px|' + location.hash`), /^(\d+)px\|\1px\|.*width=\1$/);
+    // Resize turned off puts the width back to Fit, the handles away.
+    await run(`${resizeBtn}.click()`);
+    assert.equal(await run(`document.querySelector('#c-chip .pg-wsize').hidden + '|' + document.querySelector('#c-chip .pg-frame').hidden + '|' + /width=/.test(location.hash)`), 'true|true|false');
     // A link to the variant: the props set away from their defaults in the address, kept as they change, and a link
     // opened sets them, the controls following.
     assert.equal(await run(`location.hash`), '#c-chip?Size=L');
@@ -365,7 +406,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelector('#c-chip .pg-preview .chip').classList.contains('chip--l') + '|' + [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'L')).value`), 'true|L', 'the dropdown follows the address');
     // Figma beside the code: the image of the variant set (Size=L), beside a still copy of it, or over it with a slider;
     // a variant Figma has no image of says so.
-    const figmaBtn = `[...document.querySelectorAll('#c-chip .pg-actions button')].find((b) => b.textContent === 'Figma')`;
+    const figmaBtn = `[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => b.title === 'Figma beside the code')`;
     await run(`${figmaBtn}.click()`);
     for (let i = 0; i < 40 && !(await run(`!!document.querySelector('#c-chip .pg-compare img')`)); i++) await new Promise((r) => setTimeout(r, 50));
     assert.equal(await run(`document.querySelector('#c-chip .pg-compare').hidden + '|' + document.querySelectorAll('#c-chip .pg-compare img').length + '|' + !!document.querySelector('#c-chip .pg-compare .chip[inert]')`), 'false|1|true');
@@ -381,7 +422,17 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
     // On a wide window, where the table shows every column (narrower, a column may be in the row's panel only).
     await atWidth(1200);
-    const tokenBtn = `document.querySelector('#c-chip .pg-par .cc-token-link[data-token="--chip-background"]')`;
+    // In the table a token is its name alone; the row's panel names it and has where it is used as a table (the owner's,
+    // 8 December 2026), never a link to open.
+    assert.equal(await run(`!!document.querySelector('#c-chip .pg-par table .cc-token-link')`), false, 'no token button inside a table row');
+    await run(`[...document.querySelectorAll('#c-chip .pg-par table tbody tr')].find((tr) => /--chip-background/.test(tr.textContent)).click()`);
+    await until(`!!document.querySelector('.cc-panel-body .cc-users-grid')`, (v) => v === true, 'the row panel has where the token is used');
+    assert.match(await run(`document.querySelector('.cc-panel-body .cc-users-grid').closest('.cc-panel-body').textContent`), /Code--chip-background.*Where it is used.*Component.*chip/s);
+    assert.equal(await run(`!!document.querySelector('.cc-panel-body .cc-users-grid').closest('.cc-panel-body').querySelector('.cc-token-link[data-token]')`), false, 'the panel names the token, no link');
+    await run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);   // the row panel closes
+    // A token's name, where a page still links it (a token's own page, a chain of tokens), opens its panel in place.
+    await run(`document.querySelector('#c-chip .pg-areas').insertAdjacentHTML('afterend', '<button type="button" class="cc-token-link" data-token="--chip-background" aria-expanded="false" aria-haspopup="dialog" id="tk-probe">--chip-background</button>')`);
+    const tokenBtn = `document.getElementById('tk-probe')`;
     const hashBefore = await run(`location.hash`);
     await run(`${tokenBtn}.click()`);
     assert.equal(await run(`${tokenBtn}.getAttribute('aria-expanded') + '|' + document.querySelector('.cc-token-pop').hidden + '|' + location.hash`), 'true|false|' + hashBefore);
@@ -389,6 +440,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.activeElement === document.querySelector('.cc-token-pop')`), true);
     await run(`document.querySelector('.cc-token-pop').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     assert.equal(await run(`document.querySelector('.cc-token-pop').hidden + '|' + (document.activeElement === ${tokenBtn})`), 'true|true');
+    await run(`${tokenBtn}.remove()`);
     await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
     await new Promise((r) => setTimeout(r, 200));
     // The full view of what uses a token stays at its address.
@@ -465,13 +517,29 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'a11y').click()`);
     assert.match(await run(ROW_FULL(`[...document.querySelectorAll('#c-chip .pg-a11y-rows tr')].find((r) => r.querySelector('.cc-todo-area') && /1\.4\.3 Contrast/.test(r.querySelector('.cc-todo-area').textContent))`)), /\d+\.\d:1.*(Met|Issues)/s, 'measured again in the other mode');
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
-    // The tokens first, the code on their right, as tall as what it holds and never taller than the tokens.
-    assert.equal(await run(`!!document.querySelector('#c-chip .pg-code-row > :first-child .pg-tokens') && document.querySelector('#c-chip .pg-code-row > :last-child').classList.contains('pg-code')`), true);
-    assert.equal(await run(`(() => { const c = document.querySelector('#c-chip .pg-code'), t = document.querySelector('#c-chip .pg-tokens').closest('.pg-inspect'); return Math.abs(c.offsetTop - t.offsetTop) > 2 || (c.offsetHeight <= t.offsetHeight + 1 && c.offsetHeight < t.offsetHeight - 2); })()`), true, 'one line of code is not stretched to the tokens');
+    // At the stage's right, one column: its layers, the tokens behind what is drawn or its code, chosen with the page's
+    // own icon switch, the layers first; the properties have the left column to themselves (the owner's, 8 December 2026).
+    assert.deepEqual(JSON.parse(await run(`JSON.stringify([...document.querySelectorAll('#c-chip .pg-panel-seg [data-pane-go]')].map((b) => b.getAttribute('data-pane-go') + ':' + b.getAttribute('aria-pressed')))`)), ['props:false', 'layers:true', 'tokens:false', 'code:false']);
+    // Layers: the parts as a tree, on and off Inspect.
+    assert.match(await run(`[...document.querySelectorAll('#c-chip .pg-layer')].map((r) => r.getAttribute('aria-level') + ':' + r.querySelector('.pg-layer-name').textContent).join()`), /^1:chip,2:/, 'the component, then its parts one level in');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-panel-pane')].filter((p) => !p.hidden).map((p) => p.dataset.pane).join()`), 'props,layers');
+    assert.equal(await run(`!!document.querySelector('#c-chip .pg-panel-pane[data-pane="tokens"] .pg-tokens') && !!document.querySelector('#c-chip .pg-panel-pane[data-pane="code"] .pg-code [data-copy]')`), true);
+    await run(`document.querySelector('#c-chip [data-pane-go="tokens"]').click()`);
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-panel-pane')].filter((p) => !p.hidden).map((p) => p.dataset.pane).join()`), 'props,tokens');
+    await run(`document.querySelector('#c-chip [data-pane-go="layers"]').click()`);
+    // Variants is no area of its own: Select variant chooses one, and a prop with options spreads them over the stage,
+    // a click on one setting it.
+    assert.equal(await run(`!!document.querySelector('#c-chip .pg-areas [data-v="variants"]')`), false);
+    if (await run(`!!document.querySelector('#c-chip .pg-spread-btn')`)) {
+      await run(`document.querySelector('#c-chip .pg-spread-btn').click()`);
+      assert.ok(await run(`document.querySelectorAll('#c-chip .pg-spread-cell').length`) > 1, 'every option side by side');
+      await run(`document.querySelector('#c-chip .pg-spread-cell[aria-pressed="false"]').click()`);
+      assert.equal(await run(`document.querySelector('#c-chip .pg-spread-box').hidden`), true, 'one chosen: the stage again');
+    }
     // The page in areas, one at a time, switched with the system's own control; the chosen one stays for the next view.
     // Built with only where the component is made of others (the chip is not); Used in only once products' pages are
     // read (this system names none). Decisions, since the difference this system kept on the chip is read at last.
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.textContent.split(',')[0]).join()`), 'Playground,Variants,Parity,Rules,Accessibility,Documentation,Motion,Code,Decisions,Activity', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.textContent.split(',')[0]).join()`), 'Playground,Parity,Rules,Accessibility,Documentation,Motion,Code,Decisions,Activity', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'parity');
@@ -499,25 +567,27 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
     assert.equal(await run(`document.querySelector('#c-chip .pg-anatomy').hidden`), true, 'off until asked for');
     const liveH = await run(`document.querySelector('#c-chip .pg-preview .chip').getBoundingClientRect().height`);
-    await run(`document.querySelector('#c-chip .pg-stage-tools button').click()`);
+    await run(`[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => /nspect/.test(b.textContent)).click()`);
     // Drawn on the next frame: waited for, as a busy machine can take longer than a fixed pause.
     for (let i = 0; i < 60 && !(await run(`document.querySelectorAll('#c-chip .pg-anat-space').length`)); i++) await new Promise((r) => setTimeout(r, 50));
-    assert.equal(await run(`document.querySelector('#c-chip .pg-stage-tools button').getAttribute('aria-pressed') + '|' + document.querySelector('#c-chip .pg-preview').hidden`), 'true|true', 'the inspector in the live component\'s place');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => /nspect/.test(b.textContent)).getAttribute('aria-pressed') + '|' + document.querySelector('#c-chip .pg-preview').hidden`), 'true|true', 'the inspector in the live component\'s place');
     assert.ok(await run(`document.querySelectorAll('#c-chip .pg-anat-space').length`) >= 2);
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-anat-marks > *')].every((m) => { const b = getComputedStyle(m).backgroundColor; return m.classList.contains('pg-anat-num') || b === 'rgba(0, 0, 0, 0)'; })`), true, 'no colour fills on the drawing');
     assert.equal(await run(`document.querySelector('#c-chip .pg-anatomy .chip').closest('[inert]') !== null`), true, 'the copy is inert and hidden from assistive technology');
     assert.equal(await run(`document.querySelector('#c-chip .pg-anatomy .chip').getBoundingClientRect().height`), liveH, 'drawn at the size the Playground draws it');
-    assert.match(await run(`document.querySelector('#c-chip .pg-anat-line').textContent`), /Click a part, a padding or a gap/);
     // Clicked where a pointer would land, at the mark's centre, so the test also proves nothing covers it; what was hit
     // is said, so a miss names what lay on top rather than waiting for a line that never changes.
     const hitPad = await run(`(() => { const m = [...document.querySelectorAll('#c-chip .pg-anat-marks [data-hit]')].find((x) => /^chip padding/.test(x.dataset.hit)); m.scrollIntoView({ block: 'end' }); const r = m.getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const said = el ? el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\\s+/).join('.') : '') + (el.dataset && el.dataset.hit ? '[' + el.dataset.hit + ']' : '') : 'nothing'; const onIt = !!el && (el === m || m.contains(el)); if (el) el.click(); return (onIt ? 'mark|' : 'other|') + said + '|' + Math.round(r.top) + ',' + Math.round(r.height) + '|' + innerHeight; })()`);
     assert.match(hitPad, /^mark\|/, `the padding mark is what a pointer reaches at its centre (hit: ${hitPad})`);
     // Read once the click has been taken, not on the next line: a slow runner read the line before it, still saying
     // to click a part.
-    assert.match(await until(`document.querySelector('#c-chip .pg-anat-line').textContent`, (v) => /^chip padding/.test(v), 'the line after the click'), /^chip padding \w+ {2}· {2}--padding-[a-z]+/, 'one line: what it is and its value');
+    assert.match(await until(`document.querySelector('#c-chip .pg-pick').textContent`, (v) => /chip padding/.test(v), 'the column after the click'), /chip padding \w+$/, 'what it is, in the column');
+    assert.match(await run(`document.querySelector('#c-chip .pg-tokens').textContent`), /--padding-[a-z]+/, 'its value in Tokens, beside');
+    assert.match(await run(`document.querySelector('#c-chip .pg-pick').hidden + '|' + document.querySelector('#c-chip .pg-pick').textContent`), /^false\|chipchip padding \w+$/, 'what is picked at the top of the column, in one line, the component\'s name first and a way back to the whole');
     assert.equal(await run(`document.querySelectorAll('#c-chip .pg-anat-marks .is-picked').length`), 1);
     await run(`[...document.querySelectorAll('#c-chip .pg-anat-marks [data-hit]')].find((x) => /^part 1/.test(x.dataset.hit)).dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-    assert.match(await until(`document.querySelector('#c-chip .pg-anat-line').textContent`, (v) => /color/.test(v), 'the line after the click on the label'), /color.*--chip-text/, 'the label: its colour');
+    assert.match(await until(`document.querySelector('#c-chip .pg-tokens').textContent`, (v) => /--chip-text/.test(v), 'Tokens after the click on the label'), /color.*--chip-text/, 'the label: its colour, in Tokens');
+    assert.equal(await run(`document.querySelector('#c-chip .pg-layer[aria-selected="true"]') !== null`), true, 'Layers follows what is picked');
     // Picked: it stands out, the other boxes faded around it.
     assert.equal(await run(`(() => { const ms = document.querySelector('#c-chip .pg-anat-marks'), other = [...ms.querySelectorAll('[data-hit]')].find((x) => !x.classList.contains('is-picked')); return ms.classList.contains('has-pick') + '|' + getComputedStyle(other).opacity; })()`), 'true|0.3');
     // Nested: the component itself picked, what sits inside it is drawn as parts too, one level down, and a click on
@@ -526,10 +596,11 @@ test('in the browser: no script error, a control changes the real component, the
     const nested = await run(`[...document.querySelectorAll('#c-chip .pg-anat-marks .is-nested')].map((x) => x.dataset.hit)`);
     assert.ok(nested.length && nested.every((k) => /^part 0 chip > \d+ /.test(k)), 'the parts inside it: ' + nested);
     await run(`document.querySelector('#c-chip .pg-anat-marks .is-nested').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-    assert.match(await until(`document.querySelector('#c-chip .pg-anat-line').textContent`, (v) => /^chip › /.test(v), 'the line after the click inside it'), /^chip › /, 'the path to what is picked');
+    assert.match(await until(`document.querySelector('#c-chip .pg-pick .pg-pick-name') && document.querySelector('#c-chip .pg-pick .pg-pick-name').textContent`, (v) => v && !/padding/.test(v), 'the column after the click inside it'), /\w/, 'what is picked inside it, named in the column');
     // A click on the stage outside the component lets go of what is picked.
     await run(`document.querySelector('#c-chip .pg-anatomy').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
     assert.equal(await run(`document.querySelectorAll('#c-chip .pg-anat-marks .is-picked').length + '|' + document.querySelector('#c-chip .pg-anat-marks').classList.contains('has-pick')`), '0|false');
+    assert.equal(await run(`document.querySelector('#c-chip .pg-pick').hidden`), true, 'nothing picked: the column shows the whole component again');
     // A mode switched while inspecting reaches the drawing: the inspector carries the Playground's modes.
     const tplSrc = templateText();
     assert.match(tplSrc, /SGModes\.controls\(preview, function \(\) \{ refresh\(\); if \(inspecting\) requestAnimationFrame\(drawAnatomy\); \}/);
@@ -545,25 +616,38 @@ test('in the browser: no script error, a control changes the real component, the
     for (let i = 0; i < 60 && !/Typed words/.test(await run(`document.querySelector('#c-chip .pg-anatomy').textContent`)); i++) await new Promise((r) => setTimeout(r, 50));
     assert.match(await run(`document.querySelector('#c-chip .pg-anatomy').textContent`), /Typed words/, 'the inspector follows a text typed');
     // A Width chosen while inspecting: the anatomy is drawn at that width, never beside the width's frame.
-    await run(`[...document.querySelectorAll('#c-chip .pg-width [data-v]')].find((b) => b.dataset.v === 'phone').click()`);
+    await run(`(() => { const h = location.hash.replace(/([?&])width=[^&]*&?/, '$1').replace(/[?&]$/, ''); location.hash = h + (h.includes('?') ? '&' : '?') + 'width=phone'; })()`);
     for (let i = 0; i < 60 && (await run(`(document.querySelector('#c-chip .pg-anat-wrap') || {}).style?.width || ''`)) !== '375px'; i++) await new Promise((r) => setTimeout(r, 50));
     assert.equal(await run(`['.pg-preview', '.pg-frame', '.pg-anatomy'].map((q) => getComputedStyle(document.querySelector('#c-chip ' + q)).display).join() + '|' + document.querySelector('#c-chip .pg-anat-wrap').style.width`), 'none,none,flex|375px');
-    await run(`[...document.querySelectorAll('#c-chip .pg-width [data-v]')].find((b) => b.dataset.v === 'fit').click()`);
+    // Inspecting at a width: Reset width under the anatomy, its handles on it (Resize and Inspect together).
+    assert.equal(await run(`!document.querySelector('#c-chip .pg-wsize').hidden && !document.querySelector('#c-chip .pg-wreset').hidden`), true);
+    await run(`(() => { const h = location.hash.replace(/([?&])width=[^&]*&?/, '$1').replace(/[?&]$/, ''); location.hash = h + (h.includes('?') ? '&' : '?') + 'width=fit'; })()`);
+    // Zoom while inspecting: the anatomy and its marks drawn larger, over the stage's own ground (no colour of its own).
+    await run(`document.querySelector('#c-chip .pg-zoom [data-zoom="1"]').click()`);
+    for (let i = 0; i < 60 && !/1\.5/.test(await run(`(document.querySelector('#c-chip .pg-anat-wrap') || {}).style?.transform || ''`)); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await run(`document.querySelector('#c-chip .pg-zoom-level').textContent + '|' + document.querySelector('#c-chip .pg-anat-wrap').style.transform + '|' + getComputedStyle(document.querySelector('#c-chip .pg-anatomy')).backgroundColor + '|' + document.querySelector('#c-chip .pg-zoom [data-zoom="1"]').title`), '150|scale(1.5)|rgba(0, 0, 0, 0)|Zoom in (150%)', 'two square buttons, the level in the tip (the owner\'s, 8 December 2026)');
     // Done inspecting: the live component back in its place.
-    await run(`document.querySelector('#c-chip .pg-stage-tools button').click()`);
-    assert.equal(await run(`document.querySelector('#c-chip .pg-preview').hidden + '|' + document.querySelector('#c-chip .pg-anatomy').hidden + '|' + document.querySelector('#c-chip .pg-stage-tools button').textContent`), 'false|true|Inspect');
+    await run(`[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => /nspect/.test(b.textContent)).click()`);
+    assert.equal(await run(`document.querySelector('#c-chip .pg-preview').hidden + '|' + document.querySelector('#c-chip .pg-anatomy').hidden + '|' + [...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => /nspect/.test(b.textContent)).textContent`), 'false|true|Inspect');
     assert.equal(await run(`getComputedStyle(document.querySelector('#c-chip .pg-anatomy')).display + '|' + document.querySelector('#c-chip .pg-anatomy').childElementCount`), 'none|0', 'nothing of the anatomy left beside the Playground');
-    // Variants: every option of each variant prop and both sides of each on/off prop, one per row, drawn by the Playground and copied still; the Playground
-    // keeps what was set, and Try it sets the option there.
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'variants').click()`);
-    for (let i = 0; i < 60 && !(await run(`document.querySelectorAll('#c-chip .pg-variant-row').length`)); i++) await new Promise((r) => setTimeout(r, 50));
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-variant-group')].map((g) => g.querySelector('h3').textContent + ':' + [...g.querySelectorAll('.pg-variant-row > .pg-ctl-label')].map((l) => l.textContent).join('|')).join()`), 'Size:M|L (in the Playground),Icon:false (in the Playground)|true', 'an on/off prop shows both sides too');
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-variant-group')[0].querySelectorAll('.pg-variant-row')].map((r) => r.querySelector('.pg-variant-stage .chip').classList.contains('chip--l')).join()`), 'false,true');
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-variant-row')].map((r) => r.getBoundingClientRect().left).every((x, i, a) => Math.abs(x - a[0]) < 1)`), true, 'one per row, never a grid');
-    assert.equal(await run(`document.querySelector('#c-chip .pg-variant-stage .chip').closest('[inert]') !== null`), true);
-    assert.equal(await run(`document.querySelector('#c-chip .pg-preview .chip').classList.contains('chip--l')`), true, 'the Playground as it was');
-    await run(`[...document.querySelectorAll('#c-chip .pg-variant-row [data-try]')][1].click()`);
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
+    assert.equal(await run(`document.querySelector('#c-chip .pg-zoom-level').textContent + '|' + document.querySelector('#c-chip .pg-zoom').hidden + '|' + getComputedStyle(document.querySelector('#c-chip .pg-preview > *')).scale + '|' + getComputedStyle(document.querySelector('#c-chip .pg-preview > *')).zoom`), '150|false|1.5|1', 'Done inspecting: the zoom kept, and on the live component, drawn larger by a scale, never laid out again (the owner\'s, 8 December 2026)');
+    // Ctrl or Cmd with 0 on the stage: back to 100%, the smallest, its − then off (the owner's, 8 December 2026).
+    await run(`(() => { const b = document.querySelector('#c-chip .pg-zoom [data-zoom="1"]'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: '0', ctrlKey: true, bubbles: true, cancelable: true })); })()`);
+    assert.equal(await run(`document.querySelector('#c-chip .pg-zoom-level').textContent + '|' + document.querySelector('#c-chip .pg-zoom [data-zoom="-1"]').disabled + '|' + document.querySelector('#c-chip .pg-preview').classList.contains('pg-preview--zoomed')`), '100|true|false');
+    // A pinch (Ctrl or Cmd with the wheel) zooms at the pointer: the point of the component under it stays under it, even
+    // while the component is still smaller than the stage (the owner's, 8 December 2026).
+    await run(`(() => { const pv = document.querySelector('#c-chip .pg-preview'), k = pv.firstElementChild.getBoundingClientRect(); window.__pinch = { x: k.left + k.width * 0.8, y: k.top + k.height * 0.7 }; pv.dispatchEvent(new WheelEvent('wheel', { deltaY: -60, ctrlKey: true, clientX: window.__pinch.x, clientY: window.__pinch.y, bubbles: true, cancelable: true })); })()`);
+    for (let i = 0; i < 40 && (await run(`document.querySelector('#c-chip .pg-zoom-level').textContent`)) === '100'; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await run(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), p = window.__pinch; return [Math.abs((p.x - k.left) / k.width - 0.8) < 0.01, Math.abs((p.y - k.top) / k.height - 0.7) < 0.01, +document.querySelector('#c-chip .pg-zoom-level').textContent > 150].join('|'); })()`), 'true|true|true', 'the point under the pointer kept, the zoom past 150%');
+    // Zoomed, the stage keeps its column's width (the zoom buttons never under the column beside) and the component its own size.
+    assert.equal(await run(`(() => { document.querySelector('#c-chip .pg-zoom').scrollIntoView({ block: 'center' }); const col = document.querySelector('#c-chip .pg-preview-col'), pv = document.querySelector('#c-chip .pg-preview'), k = pv.firstElementChild; return [Math.abs(pv.getBoundingClientRect().width - col.clientWidth) < 2, [...document.querySelectorAll('#c-chip .pg-zoom button')].every((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })].join('|'); })()`), 'true|true');
+    // Picking a part in Inspect, zoomed, never moves the component: its copy is drawn again where it was (the owner's, 8 December 2026).
+    const inspectBtn = `[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => /nspect/.test(b.title))`;
+    await run(`${inspectBtn}.click()`);
+    for (let i = 0; i < 40 && !(await run(`!!document.querySelector('#c-chip .pg-anatomy .pg-anat-marks [data-hit]')`)); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await run(`(() => { const ab = document.querySelector('#c-chip .pg-anatomy'); ab.scrollLeft = 40; ab.scrollTop = 30; const before = ab.scrollLeft + ',' + ab.scrollTop; [...ab.querySelectorAll('.pg-anat-marks [data-hit]')].pop().dispatchEvent(new MouseEvent('click', { bubbles: true })); return before === ab.scrollLeft + ',' + ab.scrollTop && before !== '0,0'; })()`), true, 'the scroll kept as a part is picked');
+    await run(`${inspectBtn}.click()`);
+    await run(`(() => { const b = document.querySelector('#c-chip .pg-zoom [data-zoom="1"]'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: '0', ctrlKey: true, bubbles: true, cancelable: true })); })()`);
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'docs').click()`);
     assert.equal(await run(`!!document.querySelector('#c-chip [data-area="docs"] .pg-anatomy')`), false, 'Documentation draws nothing of its own');
     // Do and Don't from the references, each with its caption, the do first: in its row's panel (the table is its task,
@@ -596,8 +680,9 @@ test('in the browser: no script error, a control changes the real component, the
     assert.match(await run(`(() => { const g = document.querySelector('#index .cc-card-grid'); const t = g.querySelector('.cc-thumb'); return getComputedStyle(g).gridTemplateColumns + '|' + getComputedStyle(t).height; })()`), /^(repeat\(2, [^|]+|\d+(\.\d+)?px \d+(\.\d+)?px)\|104px$/);
     assert.equal(await run(`(() => { const s = document.querySelector('#c-chip .pg-areas-scroll'), items = [...s.querySelectorAll('[data-v]')]; return s.scrollWidth > s.clientWidth && new Set(items.map((b) => Math.round(b.getBoundingClientRect().top))).size === 1 && document.documentElement.scrollWidth <= innerWidth; })()`), true, 'one row that scrolls, the page itself no wider than the screen');
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
-    assert.ok(await run(`(() => { const p = document.querySelector('#c-chip .pg-preview').getBoundingClientRect(), t = document.querySelector('#c-chip .pg-stage-bar--top').getBoundingClientRect(); return t.bottom <= p.top + 1; })()`), 'the bar sits above the stage, never over the component');
+    assert.ok(await run(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), t = document.querySelector('#c-chip .pg-stage-bar--tools').getBoundingClientRect(); return t.right <= k.left + 1 || t.bottom <= k.top + 1; })()`), 'the tools down the stage\'s side, never over the component');
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'log').click()`);
+    await new Promise((r) => setTimeout(r, 800));   // the strip glides the chosen tab to its middle
     assert.equal(await run(`(() => { const s = document.querySelector('#c-chip .pg-areas-scroll'), b = s.querySelector('[data-v="log"]').getBoundingClientRect(), r = s.getBoundingClientRect(); return s.scrollLeft > 0 && b.right <= r.right + 1; })()`), true, 'History scrolled into view');
     // On a phone a table of several columns keeps its most important ones and drops the rest (35-every-table-sorts.js):
     // its head row kept, its rows still rows, nothing wider than its card, every value carrying its column's name for
@@ -1258,7 +1343,7 @@ test('a control the system lacks: the page draws its default (segmented control,
   assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" data-cc-seg class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');   // marked, so its choice slides like every switch's
   // One segmented control on the page (the owner's, 7 December 2026): the choice outlined in the text colour, no fill.
   assert.match(tpl, /\.cc-switch--default > button:is\(\[aria-pressed="true"\], \.selected\)[^{]*\{ background: transparent; color: var\(--cc-text\); box-shadow: inset 0 0 0 var\(--cc-line-width, 1px\) var\(--cc-text\);/);
-  assert.match(tpl, /\.cc-switch--default > button \{[^}]*height: var\(--cc-control-h-s\);/, 'each option the small control\'s 32px, past 24px (WCAG 2.5.8)');
+  assert.match(tpl, /\.cc-switch--default > button \{[^}]*height: calc\(var\(--cc-control-h\) - 2 \* var\(--cc-line-width, 1px\)\);/, 'each option as tall as a button inside its line, 40px in all, past 24px (WCAG 2.5.8)');
   assert.doesNotMatch(tpl, /segHTML\((?:[^;]*?)\)\s*\+\s*'<\/div>'\s*:\s*''|segHTML\(\[\{ v: '', label: 'Not in the code yet'[^;]*\]\);/, 'every switch on the page is named');
   const cls = new Set(), attrs = {};
   const el = { classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, getAttribute: (a) => attrs[a] ?? null, setAttribute: (a, v) => { attrs[a] = v; }, removeAttribute: (a) => { delete attrs[a]; }, querySelector: () => null, dataset: {} };
@@ -1392,12 +1477,22 @@ test('status and coverage: only what the team said (Figma, the code, the authore
   assert.match(tpl, /Tests cover ' \+ esc\(String\(Math\.round\(c\.coverage\.lines\)\)\) \+ '% of its lines/);
   assert.match(tpl, /group\('Foundations', GROUPS\.foundations \|\| /);
   assert.doesNotMatch(tpl, /'Status: ' \+ kinds|Usage written: |Open the To do list/, 'the overview counts nothing of its own');
-  assert.match(tpl, /<div class="pg-stage-bar pg-stage-bar--top"><div class="pg-stage-mode"><\/div>/, 'the sizing mode in the bar above the stage');
-  assert.match(tpl, /<div class="pg-stage-bar pg-stage-bar--bottom"><div class="pg-actions"><\/div><p class="pg-anat-line" hidden><\/p><div class="pg-stage-mode"><\/div>/, 'the colour mode in the bar below it, at the right, a button that plays how it moves at its left');
+  assert.match(tpl, /<div class="pg-stage-bar pg-stage-bar--tools" role="toolbar" aria-orientation="vertical"[^>]*><div class="pg-stage-mode pg-stage-size"><\/div><div class="pg-stage-tools"><\/div><\/div>' \+/, 'one column of tools down the stage\'s left: the size, then the tools');
+  // A preview's sizing with two modes or more: the stage's flyout, a menu of radios (the owner's, 8 December 2026).
+  assert.match(tpl, /if \(axis\.values\.length < 2\) \{[^\n]*none\.hidden = true;[^\n]*\n\s*return flyControl\(axis, scope, onChange\);/);
+  assert.match(tpl, /role="menu"/); assert.match(tpl, /'menuitem' : 'menuitemradio'|menuitemradio/);
+  assert.match(tpl, /<div class="pg-stage-corner pg-stage-corner--play"><div class="pg-actions"><\/div><\/div><div class="pg-stage-corner pg-stage-corner--mode"><div class="pg-stage-mode"><\/div><\/div>/, 'what only some components have in the corners: Play at the top right, the colour mode at the bottom left (the owner\'s, 8 December 2026)');
+  assert.match(tpl, /<div class="pg-props-head"><span>Property<\/span><span>Value<\/span><\/div>/);
+  assert.match(tpl, /<div class="pg-vpick"><button type="button" class="cc-select-trigger pg-vpick-btn" aria-haspopup="true" aria-expanded="false"><span class="cc-dd-label">Variant<\/span><span class="cc-dd-value"><\/span>' \+ listMark\(\) \+ '<\/button><div class="cc-select-list pg-vlist" role="group" aria-label="Variants" hidden><\/div><\/div>/, 'Select variant alone, its list under it');
+  assert.match(tpl, /\.pg-preview-col > :is\(\.pg-wsize, \.pg-anat-dim, \.pg-stage-bar, \.pg-stage-corner, \.pg-zoom\)'\)/, 'every button on the stage takes the stage\'s own colour mode (the owner\'s, 8 December 2026)');
+  assert.match(tpl, /\.pg-stage-corner\[data-cc-scheme="dark"\], \.pg-zoom\[data-cc-scheme="dark"\]/, 'and its dark values');
+  assert.match(tpl, /\.pg-preview > \*, \.pg-frame-stage > \* \{ max-width: 100%; \}/, 'at a width chosen the component has the room the live stage gives it: a handle grabbed never narrows it (the owner\'s, 8 December 2026)');
+  assert.match(tpl, /<body style="margin:0;padding:0">/, 'the system\'s own body padding takes no room in the frame');
   assert.match(tpl, /\.pg-stage-mode \.cc-mode-label \{ position: absolute; width: 1px/, 'no visible label on the switches inside the playground');
   assert.match(tpl, /'<div class="pg-areas-scroll">' \+ tabsHTML\(|<div class="pg-areas-scroll">' \+ tabsHTML\(/, 'the areas are tabs');
   assert.match(tpl, /\.cc-tab\.is-on::after \{ content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var\(--cc-radius-pill\); background: var\(--cc-text\);/, 'the page\'s own tabs mark the chosen one with a line, in the system\'s colour');
-  assert.match(tpl, /if \(inspecting && WIDTH !== 'fit'\) showWidth\('fit'\);/, 'Inspect draws the component at Fit, in the middle of the stage');
+  assert.doesNotMatch(tpl, /if \(inspecting && WIDTH !== 'fit'\) showWidth\('fit'\);/, 'Inspect keeps the width set, so Resize and Inspect work together');
+  assert.match(tpl, /function wTarget\(\) \{ if \(inspecting\) return/, 'inspecting, the width handles sit on the anatomy');
   assert.match(tpl, /function tokenCard\(head, rows, cols\)/, 'colours, spacing and radii are lists in cards, the group as the head');
   assert.doesNotMatch(tpl, /Each swatch is the CSS variable itself/, 'no line under the colours title');
   assert.match(tpl, /a\.scoped && a\.attr === 'data-size'; \}, function \(a\) \{ return a\.scoped && a\.attr !== 'data-size'/, 'the sizing mode top left, the colour mode bottom right, inside the playground');
@@ -1498,7 +1593,7 @@ test('in the browser: with a width chosen, a link to another component opens it'
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     await new Promise((r) => setTimeout(r, 300));
-    await run(`document.querySelector('#c-chip .pg-width [data-v="desktop"]').click()`);
+    await run(`(() => { const h = location.hash.replace(/([?&])width=[^&]*&?/, '$1').replace(/[?&]$/, ''); location.hash = h + (h.includes('?') ? '&' : '?') + 'width=desktop'; })()`); await new Promise((r) => setTimeout(r, 300));
     await run(`document.querySelector('.cc-nav a[href="#c-button"]').click()`);
     await new Promise((r) => setTimeout(r, 500));
     assert.equal(await run(`[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`), 'c-button', errors.join('\n'));
@@ -1554,9 +1649,9 @@ test('a foundation shows every mode at once: a column per mode, no switch, the c
   assert.doesNotMatch(tpl, /\.cc-token-scroll \{ overflow-x/, 'never a sideways scroll');
 });
 
-// A control center rule: every component with variants has the Variants area, and on/off props count as variants (a
+// A control center rule: every component with variants has the Variants list, and on/off props count as variants (a
 // modal with Show Close Button and Show Actions has variants as much as a button with a Size).
-test('Variants: a component with a variant prop or an on/off prop has the area; text, slots and swaps alone do not', () => {
+test('Variants: a component with a variant prop or an on/off prop has the list; text, slots and swaps alone do not', () => {
   const tpl = templateText();
   const fn = (name) => tpl.slice(tpl.indexOf(`function ${name}(c)`), tpl.indexOf('\n  }', tpl.indexOf(`function ${name}(c)`)) + 4).replace(/^(function \w+\(c\) \{ return [^\n]*\})[\s\S]*$/, '$1');
   const variantRows = new Function(`${fn('variantProps')}\n${fn('variantRows')}\nreturn variantRows;`)();
@@ -1564,10 +1659,19 @@ test('Variants: a component with a variant prop or an on/off prop has the area; 
   assert.deepEqual(rows([{ type: 'BOOLEAN', label: 'Show Close Button', part: '.modal-close' }, { type: 'BOOLEAN', label: 'Show Actions', part: '.modal-footer' }, { type: 'TEXT', label: 'Title' }]), ['Show Close Button', 'Show Actions'], 'on/off props are variants');
   assert.deepEqual(rows([{ type: 'VARIANT', label: 'Size', options: [{ label: 'S' }, { label: 'M' }] }]), ['Size']);
   assert.deepEqual(rows([{ type: 'TEXT', label: 'Label' }, { type: 'SLOT', label: 'Slot' }, { type: 'INSTANCE_SWAP', label: 'Icon' }]), [], 'nothing to vary');
-  // The area and its tab follow the same rows.
-  // The grid of what each option changes opens it too.
-  assert.match(tpl, /\(ALL \|\| \(!variantRows\(c\)\.length && !\(c\.optionParts && c\.optionParts\.cells\.length\)\) \? '' : '<div class="pg-area" data-area="variants">/);
-  assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && \(variantRows\(c\)\.length \|\| \(c\.optionParts && c\.optionParts\.cells\.length\)\)\)/);
+  // Choosing a variant is the Playground's own list (the owner's, 8 December 2026); the Variants area holds only the grid of what each option changes.
+  assert.match(tpl, /\(ALL \|\| !\(c\.optionParts && c\.optionParts\.cells\.length\) \? '' : '<div class="pg-area" data-area="variants">/);
+  assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && c\.optionParts && c\.optionParts\.cells\.length\)/);
+  assert.match(tpl, /\.pg-preview-card:not\(\.pg-props-on\) > \.pg-panel--props[^{]*\{ display: none; \}/, 'narrow: the properties shown only as the switch\'s pane');
+  assert.match(tpl, /\.pg-preview-card\.pg-props-on > \.pg-panel--side > \.pg-panel-pane[^{]*\{ display: none; \}/, 'narrow: the side\'s panes hidden while Properties is open');
+  assert.match(tpl, /@media \(hover: hover\) and \(min-width: 721px\) \{\n[^}]*\}\n  \.pg-areas \.cc-tab:not\(\.is-on[^\n]*\.pg-par-status:not\(\.pg-par--differs\) \{ display: none; \}/, 'only red on closed tabs where names hide; every state on a phone or touch screen');
+  assert.match(tpl, /if \(\/:not\\\(\[\^\)\]\*:\(hover\|focus\|active\)\/\.test\(r\.selectorText\)\) return;/, 'a state inside :not() never copied onto a class (it would hold under the pointer too)');
+  assert.match(tpl, /\.pg-panel-pane:has\(> \.pg-controls > \.pg-empty--state\) > \.pg-props-head[^{]*\{ display: none; \}/, 'no Property and Value heads over an empty state');
+  assert.match(tpl, /\.pg-pan-ready, \.pg-pan-ready \* \{ cursor: grab !important;/, 'Space held over the stage: a hand, and a drag pans');
+  assert.match(tpl, /if \(e\.key !== ' ' \|\| e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey \|\| typing\(document\.activeElement\)/, 'never while typing in a field');
+  assert.match(tpl, /least = Math\.min\(k\.min, defaultW\(card, k\)\)/, 'the properties shrink to their least (240px), not only grow');
+  assert.match(tpl, /prop: '--pg-panel-w', cls: 'cc-panel-sized', min: 240 \}/, 'the layers, tokens and code shrink to 240px too');
+  assert.doesNotMatch(tpl, /pg-all-variants/, 'no All variants over the stage: Select variant chooses one');
 });
 
 test('Width: the modes Figma gives a viewport width, narrowest first; none, none', async () => {
@@ -1827,7 +1931,7 @@ test('Variants open with a component\'s combinations: every mix of the parts it 
   assert.match(tpl, /p\.type === 'BOOLEAN' && !!\(p\.on \|\| p\.off \|\| p\.part \|\| p\.showsPart\) && \/\^\(show\|has\)\/i\.test\(p\.label\)/);
   // A mix the code draws the same as another, or draws empty, is left out: the code's own logic decides.
   assert.match(tpl, /if \(!drawn \|\| seenMix\[mkey\]\) continue;/);
-  assert.match(tpl, /<h3>Combinations<\/h3>/);
+  assert.match(tpl, /title: 'Combinations', quiet: true/);   // its title said, not shown (the owner's, 8 December 2026)
   // Inspect finds a variable a brand writes with color-mix, by the colour the browser draws.
   assert.match(tpl, /var drawn = probeColor\(str\); return drawn && drawn !== str \? toRGBA\(drawn\) : null;/);
 });
@@ -1981,6 +2085,8 @@ test('the Status matrix: only an area\'s pill opens that area; hovering a row li
   assert.doesNotMatch(tpl, /\.cc-mx-go[ :{>]/, 'no arrow button of its own');
   assert.match(tpl, /\.cc-matrix \.cc-mx-row \.cc-btn--s \{ cursor: pointer; \}/);
   assert.match(tpl, /\.cc-btn--s:focus-visible \{ outline: 2px solid var\(--cc-accent\)/, 'the pill keeps its focus ring');
+  // No blue anywhere in the template (the owner's, 8 December 2026): its accent is the text's own colour in each mode.
+  assert.match(tpl, /--cc-text: #1c1c1e;[^\n]*--cc-accent: #1c1c1e;/); assert.match(tpl, /--cc-text: #e6e6e8;[^\n]*--cc-accent: #e6e6e8;/);
 });
 
 test('the Status cards\' tips stay short and fixed: 25 words at most, nothing made from data', () => {

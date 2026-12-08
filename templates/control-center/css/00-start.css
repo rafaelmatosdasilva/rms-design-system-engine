@@ -3,7 +3,7 @@
    token for falls back to the template's defaults: the browser's own colours (Canvas, CanvasText; near black and near
    white in a dark mode, never pure) and font, and a small
    type scale of its own (12, 14, 16 and 20px, and three display sizes); the control center check lists it. ──────────────────────────────────── */
-:root {
+:root, .pg-stage-bar[data-cc-scheme], .pg-stage-corner[data-cc-scheme], .pg-zoom[data-cc-scheme], .pg-wsize[data-cc-scheme], .pg-anat-dim[data-cc-scheme] {   /* a Playground stage's controls take the stage's own mode (data-cc-scheme), whatever the page's */
   /* The page's own two faces, the same on every system (the owner's, 1 December 2026): its words in Schibsted Grotesk,
      its labels, names, values, numbers and code in JetBrains Mono. */
   --cc-font-text: "Schibsted Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
@@ -17,7 +17,7 @@
   --cc-bg: #ffffff; --cc-bg-2: #f7f7f8; --cc-surface: #ffffff; --cc-stage: var(--cc-bg);
   /* A preview's stage in each mode, whatever the page's: the page's own light and dark backgrounds. */
   --cc-stage-light: #ffffff; --cc-stage-dark: #161618;
-  --cc-text: #1c1c1e; --cc-text-2: #3a3a3c; --cc-muted: #5f5f64; --cc-border: #8e8e93; --cc-accent: #0a5fb4;
+  --cc-text: #1c1c1e; --cc-text-2: #3a3a3c; --cc-muted: #5f5f64; --cc-border: #8e8e93; --cc-accent: #1c1c1e;   /* no blue anywhere: the accent (focus rings, marks) is the text's own colour (the owner's, 8 December 2026) */
   --cc-danger: #c62828; --cc-on-danger: #ffffff;   /* the page's own red for what cannot be undone (a delete): never the system's nor a theme's */
   /* The status colours: green done, yellow to check, red to fix, the page's own when the system has no token for one
      (its success, warning and error tokens win where it has them). Never the accent or the text colour: a bar or a dot
@@ -115,9 +115,9 @@
 /* The dark scheme, by the page's own attribute (data-cc-scheme, set from the device and on every switch): a change of
    attribute makes the browser work every colour out again, where light-dark() left some (a link, a line) in the old
    scheme. As light as the light roles above, so the system's own (CHROME, next) still win. */
-:where(:root)[data-cc-scheme="dark"] {
+:where(:root)[data-cc-scheme="dark"], .pg-stage-bar[data-cc-scheme="dark"], .pg-stage-corner[data-cc-scheme="dark"], .pg-zoom[data-cc-scheme="dark"], .pg-wsize[data-cc-scheme="dark"], .pg-anat-dim[data-cc-scheme="dark"] {
   --cc-bg: #161618; --cc-bg-2: #1e1e21; --cc-surface: #161618;
-  --cc-text: #e6e6e8; --cc-text-2: #d4d4d8; --cc-muted: #a1a1aa; --cc-border: #52525b; --cc-accent: #6cb4ff;
+  --cc-text: #e6e6e8; --cc-text-2: #d4d4d8; --cc-muted: #a1a1aa; --cc-border: #52525b; --cc-accent: #e6e6e8;   /* no blue: the text's own colour */
   --cc-danger: #f47174; --cc-on-danger: #1b0a0a;
   --cc-positive: #3fb950; --cc-warning: #d29922; --cc-status-grey: #6e6e73;   /* the page's own status colours in dark (red is its danger's) */
   --cc-line-colour: color-mix(in srgb, var(--cc-text) 14%, transparent);   /* dark: dimmed a little from 18% (the owner's, 3 December 2026) */
@@ -131,5 +131,5 @@
    layer of its text's colour, as every fill on the page is: one family of greys in any brand, never a surface colour
    of the brand's beside a see-through fill. A colour the team names for them by hand (ds-config.json →
    controlCenter.chrome, written as --cc-bg-2-own and --cc-surface-own) wins, each brand's own value in each brand. */
-:root, :root[data-cc-scheme] { --cc-bg-2: var(--cc-bg-2-own, color-mix(in srgb, var(--cc-text) 3%, var(--cc-bg))); --cc-surface: var(--cc-surface-own, color-mix(in srgb, var(--cc-text) 3%, var(--cc-bg))); }
+:root, :root[data-cc-scheme], .pg-stage-bar[data-cc-scheme], .pg-stage-corner[data-cc-scheme], .pg-zoom[data-cc-scheme], .pg-wsize[data-cc-scheme], .pg-anat-dim[data-cc-scheme] { --cc-bg-2: var(--cc-bg-2-own, color-mix(in srgb, var(--cc-text) 3%, var(--cc-bg))); --cc-surface: var(--cc-surface-own, color-mix(in srgb, var(--cc-text) 3%, var(--cc-bg))); }
 

@@ -11,7 +11,7 @@
   // what it is asked for.
   var ICON = {
     audit: '<circle cx="12" cy="12" r="9.5" stroke-dasharray="5.1 2.36"/><path d="m8.2 12.2 2.7 2.7 5.1-5.5"/>',   // a check in a dashed ring: every check the system runs; long dashes, so it weighs as the other marks do (eight of them round the ring), 2px wider than the other rings, as it reads smaller (the owner's, 3 December 2026: no shield, that reads as security)
-    foundations: '<path d="M12 3 21 7.5 12 12 3 7.5Z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/>',
+    foundations: '<path d="M3 13.5 12 8.5l9 5-9 5Z"/><path d="M3 13.5V18l9 5 9-5v-4.5M12 18.5V23"/><path d="M7.5 2.5v10M12 2.5v13M16.5 2.5v10"/>',   // a footing with its piles: a slab drawn in depth, three piles down through it, what the system stands on (the owner's, 8 December 2026)
     components: '<path d="M12 2.5l3.3 3.3L12 9.1 8.7 5.8zM5.8 8.7 9.1 12l-3.3 3.3L2.5 12zM18.2 8.7 21.5 12l-3.3 3.3L14.9 12zM12 14.9l3.3 3.3-3.3 3.3-3.3-3.3z"/>',
     templates: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 9v12"/>',   // a page frame, as the Templates page's own mark: its header, a side column and the content
     activity: '<circle cx="6" cy="6.75" r="2.25"/><circle cx="6" cy="17.25" r="2.25"/><path d="M11.25 6.75h9M11.25 17.25h9M11.25 12h6"/>',   // who changed what: History's mark until 3 December 2026, the area's since (the owner's)

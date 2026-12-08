@@ -30,11 +30,17 @@ html:not(.cc-ready) body.cc-page > * { visibility: hidden; animation: cc-reveal 
 .cc-skip:focus-visible { transform: none; }
 .pg-preview, .cc-thumb, .pg-variant-stage, .pg-example-stage { line-height: normal; }
 .pg-preview--usable > * { cursor: pointer; }   /* a component a click changes, as it does in a product */
-.pg-preview > * { max-width: 100%; }   /* the stage is the room a component has: one that takes 100% at most (a toast) fits it at its own size */
+.pg-preview > *, .pg-frame-stage > * { max-width: 100%; }   /* the stage is the room a component has: one that takes 100% at most (a toast) fits it at its own size; at a width chosen, the same (the owner's, 8 December 2026: a handle grabbed never narrows it) */
 body.cc-page { height: auto; min-height: 100vh; overflow: visible; display: block; padding: 0; }
 
 /* The page's own typeface on every system and theme (the owner's, 1 December 2026): its words in Schibsted Grotesk, whatever font the
    system's page sets. What the page shows of the system (its previews) keeps the system's own font, read from the page's
    body when it loads (--cc-system-font, 00-start.js). */
 .cc-layout, .cc-comp-panel, .cc-dialog, .cc-tip-bubble, .cc-select-list, .cc-menu, .cc-token-pop { font-family: var(--cc-font-text); }
-:is(.cc-layout, .cc-comp-panel) :is(.pg-preview, .pg-frame, .cc-scope) { font-family: var(--cc-system-font, inherit); }
+:where(.cc-layout, .cc-comp-panel) :where(.pg-preview, .pg-frame, .cc-scope) { font-family: var(--cc-system-font, inherit); }
+/* The page's own words inside an area drawn in the system's font (a variant's name, its Try it, a column's title): the
+   page's face, never the theme's (the owner's, 8 December 2026). */
+:is(.pg-variants, .pg-preview, .pg-offstage) :is(.cc-btn, .pg-ctl-label, .pg-variant-head, .pg-all-head):not(#cc-none) { font-family: var(--cc-font-text); }
+/* Only a fallback: the system's font for the brand and mode shown (the rule the build writes from its font token, on
+   .pg-preview and its kin) wins, so a brand changed changes the preview's font too (the owner's, 8 December 2026: read
+   once at load, the live preview kept the first brand's). */

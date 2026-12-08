@@ -578,41 +578,49 @@
     var words = Array.prototype.find.call(h.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
     if (words) words.nodeValue = name; else if (!h.children.length) h.textContent = name;   // the actions it holds stay
   });
-  // The controls' width: dragged from the line beside them (the arrow keys on it, 16px a press), one width for every
-  // component, kept in this browser. A double click (or Escape) gives back the width the page chose.
+  // The columns' widths: each dragged from the line beside it (the arrow keys on it, 16px a press), one width for every
+  // component, kept in this browser. A double click (or Escape) gives back the width the page chose. Two lines (the
+  // owner's, 8 December 2026): the properties' at the stage's left, the layers' and code's at its right.
   (function () {
-    var root = document.documentElement, KEY = 'cc-panel-w', MIN = 340;
-    // Never narrower than the width the page gives it: only wider, for a long text or a list of options.
-    var defaultW = function (card) {
-      var sized = root.classList.contains('cc-panel-sized'); if (sized) root.classList.remove('cc-panel-sized');
-      var w = card.querySelector('.pg-panel').offsetWidth; if (sized) root.classList.add('cc-panel-sized'); return w;
+    var root = document.documentElement;
+    var SIDES = {
+      side: { panel: '.pg-panel--side', other: '.pg-panel--props', key: 'cc-panel-w', prop: '--pg-panel-w', cls: 'cc-panel-sized', min: 240 },
+      props: { panel: '.pg-panel--props', other: '.pg-panel--side', key: 'cc-props-w', prop: '--pg-props-w', cls: 'cc-props-sized', min: 240 }
     };
-    var bounds = function (card) { var stage = parseFloat(getComputedStyle(card).getPropertyValue('--cc-stage-min')) || 400, least = defaultW(card); return { min: least, max: Math.max(least, card.clientWidth - stage) }; };
-    var say = function (grip) { var card = grip.closest('.pg-preview-card'), p = card && card.querySelector('.pg-panel'); if (!p) return; var b = bounds(card); grip.setAttribute('aria-valuemin', b.min); grip.setAttribute('aria-valuemax', Math.round(b.max)); grip.setAttribute('aria-valuenow', Math.round(p.offsetWidth)); };
-    var set = function (w, keep) {
-      if (w == null) { root.classList.remove('cc-panel-sized'); root.style.removeProperty('--pg-panel-w'); }
-      else { root.style.setProperty('--pg-panel-w', Math.round(w) + 'px'); root.classList.add('cc-panel-sized'); }
-      if (keep) try { if (w == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(Math.round(w))); } catch (e) { /* this visit only */ }
+    var sideOf = function (grip) { return SIDES[grip.classList.contains('pg-panel-grip--props') ? 'props' : 'side']; };
+    // From its own least (k.min: each side down to 240px, the owner's, 8 December 2026: they could only grow) to as
+    // wide as the stage leaves.
+    var defaultW = function (card, k) {
+      var sized = root.classList.contains(k.cls); if (sized) root.classList.remove(k.cls);
+      var w = card.querySelector(k.panel).offsetWidth; if (sized) root.classList.add(k.cls); return w;
     };
-    try { var kept = parseFloat(localStorage.getItem(KEY)); if (kept >= MIN) set(kept, false); } catch (e) { /* the page's own width */ }
-    var clampTo = function (card, w) { var b = bounds(card); return Math.min(b.max, Math.max(b.min, w)); };
+    var bounds = function (card, k) { var stage = parseFloat(getComputedStyle(card).getPropertyValue('--cc-stage-min')) || 400, least = Math.min(k.min, defaultW(card, k)), o = card.querySelector(k.other), rest = o && o.offsetParent ? o.offsetWidth : 0; return { min: least, max: Math.max(defaultW(card, k), card.clientWidth - stage - rest) }; };
+    var say = function (grip) { var card = grip.closest('.pg-preview-card'), k = sideOf(grip), p = card && card.querySelector(k.panel); if (!p) return; var b = bounds(card, k); grip.setAttribute('aria-valuemin', b.min); grip.setAttribute('aria-valuemax', Math.round(b.max)); grip.setAttribute('aria-valuenow', Math.round(p.offsetWidth)); };
+    var set = function (k, w, keep) {
+      if (w == null) { root.classList.remove(k.cls); root.style.removeProperty(k.prop); }
+      else { root.style.setProperty(k.prop, Math.round(w) + 'px'); root.classList.add(k.cls); }
+      if (keep) try { if (w == null) localStorage.removeItem(k.key); else localStorage.setItem(k.key, String(Math.round(w))); } catch (e) { /* this visit only */ }
+    };
+    Object.keys(SIDES).forEach(function (n) { var k = SIDES[n]; try { var kept = parseFloat(localStorage.getItem(k.key)); if (kept >= k.min) set(k, kept, false); } catch (e) { /* the page's own width */ } });
+    var clampTo = function (card, k, w) { var b = bounds(card, k); return Math.min(b.max, Math.max(b.min, w)); };
+    var gripOf = function (e) { var g = e.target.closest && e.target.closest('.pg-panel-grip'); return g && g.closest('.pg-preview-card') && g.closest('.pg-preview-card').querySelector(sideOf(g).panel) ? g : null; };
     document.addEventListener('pointerdown', function (e) {
-      var grip = e.target.closest && e.target.closest('.pg-panel-grip'); if (!grip || e.button !== 0) return;
-      var card = grip.closest('.pg-preview-card'), right = card.getBoundingClientRect().right;
+      var grip = gripOf(e); if (!grip || e.button !== 0) return;
+      var card = grip.closest('.pg-preview-card'), k = sideOf(grip), r = card.getBoundingClientRect(), left = k === SIDES.props;
       e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('is-dragging'); root.classList.add('cc-panel-dragging');
-      var move = function (ev) { set(clampTo(card, right - ev.clientX), false); say(grip); };
-      var end = function () { grip.classList.remove('is-dragging'); root.classList.remove('cc-panel-dragging'); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); set(card.querySelector('.pg-panel').offsetWidth, true); say(grip); };
+      var move = function (ev) { set(k, clampTo(card, k, left ? ev.clientX - r.left : r.right - ev.clientX), false); say(grip); };
+      var end = function () { grip.classList.remove('is-dragging'); root.classList.remove('cc-panel-dragging'); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); set(k, card.querySelector(k.panel).offsetWidth, true); say(grip); };
       grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
     });
-    document.addEventListener('dblclick', function (e) { var grip = e.target.closest && e.target.closest('.pg-panel-grip'); if (grip) { set(null, true); say(grip); } });
+    document.addEventListener('dblclick', function (e) { var grip = gripOf(e); if (grip) { set(sideOf(grip), null, true); say(grip); } });
     document.addEventListener('keydown', function (e) {
-      var grip = e.target.closest && e.target.closest('.pg-panel-grip'); if (!grip) return;
-      var card = grip.closest('.pg-preview-card'), now = card.querySelector('.pg-panel').offsetWidth, b = bounds(card), w;
-      if (e.key === 'ArrowLeft') w = now + 16; else if (e.key === 'ArrowRight') w = now - 16; else if (e.key === 'Home') w = b.max; else if (e.key === 'End') w = b.min;
-      else if (e.key === 'Escape') { set(null, true); say(grip); return; } else return;
-      e.preventDefault(); set(clampTo(card, w), true); say(grip);
+      var grip = gripOf(e); if (!grip) return;
+      var card = grip.closest('.pg-preview-card'), k = sideOf(grip), now = card.querySelector(k.panel).offsetWidth, b = bounds(card, k), w, grow = k === SIDES.props ? 'ArrowRight' : 'ArrowLeft';
+      if (e.key === grow) w = now + 16; else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') w = now - 16; else if (e.key === 'Home') w = b.max; else if (e.key === 'End') w = b.min;
+      else if (e.key === 'Escape') { set(k, null, true); say(grip); return; } else return;
+      e.preventDefault(); set(k, clampTo(card, k, w), true); say(grip);
     });
-    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('pg-panel-grip')) say(e.target); });
+    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('pg-panel-grip') && e.target.closest('.pg-preview-card')) say(e.target); });
   })();
   // Every link inside a table to another page of the guide (a component's, a token's) is a link pill: its words, then the
   // arrow, the one style for moving around the guide in a table (a template rule); several in a cell sit side by side,
@@ -685,7 +693,7 @@
     // The Showroom's screens, and one drawn in a box as its card draws it (inert, scaled to the box): drawScreen returns
     // the screen's element and its fit, to call again when the box changes size.
     axes: AXES,   // the system's modes: each { attr, colour, values: [{ label, value }] }
-    icons: { figma: FIGMA_SVG },
+    icons: { figma: FIGMA_SVG }, navMarks: NAV_MARK,   // the menu's marks, so a module draws the same ones
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
     brandChoice: BRAND_CTL,   // the Theme choice: { select, set(brand), refresh(), sync() }, when the system has brands
     screens: DATA.showroom || [],

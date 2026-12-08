@@ -87,11 +87,6 @@ th[aria-sort="ascending"] .cc-mx-tri { transform: rotate(180deg); }
 .cc-health-done { display: inline-flex; align-items: center; gap: var(--cc-space-xs); margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cc-health-done > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); }
 .cc-health-go { margin-top: auto; }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
-.cc-btn--text { display: inline-flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; min-height: var(--cc-control-h-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); cursor: pointer; }   /* a link down to the table: its words and an arrow pointing down */
-.cc-btn--text > svg { width: var(--cc-mark); height: var(--cc-mark); transition: transform var(--cc-fast); }
-.cc-btn--text:hover { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
-.cc-btn--text:hover > svg { transform: translateY(var(--cc-space-xxs)); }
-.cc-btn--text:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-health-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-text-2); }   /* what is left, side by side on one line */
 .cc-health-legend .pg-par-status { gap: calc(var(--cc-space-xxs) * 2.5); white-space: nowrap; }   /* the dot, its words and the count of components 5px apart */
 .cc-health-bar + .cc-health-legend { margin-top: calc(-1 * var(--cc-space-s)); }   /* the legend 8px closer to its bar */
