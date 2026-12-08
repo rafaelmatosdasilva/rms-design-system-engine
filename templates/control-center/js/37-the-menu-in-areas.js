@@ -6,14 +6,14 @@
   // A page opened inside a side panel (?embed) shows the page alone: no menu, no rail.
   if (!side || !nav || side.querySelector('.cc-rail') || document.documentElement.classList.contains('cc-embed')) return;
   var esc = CC.esc;   // the page's own (00-start.js, through window.CC): this script runs outside the page's one scope
-  // The six areas (the owner's, 3 December 2026): Audit, what the engine finds in the system · Foundations · Components ·
-  // Templates, a page each · Activity, what changed and what was decided · Adoption, what is made with the system and
+  // The six areas (the owner's, 2 December 2026): Audit, what the engine finds in the system · Foundations · Components ·
+  // Templates, a card for each and a page each · Activity, what changed and what was decided · Adoption, what is made with the system and
   // what it is asked for.
   var ICON = {
     audit: '<circle cx="12" cy="12" r="9.5" stroke-dasharray="5.1 2.36"/><path d="m8.2 12.2 2.7 2.7 5.1-5.5"/>',   // a check in a dashed ring: every check the system runs; long dashes, so it weighs as the other marks do (eight of them round the ring), 2px wider than the other rings, as it reads smaller (the owner's, 3 December 2026: no shield, that reads as security)
-    brand: '<path d="M6.5 4h11L21 9l-9 11L3 9Z"/><path d="M3 9h18"/><path d="M9.5 4 8 9l4 11 4-11-1.5-5"/>',   // a cut gem: the system as a brand, its own mark apart from Identity's (the owner's, 3 December 2026)
     foundations: '<path d="M12 3 21 7.5 12 12 3 7.5Z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/>',
     components: '<path d="M12 2.5l3.3 3.3L12 9.1 8.7 5.8zM5.8 8.7 9.1 12l-3.3 3.3L2.5 12zM18.2 8.7 21.5 12l-3.3 3.3L14.9 12zM12 14.9l3.3 3.3-3.3 3.3-3.3-3.3z"/>',
+    templates: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 9v12"/>',   // a page frame, as the Templates page's own mark: its header, a side column and the content
     activity: '<circle cx="6" cy="6.75" r="2.25"/><circle cx="6" cy="17.25" r="2.25"/><path d="M11.25 6.75h9M11.25 17.25h9M11.25 12h6"/>',   // who changed what: History's mark until 3 December 2026, the area's since (the owner's)
     adoption: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'   // a target: the system reaching the products it is for (the owner's, 3 December 2026)
   };
@@ -21,7 +21,7 @@
   // The areas and each page's place in them come from the page's one table of pages (00-start.js, through CC.pages and
   // CC.areas): a page in no area follows the group name above it (Components, Templates). A page not built for this
   // system is simply not there.
-  var AREAS = CC.areas.map(function (a) { return { id: a[0], label: a[1] }; });
+  var AREAS = CC.areas.map(function (a) { return { id: a[0], label: a[1], page: CC.pages.some(function (p) { return p.id === a[0]; }) }; });
   var BY = {}; AREAS.forEach(function (a) { BY[a.id] = a; a.links = []; a.count = ''; });
   var PAGE_AREA = {}, PAGE_ORDER = {};
   CC.pages.forEach(function (p) { PAGE_AREA[p.id] = p.area; PAGE_ORDER[p.id] = p.order; });
@@ -29,7 +29,7 @@
   Array.prototype.slice.call(nav.children).forEach(function (el) {
     if (el.classList.contains('cc-nav-label')) {
       var t = el.textContent.trim(), m = /\((\d+)\)\s*$/.exec(t), name = t.replace(/\s*\(\d+\)\s*$/, '').toLowerCase();
-      if (BY[name]) { at = BY[name]; if (m) at.count = m[1]; }   // a group with no area of its own (Components) counts nothing here
+      if (BY[name]) { at = BY[name]; if (m && !BY[name].page) at.count = m[1]; }   // an area named for its one page (Components) leaves its count on that page's link
       el.remove(); return;
     }
     if (el.tagName !== 'A') return;
@@ -174,12 +174,11 @@
   // Components (the owner's, 1 December 2026). A page drawn later is labelled as it appears.
   var labelPage = function () {
     var a = areaOf(pageId()), main = document.getElementById('cc-main'); if (!a || !main) return;
-    // A component's or a template's page says where it sits, Foundations / Components, its last step a link back to
-    // the cards (the owner's, 3 December 2026).
-    var p = parentOf(pageId()), pl = p === 'components' ? 'Components' : p === 'templates' ? 'Templates' : '';
-    var said = p ? a.label + '/' + pl : a.label;
-    var html = p ? esc(a.label) + '<span class="cc-crumb-sep" aria-hidden="true">/</span><a class="cc-crumb-link" href="#' + p + '">' + esc(pl) + '</a>' : esc(a.label);
-    Array.prototype.forEach.call(main.querySelectorAll(':scope > section:not([hidden]) .cc-section-badge'), function (b) { if (!b.closest('.cc-panel-head') && b.textContent !== said) b.innerHTML = html; });
+    // A component's or a template's page says where it sits, its area's name a link back to the cards (the owner's,
+    // 3 December 2026); the area and the cards share one name, so it is said once.
+    var p = parentOf(pageId());
+    var html = p ? '<a class="cc-crumb-link" href="#' + p + '">' + esc(a.label) + '</a>' : esc(a.label);
+    Array.prototype.forEach.call(main.querySelectorAll(':scope > section:not([hidden]) .cc-section-badge'), function (b) { if (!b.closest('.cc-panel-head') && b.innerHTML !== html) b.innerHTML = html; });
   };
   // Labelled the moment the page shows, before it is drawn, so its old label never shows for a frame. A row parked or
   // sorted, a list or a chip drawn again, labels nothing: those are passed over.
