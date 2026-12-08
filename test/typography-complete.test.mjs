@@ -209,7 +209,7 @@ test('control center: a style shows only when every field Figma gives it agrees,
 // A Typography page again, after Tokens (the owner's, 3 December 2026): every text style, largest first.
 test('control center page: a Typography page of its own; the system\'s family still sets what the page draws of it', () => {
   const tpl = templateText();
-  assert.match(tpl, /foundationLink\('typography', 'typography'\)/, 'Typography has a page of its own');
+  assert.match(tpl, /foundationLink\('typography'\)/, 'Typography has a page of its own, its menu name from the table of pages');
   const block = tpl.slice(tpl.indexOf('/* ── The system\'s own font family ─'));
   assert.match(block, /var TYPE_FAMILY = TOKENS\.typeFamily \|\| null;/);
   assert.match(block, /tfs\.id = 'cc-system-family'/);
