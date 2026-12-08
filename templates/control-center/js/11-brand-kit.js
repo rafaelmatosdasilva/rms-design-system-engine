@@ -5,7 +5,7 @@
   // variable. Drawn again when the brand or mode changes. A part with nothing in the system for it is left out.
   // (the brand kit is drawn when it shows: lazyDraw)
   if (ALL_TOKENS.some(function (t) { return t.modes && t.values; })) {
-    hr(); foundationLink('identity', 'identity');
+    hr(); foundationLink('identity');
     var bk = section('identity', 'Brand', 'Identity', null);
     var bkOut = document.createElement('div'); bkOut.className = 'cc-bk'; bk.appendChild(bkOut);
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
@@ -1867,7 +1867,7 @@
     };
     var bkRun = lazyDraw(bk, bkDraw); DRAWERS.push(bkRun); bkRun();
   }
-  if (!document.getElementById('identity')) emptyPage('identity', 'identity', 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('identity')) emptyPage('identity', null, 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
   // The Themes Coming soon, one for its page and for the side panel each Create new theme… start opens (window.CC.themesSoon).
   function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Choose a start|A file, your tokens or blank', 'Change its values|Colours, type, corners, spacing', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
@@ -1881,7 +1881,7 @@
   // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.
   var typoSoon = function () {
     var STYLES = (TOKENS.typography || []).filter(function (st) { return st.size; });
-    hr(); foundationLink('typography', 'typography'); if (STYLES.length) navCount('typography', STYLES.length);
+    hr(); foundationLink('typography'); if (STYLES.length) navCount('typography', STYLES.length);
     var sec = section('typography', 'Foundations', 'Typography', null);
     if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
     var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || '';
@@ -1923,7 +1923,7 @@
     var famRun = lazyDraw(sec, famNow); DRAWERS.push(famRun); famRun();
   };
   if (ALL_TOKENS.length) {
-    hr(); foundationLink('tokens', 'tokens'); navCount('tokens', ALL_TOKENS.length);
+    hr(); foundationLink('tokens'); navCount('tokens', ALL_TOKENS.length);
     var tk = section('tokens', 'Foundations', 'Tokens', null);
     // Only the collections Figma has: a token whose collection the capture did not keep is in none (All collections lists it).
     var tkCollOf = function (t) { return t.collection || ''; };
@@ -2457,6 +2457,6 @@
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);
     }
   }
-  if (!document.getElementById('tokens')) emptyPage('tokens', 'tokens', 'Foundations', 'Tokens', 'No tokens yet', 'Every token of the system, in every mode, shows here once the system has them.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('tokens')) emptyPage('tokens', null, 'Foundations', 'Tokens', 'No tokens yet', 'Every token of the system, in every mode, shows here once the system has them.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   typoSoon();
 

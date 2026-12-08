@@ -117,7 +117,7 @@
   var RULES_PAGE = null;
   if (DATA.construction) (function () {
     var G = DATA.construction, RULES = G.rules || [];
-    hr(); if (G.listed) navLink('rules', 'rules');
+    hr(); if (G.listed) navLink('rules');
     var sec = section('rules', 'System', 'Rules', '');
     // The kind of rule each is, in five: how things are named, whatever is named; how a component is built inside; its
     // properties (its axes, its options and the shape its family shares); the values it binds, a Figma variable and a
@@ -367,7 +367,7 @@
     // The health above the filters: it says where the system stands; the filters, under it, stay as the table scrolls.
     doneCards(sec, cards);
   })();
-  if (!document.getElementById('rules')) emptyPage('rules', 'rules', 'System', 'Rules', 'No rules yet', 'The rules every component follows show here once the engine has read Figma and the code together.', null);
+  if (!document.getElementById('rules')) emptyPage('rules', null, 'System', 'Rules', 'No rules yet', 'The rules every component follows show here once the engine has read Figma and the code together.', null);
   // The changes made in Figma: each change made to a component in Figma through the engine (DATA.figmaChanges,
   // component-change.mjs). They are rows of the Activity table below, a row a change: what was asked, its steps and its
   // status (waiting to be made, made as said, not as said). A row opens its before and after in the side panel: what
@@ -493,7 +493,7 @@
   // prototypes have joined, below).
   (function () {
     hr();   // its group's rule, Prototypes then the Requests they lead to
-    navLink('prototypes', 'prototypes');
+    navLink('prototypes');
     // The section the Figma prototypes' screen pages were built in (PROTO_HOST, 06-overview.js), put in its place here:
     // one page, its list and each screen's page. Without screens from Figma, a section of its own.
     var sec = PROTO_HOST || section('prototypes', 'Prototypes', 'Prototypes', '');
@@ -662,7 +662,7 @@
   // Below Prototypes, since a prototype's check is where a request comes from, and always in the menu: with none yet,
   // it says what it will hold, and that asking for one from the page is coming soon (the owner's, 23 November 2026).
   (function () {
-    navLink('requests', 'requests');
+    navLink('requests');
     var sec = section('requests', 'Requests', 'Requests', '');
     if (!REQ.length) { sec.insertAdjacentHTML('beforeend', soonPage('requests', 'What your prototypes ask for', ['Gap appears|Something the system lacks', 'Request listed|The most asked first', 'Team decides|Whether to build it'], 'The gaps people actually hit, counted, so your team builds what is needed next and not what it guesses.')); return; }
     var ST = { 'new': ['figma', 'New'], 'look again': ['differs', 'Look again'], decided: ['match', 'Decided'], built: ['match', 'Built'], merged: ['figma', 'Merged into another'], closed: ['figma', 'Closed'] };
@@ -720,7 +720,7 @@
   })();
   // Usage, after Requests: coming soon (the owner's, 3 December 2026).
   (function () {
-    hr(); navLink('usage', 'usage');
+    hr(); navLink('usage');
     var sec = section('usage', 'Adoption', 'Usage', '');
     sec.insertAdjacentHTML('beforeend', soonPage('usage', 'Where your system is used', ['Products read|Their code, each one', 'Uses counted|Per component and product', 'Gaps shown|What is never used'], 'Which products use each component and how often, so your team knows what matters most and what nobody uses.'));
   })();
@@ -735,14 +735,14 @@
   var RLOG = DATA.releaseLog || [];
   var DECISIONS = (DATA.decisions || []).slice();
   if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length) {
-    hr(); navLink('history', 'history');
+    hr(); navLink('history');
     // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
     // most visits never open (the owner's, 1 December 2026: the guide must feel like an app).
     var historySec = section('history', 'Activity', 'History', '');
     lazyDraw(historySec, function () { historyTable(historySec); })();
   }
-  if (!document.getElementById('history')) emptyPage('history', 'history', 'Activity', 'History', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
+  if (!document.getElementById('history')) emptyPage('history', null, 'Activity', 'History', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
   // Every change in the order Activity reads them: the code's releases, the decisions of each day, each read of Figma
   // and each change of the intent layer, a group each.
   function historyOrder() {
@@ -1311,7 +1311,7 @@
   var NO_LAYER = !(IL && (IL.pages || []).length);
   if (!NO_LAYER || COMPONENTS.some(function (c) { return !c.codeOnly; })) {
     if (NO_LAYER) IL = { pages: [], noPage: [] };
-    hr(); navLink('documentation', 'documentation');
+    hr(); navLink('documentation');
     var ilSec = section('documentation', 'System', 'Documentation', '');
     fillDocs = function () {
     var ilSrc = IL.source || {};
@@ -1893,7 +1893,7 @@
     doneCards(ilSec, srcWords.map(function (w) { return doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
     };
   }
-  if (!document.getElementById('documentation')) emptyPage('documentation', 'documentation', 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
+  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
   // Decisions: what the team decided, read as answers rather than as dated rows of Activity (DATA.decisions, decisions.mjs).
   // Each one is one of four kinds a person reads: a Choice (we do it this way), Ruled out (we don't do this), an
   // Exception (it differs on purpose, or for now) or Confirmed (checked, still holds). A rule or a proposal found from
@@ -1903,7 +1903,7 @@
   // what someone is about to ask for again, then what was chosen, why, who decided and where it is saved.
   // DEC_PAGE: the same table and card for a component's Decisions area (33), filtered to that component.
   (function () {
-    hr(); navLink('decisions', 'decisions');
+    hr(); navLink('decisions');
     var sec = section('decisions', 'System', 'Decisions', '');
     // Where decisions come from, on the empty page (the owner's, 30 November 2026): the pages where the team decides,
     // each a link to it, never an example to type in. Recording one by hand ("record that …") stays in the guide.
@@ -2025,8 +2025,8 @@
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in
   // the menu, and filled once every component is tried in this browser (fillA11yPage, 30-its-accessibility.js).
   var a11ySec = null;
-  if (DATA.wcag21 && DATA.wcag21.criteria && COMPONENTS.some(function (c) { return c.a11y; })) { hr(); navLink('accessibility', 'accessibility'); a11ySec = section('accessibility', 'System', 'Accessibility', ''); }
-  if (!document.getElementById('accessibility')) emptyPage('accessibility', 'accessibility', 'System', 'Accessibility', 'Not tried yet', 'Each component is tried in a browser against WCAG when the guide is built. None has been tried yet.', null);
+  if (DATA.wcag21 && DATA.wcag21.criteria && COMPONENTS.some(function (c) { return c.a11y; })) { hr(); navLink('accessibility'); a11ySec = section('accessibility', 'System', 'Accessibility', ''); }
+  if (!document.getElementById('accessibility')) emptyPage('accessibility', null, 'System', 'Accessibility', 'Not tried yet', 'Each component is tried in a browser against WCAG when the guide is built. None has been tried yet.', null);
   // The notes no agent is given (once the For agents page) are on the Documentation page, flagged Remove, each with
   // why, how to keep it instead and whether to remove it.
   // Documentation: what the team has written about each component. What it is, how to use it, pictures of it used well

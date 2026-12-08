@@ -350,7 +350,7 @@
   // (#template-<name>), so a link to it still opens it; #templates opens the first (34-a-component-the-system-defines-by-its-id.js).
   if ((DATA.templates || []).length) {
     // Templates, a page of Foundations: a card for each template, its frame as its picture, opening its own page.
-    hr(); navLink('templates', 'templates');
+    hr(); navLink('templates');
     var tplSec = section('templates', 'Foundations', 'Templates', '');
     var tplGrid = document.createElement('div'); tplGrid.className = 'cc-card-grid'; tplSec.appendChild(tplGrid); cardsView(tplSec, tplGrid, 'templates');
     var TPL_IDS = {};
@@ -386,9 +386,9 @@
   } else {
     // With none, Templates is a Coming soon page in Foundations, never an empty one asking for work the guide cannot
     // start (the owner's, 3 December 2026).
-    hr(); navLink('templates', 'templates');
+    hr(); navLink('templates');
     var tplSoon = section('templates', 'Foundations', 'Templates', '');
     tplSoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Your pages, from your components', ['Layouts named|Each page your team builds', 'Parts listed|Each component they use', 'Code matched|The file each one lives in'], 'The page layouts your team builds from the system, each with the components it is made of and where it lives in the code.'));
   }
-  // Each page's place in the menu is its area's order (37-the-menu-in-areas.js).
+  // Each page's place in the menu is its place in the table of pages (00-start.js).
 
