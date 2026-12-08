@@ -97,7 +97,7 @@ test('the command lists the requests, writes them out and records a decision by 
 test('the control center has a Requests page beside Status: a row a need, its panel with what to do, who asked and the decision', async () => {
   const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
-  assert.match(tpl, /navLink\('requests', 'requests'\)/);
+  assert.match(tpl, /navLink\('requests'\)/);
   assert.match(tpl, /section\('requests', 'Requests', 'Requests'/);
   assert.match(tpl, /card\('What to do', todo\)[\s\S]*card\('Asked by'[\s\S]*card\('Decision'[\s\S]*card\('Status'/, 'what to do, then the table\'s columns in its order, each a card by its name');
   assert.match(tpl, /data-chip="' \+ esc\(x\.status === 'merged' \? 'closed' : x\.status\)/, 'a merged request is filtered with the closed');
