@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Page templates from a Figma link (continuous evaluation)
+
+What changed since the entry below (engine 38af4eaf): The router and the setup and Figma recipes send a link to the frames a team's pages are built from to --templates-from. The guide changed in `cookbook/first-setup.md`, `cookbook/refresh-figma.md`, `reference/config.md`, `reference/usage.md`, `rms-design-system-engine.md`.
+
+Guide set measured: `3c53cb740750` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 5d22fa79` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md e95f2cdc` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 4fb6e622` `rms-design-system-engine.md de25f40f`
+
+**The agent changed.** These runs went through the command line where the runs before went through the Agent SDK, so their versions (2.1.330, 2.1.330) are not one numbering and neither is a step from the other, and the agent's command line bundles other skills than in the runs before (2.1.330 → 2.1.330; added schedule): a change in the results may come from them, not from the guide.
+
+| Haiku, engine ee479246 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.033 | 0.048 |
+| Input a run | 79k | 76k |
+| Turns a run | 3.9 | 3.2 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 76k a run against 79k, in 3.2 turns against 3.9. no task changed state, and no run moved: the same result. Records: `records/2026-12-08-one-router-row-per-recipe`.
+
 ## 2026-12: The reason a value holds, in front of the agent before it moves it (continuous evaluation)
 
 What changed since the entry below (engine e07156a1): The reason a value holds, in front of the agent before it moves it. The guide changed in `reference/usage.md`.

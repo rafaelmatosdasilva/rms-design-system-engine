@@ -854,15 +854,14 @@ test('no page repeats another: Colors, Spacing, Radii and In use are gone, their
   assert.doesNotMatch(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /view\.screens =/, 'no pictures of frames built for a page that is gone');
 });
 
-test('a page with nothing to show keeps its place in the menu and says so, Templates apart; Prototypes and Requests under Accessibility', () => {
+test('a page with nothing to show keeps its place in the menu and says so; Prototypes and Requests under Accessibility', () => {
   const tpl = templateText();
   assert.match(tpl, /function emptyPage\(id, label, badge, title, head, say, action, foundation\) \{\s*hr\(\); \(foundation \? foundationLink : navLink\)\(id, label\);/);
   for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'iconography']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
   assert.match(tpl, /emptyPage\('tokens'[^\n]*askHTML\(ENGINE \+ ' refresh the Figma data'/, 'a request only where the engine answers it');
   assert.doesNotMatch(tpl, /emptyPage\('(rules|documentation|accessibility|history)'[^\n]*askHTML/, 'a page that fills on its own has no request');
-  // Templates with nothing is Coming soon, never an empty page: nobody can start it from the guide.
-  assert.doesNotMatch(tpl, /emptyPage\('templates'/, 'Templates is never an empty page');
-  assert.match(tpl, /soonPage\('templates', /, 'Templates is Coming soon while there are none');
+  // Templates with nothing is an empty page too, and asks for the link to the frames that fill it (--templates-from).
+  assert.match(tpl, /emptyPage\('templates'[^\n]*askHTML\(ENGINE \+ ' use these Figma frames as page templates '/, 'Templates asks for its frames');
   assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/, 'Templates in the menu only when there are templates, a page each');
   // Each page's place is its area's (the owner's, 3 December 2026): Prototypes, Requests and Usage in Adoption.
   assert.match(tpl, /\{ id: 'prototypes', label: 'prototypes', area: 'adoption'[^\n]*\n\s*\{ id: 'requests', label: 'requests', area: 'adoption'[^\n]*\n\s*\{ id: 'usage', label: 'usage', area: 'adoption'/, 'in the table of pages (00-start.js), in that order');
