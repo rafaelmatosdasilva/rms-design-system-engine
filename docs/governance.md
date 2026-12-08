@@ -7,7 +7,7 @@ The engine has one maintainer, who decides what is built, reviews every change a
 What decides a change:
 
 - It does what the engine says it does, and says what it could not check rather than passing it.
-- It passes the privacy check, the full test suite and CodeQL's code scanning. GitHub refuses a merge to main until all three pass.
+- It passes the privacy check, the full test suite on Ubuntu and on Windows, and CodeQL's code scanning. GitHub refuses a merge to main until every one of them passes.
 - It keeps the engine free of npm dependencies, and keeps product code read-only.
 - The public documentation says the same as the code.
 
