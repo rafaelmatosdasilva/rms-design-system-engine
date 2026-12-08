@@ -1436,7 +1436,9 @@
       if (p.absent) return ['Intent layer'];
       if (p.noLayer) { var c0 = docComp(p), w0 = []; try { docIssueRows(c0).forEach(function (r) { if (r.st === 'done') docSrcNames(r.src || []).forEach(function (x) { if (x && w0.indexOf(x) < 0) w0.push(x); }); }); } catch (e) { /* none */ } return w0; }
       var r = p.reads || {}, out = [];
-      if (!p.missingFor && IL_READ.some(function (k) { return (r[k[0]] || []).length; })) out.push('Intent layer');
+      // A page the layer holds is the layer's, even while all it has is drafts to review: counted on the Intent layer
+      // card as a page to review, never left out of it (a layer of drafts read 1 of 1 done, 8 December 2026).
+      if (!p.missingFor && (p.file || IL_READ.some(function (k) { return (r[k[0]] || []).length; }))) out.push('Intent layer');
       ilOthersOf(p).forEach(function (o) { var w = /^Figma/.test(o.source) ? 'Figma' : o.source; if (out.indexOf(w) < 0) out.push(w); });
       return out;
     };

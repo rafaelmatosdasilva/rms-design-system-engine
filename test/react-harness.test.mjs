@@ -189,5 +189,7 @@ test("a component's example props are its stories' args, read as text: the meta'
   assert.deepEqual(storyArgs(join(dir, 'Hint.tsx'), 'Hint'), { args: { size: 'small', keys: ['Mod', 'K'] }, story: 'Default' }, 'a handler is code, and left out');
   writeFileSync(join(dir, 'Hint.stories.tsx'), "export default { component: Hint };\nexport const Basic = Template.bind({});\nBasic.args = { keys: ['A'] };\n");
   assert.deepEqual(storyArgs(join(dir, 'Hint.tsx'), 'Hint'), { args: { keys: ['A'] }, story: 'Basic' }, 'and the older form, args given after');
+  writeFileSync(join(dir, 'Hint.stories.tsx'), "import preview from '#.storybook/preview';\nimport { Hint } from './Hint';\n\nconst meta = preview.meta({ component: Hint, args: { size: 'small' } });\n\nexport const Default = meta.story({ args: { keys: ['Mod', 'K'], onPress: () => {} } });\n\nexport const Other = Default.extend({ args: { keys: ['X'] } });\n");
+  assert.deepEqual(storyArgs(join(dir, 'Hint.tsx'), 'Hint'), { args: { size: 'small', keys: ['Mod', 'K'] }, story: 'Default' }, "and Storybook's factory form, the meta given to preview.meta() and the story to meta.story()");
   assert.equal(storyArgs(join(dir, 'None.tsx'), 'None'), null);
 });
