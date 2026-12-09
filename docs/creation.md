@@ -149,7 +149,16 @@ A prototype page is written the way your own components are, and drawn and measu
 
 ### In a product beside your system
 
-A product checked out beside your system (listed in `pluginDirs` or `products` in `ds-config.json`) imports it by its package name, as products do: `import { AcmeButton } from '@acme/ds'`.
+A product checked out beside your system imports it by its package name, as products do: `import { AcmeButton } from '@acme/ds'`. A team that gives each piece of work a repository of its own (a prototype per feature) clones each one next to the system's project:
+
+```
+projects/
+  acme-ds/          your system, where the engine is set up
+  proto-feature-a/  installs @acme/ds: a product beside it
+```
+
+- **Nothing to list.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is one of its products. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
+- **The agent can work in the product's own folder.** `--install-hooks` puts the same hooks in each product beside your system, run from your system's folder or from the product's. A product cloned later gets them on the engine's next run. Each edit made there is checked against your system, and what it finds is kept with your system (`edit-findings.json`), never in the product. The product's git hooks stay its own team's.
 
 - **Its components are your system's.** The page check follows the package's entry to each component's file, so a named import, a renamed one (`AcmeBadge as Pill`) and a default one all count.
 - **A name the package does not have is said as such**, with the nearest one it has.
