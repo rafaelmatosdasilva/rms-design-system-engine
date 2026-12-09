@@ -202,7 +202,7 @@
   // own that follows no token. The card's roundness reaches them too, as the surfaces they are.
   var SURFACE_R = CARD ? VARS.filter(function (v) { return v.var && v.var !== CARD.v && /\/radius(\/|$)/i.test(v.figma) && !(v.aliases && v.aliases.some(Boolean)) && /(bar|panel|sheet|modal|dialog|drawer|navigation)/i.test(v.figma) && !/button|tab|badge|input|chip|toggle|switch|scroll|progress|loader|card/i.test(v.figma); }).map(function (v) { return v.var; }) : [];
   var start = {
-    name: '', fontFamily: families[0] || '', primary: PRIMARY ? PRIMARY.hex : '#2563eb', secondary: SECONDARY ? SECONDARY.hex : '#64748b', appBg: APP_BG ? APP_BG.hex : '#ffffff', headerBg: HEADER_BG ? HEADER_BG.hex : '#ffffff',
+    name: '', fontFamily: families[0] || '', primary: PRIMARY ? PRIMARY.hex : '#1c1c1e', secondary: SECONDARY ? SECONDARY.hex : '#6e6e73', appBg: APP_BG ? APP_BG.hex : '#ffffff', headerBg: HEADER_BG ? HEADER_BG.hex : '#ffffff',
     shadowColour: SHADOW_COLOURS[0] ? (hex6(SHADOW_COLOURS[0].values && SHADOW_COLOURS[0].values[0]) || '#000000') : '#000000',
     buttonRadius: BTN ? BTN.px : 8, cardRadius: CARD ? CARD.px : 16, borderWidth: BORDER ? BORDER.px : 1, shadowBlur: BLUR ? BLUR.px : 16, spacing: 100, shadows: shadowsOn
   };
@@ -1480,7 +1480,7 @@
       } else {
         req.name = need('ts-name', 'Give the theme a name.');
         if ($('ts-font').value === 'other') need('ts-font-other', 'Name the font family.');
-        ['ts-primary', 'ts-secondary'].forEach(function (id) { if (!hexOf($(id + '-hex').value)) { err(id, 'A colour as hex, like #2563eb.'); ok = false; } });
+        ['ts-primary', 'ts-secondary'].forEach(function (id) { if (!hexOf($(id + '-hex').value)) { err(id, 'A colour as hex, like #1c1c1e.'); ok = false; } });
         req.brief = current(); req.base = baseTheme || null;
       }
       if (!ok) { var first = root.querySelector('[aria-invalid="true"]'); if (first) first.focus(); return; }

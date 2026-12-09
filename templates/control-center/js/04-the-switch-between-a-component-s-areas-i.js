@@ -7,6 +7,8 @@
     // The page's own tabs are a tab list: one Tab stop (the chosen tab), the arrow keys move between them.
     return (TABS ? TABS.open : '<div class="cc-tabs" role="tablist">') + items.map(function (o) {
       var text = TABS && TABS.item.label ? '<span class="' + esc(TABS.item.label) + '">' + esc(o.label) + '</span>' : esc(o.label);
+      // A tab with a mark: the mark, its words kept for a screen reader and shown only where nothing hovers.
+      if (o.mark) text = '<svg class="cc-tab-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + o.mark + '</svg><span class="cc-tab-words"><span>' + text + '</span></span>';
       if (o.icon) text = WARN_SVG + text;
       if (o.say) text += '<span class="cc-hidden-text">, ' + esc(o.say) + '</span>';
       if (o.count != null) text += countHTML(o.count);   // its number in the segments' badge
@@ -102,7 +104,7 @@
       // The system's own button, as every action on the page is (sysButton), its icon as the mark and no words, as the
       // theme editor's Full screen button is.
       // The page's own icon button (cc-btn--icon), the kind it already draws for an icon alone (the owner's, 1 December 2026).
-      wrap.innerHTML = '<button type="button" class="cc-btn cc-btn--icon" data-scheme-toggle></button>';
+      wrap.innerHTML = '<button type="button" class="cc-btn ' + (scope === html ? 'cc-btn--icon' : 'cc-btn--square') + '" data-scheme-toggle></button>';   // a preview's, a plain square button as the stage's tools (the owner's, 8 December 2026)
       var b = wrap.querySelector('[data-scheme-toggle]');
       var other = function () { var c = effective(axis, scope); return axis.values.filter(function (v) { return v.value !== c; })[0]; };
       wrap._sync = function () { var o = other(), say = 'Switch to ' + (o ? o.label : ''); b.innerHTML = schemeIcon(o); b.setAttribute('aria-label', say); b.title = say; nudge(); };
@@ -110,33 +112,41 @@
       wrap._sync();
       return wrap;
     }
-    var MODE_SEL_NO = 0;
     function control(axis, scope, onChange) {
       // The page's light and dark, and a preview's alike: the menu's one icon toggle (the owner's, 1 December 2026: the
       // Playground's Dark and Light switch is now that icon).
       if (axis.colour && axis.values.length === 2 && schemeOf(axis, axis.values[0].value) && !axis.values.some(function (v) { return v.notInCode; })) return schemeButton(axis, scope, onChange);
-      // A preview's breakpoint: the page's own select, as the Theme one (customSelect), the device's icon before its name
-      // (the owner's, 1 December 2026), not a row of buttons.
-      if (scope !== html && !axis.colour && typeof customSelect === 'function') {
-        var sw = document.createElement('div'); sw.className = 'cc-mode-ctl cc-mode-ctl--select';
-        var lid = 'cc-mode-l' + (++MODE_SEL_NO), sid = 'cc-mode-s' + MODE_SEL_NO;
-        sw.innerHTML = '<span class="cc-hidden-text" id="' + lid + '">' + esc(axis.label) + '</span><div class="cc-select-wrap"><select id="' + sid + '" hidden>' + axis.values.map(function (v) { return '<option value="' + esc(v.value) + '"' + (v.notInCode ? ' disabled' : '') + '>' + esc(v.label) + '</option>'; }).join('') + '</select></div>';
-        var sel = sw.querySelector('select'), api = null, trig = null;
-        var DEV = { phone: '<path d="M8 2.5h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.5h2"/>', tablet: '<path d="M6 2.5h12a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.5h2"/>', desktop: '<path d="M3.5 4.5h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1zM9 20.5h6M12 16.5v4"/>' };
-        var devOf = function (label) { var l = String(label).toLowerCase(); return /phone|mobile|small|xs/.test(l) ? 'phone' : /tablet|ipad|medium|md/.test(l) ? 'tablet' : 'desktop'; };
-        var mark = function () { if (!trig) return; var o = sel.options[sel.selectedIndex], ic = trig.querySelector('.cc-dev-mark'); if (!ic) { trig.insertAdjacentHTML('afterbegin', '<svg class="cc-dev-mark" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></svg>'); ic = trig.querySelector('.cc-dev-mark'); } ic.innerHTML = DEV[devOf(o ? o.textContent : '')]; };
-        sw._sync = function () { sel.value = effective(axis, scope); if (api) api.sync(); mark(); nudge(); };
-        sel.addEventListener('change', function () { apply(scope, axis, sel.value); mark(); if (onChange) onChange(axis); });
-        // Drawn into the select once it is in the page, so its list can open over what is around it.
-        setTimeout(function () { api = customSelect(sel, lid); trig = sw.querySelector('.cc-select-trigger'); sw._sync(); }, 0);
-        return sw;
+      // A preview's sizing, by what the system's own modes are: one mode or none, no control; more, the stage's flyout.
+      if (scope !== html && !axis.colour) {
+        if (axis.values.length < 2) { var none = document.createElement('div'); none.className = 'cc-mode-ctl'; none.hidden = true; none._sync = function () {}; return none; }
+        return flyControl(axis, scope, onChange);
       }
+      return segControl(axis, scope, onChange);
+    }
+    var DEVICE = [[/desktop|monitor|wide/i, 'desktop'], [/laptop|notebook/i, 'laptop'], [/tablet|ipad/i, 'tablet'], [/phone|mobile|handset/i, 'phone'], [/watch/i, 'watch']];
+    function deviceOf(v) { var hit = DEVICE.find(function (d) { return d[0].test(v.label); }); return hit ? hit[1] : ''; }
+    // A preview's sizing in the stage's tools (the owner's, 8 December 2026, after a drawing app's flyouts): one square
+    // button showing the size now, by its device's mark (or its first letters), a triangle in its corner; a click lists
+    // every size, the width the code draws it at beside the one a breakpoint sets.
+    function widthNote(axis, v) {
+      if (!axis.media || v.value !== axis.mediaValue) return '';
+      var m = /(min|max)-width\s*:\s*(\d+(?:\.\d+)?)(px|rem|em)/.exec(axis.media); if (!m) return '';
+      return (m[1] === 'max' ? '\u2264 ' : '\u2265 ') + m[2] + (m[3] === 'px' ? ' px' : ' ' + m[3]);
+    }
+    function flyControl(axis, scope, onChange) {
+      var items = axis.values.map(function (v) { return { v: v.value, label: v.label, mark: markOf(deviceOf(v), v.label), note: widthNote(axis, v), off: v.notInCode ? v.label + ' is in Figma, not in the code yet' : '' }; });
+      var fly = toolFlyout(axis.label, items, effective(axis, scope), function (v) { apply(scope, axis, v); if (onChange) onChange(axis); });
+      fly.classList.add('cc-mode-ctl', 'cc-mode-fly');
+      fly._sync = function () { fly._set(effective(axis, scope)); nudge(); };
+      return fly;
+    }
+    function segControl(axis, scope, onChange, bare) {
       var wrap = document.createElement('div'); wrap.className = 'cc-mode-ctl';
       // Two choices, no Auto: the page starts in the mode this device asks for (and follows it until a mode is picked by
       // hand), its switch showing that mode. Each component's switch shows the mode it is in.
       var items = axis.values.map(function (v) { return { v: v.value, label: v.label, off: !!v.notInCode, title: v.notInCode ? v.label + ' is in Figma, not in the code yet' : '' }; });
       // The page's own switch in the menu has no word over it (the switch is still named for a screen reader).
-      wrap.innerHTML = (scope === html ? '' : '<span class="cc-mode-label">' + esc(axis.label) + '</span>') + segHTML(items, axis.label);
+      wrap.innerHTML = (scope === html || bare ? '' : '<span class="cc-mode-label">' + esc(axis.label) + '</span>') + segHTML(items, axis.label);
       // On the page's own switch, what the chosen mode changes in the code (axis.changes, from the theme's own values).
       var diff = null;
       if (scope === html && axis.changes) { diff = document.createElement('p'); diff.className = 'cc-mode-diff'; diff.setAttribute('aria-live', 'polite'); wrap.appendChild(diff); }

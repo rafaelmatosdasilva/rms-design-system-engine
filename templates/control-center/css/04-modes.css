@@ -169,3 +169,8 @@
 .cc-rail-full[hidden]:not(#cc-none), .cc-full-btn[hidden]:not(#cc-none) { display: none; }
 @media (max-width: 720px) { .cc-rail > .cc-rail-mode:not(#cc-none):not(#cc-none-2) { margin-top: auto; } }   /* with no full screen, Mode itself at the rail's foot */
 .cc-rail > .cc-rail-full[hidden] ~ .cc-rail-mode:not(#cc-none):not(#cc-none-2) { margin-top: auto; }
+
+/* A select inside a field of controls (cc-select-wrap--in-field): no frame of its own, the field's, as an icon button
+   in a field is drawn (cc-btn--icon); the size mode in the Playground's controls (the owner's, 8 December 2026). */
+.cc-select-wrap--in-field > .cc-select-trigger:not(#cc-none):not(#cc-none-2) { width: auto; min-height: var(--cc-icon-btn); height: var(--cc-icon-btn); padding: 0 var(--cc-space-s); border: 0; background: transparent; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs) - var(--cc-line-width, 1px)); }
+.cc-select-wrap--in-field > .cc-select-trigger:not(#cc-none):not(#cc-none-2):is(:hover, [aria-expanded="true"]) { background: var(--cc-switch-hover); }

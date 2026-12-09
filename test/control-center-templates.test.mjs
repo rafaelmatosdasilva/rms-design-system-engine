@@ -85,18 +85,18 @@ test('the control center carries each template with its parts, its Figma link an
     const { sessionId } = await openPage(send, `file://${file}#templates`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    // Templates is an area of its own, shaped like Components, with a card for each template, each opening its own page (the owner's,
-    // 3 December 2026).
+    // Templates is shaped like Components, with a card for each template, each opening its own page (the owner's, 3 December
+    // 2026); both are part of Foundations (9 December 2026).
     await waitForTrue(send, sessionId, `!document.getElementById('templates').hidden && document.querySelectorAll('#templates .cc-card').length === 2`);
     assert.deepEqual(await run(`[...document.querySelectorAll('#templates .cc-card')].map((a) => a.getAttribute('href'))`), ['#template-Settings', '#template-Profile'], 'a card each');
-    assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#templates"]')`), true, 'in the menu, its own area');
-    assert.equal(await run(`!!document.querySelector('.cc-area[data-area="templates"] a[href="#templates"]') && !!document.querySelector('.cc-rail-btn[data-area="templates"]')`), true, 'under Templates, with its icon on the rail');
+    assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#templates"]')`), true, 'in the menu');
+    assert.equal(await run(`!!document.querySelector('.cc-area[data-area="foundations"] a[href="#templates"]') && !!document.querySelector('.cc-area[data-area="foundations"] a[href="#components"]') && !document.querySelector('.cc-rail-btn[data-area="templates"], .cc-rail-btn[data-area="components"]')`), true, 'under Foundations, with Components, neither an area of its own');
     assert.equal(await run(`!!document.querySelector('.cc-rail-btn[data-area="brand"]')`), false, 'no Brand area left');
     assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#template-Settings"]')`), false, 'a template opens from its card, not the menu');
     await run(`location.hash = '#template-Settings'`);
     await waitForTrue(send, sessionId, `!document.getElementById('template-Settings').hidden`);
-    // Its tag names its area once, a link back to the cards.
-    assert.equal(await waitForTrue(send, sessionId, `(() => { const b = document.querySelector('#template-Settings .cc-section-badge'); return !!b && b.textContent === 'Templates' && b.querySelector('a.cc-crumb-link')?.getAttribute('href') === '#templates'; })()`), true, 'its tag: Templates, a link to the cards');
+    // Its tag says where it sits, Foundations / Templates, the last step a link back to the cards.
+    assert.equal(await waitForTrue(send, sessionId, `(() => { const b = document.querySelector('#template-Settings .cc-section-badge'); return !!b && b.textContent === 'Foundations/Templates' && b.querySelector('a.cc-crumb-link')?.getAttribute('href') === '#templates'; })()`), true, 'its tag: Foundations / Templates, a link to the cards');
     const rows = await run(`[...document.querySelectorAll('#template-Settings .cc-template-parts > li')].map((li) => li.textContent)`);
     assert.deepEqual(rows, ['badgeIn the code', 'buttonIn the code', 'iconButtonKept out on purpose']);
     assert.equal(await run(`document.querySelector('#template-Settings .cc-template-parts a[href="#c-button"]') !== null`), true, 'a component with a page is linked');
@@ -113,6 +113,6 @@ test('the control center carries each template with its parts, its Figma link an
 test('a project with no templates has a Coming soon Templates page', () => {
   const page = templateText();
   assert.match(page, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/);
-  assert.match(page, /\} else \{[\s\S]*?navLink\('templates'\);[\s\S]*?section\('templates', 'Templates', 'Templates', null\);[\s\S]*?soonPage\('templates', /);
+  assert.match(page, /\} else \{[\s\S]*?navLink\('templates'\);[\s\S]*?section\('templates', 'Foundations', 'Templates', null\);[\s\S]*?soonPage\('templates', /);
   assert.doesNotMatch(page, /No templates yet/, 'not an empty page with a request');
 });

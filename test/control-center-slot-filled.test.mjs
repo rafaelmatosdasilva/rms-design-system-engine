@@ -82,15 +82,16 @@ test('a slot its markup already fills shows that content, marked as the slot in 
       const r = { eye: [eyeBefore, struck()], pressed: b.getAttribute('aria-pressed'), display: getComputedStyle(mark).display, covers: [...g.querySelectorAll('.tp-radio')].every((k) => { const a = box(k), m = box(mark); return a.left >= m.left - 1 && a.right <= m.right + 1 && a.top >= m.top - 1 && a.bottom <= m.bottom + 1; }) };
       b.click(); r.after = [b.getAttribute('aria-pressed'), getComputedStyle(mark).display]; return JSON.stringify(r); })()`;
     const sm = JSON.parse((await send('Runtime.evaluate', { expression: shownMark, returnByValue: true }, sessionId)).result.value);
-    assert.deepEqual(sm, { eye: [2, 1], pressed: 'true', display: 'block', covers: true, after: ['false', 'none'] }, 'its eye struck through, then open while the area shows over the radios, and the area goes again');
+    assert.deepEqual(sm, { eye: [1, 1], pressed: 'true', display: 'block', covers: true, after: ['false', 'none'] }, 'one mark, a placeholder\'s (the owner\'s, 8 December 2026): pressed while the area shows over the radios, and the area goes again');
     // What the person chose in it stays when the stage's mode changes: the component is drawn again, the choice with it.
     const keep = `(() => { const g = () => document.querySelector('#c-choiceGroup .pg-preview .tp-choice-group'); const pro = g().querySelectorAll('.tp-radio input')[1]; pro.click();
       const dark = [...document.querySelectorAll('#c-choiceGroup .pg-stage-mode [data-scheme-toggle]')].find((b) => b.getAttribute('aria-label') === 'Switch to Dark');   // the stage's one icon toggle for Light and Dark if (!dark) return JSON.stringify({ dark: false });
       const before = g(); dark.click(); return JSON.stringify({ dark: true, redrawn: g() !== before, chosen: [...g().querySelectorAll('.tp-radio input')].map((k) => k.checked) }); })()`;
     const kept = JSON.parse((await send('Runtime.evaluate', { expression: keep, returnByValue: true }, sessionId)).result.value);
     assert.deepEqual(kept, { dark: true, redrawn: true, chosen: [false, true] }, 'the radio chosen is still chosen once the mode changed');
-    // Inspect: the slot is marked over its content, named, and clicked it says what it is.
-    await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('#c-choiceGroup button')].find((b) => b.textContent.trim() === 'Inspect').click()` }, sessionId);
+    // Inspect: with the slot's button pressed (its one switch, on the stage and in Inspect alike), the slot is marked over
+    // its content, named, and clicked it says what it is.
+    await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('#c-choiceGroup button')].find((b) => b.textContent.trim() === 'Inspect').click(); [...document.querySelectorAll('#c-choiceGroup .pg-stage-tools button')].find((x) => x.textContent.trim() === 'Slot Options').click()` }, sessionId);
     const inspect = `(() => {
       const w = document.querySelector('#c-choiceGroup .pg-anat-wrap'); const mark = w && w.querySelector('.pg-slot-over'); if (!mark || !mark.getBoundingClientRect().width) return null;
       const box = (n) => n.getBoundingClientRect(), radios = [...w.querySelectorAll('.tp-radio')];
@@ -110,6 +111,6 @@ test('only a slot with nothing to show is an empty area in its place', () => {
   const tpl = templateText();
   assert.match(tpl, /if \(rs\.length\) \{[\s\S]*?fill\.classList\.add\('pg-slot-over'\);[\s\S]*?return;\n {10}\}/, 'content to show: marked over it');
   assert.match(tpl, /\.pg-slot-area\.pg-slot-over \{ display: none;/, 'unseen in the preview and the thumbnails');
-  assert.match(tpl, /\.pg-anat-wrap \.pg-slot-area\.pg-slot-over, \.pg-slots-shown \.pg-slot-area\.pg-slot-over \{ display: block; \}/, 'seen in Inspect, and while its button is pressed');
+  assert.match(tpl, /\.pg-slots-shown \.pg-slot-area\.pg-slot-over \{ display: block; \}/, 'seen while its button is pressed, on the stage and in Inspect alike (the owner\'s, 8 December 2026)');
   assert.match(tpl, /el\.insertBefore\(fill, kids\[0\] \|\| null\);\n {10}kids\.forEach\(function \(k\) \{ k\.classList\.add\('pg-slot-gone'\); \}\);/, 'none: the empty area, as before');
 });

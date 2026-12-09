@@ -6,7 +6,7 @@
    underlined, whatever the system's reset does to links (a { text-decoration: none }). A card, a tab or the menu is not one. */
 .cc-uses-link, :is(.cc-todo, .cc-health, .pg-doc, .pg-par, .cc-uses, .cc-pending) :is(td, th, li, dd, dt) > a[href]:not(.cc-card) { color: inherit; text-decoration: underline; cursor: pointer; }
 /* A token's name opens a panel in place: underlined like a link, in the text around it, no box of its own. */
-.cc-token-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; text-align: inherit; }
+.cc-token-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: var(--cc-underline-offset); cursor: pointer; text-align: inherit; }   /* a token's name in its sentence or code: its words as they are, underlined as the page's one text button is */
 .cc-token-pop { position: absolute; z-index: 60; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); padding: var(--cc-space-m); font-size: var(--cc-m); color: var(--cc-text); }
 .cc-token-pop[hidden] { display: none; }
 .cc-token-pop:focus { outline: none; }   /* the panel takes the focus to be read from its start; its controls show theirs */

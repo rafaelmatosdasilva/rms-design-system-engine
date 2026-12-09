@@ -119,12 +119,12 @@
       });
     }
     // Where it comes from: the team's own files the page reads, each link named as theirs (your Figma file, your
-    // contracts), a contract with a document's mark rather than a plain outside link's (the owner's, 1 December 2026).
-    var DOC_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V4.5z"/><path d="M9.5 1.75V4.5h3.25M5.5 7.75h5M5.5 10.25h3.5"/></svg>';
+    // contracts), a contract or the intent layer with the Documentation mark (the owner's, 8 December 2026) rather than a plain outside link's (the owner's, 1 December 2026).
+    var DOC_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ((window.CC.navMarks || {}).documentation || '') + '</svg>';   // the menu's Documentation mark
     links = links.map(function (html) {
       var box = document.createElement('div'); box.innerHTML = html; var a = box.firstElementChild; if (!a) return html;
       var words0 = Array.prototype.filter.call(a.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); }), said = words0.map(function (n) { return n.nodeValue.trim(); }).join(' ').toLowerCase();
-      if (/^contracts?$/.test(said)) { var ic = a.querySelector('svg'); if (ic) ic.outerHTML = DOC_MARK; else a.insertAdjacentHTML('afterbegin', DOC_MARK); }
+      if (/^(contracts?|intent layer)$/.test(said) || /^(contracts?|intent layer)$/i.test(a.textContent.trim())) { var ic = a.querySelector('svg'); if (ic) ic.outerHTML = DOC_MARK; else a.insertAdjacentHTML('afterbegin', DOC_MARK); }
       return a.outerHTML;
     });
     // A component's Info has no Learn more: the engine's docs say nothing about that component, and the button read as
@@ -230,7 +230,10 @@
   // What sticks under the title is measured again as the title changes size: at once, halfway and once it has eased
   // (three times, never a frame each: every listener on the page measured 22 times a change).
   var follow = function () { var go = function () { window.dispatchEvent(new Event('cc:bars')); }; requestAnimationFrame(go); setTimeout(go, 180); setTimeout(go, 380); };
-  var scrolledNow = false, whenScrolled = function () { var y = window.scrollY > 40; if (y !== scrolledNow) { scrolledNow = y; document.documentElement.classList.toggle('cc-scrolled', y); follow(); } };   // the page measures its stuck bars again, so what sticks under the title moves with it
+  // Two thresholds, never one: the title steps down past 160px and back only under 40px. The space it gives back
+  // moves the page under the reader (the browser keeps their place), and with one threshold that move crossed it again,
+  // so the title stepped down and up for ever and the scroll stuck (the owner's, 8 December 2026).
+  var scrolledNow = false, whenScrolled = function () { var y = scrolledNow ? window.scrollY > 40 : window.scrollY > 160; if (y !== scrolledNow) { scrolledNow = y; document.documentElement.classList.toggle('cc-scrolled', y); follow(); } };   // the page measures its stuck bars again, so what sticks under the title moves with it
   window.addEventListener('scroll', whenScrolled, { passive: true }); whenScrolled();
   // Back to a page scrolled down: its title is put at the size it had when the person left, at once, before the scroll
   // is put back. Eased from its large size instead, it shrank after the scroll was set, and the browser's scroll
