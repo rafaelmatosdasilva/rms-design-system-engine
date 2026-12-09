@@ -6,9 +6,7 @@ Different tools and AI skills generate audits, checks and insights, but their fi
 
 <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md#publish-a-living-control-center"><img src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/control-center.png" width="100%" alt="The control center the engine builds, its Status page: parity with Figma, code, documentation and accessibility, scored for every component" /></a>
 
-<br />
-<a href="https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/#tokens?view=map"><img src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/control-center-tokens.png" align="right" width="47.2%" alt="The tokens' map: one token picked, the aliases built on it, and one of them lit through to the component that uses it" /></a><a href="https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/?brand=retro#identity"><img align="left" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/control-center-identity.png" width="47.2%" alt="The Identity page in one of the demo's themes: the system's colours and type, drawn in the theme chosen" /></a>
-<br clear="both" />
+<a href="https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/?brand=retro#identity"><img src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/control-center-identity.png" width="48.7%" alt="The Identity page in one of the demo's themes: the system's colours and type, drawn in the theme chosen" /></a><img src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/gap.png" width="2.6%" alt="" /><a href="https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/#tokens?view=map"><img src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/control-center-tokens.png" width="48.7%" alt="The tokens' map: one token picked, the aliases built on it, and one of them lit through to the component that uses it" /></a>
 
 ---
 
