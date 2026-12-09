@@ -125,3 +125,19 @@ test('the full run\'s findings.json holds each prototype page\'s findings, under
   assert.deepEqual(prototypeFindings(dir, { ...cfgOf(dir), editCheck: false }).pageLines, []);
   rmSync(dir, { recursive: true, force: true });
 });
+
+// A team's composition rule written the other way round from neverCombineWith: a component that goes only inside others.
+import { nestingFindings } from '../lib/edit-check.mjs';
+
+test('a component the team places only inside others, put anywhere else, is found on the edit with where it is', () => {
+  const comps = { Toolbar: {}, Card: {}, SearchBar: { onlyInside: ['Toolbar'] } };
+  const page = '<div>\n  <SearchBar />\n  <Toolbar>\n    <div><SearchBar /></div>\n  </Toolbar>\n  <Card><SearchBar /></Card>\n</div>';
+  assert.deepEqual(nestingFindings(page, comps).map((f) => [f.line, /on the page itself|inside Card/.exec(f.text)?.[0]]), [[2, 'on the page itself'], [6, 'inside Card']]);
+  // Read from the authored contract on a real edit.
+  const dir = demo();
+  writeFileSync(join(dir, 'contract.authored.json'), JSON.stringify({ components: { Chip: { onlyInside: ['Button'] } } }));
+  const file = join(dir, 'src', 'Page.jsx');
+  const said = editCheck({ tool_name: 'Write', tool_input: { file_path: file, content: '<main>\n  <Chip label="a" />\n</main>\n' } }, { root: dir, cfg: cfgOf(dir), headOf: () => null });
+  assert.match(said ?? '', /Chip goes only inside Button, by the team's rule, and here it is on the page itself/);
+  rmSync(dir, { recursive: true, force: true });
+});
