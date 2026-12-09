@@ -333,4 +333,7 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 .cc-thumb.cc-row-thumb:not(#cc-none) { flex: none; width: calc(var(--cc-space-xxl) * 3); height: var(--cc-control-h-l); border-radius: var(--cc-radius-s); }
 /* Components and Templates as a list (the owner's, 9 December 2026): the named columns share the row evenly, the arrow
    that opens a row only as wide as its arrow and the row's end. */
-.cc-cards-table .cc-issues:not(.cc-fit) th.cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-space-m) + var(--cc-main-pad)); }
+.cc-cards-table .cc-issues:is(:not(.cc-fit), .cc-fit:not(.cc-fit-cut):not(.cc-fit-tight)) th.cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-space-m) + var(--cc-main-pad)); }
+/* The same on a laptop beside the menu (fitted, 35-every-table-sorts.js): while every column still fits, the row is
+   shared as wide, never by what each column holds. */
+.cc-cards-table table.cc-fit:not(.cc-fit-cut):not(.cc-fit-tight) { table-layout: fixed !important; }
