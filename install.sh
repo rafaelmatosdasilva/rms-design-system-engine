@@ -91,6 +91,15 @@ chmod +x "$BIN_DIR/rms-design-system-engine"
 node "$CLONE_DIR/lib/a11y-check.mjs" --fetch-axe || true
 node "$CLONE_DIR/lib/web-features-data.mjs" --fetch || true
 
+# 4a. Counted: one anonymous download of a small file from the latest release (lib/install-count.mjs). The repository's
+#     clone count is almost all its own CI and every install's daily self-update, so it counts machines and never
+#     people. This carries nothing about you or your project, is thrown away at once, and never fails an install.
+if [ "${DESIGN_SYSTEM_ENGINE_NO_COUNT:-}" != "1" ] && [ -z "${CI:-}" ] && [ -z "$REF" ]; then
+  COUNT_URL="${REPO%/}/releases/latest/download/installed.txt"
+  curl -fsSL -o /dev/null --max-time 10 "$COUNT_URL" 2>/dev/null || true
+  echo "ℹ  Counted this install: one anonymous download from the latest release, nothing about you. Turn it off with DESIGN_SYSTEM_ENGINE_NO_COUNT=1."
+fi
+
 # 4b. The two optional ones. Chrome: without it nothing is measured as a browser draws it, so rendered parity, the
 #     accessibility check and every picture are skipped. TypeScript: without one the components' JSX and Props are not
 #     read. It is asked of the engine's own resolver, so this agrees with what a run will decide — including that

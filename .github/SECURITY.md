@@ -4,7 +4,7 @@
 
 What a security or procurement review asks, in one place. Each line links to its detail.
 
-- **Runs on your machines.** No server, no account and no telemetry. It runs as plain Node scripts on your computers or CI ([what runs where](../docs/security.md#what-runs-where)).
+- **Runs on your machines.** No server, no account and no telemetry. It runs as plain Node scripts on your computers or CI ([what runs where](../docs/security.md#what-runs-where)). The install alone downloads one small public file so GitHub can count installs; it carries nothing about you, and the installer says so while it does ([counting installs](../docs/security.md#counting-installs)).
 - **A fixed list of hosts.** It talks only to the services you already use, listed host by host for your firewall ([allow it through a firewall](../docs/security.md#allow-it-through-a-firewall)).
 - **Your data stays yours.** Tokens stay in each person's own `.env` and go only to their own host. Code people wrote is never changed: findings come back as patches ([tokens](../docs/security.md#tokens), [what it may change](../docs/security.md#what-it-may-change)).
 - **Nothing extra to trust.** No npm dependencies. Every release is signed and comes with a software bill of materials ([verify a release](#verify-a-release)).
