@@ -73,3 +73,12 @@ test('the hooks go into each product beside the system, and into one cloned ther
   assert.equal(hooksStatus(a).installed, false);
   rmSync(parent, { recursive: true, force: true });
 });
+
+test('the release a product beside the system installs is read from its lockfile, listed or not', async () => {
+  const { productsOf } = await import('../lib/releases.mjs');
+  const { parent, sys, proto } = side();
+  const a = proto('proto-a', { '@acme/ds': '^1.2.0' });
+  writeFileSync(join(a, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/@acme/ds': { version: '1.2.3' } } }));
+  assert.deepEqual(productsOf(sys, {}).map((p) => [p.name, p.uses]), [['proto-a', '1.2.3']]);
+  rmSync(parent, { recursive: true, force: true });
+});

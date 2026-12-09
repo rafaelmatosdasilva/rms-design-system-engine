@@ -128,3 +128,18 @@ test('without a pin or a git repository, the check says what it is missing rathe
   assert.match(fp.why.join(' | '), /in no git repository/);
   assert.match(copyCheck(root, { dir: 'p' }).error, /no git repository/);
 });
+
+test('a system folder edited by hand under a pinned prototype names the files changed', () => {
+  const root = tempDir('pin-dirty-'), ds = join(root, 'ds'), proto = join(root, 'proto');
+  write(join(ds, 'components', 'Button.vue'), '<template><button/></template>\n');
+  write(join(ds, 'components', 'Card.vue'), '<template><div/></template>\n');
+  git(ds, 'init', '-q'); git(ds, 'add', '-A'); git(ds, 'commit', '-qm', 'v1'); git(ds, 'tag', 'v1.0.0');
+  write(join(proto, 'Page.vue'), '<template><div/></template>\n');
+  write(join(proto, PIN_FILE), JSON.stringify({ system: { ref: 'v1.0.0', commit: git(ds, 'rev-parse', 'HEAD') } }));
+  git(proto, 'init', '-q'); git(proto, 'add', '-A'); git(proto, 'commit', '-qm', 'start');
+  appendFileSync(join(ds, 'components', 'Card.vue'), '<!-- changed here -->\n');
+  const fp = fixedPoint({ ROOT: ds, file: '../proto/Page.vue' });
+  assert.deepEqual(fp.system.changed, ['components/Card.vue']);
+  assert.match(fp.why.join(' | '), /the system has changes nobody committed \(components\/Card\.vue\)/);
+  rmSync(root, { recursive: true, force: true });
+});
