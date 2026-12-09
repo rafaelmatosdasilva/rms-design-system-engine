@@ -41,29 +41,34 @@ test('in the browser: rows picked, every row like them added, and one plan group
     assert.equal(await run(`(${CARD}).querySelectorAll('input.cc-pick').length`), 0, 'no ticks until picking starts');
     // Every row tried in this browser first: a row still being tried has nothing to fix yet.
     assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#accessibility tr[data-status="pending"]')`, { attempts: 600 }), true, 'every row tried');
+    // And the table still: a result that comes late draws rows again, and on a busy machine it came between the clicks.
+    await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
+    assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
     await run(`(${CARD}).querySelector('[data-pick-start]').click()`);
     // A tick on every open row, none on a row with nothing to fix.
-    assert.equal(await run(`(() => { const c = ${CARD}; const open = [...c.querySelectorAll('table.cc-issues tbody tr[data-row-detail]')].filter((tr) => /^(todo|check)$/.test(tr.dataset.status) && !tr.hasAttribute('data-extra')); return open.length > 0 && open.every((tr) => tr.querySelector('input.cc-pick')) && !c.querySelector('tbody tr[data-status="done"] input.cc-pick'); })()`), true);
+    assert.equal(await waitForTrue(send, sessionId, `(() => { const c = ${CARD}; const open = [...c.querySelectorAll('table.cc-issues tbody tr[data-row-detail]')].filter((tr) => /^(todo|check)$/.test(tr.dataset.status) && !tr.hasAttribute('data-extra')); return open.length > 0 && open.every((tr) => tr.querySelector('input.cc-pick')) && !c.querySelector('tbody tr[data-status="done"] input.cc-pick'); })()`, { attempts: 200 }), true, 'a tick on every open row');
     const send0 = await run(`(${CARD}).querySelector('[data-pick-send]').disabled`);
     assert.equal(send0, true, 'nothing to send before a row is picked');
     // A click on a row ticks it and opens no panel.
     await run(`(${CARD}).querySelector('input.cc-pick').closest('tr').cells[1].click()`);
     // Rows still tried in this browser draw the table again, its ticks put back a frame later: each read waits for them.
-    assert.equal(await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length === 1`, { attempts: 50 }), true, 'the row is ticked');
+    assert.equal(await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length === 1`, { attempts: 200 }), true, 'the row is ticked');
     assert.equal(await run(`!!document.querySelector('.cc-comp-panel.is-open')`), false, 'no panel opened');
     // Pick all like these: every open row whose kind of fix is the picked one's. One is taken off first, and a row is
     // picked whose kind (its WCAG criterion) another open row shares.
     await run(`(${CARD}).querySelector('input.cc-pick:checked').click()`);
-    await waitForTrue(send, sessionId, `!(${CARD}).querySelector('input.cc-pick:checked') && [...(${CARD}).querySelectorAll('tbody tr')].filter((tr) => tr.querySelector('input.cc-pick')).some((tr, i, rows) => rows.filter((x) => x.cells[1].textContent.trim() === tr.cells[1].textContent.trim()).length > 1)`, { attempts: 50 });
+    await waitForTrue(send, sessionId, `!(${CARD}).querySelector('input.cc-pick:checked') && [...(${CARD}).querySelectorAll('tbody tr')].filter((tr) => tr.querySelector('input.cc-pick')).some((tr, i, rows) => rows.filter((x) => x.cells[1].textContent.trim() === tr.cells[1].textContent.trim()).length > 1)`, { attempts: 200 });
     assert.equal(await run(`(() => { const rows = [...(${CARD}).querySelectorAll('tbody tr')].filter((tr) => tr.querySelector('input.cc-pick')); const k = (tr) => tr.cells[1].textContent.trim(); const twin = rows.find((tr) => rows.filter((x) => k(x) === k(tr)).length > 1); if (!twin) return false; twin.querySelector('input.cc-pick').click(); return true; })()`), true, 'two open rows share a kind of fix: ' + await run(`[...(${CARD}).querySelectorAll('tbody tr')].map((tr) => tr.dataset.status + ':' + !!tr.querySelector('input.cc-pick') + ':' + [...tr.cells].slice(0, 3).map((c) => c.textContent.trim().slice(0, 30)).join('/')).join(' | ')`));
     // The table drawn again just before the click, its ticks not back yet: what was picked still counts.
     await run(`(() => { const tb = (${CARD}).querySelector('table.cc-issues tbody'); tb.replaceChildren(...[...tb.children].map((tr) => { const c = tr.cloneNode(true); c.querySelectorAll('input.cc-pick').forEach((b) => b.remove()); return c; })); (${CARD}).querySelector('[data-pick-like]').click(); })()`);
-    await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length >= 2`, { attempts: 50 });
+    await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length >= 2`, { attempts: 200 });
     const n = await run(`(${CARD}).querySelectorAll('input.cc-pick:checked').length`);
     assert.ok(n >= 2, `every row like it picked (${n})`);
-    // The table drawn again (a row tried, a sort): its new rows come back with the same ticks.
-    await run(`(() => { const tb = (${CARD}).querySelector('table.cc-issues tbody'); tb.replaceChildren(...[...tb.children].map((tr) => { const c = tr.cloneNode(true); c.querySelectorAll('input.cc-pick').forEach((b) => b.remove()); return c; })); })()`);
-    assert.equal(await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length === ${n}`, { attempts: 50 }), true, 'the same rows ticked after the table is drawn again');
+    // The table drawn again as a row tried draws it: each row's cells new, in the same row (swap in 30-its-accessibility),
+    // its ticks gone with them; they come back the same. Rows cloned instead lost what the table keeps on each, and a
+    // result still arriving then added every row a second time: a plan of 6 for 3 ticks on a busy machine.
+    await run(`(${CARD}).querySelectorAll('table.cc-issues tbody tr').forEach((tr) => { const c = tr.cloneNode(true); c.querySelectorAll('input.cc-pick').forEach((b) => b.remove()); tr.innerHTML = c.innerHTML; })`);
+    assert.equal(await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length === ${n}`, { attempts: 200 }), true, 'the same rows ticked after the table is drawn again');
     const plan = await run(`(${CARD}).querySelector('[data-pick-send]').getAttribute('data-copy')`);
     assert.match(plan, new RegExp(`^rms-design-system-engine fix these ${n} findings as one plan, one group per kind of fix`));
     assert.match(plan, /\n\n1\. Accessibility · [^\n]+ \(\d+\)\n {3}- \w+: /, 'a group: its kind of fix and how many, then each row where it is and what to do');
