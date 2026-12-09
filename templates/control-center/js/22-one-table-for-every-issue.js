@@ -264,11 +264,18 @@
   function panelUnder(m) {
     var open = Array.prototype.filter.call(document.querySelectorAll('.cc-comp-panel.is-open'), function (p) { return p !== m && p.id !== 'cc-about-panel'; });
     var p = open[open.length - 1];
-    if (p) { var f = p.querySelector('.cc-comp-panel-frame'), h = p.querySelector('.cc-panel-head > h2'); if (f && f.title) return f.title; if (h) return titleText(h); }
+    if (p) {
+      var f = p.querySelector('.cc-comp-panel-frame'), hd = p.querySelector('.cc-panel-head'), h = hd && hd.querySelector(':scope > h2'), mine = m.querySelector('.cc-panel-head > h2');
+      // The same thing under it, another view of it (a token's details under its value's editor): that view's name, as
+      // its title would only say again what this one's says (the owner's, 9 December 2026).
+      var a = h && titleText(h), b = mine && titleText(mine); if (a && b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0)) return hd.getAttribute('data-purpose') || 'Details';   // its name, with or without what follows it
+      if (f && f.title) return f.title; if (h) return titleText(h);
+    }
     var sec = document.querySelector('.cc-section:not([hidden])'), t = sec && sec.querySelector(':scope > h2, :scope .pg-head h1, :scope .pg-head h2, :scope > h1');
     return t ? titleText(t) : '';
   }
-  function panelBackTo(m) {
+  function panelBackTo(m) { panelBackNow(m); requestAnimationFrame(function () { panelBackNow(m); }); }   // again a frame on: an address that changed the page as well opens the panel before the page under it shows
+  function panelBackNow(m) {
     var b = m.querySelector('.cc-panel-back > .cc-comp-panel-close'); if (!b) return;
     var to = panelUnder(m) || 'Back';
     b.querySelector('.cc-panel-back-to').textContent = to; b.setAttribute('aria-label', to === 'Back' ? 'Back' : 'Back to ' + to);
@@ -304,7 +311,7 @@
     if (typeof ResizeObserver !== 'undefined' && ph && !ph._sized) { ph._sized = true; new ResizeObserver(heads).observe(ph); }
   }
   function panelShow(m, from) {
-    m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
+    m._from = from || null; m.hidden = false; m._open = true; panelLock();
     // The panel opened last over every other open one, whatever their order in the page (found 8 December 2026: a
     // token's editor, opened from its details, opened under them).
     Array.prototype.forEach.call(document.querySelectorAll('.cc-comp-panel'), function (p) { p.classList.toggle('is-top', p === m); });

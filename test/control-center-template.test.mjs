@@ -663,7 +663,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.doesNotMatch(await run(`(document.querySelector('#c-chip .pg-facts') || {}).textContent || ''`), /Figma|Accessibility|Used in/);
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-header').textContent`), /Report an issue/);
     // Its card on the Components page (a page of Foundations since 9 December 2026): the name only, no line on Figma or accessibility.
-    assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
+    assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > .cc-cgrid-name').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
     // word said to a screen reader (componentStates), and the page no line about it.
     assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="parity"]').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="a11y"]').textContent + '|' + !!document.querySelector('#c-chip [data-area-go]')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
@@ -1353,7 +1353,8 @@ test('a control the system lacks: the page draws its default (segmented control,
   const d = run({});
   assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" data-cc-seg class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');   // marked, so its choice slides like every switch's
   // One segmented control on the page (the owner's, 7 December 2026): the choice outlined in the text colour, no fill.
-  assert.match(tpl, /\.cc-switch--default > button:is\(\[aria-pressed="true"\], \.selected\)[^{]*\{ background: transparent; color: var\(--cc-text\); box-shadow: inset 0 0 0 var\(--cc-line-width, 1px\) var\(--cc-text\);/);
+  assert.match(tpl, /\.cc-switch--default > button:is\(\[aria-pressed="true"\], \.selected\)[^{]*\{ background: transparent; color: var\(--cc-text\); box-shadow: var\(--cc-chosen-ring\);/);
+  assert.match(tpl, /--cc-chosen-ring: inset 0 0 0 var\(--cc-line-width, 1px\) var\(--cc-text\);/, 'the one outline every chosen thing wears: a segment, a tool on, a dropdown\'s option');
   assert.match(tpl, /\.cc-switch--default > button \{[^}]*height: calc\(var\(--cc-control-h\) - 2 \* var\(--cc-line-width, 1px\)\);/, 'each option as tall as a button inside its line, 40px in all, past 24px (WCAG 2.5.8)');
   assert.doesNotMatch(tpl, /segHTML\((?:[^;]*?)\)\s*\+\s*'<\/div>'\s*:\s*''|segHTML\(\[\{ v: '', label: 'Not in the code yet'[^;]*\]\);/, 'every switch on the page is named');
   const cls = new Set(), attrs = {};
@@ -2093,7 +2094,7 @@ test('the Status matrix: only an area\'s pill opens that area; hovering a row li
   const tpl = templateText();
   assert.doesNotMatch(tpl, /cc-mx-cell-go/, 'no cell of its own answers: the rest of it is the row\'s');
   // Its arrow is the page's shared cell action (the owner's, 8 December 2026), lit with the row, never while a pill is the one hovered.
-  assert.match(tpl, /tr:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover, \.cc-cell-acts > \.cc-btn--icon:hover\)\) > td > \.cc-cell-acts > \.cc-btn--icon:last-child \{ background: var\(--cc-switch-hover\); color: var\(--cc-text\); \}/);
+  assert.match(tpl, /tr:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover, \.cc-cell-acts > \.cc-btn--icon:hover\)\) > td > \.cc-cell-acts > \.cc-btn--icon:last-child \{ color: var\(--cc-text\); \}/);   // its arrow only brightens, no box of its own (the owner's, 9 December 2026)
   assert.doesNotMatch(tpl, /\.cc-mx-go[ :{>]/, 'no arrow button of its own');
   assert.match(tpl, /\.cc-matrix \.cc-mx-row \.cc-btn--s \{ cursor: pointer; \}/);
   assert.match(tpl, /\.cc-btn--s:focus-visible \{ outline: 2px solid var\(--cc-accent\)/, 'the pill keeps its focus ring');

@@ -22,6 +22,7 @@
     typography: 'Every text style the system has, largest first, each drawn in its own tokens. Each part of a style (its family, size, weight, line height and letter spacing) has a column for every breakpoint, with the token it reads. The family it is set in is shown above.',
     dependencies: 'What a change to one token or component reaches. Choose a token to see every alias token pointing at it, however many steps away, the components they affect and the products that use them. Choose a component to see the tokens bound to it and the products using it. Sorted by most used or by name. Each column has its own search, a pressed node lights up its links, and its arrow opens its details in the side panel.',
     iconography: 'Every icon in the system, at each of its sizes, and the stroke widths they are drawn with.',
+    components: 'Every component in the system, read from Figma and from the code. The grid draws each one as it is built, and the table shows how closely its Figma and code versions match. Open a component to try its properties, see its tokens and check its parity, accessibility and documentation.',
     templates: 'A page layout made from the system\'s components: the components it holds, in their order, and whether its code uses each one.',
     themes: 'Where you make a theme of your own: start from one your system has, give its tokens new values, and see every component take them. Each change is one of your tokens, and the colours are checked for contrast before you save.',
     usage: 'Which products use each component of the system, and how often, so your team knows what matters most and what nobody uses.',
@@ -110,7 +111,7 @@
     if (id === 'documentation' && il && window.CC.sysButton && !links.some(function (x) { return x.indexOf(il) >= 0; })) links.unshift(window.CC.sysButton('a', 'Intent layer', ' href="' + esc(il) + '" target="_blank" rel="noopener"'));
     // A page with no links of its own still says which of the team's files it reads, from the system's own links: its
     // Figma file and its code (the owner's, 1 December 2026: where do the icons come from?).
-    var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], iconography: ['figma', 'code'] };
+    var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], components: ['figma', 'code'], iconography: ['figma', 'code'] };
     if (!links.length && READS[id]) {
       var SYS = (D.links || []), M = window.CC.marks || {};
       READS[id].forEach(function (k) {
@@ -147,7 +148,7 @@
     // owner's, 1 December 2026). A smaller screen has no room beside it: there it is the page's side panel.
     if (WIDE.matches) showDock(page, sec);
     else {
-      window.CC.openPanel({ id: 'cc-about-panel', crumbs: page.crumbs, title: page.title, body: page.body, from: from });
+      window.CC.openPanel({ id: 'cc-about-panel', purpose: '', crumbs: page.crumbs, title: page.title, body: page.body, from: from });
       // The info panel always closes with an X, as its docked form does, never the row panels' collapse arrows (the
       // owner's, 3 December 2026)
       var x = document.querySelector('#cc-about-panel .cc-comp-panel-close'); if (x) { x.innerHTML = CLOSE; x.title = 'Close'; }

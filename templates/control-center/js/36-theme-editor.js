@@ -55,7 +55,7 @@
     var SOON = CC.brandChoice; if (!SOON) return;
     // Create new theme… opens the side panel a token's Edit value opens in, the Themes Coming soon inside it (the
     // owner's, 7 December 2026); the native list's the same.
-    var toThemes = function (from) { if (CC.openPanel && CC.themesSoon) CC.openPanel({ id: 'cc-new-theme-panel', title: 'Create new theme', crumbs: ['Themes'], from: from, body: '<div class="cc-ts-soon">' + CC.themesSoon() + '</div>' }); };
+    var toThemes = function (from) { if (CC.openPanel && CC.themesSoon) CC.openPanel({ id: 'cc-new-theme-panel', purpose: 'Theme', title: 'Create new theme', crumbs: ['Themes'], from: from, body: '<div class="cc-ts-soon">' + CC.themesSoon() + '</div>' }); };
     newThemeOption(SOON.select); SOON.refresh(); newThemeList(SOON, toThemes);
     var was = SOON.select.value;   // chosen by the native list (no script list): the choice before stays, the page opens
     SOON.select.addEventListener('change', function (e) { if (SOON.select.value !== '__ts-new') { was = SOON.select.value; return; } e.stopImmediatePropagation(); SOON.select.value = was; SOON.sync(); toThemes(SOON.select.parentElement.querySelector('.cc-select-trigger')); }, true);
@@ -675,7 +675,7 @@
 
   // Creating a theme starts with where it comes from: the four starts, each a card, in the panel.
   var choose = function (from) {
-    var panel = CC.openPanel({ id: 'cc-theme-panel', title: 'Create new theme', crumbs: ['Theme'], from: from,
+    var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: 'Theme', title: 'Create new theme', crumbs: ['Theme'], from: from,
       body: '<div class="cc-ts-starts">' + STARTS.map(function (x) { return '<button type="button" class="cc-card cc-card--own cc-ts-start-card" data-start="' + x[0] + '">' + x[2] + '<span class="cc-ts-start-name">' + esc(x[1]) + '</span><span class="cc-ts-start-says">' + esc(START_SAYS[x[0]] || '') + '</span></button>'; }).join('') + '</div>' });
     var b = panel.el.querySelector('.cc-ts-starts');
     b.addEventListener('click', function (e) { var c = e.target.closest('[data-start]'); if (c) open(from, c.getAttribute('data-start')); });
@@ -691,7 +691,7 @@
       brief = Object.assign({}, start, draft.brief || {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
       baseTheme = document.documentElement.getAttribute('data-brand') || '';
     }
-    var panel = CC.openPanel({ id: 'cc-theme-panel', title: theme ? theme.name : startName(source), crumbs: theme ? ['Theme', 'Edit theme'] : ['Theme', 'New theme'], body: body(), from: from });
+    var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: theme ? 'Edit theme' : 'New theme', title: theme ? theme.name : startName(source), crumbs: theme ? ['Theme', 'Edit theme'] : ['Theme', 'New theme'], body: body(), from: from });
     var root = panel.el.querySelector('.cc-ts-split'), $ = function (id) { return root.querySelector('#' + id); };
     dropdowns(root); steppers(root);
     var phead = panel.el.querySelector('.cc-panel-head');

@@ -104,6 +104,7 @@
         field.dispatchEvent(ev); hsv = toHsv(h);
         if (ev.defaultPrevented) { field.value = h; field.setAttribute('data-linked', b.getAttribute('data-var')); send(false, true); }
         else send();
+        close(true);   // a token picked, the picker done: it shuts, keeping it (the owner's, 9 December 2026)
       });
       Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-head [data-v]'), function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-v')); }); });
       var find = pop.querySelector('.cc-cp-find');

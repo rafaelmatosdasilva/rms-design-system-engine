@@ -128,18 +128,18 @@
   }
   // The open page: its area's Components opened when it is a component, its link brought into view.
   var pageId = function () { return decodeURIComponent(location.hash.slice(1).split(/[\/?]/)[0] || 'status'); };
-  // A component's page is under Components, a template's under Templates: their link is lit while it is open.
+  // A component's page is under Components, a template's under Templates: their area opens with it, but their link is not
+  // lit, the page open not theirs (the owner's, 9 December 2026).
   var parentOf = function (id) { return /^c-/.test(id) ? 'components' : /^template-/.test(id) ? 'templates' : null; };
   var litParent = function () {
     var p = parentOf(pageId());
     Array.prototype.forEach.call(col.querySelectorAll('a[href="#components"], a[href="#templates"]'), function (l) {
-      var on = !!p && l.getAttribute('href') === '#' + p;
-      if (on) { l.classList.add('active'); l.setAttribute('aria-current', 'page'); } else if (p) { l.classList.remove('active'); l.removeAttribute('aria-current'); }
+      if (p) { l.classList.remove('active'); l.removeAttribute('aria-current'); }
     });
   };
   // The router marks the menu's links as it opens a page, a component's page later than the others (it is drawn when
-  // first opened): the parent's mark is put back whenever the router takes it off.
-  if (typeof MutationObserver !== 'undefined') new MutationObserver(function () { var p = parentOf(pageId()), l = p && col.querySelector('a[href="#' + p + '"]'); if (l && !l.classList.contains('active')) litParent(); })
+  // first opened): the parent's mark taken off again whenever something puts it back.
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(function () { var p = parentOf(pageId()), l = p && col.querySelector('a[href="#' + p + '"]'); if (l && l.classList.contains('active')) litParent(); })
     .observe(col, { subtree: true, attributes: true, attributeFilter: ['class'] });
   var areaOf = function (id) {
     id = parentOf(id) || id;
@@ -328,11 +328,12 @@
     var set = function (on, keep, first) { if (first) { html.classList.toggle('cc-menu-folded', on); return; } side.classList.add('is-folding'); side.classList.toggle('is-unfolding', !on); clearTimeout(foldTimer); foldTimer = setTimeout(function () { side.classList.remove('is-folding', 'is-unfolding'); window.dispatchEvent(new Event('resize')); }, 340); html.classList.toggle('cc-menu-folded', on); if (keep) try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (e) {} };   // the name is fitted again once it has settled (the timer above), never while it moves
     var saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
     set(saved && wide.matches, false, true);   // as the page opens: already in place (the page's first script folded it), never animated
-    // On a phone or tablet the menu is a drawer: the same fold button closes it, and the page's menu button carries the
-    // same unfold mark, so opening and closing the menu look alike everywhere (the owner's, 1 December 2026).
+    // On a phone or tablet the menu is a drawer: the same fold button closes it (the owner's, 1 December 2026).
     fold.addEventListener('click', function () { if (!wide.matches) { var shut = document.getElementById('cc-nav-close'); if (shut) shut.click(); return; } set(true, true); unfold.focus(); });
-    if (menuBtn) { var mm = menuBtn.querySelector('.cc-menu-mark'), um = unfold.querySelector('svg'); if (mm && um) { var c2 = um.cloneNode(true); c2.setAttribute('class', 'cc-menu-mark'); mm.replaceWith(c2); } menuBtn.setAttribute('aria-label', 'Show the menu'); menuBtn.title = 'Show the menu'; }
+    // Its own three lines kept, the mark every phone's menu wears (the owner's, 9 December 2026).
+    if (menuBtn) { menuBtn.setAttribute('aria-label', 'Show the menu'); menuBtn.title = 'Show the menu'; }
     unfold.addEventListener('click', function () { set(false, true); fold.focus(); closeFly(true); });
     unfoldMenu = function () { set(false, true); };
   })();
+  window.dispatchEvent(new Event('cc:bars')); window.dispatchEvent(new Event('cc:menu'));   // built: the bars measured, the page may show (35)
 })();
