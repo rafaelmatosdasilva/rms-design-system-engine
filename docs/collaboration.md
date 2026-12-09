@@ -40,7 +40,15 @@ How the engine publishes the living control center and the playground. What each
   - The drawings of the prototypes from Figma, when the Prototypes page or one of their cards is shown.
   - What the agents read of each intent layer page, when its row opens on the Documentation page.
   - An address that shows one at once (a brand already chosen, `#prototypes`, `#documentation`) loads it with the page.
-- **A large guide is published in parts.** On GitLab, a guide too large for one commit goes as several: its pictures first, then its data, then the page that links them. The page never names a file that is not there yet. If someone else commits in between, the rest waits for the next round, and the run says how many parts landed.
+- **A publish lands as one commit.** A store whose own CI deploys on every push never sees half a control center:
+  - Through GitLab's API, every file (and every file removed) is one commit, however large. A merge request is one commit on its own branch too.
+  - With your own git access (GitHub, or GitLab with no token), it is one commit, pushed once.
+  - A folder store gets every file first and the marker last.
+  - The marker is `publish-complete.json`, beside the page. It is there whenever the store holds one whole publish.
+- **Parts only when GitLab refuses the size.** When GitLab turns the one commit down for its size (it answers 413 or 5xx, and the commit did not land), the publish goes in parts: its pictures first, then its data, then the page that links them.
+  - The first part deletes `publish-complete.json` and the last writes it again, so a job that deploys on every push can wait for it (`test -f publish-complete.json || exit 0`).
+  - Every part but the last says `[skip ci]`, which GitLab and GitHub both read, so a CI that knows nothing of the marker does not run on a half-published page either.
+  - If someone else commits in between, the rest waits for the next round, and the run says how many parts landed.
 - **The component panel downloads nothing twice.** The panel is the page again, in a frame. It takes the data the page around it already holds, so a host that sends no cache header costs no second download.
 - **One template for every project.** Every project fills the same template (`templates/control-center.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`controlCenter.template` in `ds-config.json`).
 - **The template comes in parts.** Its file is the page's frame; its styles and its script are parts of their own under `templates/control-center/` (`css/` and `js/`, one area of the page each, such as the Overview, the Tokens page or the Status page), joined in order when the page is built. A change is reviewed and tested one area at a time, and the page they make is the same. A project's own template can be one file, or use parts the same way (a line `/*@part …*/` in its styles, `//@part …` in its script).
@@ -156,7 +164,7 @@ Every row says what to do and who acts.
 
 Each row also shows its status (To fix, To check, New in the last audit), when it was last updated and where it was read. The system's own items come first. Under The system you find what the tokens owe, such as descriptions to write in Figma, a token named after a product, an alias that points nowhere, and a retired token still in use.
 
-Accessibility is tried while the page is built and kept in it, so the page opens with the final results and nothing runs while you read. A component the build could not try is tried in your browser instead. A page whose own script fails is never published, so the last good page stays.
+Accessibility is tried while the page is built and kept in it, so the page opens with the final results and nothing runs while you read. A component the build could not try is tried in your browser instead. The build gives it an hour by the clock: a page that stops answering is counted as not done, never waited on, and the components it did not reach are named and tried in your browser. Video players a component embeds are not loaded while it is tried, since the check reads the frame, never the player inside it. A page whose own script fails is never published, so the last good page stays.
 
 ### Requests
 

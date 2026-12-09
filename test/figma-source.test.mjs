@@ -1,12 +1,12 @@
 // The way to read Figma, chosen automatically: design.json, figma-cli, the session's Figma MCP, the API.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, utimesSync, existsSync, readdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, utimesSync, existsSync, readdirSync, mkdirSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chooseFigmaSource, figmaCliPort, refreshFromFigmaCli, importLine, cliReadOk } from '../lib/figma-source.mjs';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { tidepoolDesign } from './figma-cli-design.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -56,10 +56,85 @@ test('figma-cli is run to write design.json, then it is read; with no snapshot, 
   assert.match(importLine(r), /^Figma read from design\.json \(Tidepool\)/);
 });
 
+// The components as a chunked capture through the Plugin API read them (every variant, every prop), saved before this
+// read: heights and default variants design.json would give otherwise.
+function capturedBefore(dir, cfg) {
+  const how = 'figma-cli, read in 77 checked chunks with the capture recipes\' functions';
+  const built = { code: null, figma: null, figmaRead: '2026-11-30T10:00:00.000Z', engine: null, at: '2026-11-30T10:00:00.000Z' };
+  const structure = { _updated: '2026-11-30T10:00:00.000Z', _source: how, _readBy: 'capture', components: { button: { h: 44, defaultVariant: 'Size=M, State=Default', variants: { 'Size=M, State=Default': { h: 44 }, 'Size=L, State=Default': { h: 52 } } } }, _built: built };
+  const props = { _updated: '2026-11-30T10:00:00.000Z', _source: how, _readBy: 'capture', button: { nodeId: '1:2', properties: { Size: { type: 'VARIANT', defaultValue: 'M', variantOptions: ['M', 'L'] }, Label: { type: 'TEXT', defaultValue: 'Go' } } }, _built: built };
+  for (const [p, snap] of [[cfg.paths.snapshotStructure, structure], [cfg.paths.compPropsSnapshot, props]]) { mkdirSync(join(dir, dirname(p)), { recursive: true }); writeFileSync(join(dir, p), JSON.stringify(snap, null, 2) + '\n'); }
+  return () => [cfg.paths.snapshotStructure, cfg.paths.compPropsSnapshot].map((p) => readFileSync(join(dir, p), 'utf8'));
+}
+const designToday = () => ({ ...tidepoolDesign(), meta: { ...tidepoolDesign().meta, extractedAt: new Date().toISOString() } });
+
+test('a read whose components fail keeps the fuller capture already saved, never design.json\'s, and says the read failed', async () => {
+  const dir = fixtureProject(TP, 'fc-fuller-');
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+  const saved = capturedBefore(dir, cfg), before = saved();
+  // The snapshot is written today, then the plugin is gone: the variables and the components are not read.
+  const r = await refreshFromFigmaCli(dir, cfg, { run: () => { writeFileSync(join(dir, 'design.json'), JSON.stringify(designToday())); return { status: 0 }; },
+    capture: async (kind) => { throw new Error(`figma-cli lost Figma and it did not come back in 300 s (9 tries for ${kind === 'vars' ? 'the checksums' : 'the components'}): ✗ fetch failed`); } });
+  assert.deepEqual(saved(), before, 'the structure and the props are the capture\'s, byte for byte');
+  assert.deepEqual(r.fullerKept.map((f) => f.path), [cfg.paths.snapshotStructure, cfg.paths.compPropsSnapshot]);
+  assert.equal(cliReadOk(r), false, 'a read that failed');
+  const line = importLine(r);
+  assert.match(line, /\n❌ The components were not read through figma-cli \(figma-cli lost Figma and it did not come back in 300 s \(9 tries for the components\): ✗ fetch failed\): this read failed\. The fuller capture already saved is kept \(src\/figma\/figma-structure\.snapshot\.json and src\/figma\/figma-component-props\.snapshot\.json, read 2026-11-30\), and nothing is sent to the snapshots store\.$/);
+  assert.doesNotMatch(line, /what design\.json holds is kept/);
+  assert.match(line, /components → src\/figma\/figma-vars\.snapshot\.json\n/, 'only the variables are written from design.json');
+  // Read again with the plugin back: the capture writes the components, and the read is a read.
+  const back = await refreshFromFigmaCli(dir, cfg, { run: () => ({ status: 0 }), capture: async (kind) => (kind === 'components' ? { ok: true, counts: { chunks: 77, components: 1, variants: 2 }, written: [cfg.paths.snapshotStructure] } : null) });
+  assert.equal(back.fullerKept, undefined);
+  assert.equal(cliReadOk(back), true);
+  // With no capture saved before, design.json's components are all there is, and they are written as before.
+  const fresh = fixtureProject(TP, 'fc-nofuller-');
+  const plain = await refreshFromFigmaCli(fresh, cfg, { run: () => { writeFileSync(join(fresh, 'design.json'), JSON.stringify(designToday())); return { status: 0 }; }, capture: async () => { throw new Error('✗ fetch failed'); } });
+  assert.equal(plain.fullerKept, null);
+  assert.equal(cliReadOk(plain), true);
+  assert.equal(JSON.parse(readFileSync(join(fresh, cfg.paths.snapshotStructure), 'utf8'))._readBy, 'design.json');
+  // A design.json read on its own (the person ran figma-cli snapshot) never replaces a capture's components either.
+  const own = fixtureProject(TP, 'fc-own-');
+  const ownSaved = capturedBefore(own, cfg), ownBefore = ownSaved();
+  writeFileSync(join(own, 'design.json'), JSON.stringify(designToday()));
+  const { importDesign } = await import('../lib/figma-source.mjs');
+  const d = await importDesign(own, cfg);
+  assert.deepEqual(ownSaved(), ownBefore);
+  assert.match(importLine(d), /\nKept src\/figma\/figma-component-props\.snapshot\.json and src\/figma\/figma-structure\.snapshot\.json, read 2026-11-30: the components as a capture read them, every variant and every prop, which design\.json does not hold\./);
+});
+
+// The same through the command, figma-cli a stand-in on the PATH: its snapshot writes design.json, and every eval after
+// it fails. Nothing reaches the team's snapshots store. A stand-in that is a script runs only where a script is a
+// command, so Windows checks the line above alone.
+test('--refresh-figma through figma-cli: a failed component read keeps the fuller capture and sends nothing to the store', { timeout: budget(300000) }, () => {
+  if (process.platform === 'win32') return;
+  const dir = fixtureProject(TP, 'fc-cli-fuller-');
+  const cfgPath = join(dir, 'ds-config.json'), cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+  writeFileSync(cfgPath, JSON.stringify({ ...cfg, figmaRoute: 'figma-cli', stores: { snapshots: { read: 'shared', write: 'shared' } } }, null, 2));
+  const saved = capturedBefore(dir, cfg), before = saved();
+  const bin = tempDir('fc-bin-'), log = join(bin, 'calls.log'), design = join(bin, 'design.json');
+  writeFileSync(design, JSON.stringify(designToday()));
+  writeFileSync(join(bin, 'figma-cli'), `#!${process.execPath}
+const { appendFileSync, copyFileSync } = require('node:fs');
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(log)}, args[0] + (args[1] === 'return 1' ? ' ping' : '') + '\\n');
+if (args[0] === 'eval' && args[1] === 'return 1') { console.log('1'); process.exit(0); }
+if (args[0] === 'snapshot') { copyFileSync(${JSON.stringify(design)}, 'design.json'); console.log('Snapshot written'); process.exit(0); }
+console.error('Error: boom'); process.exit(1);
+`);
+  chmodSync(join(bin, 'figma-cli'), 0o755);
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--refresh-figma'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: `${bin}:/usr/bin:/bin`, FIGMA_PORT: '1' } });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /Figma source: figma-cli/);
+  assert.match(r.stdout, /❌ The components were not read through figma-cli \(figma-cli eval did not finish, twice: Error: boom\): this read failed\. The fuller capture already saved is kept/);
+  assert.deepEqual(saved(), before, 'the capture\'s structure and props untouched');
+  assert.ok(!existsSync(join(dir, 'shared')) || !readdirSync(join(dir, 'shared'), { recursive: true }).some((f) => /\.snapshot\.json$/.test(f)), 'nothing sent to the snapshots store');
+  assert.match(readFileSync(log, 'utf8'), /^eval ping\nsnapshot\neval\n/, 'figma-cli asked, its snapshot run, then its reads');
+});
+
 test('--from-figma-cli reads a design.json; a newer one is read by the audit on its own, and the summary says so', { timeout: budget(300000) }, () => {
   const dir = fixtureProject(TP, 'fc-audit-');
   writeFileSync(join(dir, 'design.json'), JSON.stringify(tidepoolDesign()));
-  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: '/usr/bin:/bin' } });
+  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: '/usr/bin:/bin', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' } });
   let r = run('--from-figma-cli');
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /✅ Figma read from design\.json \(Tidepool\): 18 colours in 2 modes, 8 sizes, 6 components/);

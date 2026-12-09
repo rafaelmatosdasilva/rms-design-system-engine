@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from './helpers.mjs';
-import { createLocator, loadLocator, leadingToken } from '../lib/component-locator.mjs';
+import { createLocator, loadLocator, leadingToken, bareName } from '../lib/component-locator.mjs';
 
 test('resolution order: componentSelectors, then the contract selector map, then a selector-like name, then the convention', () => {
   const L = createLocator(
@@ -76,4 +76,18 @@ test('a root past a wrapper with no class, and a name nested deeper than the cod
   assert.equal(L.selectorFor('navigation/TileWide'), '.tile-wide-container', 'a name with a slash, by its folder and file');
   assert.equal(L.selectorFor('grid/Slot/toggle'), '.slot-toggle', 'its last two parts, as the folder and file spell them');
   assert.deepEqual([L.selectorFor('grid/Slot/missing'), L.sourceOf('grid/Slot/missing')], ['.grid/Slot/missing', 'convention'], 'no file: the convention, for the check to find another way');
+});
+
+test('a status mark and a note in brackets from Figma are not part of the class the code is found by', () => {
+  assert.equal(bareName('🟡 cardTile (deprecated, to be removed in 2030)'), 'cardTile');
+  assert.equal(bareName('✅ cardTile'), 'cardTile');
+  assert.equal(bareName('⚠️cardTile'), 'cardTile');
+  assert.equal(bareName('cards/🔴 cardTile (old)'), 'cards/cardTile');
+  assert.equal(bareName('grid/Slot/toggle(spacer)'), 'grid/Slot/toggle(spacer)', 'a bracket with no space before it is part of the name');
+  assert.equal(bareName('🟡'), '🟡', 'a name made only of a mark stays');
+  assert.equal(bareName('(draft)'), '(draft)');
+  assert.equal(bareName('cardTile'), 'cardTile');
+  const L = createLocator({}, { contractSelectors: { cardTile: { main: '.card-tile' } } });
+  assert.equal(L.selectorFor('🟡 cardTile (deprecated, to be removed in 2030)'), '.card-tile', 'found under its bare name');
+  assert.equal(createLocator({}).selectorFor('🟡 cardTile (deprecated)'), '.cardTile', 'the convention from the bare name');
 });

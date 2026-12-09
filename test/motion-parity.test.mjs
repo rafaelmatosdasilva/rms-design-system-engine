@@ -93,7 +93,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
     writeFileSync(join(dir, 'src/components/button.css'), readFileSync(join(dir, 'src/components/button.css'), 'utf8') + '\n.button { animation: button-in 200ms ease-out; }\n@keyframes button-in { from { opacity: 0; } to { opacity: 1; } }\n');
     const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
     const a = run('--figma-motion');
-    assert.match(a.stdout, /Motion capture script → \.design-system-engine-out\/figma-capture\/motion-capture\.js \(read-only/);
+    assert.match(a.stdout, /Motion capture script → \S+\/\.design-system-engine-out\/figma-capture\/motion-capture\.js \(read-only/);
     assert.ok(existsSync(join(dir, '.design-system-engine-out/figma-capture/motion-capture.js')));
     writeFileSync(join(dir, 'motion.json'), JSON.stringify({ version: 2, components: { button: [{ from: { State: 'Default' }, to: { State: 'Hover' }, trigger: 'ON_HOVER', type: 'SMART_ANIMATE', duration: 0.25, easing: { type: 'EASE_OUT' } }] }, motion: {}, overlays: [] }));
     const b = run('--figma-motion', 'motion.json');
