@@ -200,15 +200,17 @@ test('a large answer comes back whole and unchanged, in slices under the connect
 test('a slice never ends between the two halves of a character, and a page that stops answering ends the read', async () => {
   // A stand-in page: keeps the string, answers each slice as the page would.
   const page = (text, { failAt = Infinity } = {}) => {
-    const g = {}; let calls = 0;
-    return async (method, { expression }) => {
-      if (++calls > failAt) throw new Error('Runtime.evaluate: no answer');
-      const fn = new Function('globalThis', `return (${expression});`);
-      return { result: { value: await fn(g) } };
+    let calls = 0;
+    return async (method, { expression, functionDeclaration, arguments: args = [] }) => {
+      if (++calls > failAt) throw new Error(`${method}: no answer`);
+      if (method === 'Runtime.evaluate') return { result: { type: 'object', objectId: 'page' } };
+      // Runtime.callFunctionOn: the fixed function, run with its values, as the page runs it.
+      const fn = new Function(`return (${functionDeclaration});`)();
+      return { result: { value: await fn(...args.map((a) => a.value)) } };
     };
   };
   const text = 'a' + '😀'.repeat(5);   // a high surrogate at every even index after the first
   for (const slice of [2, 3, 4]) assert.equal(await evaluateLarge(page(text), 's', JSON.stringify(text), { slice }), text, `slice ${slice}`);
-  await assert.rejects(() => evaluateLarge(page('x'.repeat(10), { failAt: 2 }), 's', JSON.stringify('x'.repeat(10)), { slice: 3 }), /no answer/);
+  await assert.rejects(() => evaluateLarge(page('x'.repeat(10), { failAt: 3 }), 's', JSON.stringify('x'.repeat(10)), { slice: 3 }), /no answer/);
   assert.ok(SLICE_CHARS * 6 < 4 * 1024 * 1024, 'a slice stays under the limit even with every character escaped');
 });
