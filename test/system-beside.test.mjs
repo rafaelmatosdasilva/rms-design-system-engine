@@ -110,3 +110,31 @@ test('what a product beside the system uses counts as the system\'s usage, liste
   assert.deepEqual(codeRoots(sys, {}), [sys, a]);
   rmSync(parent, { recursive: true, force: true });
 });
+
+test('a folder beside the system is a prototype when it holds the pin or the team\'s pattern names it, a product otherwise, never by its name alone', async () => {
+  const { besideKinds } = await import('../lib/system-beside.mjs');
+  const { productFiles, usageMap, usageLines } = await import('../lib/usage-map.mjs');
+  const { parent, sys, proto } = side();
+  const pinned = proto('checkout-flow'), named = proto('proto-search'), shop = proto('shop'), listed = proto('proto-admin');
+  writeFileSync(join(pinned, 'design-system-pin.json'), JSON.stringify({ system: { ref: 'v1.0.0' } }));
+  writeFileSync(join(listed, 'design-system-pin.json'), JSON.stringify({ system: { ref: 'v1.0.0' } }));
+  const cfgFile = join(sys, 'ds-config.json'), cfg = JSON.parse(readFileSync(cfgFile, 'utf8'));
+  writeFileSync(cfgFile, JSON.stringify({ ...cfg, prototype: { ...(cfg.prototype ?? {}), beside: 'proto-*' }, pluginDirs: { admin: '../proto-admin' } }));
+  const k = besideKinds(sys);
+  assert.deepEqual(Object.keys(k.prototypes).sort(), ['checkout-flow', 'proto-search']);
+  assert.deepEqual(Object.keys(k.products).sort(), ['proto-admin', 'shop'], 'a listed product stays one, pin or name');
+  // Every one gets the hooks; only products are products.
+  const r = installHooks(sys, { git: false, tools: [] });
+  assert.deepEqual(r.products.map((p) => p.name).sort(), ['checkout-flow', 'proto-admin', 'proto-search', 'shop']);
+  // A prototype's use is its own, never a product's.
+  for (const d of [pinned, shop]) writeFileSync(join(d, 'src', 'Page.vue'), '<template>\n  <Button>Go</Button>\n</template>\n');
+  const files = productFiles(sys, JSON.parse(readFileSync(cfgFile, 'utf8')));
+  const u = usageMap(['Button'], { files }).Button;
+  assert.deepEqual(u.products.map((p) => p.name), ['Shop']);
+  assert.deepEqual(u.prototypes.map((p) => p.name), ['checkout-flow']);
+  assert.match(usageLines(u).join('\n'), /lives in: Shop \(1 file, 1 use\)\n  in prototypes: checkout-flow \(1 file, 1 use\)/);
+  // And an agent working in a prototype beside the system is checked against it too.
+  writeFileSync(join(pinned, 'src', 'Page.vue'), page);
+  assert.match(guard(pinned, join(pinned, 'src', 'Page.vue')), /#7a00ff is not a design-system colour/);
+  rmSync(parent, { recursive: true, force: true });
+});

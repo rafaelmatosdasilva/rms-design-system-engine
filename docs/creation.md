@@ -159,7 +159,8 @@ projects/
 
 Nothing to set up in the product:
 
-- **It is a product by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is one of its products. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
+- **It is found by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is read as one of its products or prototypes. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
+- **A prototype or a product, never guessed from its name.** Listed in `pluginDirs` or `products`, it is a product. Holding the pin (`design-system-pin.json`), it is a prototype. Named by a pattern in `prototype.beside` (`"beside": ["proto-*"]`), it is a prototype. Anything else is a product. A prototype's use of a component is said apart from the products' (`in prototypes:`), so what ships and what is only being tried are never counted together. The same holds for the prototypes in your system's own prototype folder.
 - **The engine works from its folder.** Run there, any command works on your system and reads a file you name as the product's own (`--edit-check src/Page.vue`). Only setting up (`--init`) stays where it is run, since a new system may install another.
 - **The hooks follow.** The first time the engine runs in the product, or runs in your system, the product gets the same hooks your system has, so an agent working in the product's folder has each edit checked against your system. `--install-hooks` does it at once. The product's git hooks stay its own team's.
 - **What it finds stays with your system** (`edit-findings.json`, Requests), never in the product.
