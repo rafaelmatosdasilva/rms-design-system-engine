@@ -59,7 +59,7 @@ test('figma-cli is run to write design.json, then it is read; with no snapshot, 
 test('--from-figma-cli reads a design.json; a newer one is read by the audit on its own, and the summary says so', { timeout: budget(300000) }, () => {
   const dir = fixtureProject(TP, 'fc-audit-');
   writeFileSync(join(dir, 'design.json'), JSON.stringify(tidepoolDesign()));
-  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: '/usr/bin:/bin' } });
+  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: '/usr/bin:/bin', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' } });
   let r = run('--from-figma-cli');
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /✅ Figma read from design\.json \(Tidepool\): 18 colours in 2 modes, 8 sizes, 6 components/);

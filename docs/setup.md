@@ -222,7 +222,7 @@ With the engine's own command:
 - **It follows each next step by itself**: when a command's next step is another of the engine's commands, it runs it.
 - **It stops where you decide**: a commit, an approval, a fix to make, or a step in Figma, said in plain words.
 - **It shows a fix as a patch** and applies it with `git apply` only on your yes. When your request asked for that one change ("fix it in the code"), the request is the yes, as in Claude Code. A patch with more than one change is always asked about.
-- **It changes Figma only on your yes**, and only through a Figma tool the engine runs itself (Figma Console MCP set up in the project). It then writes the way back and reads Figma again. With no such tool, it says what to connect.
+- **It changes Figma only on your yes**, and only through a Figma tool the engine runs itself (Figma Console MCP, set up in the project or for you). It then writes the way back and reads Figma again. With no such tool, it says what to connect.
 - **New code written from words goes to your agent.** Building a component from Figma or a page from a sentence needs a model, and the engine has none. So that step is handed to the agent you set up with the engine (Claude Code, then Codex, then Cursor), on your yes, or with your request as the yes when it asked for that code (a build, a prototype, a file to write). The engine then checks what the agent wrote. A file your request asks to have written is written before the step that checks it. It never installs an agent. Claude Code there needs a login of its own the first time (`claude setup-token`). With none set up, it says what to build and how to check it. `DESIGN_SYSTEM_ENGINE_AGENT=claude|codex|cursor|none` picks one, or none.
 - With no terminal to answer in (a script, CI), it takes each default and stops at the first question that has none.
 
@@ -490,8 +490,11 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
   - A call never starts a component when the slowest one it has read so far would take it past that time, so one heavy component set read last cannot run it over.
   - When figma-cli still stops a call for time, the call is asked again with half the time, down to one second, and the calls after it keep the shorter time. Each call still reads at least one component.
   - A busy Figma can make figma-cli lose its own daemon for a moment, after which the daemon refuses every call. The engine tries such a call again with longer pauses, and restarts the daemon once when it refuses figma-cli's token. Its plugin reconnects within seconds, with nothing to click.
-- With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) configured in the project, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
-  - It starts the server your `.mcp.json` (or `.cursor/mcp.json`, `.vscode/mcp.json`) names, for that read only, and stops it after.
+- With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) set up in the project or for you, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
+  - It starts the server an MCP config names, for that read only, and stops it after.
+  - The project's config is read first: `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or `.codex/config.toml`.
+  - Then your own, where Claude Code, Cursor and Codex keep a server set up for every project: `~/.claude.json` (user scope, or this project's local scope, which comes first), `~/.cursor/mcp.json` and `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
+  - Found in none of them, the read says so and names every place it looked.
   - Its Desktop Bridge plugin, open in Figma Desktop, finds the server on its own within a few seconds, beside the one your Claude session runs.
   - Every script runs in the file `figmaFileKey` names, so another file open in Figma is never read.
   - No Figma token and no figma-cli are needed, and the snapshots are the ones every other route writes.
@@ -528,7 +531,7 @@ A project that says never gets the list of Figma changes and no script to run. A
 - **Figma stays as it is.** It only reads Figma. It tells you what to change there, and a person makes that change.
 - **Reading Figma, your way.** You choose one of three, and the engine uses that one for every Figma read: the variables and components, the effects, the motion, the examples, the brands, the screens and their accessibility, and the notes' categories.
   - **figma-cli:** [figma-cli](https://github.com/silships/figma-cli) against Figma Desktop. No API key, no rate limit, every mode.
-  - **Figma Console MCP:** the server your `.mcp.json` names, through its Desktop Bridge plugin open in Figma Desktop. No API key and no figma-cli.
+  - **Figma Console MCP:** the server your MCP config names (the project's or your own), through its Desktop Bridge plugin open in Figma Desktop. No API key and no figma-cli.
   - **The Figma tool of your Claude session:** the engine writes each read-only script and your session runs it, an answer at a time.
   - Set it with `figmaRoute` in `ds-config.json`: `figma-cli`, `console` or `mcp`. `DESIGN_SYSTEM_ENGINE_FIGMA_ROUTE` does the same for one run and wins.
   - Leave it out (or set `auto`) and the engine asks in turn: a `design.json` newer than the saved data, figma-cli, Figma Console MCP, the Figma API with a token, then the Figma tool of your session.
@@ -551,7 +554,7 @@ A project that says never gets the list of Figma changes and no script to run. A
 | `DESIGN_SYSTEM_ENGINE_TYPESCRIPT=project` | Uses only the project's own TypeScript |
 | `DESIGN_SYSTEM_ENGINE_CHROME=none` | Reads the code with no browser, even where Chrome is installed |
 | `DESIGN_SYSTEM_ENGINE_FIGMA_CLI=none` | Never asks figma-cli, even where it is installed and Figma answers |
-| `DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE=none` | Never starts Figma Console MCP, even where the project configures it |
+| `DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE=none` | Never starts Figma Console MCP, even where an MCP config sets it up |
 | `DESIGN_SYSTEM_ENGINE_FIGMA_ROUTE=<route>` | Reads Figma only that way for this run: `figma-cli`, `console`, `mcp` or `auto` (wins over `figmaRoute`) |
 | `DESIGN_SYSTEM_ENGINE_MIRRORS=<folder>` | Keeps every project mirror in one folder on this computer (for example `~/.cache/rms-engine/mirrors`), per host and project, instead of beside the work |
 | `DESIGN_SYSTEM_ENGINE_WORKSPACE=<folder>` | Keeps the engine's own files of a GitLab project (setup, snapshots, contracts, history, hand-back, output) in that folder, per host and project, apart from the mirror of its code |
