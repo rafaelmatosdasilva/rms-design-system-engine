@@ -206,8 +206,7 @@
       var body = Array.prototype.map.call(grid.querySelectorAll(':scope > .cc-card'), function (a) {
         var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('h3');
         return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? h.innerHTML : '') + '</strong></span></td>'
-          + (listOnly ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '')
-          + cols.slice(listOnly ? 2 : 1).map(function (k, i) { return '<td>' + esc(cell(['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
+          + cols.slice(1).map(function (k, i) { return k === 'Status' ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '<td>' + esc(cell(({ Version: 'cc-card-ver', Updated: 'cc-card-upd' })[k] || ['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';   // each cell where its column's name is
       }).join('');
       box.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr>' + cols.map(function (k, i) { return '<th' + (i ? '' : ' data-sort-default') + '>' + esc(k) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + body + '</tbody></table></div>';
       grid.insertAdjacentElement('afterend', box);
@@ -254,7 +253,7 @@
       td.innerHTML = statusHTML(st) + (fix + dec ? ' ' + countHTML(fix + dec) : '');
     });
   }
-  if (CSEC) cardsView(CSEC, cGrid, 'components', ['Component', 'Status', 'Version', 'Updated']);
+  if (CSEC) cardsView(CSEC, cGrid, 'components', ['Component', 'Version', 'Status', 'Updated']);   // Status just before Updated (the owner's, 9 December 2026)
   var thumbsShown = function () { return !ov.hidden || !!(CSEC && !CSEC.hidden); };
   // A component's thumbnail is its own preview, drawn small and inert, once its section has drawn it. Never with ?all:
   // the engine measures that page, and a shrunken copy would be read as the component.

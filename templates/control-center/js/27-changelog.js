@@ -280,7 +280,7 @@
     used: NAV_MARK.usage, requests: NAV_MARK.requests, decisions: NAV_MARK.decisions, products: NAV_MARK.showroom, log: NAV_MARK.history
   };
   // What the column beside the Playground's stage shows (its properties, its tokens or its code), kept for the next component.
-  var PANE = 'layers', PANE_PROPS = true;   // PANE_PROPS: on a narrow page the properties are one of the column's panes, open at first (the owner's, 8 December 2026)   // the properties have a column of their own (the owner's, 8 December 2026)
+  var PANE = 'tokens', PANE_PROPS = true;   // Tokens first and open at first (the owner's, 9 December 2026)   // PANE_PROPS: on a narrow page the properties are one of the column's panes, open at first (the owner's, 8 December 2026)   // the properties have a column of their own (the owner's, 8 December 2026)
   // The props whose options are its variants (two or more built), in Figma's order.
   function variantProps(c) { return (c.controls || []).filter(function (p) { return p.type === 'VARIANT' && (p.options || []).filter(function (o) { return !o.unbuilt; }).length > 1; }); }
   // What the Variants area shows: each variant prop's options, and each on/off prop the code builds as off and on.
