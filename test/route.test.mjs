@@ -452,3 +452,12 @@ test('a request about the engine itself goes to its recipe, never to setup or an
   assert.equal(r('run the engine on the chip', none).recipe, 'first-setup');
   assert.equal(r('the engine says the chip fails, fix it').recipe, 'fix-a-difference');
 });
+
+test('a link to the frames a team builds its pages from keeps them as templates; a new template in Figma is still built', () => {
+  const L = 'https://www.figma.com/design/AbC123/T?node-id=12-34';
+  for (const q of [`use these Figma frames as our page templates ${L}`, `our templates are here: ${L}.`, `os modelos de página estão aqui ${L}`]) {
+    assert.deepEqual([r(q).recipe, r(q).run], ['refresh-figma', [`rms-design-system-engine --templates-from '${L}'`]], q);
+  }
+  assert.equal(r('make a new page template in Figma like Settings').recipe, 'build-component-figma');
+  assert.deepEqual(r('use https://www.figma.com/design/AbC123/T instead').run, ["rms-design-system-engine --init --figma-url='https://www.figma.com/design/AbC123/T'"], 'a file with no frame named is the file to read');
+});

@@ -44,6 +44,7 @@ How the engine publishes the living control center and the playground. What each
 - **The component panel downloads nothing twice.** The panel is the page again, in a frame. It takes the data the page around it already holds, so a host that sends no cache header costs no second download.
 - **One template for every project.** Every project fills the same template (`templates/control-center.template.html`) with its own data, so an improvement there reaches every design system on its next run. A project can still use its own (`controlCenter.template` in `ds-config.json`).
 - **The template comes in parts.** Its file is the page's frame; its styles and its script are parts of their own under `templates/control-center/` (`css/` and `js/`, one area of the page each, such as the Overview, the Tokens page or the Status page), joined in order when the page is built. A change is reviewed and tested one area at a time, and the page they make is the same. A project's own template can be one file, or use parts the same way (a line `/*@part …*/` in its styles, `//@part …` in its script).
+- **Its pages in one table.** Every page of the control center is listed once, at the top of its script: its address, its name in the menu, its area and its order there, and when it is built. The parts that build a page name it by its address, and the menu is laid out from the table, so adding, moving or renaming a page is a change to that table alone.
 
 ### Rebuilt when you ask
 
@@ -110,18 +111,20 @@ A full build tries every component's accessibility in a browser, so it takes min
 
 ### What's in it
 
-| Page | What you find there |
+| Area | What you find there |
 |---|---|
-| Overview | A card for each foundation and component, with a thumbnail drawn from your own code, and a search across everything |
-| Status | How far the system has come, in one number and by area, and everything still open with who acts and what to do |
-| Foundations | Colours, typography, spacing, radii, motion and icons |
-| Components | One page for each component, in areas you switch between |
-| Templates | Each page template, what it is made of and the frame it comes from, when you list templates |
+| Audit | What the engine finds in the system: Status (how far it has come, in one number and by area, and everything still open with who acts and what to do), Rules, Accessibility and Documentation |
+| Foundations | The system at a glance (Identity), the themes you make from your own tokens (Themes), Tokens, Typography, Motion and Iconography |
+| Components | A card for each component, each opening its own page, in areas you switch between |
+| Templates | A card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates |
+| Activity | What was decided (Decisions) and what changed (History) |
+| Adoption | What is made with the system (Prototypes), what it is asked for (Requests) and where it is used (Usage) |
 
 What every page shares:
 
 - **The top of the menu.** Your logo, when `controlCenter.logo` names one. With none named, the logo your team keeps in its store's `setup/` folder (`setup/logo.svg`), taken once and kept, so every person's guide and every quick rebuild shows it. With no logo anywhere, your system's own name, as `name` in `ds-config.json` gives it, over "Living control center". Never another system's name or mark. No version: a version read from the code says nothing about the Figma file the same guide shows.
 - **One count for the components.** The menu's Components number is the Code card's Built number. The menu lists every component the Status table counts as built, a part inside its component however deep it sits, and a component only the code has too.
+- **Findings sent together.** Pick rows, over every findings table (Rules, Accessibility, Documentation, a component's areas), puts a tick on each open row. Tick the ones to fix together, or tick one and press Pick all like these for every row that needs the same kind of fix, then Send one plan: one request for your agent, its rows grouped by the fix each needs, in place of one request per row.
 - **Every table sorts.** Click a column's name to sort by it, and again for the other way round.
 - **Filters in one order.** All first, then the filters (Who acts), then the statuses, all as far apart as each other.
 - **Column widths by what they hold.** Each column has its share of the table, so leaving one out never squeezes the rest. A column with nothing in any row is left out (Motion's What to do when nothing is to do).
@@ -201,7 +204,7 @@ At the top, the component's name and how a product imports it, with buttons to c
 |---|---|
 | Playground | The component drawn from your own markup and CSS, with Figma's props and its width as dropdowns, every state and your modes. Under it, side by side, the tokens behind what is drawn and the code to copy |
 | Specs | Its parts, paddings and gaps |
-| Variants | Every option of each prop, one per row, with Try it to set it in the Playground |
+| Variants | Every option of each prop, one per row, with Try it to set it in the Playground. Under them, What each option changes: a row for each part, a column for each option, and in each cell the values that option changes on that part in Figma (a fill, a padding, a text style, whether it shows), against where the component starts. A binding lost in that variant is marked, and so is a value Figma changes that your code draws the same, measured in the browser. Choose a cell to see the part drawn both ways, outlined |
 | Parity | Every prop, token and value compared with Figma, each marked Done, To fix, To check or Not compared |
 | Rules | The Rules page's own table, filtered to the rules that change this component, in Figma or in the code, to fix or to decide. The same columns, filters and sorting, and each row opens the same panel as on the Rules page, with its own link. Shown only when a rule changes it |
 | Accessibility | The Accessibility page's own table, limited to this component's criteria at A and AA: its task number, the criterion, its level, who acts, its status and when it was last checked (the Component column left out, every row being this one). The same filters and sorting, and each row opens the same panel as on the Accessibility page, with its own link. Under it, in a table of its own, what the page leaves out: what is looked at beyond A and AA and the Figma notes no check reads. Drawn at once with every result already known, a row still being tried in this browser saying so until its try ends |
@@ -232,7 +235,7 @@ Also on each component.
 
 ### Templates
 
-A template is a page frame in Figma made of your system's components, such as a settings page or a list with a side panel. List yours under `templates` in `ds-config.json` and the control center gets a Templates page. List none and the page is not there at all, nor in the menu: it is the one page a reader cannot start from the guide, so an empty one would ask for work nobody can do from there.
+A template is a page frame in Figma made of your system's components, such as a settings page or a list with a side panel. List yours under `templates` in `ds-config.json` and the control center gets a Templates page. List none and Templates says Coming soon, with what it will show once frames are listed, and nothing to press.
 
 - **What it is made of.** The components Figma places in it, in Figma's order. Each one with a page of its own is linked.
 - **Whether the code uses each one.** Each component says In the code, Not in the code, Kept out on purpose or In progress. It is the same answer the template check gives (Gate [17]).
@@ -332,12 +335,19 @@ Every table shows each mode as a column of its own, side by side, never a switch
 - **Brand kit.** The system at a glance, for the brand chosen: its main hues with its family set large, the primitive ramps, its colour names and values running across the page, its type set for effect, semantic pairs with their contrast, its shapes, motion samples that move as the system does, and its icons lighting up in a grid. Every value is one of its tokens.
 - **Tokens.** Every token Figma has, as Figma keeps them: a Collection filter (Figma's own collections, never one made up), the groups as a tree you open and close, and a table for each collection with its own modes as columns. Filter chips at the top show only Colors, Typography, Spacing, Radii or Motion. Each row has a mark for its kind, its name and its values. An alias shows as Figma's pill and opens the token it points at. The arrow at the end of a row opens its details: what it styles, its name in the code with Copy, what it is for, its values and the components that use it. Three buttons beside the title save every token in a format your own tools read: **DTCG**, the W3C standard, with every mode and each alias as a reference. **Tokens Studio**, each collection a set and each other mode a set and a theme of its own. **WordPress**, a `theme.json` with the colours, font sizes, families, spacing, radii and shadows as its presets, everything else under `custom`, and font sizes fluid when Figma has a value per screen width. It holds each token's first look. [The WordPress view](documentation.md#the-whole-system-in-a-wordpress-theme) beside the contracts also has the other looks as style variations and your components as its styles, with no page built. See [the tokens in DTCG's official version](documentation.md#the-tokens-in-dtcgs-official-version).
   - **With only code, too.** A system with no Figma variables gets the same page and the same three files, from its own token files: every custom property they declare at their root, in each mode your `ds-config.json` sets (a mode's class, attribute or media query), each in the collection of the file it is declared in, and a token that is only another's `var()` as an alias of it. A project that sets no modes has one value per token.
+  - **Table or Map.** A switch at the start of the filters line shows the tokens as the table or as a map of what a change to one reaches, cards joined by lines. The page always opens on the table, and the address names the view (`view=table` or `view=map`). The filters belong to the table, so the map hides them and keeps their line.
+    - **The first column lists every token**, in the table's order. Until you pick one, the map says so, and it says so too when nothing points at the one you pick. The one you pick stays in view as its list scrolls, and the list runs to the window's edge.
+    - **A token** shows every token aliased to it, however many steps away, then every component they affect, in code or in Figma, so the map never counts fewer than the token's panel. **A component** shows the tokens bound to it.
+    - **Each column has its own search**, in its head. The first column's finds any token or component, the ones that reach the most first.
+    - **Each card opens its details** in the side panel, a token's as the table opens it and a component's page as the Status table does. A component with no page of its own is named but not a link.
+    - **Its own address.** `#tokens?view=map&token=<name>` or `&component=<name>` opens the map on that one. An old `#dependencies` link opens it the same way.
+  - **Every token's panel says what it points at and what points at it**, each name opening that token, with **Open in the map** to see the rest.
 - **Colours, type, spacing and radii** have no page of their own: Identity draws them, and Tokens lists each one in every mode. An old link to one of those pages opens Tokens.
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
-- **Icons.** Grouped by size, shown at the size Figma gives them, with their stroke widths.
+- **Iconography.** Grouped by size, shown at the size Figma gives them, with their stroke widths. **Export** saves one SVG per icon (a .zip, each file named as in Figma) or the sprite sheet, which shows every icon when it is opened.
   - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `controlCenter.iconSource` names either one.
 
-A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request to copy), else nothing to do but wait.
+A page with nothing to show stays in the menu and says so: what it will hold, and how to fill it where the engine can (a request for your agent), else nothing to do but wait.
 
 A token shows only when the token check finds it equal to Figma in every mode. Anything named after a component, its colours or sizes, is shown in that component instead.
 
@@ -366,6 +376,16 @@ The control center is held to what a page owes the people who read it, as a prod
 ### Modes
 
 Each component and foundation has its own switch for each mode collection, and the page has one for colour. By default everything follows your device (Dark when it is set to dark, Phone sizes in a narrow window) until you pick a mode. A mode your code has no CSS for yet is shown as such, never drawn with Figma's values.
+
+### Requests for your agent
+
+Every button that asks your agent for something (approve the drafts, answer a question, refresh Figma) sends the request to it.
+
+- **Claude Code opens with the request written in.** In its app, or in a terminal in your project's clone. Nothing is sent by itself: you read the request and press Enter there. A request too long for the link is copied instead.
+- **You choose once, at the button.** The first click asks where, in a small Send to menu under it: Claude Code, Claude Code in a terminal, or Copy only. Your choice is kept in your browser, and the line under the buttons says what a click does ("Opens in Claude Code"), with Switch to change it. Alt-click (Option on a Mac) asks again.
+- **Only the agents the engine supports in full.** Claude Code today. Codex and Cursor join the menu once they run every feature; until then, Copy only puts a request on your clipboard for any agent.
+- **A page opened from its file opens the agent in your project.** A page served from anywhere else names no folder: the page may be published.
+- **Your team can choose for everyone.** `controlCenter.agent` in `ds-config.json` sets where requests go when nobody has chosen in their browser: `"claude"` (the Claude app), `"claude-terminal"` (a terminal) or `"copy"`. Unset, the first click asks. Each person's own choice wins.
 
 ### The keyboard
 

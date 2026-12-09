@@ -86,10 +86,12 @@
 .cc-ts-actions [disabled] { opacity: 0.3; cursor: not-allowed; }
 .cc-ts-field > .cc-ts-dd { display: block; width: 100%; }
 /* Create new theme… unfolded: its four starts under it, a step in. */
-#cc-brand-select-list .cc-ts-new-row .cc-ts-chev { margin-left: auto; transition: transform var(--cc-fast); }
-#cc-brand-select-list .cc-ts-new-row.is-open .cc-ts-chev { transform: rotate(90deg); }
-#cc-brand-select-list .cc-ts-start-sub { display: flex; align-items: center; gap: var(--cc-space-s); padding-left: calc(var(--cc-space-m) + var(--cc-space-l)); }
-@media (prefers-reduced-motion: reduce) { #cc-brand-select-list .cc-ts-new-row .cc-ts-chev { transition: none; } }
+/* Create new theme… and its starts: a mark and its name as far apart as the export menu's (12px), every line 1.5px drawn.
+   Figma's mark 1px smaller and From scratch's pencil 2px larger, so the four read one size (the owner's, 7 December 2026);
+   each line drawn thicker or thinner by its size, so it stays 1.5px. */
+#cc-brand-select-list .cc-dd-option.cc-ts-new-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { gap: var(--cc-space-m); }
+/* Its rows read from the left, the name by its mark: the lists' rows otherwise spread their two ends apart. */
+#cc-brand-select-list .cc-dd-option.cc-ts-new-row:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
 /* A component picked in the preview: its tokens by what they are for, each with its control. */
 #cc-theme-panel .cc-panel-body .pg-inspect-head.cc-ts-pick-head { position: sticky; top: var(--ts-head, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); background: var(--cc-bg-2); border-bottom: var(--cc-line); border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; }   /* as a table's header: stays under the panel's own while its tokens scroll */
 .cc-ts-pick { overflow: visible; }
@@ -284,3 +286,8 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-ts-preview:fullscreen .cc-ts-hitbox { display: none !important; }
 #cc-theme-panel .pg-ctl.cc-ts-has-under { flex-wrap: wrap; row-gap: 0; }
 #cc-theme-panel .cc-ts-has-under > .cc-ts-mixed { flex: 1 0 100%; padding-top: var(--cc-space-xs); }   /* under the label and the field, the row's whole width */
+/* Create new theme…'s panel while it is coming soon: the Coming soon down the whole height the panel has under its head,
+   what it says in the middle (the owner's, 7 December 2026). */
+#cc-new-theme-panel .cc-tk-detail:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; }
+#cc-new-theme-panel .cc-panel-body:not(#cc-none), #cc-new-theme-panel .cc-ts-soon { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+#cc-new-theme-panel .cc-ts-soon > .cc-soon-page:not(#cc-none) { flex: 1 1 auto; }

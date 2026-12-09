@@ -27,7 +27,7 @@
    collapsed table border stays in place when the cell sticks, and a see-through one shows the rows scrolling under it.
    The cell has no bottom border at all, so the line is its last pixel: a border left under it, even a transparent one,
    is a pixel the rows show through as they scroll. */
-:is(.pg-inspect.cc-token-card thead th, .pg-inspect.cc-token-card :is(.cc-tk-group, .cc-tk-collhead) > th, .pg-par-table th) { --cc-th-line: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); border-bottom-width: 0; box-shadow: var(--cc-th-line); }
+:is(.pg-inspect.cc-token-card thead th, .pg-inspect.cc-token-card .cc-tk-collhead > th, .pg-par-table th) { --cc-th-line: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); border-bottom-width: 0; box-shadow: var(--cc-th-line); }
 /* Every table's head that stays in view (a page's table, a component's areas, Activity, a token card) sits over its rows:
    above anything a cell holds (a pill, a name, a date that sticks), on a solid fill, so no row's content paints over it as
    it scrolls under. One rule for all; only its top differs, by what sticks above the table. */
@@ -50,6 +50,7 @@
 }
 .cc-token-sample > span { display: block; }
 .cc-token-swatch { box-sizing: border-box; width: var(--cc-space-xxl); height: var(--cc-space-xxl); border: var(--cc-line); }
+[data-cc-scheme="dark"] .cc-token-swatch { border-color: color-mix(in srgb, var(--cc-text) 30%, transparent); }   /* in dark, a dark colour's edge still shows on the dark page (the owner's, 6 December 2026) */
 /* a mode's colour beside its value */
 .cc-token-cards.cc-type-family { margin-bottom: var(--cc-card-gap); }   /* the family's table as far from the styles' as they are from each other */
 
@@ -85,3 +86,243 @@
 
 .icon-chip svg { width: var(--cc-icon); height: var(--cc-icon); color: var(--cc-text); }
 
+/* Typography (the owner's, 3 December 2026): the family in its own letters, then a row per text style, its sample set
+   in the style's own tokens, what it is made of beside it */
+.cc-ty-family { display: flex; align-items: center; gap: var(--cc-space-l); margin: 0 0 var(--cc-space-xxl); }
+.cc-ty-aa { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cc-control-h) * 2); height: calc(var(--cc-control-h) * 2); border: var(--cc-line); border-radius: var(--cc-radius); font-size: var(--cc-xl); color: var(--cc-text); }
+.cc-ty-fam-name, .cc-ty-family .cc-ty-var { margin: 0; }
+.cc-ty-fam-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.cc-ty-val { display: block; color: var(--cc-text); }
+.cc-ty-var { display: block; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-ty-sample { color: var(--cc-text); }
+.cc-ty-bp { display: inline-block; min-width: calc(var(--cc-space-xxl) * 2); margin-right: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }   /* the breakpoint a value is for */
+.cc-ty-table td:not(.cc-ty-sample) { white-space: nowrap; }   /* a value on one line: with no room, its column leaves for the row's panel, never wraps */
+.cc-ty-sample { min-width: calc(var(--cc-space-xxl) * 6); }
+.cc-ty-table :is(th, td):first-child { width: 1%; }   /* the style's name takes only its own width (the owner's, 3 December 2026) */
+.cc-ty-table thead :is(th, button):has(> .cc-tk-th-mod) { flex-wrap: wrap; }
+.cc-ty-table .cc-tk-th-mod:not(#cc-none) { flex-basis: 100%; display: block; margin-bottom: var(--cc-space-xxs); color: var(--cc-text); }   /* a part's name over its first breakpoint, as a modifier's is on Tokens */
+.cc-ty-th-again:not(#cc-none) { position: absolute; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }   /* the part said again for a row's panel, unseen in the head */
+/* The Tokens page's Map (the owner's, 3 December 2026, a view of the Tokens page since 6 December): a map of nodes, every
+   token on its left, what the chosen one reaches on its right, a line from each node to each one it reads. */
+.cc-main:has(> #tokens:not([hidden]) .cc-tk-map:not([hidden])) { padding-bottom: 0; }
+#tokens:has(.cc-tk-map:not([hidden])) { margin-bottom: 0; }   /* the map's lists run to the window's edge, never stopping short of it (the owner's, 6 December 2026) */
+.cc-tk-filter > .cc-chips[hidden] { display: none; }   /* the map has no filters, and keeps their line */
+.cc-il-codes > .cc-btn[hidden] { display: none; }   /* a name past the first few, a system button, waits for N more */
+.cc-tk-main > .cc-tk-map[hidden], .cc-tk-main > .cc-tk-tables[hidden] { display: none; }   /* above the tables' own flex rule */
+.cc-tk-deps-go { margin-top: var(--cc-space-m); }
+.cc-dep { position: relative; }   /* the first column's finds open under its head */
+.cc-dep-map { position: relative; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }   /* on the page itself, no card round it, a scroll only when its columns cannot fit, reaching the page's sides so the heads' line does (the owner's, 3 December 2026) */
+.cc-dep-heads { flex: none; display: flex; gap: var(--cc-dep-gap); margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); min-width: min-content; }   /* one line under every head, the page's whole width (the owner's, 3 December 2026) */
+.cc-dep-body { position: relative; }   /* as tall as its longest column, no room left empty under it (the owner's, 3 December 2026) */
+.cc-dep-lines { position: absolute; top: 0; left: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }   /* over the columns and their scrollbars, never taking a click (the owner's, 6 December 2026) */
+.cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: var(--cc-line-width, 1px); }   /* as thin as the page's own lines (the owner's, 6 December 2026) */
+.cc-dep-line.is-hot { stroke: var(--cc-text-2); }
+.cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: var(--cc-dep-gap); }
+.cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026) */
+.cc-dep-col--centre { align-self: flex-start; overflow: visible; }   /* a component found, alone, first and at the top */
+.cc-dep-col--all:not(#cc-none) { align-self: auto; overflow-y: auto; }   /* every token, scrolling as the others do */
+.cc-dep-col--all > .cc-dep-node[data-node] { position: sticky; top: 0; bottom: 0; z-index: 1; border-radius: var(--cc-control-radius); background: var(--cc-bg); }   /* the chosen token stays in view as its list scrolls past it, the list passing under it (the owner's, 6 December 2026) */
+.cc-dep-pick { flex: 2 1 0; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); }
+.cc-dep-col-head:not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-xs); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); box-sizing: border-box; height: var(--cc-head-h); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* a table head's look, over the columns */
+.cc-dep-col-head.is-finding > :not(.cc-col-find) { display: none; }   /* finding, the field takes the head as a table's does */
+.cc-dep-col-head .cc-col-find:not(#cc-none) { flex: 1 1 auto; max-width: var(--cc-dep-node-w, none); }   /* as wide as the nodes under it (the owner's, 8 December 2026) */
+.cc-dep-node { position: relative; flex: none; }
+.cc-dep-go:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; gap: var(--cc-space-m); width: 100%; min-width: 0; height: auto; min-height: var(--cc-control-h-l); padding: var(--cc-space-s) var(--cc-space-m); text-align: left; overflow: hidden; white-space: normal; }
+.cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2) { border-color: var(--cc-text); }   /* the centre, marked as a chosen chip is */
+/* The tables' own arrow to a row's details, as quiet and moving the same way under the pointer */
+.cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; align-items: flex-start; text-align: left; }
+.cc-dep-go :is(.cc-dep-name, .cc-dep-sub):not(#cc-none):not(#cc-none-2) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-dep-name { color: var(--cc-text); }
+.cc-dep-sub { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: normal; color: var(--cc-muted); }
+.cc-dep-cut { direction: rtl; }   /* a long group loses its start, its last parts say most */
+.cc-dep-cut > bdi { direction: ltr; unicode-bidi: isolate; }
+.cc-dep-none:not([hidden]) { padding: var(--cc-space-l) 0; }
+.cc-dep-none[hidden] { display: none; }
+.cc-dep-go .cc-dep-kind:not(#cc-none):not(#cc-none-2) { flex: none; display: flex; color: var(--cc-muted); line-height: 0; }   /* every kind's mark in one colour, chosen, hovered or not (the owner's, 3 December 2026) */
+.cc-dep-kind svg { width: var(--cc-space-l); height: var(--cc-space-l); stroke: currentColor; stroke-width: 1.25; }
+.cc-dep-kind .cc-nav-mark { opacity: 1; }   /* a component's mark as strong as a token's: the menu dims its own, the map does not (the owner's, 6 December 2026) */
+.cc-dep-go--still { cursor: default; }   /* a component only in Figma: shown, with no page to open */
+/* What a choice on the map reaches, over it: the count in words, then what the lines and numbers mean. */
+.cc-dep-reach:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s) var(--cc-space-l); padding-block: var(--cc-space-s); color: var(--cc-text-2); }
+.cc-dep-say b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
+.cc-dep-say > span[title] { text-decoration: underline dotted; text-underline-offset: 3px; }
+.cc-dep-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-l); margin-left: auto; font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-dep-legend > span { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
+.cc-dep-legend svg { width: var(--cc-space-l); height: var(--cc-space-xs); overflow: visible; }
+/* A node that nothing uses, drawn dashed; what it says of itself in a small tag after its name. */
+.cc-dep-node.is-unused .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-style: dashed; }
+.cc-dep-tag { flex: none; align-self: center; padding: 0 var(--cc-space-xs); border: var(--cc-line-width, 1px) solid var(--cc-line-colour); border-radius: var(--cc-control-radius); font-size: var(--cc-xs); font-weight: normal; line-height: var(--cc-lh-read); color: var(--cc-muted); white-space: nowrap; }
+.cc-dep-tag.is-bad { border-color: var(--cc-danger); color: var(--cc-danger); }
+.cc-dep-places { flex: none; align-self: center; }
+/* The token editor: a value tried on the components it reaches, drawn live, never saved. */
+.cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: transparent; }   /* a node on the tables' own background till it is pressed (the owner's, 6 December 2026) */
+.cc-dep-cols { z-index: 1; }   /* the lines under the nodes, never across one (the owner's, 6 December 2026) */
+.cc-dep-node { border-radius: var(--cc-control-radius); background: var(--cc-bg); }
+/* A node's details: an arrow of its own beside it, apart from the node, which lights what it is linked to. */
+/* A node's actions: the page's cell actions, on the chosen node and every node it lights, at the node's right edge and its
+   whole height, its name given back their room (the owner's, 8 December 2026). */
+.cc-dep-node > .cc-cell-acts { position: absolute; top: var(--cc-line-width, 1px); bottom: var(--cc-line-width, 1px); right: var(--cc-space-s); z-index: 1; }   /* the node's own room at its right, as at its left */
+.cc-dep-node:not(.is-at):not(.is-lit) > .cc-cell-acts { visibility: hidden; opacity: 0; pointer-events: none; }   /* hidden, so it can fade (below) */
+.cc-dep-node:is(.is-at, .is-lit):has(> .cc-cell-acts) > .cc-dep-go:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-acts, 1) * (var(--cc-cell-act) + var(--cc-line-width, 1px)) + var(--cc-space-m)); }
+/* Lit: what the pressed node is linked to, the rest of the map faded. */
+.cc-dep-map.is-lighting .cc-dep-node[data-node]:not(.is-lit) { opacity: 0.35; }
+.cc-dep-map.is-lighting .cc-dep-line:not(.is-hot) { opacity: 0.2; }
+   /* the node pressed, marked as the chosen one is (the owner's, 6 December 2026) */
+.cc-dep-map.is-lighting .cc-dep-node.is-lit { position: sticky; top: 0; bottom: 0; z-index: 1; }   /* every lit node kept in view in its column, as the chosen one is (the owner's, 6 December 2026) */
+/* The nodes of a column one block, square and touching, their borders shared, as a table's rows (the owner's, 6 December 2026). */
+.cc-dep-col:not(#cc-none) { gap: 0; padding-top: 0; }   /* the first node right under the heads' line */
+.cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-line-width, 1px); }   /* in every column, the first node one line under the heads' line, where a lit node sticks: lighting it no longer nudges it down; the columns' side lines run through that line (the owner's, 7 December 2026) */
+.cc-dep-col:not(#cc-none):not(#cc-none-2) { min-width: calc(var(--cc-space-xxl) * 7 + var(--cc-space-xl) + var(--cc-space-l)); }   /* wide enough for a code name to say which token it is beside a chosen node's actions (40px more, the owner's, 8 December 2026); a narrow window scrolls the map sideways */
+.cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2), .cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; }
+/* Every column of the map one width, in every view (the owner's, 7 December 2026): a token chosen or a component, the
+   columns stand where they stood, none wider for what it holds; a name too long for its column is cut from the start. */
+.cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex-basis: calc((var(--dep-n, 4) - 2) * (var(--cc-dep-gap) + var(--cc-space-m))); }   /* nothing chosen: the room the other columns will take, their gaps and their right padding counted (the last has none), so the first column keeps its width when one is chosen */
+.cc-dep-node:not(#cc-none), .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none) { border-radius: 0; }
+.cc-dep-go:not(#cc-none):not(#cc-none-2) { border-radius: 0; }
+.cc-dep-node + .cc-dep-node { margin-top: calc(-1 * var(--cc-line-width, 1px)); }
+.cc-dep-node:has(.cc-dep-go[aria-pressed="true"]) { z-index: 1; }
+.cc-dep-node:has(> .cc-dep-go:hover) { z-index: 2; }   /* a node under the pointer over its neighbours, so its lighter outline shows on all four sides (the owner's, 7 December 2026) */   /* a chosen or lit node's outline over its neighbours' */
+.cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-dep-go:not(#cc-none):not(#cc-none-2) { border-color: var(--cc-text); }   /* every node lit, marked, not only left undimmed (the owner's, 6 December 2026) */
+.cc-dep-map.is-lighting .cc-dep-node.is-lit { z-index: 1; }
+.cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-shadow: none; }   /* one border, one thickness, on every node, chosen, pressed or lit (the owner's, 6 December 2026) */
+/* The flow along the chosen path: short dashes drifting left to right, slowly; still for anyone who asks for less motion. */
+.cc-dep-flow { fill: none; stroke: var(--cc-text); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 0.1 24; animation: cc-dep-flow 2.4s linear infinite; }   /* small dots drifting along (the owner's, 6 December 2026) */
+@keyframes cc-dep-flow { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) { .cc-dep-flow { animation: none; } }
+.cc-dep-col:last-child:not(#cc-none) { padding-right: 0; scrollbar-gutter: auto; }   /* the last column flush with the page's right edge (the owner's, 6 December 2026) */
+.cc-users-grid.cc-tk-products { grid-template-columns: minmax(0, 1fr) auto; }   /* a product, then its places */
+.cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: var(--cc-a3); }   /* the node pressed, filled, apart from those it lights (the owner's, 6 December 2026) */
+/* The impact, Edit value and the whole-window button on the filters' line, at its right end; gone with the table. */
+.cc-tk-main > .cc-todo-head:has(> .cc-dep-reach) { display: flex; align-items: center; gap: var(--cc-space-l); }
+.cc-tk-main > .cc-todo-head > .cc-tk-filter { flex: 1 1 auto; min-width: 0; }
+.cc-tk-main > .cc-todo-head > .cc-dep-reach:not([hidden]) { flex: none; padding-block: 0; margin-left: auto; }
+.cc-tk-main:has(> .cc-tk-map[hidden]) .cc-dep-reach { display: none; }
+/* The map in the whole window: the Tokens page's filters and map over everything else. */
+/* A node on one line: its name, then its group after it; a column shows twice as many. */
+.cc-dep-go:not(#cc-none):not(#cc-none-2) { min-height: var(--cc-control-h); padding-block: calc(var(--cc-space-xs) + var(--cc-space-s)); }   /* 16px taller than it was (the owner's, 6 December 2026) */
+.cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2) { flex-direction: row; align-items: baseline; gap: var(--cc-space-s); }
+.cc-dep-go .cc-dep-name:not(#cc-none):not(#cc-none-2) { flex: 0 1 auto; min-width: 0; }
+.cc-dep-go .cc-dep-words.cc-tk-names:not(#cc-none):not(#cc-none-2) { flex-direction: column; align-items: stretch; gap: 0; }   /* a token's two lines, as the table */
+.cc-dep-go .cc-tk-names .cc-trunc-start:not(#cc-none):not(#cc-none-2) { display: block; max-width: 100%; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* cut from its start, as the table cuts it */
+.cc-dep-go .cc-dep-sub:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; min-width: 0; }
+
+/* A node's icon dimmed till it is chosen or lit (the owner's, 6 December 2026). */
+.cc-dep-go .cc-dep-kind:not(#cc-none) { opacity: 0.45; }
+.cc-dep-go[aria-pressed="true"] .cc-dep-kind:not(#cc-none), .cc-dep-node.is-lit .cc-dep-kind:not(#cc-none) { opacity: 1; }
+
+.cc-dep-body:not(#cc-none) { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* the first node's top line on the heads' line: one line, never two (the owner's, 6 December 2026) */
+#tokens .cc-tk-main:has(> .cc-tk-map:not([hidden])) > .cc-todo-head:not(#cc-none):not(#cc-none-2) { position: relative; top: auto; }   /* the map's columns scroll on their own: its filters' line stays above them, never sliding over the nodes (the owner's, 6 December 2026) */
+.cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none):not(#cc-none-2) { z-index: 3; }   /* the chosen node over the impact names it sits between: its whole frame shows (the owner's, 6 December 2026) */
+/* Each column drawn whole: its side lines run its full height, under the nodes and on past the last one (the owner's,
+   6 December 2026). The column takes the map's whole room, its lines at its nodes' edges. */
+.cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); background: linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) left top / var(--cc-line-width, 1px) 100% no-repeat, linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) calc(var(--cc-dep-node-w, 100%) - var(--cc-line-width, 1px)) top / var(--cc-line-width, 1px) 100% no-repeat; background-origin: padding-box; }
+.cc-dep-cols > .cc-dep-col:empty:not(#cc-none):not(#cc-none-2) { background: none; }   /* an empty column draws no lines */
+.cc-dep-node:has(> .cc-dep-go[aria-pressed="true"]):not(#cc-none):not(#cc-none-2), .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-radius: var(--cc-control-radius); }   /* the chosen node as round as a chosen chip (the owner's, 6 December 2026) */
+.cc-dep-map, .cc-tk-map { --cc-dep-gap: var(--cc-space-xxl); }   /* 32px between the map's columns (the owner's, 6 December 2026) */
+.cc-dep-node .cc-btn.cc-dep-go:not([aria-pressed="true"]):hover:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { background-color: var(--cc-a2); }   /* a node under the pointer plainly lifted (the owner's, 6 December 2026) */
+.cc-dep-map.is-lighting .cc-dep-node.is-lit:not(#cc-none):not(#cc-none-2), .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-radius: var(--cc-control-radius); }
+.cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { background-color: var(--cc-a3); }   /* every node lit as the chosen one: its radius and its fill, whichever was pressed first (the owner's, 6 December 2026) */
+.cc-dep-heads:not(#cc-none) { position: relative; z-index: 3; }   /* the heads' line over the columns' top edge: still there as they scroll under it (the owner's, 6 December 2026) */
+/* The token editor (12-dependencies.js, whatIf): the theme editor's split, the value on the left, the components it changes on the right. */
+/* as wide as the theme editor: the components need the room the page's 900px panels do not have */
+@media (min-width: 721px) { :is(#cc-whatif-panel, #cc-new-theme-panel).cc-comp-panel .cc-comp-panel-box:not(#cc-none) { width: 96vw; max-width: none; } }   /* Create new theme… as wide as the Token editor (the owner's, 7 December 2026) */
+.cc-wi-val { flex: 1 1 auto; min-width: 0; font-family: var(--cc-font-mono); }
+.cc-wi-chain { margin: var(--cc-space-s) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }   /* each token in its pill, as the token panel lists them */
+.cc-wi-chain .cc-tk-alias { max-width: 100%; }
+.cc-wi-chain .cc-token-swatch:not(#cc-none) { display: none; }   /* only the tokens it changes, by name: a swatch of one mode, unnamed, said less than it seemed to (the owner's, 7 December 2026) */
+.cc-tk-try { margin: var(--cc-space-s) 0 0; }
+.cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); }   /* the panel's own colour, no bar: it stays in view over the stages scrolling under it   /* a section's head on the page, as the token panel's; no bar behind it */
+.cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
+.cc-wi-head > span:first-child { flex: 1 1 auto; }
+.cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
+.cc-wi-head .cc-wi-mode { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
+.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-l); }   /* the cards 16px apart, each its own name inside (the owner's, 7 December 2026: more room between them) */
+.cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* a card: the preview and its component's name together, one line round both (the owner's, 7 December 2026) */
+.cc-wi-item > .cc-wi-stage:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; }   /* the card draws the edge */
+.cc-wi-item > figcaption:not(#cc-none) { padding: var(--cc-space-s) var(--cc-space-m); border-top: var(--cc-line); }   /* its name under the preview, inside the card */
+.cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
+.cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
+.cc-wi-item figcaption { display: flex; align-items: baseline; gap: var(--cc-space-s); min-width: 0; font-size: var(--cc-xs); }
+/* The name quiet, as a label under its picture: muted, no underline until the pointer is on it. */
+.cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):hover, .cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):focus-visible { color: var(--cc-text); text-decoration: underline; }
+.cc-wi-view.is-probing, .cc-wi-view.is-probing * { transition: none !important; animation: none !important; }
+.cc-wi-unseen { margin-left: auto; flex: none; color: var(--cc-muted); opacity: 0.8; cursor: help; }
+
+/* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
+   each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
+.cc-wi-form .pg-controls > .pg-ctl:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); padding-bottom: var(--cc-space-m); }
+.cc-wi .cc-ts-colour.cc-input:not(#cc-none):not(#cc-none-2) { padding-block: var(--cc-space-xs); padding-left: var(--cc-space-s); row-gap: var(--cc-space-xs); }   /* its value and its mode 4px apart (the owner's, 7 December 2026); the swatch the small control's 32px, so it sits the same 9px from the top, bottom and left edge: 8px left = 4px + half of (40px rows - 32px swatch) */
+.cc-wi .cc-ts-colour input[type="color"]:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-control-h-s) + var(--cc-space-xs)); height: calc(var(--cc-control-h-s) + var(--cc-space-xs)); }   /* 4px over a small control (the owner's, 7 December 2026) */
+.cc-wi .cc-ts-colour.cc-input.cc-wi-mode-field:not(#cc-none):not(#cc-none-2) { min-height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + 2 * var(--cc-space-s) + 2 * var(--cc-line-width, 1px)); }   /* as much room above and below the swatch as at its left */
+.cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: var(--cc-space-m); color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
+.cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: var(--cc-lh-tight); }
+.cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
+/* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
+.cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* each component's area edged by the page's line, so where one ends and the next begins reads on any page colour (the owner's, 7 December 2026) */
+.cc-wi-stage.is-both > .cc-wi-view + .cc-wi-view:not(#cc-none) { border-left: var(--cc-line); }   /* Both: its Light and Dark halves parted by the same line */
+.cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; }
+.cc-wi-stage > .cc-wi-view[hidden] { display: none; }
+/* Each half's mode named in the page's own label face, JetBrains Mono, never the system's font the stage carries (the owner's, 7 December 2026). */
+.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh-tight); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
+/* Its rows on the section's left line, every row's name a label in one colour (the owner's, 7 December 2026). */
+.cc-wi-form .pg-controls:not(#cc-none):not(#cc-none-2) { padding-left: 0; padding-right: 0; }
+/* Side by side, each half scrolls on its own, as the theme editor's (the owner's, 7 December 2026): the value on the left,
+   the components on the right, the panel's head still. Each half's first head (Value, Affected components) one height,
+   on the halves' top line, a line under it, in view as its half scrolls. */
+@media (min-width: 721px) {
+  #cc-whatif-panel .cc-tk-detail:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }   /* each half scrolls to the panel's bottom edge, no frame under it (the owner's, 7 December 2026) */
+  #cc-whatif-panel .cc-wi-preview > .pg-inspect:last-child:not(#cc-none):not(#cc-none-2) { padding-bottom: 0; }   /* the last card ends the list, nothing under it */
+  #cc-whatif-panel .cc-tk-detail > .cc-panel-head { flex: none; }
+  #cc-whatif-panel .cc-tk-detail > .cc-panel-body:not(#cc-none) { flex: 1 1 auto; min-height: 0; }
+  #cc-whatif-panel .cc-wi.cc-ts-split:not(#cc-none) { height: 100%; min-height: 0; align-items: stretch; }
+  #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview):not(#cc-none) { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2) { padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* the cards clear of the scroll bar by the room they keep between them, the bar's room kept so nothing moves when it shows (the owner's, 7 December 2026) */
+  #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { position: sticky; top: 0; z-index: 3; }   /* stacked (narrow), the panel's own sticky heads stand */
+}
+#cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-sizing: border-box; min-height: calc(var(--cc-control-h) + var(--cc-space-s)); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
+#cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect:first-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; }   /* the head on its half's top edge, where it stays as the half scrolls */
+.cc-wi-grid { grid-auto-flow: row dense; }   /* a wide card on its own row leaves no hole: the next small ones fill in */
+.cc-wi-item.is-wide { grid-column: 1 / -1; }
+/* No line but the heads' (the owner's, 7 December 2026): none under the last row, none between the sections. */
+.cc-wi-form .pg-controls > .pg-ctl:last-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-bottom: 0; }
+.cc-wi-form > .pg-inspect + .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-top: 0; }
+/* What changes folds as the menu's areas do: its head a button, the chevron turned while shut, no line under it shut. */
+.cc-wi-fold { appearance: none; background: none; border: 0; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: var(--cc-space-s); font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.cc-wi-fold:hover { color: var(--cc-text); }
+.cc-wi-fold:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-wi-fold .cc-area-chev { width: 12px; height: 12px; flex: none; transition: transform var(--cc-fast); }
+.cc-wi-fold[aria-expanded="false"] .cc-area-chev { transform: rotate(-90deg); }
+#cc-whatif-panel .cc-wi-form .pg-inspect-head:has(.cc-wi-fold[aria-expanded="false"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-bottom: 0; margin-bottom: 0; }
+/* The value's sections close up: no card padding between them, one step of room (it was 64px of nothing under Compare). */
+.cc-wi-form > .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; padding-bottom: 0; }
+.cc-ts.cc-wi-form:not(#cc-none) { gap: var(--cc-space-l); }
+/* The token editor's Light and Dark one over the other, each the full width, so a value or a token's name reads whole
+   (the owner's, 7 December 2026). */
+.cc-wi .cc-ts-pair:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); }
+/* A colour linked to a token: the page's token pill in the field, where its value was, cut at its start. */
+.cc-wi-link[hidden] { display: none; }
+.cc-wi-link { min-width: 0; display: flex; align-items: center; cursor: pointer; }
+.cc-wi-link > .cc-tk-alias { max-width: 100%; min-width: 0; pointer-events: none; }
+.cc-wi-link .cc-trunc-start { display: block; min-width: 0; direction: rtl; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-wi .cc-wi-mode-field > input.cc-wi-val[hidden] { display: none; }
+/* One height for a colour field's value, whether it shows a hex or a linked token's pill, so the field never grows or
+   shrinks with what is picked (the owner's, 7 December 2026): the value row is a fixed 24px and the pill fits inside it. */
+.cc-wi .cc-wi-mode-field > :is(.cc-wi-val, .cc-wi-link):not(#cc-none):not(#cc-none-2) { height: var(--cc-space-xl); box-sizing: border-box; margin-block: 0; }
+.cc-wi .cc-wi-mode-field > .cc-wi-link > .cc-tk-alias:not(#cc-none):not(#cc-none-2) { height: var(--cc-space-xl); min-height: 0; padding-block: 0; }
+
+/* A node going from unselected to selected eases there, never jumps (the owner's, 8 December 2026): a node lit or let go
+   fades its fill, outline, room and actions, on the page's ease, quickly; the node chosen, drawn anew with the map, fills in and shows its actions. */
+@keyframes cc-dep-pick { from { background-color: var(--cc-a2); border-color: var(--cc-border-hover); border-radius: 0; padding-inline-end: var(--cc-space-m); } }   /* chosen: from under the pointer, as it was clicked */
+@keyframes cc-dep-light { from { background-color: transparent; border-color: var(--cc-line-colour); border-radius: 0; padding-inline-end: var(--cc-space-m); } }   /* lit: from at rest */
+@keyframes cc-dep-round { from { border-radius: 0; } }
+@keyframes cc-dep-acts-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-dep-node, .cc-dep-node > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: background-color var(--cc-move-quick), border-color var(--cc-move-quick), border-radius var(--cc-move-quick), opacity var(--cc-move-quick), padding var(--cc-move-quick); }
+  .cc-dep-node > .cc-cell-acts { transition: opacity var(--cc-move-quick), visibility 0s; }
+  .cc-dep-node:not(.is-at):not(.is-lit) > .cc-cell-acts { transition: opacity var(--cc-fast), visibility var(--cc-fast); }   /* visible till it has faded */
+  .cc-dep-map.is-lighting .cc-dep-node.is-lit > .cc-btn.cc-dep-go:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { animation: cc-dep-light var(--cc-move-quick); }
+  .cc-dep-node > .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { animation: cc-dep-pick var(--cc-move-quick); }
+  .cc-dep-node:is(.is-at, .is-lit, :has(> .cc-dep-go[aria-pressed="true"])) { animation: cc-dep-round var(--cc-move-quick); }
+  .cc-dep-node:is(.is-at, .is-lit) > .cc-cell-acts { animation: cc-dep-acts-in var(--cc-move-quick); }   /* a node drawn chosen or lit, in every column: its chain fills in with it */
+}

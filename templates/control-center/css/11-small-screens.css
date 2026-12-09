@@ -19,7 +19,7 @@
 }
 @media (max-width: 720px) {
   /* The filters over a table on one line that swipes, from the screen's edge to the other. */
-  .cc-chips { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: 2px var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); }
+  .cc-chips { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: calc(2px + var(--cc-focus-offset) * 2) var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); }
   .cc-chips::-webkit-scrollbar { display: none; }
   .cc-chips > * { flex: none; }
   .cc-search-flyout > .cc-chips { margin-inline: calc(-1 * var(--cc-space-s)); padding: var(--cc-space-s); }   /* the search's own, as it was */
@@ -38,3 +38,10 @@
   :is(.cc-mx-sort, .cc-chip, .cc-btn--info)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .cc-health-tiles.cc-swipe { scroll-behavior: auto; } .cc-swipe-dot { transition: none; } }
+/* A status card on a small screen (the owner's, 8 December 2026): the number 16px larger, the % 8px smaller, its word
+   (Match, Done) 4px smaller, and 8px more room between the number and what is under it. */
+@media (max-width: 720px) {
+  .cc-health-num:not(#cc-none):not(#cc-none-2) { font-size: calc(var(--cc-display-l) + var(--cc-space-l)); margin-bottom: var(--cc-space-s); }
+  .cc-health-unit:not(#cc-none):not(#cc-none-2) { font-size: calc(var(--cc-h1) * 1.2 * var(--cc-size-step)); }
+  .cc-health-side > .cc-health-out:not(#cc-none):not(#cc-none-2) { font-size: calc(var(--cc-xl) - var(--cc-space-xs)); }
+}

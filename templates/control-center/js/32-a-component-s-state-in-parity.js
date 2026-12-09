@@ -191,13 +191,9 @@
       var barHTML = boldBar(parts.filter(function (x) { return x.any; }).map(function (x) { return { cls: x.cls, n: Math.max(1, x.pct) }; }));
       // Only what is left, side by side: its share, in the table's word. What a browser has not tried yet is said apart,
       // with no share: none of it is counted yet.
-      // The same words, markers and colour as every page's cards (boldWords, 00-start.js, the owner's, 1 December 2026),
-      // and after them the link to what differs by browser.
+      // The same words, markers and colour as every page's cards (boldWords, 00-start.js, the owner's, 1 December 2026).
+      // No link to what differs by browser here: the Accessibility page's own filter says it (the owner's, 8 December 2026).
       var legend = boldWords(o.rest.map(function (x) { return { cls: x.cls, n: 1, line: share(x.pct) + ' ' + x.word }; }).concat(o.untested ? [{ cls: 'none is-untested', n: 1, line: o.untested + ' Untested' }] : []));
-      if (o.byBrowser) {
-        var bb = '<a class="cc-btn cc-btn--s cc-health-browsers" href="#accessibility?show=differs">' + esc(o.byBrowser + (o.byBrowser === 1 ? ' criterion differs' : ' criteria differ') + ' by browser') + LINK_GO + '</a>';
-        legend = legend ? legend.replace(/<\/p>$/, bb + '</p>') : '<p class="cc-bold-words">' + bb + '</p>';
-      }
       legend = legend.replace('<p class="cc-bold-words">', '<p class="cc-health-legend cc-bold-words">');
       // At its foot, on one line: how many of everything in the system are done in full here (complete, never the big
       // number's word, which counts the work), and the link down to the table with that filter on (its arrow points down).
@@ -231,11 +227,6 @@
     var iT = card('Code', { all: mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing']);
     var aT = card('Accessibility', scSplit, ['Met', 'Review', 'Issues']);
     aT.untested = countOf(accP, 'Untested');
-    // The criteria that pass in one browser and fail in another (the browsers pass, a11y-browsers.mjs), counted once
-    // each however many components they differ on, a link to the Accessibility page with that filter on.
-    var bbC = WCAG && WCAG.byBrowser ? WCAG.byBrowser.components : null, bbSc = {};
-    if (bbC) Object.keys(bbC).forEach(function (n) { Object.keys(bbC[n]).forEach(function (sc) { var l = bbC[n][sc].line || ''; if (/✓/.test(l) && /✕/.test(l)) bbSc[sc] = 1; }); });
-    aT.byBrowser = a11ySec ? Object.keys(bbSc).length : 0;
     var dT = card('Documentation', rowsSplit(docOwn), ['Done', 'Review', 'Missing']);
     [[pT, parP], [iT, codeP], [aT, accP], [dT, docP]].forEach(function (x) { x[0].total = mx.length; x[0].doneN = countOf(x[1], x[0].pctWord); });
     // What each card counts, said simply: one or two fixed sentences a person reads at a glance (25 words at most, nothing
@@ -290,13 +281,16 @@
   // One order for a column's states, the cards' legends and the filters' lists alike: done first, then what is to
   // check, then what is to fix, then what was not tried.
   var MX_ORDER = ['Found', 'Built', 'Match', 'Met', 'Done', 'Unsure', 'Review', 'Missing', 'Differs', 'Issues', 'Untested', 'N/A'];
+  // The filters in the cards' order, Parity, Code, Documentation, Accessibility; Figma's column has no filter (the
+  // owner's, 3 December 2026).
   var MX_CHIP_COLS = [
-    ['Figma', 'figma', function (o) { return o.figma ? 'Found' : 'Missing'; }],
-    ['Code', 'code', function (o) { return MX_WORD.code[o.code]; }],
     ['Parity', 'par', function (o) { return o.par.say; }],
-    ['Accessibility', 'acc', function (o) { return o.acc.say; }],
-    ['Documentation', 'doc', function (o) { return o.doc.say; }]
+    ['Code', 'code', function (o) { return MX_WORD.code[o.code]; }],
+    ['Documentation', 'doc', function (o) { return o.doc.say; }],
+    ['Accessibility', 'acc', function (o) { return o.acc.say; }]
   ];
+  // A state's dot, the cards' legend colour: done green, to check amber, to fix red.
+  var MX_DOT = { Found: 'match', Built: 'match', Match: 'match', Met: 'match', Done: 'match', Partial: 'figma', Unsure: 'figma', Review: 'figma', Untested: 'none', Missing: 'differs', Differs: 'differs', Issues: 'differs' };
   var MX_COL_OF = { figma: 'Figma', code: 'Code', par: 'Parity', acc: 'Accessibility', doc: 'Documentation' };
   // The columns with nothing to say in any row, left out of the table with their filter (built from the code alone:
   // no Figma, so nothing found there, compared with it or documented from it). Set when the table is drawn
@@ -359,7 +353,6 @@
   // Open on that area: a diagonal arrow, drawn as the page's other marks are.
   var MX_DIAG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
   var LINK_GO = MX_DIAG.replace('<svg ', '<svg class="cc-link-go" ');   // the arrow after a link pill's words
-  var MX_ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
   // The panel's page: this one, embedded, in the same theme and modes (its address less the embed flag, plus it).
   function panelBase() { var search = location.search.replace(/([?&])embed(=[^&]*)?(&|$)/, '$1').replace(/[?&]$/, ''); return location.pathname + search + (search ? '&' : '?') + 'embed'; }
   // Loaded once, in the background, after the page settles, and kept (parked out of sight) when the panel closes: opening

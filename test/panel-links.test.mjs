@@ -30,7 +30,7 @@ test('each panel names itself in the address while it is open, and a link opens 
   assert.match(tpl, /m\._key = rowKey\(d\);/, 'a row by its area and its own key');
   assert.match(tpl, /var sc = m\.querySelector\('\.cc-row-detail'\); if \(sc\) sc\.scrollTop = 0;/, 'every panel opens at its top');
   assert.match(tpl, /if \(e\.isTrusted\) setHashQuery\(\{ show: k \}\);/, 'a page bar chip');
-  assert.match(tpl, /setHashQuery\(\{ st: b\.dataset\.st \}\)/, 'an area chip');
+  assert.match(tpl, /var st = b\.hasAttribute\('data-st-clear'\) \|\| b\.getAttribute\('aria-pressed'\) === 'true' \? 'all' : b\.dataset\.st;[^\n]*setHashQuery\(\{ st: st \}\)/, 'an area chip, and the one chosen let go');
   assert.match(tpl, /qWant\('show'\)\) whenThere/);
   assert.match(tpl, /\/\^doc:\/\.test\(panelWant\) \? \(\(target\._openKey && target\._openKey\(panelWant\)\) \|\| !!\(DOC_PAGE && DOC_PAGE\.open\(panelWant\)\)\) : \/\^row:\/\.test\(panelWant\) \? openRowKey\(panelWant\)/, 'a documentation row opens on the page or in a component\'s area');
 });

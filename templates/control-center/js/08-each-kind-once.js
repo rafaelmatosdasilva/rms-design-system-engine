@@ -133,10 +133,10 @@
       var pwritten = '<p>' + pd.described + ' of ' + pd.total + (pd.total === 1 ? ' prop says what it is' : ' props say what they are') + ' for.</p>' +
         (pmiss.length ? '<p class="pg-missing">No description:</p><ul>' + pmiss.map(function (m) { return '<li>' + pname(m) + ': ' + namePill(m.where) + '</li>'; }).join('') + '</ul>' : '') +
         (pdrafts.length ? '<p class="pg-par-val">Drafted, to approve</p><ul>' + pdrafts.map(function (m) { return '<li>' + pname(m) + ': ' + esc(m.draft) + (m.inPatch ? '' : ' <span class="pg-dim">(write it by hand)</span>') + '</li>'; }).join('') + '</ul>' : '');
-      var ptodo = !pmiss.length ? '' : [inPatch.length && pd.patch ? 'Read each drafted line. To write them in the code, where the engine reads them on the next run, copy the request and paste it in your agent: it applies ' + pd.patch + '. A line that says it wrong: write the right words in the code instead.' : '',
+      var ptodo = !pmiss.length ? '' : [inPatch.length && pd.patch ? 'Read each drafted line. To write them in the code, where the engine reads them on the next run, send the request to your agent: it applies ' + pd.patch + '. A line that says it wrong: write the right words in the code instead.' : '',
         pmiss.length > inPatch.length ? 'Write the others where each line says: the comment above the prop in its code file, or contract.authored.json under propDescriptions.' : ''].filter(Boolean).join(' ');
       var prow = { key: c.name + '\u0000doc:propdesc', area: 'Documentation', kind: 'What each prop is for', written: pwritten, todo: esc(ptodo), who: !pmiss.length ? '' : inPatch.length ? WHO.both : WHO.code, st: pmiss.length ? 'todo' : 'done', rel: '', at: DATA.builtAt || null, src: ['Its contract' + (k ? ' (' + k.file + ')' : '')] };
-      if (inPatch.length && pd.patch && pd.apply) prow.decide = '<div class="cc-decide-grid"><div class="cc-decide cc-decide--approve" title="' + esc('Applies the patch: each drafted line goes above its prop in the code.') + '"><strong class="cc-decide-head">' + decideMark('approve') + esc('Apply the ' + inPatch.length + (inPatch.length === 1 ? ' draft' : ' drafts')) + '</strong>' + copyAction('Copy the request', pd.apply) + SAID + '</div></div>';
+      if (inPatch.length && pd.patch && pd.apply) prow.decide = '<div class="cc-decide-grid"><div class="cc-decide cc-decide--approve" title="' + esc('Applies the patch: each drafted line goes above its prop in the code.') + '"><strong class="cc-decide-head">' + decideMark('approve') + esc('Apply the ' + inPatch.length + (inPatch.length === 1 ? ' draft' : ' drafts')) + '</strong>' + copyAction('Send the request', pd.apply) + SAID + '</div></div>';
       rows.push(prow);
     }
     // The prototypes built with it, from each one's own record kept beside it. The page said what agents got wrong
@@ -231,13 +231,13 @@
     var q = (DATA.partQuestions || []).filter(function (x) { return x.part === c.name; })[0]; if (!q) return null;
     // The answer in the person's words: the system's command, the component, then what it is.
     var run = function (to) { return ENGINE + ' on Component ' + c.name + ', ' + (to === 'none' ? 'It is its own component' : 'It is a part of Component ' + to); };
-    var card = function (k, head, says, copy) { return '<div class="cc-decide cc-decide--' + k + '" title="' + esc(says) + '"><strong class="cc-decide-head">' + decideMark(k) + esc(head) + '</strong>' + copyAction('Copy decision', copy, null, 'Copies the decision: paste it in your agent') + SAID + '</div>'; };
+    var card = function (k, head, says, copy) { return '<div class="cc-decide cc-decide--' + k + '" title="' + esc(says) + '"><strong class="cc-decide-head">' + decideMark(k) + esc(head) + '</strong>' + copyAction('Send decision', copy, null, 'Sends the decision to your agent') + SAID + '</div>'; };
     var cards = q.roots.map(function (r) { return card('approve', 'Part of ' + r, 'Shown and documented inside ' + r + ', never on its own.', run(r)); })
       .concat(q.roots.length ? [] : [card('change', 'Part of another', 'Your agent asks which component it belongs to.', ENGINE + ' on Component ' + c.name + ', Ask me which component it is a part of')])
       .concat([card('drop', 'Its own component', 'It stays a component of the system, placed on its own.', run('none'))]);
     var ask = esc('Is ' + c.name + ' a part of ') + (q.roots.length ? q.roots.map(namePill).join(' or ') + '?' : 'another component?');
     return { key: c.name + '\u0000doc:part?', area: 'Documentation', kind: 'Part or component', written: '<p class="cc-il-line"><strong>' + ask + '</strong></p><p class="cc-il-line">' + esc(capital(q.why)) + '.</p><div class="cc-decide-grid">' + cards.join('') + '</div>',
-      todo: esc('Say whether it is a part, then copy your decision and paste it in your agent.'), who: WHO.both, st: 'check', rel: '', at: DATA.builtAt || null, src: ['Figma\'s names', 'The code (what each component holds)'] };
+      todo: esc('Say whether it is a part, then send your decision to your agent.'), who: WHO.both, st: 'check', rel: '', at: DATA.builtAt || null, src: ['Figma\'s names', 'The code (what each component holds)'] };
   };
   // A part's documentation: what its root's page says of it under Parts (### its name), or where to write it.
   var partDocRow = function (c) {
@@ -346,13 +346,21 @@
   // Documentation table with a kind not written yet: no page of its own (an old #documentation or #coverage link opens it).
   // Templates: each page frame Figma composes of the system's components (DATA.templates), what it is made of in Figma's
   // order, whether its code uses each one, and the frame it comes from. A component with a page of its own is linked.
+  // A page each (the owner's, 3 December 2026), at the address its card had on the one Templates page
+  // (#template-<name>), so a link to it still opens it; #templates opens the first (34-a-component-the-system-defines-by-its-id.js).
   if ((DATA.templates || []).length) {
-    hr(); navLink('templates', 'templates');
-    var tp = section('templates', 'System', 'Templates', '');
-    var tl = document.createElement('div'); tl.className = 'cc-templates'; tp.appendChild(tl);
+    // Templates, an area of its own shaped like Components: a card for each template, its frame as its picture, opening its own page.
+    hr(); navLink('templates');
+    var tplSec = section('templates', 'Templates', 'Templates', '');
+    var tplGrid = document.createElement('div'); tplGrid.className = 'cc-card-grid'; tplSec.appendChild(tplGrid); cardsView(tplSec, tplGrid, 'templates');
+    var TPL_IDS = {};
     var TPL_STATE = { used: ['In the code', 'connected'], missing: ['Not in the code', 'deprecated'], exempt: ['Kept out on purpose', ''], 'in-progress': ['In progress', 'beta'], 'not-compared': ['Not compared', ''] };
     DATA.templates.forEach(function (t) {
-      var a = document.createElement('article'); a.className = 'cc-template'; a.id = 'template-' + String(t.name).replace(/[^\w-]+/g, '-');
+      var tid = 'template-' + String(t.name).replace(/[^\w-]+/g, '-'), n = 2; while (TPL_IDS[tid]) tid = tid.replace(/-\d+$/, '') + '-' + n++; TPL_IDS[tid] = 1;
+      hr(); navLink(tid, t.name);
+      tplGrid.insertAdjacentHTML('beforeend', '<a class="cc-card cc-card--own" href="#' + esc(tid) + '" data-name="' + esc(String(t.name).toLowerCase()) + '"><div class="cc-thumb" aria-hidden="true">' + (t.picture ? '<img loading="lazy" alt="" src="' + esc(t.picture.src) + '">' : navMark('templates')) + '</div><h3>' + esc(t.name) + '</h3></a>');
+      var tp = section(tid, 'Templates', t.name, '');
+      var a = document.createElement('div'); a.className = 'cc-template';
       var parts = t.parts || [], inCode = parts.filter(function (p) { return p.state === 'used'; }).length, compared = parts.filter(function (p) { return p.state === 'used' || p.state === 'missing'; }).length;
       var meta = [];
       if (t.inProgress) meta.push('In progress: its code is not compared yet');
@@ -368,20 +376,19 @@
       if (t.order) notes.push('The code places them in another order: ' + namePills(t.order.code));
       if (parts.some(function (p) { return p.state === 'missing'; })) notes.push('A developer uses each component marked Not in the code, or the team keeps it out on purpose with its reason.');
       if (!t.picture && t.pictureWhy) notes.push('No picture of the frame: ' + esc(t.pictureWhy) + '.');
-      a.innerHTML = '<h3>' + esc(t.name) + '</h3>' + (meta.length ? '<p class="cc-template-meta">' + meta.join(' · ') + '</p>' : '') +
+      a.innerHTML = (meta.length ? '<p class="cc-template-meta">' + meta.join(' · ') + '</p>' : '') +
         '<div class="cc-template-body' + (t.picture ? '' : ' cc-template-body--parts') + '">' +
           (t.picture ? '<figure class="cc-screen"><img loading="lazy" alt="' + esc(t.name) + ' in Figma" src="' + esc(t.picture.src) + '"' + (t.picture.w ? ' width="' + Math.round(t.picture.w) + '" height="' + Math.round(t.picture.h) + '"' : '') + '><figcaption>The frame in Figma</figcaption></figure>' : '') +
           '<div>' + list + notes.map(function (n) { return '<p class="cc-template-note">' + n + '</p>'; }).join('') + '</div>' +
         '</div>';
-      tl.appendChild(a);
+      tp.appendChild(a);
     });
+  } else {
+    // With none, Templates is Coming soon, as Usage is: what it will hold in three steps, nothing to press (the
+    // owner's, 8 December 2026: the empty page with its request read as a page that works).
+    hr(); navLink('templates');
+    var tsoon = section('templates', 'Templates', 'Templates', null);
+    tsoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Page templates built from your system', ['Frames linked|Your pages from Figma', 'Parts read|Each component it holds', 'Code checked|Whether it uses each one'], 'Each page layout your team builds, with the components it is made of and whether its code uses each one.'));
   }
-  // Templates is the one page left out of the menu while it has nothing (the owner's, 23 November 2026): it fills only
-  // once somebody names the frames the system's pages are built from, so an empty one asks a reader for work the guide
-  // cannot start. Every other page keeps its place in the menu and says it has nothing.
-  // Prototypes, then the Requests they lead to, under Accessibility (the owner's, 23 November 2026): the system's own
-  // pages first, then what is made with it. Under Documentation where there is no Accessibility page, else under Status.
-  (function () { var at = nav.querySelector('a[href="#accessibility"]') || nav.querySelector('a[href="#documentation"]') || nav.querySelector('a[href="#status"]'); if (!at) return; ['prototypes', 'requests'].forEach(function (id) { var a = nav.querySelector('a[href="#' + id + '"]'); if (a && a !== at) { at.insertAdjacentElement('afterend', a); at = a; } }); })();
-  // The Activity last in the System group: first the pages about the system as it is, then what changed in it and why.
-  (function () { var a = nav.querySelector('a[href="#history"]'), last = Array.prototype.slice.call(nav.querySelectorAll('a[href="#status"], a[href="#documentation"], a[href="#accessibility"], a[href="#prototypes"], a[href="#requests"], a[href="#templates"]')).pop(); if (a && last && (a.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING)) last.insertAdjacentElement('afterend', a); })();
+  // Each page's place in the menu is its place in the table of pages (00-start.js).
 

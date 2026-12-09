@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { agreedView, modeAxes, optionEffect, instanceMarkup, componentTokens, agreedTokens } from '../lib/control-center-data.mjs';
+import { agreedView, modeAxes, optionEffect, instanceMarkup, componentTokens, allComponentTokens, agreedTokens } from '../lib/control-center-data.mjs';
 import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 
@@ -39,13 +39,26 @@ const untilWith = (run, errors) => async (expr, ok, what = 'the page') => {
     const at = await run('location.hash').catch(() => '?');
     assert.fail(`${what} stopped changing ${Math.round((Date.now() - moved) / 1000)}s ago (${Math.round((Date.now() - began) / 1000)}s in all) without becoming ready; last read: ${String(v).slice(0, 300)}; the address: ${at}; script errors: ${errors.length ? errors.map((e) => String(e).split('\n').slice(0, 3).join(' ')).join(' | ').slice(0, 1500) : 'none'}`);
   };
+// A width the page has really taken. The override returns as soon as it is asked for, and what follows it is work the
+// page does afterwards (a table decides in the browser which columns a phone keeps), so the width is read back from
+// the page itself before anything is measured. A fixed wait is the clock this file stopped trusting just above, and
+// two of these four had no wait at all.
+const atWidthWith = (send, run, until, sessionId) => async (width, { mobile = width < 700, height = 800 } = {}) => {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, sessionId);
+  await until('innerWidth', (v) => v === width, `the page at ${width}px`);
+};
+
+// Closing a panel, the way the page closes it (_shut) and then hidden at once. One implementation, because the two
+// halves are each a fault on their own and each has already been one here. _shut is what takes the panel out of the
+// address: closed by hand instead, "?panel=" is left behind for a panel no longer open and a redirect further down
+// sometimes follows it. Hiding at once is what clears the scrim: _shut only hides on a 200ms timer, a busy runner
+// throttles that timer, and until it fires the scrim lies over the page and takes the next click (a click on the
+// anatomy view landed on it).
+const SHUT = (id) => `(() => { const m = document.getElementById('${id}'); if (m) { if (m._shut) m._shut(); m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } })()`;
+
 // A row of a component's table read whole: what the table shows and what only its side panel holds (what was found,
 // what to do), the panel closed again after. In the page, as a script expression.
-// Closed the way the page closes it (_shut), which also takes the panel out of the address - setting the flags by hand
-// left "?panel=" behind for a panel no longer open, and a redirect further down sometimes followed it - and then
-// hidden at once: _shut hides it on a 200ms timer, and until then its scrim lies over the page and takes the next
-// click (a busy runner throttles that timer, and a click on the anatomy view further down landed on the scrim).
-const ROW_FULL = (trExpr) => `((tr) => { if (!tr) return ''; tr.click(); const d = document.querySelector('#cc-row-panel .cc-row-detail'); const t = tr.textContent + ' ' + (d ? d.textContent : ''); const m = document.getElementById('cc-row-panel'); if (m) { if (m._shut) m._shut(); m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } return t; })(${trExpr})`;
+const ROW_FULL = (trExpr) => `((tr) => { if (!tr) return ''; tr.click(); const d = document.querySelector('#cc-row-panel .cc-row-detail'); const t = tr.textContent + ' ' + (d ? d.textContent : ''); ${SHUT('cc-row-panel')}; return t; })(${trExpr})`;
 const ROWS_FULL = (sel) => `[...document.querySelectorAll('${sel} tr.cc-row-open')].map((tr) => ${ROW_FULL('tr')}).join(' | ')`;
 // Whether a table's rows hold a text yet, read from each row and what it carries (its finding), opening no panel. A wait
 // polls this, then reads the rows in full once: polling ROWS_FULL opened every row's panel on each try, each a step in
@@ -149,6 +162,9 @@ test('a component\'s real markup is the first instance in the project\'s own pag
   assert.equal(instanceMarkup('<label class="field">Name <input class="field__input"></label>', 'field'), '<label class="field">Name <input class="field__input"></label>');
   assert.equal(instanceMarkup('<div class="ctaX"></div>', 'cta'), null);
   assert.deepEqual(componentTokens('.cta { padding: var(--pad-m); color: var(--text) } .cta:hover { color: var(--text-hover) } .ctaX { color: var(--no) }', 'cta').map((t) => t.var), ['--pad-m', '--text', '--text-hover']);
+  // Another component's variant that shares its name (.badge.overflow) is never this component's own rule.
+  assert.deepEqual(componentTokens('.overflow { gap: var(--gap) } .badge.overflow { background: var(--badge-neg) } .list .overflow { color: var(--text) }', 'overflow').map((t) => t.var), ['--gap', '--text']);
+  assert.deepEqual(allComponentTokens('.overflow { gap: var(--gap) } .badge.overflow { background: var(--badge-neg) } .overflow-label { color: var(--text) }', 'overflow').map((t) => t.var), ['--text', '--gap']);
 });
 
 test('every token a component is drawn with: its parts and states too, never another component\'s, colour first', async () => {
@@ -275,6 +291,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Thirty, not six: the accessibility table settles last, and six times this machine's scale still missed it
     // under a full run. A longer wait costs nothing until something is actually wrong.
     const until = untilWith(run, errors);
+    const atWidth = atWidthWith(send, run, until, sessionId);
     const shownIs = (id) => until(`[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`, (v) => v === id);
     // One view at a time: the page opens on Status (the index stays built, off the menu, each component's thumbnail in
     // it), and a component is drawn when it is opened.
@@ -356,15 +373,14 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`!document.querySelector('#c-chip .pg-compare-amount').hidden && /inset\\(0px? 50%/.test(document.querySelector('#c-chip .pg-compare-img').style.clipPath)`), true);
     await run(`(() => { const s = [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'M')); s.value = 'M'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     for (let i = 0; i < 40 && !(await run(`/no image of this variant/.test(document.querySelector('#c-chip .pg-compare').textContent)`)); i++) await new Promise((r) => setTimeout(r, 50));
-    assert.match(await run(`document.querySelector('#c-chip .pg-compare').textContent`), /Figma has no image of this variant yet \(it has 1\)/);
+    assert.match(await run(`document.querySelector('#c-chip .pg-compare').textContent`), /Figma has no image of this variant yet \(it has 1 of others\)/);
     await run(`${figmaBtn}.click()`);
     await run(`(() => { const s = [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'L')); s.value = 'L'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     // A token's name opens a panel in place: its value, the components that use it and a copy button; the page stays where
     // it is, and Escape closes it, the focus back on the name.
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
     // On a wide window, where the table shows every column (narrower, a column may be in the row's panel only).
-    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
-    await new Promise((r) => setTimeout(r, 200));
+    await atWidth(1200);
     const tokenBtn = `document.querySelector('#c-chip .pg-par .cc-token-link[data-token="--chip-background"]')`;
     const hashBefore = await run(`location.hash`);
     await run(`${tokenBtn}.click()`);
@@ -473,7 +489,10 @@ test('in the browser: no script error, a control changes the real component, the
     assert.deepEqual(await run(`[...new Set([...document.querySelectorAll('#c-chip [data-area="parity"] .pg-par-table tbody tr')].filter((r) => getComputedStyle(r).display !== 'none').map((r) => r.dataset.status))]`), ['done']);
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-a11y tbody tr')].some((r) => r.classList.contains('cc-st-off'))`), false);
     assert.equal(await run(`!!document.querySelector('#c-chip .pg-par-filter')`), false, 'no type filter: the chips filter');
-    await run(`document.querySelector('#c-chip [data-area="parity"] .cc-chip[data-st="all"]').click()`);
+    // No All chip: Clear filters lets the chosen status go (the owner's, 3 December 2026).
+    assert.equal(await run(`document.querySelector('#c-chip [data-area="parity"] [data-st-clear]').hidden`), false, 'Clear filters shows once a status is chosen');
+    await run(`document.querySelector('#c-chip [data-area="parity"] [data-st-clear]').click()`);
+    assert.equal(await run(`!!document.querySelector('#c-chip [data-area="parity"] .cc-chip[data-st="all"]')`), false, 'no All chip');
     // Inspect: the Playground turns into its anatomy (an inert copy at the Playground's size, as the controls set it, each part, padding
     // and gap outlined, never filled with a colour); a click on one says in one line what it is and its value; again
     // puts the live component back.
@@ -554,7 +573,7 @@ test('in the browser: no script error, a control changes the real component, the
     await until(`!!document.querySelector('#cc-il-panel .pg-examples .pg-example')`, (v) => v === true);
     assert.equal(await run(`[...document.querySelectorAll('#cc-il-panel .pg-examples .pg-example')].map((e) => e.querySelector('.pg-ctl-label').textContent + ':' + e.querySelector('.pg-example-caption').textContent).join('|')`), "Do:One filter per chip|Don't:A sentence in a chip");
     const docPanel = await run(`document.querySelector('#cc-il-panel .cc-row-detail').textContent`);
-    await run(`(() => { const m = document.getElementById('cc-il-panel'); if (m) { m._open = false; m.hidden = true; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); } })()`);
+    await run(SHUT('cc-il-panel'));
     // Its Documentation first, in the table every task shares (as Parity and Accessibility are), then each section of
     // rows in the Playground's tables, its title the head (Details).
     assert.equal(await run(`document.querySelector('#c-chip [data-area="docs"] .pg-footer > .pg-doc').matches('.pg-knowledge') && !!document.querySelector('#c-chip [data-area="docs"] .pg-knowledge table.cc-il')`), true);
@@ -563,16 +582,15 @@ test('in the browser: no script error, a control changes the real component, the
     // Its header: only its version and when it last changed (with the time), its links at the top right, no issue link.
     assert.doesNotMatch(await run(`(document.querySelector('#c-chip .pg-facts') || {}).textContent || ''`), /Figma|Accessibility|Used in/);
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-header').textContent`), /Report an issue/);
-    // Its card on the overview: the name only, no line on Figma or accessibility.
-    assert.equal(await run(`document.querySelector('#index .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#index .cc-card[href="#c-chip"]').children.length`), 'chip|2', 'its picture and its name');
+    // Its card on the Components page (an area of its own since 8 December 2026): the name only, no line on Figma or accessibility.
+    assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
     // word said to a screen reader (componentStates), and the page no line about it.
     assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="parity"]').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="a11y"]').textContent + '|' + !!document.querySelector('#c-chip [data-area-go]')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
     // Parity's table head stays in view under the areas as its rows scroll by.
     assert.equal(await run(`getComputedStyle(document.querySelector('#c-chip .pg-par-table th')).position`), 'sticky');
     // On a phone the areas scroll sideways in one row, never wrap; the one chosen scrolls into view.
-    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId);
-    await new Promise((r) => setTimeout(r, 100));
+    await atWidth(375);
     // On a phone the overview keeps two cards side by side, each shorter than on a wide screen.
     // (The overview is out of sight here, so its columns read as declared, repeat(2, …), rather than as two widths.)
     assert.match(await run(`(() => { const g = document.querySelector('#index .cc-card-grid'); const t = g.querySelector('.cc-thumb'); return getComputedStyle(g).gridTemplateColumns + '|' + getComputedStyle(t).height; })()`), /^(repeat\(2, [^|]+|\d+(\.\d+)?px \d+(\.\d+)?px)\|104px$/);
@@ -586,19 +604,24 @@ test('in the browser: no script error, a control changes the real component, the
     // the side panel its row opens, where every column is (the owner's, 29 November 2026).
     for (const area of ['parity', 'a11y']) {
       await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === '${area}').click()`);
-      await new Promise((r) => setTimeout(r, 150));
-      assert.equal(await run(`(() => { const t = document.querySelector('#c-chip [data-area="${area}"] .pg-par-table'), rows = [...t.querySelectorAll('tbody tr')].filter((r) => r.cells.length > 1), card = t.closest('.pg-par-card').getBoundingClientRect();
-        return t.classList.contains('cc-fit') && getComputedStyle(t.querySelector('thead')).position !== 'absolute' && rows.length > 0 && rows.every((r) => getComputedStyle(r).display === 'table-row' && [...r.cells].every((td) => td.classList.contains('cc-col-off') || td.getBoundingClientRect().right <= card.right + 1) && [...r.cells].filter((td) => td.textContent.trim() && !td.classList.contains('cc-row-go')).every((td) => td.getAttribute('data-label') || td.classList.contains('cc-fit-title'))) && t.getBoundingClientRect().width <= card.width + 1; })()`), true, `${area} keeps its important columns on a phone, within its card`);
+      // Waited for, not slept on. The clause that fails is not knowable in advance - the fitting sets a class, the
+      // rows take their widths and the card its box, and a read between any two of those is a read of a half-laid-out
+      // table. So the whole of what is asked below is the thing waited for, and a layout that never arrives fails
+      // with what it last said rather than with false !== true.
+      const fitted = `(() => { const t = document.querySelector('#c-chip [data-area="${area}"] .pg-par-table'), rows = [...t.querySelectorAll('tbody tr')].filter((r) => r.cells.length > 1), card = t.closest('.pg-par-card').getBoundingClientRect();
+        return t.classList.contains('cc-fit') && getComputedStyle(t.querySelector('thead')).position !== 'absolute' && rows.length > 0 && rows.every((r) => getComputedStyle(r).display === 'table-row' && [...r.cells].every((td) => td.classList.contains('cc-col-off') || td.getBoundingClientRect().right <= card.right + 1) && [...r.cells].filter((td) => td.textContent.trim() && !td.classList.contains('cc-row-go')).every((td) => td.getAttribute('data-label') || td.classList.contains('cc-fit-title'))) && t.getBoundingClientRect().width <= card.width + 1; })()`;
+      await until(fitted, (v) => v === true, `${area}'s table fitted to the phone`);
+      assert.equal(await run(fitted), true, `${area} keeps its important columns on a phone, within its card`);
     }
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'docs').click()`);
-    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await atWidth(1200);
     // Its Documentation is the table every task shares: each kind with what is written, what to do and its status, every
     // kind here, written or not, what is to write first; the Status page lists the same rows, only those not written yet.
     // Where it is used is its own area, never a kind of documentation.
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-knowledge thead th')].map((d) => d.textContent).join('|')`), await run(`[...document.querySelectorAll('#documentation table.cc-il thead th')].map((d) => d.textContent).join('|')`), 'the Documentation page\'s own columns, and the arrow that opens the row');
     // A link in a table to another page of the guide is a link pill, its words then its arrow (a template rule); one out of
     // the guide stays an underlined link.
-    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !a.classList.contains('cc-mx-go') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
+    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
     // What it is, when to use it, Do and don't, its role, an example and its stage (a task when the team has set none):
     // what is still to write, and how, in the row's panel.
     assert.match(docPanel, /What to do[\s\S]*Stage/);
@@ -608,7 +631,7 @@ test('in the browser: no script error, a control changes the real component, the
     // The menu: three lines named Menu, first in the page's top bar on a smaller screen, and a worded Close menu; on a
     // wide screen it is always there, with nothing to hide it.
     assert.equal(await run(`document.getElementById('cc-menu').getAttribute('aria-label') + '|' + !!document.querySelector('#cc-controlbar > #cc-menu svg') + '|' + document.getElementById('cc-nav-close').getAttribute('aria-label')`), 'Show the menu|true|Close menu');
-    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await atWidth(1200);
     assert.equal(await run(`!document.getElementById('cc-hide-nav') && getComputedStyle(document.getElementById('cc-sidebar')).display !== 'none' && getComputedStyle(document.getElementById('cc-topbar')).display === 'none'`), true);
     // The overview holds the cards, never notes on what is left off, usage counts, statuses or a To do button.
     assert.doesNotMatch(await run(`document.getElementById('index').textContent`), /Left off this page|Usage written|Status: |Open the To do list/);
@@ -632,7 +655,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`!!document.querySelector('#status .cc-todo-filter, #status .cc-todo-kind')`), false, 'no tabs of kinds');
     // A row's arrow opens the component's own page in a panel over the table (?embed); a cell's arrow opens it on that
     // area, filtered; the X closes it.
-    const panel = await run(`(() => { document.querySelector('#status tr.cc-mx-row[data-name="chip"] .cc-mx-go:not(.cc-mx-go--cell)').click(); const p = document.getElementById('cc-comp-panel'); return [!p.hidden, p.querySelector('.cc-comp-panel-box').getAttribute('aria-label'), p.querySelector('iframe').getAttribute('data-at'), location.hash]; })()`);
+    const panel = await run(`(() => { document.querySelector('#status tr.cc-mx-row[data-name="chip"] td.cc-mx-open-cell [data-open]').click(); const p = document.getElementById('cc-comp-panel'); return [!p.hidden, p.querySelector('.cc-comp-panel-box').getAttribute('aria-label'), p.querySelector('iframe').getAttribute('data-at'), location.hash]; })()`);
     assert.match(panel[3], /[?&]open=c-chip(&|$)/, 'the address says which component is open');
     assert.deepEqual(panel.slice(0, 2), [true, 'chip']);
     assert.match(panel[2], /[?&]embed#c-chip$/, 'the component\'s own page, alone');
@@ -819,26 +842,29 @@ test('in the browser: no script error, a control changes the real component, the
   } finally { c.kill(); }
 });
 
-test('no page repeats another: Colors, Typography, Spacing, Radii and In use are gone, their old addresses open where it lives now', () => {
+test('no page repeats another: Colors, Spacing, Radii and In use are gone, their old addresses open where it lives now', () => {
+  // Typography is a page of Foundations again, coming soon (the owner's, 3 December 2026).
+  assert.match(templateText(), /foundationLink\('typography'\)/);
   const tpl = templateText();
-  assert.doesNotMatch(tpl, /foundationLink\('(colors|typography|spacing|radii)'|sizeList\(|navLink\('in-use'/, 'Identity and Tokens show the foundations, a component\'s Used in where it is used');
-  assert.match(tpl, /\^#\(colors\|typography\|spacing\|radii\)\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#tokens'\)/);
+  assert.doesNotMatch(tpl, /foundationLink\('(colors|spacing|radii)'|sizeList\(|navLink\('in-use'/, 'Identity and Tokens show the foundations, a component\'s Used in where it is used');
+  assert.match(tpl, /\^#\(colors\|spacing\|radii\)\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#tokens'\)/);
   assert.match(tpl, /\^#in-use\(\[\\\/\?\]\|\$\)\/\.test\(location\.hash\)\) history\.replaceState\(null, '', location\.search \+ '#prototypes'\)/);
-  assert.doesNotMatch(tpl, /'#(colors|typography|spacing|radii)'/, 'the search opens a colour, a type style, a space or a radius on Tokens');
+  assert.doesNotMatch(tpl, /'#(colors|spacing|radii)'/, 'the search opens a colour, a type style, a space or a radius on Tokens');
   assert.match(tpl, /id = 'cc-system-family'/, 'the system\'s own family still sets everything the page draws of it');
   assert.doesNotMatch(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /view\.screens =/, 'no pictures of frames built for a page that is gone');
 });
 
-test('a page with nothing to show keeps its place in the menu and says so, Templates apart; Prototypes and Requests under Accessibility', () => {
+test('a page with nothing to show keeps its place in the menu and says so; Prototypes and Requests under Accessibility', () => {
   const tpl = templateText();
   assert.match(tpl, /function emptyPage\(id, label, badge, title, head, say, action, foundation\) \{\s*hr\(\); \(foundation \? foundationLink : navLink\)\(id, label\);/);
-  for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'icons']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
+  for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'iconography']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
   assert.match(tpl, /emptyPage\('tokens'[^\n]*askHTML\(ENGINE \+ ' refresh the Figma data'/, 'a request only where the engine answers it');
   assert.doesNotMatch(tpl, /emptyPage\('(rules|documentation|accessibility|history)'[^\n]*askHTML/, 'a page that fills on its own has no request');
-  // Templates alone is left out of the menu while it has nothing: nobody can start it from the guide.
-  assert.doesNotMatch(tpl, /emptyPage\('templates'/, 'Templates stays out of the menu while there are none');
-  assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{\s*\n\s*hr\(\); navLink\('templates', 'templates'\);/, 'Templates in the menu only when there are templates');
-  assert.match(tpl, /var at = nav\.querySelector\('a\[href="#accessibility"\]'\) \|\| nav\.querySelector\('a\[href="#documentation"\]'\) \|\| nav\.querySelector\('a\[href="#status"\]'\); if \(!at\) return; \['prototypes', 'requests'\]/);
+  // Templates with nothing is Coming soon, as Usage is (the owner's, 8 December 2026).
+  assert.match(tpl, /soonPage\('templates', /, 'Templates with none is Coming soon');
+  assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/, 'Templates in the menu only when there are templates, a page each');
+  // Each page's place is its area's (the owner's, 3 December 2026): Prototypes, Requests and Usage in Adoption.
+  assert.match(tpl, /\{ id: 'prototypes', label: 'prototypes', area: 'adoption'[^\n]*\n\s*\{ id: 'requests', label: 'requests', area: 'adoption'[^\n]*\n\s*\{ id: 'usage', label: 'usage', area: 'adoption'/, 'in the table of pages (00-start.js), in that order');
 });
 
 test('the template\'s heading and paragraph rules reach only its own chrome, never a component in a preview', () => {
@@ -969,7 +995,8 @@ test('a text style named in full (s/regular) keeps its name: each value is after
 
 test('the search covers every part of the page and, while it has words, shows what matches in a flyout under the field, by kind', () => {
   const tpl = templateText();
-  for (const kind of ['Component', 'Colour', 'Type style', 'Icon']) assert.match(tpl, new RegExp("add\\('" + kind));
+  for (const kind of ['Component', 'Type style', 'Icon']) assert.match(tpl, new RegExp("add\\('" + kind));
+  assert.match(tpl, /colour: 'Colour'/, 'every token the Tokens page lists is found, a colour said as Colour');
   // Only components, tokens and icons are searched: no page, no prop, no task.
   for (const kind of ['Section', 'Prop of', 'Status']) assert.doesNotMatch(tpl, new RegExp("add\\('" + kind));
   assert.match(tpl, /fly\.hidden = !words\.length; results\.hidden = !words\.length;/);
@@ -1228,9 +1255,10 @@ test('a control the system lacks: the page draws its default (segmented control,
   const doc = { addEventListener() {}, querySelectorAll: () => [] };
   const run = (ui) => new Function('DATA', 'esc', 'nudge', 'document', src + 'return { segHTML: segHTML, segSelect: segSelect, tipHTML: tipHTML };')({ ui }, esc, () => {}, doc);
   const d = run({});
-  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');
-  assert.match(tpl, /\.cc-switch--default > button\[aria-pressed="true"\], \.cc-switch--default > button\.selected \{ background: var\(--cc-switch-on\);/);
-  assert.match(tpl, /\.cc-switch--default > button \{[^}]*min-height: 1\.5rem;/, 'each option at least 24px tall (WCAG 2.5.8)');
+  assert.equal(d.segHTML([{ v: 'a', label: 'A' }], 'Mode'), '<div aria-label="Mode" data-cc-seg class="cc-switch cc-switch--default" role="group"><button type="button" data-v="a">A</button></div>');   // marked, so its choice slides like every switch's
+  // One segmented control on the page (the owner's, 7 December 2026): the choice outlined in the text colour, no fill.
+  assert.match(tpl, /\.cc-switch--default > button:is\(\[aria-pressed="true"\], \.selected\)[^{]*\{ background: transparent; color: var\(--cc-text\); box-shadow: inset 0 0 0 var\(--cc-line-width, 1px\) var\(--cc-text\);/);
+  assert.match(tpl, /\.cc-switch--default > button \{[^}]*height: var\(--cc-control-h-s\);/, 'each option the small control\'s 32px, past 24px (WCAG 2.5.8)');
   assert.doesNotMatch(tpl, /segHTML\((?:[^;]*?)\)\s*\+\s*'<\/div>'\s*:\s*''|segHTML\(\[\{ v: '', label: 'Not in the code yet'[^;]*\]\);/, 'every switch on the page is named');
   const cls = new Set(), attrs = {};
   const el = { classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, getAttribute: (a) => attrs[a] ?? null, setAttribute: (a, v) => { attrs[a] = v; }, removeAttribute: (a) => { delete attrs[a]; }, querySelector: () => null, dataset: {} };
@@ -1245,7 +1273,7 @@ test('a control the system lacks: the page draws its default (segmented control,
   assert.equal(attrs['aria-selected'], 'true');
   // The system's own control, when it has one: its markup and its selected look.
   const s = run({ segmented: segmentedUi([seg]) });
-  assert.match(s.segHTML([{ v: 'a', label: 'A' }], 'Mode'), /^<div aria-label="Mode" class="seg"><button type="button" data-v="a">A<\/button><\/div>$/);
+  assert.match(s.segHTML([{ v: 'a', label: 'A' }], 'Mode'), /^<div aria-label="Mode" data-cc-seg class="seg"><button type="button" data-v="a">A<\/button><\/div>$/);
   // The tip: the system's own trigger, else the page's default one, its words in a bubble the trigger describes.
   assert.equal(d.tipHTML('Counted so', 'How X is counted'), '<span class="cc-tip"><button type="button" class="cc-btn cc-btn--info" aria-label="How X is counted" aria-describedby="cc-tip-1">?</button><span class="cc-tip-bubble" role="tooltip" id="cc-tip-1">Counted so</span></span>');
   assert.equal(run({ tip: { markup: '<button class="info" data-tip="{tip}" aria-label="{name}"></button>' } }).tipHTML('A & B', 'N'), '<button class="info" data-tip="A &amp; B" aria-label="N"></button>');
@@ -1331,8 +1359,8 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   assert.doesNotMatch(tpl, /<dt>Code last changed<\/dt>/, 'the dates live in the changelog, not the documentation');
   // Changelog: every component's changes by release, newest version first, dated by its tag; one row per ticket (the
   // team's unit of work) with the components its commits touched, each commit a line; a commit for no ticket on its own.
-  assert.match(tpl, /navLink\('history', 'activity'\)/, 'called Activity, at its old address');
-  assert.match(tpl, /The Activity last in the System group/, 'moved after the other System pages');
+  assert.match(tpl, /navLink\('history'\)/, 'called History again, at its address');
+  assert.match(tpl, /\{ id: 'decisions', label: 'decisions', area: 'activity'[^\n]*\n\s*\{ id: 'history', label: 'history', area: 'activity'/, 'in the Activity area, after Decisions');
   assert.doesNotMatch(tpl, /Download for (Excel|Claude)|data-il-export/, 'the Documentation page has no downloads');
   assert.match(tpl, /var logHead = \['Date', 'Source', 'What', 'Affects', 'Done by'\]\.map/, 'when, where it comes from, what was done or decided, what it affects, then who did it, each column named');
   assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Done by': [^}]+\} \};/, 'the three columns rows of one moment share are the ones that sort, never What or Affects');
@@ -1360,7 +1388,7 @@ test('status and coverage: only what the team said (Figma, the code, the authore
   assert.deepEqual(coverageOf({ total: {}, '/repo/src/components/Chip.jsx': { lines: { pct: 87.5 } } }, 'src/components/Chip.jsx'), { lines: 87.5 });
   assert.equal(coverageOf({ total: {} }, 'src/components/Chip.jsx'), null);
   const tpl = templateText();
-  assert.match(tpl, /card\(cGrid, cid\(c\.name\), 'Components', c\.name, about\(c\), '', c\.status\)/);
+  assert.match(tpl, /card\(cGrid, cid\(c\.name\), 'Components', c\.name, about\(c\), '', c\.status, '', rowCells\(c\)\)/);
   assert.match(tpl, /Tests cover ' \+ esc\(String\(Math\.round\(c\.coverage\.lines\)\)\) \+ '% of its lines/);
   assert.match(tpl, /group\('Foundations', GROUPS\.foundations \|\| /);
   assert.doesNotMatch(tpl, /'Status: ' \+ kinds|Usage written: |Open the To do list/, 'the overview counts nothing of its own');
@@ -1494,7 +1522,7 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
   assert.match(tpl, /var TK_FILTER = \[\['', 'All'\], \['colour', 'Colors'\], \['typography', 'Typography'\], \['spacing', 'Spacing'\], \['radius', 'Radii'\], \['motion', 'Motion'\]\];/);
   // The brand kit: the system at a glance, first of the foundations, every value through its token's variable (the
   // brand and mode chosen show), its words on a colour the secondary hue or black or white, whichever reads.
-  assert.match(tpl, /foundationLink\('identity', 'identity'\)/, 'an identity page among the foundations (#brand-kit, its old address, opens it)');
+  assert.match(tpl, /foundationLink\('identity'\)/, 'an identity page among the foundations (#brand-kit, its old address, opens it)');
   assert.ok(tpl.indexOf("foundationLink('identity'") < tpl.indexOf("foundationLink('tokens'"), 'identity first, before the tokens');
   // Every page's address is its name in the menu: rename one, and its address follows.
   // Activity keeps the address it had as History, so every link to it still opens it (the owner's, 1 December 2026).
@@ -1537,8 +1565,9 @@ test('Variants: a component with a variant prop or an on/off prop has the area; 
   assert.deepEqual(rows([{ type: 'VARIANT', label: 'Size', options: [{ label: 'S' }, { label: 'M' }] }]), ['Size']);
   assert.deepEqual(rows([{ type: 'TEXT', label: 'Label' }, { type: 'SLOT', label: 'Slot' }, { type: 'INSTANCE_SWAP', label: 'Icon' }]), [], 'nothing to vary');
   // The area and its tab follow the same rows.
-  assert.match(tpl, /\(ALL \|\| !variantRows\(c\)\.length \? '' : '<div class="pg-area" data-area="variants">/);
-  assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && variantRows\(c\)\.length\)/);
+  // The grid of what each option changes opens it too.
+  assert.match(tpl, /\(ALL \|\| \(!variantRows\(c\)\.length && !\(c\.optionParts && c\.optionParts\.cells\.length\)\) \? '' : '<div class="pg-area" data-area="variants">/);
+  assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && \(variantRows\(c\)\.length \|\| \(c\.optionParts && c\.optionParts\.cells\.length\)\)\)/);
 });
 
 test('Width: the modes Figma gives a viewport width, narrowest first; none, none', async () => {
@@ -1596,6 +1625,7 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     const until = untilWith(run, errors);
+    const atWidth = atWidthWith(send, run, until, sessionId);
     assert.equal(await run(`location.hash`), '#status', 'the old Health address opens Status');
     assert.deepEqual(await run(`[...document.querySelectorAll('.cc-nav > a')].slice(0, 2).map((a) => a.textContent.replace(/ \\(\\d+\\)$/, ''))`), ['Index', 'Status'], 'second in the side panel, under the index');
     assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#health"], .cc-nav a[href="#tasks"]')`), false, 'one page, not two');
@@ -1626,22 +1656,12 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
       assert.ok(sum >= 99.5 && sum <= 100.5, `${tiles[i][0]}: ${pct}% and the legend's ${shares.join(', ')} add up to 100`);
     }
     if (tiles[2][2]) assert.match(tiles[2][2], /^(<?\d+% (Review|Missing))+$/, 'the Documentation card\'s words for what is left, the Documentation page\'s: Review, Missing');
-    // How each card's number is counted: no tip on the card any more. Its words go into the Status page's Info panel,
-    // a part a card under the card's name (the owner's, 1 December 2026: a calmer page).
+    // No tip on a card, and the Info panel does not say the cards' words again: the cards say them (the owner's,
+    // 3 December 2026).
     assert.equal(await run(`document.querySelectorAll('#status .cc-health-tile .cc-tip, #status .cc-health-tile .cc-btn--info').length`), 0, 'no card holds a tip');
     await run(`document.querySelector('#status .cc-about-btn').click()`);
-    const about = await until(`(() => { const p = document.querySelector('.cc-about-dock.is-open, #cc-about-panel:not([hidden])'); return p ? p.innerText : ''; })()`, (v) => /How closely the code matches Figma/.test(v));
-    assert.match(about, /How closely the code matches Figma, in every property, token and value\./, 'said simply, in a sentence or two');
-    // Under each sentence: what the number was counted from, when that side was last read and what it could not see,
-    // each labelled. A number with no method behind it is trusted blindly or not at all.
-    const aboutParts = await run(`[...document.querySelectorAll('.cc-about-dock.is-open .cc-about-part, #cc-about-panel:not([hidden]) .cc-about-part')].map((p) => [(p.querySelector(':scope > h3.cc-about-label') || {}).textContent || '', [...p.querySelectorAll('p.cc-about-text b')].map((b) => b.textContent.trim())])`);
-    for (const [name] of tiles) {
-      const part = aboutParts.find(([label]) => label.trim() === name);
-      assert.ok(part, `${name}: a part of its own in the Info panel, under its name (${aboutParts.map((x) => x[0]).join(', ')})`);
-      assert.equal(part[1][0], 'Counted from', `${name}: what it was counted from, first`);
-    }
-    assert.match(about, /last (read|tried)/i, 'when that side was last read');
-    assert.match(about, /Not counted/, 'what a number could not see is said where there is any');
+    const about = await until(`(() => { const p = document.querySelector('.cc-about-dock.is-open, #cc-about-panel:not([hidden])'); return p ? p.innerText : ''; })()`, (v) => /This is where your design system stands/.test(v));
+    assert.doesNotMatch(about, /How closely the code matches Figma/, 'a card\'s words are not said again in the panel');
     await run(`(document.querySelector('.cc-about-dock.is-open .cc-about-close') || document.querySelector('#cc-about-panel [data-panel-close]') || { click() {} }).click()`);
     // One bold bar a card (the owner's, 1 December 2026, in place of the bar's "See …" link): only the three states, the
     // words under it naming each state the bar draws besides done, and the count at the card's foot. No card has a
@@ -1956,10 +1976,9 @@ test('a component named with a note in brackets gives no part to draw, and the p
 test('the Status matrix: only an area\'s pill opens that area; hovering a row lights its arrow, never while a pill is the one hovered', () => {
   const tpl = templateText();
   assert.doesNotMatch(tpl, /cc-mx-cell-go/, 'no cell of its own answers: the rest of it is the row\'s');
-  // The arrow only brightens, no fill behind it (the owner's, 1 December 2026), on its own hover and the row's.
-  assert.match(tpl, /\.cc-matrix \.cc-mx-row\.is-link:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover\)\) \.cc-mx-go \{ color: var\(--cc-text\); \}/);
-  assert.match(tpl, /\.cc-mx-go:hover \{ color: var\(--cc-text\); \}/);
-  assert.doesNotMatch(tpl, /\.cc-mx-go \{[^}]*background: var\(--cc-hover-fill\)/, 'no fill');
+  // Its arrow is the page's shared cell action (the owner's, 8 December 2026), lit with the row, never while a pill is the one hovered.
+  assert.match(tpl, /tr:hover:not\(:has\(\.cc-btn--s:hover, \.cc-tip:hover, \.cc-cell-acts > \.cc-btn--icon:hover\)\) > td > \.cc-cell-acts > \.cc-btn--icon:last-child \{ background: var\(--cc-switch-hover\); color: var\(--cc-text\); \}/);
+  assert.doesNotMatch(tpl, /\.cc-mx-go[ :{>]/, 'no arrow button of its own');
   assert.match(tpl, /\.cc-matrix \.cc-mx-row \.cc-btn--s \{ cursor: pointer; \}/);
   assert.match(tpl, /\.cc-btn--s:focus-visible \{ outline: 2px solid var\(--cc-accent\)/, 'the pill keeps its focus ring');
 });

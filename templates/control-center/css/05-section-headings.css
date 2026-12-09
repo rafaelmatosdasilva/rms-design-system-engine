@@ -8,11 +8,11 @@
 .cc-section { position: relative; }
 .cc-section-actions { position: absolute; right: 0; z-index: 16; }
 .cc-hero > h1 > .cc-section-actions, .cc-section > h2 > .cc-section-actions { top: 50%; transform: translateY(-50%); font-size: var(--cc-s); line-height: var(--cc-lh); }   /* inside the title, so it stays with it as the page scrolls */   /* a section's own action at its right, level with its title (placed when shown) */
-@media (max-width: 720px) { .cc-section > h2 > .cc-section-actions:not([hidden]):has(> :not(.cc-about-btn)) { position: static; transform: none; flex-wrap: wrap; margin-top: var(--cc-space-s); } }   /* a narrow screen: under the title, wrapping, never over it */
+@media (max-width: 720px) { .cc-section > h2:has(> .cc-section-actions:not([hidden])) { display: flex; align-items: center; gap: var(--cc-space-s); } .cc-section > h2 > .cc-section-actions:not([hidden]) { position: static; transform: none; flex: none; margin-left: auto; } }   /* a narrow screen: the actions stay at the title's right, the title wrapping beside them (the owner's, 3 December 2026) */
 .cc-section > p { font-size: var(--cc-m); color: var(--cc-text-2); line-height: var(--cc-lh); margin-bottom: var(--cc-space-xl); max-width: 560px; }
 
 .cc-hr { border: none; border-top: var(--cc-line); margin: var(--cc-space-xxl) 0; }
 
 /* On a narrow screen too, a page's Info button stays at its title's right, never under it (the owner's, 1 December
    2026); the title keeps clear of it. Actions with words (Showroom's, the Tokens downloads) still go under it. */
-@media (max-width: 720px) { .cc-section > h2:has(> .cc-section-actions:not([hidden]):not(:has(> :not(.cc-about-btn)))) { padding-right: calc(var(--cc-control-h) + var(--cc-space-s)); } }
+/* (a narrow screen's room for the actions is the title's own row now, above) */

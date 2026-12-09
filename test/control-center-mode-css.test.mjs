@@ -141,3 +141,13 @@ test('controlCenter: app usage labels are short initials, the name for one word,
   assert.deepEqual(appLabels(['order-history', 'checkout', 'userSettings']), [['order-history', 'OH'], ['checkout', 'checkout'], ['userSettings', 'US']]);
   assert.deepEqual(appLabels(['order-history', 'open-hub']), [['order-history', 'order-history'], ['open-hub', 'open-hub']]);
 });
+
+test('[bugfix] a sizing collection the code sets on a root attribute of its own (data-breakpoint) reaches the size switch as [data-size]', async () => {
+  const { codeSizeCSS } = await import('../lib/control-center-data.mjs');
+  const theme = ':root { --gap-m: 8px; --x: 1px; }\n:root[data-breakpoint="laptop"] { --gap-m: 6px; }\n:root[data-breakpoint="phone"] { --gap-m: 4px; }\n';
+  const def = { modes: [{ snapshotKey: 'desktop' }, { snapshotKey: 'laptop' }, { snapshotKey: 'tablet' }, { snapshotKey: 'phone' }], vars: { 'gap/m': {} } };
+  const css = codeSizeCSS({ Sizing: def }, theme);
+  assert.match(css, /\[data-size="laptop"\] \{\s*--gap-m: 6px;/);
+  assert.match(css, /\[data-size="phone"\] \{\s*--gap-m: 4px;/);
+  assert.doesNotMatch(css, /data-size="tablet"/, 'a mode the code has no block for is not made up');
+});

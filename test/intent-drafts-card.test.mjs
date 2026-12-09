@@ -15,7 +15,7 @@ const loadReview = () => {
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'), decideMark = (k) => `<mark-${k}>`;
   const sysButton = (tag, label, attrs) => `<button${attrs}>${label}</button>`;
   // The page's one copy button (copyAction, 00-start.js) and the line under it, as plain markup.
-  const copyAction = (label, text) => `<button data-copy="${esc(text)}">${label}</button>`, SAID = '<span class="cc-decide-said" role="status"></span>';
+  const copyAction = (label, text) => `<button data-copy="${esc(text)}">${label}</button>`, SAID = '<span class="cc-decide-said"></span>';
   const capital = (x) => String(x).charAt(0).toUpperCase() + String(x).slice(1);
   const ilOn = new Function(`return (${/var ilOn = (function \(p\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)();
   const dayShort = new Function('MONTHS', `return (${/var dayShort = (function \(iso\) \{[^\n]*\});/.exec(tpl)[1]})`)(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
@@ -24,7 +24,7 @@ const loadReview = () => {
   // A sentence's names in pills, shared by the Documentation and Rules pages, from where the page says it once.
   const pillNamesIn = new Function('esc', `return (${/var pillNamesIn = (function \(t, names\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)(esc);
   // The guide's one list of names (00-start.js), as the page defines it.
-  const namePills = new Function('esc', 'PILLS_SHOWN', 'pillsMore', `return (${/function namePills(\(names\) \{[^\n]*\})/.exec(tpl)[1].replace(/^/, 'function ')})`)(esc, 5, (n) => `<button data-pills-more>${n} more</button>`);
+  const namePills = new Function('esc', 'PILLS_SHOWN', 'pillsMore', `return (${/function namePills(\(names(?:, go, label)?\) \{[^\n]*\})/.exec(tpl)[1].replace(/^/, 'function ')})`)(esc, 5, (n) => `<button data-pills-more>${n} more</button>`);
   const isRuleChange = new Function(`return (${/var isRuleChange = (function \(x\) \{[^\n]*\});/.exec(tpl)[1]})`)();
   return new Function('esc', 'decideMark', 'sysButton', 'copyAction', 'SAID', 'capital', 'ENGINE', 'ilOn', 'ilTaskOf', 'ilAnsweredBy', 'isRuleChange', 'pillNamesIn', 'namePills', `${src}\nreturn { ilChanges: ilChanges, ilGroupDecision: ilGroupDecision, ilDraftFrom: ilDraftFrom, ilDraftSources: ilDraftSources };`)(esc, decideMark, sysButton, copyAction, SAID, capital, ENGINE, ilOn, ilTaskOf, ilAnsweredBy, isRuleChange, pillNamesIn, namePills);
 };
@@ -36,7 +36,7 @@ const unq = (s) => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').repla
 const groupsOf = (html) => [...html.matchAll(/<div class="cc-il-group-decide" data-il-group="(\w+)"((?: data-il-all-\w+="[^"]*")*)>(?:<div class="cc-il-group-head"><strong>([^<]+)<\/strong><\/div>)?([\s\S]*?)(?=<div class="cc-il-group-decide"|<\/div><\/div>$)/g)].map((m) => ({
   key: m[1], head: m[3] ?? null, all: Object.fromEntries([...m[2].matchAll(/data-il-all-(\w+)="([^"]*)"/g)].map((a) => [a[1], unq(a[2])])),
   actions: [...m[4].matchAll(/<button data-il-all="\w+" data-il-do="(\w+)"[^>]*>([^<]+)<\/button>/g)].map((x) => `${x[1]}:${x[2]}`),
-  actionsLast: /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said" role="status"><\/span><\/div><\/div>$/.test(m[4]) || /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said" role="status"><\/span><\/div>$/.test(m[4]),
+  actionsLast: /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said"><\/span><\/div><\/div>$/.test(m[4]) || /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said"><\/span><\/div>$/.test(m[4]),
   items: [...[...m[4].matchAll(/<li class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/li>/g)], ...m[4].matchAll(/<div class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)><strong>([^<]+)<\/strong>([\s\S]*?)<\/div>(?=<div class="cc-il-line|<div class="cc-il-quiet"|<div class="cc-il-group-actions"|<\/div>|$)/g)].sort((a, b) => a.index - b.index).map((i) => ({
     head: i[2] ? unq(i[2]) : ((/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="cc-il-quiet"'),
     steps: Object.fromEntries([...i[1].matchAll(/data-il-(\w+)="([^"]*)"/g)].map((x) => [x[1], unq(x[2])])),
@@ -142,10 +142,10 @@ test('the changes to rules are a group of their own, apart from the drafts; one 
   assert.match(tpl, /ilChanges\(p, c\.write, c\.notes, own \? ilTodo\(own, true\) : c\.todo, ilOpen\(p\)\)/);
 });
 
-test('the panel\'s actions copy what their group shows, never what the engine has no ground for, and say where to paste it', () => {
+test('the panel\'s actions send what their group shows to the person\'s agent, never what the engine has no ground for', () => {
   // A group's actions copy what it shows above the line; the optional ones have a button of their own, for them alone.
   assert.match(tpl, /q = all\.hasAttribute\('data-il-quiet'\), shown = Array\.prototype\.filter\.call\(g\.querySelectorAll\('\[data-il-item\]'\), function \(it\) \{ return !!it\.closest\('\.cc-il-quiet'\) === q; \}\);/);
-  assert.match(tpl, /copyText\(ilGroupDecision\(box\.getAttribute\('data-il-on'\), q \? null : g\.getAttribute\('data-il-all-' \+ k\), shown\.map\(function \(it\) \{ return it\.getAttribute\('data-il-' \+ k\); \}\)\), all, all\.parentNode\.querySelector\('\.cc-decide-said'\), PASTE\);/);
+  assert.match(tpl, /toAgent\(ilGroupDecision\(box\.getAttribute\('data-il-on'\), q \? null : g\.getAttribute\('data-il-all-' \+ k\), shown\.map\(function \(it\) \{ return it\.getAttribute\('data-il-' \+ k\); \}\)\), all, all\.parentNode\.querySelector\('\.cc-decide-said'\), e\);/);
   assert.doesNotMatch(tpl, /var ilGroupsOf = |var ilDecided = |data-il-copy-review|detail\.oninput = /, 'no per-item choice and no Copy decisions left');
 });
 
@@ -256,4 +256,11 @@ test('the drafts alone: one sentence says what and where, each draft a bullet, n
   assert.match(html, /^<p class="cc-il-line"><strong>Review 2 new lines for Rules\. Once approved, agents use them\.<\/strong><\/p>/);
   assert.match(html, /<ul class="cc-il-points"><li class="cc-il-line cc-il-change cc-il-item"[^>]*><span class="pg-par-val">Use only the components of the system\.<\/span><\/li>/);
   assert.doesNotMatch(html, /cc-il-group-head|<strong>Rules<\/strong>|Source: none found/, 'no heading the sentence already says, no section or source on each');
+});
+
+test('a page the layer holds counts on the Intent layer card while all it has is drafts, never left out as if the layer were done', () => {
+  const src = /var ilSourceWords = function \(p\) \{[\s\S]*?\n    \};/.exec(tpl)?.[0] ?? '';
+  const ilSourceWords = new Function('NO_LAYER', 'IL_READ', 'ilOthersOf', 'docComp', 'docIssueRows', 'docSrcNames', `${src}; return ilSourceWords;`)(false, [['purpose', 'Intent']], () => [], () => null, () => [], () => []);
+  assert.deepEqual(ilSourceWords({ file: 'intent/components/button.md', reads: {} }), ['Intent layer'], 'drafts only: still the layer\'s page');
+  assert.deepEqual(ilSourceWords({ missingFor: 'button', reads: {} }), [], 'a page not written yet is not the layer\'s');
 });

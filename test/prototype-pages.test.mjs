@@ -58,13 +58,13 @@ test('a prototype\'s page: its screens at each width, its last check, what the s
 test('the control center has a Prototypes page: a grid or a table, filtered by status and product, each prototype\'s page in the side panel', async () => {
   const { templateText } = await import('../lib/control-center-template.mjs');
   const tpl = templateText();
-  assert.match(tpl, /navLink\('prototypes', 'prototypes'\)/);
+  assert.match(tpl, /navLink\('prototypes'\)/);
   assert.match(tpl, /section\('prototypes', 'Prototypes', 'Prototypes'/);
   // Shown with none yet as a page coming soon (soonPage): what it will hold, in three steps, and no request to copy.
   assert.match(tpl, /soonPage\('prototypes', 'Prototypes your system stands behind', \['Describe screen\|Built from your components', 'Engine checks\|Against your own rules', 'Gaps filled\|Docs written, requests raised'\]/);
   // Requests always in the menu, below Prototypes since a prototype's check is where a request comes from, with its own
   // empty state while there is none.
-  assert.ok(tpl.indexOf("navLink('prototypes', 'prototypes')") < tpl.indexOf("navLink('requests', 'requests')"), 'Prototypes, then Requests');
+  assert.ok(tpl.indexOf("navLink('prototypes')") < tpl.indexOf("navLink('requests')"), 'Prototypes, then Requests');
   assert.doesNotMatch(tpl, /if \(REQ\.length\) \(function/, 'Requests is never left out of the menu');
   // Deciding a request from its panel is coming soon too: the label, never its command written out.
   assert.match(tpl, /var soon = '<p class="cc-il-line">' \+ soonLabel\(\) \+ '<\/p>';/);

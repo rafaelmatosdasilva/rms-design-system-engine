@@ -35,7 +35,7 @@
   // copies of every component, so each part measured them all again, and a big system's Activity alone (50,000
   // elements) made a part's every resize take seconds, until the browser stopped answering.
   if (ALL && ONLY) { document.body.classList.add('cc-only'); var onlySt = document.createElement('style'); onlySt.textContent = 'body.cc-only main > :not(.cc-only-keep) { display: none !important; }'; document.head.appendChild(onlySt); }
-  if (!COMPONENTS.length && !FLAT.length) { var empty = document.createElement('p'); empty.className = 'pg-empty'; empty.textContent = 'Nothing agreed yet.'; main.appendChild(empty); }
+  if (!COMPONENTS.length && !FLAT.length) { var empty = document.createElement('div'); empty.className = 'cc-empty'; empty.setAttribute('role', 'status'); empty.innerHTML = emptyHTML('none', 'Nothing agreed yet', 'The components show here once Figma and the code agree on one.'); main.appendChild(empty); }
 
   // The menu. On a wide screen it is always there. On a tablet or a phone the system's own button with three lines,
   // named Menu for a screen reader, sits first in the page's top bar, beside the search and the mode, and opens the
@@ -85,11 +85,11 @@
   var sMount = document.getElementById('cc-search');
   if (sMount) {
     sMount.innerHTML = DATA.ui && DATA.ui.field ? DATA.ui.field.markup : '<input type="text" class="cc-input">';
-    sMount.insertAdjacentHTML('afterbegin', '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>');
+    sMount.insertAdjacentHTML('afterbegin', SEARCH_MARK);
     var q = sMount.querySelector('input'); q.type = 'search'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search the control center'); q.removeAttribute('value');
     // Its clear button: the page's own (the browser's is hidden), 32px square inside the field, shown while it has words.
     var qClear = document.createElement('button'); qClear.type = 'button'; qClear.className = 'cc-btn cc-search-clear'; qClear.setAttribute('aria-label', 'Clear the search'); qClear.hidden = true;
-    qClear.innerHTML = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+    qClear.innerHTML = CLEAR_MARK;
     q.insertAdjacentElement('afterend', qClear);
     var qClearShow = function () { qClear.hidden = !q.value; };
     q.addEventListener('input', qClearShow);
@@ -101,7 +101,7 @@
     // the pointer, so the search has the whole attention.
     var quiet = function (on) { document.documentElement.classList.toggle('cc-searching', !!on); };
     var fly = document.createElement('div'); fly.className = 'cc-search-flyout'; fly.hidden = true;
-    // Components and tokens, never icons: the Icons page shows them all at once (the owner's, 1 December 2026).
+    // Components and tokens, never icons: the Iconography page shows them all at once (the owner's, 1 December 2026).
     var KINDS = [['all', 'All'], ['components', 'Components'], ['tokens', 'Tokens']];
     // What to search in, as chips (the page's filters all are).
     fly.innerHTML = '<span class="cc-chips" role="group" aria-label="Search in">' + KINDS.map(function (k) { return '<button type="button" class="cc-chip" data-v="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + '</button>'; }).join('') + '</span>';
@@ -124,11 +124,13 @@
         add('Component', c.name, '#' + cid(c.name), null, [c.cls]);   /* by its name and class: not its props, slots or words */
         ((c.ownTokens && c.ownTokens.colors) || []).concat((c.ownTokens && c.ownTokens.sizes) || []).forEach(function (t) { add('Token in ' + c.name, t.figma, '#' + cid(c.name), t.figma, [t.var, t.value]); });
       });
-      FLAT.forEach(function (t) { add('Colour', t.figma, '#tokens', t.figma, [t.var]); });
-      [['spacing', 'Spacing'], ['radii', 'Radius']].forEach(function (k) { (TOKENS[k[0]] || []).forEach(function (t) { add(k[1], t.figma, '#tokens', t.figma, [t.var, t.value]); }); });
+      // Every token the Tokens page lists, by its name and its variable; found, it opens there chosen (on the map when the
+      // map is the view open), its row in view and its details open (the owner's, 6 December 2026).
+      var KIND = { colour: 'Colour', color: 'Colour', spacing: 'Spacing', radius: 'Radius', sizing: 'Size', typography: 'Type', number: 'Number', string: 'Text', boolean: 'Switch' };
+      (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.figma, window.CC_TK && t.var ? CC_TK.name(t.var) : '']); });   // by its code name or its Figma name alike (the owner's, 6 December 2026)
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
-      (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#icons', t.figma, [t.var, t.value]); });
+      (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); });
       return INDEX;
     };
     var pending = null;
@@ -143,6 +145,11 @@
     };
     window.addEventListener('hashchange', function () { setTimeout(reveal, 0); });
     var go = function (r) {
+      if (r.href.indexOf('#tokens?token=') === 0) {
+        var onMap = /^#tokens\?view=map/.test(location.hash), to = onMap ? r.href.replace('#tokens?', '#tokens?view=map&') : r.href;
+        if (location.hash === to) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = to;   // chosen again, even where it already is
+        fly.hidden = true; quiet(false); return;
+      }
       pending = r;
       if (location.hash === r.href) setTimeout(reveal, 0); else location.hash = r.href;
       if (document.body.classList.contains('cc-nav-open')) { document.body.classList.remove('cc-nav-open'); document.getElementById('cc-menu').setAttribute('aria-expanded', 'false'); }
@@ -159,7 +166,7 @@
       found = hits.filter(function (r) { return scope === 'all' || kindOf(r) === scope; })
         .sort(function (a, b) { var p = function (r) { var l = r.label.toLowerCase(); return l === words.join(' ') ? 0 : l.indexOf(words[0]) === 0 ? 1 : l.indexOf(words[0]) >= 0 ? 2 : 3; }; return p(a) - p(b); }).slice(0, 60);
       results.innerHTML = found.length ? found.map(function (r, n) { return '<a href="' + esc(r.href) + '" data-n="' + n + '"><span class="cc-result"><span>' + esc(r.label) + '</span><span class="cc-result-kind">' + esc(r.kind) + '</span></span></a>'; }).join('')
-        : '<p class="cc-search-none" role="status">Nothing matches ' + esc(q.value.trim()) + '.</p>';
+        : '<div class="cc-empty" role="status">' + emptyHTML('search', 'Nothing matches ' + q.value.trim(), 'Check the spelling, or try part of the name.') + '</div>';
     };
     results.addEventListener('click', function (e) { var a = e.target.closest('a[data-n]'); if (!a) return; e.preventDefault(); go(found[+a.dataset.n]); });
     q.addEventListener('input', search);
@@ -318,7 +325,7 @@
     var bWrap = document.createElement('div'); bWrap.className = 'cc-brand-ctl';
     var bId = 'cc-brand-select';
     bWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + bId + '-label" for="' + bId + '">Theme</label><span class="cc-dd"><select id="' + bId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
-      '<option value="">Default</option>' +
+      '<option value="">Standard</option>' +
       // A brand others are built on (Acme, the base of Retail, Wealth and Travel) is not a brand of its own: only what
       // is built on it is offered, named with the base it comes from (Acme · Retail).
       (function () {
@@ -496,7 +503,7 @@
     else if (/^#(changelog|whats-new|changes-in-Figma)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#history' + location.hash.replace(/^#(changelog|whats-new|changes-in-Figma)/, ''));   // Activity was once History, before that the Changelog, and held the changes made in Figma from 23 November 2026
     else if (/^#brand-kit([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#identity' + location.hash.replace(/^#brand-kit/, ''));   // Identity was once the brand kit
     else if (/^#construction([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#rules' + location.hash.replace(/^#construction/, ''));   // Rules was once Construction
-    else if (/^#(colors|typography|spacing|radii)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#tokens');   // their values are on Tokens, and Identity draws them
+    else if (/^#(colors|spacing|radii)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#tokens');   // their values are on Tokens, and Identity draws them (Typography is a page of its own again since 3 December 2026)
     else if (/^#in-use([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#prototypes');   // the screens built with the system are prototypes from Figma, and each component says where it is used
     else if (/^#showroom([\/?]|$)/.test(location.hash)) history.replaceState(null, '', location.search + '#prototypes' + location.hash.replace(/^#showroom/, ''));   // the Showroom's screens are prototypes from Figma now
     else if (/^#(todo|tasks|health)([\/?]|$)/.test(location.hash)) history.replaceState(null, '', '#status' + location.hash.replace(/^#(todo|tasks|health)/, ''));   // the page was once To do, then Tasks and Health
@@ -520,7 +527,7 @@
     // The filter and the panel the address names, once they are drawn: the page bar's chip (show), a Showroom screen's
     // kind of note (kind), the side panel (panel).
     var qWant = function (k) { return at.q && at.q.get(k); };
-    if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
+    if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-dd-option[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true' && c.getAttribute('aria-selected') !== 'true') c.click(); });   // a chip, or an option of a bar's list (History's Source)
     if (qWant('kind')) whenThere(function () { return target.querySelector('.cc-showroom-filter .cc-chip[data-v="' + qWant('kind') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
     var panelWant = qWant('panel'), openPanel = Array.prototype.find.call(document.querySelectorAll('.cc-comp-panel'), function (p) { return p._open; }) || document.querySelector('.cc-comp-panel:not([hidden])');   // the one open, of the page's panels
     // Back from a panel: the address no longer names it, so it closes, the page under it as it was.
@@ -532,12 +539,12 @@
       // A rule's panel (cx:<id>) opens wherever its row is, the Rules page or a component's Rules area.
       // A documentation row's (doc:<file>) wherever its row is too, the Documentation page or a component's area, and a
       // decision's (dec:<key>) the same, the Decisions page's or a component's Decisions area.
-      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
+      return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tke:/.test(panelWant) ? !!(tkEditOpen && tkEditOpen(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
     }, function () {});
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== target; });
     pageTop();
     links.forEach(function (a) { var on = a.getAttribute('href').slice(1) === target.id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (target.id === 'index') Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); });
+    if (target.id === 'index' || target.id === 'components') Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); });
     if (target._dirty) { var drawNow = target._dirty; target._dirty = null; drawNow(); }   // drawn now it shows
     // Its tag says the menu group it sits under (System, Foundations, Components), whatever that label says.
     var tLink = nav.querySelector('a[href="#' + target.id + '"]'), tGroup = tLink && tLink.previousElementSibling;
@@ -615,7 +622,7 @@
   function pillLinks(root) {
     // Where a Changelog row's commits changed things besides a component (cc-where-pill) is a pill too, in or out of the
     // guide, so the cell reads as one row of pills.
-    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-btn--s):not(.cc-card):not(.cc-mx-go), table a.cc-where-pill:not(.cc-btn--s)'), function (a) {
+    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-btn--s):not(.cc-card), table a.cc-where-pill:not(.cc-btn--s)'), function (a) {
       if (a.closest(PILL_SKIP) || a.closest('.cc-btn--s')) return;
       a.classList.add('cc-btn', 'cc-btn--s', 'cc-btn--table');
       if (!a.title) a.title = a.textContent.trim();   // its whole name on hover, when the pill cuts it short
@@ -668,7 +675,10 @@
   // selects and side panel, the system's tokens, and the place beside the Theme choice (made when the system has no
   // brands, so a module's control always has one).
   window.CC = {
-    esc: esc, whenShort: whenShort, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage,
+    pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
+    rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
+    engine: ENGINE,   // what every request starts with
+    esc: esc, whenShort: whenShort, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage, themesSoon: themesSoon,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
@@ -689,8 +699,10 @@
     },
     openPanel: function (o) {
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], title: o.title || '', body: o.body || '' });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], title: o.title || '', sub: o.sub || '', body: o.body || '' });
       panelShow(m, o.from || document.activeElement);
+      // Its own address when it has one (panel=<key>), as every panel has: written as it opens, taken off as it closes.
+      m._key = o.key || null; if (o.key) setHashQuery({ panel: o.key });
       if (o.onOpen) o.onOpen(m.querySelector('.cc-panel-body'), m);
       return { el: m, close: function () { m._shut(); } };
     },

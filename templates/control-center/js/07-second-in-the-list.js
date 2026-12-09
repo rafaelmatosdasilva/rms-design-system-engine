@@ -117,7 +117,7 @@
   var RULES_PAGE = null;
   if (DATA.construction) (function () {
     var G = DATA.construction, RULES = G.rules || [];
-    hr(); if (G.listed) navLink('rules', 'rules');
+    hr(); if (G.listed) navLink('rules');
     var sec = section('rules', 'System', 'Rules', '');
     // The kind of rule each is, in five: how things are named, whatever is named; how a component is built inside; its
     // properties (its axes, its options and the shape its family shares); the values it binds, a Figma variable and a
@@ -173,10 +173,10 @@
       var one = cs.length === 1, u = one ? urls[0] : urls[0].replace(/([?&])node-id=[^&#]*&?/, '$1').replace(/[?&]$/, '');
       return '<p class="cc-see">' + sysButton('a', 'See in Figma', ' href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(one ? 'Open ' + cs[0] + ' in Figma' : 'Open the Figma file') + '" data-see="cc-cx-figma"', null, null, FIGMA_SVG) + '</p>';
     };
-    var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Copies the decision: paste it in your agent'); };
+    var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Sends the decision to your agent'); };
     var decideRow = function (btns) { return '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
     var rowHTML = function (r, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A column head sorts by it; clicked again, the other way round. A name A to Z, a share and a status with what is
     // most open first; rules of the same value keep the page's own order. A row keeps its number (data-cx-row), so it
@@ -367,7 +367,7 @@
     // The health above the filters: it says where the system stands; the filters, under it, stay as the table scrolls.
     doneCards(sec, cards);
   })();
-  if (!document.getElementById('rules')) emptyPage('rules', 'rules', 'System', 'Rules', 'No rules yet', 'The rules every component follows show here once the engine has read Figma and the code together.', null);
+  if (!document.getElementById('rules')) emptyPage('rules', null, 'System', 'Rules', 'No rules yet', 'The rules every component follows show here once the engine has read Figma and the code together.', null);
   // The changes made in Figma: each change made to a component in Figma through the engine (DATA.figmaChanges,
   // component-change.mjs). They are rows of the Activity table below, a row a change: what was asked, its steps and its
   // status (waiting to be made, made as said, not as said). A row opens its before and after in the side panel: what
@@ -493,7 +493,7 @@
   // prototypes have joined, below).
   (function () {
     hr();   // its group's rule, Prototypes then the Requests they lead to
-    navLink('prototypes', 'prototypes');
+    navLink('prototypes');
     // The section the Figma prototypes' screen pages were built in (PROTO_HOST, 06-overview.js), put in its place here:
     // one page, its list and each screen's page. Without screens from Figma, a section of its own.
     var sec = PROTO_HOST || section('prototypes', 'Prototypes', 'Prototypes', '');
@@ -524,7 +524,7 @@
         + '<td>' + (versionOf(x) ? esc(versionOf(x)) : '<span class="pg-dim">' + (x.screen ? 'This build' : 'Not checked') + '</span>') + '</td>'
         + '<td>' + (x.screen ? '<span class="pg-dim">Designed in Figma</span>' : x.asked && x.asked.by ? esc(x.asked.by) : '<span class="pg-dim">Not known</span>') + '</td>'
         + '<td>' + (x.screen ? '<span class="pg-dim">Not known</span>' : day(x.asked && x.asked.at)) + '</td>'
-        + '<td data-sort-value="' + s[2] + '">' + protoDot(x) + '</td><td class="cc-row-go"><span aria-hidden="true">›</span></td></tr>';
+        + '<td data-sort-value="' + s[2] + '">' + protoDot(x) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A card: its widest screen in small, its name, its product with who asked and when, its status.
     var cardHTML = function (x, i) {
@@ -662,14 +662,14 @@
   // Below Prototypes, since a prototype's check is where a request comes from, and always in the menu: with none yet,
   // it says what it will hold, and that asking for one from the page is coming soon (the owner's, 23 November 2026).
   (function () {
-    navLink('requests', 'requests');
+    navLink('requests');
     var sec = section('requests', 'Requests', 'Requests', '');
     if (!REQ.length) { sec.insertAdjacentHTML('beforeend', soonPage('requests', 'What your prototypes ask for', ['Gap appears|Something the system lacks', 'Request listed|The most asked first', 'Team decides|Whether to build it'], 'The gaps people actually hit, counted, so your team builds what is needed next and not what it guesses.')); return; }
     var ST = { 'new': ['figma', 'New'], 'look again': ['differs', 'Look again'], decided: ['match', 'Decided'], built: ['match', 'Built'], merged: ['figma', 'Merged into another'], closed: ['figma', 'Closed'] };
     var dot = parDot;
     var KIND = { component: 'A component', option: 'An option', token: 'A token', icon: 'An icon', layout: 'A layout', pattern: 'A pattern' };
     var rowHTML = function (x, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-req-row="' + i + '" data-chip="' + esc(x.status === 'merged' ? 'closed' : x.status) + '"><td><strong>' + esc(x.need) + '</strong><span class="pg-par-val">' + esc(KIND[x.kind] || capital(x.kind)) + '</span></td><td>' + (x.count ? esc(x.count + ' prototype' + (x.count === 1 ? '' : 's')) : '<span class="pg-dim">Nobody now</span>') + '</td><td>' + (x.decisionSaid ? esc(capital(x.decisionSaid)) : '<span class="pg-dim">Not decided</span>') + '</td><td>' + dot(ST[x.status][0], ST[x.status][1]) + '</td><td class="cc-row-go"><span aria-hidden="true">›</span></td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-req-row="' + i + '" data-chip="' + esc(x.status === 'merged' ? 'closed' : x.status) + '"><td><strong>' + esc(x.need) + '</strong><span class="pg-par-val">' + esc(KIND[x.kind] || capital(x.kind)) + '</span></td><td>' + (x.count ? esc(x.count + ' prototype' + (x.count === 1 ? '' : 's')) : '<span class="pg-dim">Nobody now</span>') + '</td><td>' + (x.decisionSaid ? esc(capital(x.decisionSaid)) : '<span class="pg-dim">Not decided</span>') + '</td><td>' + dot(ST[x.status][0], ST[x.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     var reqPanel = function (i, from) {
       var x = REQ[i]; if (!x) return;
@@ -718,6 +718,12 @@
     // they use meanwhile.
     REQ_PAGE = { of: function (name) { return REQ.filter(function (x) { return x.closest === name || x.used === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
+  // Usage, after Requests: coming soon (the owner's, 3 December 2026).
+  (function () {
+    hr(); navLink('usage');
+    var sec = section('usage', 'Adoption', 'Usage', '');
+    sec.insertAdjacentHTML('beforeend', soonPage('usage', 'Where your system is used', ['Products read|Their code, each one', 'Uses counted|Per component and product', 'Gaps shown|What is never used'], 'Which products use each component and how often, so your team knows what matters most and what nobody uses.'));
+  })();
   // Activity: every change in one table, newest first, a row each, with its date and time, who did it and what it
   // affects: the code's commits (the issues each names, the release it shipped in), what each read of Figma changed in a
   // component, the intent layer's commits, and what the team decided (a component, a pattern, a template, a foundation,
@@ -728,15 +734,16 @@
   // the commits that changed a component, from the components' changelogs.
   var RLOG = DATA.releaseLog || [];
   var DECISIONS = (DATA.decisions || []).slice();
-  if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length) {
-    hr(); navLink('history', 'activity');
-    // Named Activity (the owner's, 1 December 2026); its address stays #history. Its table is drawn the first time the page
+  // The contracts' changes and what a Figma branch would change open it too, alone as much as with the rest.
+  if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length || (DATA.contractChanges || []).length || DATA.figmaBranchChanges) {
+    hr(); navLink('history');
+    // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
     // most visits never open (the owner's, 1 December 2026: the guide must feel like an app).
-    var historySec = section('history', 'Changes', 'Activity', '');
+    var historySec = section('history', 'Activity', 'History', '');
     lazyDraw(historySec, function () { historyTable(historySec); })();
   }
-  if (!document.getElementById('history')) emptyPage('history', 'activity', 'Changes', 'Activity', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
+  if (!document.getElementById('history')) emptyPage('history', null, 'Activity', 'History', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
   // Every change in the order Activity reads them: the code's releases, the decisions of each day, each read of Figma
   // and each change of the intent layer, a group each.
   function historyOrder() {
@@ -999,6 +1006,24 @@
           b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : []);
       });
     });
+    // What merging a Figma branch would change, said before it merges (--figma-branch): one row a contract, under
+    // Contracts, the branch named; nothing has changed yet, so no one is said to have done it.
+    (function (fb) {
+      if (!fb || !fb.changes) return;
+      var branch = fb.name ? 'the Figma branch ' + fb.name : 'a Figma branch';
+      if (!fb.changes.length) { add(fb.at, 'contracts', 'Contract', line('<strong>' + esc('Merging ' + branch + ' changes no contract') + '</strong>'), [], esc('Every component'), null, 'figma-branch:' + fb.at, null, []); return; }
+      fb.changes.forEach(function (c) {
+        var head = c.change === 'added' ? 'Would add this contract' : c.change === 'removed' ? 'Would remove this contract' : 'Would change this contract';
+        var whatHTML = function (w) { var m = /^(\S+)\s+(\S+)$/.exec(String(w || '')); return m ? esc(capital(m[1])) + ' ' + pill(m[2]) : esc(capital(w)); };
+        var items = (c.items || []).map(function (x) { return line(whatHTML(x.what) + esc(' ' + x.change + (x.detail ? ': ' + x.detail : '')) + (x.breaking ? ' <span class="pg-missing">' + esc('Breaks a product') + '</span>' : '')); }).join('');
+        var by = (c.usedBy || []).map(function (u) { return u.name; }).filter(Boolean);
+        var known = COMPONENTS.some(function (x) { return x.name === c.name; });
+        add(fb.at, 'contracts', 'Contract', line('<strong>' + esc(head) + '</strong> ' + esc('if ' + branch + ' merges')) + items +
+          (c.change === 'removed' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') +
+          (by.length ? line(quiet(esc('Used by ' + by.join(', ')))) : ''),
+          [], known ? pillsHTML([c.name]) : esc(c.name), null, 'figma-branch:' + fb.at, null, known ? [c.name] : []);
+      });
+    })(DATA.figmaBranchChanges);
     var stamp = function (s) { var t = Date.parse(s); return isNaN(t) ? 0 : t; };
     ROWS.sort(function (a, b) { return stamp(b.at) - stamp(a.at); });
     // A component's Activity: only the rows of the changes that affect it, the page's table otherwise as it is.
@@ -1049,7 +1074,7 @@
     headH(); if (typeof ResizeObserver !== 'undefined') new ResizeObserver(headH).observe(logHeadEl);
     // The code, Figma, the intent layer or the decisions: a chip for each type the page has, when it has two.
     var kinds = [['code', 'Code'], ['figma', 'Figma'], ['intent', 'Intent layer'], ['contracts', 'Contracts'], ['decisions', 'Decisions']].map(function (x) { return { key: x[0], label: x[1], n: box.querySelectorAll('tr[data-chip="' + x[0] + '"]').length }; }).filter(function (c) { return c.n; });
-    if (kinds.length > 1) pageBar(wn, { said: 'changes', chips: kinds });
+    if (kinds.length > 1) pageBar(wn, { said: 'changes', chips: kinds, menu: 'Source' });
     // A ticket's commits alone, said above the table with a way back to every row.
     var onlyBar = box.querySelector('.cc-log-only-bar');
     var showTicket = function (t) {
@@ -1057,7 +1082,7 @@
       tableNone(logTable, 'changes');
       onlyBar.hidden = !t;
       onlyBar.innerHTML = t ? esc('The commits of ' + t) + ' ' + sysButton('button', 'Show every change', ' data-ticket-all') : '';
-      if (t) Array.prototype.forEach.call(wn.querySelectorAll('.cc-chip[data-chip]'), function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-chip') === 'all' ? 'true' : 'false'); });
+      var pb = wn.querySelector('.cc-todo-head'); if (t && pb && pb._show) pb._show('all');
       logShown = ROWS_SHOWN; logPage(true);
     };
     // The first ROWS_SHOWN changes the chips and a ticket leave, a moment's rows together, and every one left behind one
@@ -1140,7 +1165,6 @@
     var bar = document.createElement('div'); bar.className = 'cc-todo-head';
     var paint = function () {
       bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Filter">' +
-        '<button type="button" class="cc-chip" data-f-all aria-pressed="true">All' + countHTML(o.total == null ? trs.length : o.total) + '</button>' +
         cols.map(function (c) {
           var id = 'cc-f-' + (sec.id || 'page') + '-' + c.key;
           return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-fg="' + esc(c.key) + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
@@ -1179,9 +1203,7 @@
       rowsMore(n - shown);
       if (trs.length) tableNone(tableOf(), o.said);
       var on = cols.filter(function (c) { return F[c.key]; }).length + (C ? 1 : 0);
-      bar.querySelector('[data-f-all]').setAttribute('aria-pressed', on ? 'false' : 'true');
       bar.querySelector('[data-f-clear]').hidden = !on;
-      var allN = bar.querySelector('[data-f-all] .cc-count'); if (allN && o.total == null) allN.outerHTML = countHTML(trs.length);
       chips.forEach(function (c) {
         var b = bar.querySelector('.cc-chip[data-chip="' + c.key + '"]');
         b.setAttribute('aria-pressed', C === c.key ? 'true' : 'false');
@@ -1211,7 +1233,7 @@
     bar.addEventListener('click', function (e) {
       if (!e.target.closest('.cc-chip--menu')) shown = ROWS_SHOWN;   // a new filter starts from the first rows again
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
-      if (e.target.closest('[data-f-all], [data-f-clear]')) { F = {}; C = ''; draw(); return; }
+      if (e.target.closest('[data-f-clear]')) { F = {}; C = ''; draw(); return; }
       var ch = e.target.closest('.cc-chip[data-chip]'); if (ch) { C = C === ch.getAttribute('data-chip') ? '' : ch.getAttribute('data-chip'); draw(); return; }
       var op = e.target.closest('.cc-dd-option[data-f]'); if (!op) return;
       var dd = op.closest('.cc-chip-dd'); if (dd) mxMenu(dd.querySelector('.cc-chip--menu'), false, true);
@@ -1240,12 +1262,30 @@
     var total = o.total != null ? o.total : o.chips.reduce(function (t, c) { return t + c.n; }, 0);   // total: when a row may count under two chips
     var chip = function (k, label, n, dot) { return '<button type="button" class="cc-chip" data-chip="' + esc(k) + '" aria-pressed="' + (k === 'all') + '">' + (dot ? '<span class="pg-par-status pg-par--' + esc(dot) + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' : '') + esc(label) + countHTML(n) + '</button>'; };
     var bar = document.createElement('div'); bar.className = 'cc-todo-head';
-    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + chip('all', 'All', total) + o.chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('') + '</span></p>';
+    // o.menu: the kinds in one list under its name ("Source"), as every other filter on the page is (the owner's,
+    // 3 December 2026: History's Code and Figma), not a chip each.
+    var menuId = 'cc-pb-' + (sec.id || 'page'), menu = o.menu ? '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + menuId + '" aria-pressed="false"><span class="cc-chip-label">' + esc(o.menu) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
+      + '<span class="cc-select-list" id="' + menuId + '" role="listbox" aria-label="' + esc(o.menu) + '" tabindex="-1" hidden>' + [{ key: 'all', label: 'All', n: total }].concat(o.chips).map(function (c, i) { return '<span class="cc-dd-option" role="option" id="' + menuId + '-' + i + '" data-chip="' + esc(c.key) + '" aria-selected="' + (c.key === 'all') + '"><span>' + esc(c.label) + '</span>' + countHTML(c.n) + '</span>'; }).join('') + '</span></span>' : '';
+    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + (o.menu ? menu : o.chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('')) + '<button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>';   // no All chip: Clear filters, once something is chosen (the owner's, 3 December 2026)
+    var menuBtn = bar.querySelector('.cc-chip--menu');
+    // What is chosen, drawn: the chip pressed, or the list's word, its count and its option marked.
+    bar._show = function (k) {
+      bar.querySelector('[data-pb-clear]').hidden = k === 'all';
+      Array.prototype.forEach.call(bar.querySelectorAll('.cc-chip[data-chip]'), function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
+      if (!menuBtn) return;
+      var c = o.chips.filter(function (x) { return x.key === k; })[0];
+      Array.prototype.forEach.call(bar.querySelectorAll('.cc-dd-option[data-chip]'), function (x) { x.setAttribute('aria-selected', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
+      menuBtn.querySelector('.cc-chip-word').textContent = c ? c.label : 'All';
+      menuBtn.querySelector('.cc-chip-n').innerHTML = c ? countHTML(c.n) : '';
+      menuBtn.setAttribute('aria-pressed', c ? 'true' : 'false');
+    };
     if (h) h.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     bar.addEventListener('click', function (e) {
-      var b = e.target.closest('.cc-chip[data-chip]'); if (!b) return;
-      var k = b.getAttribute('data-chip');
-      Array.prototype.forEach.call(bar.querySelectorAll('.cc-chip[data-chip]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
+      var b = e.target.closest('[data-chip], [data-pb-clear]'); if (!b) return;
+      if (menuBtn && b.classList.contains('cc-dd-option')) mxMenu(menuBtn, false, true);
+      var k = b.hasAttribute('data-pb-clear') || (b.classList.contains('cc-chip') && b.getAttribute('aria-pressed') === 'true') ? 'all' : b.getAttribute('data-chip');   // a chosen chip, pressed again, lets go
+      bar._show(k);
       var chipped = [];
       Array.prototype.forEach.call(sec.querySelectorAll('tr[data-chip]'), function (tr) { tr.hidden = k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
       chipped.forEach(function (t) { tableNone(t, o.said); });
@@ -1290,7 +1330,7 @@
   var NO_LAYER = !(IL && (IL.pages || []).length);
   if (!NO_LAYER || COMPONENTS.some(function (c) { return !c.codeOnly; })) {
     if (NO_LAYER) IL = { pages: [], noPage: [] };
-    hr(); navLink('documentation', 'documentation');
+    hr(); navLink('documentation');
     var ilSec = section('documentation', 'System', 'Documentation', '');
     fillDocs = function () {
     var ilSrc = IL.source || {};
@@ -1411,11 +1451,13 @@
     };
     // Where a page's text comes from, as words: the Sources column joins them, and the Source filter offers them.
     var ilSourceWords = function (p) {
-      if (p.tokens) return ['Figma', 'Intent layer'];
+      if (p.tokens) return NO_LAYER ? ['Figma'] : ['Figma', 'Intent layer'];   // a system with no intent layer has no token page there either: never 1 of 1 done
       if (p.absent) return ['Intent layer'];
       if (p.noLayer) { var c0 = docComp(p), w0 = []; try { docIssueRows(c0).forEach(function (r) { if (r.st === 'done') docSrcNames(r.src || []).forEach(function (x) { if (x && w0.indexOf(x) < 0) w0.push(x); }); }); } catch (e) { /* none */ } return w0; }
       var r = p.reads || {}, out = [];
-      if (!p.missingFor && IL_READ.some(function (k) { return (r[k[0]] || []).length; })) out.push('Intent layer');
+      // A page the layer holds is the layer's, even while all it has is drafts to review: counted on the Intent layer
+      // card as a page to review, never left out of it (a layer of drafts read 1 of 1 done, 8 December 2026).
+      if (!p.missingFor && (p.file || IL_READ.some(function (k) { return (r[k[0]] || []).length; }))) out.push('Intent layer');
       ilOthersOf(p).forEach(function (o) { var w = /^Figma/.test(o.source) ? 'Figma' : o.source; if (out.indexOf(w) < 0) out.push(w); });
       return out;
     };
@@ -1482,12 +1524,12 @@
       all = all || {};
       var said = function (k) { return all[k] ? ' data-il-all-' + k + '="' + esc(all[k]) + '"' : ''; };
       var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + IL_DO.map(function (d) {
-        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
-      }).join('') + '<span class="cc-decide-said" role="status"></span></div>' : '';
+        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
+      }).join('') + '<span class="cc-decide-said"></span></div>' : '';
       return '<div class="cc-il-group-decide" data-il-group="' + key + '"' + said('approve') + said('change') + said('drop') + '>' + (bare ? '' : '<div class="cc-il-group-head"><strong>' + esc(head + ' (' + n + ')') + '</strong></div>') + (intro || '') + (items.length ? '<ul class="cc-il-points' + (bare && items.length === 1 && !quiet.length ? ' cc-il-points--one' : '') + '">' + items.join('') + '</ul>' : '') + acts
         + (quiet.length ? '<div class="cc-il-quiet"><ul class="cc-il-points">' + quiet.join('') + '</ul>'
           // its own way to say yes, a button as the group's: it copies the decision on these alone
-          + '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head + ', optional') + '">' + sysButton('button', quiet.length === 1 ? 'Turn it on' : 'Turn all ' + quiet.length + ' on', ' data-il-all="' + key + '" data-il-do="approve" data-il-quiet title="' + esc('Copies the decision: paste it in your agent') + '"', 'cc-il-act cc-btn--l cc-btn--approve', null, decideMark('approve')) + SAID + '</div></div>' : '') + '</div>';
+          + '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head + ', optional') + '">' + sysButton('button', quiet.length === 1 ? 'Turn it on' : 'Turn all ' + quiet.length + ' on', ' data-il-all="' + key + '" data-il-do="approve" data-il-quiet title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--approve', null, decideMark('approve')) + SAID + '</div></div>' : '') + '</div>';
     };
     // A group's decision, in the person's words: the group's own words for it when it has them (all: "Approve all 3
     // drafts"), else each item's in turn (steps: those the group proposes, never one it has no ground for).
@@ -1762,7 +1804,7 @@
     var waitsKey = function (d) { return 'waits-' + String(d).toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
     var rowHTML = function (p, i) {
       var c = ilCellsOf(p);
-      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td>' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td>' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A row's own address: its file, the component it is missing for, or the Tokens and system rows by their name.
     var ilKey = function (p, i) { return 'doc:' + (p.tokens ? 'tokens' : p.absent ? 'system' : p.file || p.missingFor || (p.recheckFor ? 'recheck:' + p.recheckFor : null) || p.name || i) + (p._part ? ':' + p._part : ''); };
@@ -1809,7 +1851,7 @@
         var all = e.target.closest('[data-il-all]');
         if (all && box) {
           var k = all.getAttribute('data-il-do'), g = all.closest('[data-il-group]'), q = all.hasAttribute('data-il-quiet'), shown = Array.prototype.filter.call(g.querySelectorAll('[data-il-item]'), function (it) { return !!it.closest('.cc-il-quiet') === q; });
-          copyText(ilGroupDecision(box.getAttribute('data-il-on'), q ? null : g.getAttribute('data-il-all-' + k), shown.map(function (it) { return it.getAttribute('data-il-' + k); })), all, all.parentNode.querySelector('.cc-decide-said'), PASTE);
+          toAgent(ilGroupDecision(box.getAttribute('data-il-on'), q ? null : g.getAttribute('data-il-all-' + k), shown.map(function (it) { return it.getAttribute('data-il-' + k); })), all, all.parentNode.querySelector('.cc-decide-said'), e);
           return;
         }
       };
@@ -1872,7 +1914,7 @@
     doneCards(ilSec, srcWords.map(function (w) { return doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
     };
   }
-  if (!document.getElementById('documentation')) emptyPage('documentation', 'documentation', 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
+  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
   // Decisions: what the team decided, read as answers rather than as dated rows of Activity (DATA.decisions, decisions.mjs).
   // Each one is one of four kinds a person reads: a Choice (we do it this way), Ruled out (we don't do this), an
   // Exception (it differs on purpose, or for now) or Confirmed (checked, still holds). A rule or a proposal found from
@@ -1882,7 +1924,7 @@
   // what someone is about to ask for again, then what was chosen, why, who decided and where it is saved.
   // DEC_PAGE: the same table and card for a component's Decisions area (33), filtered to that component.
   (function () {
-    hr(); navLink('decisions', 'decisions');
+    hr(); navLink('decisions');
     var sec = section('decisions', 'System', 'Decisions', '');
     // Where decisions come from, on the empty page (the owner's, 30 November 2026): the pages where the team decides,
     // each a link to it, never an example to type in. Recording one by hand ("record that …") stays in the guide.
@@ -1911,7 +1953,7 @@
       }).join('');
     }
     if (!DEC_ALL.length) {
-      sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none" role="note">' + decFlow() + '<p class="cc-page-none-head">No decisions yet</p><p class="cc-page-none-say">Every choice your team makes on these pages shows up here, with who decided and why.</p></div>');
+      sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none cc-empty" role="note">' + decFlow() + emptyHTML('', 'No decisions yet', 'Every choice your team makes on these pages shows up here, with who decided and why.') + '</div>');
       var flow = sec.querySelector('.cc-dec-flow');
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { decLines(flow); }).observe(flow); else decLines(flow);
       return;
@@ -1943,7 +1985,7 @@
         // When, then who, each a column of its own, as Activity has them.
         + '<td' + (d.at ? ' data-at="' + esc(d.at) + '"' : '') + '>' + (d.at ? esc(dayShort(d.at)) : '<span class="pg-dim">Not known</span>') + '</td>'   // sorts by its date, not its words
         + '<td>' + (d.by ? esc(d.by) : '<span class="pg-dim">Not known</span>') + '</td>'
-        + '<td class="cc-row-go">' + USERS_ARROW + '</td></tr>';
+        + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
     var panel = function (i, from) {
@@ -2004,8 +2046,8 @@
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in
   // the menu, and filled once every component is tried in this browser (fillA11yPage, 30-its-accessibility.js).
   var a11ySec = null;
-  if (DATA.wcag21 && DATA.wcag21.criteria && COMPONENTS.some(function (c) { return c.a11y; })) { hr(); navLink('accessibility', 'accessibility'); a11ySec = section('accessibility', 'System', 'Accessibility', ''); }
-  if (!document.getElementById('accessibility')) emptyPage('accessibility', 'accessibility', 'System', 'Accessibility', 'Not tried yet', 'Each component is tried in a browser against WCAG when the guide is built. None has been tried yet.', null);
+  if (DATA.wcag21 && DATA.wcag21.criteria && COMPONENTS.some(function (c) { return c.a11y; })) { hr(); navLink('accessibility'); a11ySec = section('accessibility', 'System', 'Accessibility', ''); }
+  if (!document.getElementById('accessibility')) emptyPage('accessibility', null, 'System', 'Accessibility', 'Not tried yet', 'Each component is tried in a browser against WCAG when the guide is built. None has been tried yet.', null);
   // The notes no agent is given (once the For agents page) are on the Documentation page, flagged Remove, each with
   // why, how to keep it instead and whether to remove it.
   // Documentation: what the team has written about each component. What it is, how to use it, pictures of it used well

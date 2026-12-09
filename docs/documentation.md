@@ -55,7 +55,7 @@ A prop none of those sources describes is listed, with where its description goe
 - **Where it goes.** The comment above the prop in its code file, with the file and line. A Figma property no code prop is goes in `contract.authored.json` (`propDescriptions`).
 - **A draft for each code prop.** One plain sentence from what the engine knows for sure: its type and values, its default, the Figma property it pairs with, the Figma properties that set it, and how often its uses set it. Nothing more: "Size of the chip: s, m or l. Default m."
 - **As a patch.** The drafts are written to `.design-system-engine-out/handback/prop-descriptions.diff`. Each one goes above its prop in the file's own style: a doc comment in a Vue props object, a `defineProps` type or a TypeScript interface, or a line in the component's own comment when that is where its props are described (`@size {String} …`).
-- **You approve.** The Documentation area shows the drafts as Drafted, to approve, with the request to copy into Claude Code. The patch is applied only when you ask. The next run reads the comments back into the contract.
+- **You approve.** The Documentation area shows the drafts as Drafted, to approve, with the request to send to your agent. The patch is applied only when you ask. The next run reads the comments back into the contract.
 - **From the terminal.** `rms-design-system-engine --prop-descriptions` lists every prop that says nothing, with its draft, and writes the patch. Add component names to list only those.
 
 ### Its element, said once
@@ -110,7 +110,7 @@ Each fact says where it came from, and none is guessed:
 
 A Figma property that no code prop is paired with may still have a near name in the code: Figma's `Content` and the code's `contentList`. The engine never pairs them on its own. It asks.
 
-- **Where it asks.** `rms-design-system-engine --prop-pairs` lists each pair, and the component's Parity area shows it on the Figma property's row, with a yes and a no to copy.
+- **Where it asks.** `rms-design-system-engine --prop-pairs` lists each pair, and the component's Parity area shows it on the Figma property's row, with a yes and a no to send to your agent.
 - **A yes.** `--prop-pair <component> "<Figma property>" yes` writes the pair into `contract.authored.json` (the component's `bindings`). The next contract pairs them, with the code prop's type, description and default, and its values mapped where both sides write them with the same letters (`Large` and `large`).
 - **A no.** `--prop-pair <component> "<Figma property>" no` keeps the answer there too (`declinedPairs`), so the same pair is never asked again, in the contract or by the props check.
 
@@ -416,6 +416,31 @@ jobs:
 
 Name your base branch where it says `main`. To post the report on the pull request, add a step that reads `.design-system-engine-out/contract-changes.md`.
 
+### What a Figma branch would change, before it merges
+
+A Figma branch merges, and the code finds out after which contracts it moved. Ask before it merges, with the branch's link (in Figma, open the branch and copy its link):
+
+```bash
+rms-design-system-engine --figma-branch "<the branch's link>" --name "<what the branch is>"
+```
+
+- **The branch is read into a folder of its own.** `.design-system-engine-out/figma-branch/<branch>/figma` starts with the main file's snapshots and names the branch as the Figma file, with no store, so nothing read from the branch reaches your team's snapshots. Your own snapshots and contracts are left as they are.
+- **Read the way you read Figma.** figma-cli or Figma Console MCP read it straight away, with the branch open in Figma. With the Figma tool of your agent's session, the engine says which folder to read it into, then compares with `--read`. A `design.json` made from the branch works too: `--design <file>`.
+- **Compared from your own code.** The contracts are built twice, on the main file's snapshots and on the branch's, and compared the way a merge request's are: each option, state, slot, token and default that moves, what breaks in the code, and which products use the component.
+- **Said, never blocked.** The run always passes: the person decides whether the branch merges, or whether the code changes with it.
+- **Where the team reviews.** The report is written to `.design-system-engine-out/figma-branch-changes.md`, to paste into the branch's review in Figma and into the merge request. The engine reads Figma and never writes to it, so it posts no comment there itself.
+- **On the control center.** Activity's History lists each contract the branch would change, under Contracts, the branch named, from the next build.
+
+### Which option changes which part
+
+A developer read which option moves which part from the list of variants, one at a time, and a binding lost in a variant nobody opened stayed hidden. Each contract now carries `optionParts`, read from how Figma builds each variant:
+
+- **Each option against where the component starts.** For every option of every variant axis, the variant that differs from the resting one on that axis alone, layer by layer.
+- **Every value Figma has on a layer.** Each variable it binds, its opacity, border width, text size and style, padding and gap, whether it shows, and what it sets on an instance it holds.
+- **A binding lost.** A value bound to a variable where the component starts and to none in the option is marked, with the layer it is on.
+- **An option not drawn.** One no variant draws beside the resting options is listed as such.
+- **Beside the code's.** The component's Variants area shows it as a grid and measures your code's drawing of each part in the browser, so a value Figma changes and the code draws the same is marked.
+
 ### Contracts for patterns and flows
 
 A component's contract says how to use one piece of code. A pattern (Save, Error, Empty) or a flow (Settings) is how several are put together, and that lived only as prose in the intent layer. Each one now gets a contract of its own, written from its page:
@@ -435,6 +460,15 @@ Each build of the control center compares the contracts with the ones the last b
 - **A pattern's or a flow's:** a rule added or removed at its level, a component it uses added or removed.
 - **Only real changes.** A build that writes the same contracts again adds nothing, and the first build only records what it read.
 - **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule. A scheduled build names the schedule.
+
+### Options a component never takes together
+
+An agent that sees `Size="M"` and `Icon="true"` in a contract will put both on one instance, even when no variant in Figma has both. The engine writes such pairs into the contract as `neverTogether`:
+
+- From Figma: each option is drawn in some variant, but no variant draws the two together. When the pair empties more than one variant of the grid, the variant-grid check stops calling those a missing variant. One empty cell of a two-axis grid could be either, so it is still asked about, and other gaps still are.
+- From your team: list them in `contract.authored.json` as `"neverTogether": [{ "props": { "Size": "M", "Icon": "true" }, "why": "the icon does not fit" }]`.
+
+The pair goes everywhere an agent looks: under the component in `llms.txt`, in its `--query` answer, in `--check-ui` and in the edit check, which names the pair in the code's own prop names (Vue, React, Angular and Web Components alike). In the control center, the Playground greys out an option that would make the pair. Pairs that live only in the code, such as a TypeScript union, are not read yet.
 
 ### What the specs are checked for
 
@@ -515,7 +549,7 @@ A page's panel on the Documentation page holds every change it asks for, in grou
 | Decisions about the page | Its other proposals: a page to write, a name to keep, a part's page, a page or a decision to review again |
 | Other changes | What is still to write, a part's page to move, notes no agent reads |
 
-- **Three actions per group, under its proposals.** Approve all, Change and Drop all, for everything the group proposes (never a change it has no ground for). Each copies its decision in plain words for you to paste into Claude Code ("Approve all 3 drafts"). No item has an action of its own. What you leave stays as it is.
+- **Three actions per group, under its proposals.** Approve all, Change and Drop all, for everything the group proposes (never a change it has no ground for). Each sends its decision in plain words to your agent ([Requests for your agent](collaboration.md#requests-for-your-agent)): "Approve all 3 drafts". No item has an action of its own. What you leave stays as it is.
 - **One draft per section.** The engine drafts one line for each section a page lacks, never a second for the same section, and never a line the page already says.
 - **Each draft beside its source.** The props it names, as the code has them (its file and the values each takes), and the line it says again, on the page or in Figma's notes or the code's comment.
 - **A name only Figma has is flagged.** A Figma property the code does not take, written as a prop, is shown as a warning on its draft. The engine's own drafts never write one: they say what the code does, or call it Figma's.
@@ -537,7 +571,7 @@ Some components exist only as pieces of another: a dropdown's row, a table's cel
 
 The engine finds them when two things agree. Either the name sits under the other's in Figma (`grid/Row`), or the name carries the other's and the other holds it. A part is shown inside its root, in a Parts area, and leaves the menu and the counts. Its documentation goes in the root's page, under Parts, one section per part, so it can say how that piece is used. Agents are told to place the root.
 
-When only one thing agrees, the engine asks instead of guessing: a card on the component with an answer to copy. [Tell Claude](features.md#maintain-usage-guidelines) and it records the answer in your intent layer, so it is never asked again.
+When only one thing agrees, the engine asks instead of guessing: a card on the component with an answer to send to your agent. [Tell Claude](features.md#maintain-usage-guidelines) and it records the answer in your intent layer, so it is never asked again.
 
 ### The copy, held to your content guidance
 

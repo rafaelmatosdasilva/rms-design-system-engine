@@ -376,6 +376,16 @@ var pgSelN = 0;
 
   function buildCard(c) {
     var props = c.controls || [];
+    // An option pair the component never takes (its contract's neverTogether): the pair that choosing label=v would
+    // make with what is set (state), else null.
+    var low = function (x) { return String(x).toLowerCase(); };
+    function pairWith(set, label, v) {
+      return (c.neverTogether || []).filter(function (pr) {
+        var ks = Object.keys(pr.props); if (!ks.some(function (k) { return low(k) === low(label) && low(pr.props[k]) === low(v); })) return false;
+        return ks.every(function (k) { if (low(k) === low(label)) return low(pr.props[k]) === low(v); var have = Object.keys(set).filter(function (s) { return low(s) === low(k); })[0]; return have != null && low(set[have]) === low(pr.props[k]); });
+      })[0] || null;
+    }
+    function pairSaid(pr) { return Object.keys(pr.props).map(function (k) { return k + '=' + pr.props[k]; }).join(' with ') + (pr.from === 'figma' ? ': Figma draws no variant with both' : pr.why ? ': ' + pr.why : ': the team rules it out'); }
     var state = {};
     function byDefault(p) { return p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }
     props.forEach(function (p) { state[p.label] = byDefault(p); });
@@ -386,7 +396,7 @@ var pgSelN = 0;
       props.forEach(function (p) {
         if (!q.has(p.label)) return; var v = q.get(p.label);
         if (p.type === 'BOOLEAN') { if (v !== 'true' && v !== 'false') return; state[p.label] = v === 'true'; }
-        else if (p.type === 'VARIANT') { if (!(p.options || []).some(function (o) { return o.label === v && !o.unbuilt; })) return; state[p.label] = v; }
+        else if (p.type === 'VARIANT') { if (!(p.options || []).some(function (o) { return o.label === v && !o.unbuilt; }) || pairWith(state, p.label, v)) return; state[p.label] = v; }
         else state[p.label] = v;
         any = true;
       });
@@ -458,7 +468,7 @@ var pgSelN = 0;
       '</div>' +
       // Each area says where it stands: Parity, Accessibility and Documentation in the Status row's own words and dots
       // (componentStates), Motion with the system's alert icon while something moves otherwise than Figma.
-      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'products' || copyRows(c).length) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'built' || builtUses(c).length) && (a[0] !== 'parts' || (c.parts || []).length) && (a[0] !== 'variants' || (!ALL && variantRows(c).length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
+      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'products' || copyRows(c).length) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'built' || builtUses(c).length) && (a[0] !== 'parts' || (c.parts || []).length) && (a[0] !== 'variants' || (!ALL && (variantRows(c).length || (c.optionParts && c.optionParts.cells.length)))) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
         // Parity, Accessibility and Documentation carry their state, the Status row's word (componentStates); Motion,
         // which the Status page does not rate, its alert icon while something is to do.
         // Documentation counts what its table shows, the Documentation page's rows for it in their words, as Rules does
@@ -491,7 +501,7 @@ var pgSelN = 0;
         '<div class="pg-code"><div class="pg-code-head"><span class="pg-code-title">' + (c.api && c.api.tag ? 'Code' : 'HTML') + '</span>' + '<button type="button" class="cc-token-link" data-copy>Copy code</button>' + '<span class="cc-hidden-text" role="status"></span></div><pre><code></code></pre></div></div>' + '</div>' +
       '</div>' +
       // Variants: every option of each variant prop and both sides of each on/off prop, one per row, the other props as the Playground sets them.
-      (ALL || !variantRows(c).length ? '' : '<div class="pg-area" data-area="variants"><div class="pg-footer"><div class="pg-variants"></div></div></div>') +
+      (ALL || (!variantRows(c).length && !(c.optionParts && c.optionParts.cells.length)) ? '' : '<div class="pg-area" data-area="variants"><div class="pg-footer"><div class="pg-variants"></div></div></div>') +
       // Documentation: the Documentation page's own table, filtered to the rows it has for this component (its page in the
       // intent layer, each decision on it a row, or the page still to write), with the page's filters, each row opening
       // the same panel (DOC_PAGE, 07-second-in-the-list.js, the owner's, 16 November 2026).
@@ -999,7 +1009,8 @@ var pgSelN = 0;
     // the Playground set back as it was. Each row names its prop and option; a click on Try it sets it in the Playground.
     var variantsBox = sec.querySelector('.pg-variants'), drawingVariants = false;
     function drawVariants() {
-      if (!variantsBox || drawingVariants || !cur) return;
+      // With nothing the code draws, the grid of what each option changes still says Figma's side.
+      if (!variantsBox || drawingVariants || (!cur && !(OG && OG.cells.length))) return;
       drawingVariants = true;
       var keep = {}; Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
       var html = '';
@@ -1046,10 +1057,101 @@ var pgSelN = 0;
           html += '</div>';
           state[p.label] = keep[p.label];
         });
+        html += optionGridHTML();
       } finally { Object.keys(keep).forEach(function (k) { state[k] = keep[k]; }); refresh(); drawingVariants = false; }
       variantsBox.innerHTML = html;
     }
+    // What each option changes, part by part (the contract's optionParts): a row a part, a column an option, each cell
+    // the values that option changes on that part in Figma, said against the variant it starts on. The code's are measured
+    // here, drawn by the Playground with and without the option: a value Figma changes on a part the code draws, and the
+    // code does not, is marked; so is a binding Figma loses in that variant. A click on a cell draws the part both ways.
+    var OG = c.optionParts || null, ogDrawn = {};
+    var OG_CSS = { fills: ['background-color', 'color'], strokes: ['border-top-color'], opacity: ['opacity'], 'look:opacity': ['opacity'], strokeWeight: ['border-top-width'], 'look:border': ['border-top-width'],
+      topLeftRadius: ['border-top-left-radius'], topRightRadius: ['border-top-right-radius'], bottomRightRadius: ['border-bottom-right-radius'], bottomLeftRadius: ['border-bottom-left-radius'],
+      paddingTop: ['padding-top'], paddingRight: ['padding-right'], paddingBottom: ['padding-bottom'], paddingLeft: ['padding-left'], 'tree:pad': ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'],
+      itemSpacing: ['column-gap', 'row-gap'], 'tree:gap': ['column-gap', 'row-gap'], fontSize: ['font-size'], 'look:size': ['font-size'], fontWeight: ['font-weight'], lineHeight: ['line-height'], letterSpacing: ['letter-spacing'], 'style:text': ['font-size', 'font-weight', 'line-height'], effects: ['box-shadow'], 'tree:hidden': ['display', 'visibility'] };
+    var OG_WORDS = { fills: 'fill', strokes: 'border colour', effects: 'shadow', opacity: 'opacity', 'look:opacity': 'opacity', strokeWeight: 'border width', 'look:border': 'border width', topLeftRadius: 'corner', topRightRadius: 'corner', bottomRightRadius: 'corner', bottomLeftRadius: 'corner', paddingTop: 'padding top', paddingRight: 'padding right', paddingBottom: 'padding bottom', paddingLeft: 'padding left', 'tree:pad': 'padding', itemSpacing: 'gap', 'tree:gap': 'gap', fontSize: 'text size', 'look:size': 'text size', fontWeight: 'text weight', lineHeight: 'line height', letterSpacing: 'letter spacing', 'style:text': 'text style', 'tree:hidden': 'shown' };
+    var ogWord = function (f) { return OG_WORDS[f] || (/^with:/.test(f) ? f.slice(5) : f); };
+    var ogLow = function (x) { return String(x).trim().toLowerCase(); };
+    // The Playground's control for a Figma axis, and the value it takes for one of its options.
+    var ogCtl = function (axis) { return (c.controls || []).filter(function (p) { return p.type === 'VARIANT' && ogLow(p.label) === ogLow(axis); })[0] || null; };
+    var ogVal = function (p, opt) { var o = (p.options || []).filter(function (x) { return ogLow(x.label) === ogLow(opt); })[0]; return o && !o.unbuilt ? ('value' in o ? o.value : o.label) : undefined; };
+    // The component drawn by its code at rest, or with one option: a still copy, and each part's computed values.
+    function ogDraw(axis, opt) {
+      var set = {}; Object.keys(OG.rest).forEach(function (a) { var p = ogCtl(a); if (p) { var v = ogVal(p, a === axis ? opt : OG.rest[a]); if (v !== undefined) set[p.label] = v; } });
+      if (axis && (!ogCtl(axis) || set[ogCtl(axis).label] === undefined)) return null;   // an option the code does not build, or no control sets
+      Object.keys(set).forEach(function (k) { state[k] = set[k]; }); refresh();
+      var root = preview.firstElementChild; if (!root) return null;
+      var vals = {};
+      OG.parts.forEach(function (pt) {
+        var el = pt.place === '' ? root : pt.selector ? (root.matches(pt.selector) ? root : root.querySelector(pt.selector)) : null;
+        if (!el) return;
+        var cs = getComputedStyle(el), v = {}; Object.keys(OG_CSS).forEach(function (f) { OG_CSS[f].forEach(function (p) { v[p] = cs.getPropertyValue(p); }); });
+        vals[pt.place] = v;
+      });
+      var copy = root.cloneNode(true); copy.setAttribute('inert', ''); copy.setAttribute('aria-hidden', 'true'); uniqueIds(copy);
+      return { vals: vals, html: copy.outerHTML };
+    }
+    // Each Figma change in a cell with what the code does: 'same' (it changes too), 'differs' (it does not), or null
+    // (the code's part is not paired, or the value is not one a browser draws).
+    function ogMeasure() {
+      var rest = ogDraw(null, null); ogDrawn.rest = rest;
+      OG.cells.forEach(function (cell) {
+        var key = cell.axis + '\u0000' + cell.option;
+        if (!(key in ogDrawn)) ogDrawn[key] = rest ? ogDraw(cell.axis, cell.option) : null;
+        var on = ogDrawn[key], a = rest && rest.vals[cell.place], b = on && on.vals[cell.place];
+        cell._code = cell.changes.map(function (ch) {
+          var props = OG_CSS[ch.field]; if (!a || !b || !props) return null;
+          return props.some(function (p) { return a[p] !== b[p]; }) ? 'same' : 'differs';
+        });
+      });
+    }
+    function optionGridHTML() {
+      if (!OG || !OG.cells || !OG.cells.length) return '';
+      try { ogMeasure(); } catch (e) { /* drawn without the code's side */ }
+      var cols = []; OG.cells.forEach(function (x) { if (!cols.some(function (k) { return k.axis === x.axis && k.option === x.option; })) cols.push({ axis: x.axis, option: x.option }); });
+      var cellOf = function (pt, k) { return OG.cells.filter(function (x) { return x.place === pt.place && x.axis === k.axis && x.option === k.option; })[0] || null; };
+      var head = '<tr><th scope="col">Part</th>' + cols.map(function (k) { return '<th scope="col">' + esc(k.axis) + ' ' + esc(k.option) + '</th>'; }).join('') + '</tr>';
+      var body = OG.parts.map(function (pt) {
+        return '<tr><th scope="row">' + esc(pt.name) + '</th>' + cols.map(function (k) {
+          var x = cellOf(pt, k); if (!x) return '<td><span class="pg-dim">No change</span></td>';
+          var lost = x.changes.some(function (ch) { return ch.lost; }), off = (x._code || []).some(function (v) { return v === 'differs'; });
+          var words = x.changes.map(function (ch) { return ogWord(ch.field); }).filter(function (w, i, all) { return all.indexOf(w) === i; }).join(', ');
+          return '<td>' + sysButton('button', words, ' data-og="' + OG.cells.indexOf(x) + '" aria-label="' + esc(pt.name + ' with ' + k.axis + ' ' + k.option + ': ' + words) + '"', 'cc-btn--s cc-btn--table') +
+            (lost ? ' <span class="pg-missing">Binding lost</span>' : '') + (off ? ' <span class="pg-missing">Code differs</span>' : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      var rest = Object.keys(OG.rest).map(function (a) { return a + ' ' + OG.rest[a]; }).join(', ');
+      var notDrawn = (OG.notDrawn || []).map(function (x) { return x.axis + ' ' + x.option; });
+      return '<div class="pg-inspect pg-variant-group pg-optgrid"><div class="pg-inspect-head"><h3>What each option changes</h3></div>' +
+        '<p class="pg-par-sum">Each part as Figma draws it against where the component starts (' + esc(rest) + '), with the code\'s own drawing measured beside it. Choose a cell to draw that part both ways.' +
+        (notDrawn.length ? ' No variant draws ' + esc(notDrawn.join(', ')) + ' with the rest as they start.' : '') + '</p>' +
+        '<div class="pg-par-scroll"><table class="pg-par-table cc-optgrid"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div><div class="pg-optgrid-detail" hidden></div></div>';
+    }
+    // A cell chosen: the part drawn at rest and with the option, outlined, and each value said with what the code does.
+    function ogShow(btn) {
+      var cell = OG.cells[+btn.getAttribute('data-og')]; if (!cell) return;
+      var place = cell.place, axis = cell.axis, opt = cell.option, pt = OG.parts.filter(function (p) { return p.place === place; })[0];
+      var box = btn.closest('.pg-optgrid').querySelector('.pg-optgrid-detail'); if (!cell || !box) return;
+      var stage = function (d, label) {
+        if (!d) return '<div class="pg-variant-row"><div class="pg-ctl-label">' + esc(label) + '</div><p class="pg-empty">The code does not build it yet.</p></div>';
+        var wrap = document.createElement('div'); wrap.innerHTML = d.html; var root = wrap.firstElementChild;
+        var el = root && (place === '' ? root : pt.selector ? (root.matches(pt.selector) ? root : root.querySelector(pt.selector)) : null);
+        if (el) el.classList.add('pg-optgrid-part');
+        return '<div class="pg-variant-row"><div class="pg-ctl-label">' + esc(label) + '</div><div class="pg-variant-stage">' + wrap.innerHTML + '</div></div>';
+      };
+      var CODE = { same: 'The code changes it too.', differs: 'The code draws it the same.' };
+      box.innerHTML = '<div class="pg-inspect-head"><h3>' + esc(pt.name + ' with ' + axis + ' ' + opt) + '</h3></div>' +
+        stage(ogDrawn.rest, 'As it starts') + stage(ogDrawn[axis + '\u0000' + opt], axis + ' ' + opt) +
+        '<table class="pg-par-table"><tbody>' + cell.changes.map(function (ch, i) {
+          var code = (cell._code || [])[i];
+          return '<tr><th scope="row">' + esc(ogWord(ch.field)) + '</th><td>' + esc((ch.from == null ? 'none' : ch.from) + ' → ' + (ch.to == null ? 'none' : ch.to)) + '</td><td>' +
+            (ch.lost ? '<span class="pg-missing">Binding lost: bind it to a variable in this variant</span>' : code === 'differs' ? '<span class="pg-missing">' + CODE.differs + '</span>' : code === 'same' ? esc(CODE.same) : '<span class="pg-dim">' + (!ogDrawn.rest || !ogDrawn[axis + '\u0000' + opt] ? 'The code does not draw this option yet' : !pt.selector && place !== '' ? 'Its part is not paired with the code\'s' : 'Not a value the browser draws') + '</span>') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      box.hidden = false;
+    }
     if (variantsBox) variantsBox.addEventListener('click', function (e) {
+      var ogb = e.target.closest && e.target.closest('[data-og]'); if (ogb) { ogShow(ogb); return; }
       // A combination tried: its props set together in the Playground.
       var mx = e.target.closest && e.target.closest('[data-try-mix]');
       if (mx) {
@@ -1110,7 +1212,7 @@ var pgSelN = 0;
       if (!compareOn || !cur) return;
       var body = compareEl.querySelector('.pg-compare-body'), sh = shotFor(), amount = compareEl.querySelector('input[type="range"]');
       compareEl.querySelector('.pg-compare-amount').hidden = compareMode !== 'over' || !sh;
-      if (!sh) { body.innerHTML = '<p class="pg-empty">Figma has no image of this variant yet' + ((c.figmaShots || []).length ? ' (it has ' + c.figmaShots.length + ')' : '') + '.</p>'; return; }
+      if (!sh) { body.innerHTML = '<div class="cc-empty" role="status">' + emptyHTML('none', 'No Figma image yet', 'Figma has no image of this variant yet' + ((c.figmaShots || []).length ? ' (it has ' + c.figmaShots.length + ' of others)' : '') + '.') + '</div>'; return; }
       var src = preview.firstElementChild;
       if ((c.motion && c.motion.overlay) || getComputedStyle(src).position === 'fixed') { var own = c.cls && src.querySelector(clsSel(clsName(c))); if (own) src = own; }
       var copy = src.cloneNode(true), w = src.getBoundingClientRect().width;
@@ -1204,7 +1306,7 @@ var pgSelN = 0;
       var total = axes.reduce(function (n, a) { return n * a.opts.length; }, 1), combos = [];
       if (total <= 32) (function rec(i, set, names) {
         if (i === axes.length) { combos.push({ set: set, name: names.join(', ') || 'as it is' }); return; }
-        axes[i].opts.forEach(function (o) { var next = {}; Object.keys(set).forEach(function (k) { next[k] = set[k]; }); next[axes[i].label] = o.val; rec(i + 1, next, names.concat(axes[i].label + '=' + o.label)); });
+        axes[i].opts.forEach(function (o) { if (pairWith(set, axes[i].label, o.val)) return; var next = {}; Object.keys(set).forEach(function (k) { next[k] = set[k]; }); next[axes[i].label] = o.val; rec(i + 1, next, names.concat(axes[i].label + '=' + o.label)); });
       })(0, {}, []);
       else { combos.push({ set: {}, name: 'its defaults' }); axes.forEach(function (a) { a.opts.forEach(function (o) { var one = {}; one[a.label] = o.val; combos.push({ set: one, name: a.label + '=' + o.label }); }); }); }
       return { combos: combos, every: total <= 32 };
@@ -1551,6 +1653,19 @@ var pgSelN = 0;
         var met = p.onlyWith.every(function (w) { var v = state[w.label]; return (v === true || String(v).toLowerCase() === 'true') === !!w.on; });
         k.classList.toggle('is-off', !met);
         Array.prototype.forEach.call(k.querySelectorAll('input, select, textarea, button:not(.cc-btn--info)'), function (x) { x.disabled = !met; });
+      });
+      // An option that would make a pair the component never takes, with what the others are set to: listed, disabled,
+      // its title saying why. Its own reason to be off (not built, shown live) stays.
+      if ((c.neverTogether || []).length) Array.prototype.forEach.call(controlsEl ? controlsEl.children : [], function (k) {
+        var p = k._prop, sel = k.querySelector('select'); if (!p || p.type !== 'VARIANT' || !sel) return;
+        var changed = false;
+        Array.prototype.forEach.call(sel.options, function (o) {
+          if (o.dataset.own == null) o.dataset.own = o.disabled ? '1' : '';
+          var pr = o.value !== String(state[p.label]) && pairWith(state, p.label, o.value), off = !!o.dataset.own || !!pr;
+          if (o.disabled !== off) { o.disabled = off; changed = true; }
+          if (pr) { o.title = 'Never with ' + pairSaid(pr); o.dataset.never = '1'; } else if (o.dataset.never) { o.removeAttribute('title'); delete o.dataset.never; }
+        });
+        if (changed && k._sApi && k._sApi()) k._sApi().refresh();
       });
     }
     // Each slot of the component (a Figma SLOT) marked where it sits: the area it takes, named Slot (and its own name when
@@ -1958,7 +2073,8 @@ var pgSelN = 0;
           var sel = ctl.querySelector('select'), sApi = null;
           sync = function () { sel.value = String(state[p.label]); if (sApi) sApi.sync(); };
           sel.addEventListener('change', function () { choose(sel.value); });
-          setTimeout(function () { sApi = customSelect(sel, lid); pinList(sel.parentElement); sync(); }, 0);
+          ctl._sApi = function () { return sApi; };
+          setTimeout(function () { sApi = customSelect(sel, lid); pinList(sel.parentElement); sync(); dependents(); }, 0);
         }
         syncs[p.label] = sync;
         sync();
@@ -1976,7 +2092,7 @@ var pgSelN = 0;
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'pg-empty'; if (c.codeOnly) none.textContent = (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.';
+    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('none', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
       else {
         // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
         // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).
@@ -1984,9 +2100,8 @@ var pgSelN = 0;
         pr.forEach(function (r) { if (r.status in st) st[r.status]++; });
         var gaps = [st.differs ? st.differs + (st.differs === 1 ? ' differs' : ' differ') : '', st.figma ? st.figma + ' only in Figma' : '', st.code ? st.code + ' only in the code' : ''].filter(Boolean);
         // Shown as an empty state: centred in the panel, its words and a real button (the owner's, 1 December 2026).
-        none.classList.add('pg-empty--state');
-        none.innerHTML = !pr.length ? '<p>' + esc('Figma gives it no props, so there is nothing to set here.') + '</p>'
-          : '<p>' + esc('A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.') + '</p>' + sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"');
+        none.innerHTML = !pr.length ? emptyHTML('none', 'No props to set', 'Figma gives it no props, so there is nothing to set here.')
+          : emptyHTML('none', 'No props to set yet', 'A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.', sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"'));
       }
       controlsEl.appendChild(none); }
     return sec;

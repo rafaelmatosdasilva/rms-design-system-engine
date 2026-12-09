@@ -89,7 +89,16 @@
       var t = document.createElement('template'); t.innerHTML = markup.trim(); var first = t.content.firstElementChild;
       // The instance as the component is at rest: a state, a hidden flag or a layout the product gave this one copy is
       // dropped, so the props decide (a Disabled option puts disabled back).
-      if (first) { ['disabled', 'aria-disabled', 'hidden', 'style'].forEach(function (a) { first.removeAttribute(a); }); uniqueIds(first); return first; }
+      if (first) {
+        ['disabled', 'aria-disabled', 'hidden', 'style'].forEach(function (a) { first.removeAttribute(a); }); uniqueIds(first);
+        // Its text props' own default words, as the playground draws it at rest: a probe written to measure a text style
+        // holds one letter (checkBoxGroup's "L"), and a card or the token editor would show that letter for its label.
+        (c.controls || []).forEach(function (k) {
+          if (k.type !== 'TEXT' || !k.part || k.fromCode || k.default == null || k.default === '') return;
+          try { var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
+        });
+        return first;
+      }
     }
     var e;
     switch (c.role) {

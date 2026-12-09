@@ -539,3 +539,16 @@ test('GitHub Enterprise: a host named in GITHUB_HOST, read through its own API, 
   assert.ok(calls.every((c) => c.url.startsWith('https://git.acme.test/api/v3/repos/design/docs/') && c.headers.Authorization === 'Bearer ghe0'));
   assert.ok(calls.some((c) => /\/contents\/intent\/patterns\/saving\.md\?ref=abc1234def5678$/.test(c.url) && c.headers.Accept === 'application/vnd.github.raw'));
 });
+
+test('[bugfix] a component that is a class in the stylesheet, with no file of its own, has the stylesheet as its code', async () => {
+  const { codeFilesOf } = await import('../lib/intent-layer.mjs');
+  const dir = makeFixture({
+    'theme.css': '.badge { color: red; }\n.badge-label { color: blue; }\n.toast-error { color: red; }\n',
+    'contracts/badge.contract.json': '{}',
+    'contracts/toast.contract.json': '{}',
+    'contracts/table/row.contract.json': '{}',
+  });
+  const out = codeFilesOf(dir, { paths: { themeCSS: 'theme.css' } });
+  assert.equal(out.badge, 'theme.css', 'its class is in the stylesheet');
+  assert.equal(out.toast, undefined, 'a class that only starts with its name (toast-error) is not its own');
+});

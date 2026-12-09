@@ -55,7 +55,8 @@
   }
   function makeSortable(t) {
     if (t._sortSeen) return; t._sortSeen = true;
-    if (t.closest(SORT_OWN) || t.querySelector('th[data-sort]')) return;
+    if (t.closest(SORT_OWN)) return;
+    if (t.querySelector('th[data-sort]')) { var own = sortHeadRow(t); if (own && !own.querySelector('th[aria-sort="ascending"], th[aria-sort="descending"]')) sortSeen(t, own); return; }   // a table that sorts its own way says its first order too
     var head = sortHeadRow(t); if (!head) return;
     Array.prototype.forEach.call(head.cells, function (th) {
       if (th.hasAttribute('data-sort-col') || !th.textContent.trim() || th.querySelector('button, a, input, select') || th.classList.contains('cc-row-go')) return;
@@ -64,6 +65,21 @@
       th.innerHTML = '<button type="button" class="cc-mx-sort">' + th.innerHTML + MX_TRI + '</button>';
     });
     var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir);
+    else { var first = head.querySelector('th[data-sort-default][data-sort-col]'); if (first) sortTable(t, sortColOf(first), 1); else sortSeen(t, head); }   // a table that names its default column opens sorted by it, A to Z (the owner's, 3 December 2026: the components by name)
+  }
+  // A table drawn already in a column's order says so on that column's head from the start, as if it had been pressed
+  // (the owner's, 3 December 2026): the first column, left to right, whose values run all one way.
+  function sortSeen(t, head) {
+    var rows = []; Array.prototype.forEach.call(t.tBodies, function (tb) { allRows(tb).forEach(function (tr) { if (tr.cells.length > 1 && rows.length < 400) rows.push(tr); }); });
+    if (rows.length < 2) return;
+    var ths = Array.prototype.filter.call(head.cells, function (th) { return th.hasAttribute('data-sort-col') || th.hasAttribute('data-sort'); });
+    for (var i = 0; i < ths.length; i++) {
+      var col = sortColOf(ths[i]), vals = rows.map(function (tr) { return sortValueOf(sortCellAt(tr, col)); }).filter(Boolean);
+      if (vals.length < 2 || vals.every(function (v) { return v === vals[0]; })) continue;
+      var up = true, down = true;
+      for (var j = 1; j < vals.length && (up || down); j++) { var c = sortCompare(vals[j - 1], vals[j]); if (c > 0) up = false; if (c < 0) down = false; }
+      if (up || down) { if (ths[i].hasAttribute('data-sort-col')) SORTED[sortKey(t)] = { col: col, dir: up ? 1 : -1 }; else { t._sortKey = ths[i].getAttribute('data-sort'); t._sortDir = up ? 1 : -1; } ths.forEach(function (th) { th.setAttribute('aria-sort', th === ths[i] ? (up ? 'ascending' : 'descending') : 'none'); }); return; }
+    }
   }
   function sortTables(root) {
     if (root.matches && root.matches('table')) makeSortable(root);
@@ -113,6 +129,8 @@
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
     { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['What'], key: ['Date'], order: ['Affects', 'Source', 'Done by'] },
+    { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'] },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
+    { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Version'], order: ['Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026)
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
@@ -150,17 +168,19 @@
   function fitLabel(t, ranks) {
     ranks.forEach(function (col) { if (col.name) Array.prototype.forEach.call(t.tBodies, function (tb) { Array.prototype.forEach.call(tb.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && tr.cells.length > 1 && !c.hasAttribute('data-label')) c.setAttribute('data-label', col.name); }); }); });
   }
-  // Something in a cell drawn into the cell's padding or past it (a status and its i in a column too narrow for them):
-  // every row read, the padding of each column measured once.
+  // Something in a cell drawn into the cell's padding or past it (a status and its i in a column too narrow for them, a
+  // column's name and its sort mark wider than its column): the head and every row read, the padding of each column
+  // measured once for each.
   function fitSpills(t) {
-    var rows = t.tBodies[0] ? t.tBodies[0].rows : [], pad = {};
+    var rows = Array.prototype.slice.call(t.tHead ? t.tHead.rows : []).concat(Array.prototype.slice.call(t.tBodies[0] ? t.tBodies[0].rows : [])), pad = {};
     for (var i = 0; i < rows.length; i++) {
-      var cells = rows[i].cells;
+      var cells = rows[i].cells, head = rows[i].parentNode === t.tHead;
       for (var k = 0; k < cells.length; k++) {
         var c = cells[k]; if (!c.firstElementChild) continue;
         var r = c.getBoundingClientRect(); if (!r.width) continue;
-        var p = pad[k] || (pad[k] = (function (cs) { return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; })(getComputedStyle(c)));
-        for (var n = c.firstElementChild; n; n = n.nextElementSibling) { var b = n.getBoundingClientRect(); if (b.width && (b.right > r.right - p[1] + 1 || b.left < r.left + p[0] - 1)) return true; }
+        var key = (head ? 'h' : 'b') + k;
+        var p = pad[key] || (pad[key] = (function (cs) { return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; })(getComputedStyle(c)));
+        for (var n = c.firstElementChild; n; n = n.nextElementSibling) { if (head && n.matches('.cc-hidden-text, [role="tooltip"]')) continue; var b = n.getBoundingClientRect(); if (b.width && (b.right > r.right - p[1] + 1 || b.left < r.left + p[0] - 1)) return true; }
       }
     }
     return false;

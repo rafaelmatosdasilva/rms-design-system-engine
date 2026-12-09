@@ -32,6 +32,32 @@ export const A = { render: () => <Chip size={big ? 'xl' : 's'} label="free text"
   assert.deepEqual(storyBreaks({ name: 'Chip', api, stories: [{ file: 'Chip.stories.tsx', text }] }), []);
 });
 
+test("Storybook's factory form is read as the others are, in any framework's story file", () => {
+  const factory = `import preview from '#.storybook/preview';
+import { Chip } from './Chip';
+
+const meta = preview.meta({ title: 'Components/Chip', component: Chip, args: { size: 'xs', label: 'Chip' } });
+
+export const Small = meta.story({ args: { size: 's' } });
+
+export const Tiny = Small.extend({ args: { tone: 'Danger', size: 'xl' } });
+`;
+  const b = storyBreaks({ name: 'chip', api, stories: [{ file: 'src/Chip.stories.tsx', text: factory }] });
+  assert.deepEqual(b.map((x) => [x.story, x.prop, x.value, x.line]), [
+    ["the file's own args", 'size', 'xs', 4],
+    ['Tiny', 'size', 'xl', 8],
+  ], 'the meta read through preview.meta(), and a story through meta.story() or another story\'s extend()');
+  const vue = `import preview from '#.storybook/preview';
+import Chip from './Chip.vue';
+
+const meta = preview.meta({ component: Chip, args: { size: 'xs' } });
+
+export const Small = meta.story({ args: { size: 'xl' } });
+`;
+  assert.deepEqual(storyBreaks({ name: 'Chip', api, stories: [{ file: 'src/Chip.stories.ts', text: vue }] })
+    .map((x) => [x.story, x.value]), [["the file's own args", 'xs'], ['Small', 'xl']]);
+});
+
 test('a Vue example file is read the same way, its bound values left alone', () => {
   const text = `<template>\n  <Chip size="xs" />\n  <Chip :size="'xl'" />\n</template>`;
   const b = storyBreaks({ name: 'Chip', api, stories: [{ file: 'Chip.examples.vue', text }] });
