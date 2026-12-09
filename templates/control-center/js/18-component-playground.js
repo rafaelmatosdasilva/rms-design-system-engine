@@ -264,6 +264,7 @@
     var show = function () {
       menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
       var cur = o.current ? o.items.map(function (x) { return x.key; }).indexOf(o.current()) : 0;
+      items().forEach(function (x, k) { if (o.current && k === cur) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });   // the chosen one checked (04-modes css)
       mark(cur < 0 ? 0 : cur); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
     };
     var choose = function (i) { var k = items()[i].getAttribute('data-key'); shut(false); o.onChoose(k, btn); };

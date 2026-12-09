@@ -2,6 +2,9 @@
   // How wide the window's scroll bar is (none where it floats over the page): a panel gives that room back while open.
   var gutter = function () { var de = document.documentElement; if (de.classList.contains('cc-panel-open')) return; de.style.setProperty('--cc-gutter', Math.max(0, window.innerWidth - de.clientWidth) + 'px'); };
   gutter(); window.addEventListener('resize', gutter);
+  // A panel opening: the page's scroll bar measured that moment, then let go, its room given back as padding, so the page
+  // under it never moves: a short page with no bar gets none (the owner's, 9 December 2026: every page checked).
+  function panelLock() { gutter(); document.documentElement.classList.add('cc-panel-open'); }
   // The system's own font, read from its page's body, given back to what the page shows of the system (its previews):
   // the page's own words are the template's Schibsted Grotesk on every system (the owner's, 1 December 2026).
   try { var sysFont = getComputedStyle(document.body).fontFamily; if (sysFont) document.documentElement.style.setProperty('--cc-system-font', sysFont); } catch (e) {}
@@ -95,6 +98,123 @@
     return true;
   }
   Object.keys(LATER).forEach(laterTake);
+  // The component grid (the owner's, 9 December 2026): one object wherever components are shown as tiles, the
+  // Components page's bento and a token's Edit value alike, never a second look. Its markup is made here and its look is
+  // one block (.cc-cgrid in 03-every-switch-on-the-page-is-the-system-s.css), so a change there changes every grid.
+  // Every tile is the same element: a link to its component's page (the whole tile, never a link inside it) holding its
+  // drawing and its name, plain words in one element, so no heading's or link's style ever reaches one grid and not the
+  // other (the owner's, 9 December 2026: the same exact style). o.href (escaped), o.cls and o.stageCls (the caller's
+  // own hooks, never a look), o.attrs and o.stageAttrs (escaped attributes: a tip, a data mark), o.stage (the drawing),
+  // o.name (the name's HTML: its words, a status beside them), o.after (after the name, hidden: a list view's cells).
+  function cgridItemHTML(o) {
+    return '<a class="cc-cgrid-item' + (o.cls ? ' ' + o.cls : '') + '" href="' + o.href + '"' + (o.attrs || '') + '>'
+      + '<div class="cc-cgrid-stage' + (o.stageCls ? ' ' + o.stageCls : '') + '"' + (o.stageAttrs || '') + '>' + (o.stage || '') + '</div>'
+      + '<span class="cc-cgrid-name">' + (o.name || '') + (o.href ? rowMark() : '') + '</span>' + (o.after || '') + '</a>';   // a link: the tables' row arrow at its name's end (the owner's, 9 December 2026)
+  }
+  // How a tile fits its component, the same in every grid (the owner's, 9 December 2026: each tile sized to its
+  // component, centred, never squeezed). view: where it is drawn (the tile's stage, or one mode's half of it); k: the
+  // component drawn there. In order:
+  // 1. its width: what its parts need, never less (a switch's field over its label), and one that stretches to its room
+  //    (a bar, a list row, a scrim) as wide as its tile, never a fixed width with its content lost or cut;
+  // 2. its tile: the whole row when it needs more than a tile's width;
+  // 3. its stage: taller for a component taller than it, unless the component only takes the height it is given (a
+  //    panel, a sheet), which would grow with the stage for ever;
+  // 4. what it paints, wherever its parts are (one placed by itself, an overlay's), always drawn at its real size (its
+  //    tile grows instead), and centred.
+  // Fitted again whenever its stage or the component itself changes size: a panel still opening (no size yet), a page
+  // that widens, a token's value tried that makes the component taller. Each stage remembers what it draws.
+  var CGRID_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) {
+    es.forEach(function (e) { var v = e.target.__cgridView || e.target, k = v.__cgridK; if (k && k.parentNode === v && v.__cgridSize !== cgridSize(v, k)) cgridFit(v, k); });
+  }) : null;
+  function cgridFit(view, k) {
+    if (CGRID_RO && view.__cgridK !== k) { if (view.__cgridK) CGRID_RO.unobserve(view.__cgridK); view.__cgridK = k; k.__cgridView = view; CGRID_RO.observe(view); CGRID_RO.observe(k); }
+    if (!view.clientWidth) return;   // not laid out yet: fitted when it is
+    // What it was fitted to: only a change from it fits it again. Nothing painted yet (a panel still opening): tried
+    // again on the next frames.
+    if (cgridFitNow(view, k) !== false) { view.__cgridSize = cgridSize(view, k); view.__cgridTries = 0; }
+    else if ((view.__cgridTries = (view.__cgridTries || 0) + 1) < 30) requestAnimationFrame(function () { if (k.parentNode === view) cgridFit(view, k); });
+  }
+  function cgridSize(v, k) { return [v.clientWidth, v.clientHeight, k.offsetWidth, k.offsetHeight].join(); }
+  function cgridFitNow(view, k) {
+    var tile = view.closest('.cc-cgrid-item'), PAD = 56,   /* room round a component in its tile: 32px more (the owner's, 9 December 2026) */ rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    k.style.flex = 'none'; k.style.transformOrigin = 'center'; k.style.transform = ''; k.style.maxWidth = ''; k.style.width = '';
+    // Its own rule first (the owner's, 9 December 2026: respect the component's max size, never force the fill): the
+    // least and most width its CSS gives it bound every width set here.
+    var kcs = getComputedStyle(k), kMax = parseFloat(kcs.maxWidth), kMin = parseFloat(kcs.minWidth) || 0, own = function (w) { return Math.max(kMin, isNaN(kMax) ? w : Math.min(kMax, w)); };
+    var auto = k.offsetWidth; k.style.width = 'max-content'; var need = k.offsetWidth;
+    var fluid = !auto || auto >= view.clientWidth - 1;
+    k.style.width = fluid ? own(Math.max(need, 20 * rem)) + 'px' : need > auto + 1 ? own(need) + 'px' : '';
+    // A part whose words still run past its own box (a label beside a field) widens it the rest.
+    for (var tries = 0; tries < 3; tries++) {
+      var extra = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) { var cs = getComputedStyle(e); if (cs.overflowX === 'visible' || !e.clientWidth) return; var d = e.scrollWidth - e.clientWidth; if (d > extra) extra = d; });
+      if (extra <= 1) break; k.style.width = (k.offsetWidth + extra) + 'px';
+    }
+    // Its tile spans as many of the grid's columns as it needs (the owner's, 9 December 2026: a real bento, tiles of
+    // more than two sizes): one column for a button, two or three for a field or a bar, the whole row past that.
+    if (tile) {
+      var grid = tile.parentNode, cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean), colW = parseFloat(cols[0]) || view.clientWidth, gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      var span = Math.max(1, Math.ceil((k.offsetWidth + 2 * PAD + gap) / (colW + gap)));
+      tile.classList.toggle('is-wide', span >= cols.length && cols.length > 1);
+      tile.style.gridColumn = span > 1 && span < cols.length ? 'span ' + span : '';
+    }
+    if (fluid) k.style.width = own(Math.max(k.offsetWidth, view.clientWidth - 2 * PAD)) + 'px';   // stretching: its tile's width, inset, never past its own max-width
+    // Taller than its stage: the stage grows, unless its height is the stage's (it grows with it).
+    var h0 = k.offsetHeight, vh = view.style.height; view.style.height = (view.clientHeight + 100) + 'px'; var stretchesUp = k.offsetHeight > h0 + 50; view.style.height = vh;
+    var PADV = PAD + 40;   // above and below it: 40px more than at its sides (the owner's, 9 December 2026)
+    if (!stretchesUp && h0 > view.clientHeight - 2 * PADV) view.style.height = (h0 + 2 * PADV) + 'px';   // as tall as it needs, never capped
+    // What it paints, wherever its parts are.
+    var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    (function drawn(e) {
+      var cs = getComputedStyle(e); if (cs.display === 'none') return;
+      var r = e.getBoundingClientRect();
+      if (cs.visibility !== 'hidden' && r.width * r.height >= 1) { L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); }
+      if (e !== k && cs.overflowX !== 'visible' && cs.overflowY !== 'visible') return;
+      for (var i = 0; i < e.children.length; i++) drawn(e.children[i]);
+    })(k);
+    if (!(R > L && B > T)) return false;
+    var bw = R - L, bh = B - T, vw = view.clientWidth, vhh = view.clientHeight;
+    // Always its real size (the owner's, 9 December 2026: never larger, never shrunk): one that does not fit has a
+    // bigger tile instead, more columns (above) and a taller stage. Only one wider than a whole row (a small screen)
+    // is drawn smaller, to the row's width.
+    var sc = Math.max(0.1, Math.min(1, (vw - PAD) / bw));
+    var a = view.getBoundingClientRect(), kb = k.getBoundingClientRect(), cx = (kb.left + kb.right) / 2, cy = (kb.top + kb.bottom) / 2;
+    var tx = (a.left + a.right) / 2 - cx - sc * ((L + R) / 2 - cx), ty = (a.top + a.bottom) / 2 - cy - sc * ((T + B) / 2 - cy);
+    k.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+  }
+  // A slider's filled part (10-theme-editor.css draws it): how far along its value is, kept on the slider as it moves,
+  // as it is drawn, and when a script sets its value (ccRangeFill).
+  function ccRangeFill(r) { var lo = parseFloat(r.min) || 0, hi = parseFloat(r.max), v = parseFloat(r.value); if (!isFinite(hi) || hi <= lo) hi = 100; r.style.setProperty('--cc-range-fill', Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100)).toFixed(2) + '%'); }
+  (function () {
+    var sweep = function () { Array.prototype.forEach.call(document.querySelectorAll('.cc-ts-range input[type="range"]'), ccRangeFill); }, queued = false;
+    document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('.cc-ts-range input[type="range"]')) ccRangeFill(e.target); }, true);
+    if (typeof MutationObserver === 'function') new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; sweep(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+  // What a switch changes eases in, never swapped at once (the owner's, 9 December 2026): a choice made in any switch on
+  // the page, and what follows it in its section (a table for a map, the tiles in another mode, a column's pane) fades
+  // in quickly where it is, nothing moving. A part that eases in by itself already (cc-view-in) is left to it. Still for one who asks for less.
+  function ccEaseIn(el) {
+    if (!el.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (el.getAnimations && el.getAnimations().length) return;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });   // a quick fade, never a move (the owner's, 9 December 2026)
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.cc-switch > button, .cc-switch > [data-v], .cc-switch label, .cc-view-switch > button');
+    if (!b || b.disabled || b.getAttribute('aria-pressed') === 'true' || b.classList.contains('selected')) return;
+    var sw = b.closest('.cc-switch, .cc-view-switch'), scope = sw.closest('.cc-section, .cc-comp-panel, dialog, .pg-inspect, .pg-card-section, .cc-wi-preview') || document.body;
+    var key = sw.getAttribute('aria-label') || '', scopeId = scope.id;
+    requestAnimationFrame(function () {
+      // Drawn anew on the choice (the Tokens page draws its whole head again): the new switch, found by its name.
+      if (!sw.isConnected) { var root = (scopeId && document.getElementById(scopeId)) || document; sw = Array.prototype.filter.call(root.querySelectorAll('.cc-switch, .cc-view-switch'), function (x) { return key && x.getAttribute('aria-label') === key && x.offsetParent; })[0]; scope = (scopeId && document.getElementById(scopeId)) || document.body; if (!sw) return; }
+      // What follows its bar, never the bar's own other controls (a filter beside it).
+      var from = sw.closest('.pg-par-sum, .cc-cards-filter, .cc-tk-filter, .pg-inspect-head, .pg-panel-seg, .cc-todo-head') || sw;
+      var out = [];
+      for (var n = from; n && n !== scope && out.length < 12; n = n.parentElement) {
+        for (var x = n.nextElementSibling; x && out.length < 12; x = x.nextElementSibling) if (x.offsetParent && x.getBoundingClientRect().height > 0) out.push(x);
+      }
+      out.forEach(ccEaseIn);
+    });
+  }, true);
+  function cgridHTML(tiles, cls) { return '<div class="cc-cgrid' + (cls ? ' ' + cls : '') + '">' + tiles.join('') + '</div>'; }
   // A file the page names that could not be read, when a person is waiting for it: a build since this page opened has
   // taken it (each build keeps the one before it, no more), or the connection dropped. The page is opened again once, at
   // the same address, and reads the files its folder holds now. Once a file for this tab: missed again, the page says so
@@ -464,10 +584,13 @@
     if (here && t[t.length - 1] !== here) t.push(here);
     return t;
   }
-  // A panel's head: where it is (each level, from the outermost), then its title, then what it is in full.
+  // A panel's head: where it is (each level, from the outermost), then what the panel is for (Details, Edit value, as a
+  // page's area names it above its title), then its title, then what it is in full. What it is for is also the name its
+  // way back gives it from a panel of the same thing over it (the owner's, 9 December 2026: ‹ Details, never the token's
+  // name twice).
   function sidePanelPage(o) {
-    var crumbs = (o.crumbs || []).filter(Boolean);
-    return '<header class="cc-panel-head">' + (crumbs.length ? '<nav class="cc-panel-crumbs" aria-label="Where you are">' + crumbs.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</nav>' : o.badge ? '<p class="cc-section-badge">' + esc(o.badge) + '</p>' : '') + '<h2>' + esc(o.title) + (o.titleTip ? ' ' + o.titleTip : '') + '</h2>' + (o.sub ? '<p class="cc-panel-sub">' + esc(o.sub) + '</p>' : '') + '</header>' +
+    var crumbs = (o.crumbs || []).filter(Boolean), purpose = o.purpose == null ? 'Details' : o.purpose;
+    return '<header class="cc-panel-head"' + (purpose ? ' data-purpose="' + esc(purpose) + '"' : '') + '>' + (crumbs.length ? '<nav class="cc-panel-crumbs" aria-label="Where you are">' + crumbs.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</nav>' : o.badge ? '<p class="cc-section-badge">' + esc(o.badge) + '</p>' : '') + (purpose ? '<p class="cc-section-badge cc-panel-purpose">' + esc(purpose) + '</p>' : '') + '<h2>' + esc(o.title) + (o.titleTip ? ' ' + o.titleTip : '') + '</h2>' + (o.sub ? '<p class="cc-panel-sub">' + esc(o.sub) + '</p>' : '') + '</header>' +
       '<div class="cc-panel-body">' + o.body + '</div>';
   }
   // A card of a side panel, the one way every panel draws one: its head, then what it holds, nothing when it holds

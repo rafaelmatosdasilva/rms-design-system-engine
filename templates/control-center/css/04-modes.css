@@ -92,6 +92,16 @@
 .cc-dd-option.is-active { background: var(--cc-hover-fill); }
 .cc-dd-option + .cc-dd-option { margin-top: var(--cc-space-xxs); }   /* each option a little apart, so two marked ones never touch */
 .cc-dd-option[aria-selected="true"] { background: var(--cc-switch-on); color: var(--cc-text); }
+/* Every dropdown's chosen option outlined, as a segmented control's choice, a list's or a menu's alike, its name full and
+   the others' muted (the owner's, 9 December 2026: option F of the mockup). */
+.cc-select-list .cc-dd-option:not([aria-selected="true"]):not([aria-current="true"]):not(#cc-none) { color: var(--cc-muted); }
+.cc-select-list .cc-dd-option:not([aria-selected="true"]):not([aria-current="true"]):is(:hover, .is-active):not(#cc-none) { color: var(--cc-text); }   /* full under the pointer or the keys */
+:is(.cc-select-list, .cc-flyout, .pg-vlist) .cc-dd-option:is([aria-selected="true"], [aria-current="true"], [aria-checked="true"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: transparent; box-shadow: var(--cc-chosen-ring); color: var(--cc-text); }
+/* Filled only under the pointer: a list opening with its keys on the chosen one shows it outlined, never filled (the
+   owner's, 9 December 2026: every list, the theme's too). */
+:is(.cc-select-list, .cc-flyout, .pg-vlist) .cc-dd-option:is([aria-selected="true"], [aria-current="true"], [aria-checked="true"]):hover:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: var(--cc-hover-fill); }
+/* The outline says it, no check beside it (every list alike). */
+:is(.cc-flyout-item, .pg-vitem) > .cc-flyout-on:not(#cc-none):not(#cc-none-2) { display: none; }
 /* A menu button's list (menuButton): each action its icon, then its words. */
 .cc-menu-item { display: flex; align-items: center; gap: var(--cc-space-s); }
 .cc-menu-item > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-text-2); }
@@ -174,3 +184,6 @@
    in a field is drawn (cc-btn--icon); the size mode in the Playground's controls (the owner's, 8 December 2026). */
 .cc-select-wrap--in-field > .cc-select-trigger:not(#cc-none):not(#cc-none-2) { width: auto; min-height: var(--cc-icon-btn); height: var(--cc-icon-btn); padding: 0 var(--cc-space-s); border: 0; background: transparent; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs) - var(--cc-line-width, 1px)); }
 .cc-select-wrap--in-field > .cc-select-trigger:not(#cc-none):not(#cc-none-2):is(:hover, [aria-expanded="true"]) { background: var(--cc-switch-hover); }
+/* The page's light and dark button lives in the menu's rail, moved there once the menu is built: never drawn in the bar
+   first, so it never shows there and jumps away as a page opens (the owner's, 9 December 2026). */
+#mode-controls .cc-mode-ctl--toggle { display: none; }

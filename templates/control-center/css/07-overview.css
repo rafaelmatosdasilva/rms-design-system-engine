@@ -61,43 +61,10 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 /* The cards as a list (the owner's, 3 December 2026): the page's one table style, full width, the same as every
    other table's; the grid's cards step aside while it shows. */
 .cc-card-grid.cc-card-grid--list:not(#cc-none) { display: none; }
-/* Components as a bento (the owner's, 6 December 2026): a card two columns wide when its drawing fills a tile, two by
-   two when it is tall as well (06-overview.js measures it), the smaller ones filling the gaps; found cards close up. */
-.cc-card-grid.cc-bento:not(#cc-none):not(#cc-none-2) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* fewer, bigger boxes (the owner's choice, 6 December 2026): two even columns, every box the same size, the component given room around it */
-@media (max-width: 640px) { .cc-card-grid.cc-bento:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); } }
-.cc-bento > .cc-card:not(#cc-none) > .cc-thumb:not(#cc-none) { height: 280px; }
-.cc-bento > .cc-card[hidden]:not(#cc-none) { display: none; }
-/* No cards in the bento (the owner's, 6 December 2026): the drawings on the page itself, parted by hairlines that run the
-   main column's full width, as a table's rows do. */
-.cc-card-grid.cc-bento:not(#cc-none) { gap: 0; margin-inline: calc(-1 * var(--cc-main-pad)); padding-inline: var(--cc-main-pad); margin-top: 0; }
-/* The tiles right under the bar's line, no gap above them (the owner's, 6 December 2026); the list keeps its room. */
-.cc-section:has(.cc-bento:not(.cc-card-grid--list)) > .cc-cards-head:not(#cc-none):not(#cc-none-2) { margin-bottom: 0; }
-.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; box-shadow: none; background: transparent; border-right: var(--cc-line); border-bottom: var(--cc-line); transform: none; overflow: visible; }
-/* A line on the grid's left and right as well, where the page's padding starts (the owner's, 6 December 2026). */
-.cc-bento > .cc-card.is-row-first:not(#cc-none):not(#cc-none-2) { border-left: var(--cc-line); }
-/* A row's line carried through the side padding, under the first and the last tile, so every line runs edge to edge. */
-.cc-bento > .cc-card.is-row-first::before, .cc-bento > .cc-card.is-row-last::before { content: ''; position: absolute; bottom: -1px; width: var(--cc-main-pad); border-bottom: var(--cc-line); pointer-events: none; }
-.cc-bento > .cc-card.is-row-first::before { left: calc(-1 * var(--cc-main-pad)); }
-.cc-bento > .cc-card.is-row-last::before { right: calc(-1 * var(--cc-main-pad)); }
-.cc-bento > .cc-card.is-row-first.is-row-last::before { width: auto; left: calc(-1 * var(--cc-main-pad)); right: calc(-1 * var(--cc-main-pad)); }
-/* The name with room under it, level with the arrow: one 24px line, the arrow's 16px centred on it. A row's first name
-   starts where the page's title does, its last arrow ends where the page's padding begins, as a table's row does. */
-.cc-bento > .cc-card:not(#cc-none) > h3:not(#cc-none) { padding: var(--cc-space-m) calc(var(--cc-space-l) * 2 + var(--cc-mark)) var(--cc-space-xl) var(--cc-space-l); line-height: var(--cc-space-xl); font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); transition: color var(--cc-fast); }
-.cc-bento > .cc-card:hover > h3:not(#cc-none) { color: var(--cc-text); }   /* the name quiet under its component, full only on hover */
-.cc-bento > a.cc-card:not(#cc-none)::after { opacity: 0; transition: opacity var(--cc-fast); }
-.cc-bento > a.cc-card:not(#cc-none):hover::after, .cc-bento > a.cc-card:not(#cc-none):focus-visible::after { opacity: 1; }   /* its arrow only on hover: the whole box is the link */   /* a name the size of the page's controls, never a heading's (the owner's, 6 December 2026) */
-.cc-bento > a.cc-card:not(#cc-none)::after { bottom: calc(var(--cc-space-xl) + (24px - var(--cc-mark)) / 2); right: var(--cc-space-l); }
-
-.cc-bento > .cc-card:not(#cc-none):not(#cc-none-2):hover { position: relative; z-index: 1; background: transparent; border-right-color: var(--cc-text-2); border-bottom-color: var(--cc-text-2); box-shadow: 0 calc(0px - var(--cc-line-width, 1px)) 0 0 var(--cc-text-2), calc(0px - var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2), calc(0px - var(--cc-line-width, 1px)) calc(0px - var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* hovered, the box's four lines light up, never its fill (the owner's, 6 December 2026): its own right and bottom, and the neighbours' lines above and to its left drawn over */
-.cc-bento > .cc-card.is-row-first:not(#cc-none):not(#cc-none-2):hover { border-left-color: var(--cc-text-2); box-shadow: 0 calc(0px - var(--cc-line-width, 1px)) 0 0 var(--cc-text-2); }   /* the first in its row has a left line of its own */
-.cc-bento > .cc-card.is-top:not(#cc-none):not(#cc-none-2):hover { box-shadow: inset 0 var(--cc-line-width, 1px) 0 0 var(--cc-text-2), calc(0px - var(--cc-line-width, 1px)) 0 0 0 var(--cc-text-2); }   /* the top row: the bar above sits over the line above it, so its top is drawn just inside */
-.cc-bento > .cc-card.is-top.is-row-first:not(#cc-none):not(#cc-none-2):hover { box-shadow: inset 0 var(--cc-line-width, 1px) 0 0 var(--cc-text-2); }
-.cc-bento > .cc-card:not(#cc-none) > .cc-thumb { background: transparent; }
-.cc-bento > .cc-card:not(#cc-none) > h3 { border-top: 0; background: transparent; }
-.cc-bento > .cc-card:not(#cc-none) > :last-child { background: transparent; }
+/* Components as a bento: its tiles are the component grid's (.cc-cgrid, 03-every-switch-on-the-page-is-the-system-s.css),
+   the same as a token's Edit value shows (the owner's, 9 December 2026). */
 /* The view's own bar, where a page's filters sit: a line above and under it across the main column, nothing between. */
-.cc-cards-filter:not(#cc-none) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); box-sizing: border-box; min-height: var(--cc-head-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }
-.cc-cards-find:not([hidden]) { display: flex; align-items: center; }
+.cc-cards-filter:not(#cc-none) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); box-sizing: border-box; min-height: var(--cc-bar-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }
 .cc-card-cell { display: none; }
 @media (max-width: 1100px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .cc-card-grid.cc-showroom-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -289,8 +256,8 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 .cc-view-ic:hover { color: var(--cc-text); } .cc-view-ic:hover .cc-view-ic-in { background: var(--cc-nav-hover); }
 .cc-view-ic.is-on { color: var(--cc-text); } .cc-view-ic.is-on .cc-view-ic-in { background: var(--cc-nav-chosen, var(--cc-nav-on)); }
 .cc-view-ic:focus-visible .cc-view-ic-in { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-.cc-view-in { animation: cc-view-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes cc-view-in { from { opacity: 0; transform: translateY(var(--cc-space-xs)); } to { opacity: 1; transform: none; } }
+.cc-view-in { animation: cc-view-in 0.15s ease-out; }
+@keyframes cc-view-in { from { opacity: 0; } to { opacity: 1; } }   /* a quick fade, never a move (the owner's, 9 December 2026) */
 @media (prefers-reduced-motion: reduce) { .cc-view-in { animation: none; } .cc-view-ic-in { transition: none; } }
 /* The Name column's search (the owner's, 3 December 2026): a mark beside the column's name, the head turning into the
    page's search field while it is used */
@@ -337,3 +304,7 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 /* The same on a laptop beside the menu (fitted, 35-every-table-sorts.js): while every column still fits, the row is
    shared as wide, never by what each column holds. */
 .cc-cards-table table.cc-fit:not(.cc-fit-cut):not(.cc-fit-tight) { table-layout: fixed !important; }
+/* The Components grid's lines edge to edge, as the bars' are, its tiles inside the page's margin (the owner's, 9 December
+   2026): the grid out past the margin, the margin given back inside it, as far under the bar as the table is, its own top
+   line across. */
+#components .cc-cgrid:not(.cc-card-grid--list):not(#cc-none):not(#cc-none-2) { margin-inline: calc(-1 * var(--cc-main-pad)); padding-inline: var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-line-width, 1px)); }

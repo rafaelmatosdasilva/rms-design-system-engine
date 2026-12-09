@@ -708,7 +708,7 @@
     },
     openPanel: function (o) {
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], title: o.title || '', sub: o.sub || '', body: o.body || '' });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], purpose: o.purpose, title: o.title || '', sub: o.sub || '', body: o.body || '' });
       panelShow(m, o.from || document.activeElement);
       // Its own address when it has one (panel=<key>), as every panel has: written as it opens, taken off as it closes.
       m._key = o.key || null; if (o.key) setHashQuery({ panel: o.key });

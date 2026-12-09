@@ -212,7 +212,7 @@
 .cc-dep-go .cc-dep-sub:not(#cc-none):not(#cc-none-2) { flex: 1 1 0; min-width: 0; }
 
 /* A node's icon dimmed till it is chosen or lit (the owner's, 6 December 2026). */
-.cc-dep-go .cc-dep-kind:not(#cc-none) { opacity: 0.45; }
+.cc-dep-go .cc-dep-kind:not(#cc-none) { opacity: var(--cc-kind-dim); }
 .cc-dep-go[aria-pressed="true"] .cc-dep-kind:not(#cc-none), .cc-dep-node.is-lit .cc-dep-kind:not(#cc-none) { opacity: 1; }
 
 .cc-dep-body:not(#cc-none) { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* the first node's top line on the heads' line: one line, never two (the owner's, 6 December 2026) */
@@ -240,17 +240,9 @@
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
 .cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
-.cc-wi-head .cc-wi-mode { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
-.cc-wi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: var(--cc-space-l); }   /* the cards 16px apart, each its own name inside (the owner's, 7 December 2026: more room between them) */
-.cc-wi-item { margin: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* a card: the preview and its component's name together, one line round both (the owner's, 7 December 2026) */
-.cc-wi-item > .cc-wi-stage:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; }   /* the card draws the edge */
-.cc-wi-item > figcaption:not(#cc-none) { padding: var(--cc-space-s) var(--cc-space-m); border-top: var(--cc-line); }   /* its name under the preview, inside the card */
-.cc-wi-view { position: relative; height: calc(var(--cc-space-xxl) * 5); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
+.cc-wi-head :is(.cc-wi-mode, .cc-wi-also) { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
+.cc-wi-view { position: relative; height: var(--cc-cgrid-stage-h); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
 .cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
-.cc-wi-item figcaption { display: flex; align-items: baseline; gap: var(--cc-space-s); min-width: 0; font-size: var(--cc-xs); }
-/* The name quiet, as a label under its picture: muted, no underline until the pointer is on it. */
-.cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):hover, .cc-wi-item figcaption a:not(#cc-none):not(#cc-none-2):focus-visible { color: var(--cc-text); text-decoration: underline; }
 .cc-wi-view.is-probing, .cc-wi-view.is-probing * { transition: none !important; animation: none !important; }
 .cc-wi-unseen { margin-left: auto; flex: none; color: var(--cc-muted); opacity: 0.8; cursor: help; }
 
@@ -258,15 +250,15 @@
    each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
 .cc-wi-form .pg-controls > .pg-ctl:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); padding-bottom: var(--cc-space-m); }
 .cc-wi .cc-ts-colour.cc-input:not(#cc-none):not(#cc-none-2) { padding-block: var(--cc-space-xs); padding-left: var(--cc-space-s); row-gap: var(--cc-space-xs); }   /* its value and its mode 4px apart (the owner's, 7 December 2026); the swatch the small control's 32px, so it sits the same 9px from the top, bottom and left edge: 8px left = 4px + half of (40px rows - 32px swatch) */
-.cc-wi .cc-ts-colour input[type="color"]:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-control-h-s) + var(--cc-space-xs)); height: calc(var(--cc-control-h-s) + var(--cc-space-xs)); }   /* 4px over a small control (the owner's, 7 December 2026) */
-.cc-wi .cc-ts-colour.cc-input.cc-wi-mode-field:not(#cc-none):not(#cc-none-2) { min-height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + 2 * var(--cc-space-s) + 2 * var(--cc-line-width, 1px)); }   /* as much room above and below the swatch as at its left */
+.cc-wi .cc-ts-colour input[type="color"]:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-control-h-s) + var(--cc-space-xs) + var(--cc-space-xxs)); height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + var(--cc-space-xxs)); }   /* 6px over a small control, its foot level with its mode's name (the owner's, 7 and 9 December 2026) */
+.cc-wi .cc-ts-colour.cc-input.cc-wi-mode-field:not(#cc-none):not(#cc-none-2) { min-height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + var(--cc-space-xxs) + 2 * var(--cc-space-s) + 2 * var(--cc-line-width, 1px)); }   /* as much room above and below the swatch as at its left */
 .cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: var(--cc-space-m); color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
 .cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: var(--cc-lh-tight); }
 .cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
 /* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
 .cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* each component's area edged by the page's line, so where one ends and the next begins reads on any page colour (the owner's, 7 December 2026) */
 .cc-wi-stage.is-both > .cc-wi-view + .cc-wi-view:not(#cc-none) { border-left: var(--cc-line); }   /* Both: its Light and Dark halves parted by the same line */
-.cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; }
+.cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; height: auto; min-height: var(--cc-cgrid-stage-h); }   /* as tall as its tile's stage, stretched with it */
 .cc-wi-stage > .cc-wi-view[hidden] { display: none; }
 /* Each half's mode named in the page's own label face, JetBrains Mono, never the system's font the stage carries (the owner's, 7 December 2026). */
 .cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh-tight); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
@@ -285,10 +277,8 @@
   #cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2) { padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* the cards clear of the scroll bar by the room they keep between them, the bar's room kept so nothing moves when it shows (the owner's, 7 December 2026) */
   #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { position: sticky; top: 0; z-index: 3; }   /* stacked (narrow), the panel's own sticky heads stand */
 }
-#cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-sizing: border-box; min-height: calc(var(--cc-control-h) + var(--cc-space-s)); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
+#cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { box-sizing: border-box; min-height: var(--cc-bar-h); display: flex; align-items: center; margin-top: 0; padding-top: 0; padding-bottom: 0; border-bottom: var(--cc-line); margin-bottom: var(--cc-space-m); }
 #cc-whatif-panel :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect:first-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; }   /* the head on its half's top edge, where it stays as the half scrolls */
-.cc-wi-grid { grid-auto-flow: row dense; }   /* a wide card on its own row leaves no hole: the next small ones fill in */
-.cc-wi-item.is-wide { grid-column: 1 / -1; }
 /* No line but the heads' (the owner's, 7 December 2026): none under the last row, none between the sections. */
 .cc-wi-form .pg-controls > .pg-ctl:last-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-bottom: 0; }
 .cc-wi-form > .pg-inspect + .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-top: 0; }
@@ -331,3 +321,18 @@
   .cc-dep-node:is(.is-at, .is-lit, :has(> .cc-dep-go[aria-pressed="true"])) { animation: cc-dep-round var(--cc-move-quick); }
   .cc-dep-node:is(.is-at, .is-lit) > .cc-cell-acts { animation: cc-dep-acts-in var(--cc-move-quick); }   /* a node drawn chosen or lit, in every column: its chain fills in with it */
 }
+/* A node's states the Tokens table's rows' own (the owner's, 9 December 2026): at rest on the page, --cc-a2 under the
+   pointer, --cc-a3 pressed and chosen (hovered too), its kind's icon full under the pointer as a row's is. */
+.cc-dep-map .cc-dep-node > .cc-btn.cc-dep-go:not([aria-pressed="true"]):is(:hover, .cc-is-hover):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { background-color: var(--cc-a2); }
+.cc-dep-map .cc-dep-node > .cc-btn.cc-dep-go:is(:active, [aria-pressed="true"], [aria-pressed="true"]:hover):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { background-color: var(--cc-a3); }
+.cc-dep-map .cc-dep-node > .cc-dep-go:is(:hover, .cc-is-hover) .cc-dep-kind:not(#cc-none):not(#cc-none-2) { opacity: 1; }
+/* The affected components right under their head's line, that line their top: never a second line under it (the owner's,
+   9 December 2026). */
+#cc-whatif-panel .pg-inspect-head:has(+ .cc-cgrid):not(#cc-none):not(#cc-none-2) { margin-bottom: 0; }
+#cc-whatif-panel .pg-inspect-head + .cc-cgrid:not(#cc-none):not(#cc-none-2) { border-top: 0; }
+/* The affected components' lines out to the panel's right edge, as a page's run to the window's, the components where they
+   were (the owner's, 9 December 2026): the column scrolls at the panel's edge, the panel's margin given back inside it;
+   the head and the grid reach out over that margin, their lines with them, their content held in by as much. */
+#cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-right: calc(-1 * var(--cc-page-x)); padding-right: calc(var(--cc-page-x) + var(--cc-space-m)); }
+#cc-whatif-panel .cc-wi-preview :is(.cc-wi-head, .cc-cgrid):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-right: calc(-1 * (var(--cc-page-x) + var(--cc-space-m))); padding-right: calc(var(--cc-page-x) + var(--cc-space-m)); }
+#cc-whatif-panel .cc-wi-preview .cc-cgrid:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-right: calc(var(--cc-page-x) + var(--cc-space-m) + var(--cc-line-width, 1px)); }

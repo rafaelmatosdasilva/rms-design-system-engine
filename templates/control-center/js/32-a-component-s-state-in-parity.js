@@ -376,7 +376,7 @@
     if (!w) { frame.classList.remove('is-ready'); frame._base = panelBase(); frame._loaded = false; frame.src = frame._base + path; }
     frame.setAttribute('data-at', panelBase() + path);   // the address shown inside, loaded or only routed to
     todoLink();
-    m.classList.remove('is-parked'); m.hidden = false; m._from = from || null; document.documentElement.classList.add('cc-panel-open');
+    m.classList.remove('is-parked'); m.hidden = false; m._from = from || null; panelLock();
     m._open = true;
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (m._open) m.classList.add('is-open'); }); });   // unless closed in the meantime
     m.querySelector('.cc-comp-panel-box').focus({ preventScroll: true });   // the dialog itself, so no ring shows on its close button; Tab reaches it next

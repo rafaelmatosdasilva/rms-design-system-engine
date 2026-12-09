@@ -368,8 +368,27 @@
       };
       // A colour is tried in each of the system's colour modes, as the theme editor sets a token: a Light and a Dark field,
       // each a swatch, its value and its way back (the owner's, 7 December 2026). Any other token has one value.
-      var AX = (CC.axes || []).filter(function (a) { return a.colour && a.attr && (a.values || []).length > 1; })[0] || null;
-      var MODES = hex && AX ? AX.values.slice().sort(function (a, b) { return /dark|night/i.test(a.label) - /dark|night/i.test(b.label); }) : [];
+      // Any other token is tried in each mode of the axis it differs on (the owner's, 9 December 2026: a size that is 24px
+      // on Desktop and 32px on Phone has a field for each), never one value standing for them all.
+      var TK = ((window.CC && CC.allVars) || []).filter(function (t) { return t.var === n.v; })[0] || null;
+      var differsOn = function (a) {
+        var tm = (TK && TK.modes) || [], tv = (TK && TK.values) || [], lab = a.values.map(function (v) { return String(v.label).toLowerCase(); });
+        var mine = tm.map(function (m, i) { return lab.indexOf(String(m).toLowerCase()) >= 0 ? tv[i] : null; }).filter(function (x) { return x != null; });
+        return mine.length > 1 && mine.some(function (x) { return x !== mine[0]; });
+      };
+      var AX = (CC.axes || []).filter(function (a) { return a.attr && (a.values || []).length > 1 && (hex ? a.colour : !a.colour && differsOn(a)); })[0] || null;
+      // The system's other axes the components are drawn in, each with its own switch when it applies (the owner's, 9
+      // December 2026: a mode and a breakpoint to choose): a size token's components in Light or Dark, a colour's at a
+      // breakpoint. Each opens on the page's own (its theme, its size).
+      // Only an axis the token takes a value on (the owner's, 9 December 2026: a breakpoint switch only for a token with
+      // breakpoints), so a colour with one value at every size has no breakpoint switch.
+      var ALSO = (CC.axes || []).filter(function (a) { return a.attr && (a.values || []).length > 1 && (!AX || a.attr !== AX.attr) && differsOn(a); });
+      var alsoNow = {};
+      var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = /dark/.test(h.getAttribute('data-cc-scheme') || '') ? 'dark' : 'light'; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
+      // A mode's icon, the page's own (VIEW_MARK): a sun or a moon for a colour mode, the playground's device for a
+      // breakpoint named for one (the owner's, 9 December 2026: the same icons as the component's Playground).
+      var modeMark = function (m) { var w = String(m.value + ' ' + m.label).toLowerCase(); return /dark|night/.test(w) ? 'dark' : /light|day/.test(w) ? 'light' : ['desktop', 'laptop', 'tablet', 'phone', 'watch'].filter(function (d) { return w.indexOf(d) >= 0; })[0] || ''; };
+      var MODES = AX ? (AX.colour ? AX.values.slice().sort(function (a, b) { return /dark|night/i.test(a.label) - /dark|night/i.test(b.label); }) : AX.values.slice()) : [];
       // Its value now in a mode, read where that mode is drawn (inside the brand, as a preview is).
       var readIn = function (m) { var pr = document.createElement('div'); pr.className = 'cc-wi-view'; pr.style.cssText = 'position:absolute;visibility:hidden'; pr.setAttribute(AX.attr, m.value); document.body.appendChild(pr); var v = getComputedStyle(pr).getPropertyValue(n.v).trim(); pr.remove(); return v; };
       var FIELDS = MODES.length ? MODES.map(function (m) { return { key: m.value, label: m.label, now: readIn(m) || now }; }) : [{ key: '', label: '', now: now }];
@@ -387,16 +406,17 @@
       // A number (a size, a radius, a time, a share) is set as the theme editor sets one (the owner's, 7 December 2026): a
       // slider beside the number, − and + at its ends, its unit after it; the value tried is the number in that unit.
       var numOf = function (v) { var m = /^(-?\d*\.?\d+)(px|rem|em|%|ms|s|vw|vh)?$/.exec(String(v || '').trim()); return m ? { n: parseFloat(m[1]), unit: m[2] || '' } : null; };
-      var NUM = !hex && FIELDS.length === 1 ? numOf(FIELDS[0].now) : null;
+      var NUM = !hex && FIELDS.every(function (f) { var x = numOf(f.now), y = numOf(FIELDS[0].now); return x && y && x.unit === y.unit; }) ? numOf(FIELDS[0].now) : null;
+      if (NUM) NUM.n = Math.max.apply(null, FIELDS.map(function (f) { return numOf(f.now).n; }));   // the range reaches past the largest mode's value
       var NUM_STEP = NUM ? ({ rem: 0.125, em: 0.125, ms: 10, s: 0.05 }[NUM.unit] || (NUM.n % 1 ? 0.1 : 1)) : 1;
       var NUM_MAX = NUM ? Math.max(NUM.unit === '%' ? 200 : NUM.unit === 'ms' ? 1000 : NUM.unit === 's' ? 2 : /r?em/.test(NUM.unit) ? 4 : NUM.unit ? 64 : 4, Math.ceil(NUM.n * 3)) : 0;
       var WI_MINUS = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8"/></svg>', WI_PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
       var numHTML = function (f) {
-        var say = 'value of ' + n.v;
-        return '<span class="cc-ts-range cc-wi-range"><input type="range" class="cc-wi-slide" min="' + Math.min(0, NUM.n) + '" max="' + NUM_MAX + '" step="' + NUM_STEP + '" value="' + NUM.n + '" aria-label="' + esc(say) + '">'
-          + '<label class="cc-ts-num cc-input cc-wi-mode-field" for="cc-wi-val-0" data-mode="' + esc(f.key) + '">'   // a click in the field goes to its number, never to its −
+        var say = (f.label ? f.label + ' ' : '') + 'value of ' + n.v, i = FIELDS.indexOf(f), fn = numOf(f.now) || NUM;
+        return '<span class="cc-ts-range cc-wi-range"><input type="range" class="cc-wi-slide" min="' + Math.min(0, fn.n) + '" max="' + NUM_MAX + '" step="' + NUM_STEP + '" value="' + fn.n + '" aria-label="' + esc(say) + '">'
+          + '<label class="cc-ts-num cc-input cc-wi-mode-field" for="cc-wi-val-' + i + '" data-mode="' + esc(f.key) + '">'   // a click in the field goes to its number, never to its −
           + '<button type="button" class="cc-btn cc-btn--icon cc-ts-step-btn cc-wi-step" data-step="-1" aria-label="Less">' + WI_MINUS + '</button>'
-          + '<input type="number" class="cc-ts-hex cc-wi-num" id="cc-wi-val-0" step="' + NUM_STEP + '" value="' + NUM.n + '" aria-label="' + esc(say + (NUM.unit ? ' in ' + NUM.unit : '')) + '">'
+          + '<input type="number" class="cc-ts-hex cc-wi-num" id="cc-wi-val-' + i + '" step="' + NUM_STEP + '" value="' + fn.n + '" aria-label="' + esc(say + (NUM.unit ? ' in ' + NUM.unit : '')) + '">'
           + (NUM.unit ? '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(NUM.unit) + '</span>' : '')
           + '<input type="hidden" class="cc-wi-val" value="' + esc(f.now) + '"><span class="cc-wi-link" hidden></span>'
           + '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-wi-undo" title="Back to where it started" aria-label="Back to where it started" hidden>' + WI_RESET + '</button>'
@@ -415,8 +435,10 @@
         // As the theme editor's rows (the owner's, 7 December 2026): the token's value in each mode on one line, as a colour
         // is set there, and under it the switch between the values tried (After) and the ones it has now (Before).
         + panelCard('Value', '<div class="pg-controls">'
-          + '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-0">' + esc(FIELDS.length > 1 ? 'Colour' : 'Value') + '</label><div class="cc-ts-field">'
-          + (FIELDS.length > 1 ? '<div class="cc-ts-pair">' + FIELDS.map(fieldHTML).join('') + '</div>' : fieldHTML(FIELDS[0])) + '</div></div>'
+          // A number in several modes: a row for each, named by its mode (Desktop, Phone), as a colour's pair is named.
+          + (NUM && FIELDS.length > 1 ? FIELDS.map(function (f, i) { return '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-' + i + '">' + esc(f.label) + '</label><div class="cc-ts-field">' + fieldHTML(f) + '</div></div>'; }).join('')
+            : '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-0">' + esc(FIELDS.length > 1 ? 'Colour' : 'Value') + '</label><div class="cc-ts-field">'
+              + (FIELDS.length > 1 ? '<div class="cc-ts-pair">' + FIELDS.map(fieldHTML).join('') + '</div>' : fieldHTML(FIELDS[0])) + '</div></div>')
           + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-cmp-l" for="cc-wi-cmp">Compare</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" id="cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
           + '</div>'
           + '')
@@ -432,28 +454,34 @@
         // Light, Dark and Both as icons, a sun, a moon and a half (the owner's, 7 December 2026), in the page's one icon
         // switch; a mode with no icon of its own (not light or dark) keeps the switch of words.
         + (MODES.length ? '<div class="cc-wi-mode">' + (function () {
-          var items = MODES.map(function (m) { var k = /dark/i.test(m.value + ' ' + m.label) ? 'dark' : /light/i.test(m.value + ' ' + m.label) ? 'light' : ''; return { v: m.value, label: m.label, mark: k }; }).concat([{ v: BOTH, label: 'Both', mark: 'both' }]);
+          var items = MODES.map(function (m) { return { v: m.value, label: m.label, mark: modeMark(m) }; }).concat([{ v: BOTH, label: MODES.length > 2 ? 'All' : 'Both', mark: AX && AX.colour ? 'both' : 'bento' }]);
           return items.every(function (o) { return o.mark; }) ? viewSwitchHTML(items, 'Components drawn in', null) : segHTML(items, 'Components drawn in');
         })() + '</div>' : '')
+        + ALSO.map(function (a, i) {
+          alsoNow[a.attr] = alsoPage(a);
+          var items = a.values.map(function (m) { return { v: m.value, label: m.label, mark: modeMark(m) }; });
+          var say = a.colour ? 'Mode' : 'Breakpoint';
+          return '<div class="cc-wi-also" data-ax="' + i + '">' + (items.every(function (o) { return o.mark; }) ? viewSwitchHTML(items, 'Components drawn in ' + say, null) : segHTML(items, 'Components drawn in ' + say)) + '</div>';
+        }).join('')
         + '</div>'
-        + '<div class="cc-wi-grid">' + cs.map(function (c) {
+        // The component grid (cgridItemHTML), the same tiles as the Components page's: the drawing over the name.
+        + cgridHTML(cs.map(function (c) {
           var t = through(c), pr = prep(c);
           // One view in each mode on one stage: one shown at a time, or both side by side, Light then Dark (Both).
-          return '<figure class="cc-wi-item" data-c="' + esc(c.id) + '"><div class="cc-wi-stage">' + (MODES.length ? MODES.map(function (m) { return '<div class="cc-wi-view cc-wi-after" data-m="' + esc(m.value) + '" data-label="' + esc(m.label) + '"></div>'; }).join('') : '<div class="cc-wi-view cc-wi-after"></div>') + '</div>'
-            // Its caption only the component's name, quiet; the part, the alias it reads through and why a card cannot show
-            // the change are the name's tip, so the grid reads as components, not as text (the owner's, 7 December 2026).
-            + (function () {
-              var why = pr.unseen ? (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') : '';
-              var tip = [pr.say ? 'Part: ' + pr.say : '', t ? 'Through ' + t : '', why].filter(Boolean).join('\n');
-              return '<figcaption><a href="#' + cid(c.name) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(c.name) + '</a>' + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">Not drawn</span>' : '') + '</figcaption>';
-            })() + '</figure>';
-        }).join('') + '</div></div></div>';
+          var views = MODES.length ? MODES.map(function (m) { return '<div class="cc-wi-view cc-wi-after" data-m="' + esc(m.value) + '" data-label="' + esc(m.label) + '"></div>'; }).join('') : '<div class="cc-wi-view cc-wi-after"></div>';
+          // Its caption only the component's name, quiet; the part, the alias it reads through and why a card cannot show
+          // the change are the name's tip, so the grid reads as components, not as text (the owner's, 7 December 2026).
+          var why = pr.unseen ? (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') : '';
+          var tip = [pr.say ? 'Part: ' + pr.say : '', t ? 'Through ' + t : '', why].filter(Boolean).join('\n');
+          return cgridItemHTML({ href: '#' + cid(c.name), cls: 'cc-wi-item', attrs: ' data-c="' + esc(c.id) + '"' + (tip ? ' title="' + esc(tip) + '"' : ''), stageCls: 'cc-wi-stage', stage: views,
+            name: esc(c.name) + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">Not drawn</span>' : '') });
+        }), 'cc-wi-grid') + '</div></div>';
       // A token no component shows: its value still edited, the components' side saying so in the page's one empty state.
       if (!cs.length) grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(0) + '</span></div><div class="cc-empty" role="note">' + emptyHTML('none', 'No component shows it', 'Nothing on this page draws with it, so there is nothing to preview. Its new value still applies wherever it is used.') + '</div></div></div>';
       // Named as the token's own panel names it: its exported name, Figma's path under it, its groups and Edit value as the
       // trail (the owner's, 8 December 2026: the title is the token being edited).
       var tkName = n.v && window.CC_TK && CC_TK.name ? CC_TK.name(n.v) : n.name;
-      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, title: tkName, sub: tkName !== n.name ? n.name : '', crumbs: ['Tokens'].concat(n.name.split('/').slice(0, -1)).concat(['Edit value']), from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
+      var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, purpose: 'Edit value', title: tkName, sub: tkName !== n.name ? n.name : '', crumbs: ['Tokens'].concat(n.name.split('/').slice(0, -1)).concat(['Edit value']), from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
       // Each alias in the chain is read again on each view tried, so the value runs through it: in the view's own mode only,
       // where the alias reads the chain in that mode. An alias that reads it in Light alone keeps its own Dark value in a
@@ -493,22 +521,11 @@
             if (differs(v, k2)) { hit = opts[oi]; k = k2; } else { v.replaceChild(k, k2); }
           }
           // Said on the card: the variant drawn, or that this mode does not read the token (only another mode does).
-          var md = v.getAttribute('data-label') || '', a0 = f0.querySelector('figcaption a'), tag = f0.querySelector('.cc-wi-still[data-m="' + md + '"]');
+          var md = v.getAttribute('data-label') || '', a0 = f0, tag = f0.querySelector('.cc-wi-still[data-m="' + md + '"]');
           if (hit && a0) a0.title = ('Drawn as ' + hit.label + '\n' + (a0.title || '')).trim();
-          if (!hit && md && !tag && !f0.querySelector('.cc-wi-unseen')) { var sp = document.createElement('span'); sp.className = 'cc-wi-unseen cc-wi-still'; sp.setAttribute('data-m', md); sp.textContent = 'Unchanged in ' + md; sp.title = 'Drawn in ' + md + ', no part of it reads this token: it reads it in another mode, or in a state or part this drawing does not hold.'; f0.querySelector('figcaption').appendChild(sp); }
+          if (!hit && md && !tag && !f0.querySelector('.cc-wi-unseen')) { var sp = document.createElement('span'); sp.className = 'cc-wi-unseen cc-wi-still'; sp.setAttribute('data-m', md); sp.textContent = 'Unchanged in ' + md; sp.title = 'Drawn in ' + md + ', no part of it reads this token: it reads it in another mode, or in a state or part this drawing does not hold.'; f0.querySelector('.cc-cgrid-name').appendChild(sp); }
         } else if (f0) { var t0 = f0.querySelector('.cc-wi-still[data-m="' + (v.getAttribute('data-label') || '') + '"]'); if (t0) t0.remove(); }
-        // Each card fits its component (the owner's, 7 December 2026): one wider than its stage takes the whole row, one
-        // taller has a taller stage, and a small one is drawn up to fill about half its stage, so its details show; a
-        // tiny one (a highlight's 8px square) up to four times, any other up to twice, never past the room it has.
-        // One that stretches to its room (a list row, a bar) and has no width of its own to keep (its card measured on a
-        // page not shown) is drawn as wide as a card, never as wide as the stage with its content lost in it.
-        if (!k.style.width && (k.offsetWidth >= v.clientWidth - 1 || !k.offsetWidth)) k.style.width = '20rem';   // a line (dividerLine) has no width at all until given one
-        var w = k.offsetWidth || 1, h = k.offsetHeight || 1, f = v.closest('.cc-wi-item');
-        if (f && w > v.clientWidth - 24) f.classList.add('is-wide');
-        if (h > v.clientHeight - 32) v.style.height = Math.min(h + 48, 520) + 'px';
-        var fit = Math.min((v.clientWidth - 24) / w, (v.clientHeight - 32) / h), want = Math.min(0.5 * v.clientWidth / w, 0.5 * v.clientHeight / h);
-        var s = Math.min(w < 24 && h < 24 ? 4 : 2, fit, Math.max(1, want));
-        k.style.transform = 'scale(' + Math.max(0.1, s).toFixed(3) + ')';
+        cgridFit(v, k);   // each tile sized to its component, as every grid's are (00-start.js)
       };
       var fill = function () {
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
@@ -521,7 +538,8 @@
       // are drawn in one mode at a time, the page's own as it opens, and the one whose field is being changed.
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode [data-v]');
       // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
-      var pageMode = function () { var h = document.documentElement, dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
+      // It opens in the mode the page is in (the owner's, 9 December 2026): its light or dark, or its size.
+      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
       var shown = MODES.length ? pageMode() : '';
       var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo'), link: box.querySelector('.cc-wi-link'), num: box.querySelector('.cc-wi-num'), slide: box.parentNode.querySelector('.cc-wi-slide'), steps: box.querySelectorAll('.cc-wi-step') }; });
       var drawn = null;
@@ -531,6 +549,10 @@
           // Each view in its own mode, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
           var md = el.getAttribute('data-m') || shown, t = tried[md] || (MODES.length ? '' : tried['']);
           if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = /dark|night/i.test((el.getAttribute('data-label') || '') + ' ' + md) ? 'dark' : 'light'; }
+          ALSO.forEach(function (a) { var v = alsoNow[a.attr]; el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });   // and in the mode and breakpoint chosen
+          // An axis the token takes no value on (no switch for it): the page's own, so the components show as the control
+          // center does, dark in a dark one (the owner's, 9 December 2026).
+          (CC.axes || []).forEach(function (a) { if (!a.attr || (a.values || []).length < 2 || (AX && a.attr === AX.attr) || ALSO.indexOf(a) >= 0) return; var v = alsoPage(a); el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });
           rewire(el, md);   // its aliases as they read in the mode it is drawn in
           if (on && t && t !== (FIELDS.filter(function (f) { return f.key === md; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
         });
@@ -549,8 +571,9 @@
           b.undo.hidden = !on || !tried[b.f.key] || tried[b.f.key] === b.f.now;
           // Before is the value it has: shown, never changed there (the owner's, 7 December 2026). Only After is tried.
           b.txt.readOnly = !on; if (b.pk) b.pk.disabled = !on; b.box.classList.toggle('is-before', !on);
-          if (b.num) { var nv = numOf(v); if (nv && document.activeElement !== b.num) b.num.value = nv.n; if (nv) b.slide.value = nv.n; b.num.readOnly = !on; b.slide.disabled = !on; Array.prototype.forEach.call(b.steps, function (x) { x.disabled = !on; }); }
+          if (b.num) { var nv = numOf(v); if (nv && document.activeElement !== b.num) b.num.value = nv.n; if (nv) { b.slide.value = nv.n; ccRangeFill(b.slide); } b.num.readOnly = !on; b.slide.disabled = !on; Array.prototype.forEach.call(b.steps, function (x) { x.disabled = !on; }); }
         });
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-also [data-v]'), function (x) { var a = ALSO[+x.closest('.cc-wi-also').getAttribute('data-ax')], on2 = x.getAttribute('data-v') === alsoNow[a.attr]; if (x.closest('.cc-view-switch')) x.setAttribute('aria-pressed', on2 ? 'true' : 'false'); else segSelect(x, on2); });
         Array.prototype.forEach.call(segB, function (x) { if (x.closest('.cc-view-switch')) x.setAttribute('aria-pressed', x.getAttribute('data-v') === shown ? 'true' : 'false'); else segSelect(x, x.getAttribute('data-v') === shown); });
       };
       var loopsIn = function (md) {
@@ -583,6 +606,7 @@
         b.undo.addEventListener('click', function (e) { e.preventDefault(); set(b, ''); (b.num || b.txt).focus(); });
       });
       Array.prototype.forEach.call(segB, function (x) { x.addEventListener('click', function () { shown = x.getAttribute('data-v'); show(); }); });
+      Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-also [data-v]'), function (x) { x.addEventListener('click', function () { alsoNow[ALSO[+x.closest('.cc-wi-also').getAttribute('data-ax')].attr] = x.getAttribute('data-v'); show(); }); });
       if (MODES.length && typeof MutationObserver !== 'undefined') { var turn = new MutationObserver(function () { if (!root.isConnected) { turn.disconnect(); return; } if (shown !== BOTH && shown !== pageMode()) { shown = pageMode(); show(); } }); turn.observe(document.documentElement, { attributes: true, attributeFilter: ['data-cc-scheme', AX.attr] }); }
       var fold = root.querySelector('.cc-wi-fold');
       if (fold) fold.addEventListener('click', function () { var open = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', String(open)); root.querySelector('#cc-wi-changes').hidden = !open; });

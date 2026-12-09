@@ -15,7 +15,7 @@
 /* The default in place of a logo: the system's name in short, in the style of the Status page's own numbers
    (.cc-health-num) and 24px under their size (the owner's, 11 November 2026), on one line — the page measures it and
    drops the size to the width the menu gives it. */
-.cc-sidebar-header .cc-title.cc-wordmark { font-size: calc((var(--cc-h1) * 4 - var(--cc-space-l) - var(--cc-space-s)) * var(--cc-wordmark-fit, 1)); line-height: normal; white-space: nowrap; overflow: hidden; }   /* its own line height, as the big numbers have (.cc-health-num): a system whose line height is a length would cut it */
+.cc-sidebar-header .cc-title.cc-wordmark { font-size: calc((var(--cc-h1) * 4 - var(--cc-space-l) - var(--cc-space-s)) * var(--cc-wordmark-fit, 1)); line-height: var(--cc-lh-tight); white-space: nowrap; overflow: hidden; }   /* its own line height, as the big numbers have (.cc-health-num): a system whose line height is a length would cut it */
 .cc-sidebar-header:has(> .cc-wordmark) > p:last-child { margin-top: calc(var(--cc-space-xxs) - var(--cc-space-xs)); font-size: var(--cc-xs); }   /* what the guide is, a step smaller and 4px closer under the wordmark than under a name (the owner's, 11 November 2026) */
 .cc-nav { padding: var(--cc-space-s) 0; flex: 1; }
 .cc-nav a { display: flex; align-items: center; gap: var(--cc-space-s); font-size: var(--cc-m); /* the system's m text size, a step under l, in its strong weight as the tabs are */ color: var(--cc-text-2); text-decoration: none; line-height: var(--cc-lh); }
