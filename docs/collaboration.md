@@ -111,14 +111,14 @@ A full build tries every component's accessibility in a browser, so it takes min
 
 ### What's in it
 
-| Page | What you find there |
+| Area | What you find there |
 |---|---|
-| Overview | A card for each foundation and component, with a thumbnail drawn from your own code, and a search across everything |
-| Status | How far the system has come, in one number and by area, and everything still open with who acts and what to do |
-| Foundations | Tokens, components, templates, typography, iconography, motion, and what each token reaches |
-| Brand | The system as a brand (Identity) and the themes you make from your own tokens (Themes) |
-| Components | One page for each component, in areas you switch between |
-| Templates | Each page template, what it is made of and the frame it comes from, when you list templates |
+| Audit | What the engine finds in the system: Status (how far it has come, in one number and by area, and everything still open with who acts and what to do), Rules, Accessibility and Documentation |
+| Foundations | The system at a glance (Identity), the themes you make from your own tokens (Themes), Tokens, Typography, Motion and Iconography |
+| Components | A card for each component, each opening its own page, in areas you switch between |
+| Templates | A card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates |
+| Activity | What was decided (Decisions) and what changed (History) |
+| Adoption | What is made with the system (Prototypes), what it is asked for (Requests) and where it is used (Usage) |
 
 What every page shares:
 
@@ -235,7 +235,7 @@ Also on each component.
 
 ### Templates
 
-A template is a page frame in Figma made of your system's components, such as a settings page or a list with a side panel. List yours under `templates` in `ds-config.json` and the control center gets a Templates page. List none and the page is not there at all, nor in the menu: it is the one page a reader cannot start from the guide, so an empty one would ask for work nobody can do from there.
+A template is a page frame in Figma made of your system's components, such as a settings page or a list with a side panel. List yours under `templates` in `ds-config.json` and the control center gets a Templates page. List none and Templates says Coming soon, with what it will show once frames are listed, and nothing to press.
 
 - **What it is made of.** The components Figma places in it, in Figma's order. Each one with a page of its own is linked.
 - **Whether the code uses each one.** Each component says In the code, Not in the code, Kept out on purpose or In progress. It is the same answer the template check gives (Gate [17]).

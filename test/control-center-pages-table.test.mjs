@@ -34,6 +34,20 @@ test('every page is in the table once, in an area the menu has, with its name an
   assert.deepEqual([...areas].filter((a) => firstOf(a) >= 0).sort((x, y) => firstOf(x) - firstOf(y)), areas.filter((a) => firstOf(a) >= 0));
 });
 
+test('the six areas, each one word, none of a single page bar Components and Templates, which open their cards', () => {
+  const { AREAS, PAGES } = table();
+  // The owner's structure (2 December 2026).
+  assert.deepEqual(AREAS.map((a) => a[1]), ['Audit', 'Foundations', 'Components', 'Templates', 'Activity', 'Adoption']);
+  for (const [, label] of AREAS) assert.match(label, /^[A-Z][a-z]+$/, `${label}: one word`);
+  const inMenu = (a) => PAGES.filter((p) => p.area === a && p.menu !== false).map((p) => p.id);
+  assert.deepEqual(inMenu('audit'), ['status', 'rules', 'accessibility', 'documentation']);
+  assert.deepEqual(PAGES.filter((p) => p.area === 'foundations').map((p) => p.id), ['identity', 'themes', 'tokens', 'typography', 'motion', 'iconography']);
+  assert.deepEqual(inMenu('components'), ['components']);
+  assert.deepEqual(inMenu('templates'), ['templates']);
+  assert.deepEqual(inMenu('activity'), ['decisions', 'history']);
+  assert.deepEqual(inMenu('adoption'), ['prototypes', 'requests', 'usage']);
+});
+
 test('each page the parts build is one the table names, and each page the table names is built', () => {
   const { PAGE } = table();
   const named = new Set();

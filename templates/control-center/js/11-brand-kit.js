@@ -6,7 +6,7 @@
   // (the brand kit is drawn when it shows: lazyDraw)
   if (ALL_TOKENS.some(function (t) { return t.modes && t.values; })) {
     hr(); foundationLink('identity');
-    var bk = section('identity', 'Brand', 'Identity', null);
+    var bk = section('identity', 'Foundations', 'Identity', null);
     var bkOut = document.createElement('div'); bkOut.className = 'cc-bk'; bk.appendChild(bkOut);
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
     // A colour is any token whose value is one, whatever Figma scopes it to (a ramp scoped to strokes too is still colour).
@@ -1874,7 +1874,7 @@
   (function () {
     // Themes live in the Theme choice only (the owner's, 7 December 2026): no link in the menu; its Create new theme…
     // opens this page, which says what is coming.
-    hr(); var sec = section('themes', 'Brand', 'Themes', null);
+    hr(); var sec = section('themes', 'Foundations', 'Themes', null);
     sec.insertAdjacentHTML('beforeend', themesSoon());
   })();
   // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each

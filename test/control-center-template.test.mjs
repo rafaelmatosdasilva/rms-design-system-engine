@@ -582,7 +582,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Its header: only its version and when it last changed (with the time), its links at the top right, no issue link.
     assert.doesNotMatch(await run(`(document.querySelector('#c-chip .pg-facts') || {}).textContent || ''`), /Figma|Accessibility|Used in/);
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-header').textContent`), /Report an issue/);
-    // Its card on the Components page (a page of Foundations since 3 December 2026): the name only, no line on Figma or accessibility.
+    // Its card on the Components page (an area of its own since 8 December 2026): the name only, no line on Figma or accessibility.
     assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
     // word said to a screen reader (componentStates), and the page no line about it.
@@ -860,8 +860,8 @@ test('a page with nothing to show keeps its place in the menu and says so; Proto
   for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'iconography']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
   assert.match(tpl, /emptyPage\('tokens'[^\n]*askHTML\(ENGINE \+ ' refresh the Figma data'/, 'a request only where the engine answers it');
   assert.doesNotMatch(tpl, /emptyPage\('(rules|documentation|accessibility|history)'[^\n]*askHTML/, 'a page that fills on its own has no request');
-  // Templates with nothing is an empty page too, and asks for the link to the frames that fill it (--templates-from).
-  assert.match(tpl, /emptyPage\('templates'[^\n]*askHTML\(ENGINE \+ ' use these Figma frames as page templates '/, 'Templates asks for its frames');
+  // Templates with nothing is Coming soon, as Usage is (the owner's, 8 December 2026).
+  assert.match(tpl, /soonPage\('templates', /, 'Templates with none is Coming soon');
   assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/, 'Templates in the menu only when there are templates, a page each');
   // Each page's place is its area's (the owner's, 3 December 2026): Prototypes, Requests and Usage in Adoption.
   assert.match(tpl, /\{ id: 'prototypes', label: 'prototypes', area: 'adoption'[^\n]*\n\s*\{ id: 'requests', label: 'requests', area: 'adoption'[^\n]*\n\s*\{ id: 'usage', label: 'usage', area: 'adoption'/, 'in the table of pages (00-start.js), in that order');
