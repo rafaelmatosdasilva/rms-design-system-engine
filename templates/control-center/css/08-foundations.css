@@ -97,11 +97,14 @@
 .cc-ty-sample { color: var(--cc-text); }
 .cc-ty-bp { display: inline-block; min-width: calc(var(--cc-space-xxl) * 2); margin-right: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }   /* the breakpoint a value is for */
 .cc-ty-table td:not(.cc-ty-sample) { white-space: nowrap; }   /* a value on one line: with no room, its column leaves for the row's panel, never wraps */
-.cc-ty-sample { min-width: calc(var(--cc-space-xxl) * 6); }
 .cc-ty-table :is(th, td):first-child { width: 1%; }   /* the style's name takes only its own width (the owner's, 3 December 2026) */
-.cc-ty-table thead :is(th, button):has(> .cc-tk-th-mod) { flex-wrap: wrap; }
-.cc-ty-table .cc-tk-th-mod:not(#cc-none) { flex-basis: 100%; display: block; margin-bottom: var(--cc-space-xxs); color: var(--cc-text); }   /* a part's name over its first breakpoint, as a modifier's is on Tokens */
-.cc-ty-th-again:not(#cc-none) { position: absolute; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }   /* the part said again for a row's panel, unseen in the head */
+.cc-ty-table .cc-ty-sample { width: 100%; max-width: 0; }   /* the preview takes the room the values leave */
+.cc-ty-sample > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }   /* each sample one line, cut where its room ends: the row's panel draws it whole (the owner's, 9 December 2026) */
+.cc-ty-table .cc-ty-sample > span { width: 0; min-width: 100%; }   /* asks the table for no width of its own, so a narrow screen keeps the row's arrow (the owner's, 9 December 2026) */
+#cc-ty-panel :is(.cc-tk-mode-name, .cc-users-head > span):not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-text-weight); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }   /* a text style's panel: every label one look, a breakpoint's or a part's name as a column's (the owner's, 9 December 2026) */
+#cc-ty-panel .cc-users-row > span:not(.cc-tk-mode-name):not(#cc-none) { font-size: var(--cc-s); color: var(--cc-text); }
+.cc-ty-to { color: var(--cc-muted); }   /* the arrow between the widest breakpoint's value and the narrowest's */
+.cc-tk-vgrid .cc-ty-sample > span { white-space: normal; }   /* in the panel, a sample drawn whole */
 /* The Tokens page's Map (the owner's, 3 December 2026, a view of the Tokens page since 6 December): a map of nodes, every
    token on its left, what the chosen one reaches on its right, a line from each node to each one it reads. */
 .cc-main:has(> #tokens:not([hidden]) .cc-tk-map:not([hidden])) { padding-bottom: 0; }

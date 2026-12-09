@@ -28,7 +28,7 @@
 .cc-tip.is-dismissed > .cc-tip-bubble { visibility: hidden; }
 .cc-health-count { display: flex; flex-direction: column; gap: 0; }
 
-.cc-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cc-space-s); }
+.cc-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cc-space-s); margin-block: 0; }   /* a paragraph: the browser's 1em above and below was 48px each side of the big number (the owner's, 9 December 2026: too much space in the cards) */
 .cc-health-top + .cc-health-count { margin-top: calc(-1 * var(--cc-space-s)); }   /* the big number 8px closer to its card's title */
 .cc-health-count > .cc-health-num:has(.cc-health-dot) { flex-wrap: wrap; column-gap: 0; }   /* the dot, the number, and its word on the number's baseline, on one line while the card has room; the word under the number when it has not, never past the card */
 .cc-health-num > .cc-health-dot { align-self: center; margin-right: calc(var(--cc-space-xs) + var(--cc-space-xxs)); }

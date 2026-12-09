@@ -129,7 +129,7 @@
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
     { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['What'], key: ['Date'], order: ['Affects', 'Source', 'Done by'] },
-    { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'] },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
+    { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Version'], order: ['Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026)
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
@@ -148,6 +148,7 @@
     Array.prototype.forEach.call(head.cells, function (c) { cols.push({ i: at, span: c.colSpan || 1, name: fitName(c), go: fitIsGo(c), th: c }); at += c.colSpan || 1; });
     if (cols.length < 3 || cols.some(function (c) { return c.span > 1; })) return null;   // nothing to drop, or a head of its own shape
     var spec = FIT_SPECS.filter(function (s) { try { return t.matches(s.sel); } catch (e) { return false; } })[0];
+    t._fitKeepGo = !!spec.keepGo;   // its arrow column kept whatever the room: the sample it sits beside gives way (Typography, the owner's, 9 December 2026)
     var low = function (n) { return String(n).toLowerCase(); };
     var named = function (n) { return cols.filter(function (c) { return !c.go && low(c.name) === low(n); })[0]; };
     var out = [], take = function (c, keep) { if (c && out.indexOf(c) < 0) { c.keep = keep; out.push(c); } };
@@ -218,7 +219,7 @@
     }
     // Still too wide with only what matters: the arrow column gives its room up, its arrow drawn at the row's end instead.
     var goCol = ranks.filter(function (c) { return c.go; })[0];
-    if (goCol && t.offsetWidth > room + 1) { fitCells(t, goCol, function (c) { c.classList.add('cc-col-off'); }); off++; t.classList.add('cc-fit-go-off'); }
+    if (goCol && !t._fitKeepGo && t.offsetWidth > room + 1) { fitCells(t, goCol, function (c) { c.classList.add('cc-col-off'); }); off++; t.classList.add('cc-fit-go-off'); }
     // The last column shown ends the row: its corner rounded, its arrow when the table has no arrow column of its own.
     var lastCol = ranks.filter(function (c) { return !c.th.classList.contains('cc-col-off'); }).sort(function (a, b) { return b.i - a.i; })[0];
     if (lastCol) fitCells(t, lastCol, function (c) { if (c.tagName !== 'COL') c.classList.add('cc-fit-last'); });
