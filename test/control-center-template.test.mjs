@@ -527,15 +527,9 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`document.querySelector('#c-chip [data-pane-go="tokens"]').click()`);
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-panel-pane')].filter((p) => !p.hidden).map((p) => p.dataset.pane).join()`), 'props,tokens');
     await run(`document.querySelector('#c-chip [data-pane-go="layers"]').click()`);
-    // Variants is no area of its own: Select variant chooses one, and a prop with options spreads them over the stage,
-    // a click on one setting it.
+    // Variants is no area of the chip's (it has no option grid): Variant, above the properties, chooses one.
     assert.equal(await run(`!!document.querySelector('#c-chip .pg-areas [data-v="variants"]')`), false);
-    if (await run(`!!document.querySelector('#c-chip .pg-spread-btn')`)) {
-      await run(`document.querySelector('#c-chip .pg-spread-btn').click()`);
-      assert.ok(await run(`document.querySelectorAll('#c-chip .pg-spread-cell').length`) > 1, 'every option side by side');
-      await run(`document.querySelector('#c-chip .pg-spread-cell[aria-pressed="false"]').click()`);
-      assert.equal(await run(`document.querySelector('#c-chip .pg-spread-box').hidden`), true, 'one chosen: the stage again');
-    }
+    assert.equal(await run(`!!document.querySelector('.pg-spread-box, .pg-spread-btn')`), false, 'no side-by-side view of a prop\'s options left');
     // The page in areas, one at a time, switched with the system's own control; the chosen one stays for the next view.
     // Built with only where the component is made of others (the chip is not); Used in only once products' pages are
     // read (this system names none). Decisions, since the difference this system kept on the chip is read at last.

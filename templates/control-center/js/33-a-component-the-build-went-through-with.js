@@ -417,7 +417,7 @@ var pgSelN = 0;
     // Kept as the variant changes, without a new step in the browser's history; only while this view is the one shown.
     var probing = false;   // a test draw (where a text lands) is never written to the address or into a width frame
     // While the area the address names is not shown yet, nothing is written over it.
-    // Never while every variant is drawn in turn (All variants, a spread, a check): the address stayed still as the list
+    // Never while every variant is drawn in turn (the Variant list, the option grid, a check): the address stayed still as the list
     // drew, instead of running through each one (the owner's, 8 December 2026).
     function writeLink() { if (ALL || probing || drawingVariants || checking || hashParts().id !== sec.id) return; if (!areaNow && hashParts().area) return; var h = linkFor(); if (h !== location.hash) history.replaceState(null, '', h); }
     var sec = document.createElement('section'); sec.id = cid(c.name); sec.className = 'cc-section pg-card-section';
@@ -508,7 +508,7 @@ var pgSelN = 0;
       '<div class="pg-preview-col">' + (ALL ? '' : '<div class="pg-panel-grip pg-panel-grip--props" role="separator" aria-orientation="vertical" aria-label="Properties width" tabindex="0" title="Drag to resize the properties. Double-click to reset."></div>') + '<div class="pg-stage-bar pg-stage-bar--tools" role="toolbar" aria-orientation="vertical" aria-label="Stage tools"><div class="pg-stage-mode pg-stage-size"></div><div class="pg-stage-tools"></div></div>' +
       // What shows only for some components has a corner of its own (the owner's, 8 December 2026): the component's own
       // actions (Play) at the top right, the colour mode at the bottom left.
-      '<div class="pg-stage-corner pg-stage-corner--play"><div class="pg-actions"></div></div><div class="pg-stage-corner pg-stage-corner--mode"><div class="pg-stage-mode"></div></div><div class="pg-preview"></div><div class="pg-frame" hidden></div><div class="pg-anatomy" hidden></div>' + (ALL ? '' : '<div class="pg-wsize" hidden><span class="pg-wgrip" data-side="l" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width, from the left" title="Drag to make it wider or narrower. Double-click to fit"></span><span class="pg-wgrip" data-side="r" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width" title="Drag to make it wider or narrower. Double-click to fit"></span><button type="button" class="cc-btn cc-btn--s pg-wreset" data-w-reset hidden>Reset width</button></div>') + '' + (ALL ? '' : '<div class="pg-spread-box" hidden><div class="pg-all-head"><h3></h3>' + '<button type="button" class="cc-btn cc-btn--icon" data-spread-close aria-label="Close" title="Close">' + CLOSE_X_SVG + '</button>' + '</div><div class="pg-variants pg-spread-grid"></div></div>') + '<div class="pg-panel-grip" role="separator" aria-orientation="vertical" aria-label="Controls width" tabindex="0" title="Drag to resize the controls. Double-click to reset."></div></div><div class="pg-panel pg-panel--side">' +
+      '<div class="pg-stage-corner pg-stage-corner--play"><div class="pg-actions"></div></div><div class="pg-stage-corner pg-stage-corner--mode"><div class="pg-stage-mode"></div></div><div class="pg-preview"></div><div class="pg-frame" hidden></div><div class="pg-anatomy" hidden></div>' + (ALL ? '' : '<div class="pg-wsize" hidden><span class="pg-wgrip" data-side="l" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width, from the left" title="Drag to make it wider or narrower. Double-click to fit"></span><span class="pg-wgrip" data-side="r" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width" title="Drag to make it wider or narrower. Double-click to fit"></span><button type="button" class="cc-btn cc-btn--s pg-wreset" data-w-reset hidden>Reset width</button></div>') + '<div class="pg-panel-grip" role="separator" aria-orientation="vertical" aria-label="Controls width" tabindex="0" title="Drag to resize the controls. Double-click to reset."></div></div><div class="pg-panel pg-panel--side">' +
         // The column beside the stage holds three things, one at a time, chosen with the page's own icon switch (the owner's,
         // 8 December 2026: the tokens and the code beside the stage, not under it): its properties, the tokens behind what
         // is drawn, and its code.
@@ -897,9 +897,9 @@ var pgSelN = 0;
     }
     function placeW() {
       if (!wBox || !wCol) return;
-      var t = wTarget(), over = wCol.querySelector(':scope > .pg-spread-box:not([hidden])');
+      var t = wTarget();
       var r = wRect(t);
-      wBox.hidden = !t || !r.width || compareOn || !!over || !!STORY || (!resizing && WIDTH === 'fit');
+      wBox.hidden = !t || !r.width || compareOn || !!STORY || (!resizing && WIDTH === 'fit');
       if (wBox.hidden) return;
       var cr = wCol.getBoundingClientRect();
       wBox.style.left = (r.left - cr.left) + 'px'; wBox.style.top = (r.top - cr.top) + 'px'; wBox.style.width = r.width + 'px'; wBox.style.height = r.height + 'px';
@@ -1371,51 +1371,6 @@ var pgSelN = 0;
       variantsBox.innerHTML = html;
     }
     var drawingVariants = false;   // while every variant is drawn in turn, nothing else reacts to the redraws
-    // Spread: one property's options side by side over the stage, the others as the column sets them, so a change there
-    // draws them all again. A click on one sets it and brings the single stage back (the owner's, 8 December 2026).
-    var spreadBox = sec.querySelector('.pg-spread-box'), spreadOn = null;
-    function stillCopy() {
-      var src = preview.firstElementChild, copy = src ? src.cloneNode(true) : null;
-      if (copy) { copy.setAttribute('inert', ''); copy.setAttribute('aria-hidden', 'true'); uniqueIds(copy); }
-      var colourAttrs = AXES.filter(function (ax) { return ax.colour; }).map(function (ax) { return ax.attr; });
-      var modes = Array.prototype.filter.call(preview.attributes, function (a) { return /^data-/.test(a.name) && colourAttrs.indexOf(a.name) < 0; }).map(function (a) { return ' ' + a.name + '="' + esc(a.value) + '"'; }).join('');
-      return '<span class="pg-variant-stage"' + modes + '>' + (copy ? copy.outerHTML : '') + '</span>';
-    }
-    function spreadDraw() {
-      if (!spreadOn || drawingVariants) return;
-      drawingVariants = true;
-      var p = spreadOn.p, keep = state[p.label], html = '';
-      try {
-        spreadOn.vals.forEach(function (v) {
-          state[p.label] = v; refresh();
-          html += '<button type="button" class="cc-card cc-card--own pg-spread-cell" data-spread-v="' + esc(String(v)) + '" aria-pressed="' + (String(v) === String(keep) ? 'true' : 'false') + '"><span class="pg-spread-name">' + esc(String(v)) + (String(v) === String(keep) ? '<span class="cc-hidden-text">, in the Playground</span>' : '') + '</span>' + stillCopy() + '</button>';
-        });
-      } finally { state[p.label] = keep; refresh(); drawingVariants = false; }
-      spreadBox.querySelector('h3').textContent = p.label + ', every option';
-      spreadBox.querySelector('.pg-spread-grid').innerHTML = html;
-    }
-    function spreadClose(back) {
-      if (!spreadOn) return;
-      var b = spreadOn.btn; spreadOn = null; spreadBox.hidden = true;
-      if (b) { b.setAttribute('aria-pressed', 'false'); if (back) b.focus({ preventScroll: true }); }
-    }
-    function spreadOpen(p, vals, btn) {
-      if (!spreadBox) return;
-      var again = spreadOn && spreadOn.p === p; spreadClose(); if (again) return;
-      spreadOn = { p: p, vals: vals, btn: btn }; btn.setAttribute('aria-pressed', 'true');
-      spreadBox.hidden = false; spreadDraw(); var spreadList = spreadBox.querySelector('.pg-variants'); if (spreadList) spreadList.scrollTop = 0;
-    }
-    if (spreadBox) {
-      spreadBox.querySelector('[data-spread-close]').addEventListener('click', function () { spreadClose(true); });
-      spreadBox.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); spreadClose(true); } });
-      spreadBox.addEventListener('click', function (e) {
-        var cell = e.target.closest && e.target.closest('[data-spread-v]'); if (!cell || !spreadOn) return;
-        var p = spreadOn.p, v = cell.getAttribute('data-spread-v');
-        state[p.label] = p.type === 'BOOLEAN' ? v === 'true' : v;
-        if (syncs[p.label]) syncs[p.label]();
-        spreadClose(true); refresh();
-      });
-    }
     // Variants (the owner's, 8 December 2026): sets of properties already put together, a moment of choosing one. Each
     // group a set of choices: its combinations first (every mix of the props that show or hide a part, each drawn by the
     // component's own code; a mix its code draws the same as one before it, or draws empty, is one the code does not
@@ -2789,7 +2744,7 @@ var pgSelN = 0;
         var opts = p.type === 'VARIANT' ? (p.options || []).map(function (o) { return { v: o.label, off: o.unbuilt || (o.live && !o.state && !(o.add || []).length && !Object.keys(o.attrs || {}).length), unbuilt: o.unbuilt }; })
           : [{ v: 'false' }, { v: 'true', off: !p.on && !p.off && !p.part && !renderedWith(c, p, true), drawn: p.part && !hasPart(c, p.part) }];   // a part no instance holds is drawn from the code's CSS
         var titleOf = function (o) { return o.drawn ? 'No instance in the products has this part: drawn from the code\'s own CSS for it' : o.unbuilt ? 'Figma has this option, but the code does not build it yet' : o.off ? 'Shown live, not as a style the page can set' : '' ; };
-        var choose = function (v) { var next = p.type === 'VARIANT' ? v : v === 'true'; if (next === state[p.label]) return; state[p.label] = next; sync(); refresh(); if (spreadOn) { if (spreadOn.p === p) spreadClose(); else spreadDraw(); } };
+        var choose = function (v) { var next = p.type === 'VARIANT' ? v : v === 'true'; if (next === state[p.label]) return; state[p.label] = next; sync(); refresh(); };
         var sync;
         if (p.type !== 'VARIANT') {
           // A boolean: a switch on the row's right, on when true. Its true the page cannot draw: the switch is off and says why.
@@ -2811,7 +2766,6 @@ var pgSelN = 0;
         }
         syncs[p.label] = sync;
         sync();
-        // No button beside each property to spread its options (the owner's, 8 December 2026): All variants shows them all.
       }
       controlsEl.appendChild(ctl);
     });
