@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, cpSync, writeFileSync, readFileSync, existsSync
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { systemRootFor, productDirsBeside } from '../lib/system-beside.mjs';
 import { productResolver } from '../lib/usage-map.mjs';
 import { installHooks, hooksStatus, upgradeHooks } from '../lib/hooks-install.mjs';
@@ -80,5 +80,25 @@ test('the release a product beside the system installs is read from its lockfile
   const a = proto('proto-a', { '@acme/ds': '^1.2.0' });
   writeFileSync(join(a, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/@acme/ds': { version: '1.2.3' } } }));
   assert.deepEqual(productsOf(sys, {}).map((p) => [p.name, p.uses]), [['proto-a', '1.2.3']]);
+  rmSync(parent, { recursive: true, force: true });
+});
+
+test('run from a product beside the system, the engine works on the system, a file named from there means its own, and the product gets the hooks', () => {
+  const { parent, sys, proto } = side();
+  const a = proto('proto-a');
+  installHooks(sys, { git: false, tools: [], beside: false });
+  execFileSync('git', ['init', '-q'], { cwd: a });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qam', 'start', '--allow-empty'], { cwd: a });
+  execFileSync('git', ['add', '-A'], { cwd: a });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'page'], { cwd: a });
+  assert.equal(hooksStatus(a).installed, false);
+  writeFileSync(join(a, 'src', 'Page.vue'), '<template>\n  <p>Hi</p>\n  <p style="color: #00ff7a">New</p>\n</template>\n');
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--edit-check', 'src/Page.vue'], { cwd: a, encoding: 'utf8', env: { ...process.env, CI: '', NO_COLOR: '1' } });
+  assert.match(r.stderr, /Project: .*acme-ds \(the design system this folder installs\)/);
+  assert.match(r.stdout, /\.\.\/proto-a\/src\/Page\.vue:3  #00ff7a is not a design-system colour/);
+  assert.equal(hooksStatus(a).installed, true, 'the product has the system\'s hooks now');
+  // Setting up is never moved: a new system may install another one.
+  const init = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--init', '--project=.', '--no-hooks'], { cwd: a, encoding: 'utf8', env: { ...process.env, CI: '1', NO_COLOR: '1' }, timeout: 120000 });
+  assert.doesNotMatch(init.stderr, /the design system this folder installs/);
   rmSync(parent, { recursive: true, force: true });
 });

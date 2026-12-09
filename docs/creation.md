@@ -157,8 +157,12 @@ projects/
   proto-feature-a/  installs @acme/ds: a product beside it
 ```
 
-- **Nothing to list.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is one of its products. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
-- **The agent can work in the product's own folder.** `--install-hooks` puts the same hooks in each product beside your system, run from your system's folder or from the product's. A product cloned later gets them on the engine's next run. Each edit made there is checked against your system, and what it finds is kept with your system (`edit-findings.json`), never in the product. The product's git hooks stay its own team's.
+Nothing to set up in the product:
+
+- **It is a product by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is one of its products. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
+- **The engine works from its folder.** Run there, any command works on your system and reads a file you name as the product's own (`--edit-check src/Page.vue`). Only setting up (`--init`) stays where it is run, since a new system may install another.
+- **The hooks follow.** The first time the engine runs in the product, or runs in your system, the product gets the same hooks your system has, so an agent working in the product's folder has each edit checked against your system. `--install-hooks` does it at once. The product's git hooks stay its own team's.
+- **What it finds stays with your system** (`edit-findings.json`, Requests), never in the product.
 
 - **Its components are your system's.** The page check follows the package's entry to each component's file, so a named import, a renamed one (`AcmeBadge as Pill`) and a default one all count.
 - **A name the package does not have is said as such**, with the nearest one it has.
