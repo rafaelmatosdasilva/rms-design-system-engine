@@ -460,6 +460,13 @@
 .cc-comp-panel:not(#cc-theme-panel) :is(.cc-panel-body, .cc-wi-form, .cc-wi-preview) > .pg-inspect:not(.cc-lead-card) > .pg-inspect-head { line-height: var(--cc-lh); }
 .cc-comp-panel .cc-row-detail-body .cc-cx-row--head:not(#cc-none) { position: sticky; top: calc(var(--cc-panel-head-h, 0px) + 2 * var(--cc-space-s) + var(--cc-xs) * var(--cc-lh)); z-index: 5; background: var(--cc-bg); padding-top: var(--cc-space-s); padding-bottom: var(--cc-space-s); }
 .cc-comp-panel .cc-panel-head > :is(h1, h2):not(#cc-none):not(#cc-none-2) { font-size: calc(var(--cc-display-s) + var(--cc-space-l)); }   /* 16px more than the small display size (the owner's, 1 December 2026) */
+/* Scrolled, a side panel's title is the page's small display size, as a page's title is (the owner's, 9 December 2026).
+   The panel keeps its place as the head shrinks: the browser moving it to hold the content was what made the title
+   flick between its two sizes. */
+.cc-comp-panel .cc-panel-head, .cc-comp-panel .cc-panel-head > :is(h1, h2) { transition: font-size var(--cc-move), padding var(--cc-move); }
+.cc-comp-panel.cc-panel-scrolled .cc-panel-head:not(#cc-none) { padding-top: var(--cc-space-l); }
+.cc-comp-panel.cc-panel-scrolled .cc-panel-head > :is(h1, h2):not(#cc-none):not(#cc-none-2) { font-size: var(--cc-display-s); }
+.cc-comp-panel .cc-tk-detail { overflow-anchor: none; }
 /* Who owns or acts on a row is said on one line ("Design and engineering"): its column takes the width it needs
    (the owner's, 1 December 2026) */
 .cc-main td:is([data-label="Owned by"], [data-label="Who acts"]):not(#cc-none) { white-space: nowrap; }
