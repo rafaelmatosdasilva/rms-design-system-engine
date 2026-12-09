@@ -1346,3 +1346,10 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
    7 December 2026), drawn as every mark of the page is. */
 /* The token map's Sort and Start from: as wide as its chips, not stretched across the bar. */
 .cc-tk-filter > .cc-chips[aria-label="Map"]:not(#cc-none) { flex: none; }
+/* Findings picked together (39-findings-one-plan.js): Pick rows over a findings table, a tick on each open row while
+   picking, and the bar under it that sends one plan. */
+.cc-pick-start { display: flex; justify-content: flex-end; padding: var(--cc-space-s); }
+table.cc-issues.is-picking tbody tr[data-row-detail] { cursor: default; }
+table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vertical-align: middle; accent-color: var(--cc-accent); }
+.cc-pick-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); padding: var(--cc-space-s); border-top: var(--cc-line); background: var(--cc-bg); }
+.cc-pick-n { flex: 1 1 auto; font-size: var(--cc-s); color: var(--cc-muted); }
