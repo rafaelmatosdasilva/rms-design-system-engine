@@ -575,7 +575,7 @@
     if (srTitle) srTitle.insertAdjacentElement('afterend', srSwitch);
     // What a screen's page is made of, kept while the Prototypes page's list is hidden around it (cc-at-screen).
     [srBadge, srCrumb, srTitle, srSwitch, srDetail].forEach(function (e) { if (e) e.setAttribute('data-screen-part', ''); });
-    var BACK_SVG = '<svg class="cc-showroom-back-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>';
+    var BACK_SVG = BACK_MARK.replace('<svg ', '<svg class="cc-showroom-back-mark" ');
     var headFor = function (s) {
       if (srName == null && srTitle) srName = titleText(srTitle);
       srCrumb.hidden = !s; srActions.hidden = !s; srSwitch.hidden = !s;

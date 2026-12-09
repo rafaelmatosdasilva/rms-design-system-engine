@@ -253,10 +253,38 @@
   }
   // The side panel from the right a row opens in (and a module's, window.CC.openPanel): its scrim, its close button,
   // Escape, and the focus given back to what opened it.
+  // A side panel's way back (the owner's, 9 December 2026): a bar across its top that stays as the panel scrolls, the
+  // page's text button in it naming where the panel goes back to, at the panel's own margin. The whole bar takes the
+  // click. Info keeps its close button, as the dock it stands in for has one, and a theme's panel has none (Escape and
+  // Cancel close it).
+  function panelBack() {
+    return '<div class="cc-panel-back" data-panel-close><button type="button" class="cc-btn--text cc-comp-panel-close" data-panel-close aria-label="Back">' + BACK_MARK + '<span class="cc-panel-back-to">Back</span></button></div>';
+  }
+  // Where it goes back to: the panel under it when one is open there, else the page under it, by its title.
+  function panelUnder(m) {
+    var open = Array.prototype.filter.call(document.querySelectorAll('.cc-comp-panel.is-open'), function (p) { return p !== m && p.id !== 'cc-about-panel'; });
+    var p = open[open.length - 1];
+    if (p) { var f = p.querySelector('.cc-comp-panel-frame'), h = p.querySelector('.cc-panel-head > h2'); if (f && f.title) return f.title; if (h) return titleText(h); }
+    var sec = document.querySelector('.cc-section:not([hidden])'), t = sec && sec.querySelector(':scope > h2, :scope .pg-head h1, :scope .pg-head h2, :scope > h1');
+    return t ? titleText(t) : '';
+  }
+  function panelBackTo(m) {
+    var b = m.querySelector('.cc-panel-back > .cc-comp-panel-close'); if (!b) return;
+    var to = panelUnder(m) || 'Back';
+    b.querySelector('.cc-panel-back-to').textContent = to; b.setAttribute('aria-label', to === 'Back' ? 'Back' : 'Back to ' + to);
+  }
+  // A panel's title, smaller once it is scrolled, as a page's is. It shrinks past one gap and grows back only near the
+  // top: the head is shorter once it shrinks, and one line for both ways had it flick between the two sizes.
+  document.addEventListener('scroll', function (e) {
+    var d = e.target; if (!d || !d.classList || !d.classList.contains('cc-tk-detail')) return;
+    var p = d.closest('.cc-comp-panel'); if (!p) return;
+    var on = p.classList.contains('cc-panel-scrolled');
+    if (!on && d.scrollTop > 64) p.classList.add('cc-panel-scrolled'); else if (on && d.scrollTop < 8) p.classList.remove('cc-panel-scrolled');
+  }, true);
   function panelShell(id, label) {
     var m = document.getElementById(id); if (m) return m;
     m = document.createElement('div'); m.id = id; m.className = 'cc-comp-panel cc-comp-panel--wide'; m.hidden = true;
-    m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="' + esc(label) + '" tabindex="-1"><button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button><div class="cc-tk-detail cc-row-detail"></div></div>';
+    m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="' + esc(label) + '" tabindex="-1">' + (id === 'cc-about-panel' || id === 'cc-theme-panel' ? '<button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button>' : panelBack()) + '<div class="cc-tk-detail cc-row-detail"></div></div>';
     (document.querySelector('.cc-layout') || document.body).appendChild(m);
     m._shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus(); };
     m.addEventListener('click', function (e) { if (e.target.closest('[data-panel-close]') || e.target.closest('.cc-row-detail a[href^="#"]')) m._shut(); });
@@ -283,6 +311,8 @@
     if (m._key) setHashQuery({ panel: m._key });   // its own address, to send
     // Every panel opens at its top, whatever was opened in it before and how far it was scrolled.
     var sc = m.querySelector('.cc-row-detail'); if (sc) sc.scrollTop = 0;
+    m.classList.remove('cc-panel-scrolled');
+    panelBackTo(m);
     panelHeads(m);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (m._open) m.classList.add('is-open'); }); });
     m.querySelector('.cc-comp-panel-box').focus({ preventScroll: true });
