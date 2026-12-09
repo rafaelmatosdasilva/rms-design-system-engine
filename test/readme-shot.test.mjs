@@ -17,10 +17,10 @@ test('a picture is the size the README has always shown: 2000 x 1125, 16:9', () 
 });
 
 test('a list of pictures: each a .png of its own at an address on the page', () => {
-  const ok = readShots(JSON.stringify([{ file: 'a.png', hash: '#status' }, { file: 'b.png', search: '?brand=x', hash: '#identity', lit: 't:a', center: 't:b' }]));
+  const ok = readShots(JSON.stringify([{ file: 'a.png', hash: '#status' }, { file: 'b.png', search: '?brand=x', hash: '#identity', lit: 't:a', center: 't:b', menu: 'folded' }]));
   assert.equal(ok.length, 2);
   for (const bad of ['[]', '{}', '[{"file":"a.jpg","hash":"#x"}]', '[{"file":"../a.png","hash":"#x"}]', '[{"file":"a.png","hash":"x"}]',
-    '[{"file":"a.png","hash":"#x"},{"file":"a.png","hash":"#y"}]', '[{"file":"a.png","hash":"#x","search":"brand=x"}]']) {
+    '[{"file":"a.png","hash":"#x"},{"file":"a.png","hash":"#y"}]', '[{"file":"a.png","hash":"#x","search":"brand=x"}]', '[{"file":"a.png","hash":"#x","menu":"hidden"}]']) {
     assert.throws(() => readShots(bad), /readme-shot/, bad);
   }
 });
