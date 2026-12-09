@@ -296,12 +296,13 @@
   // by its place here, its order in that area. The areas come in the menu's order. When says what has to hold for the
   // page to be built: the part that builds it checks that, since only it holds the data, and calls navLink with the
   // page's address alone. A page whose menu is false is built and opened from elsewhere, with no link of its own.
-  // Six areas, each one word and none of a single page's question (the owner's, 2 December 2026): Audit, what the
-  // engine finds; Foundations, Identity first (6 December 2026), the themes beside it, a brand being one of them;
-  // Components and Templates, a card for each, each opening its own page; Activity; Adoption. Each component's and each
-  // template's page is listed by Components and Templates, never here. An address stays as it was when a page moves. Adding, moving or
+  // Four areas, each one word (the owner's): Audit, what the engine finds; Foundations, Identity first (6 December
+  // 2026), the themes beside it, a brand being one of them, then Tokens, Components and Templates, a card for each
+  // opening its own page, Typography, Iconography and Motion (9 December 2026: Components and Templates are part of the
+  // foundations, not areas of their own); Activity; Adoption. Each component's and each template's page is listed by
+  // Components and Templates, never here. An address stays as it was when a page moves. Adding, moving or
   // renaming a page is a change to this table, and test/control-center-pages-table.test.mjs holds the parts to it.
-  var MENU_AREAS = [['audit', 'Audit'], ['foundations', 'Foundations'], ['components', 'Components'], ['templates', 'Templates'], ['activity', 'Activity'], ['adoption', 'Adoption']];
+  var MENU_AREAS = [['audit', 'Audit'], ['foundations', 'Foundations'], ['activity', 'Activity'], ['adoption', 'Adoption']];
   var MENU_PAGES = [
     { id: 'index', label: 'index', area: 'audit', menu: false, when: 'always: the page every card starts from, off the menu, since the page opens on Status' },
     { id: 'status', label: 'status', area: 'audit', when: 'always' },
@@ -311,11 +312,11 @@
     { id: 'identity', label: 'identity', area: 'foundations', when: 'always: empty until the system has tokens' },
     { id: 'themes', label: 'themes', area: 'foundations', menu: false, when: 'always: opened from the Theme choice\'s Create new theme' },
     { id: 'tokens', label: 'tokens', area: 'foundations', when: 'always: empty until the system has tokens' },
+    { id: 'components', label: 'components', area: 'foundations', when: 'the system has a component' },
+    { id: 'templates', label: 'templates', area: 'foundations', when: 'always: Coming soon until the system lists the frames its pages are made of' },
     { id: 'typography', label: 'typography', area: 'foundations', when: 'always: coming soon until a text style is read' },
-    { id: 'motion', label: 'motion', area: 'foundations', when: 'always: empty until the system has motion' },
     { id: 'iconography', label: 'iconography', area: 'foundations', when: 'always: empty until the system has an icon sheet' },
-    { id: 'components', label: 'components', area: 'components', when: 'the system has a component' },
-    { id: 'templates', label: 'templates', area: 'templates', when: 'always: Coming soon until the system lists the frames its pages are made of' },
+    { id: 'motion', label: 'motion', area: 'foundations', when: 'always: empty until the system has motion' },
     { id: 'decisions', label: 'decisions', area: 'activity', when: 'always' },
     { id: 'history', label: 'history', area: 'activity', when: 'always: empty until something changed' },
     { id: 'prototypes', label: 'prototypes', area: 'adoption', when: 'always' },

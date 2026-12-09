@@ -122,9 +122,18 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
       // the code's timing and rule and less motion, Figma's and where in Figma, what to do and who does it, its status.
       let mine = [];
       for (let n = 0; n < 100 && !mine.length; n++) { if (n) await new Promise((r) => setTimeout(r, 100)); mine = await run2(`[...document.querySelectorAll('#c-button .pg-area[data-area="motion"] tbody tr')].map((tr) => tr.textContent)`); }
-      assert.equal(await run2(`[...document.querySelectorAll('#c-button .pg-area[data-area="motion"] thead th')].map((th) => th.textContent).join('|')`), 'Task nr|When|What changes|What to do|Status|Last checked|Open', 'when and what changes in columns of their own, the timings in the row\'s panel');
-      assert.ok(mine.some((r) => /On hover.*(Make it|Give it a transition of) 250ms, ease-out, as Figma has it \(its prototype, State Default to Hover\)\./.test(r)), JSON.stringify(mine));
-      assert.ok(mine.some((r) => /OpensFades inAnimate it in Figma as the code does, fades in · 200ms · ease-out, on its Motion timeline or in its prototype, or stop it in the code\./.test(r)), JSON.stringify(mine));
+      assert.equal(await run2(`[...document.querySelectorAll('#c-button .pg-area[data-area="motion"] thead th')].map((th) => th.textContent).join('|')`), 'Task nr|When|What changes|Status|Last checked|Open', 'when and what changes in columns of their own, the timings in the row\'s panel');
+      // What to do is the row's panel's, not a column (the owner's, 8 December 2026): each row opened, its panel read.
+      const panels = [];
+      for (let i = 0; i < mine.length; i++) {
+        await run2(`document.querySelectorAll('#c-button .pg-area[data-area="motion"] tbody tr')[${i}].click()`);
+        let t = '';
+        for (let n = 0; n < 40 && !t; n++) { if (n) await new Promise((r) => setTimeout(r, 50)); t = await run2(`(document.querySelector('.cc-panel-body') || {}).textContent || ''`); }
+        panels.push(mine[i] + ' || ' + t);
+        await run2(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await new Promise((r) => setTimeout(r, 100));
+      }
+      assert.ok(panels.some((r) => /^[^|]*On hover.*\|\|.*(Make it|Give it a transition of) 250ms, ease-out, as Figma has it \(its prototype, State Default to Hover\)\./.test(r)), JSON.stringify(panels));
+      assert.ok(panels.some((r) => /^[^|]*OpensFades in.*\|\|.*Animate it in Figma as the code does, fades in · 200ms · ease-out, on its Motion timeline or in its prototype, or stop it in the code\./.test(r)), JSON.stringify(panels));
       assert.match(await run2(`document.querySelector('#c-button .pg-areas [data-v="motion"]').textContent`), /^Motion, \d+ to fix$/, 'its tab says what is to do');
       assert.equal(await run2(`[...document.querySelectorAll('#c-button tr[data-area="Parity"]')].filter((tr) => /Motion/.test(tr.cells[1] && tr.cells[1].textContent)).length`), 0, 'motion is its own kind, not Parity');
       // Its motion tasks stay on its own Motion area; the Status page's table counts the areas it lists (no Motion column).

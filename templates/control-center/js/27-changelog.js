@@ -263,7 +263,24 @@
   // width, where the system's own media queries apply. The one chosen stays for the next component.
   // The widths Figma sets for each breakpoint mode (a viewport width variable), else the common phone, tablet and desktop.
   var WIDTHS = [['fit', 'Fit']].concat((DATA.widths || []).length ? DATA.widths.map(function (w) { return [w.value, w.label, w.px]; }) : [['phone', 'Phone', 375], ['tablet', 'Tablet', 768], ['desktop', 'Desktop', 1280]]), WIDTH = 'fit';
+  // A width dragged to with the component's handles: its pixels, kept as one more width (the owner's, 8 December 2026).
+  var CUSTOM_W = ['custom', 'Custom', 0];
+  function widthNow() { return WIDTH === 'fit' ? null : WIDTH === 'custom' ? CUSTOM_W : WIDTHS.find(function (x) { return x[0] === WIDTH; }) || null; }
   var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['built', 'Built with'], ['parts', 'Parts'], ['used', 'Used in'], ['requests', 'Requests'], ['decisions', 'Decisions'], ['products', 'Products'], ['log', 'Activity']], AREA = 'play';
+  // Each area's tab is its mark alone, its name said and shown on hover, and written under it where nothing hovers (a
+  // touch screen), as the rail's are (the owner's, 8 December 2026). An area that is a page of its own wears that
+  // page's mark from the menu (NAV_MARK); the others have their own, drawn the same way.
+  var AREA_MARK = {
+    play: '<path d="M5 3.25v9.5L12.5 8z"/>',   // play: the component, live
+    parity: '<path d="M2.75 5.25h10.5M10.5 2.5l2.75 2.75L10.5 8M13.25 10.75H2.75M5.5 8l-2.75 2.75L5.5 13.5"/>',   // two arrows each way: Figma and the code checked against each other (the owner's, 8 December 2026)
+    rules: NAV_MARK.rules, a11y: NAV_MARK.accessibility, docs: NAV_MARK.documentation, motion: NAV_MARK.motion,
+    api: CODE_PATH,   // code's one mark
+    built: NAV_MARK.component,
+    parts: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 8h12M8 8v6"/>',   // a whole in parts
+    used: NAV_MARK.usage, requests: NAV_MARK.requests, decisions: NAV_MARK.decisions, products: NAV_MARK.showroom, log: NAV_MARK.history
+  };
+  // What the column beside the Playground's stage shows (its properties, its tokens or its code), kept for the next component.
+  var PANE = 'layers', PANE_PROPS = true;   // PANE_PROPS: on a narrow page the properties are one of the column's panes, open at first (the owner's, 8 December 2026)   // the properties have a column of their own (the owner's, 8 December 2026)
   // The props whose options are its variants (two or more built), in Figma's order.
   function variantProps(c) { return (c.controls || []).filter(function (p) { return p.type === 'VARIANT' && (p.options || []).filter(function (o) { return !o.unbuilt; }).length > 1; }); }
   // What the Variants area shows: each variant prop's options, and each on/off prop the code builds as off and on.

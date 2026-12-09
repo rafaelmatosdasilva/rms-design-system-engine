@@ -129,10 +129,10 @@
     var f = menuFamily(c); if (!f || famSeen[f]) return; famSeen[f] = 1;
     var first = famFirst[f] || c; card(cGrid, cid(first.name), 'Components', f, about(first), '', first.status, '', rowCells(first));
   });
-  // Components is an area of its own (the owner's, 2 December 2026): the components' cards, each opening its page.
+  // Components is a page of Foundations (the owner's, 9 December 2026): the components' cards, each opening its page.
   // The same cards as the index's, moved, never a second copy.
   var CSEC = null;
-  if (cGrid) { hr(); navLink('components'); navCount('components', cGrid.querySelectorAll(':scope > .cc-card').length); CSEC = section('components', 'Components', 'Components', ''); var cGroup = cGrid.parentElement, cHead = cGroup.querySelector(':scope > h3'); if (cHead) cHead.remove(); CSEC.appendChild(cGroup); }
+  if (cGrid) { hr(); navLink('components'); navCount('components', cGrid.querySelectorAll(':scope > .cc-card').length); CSEC = section('components', 'Foundations', 'Components', ''); var cGroup = cGrid.parentElement, cHead = cGroup.querySelector(':scope > h3'); if (cHead) cHead.remove(); CSEC.appendChild(cGroup); }
   // Components and Templates show their cards in a grid or as a list (the owner's, 3 December 2026): the page's one
   // switch beside the title, as Prototypes has, kept in the address and on this device.
   function cardsView(sec, grid, key, cols) {

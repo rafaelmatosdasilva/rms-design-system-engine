@@ -206,7 +206,7 @@ for (const SB of STORYBOOKS) describe(SB.name, () => {
       for (let i = 0; i < 200 && !/hb-button--secondary/.test(cls); i++) { cls = await inStory(); if (!/hb-button--secondary/.test(cls)) await new Promise((ok) => setTimeout(ok, 50)); }
       assert.match(cls, /hb-button--secondary/, 'the story drawn as the control says');
       await ev(`[...document.querySelectorAll('.pg-stage-tools button')].find((b) => b.offsetParent && /Inspect/.test(b.textContent)).click()`);
-      const line = `([...document.querySelectorAll('.pg-anat-line')].find((x) => x.offsetParent) || {}).textContent || ''`;
+      const line = `([...document.querySelectorAll('.pg-pick-note')].find((x) => x.offsetParent) || {}).textContent || ''`;   // said in the column since the hint line went (8 December 2026)
       assert.ok(await waitForTrue(send, sessionId, `/at another address/.test(${line})`, { attempts: 200, intervalMs: 50 }), await ev(line));
       const hits = `(() => { const a = [...document.querySelectorAll('.pg-anatomy')].find((x) => x.offsetParent); return a ? a.querySelectorAll('[data-hit]').length : 0; })()`;
       assert.ok(await waitForTrue(send, sessionId, `${hits} > 0`, { attempts: 200, intervalMs: 50 }), 'Inspect marks the copy');

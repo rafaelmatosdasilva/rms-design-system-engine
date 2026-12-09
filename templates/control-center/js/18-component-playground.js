@@ -149,6 +149,9 @@
     var walk = function (rules) { Array.prototype.forEach.call(rules || [], function (r) {
       if (r.cssRules && !r.selectorText) { walk(r.cssRules); return; }
       if (!r.selectorText || !/:(hover|focus|active)/.test(r.selectorText)) return;
+      // A state inside :not() says "while not hovered": copied onto a class it would hold while hovered too (the owner's,
+      // 8 December 2026: a tab's state hidden even under the pointer), so it is left as written.
+      if (/:not\([^)]*:(hover|focus|active)/.test(r.selectorText)) return;
       var sel = r.selectorText; map.forEach(function (m) { sel = sel.split(m[0]).join(m[1]); });
       out.push(sel + '{' + r.style.cssText + '}');
     }); };

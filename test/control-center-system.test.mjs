@@ -273,7 +273,8 @@ test('a panel colour is the template\'s own: no colour set by hand is written ap
 test('the status colours: the template\'s own green, yellow and red, on every system', () => {
   const page = templateText();
   const block = (re) => (re.exec(page) ?? [])[1] ?? '';
-  const light = block(/:root \{([\s\S]*?)\n\}/), dark = block(/:where\(:root\)\[data-cc-scheme="dark"\] \{([\s\S]*?)\n\}/);
+  // Each block's selector may also name a Playground stage's controls, which take the stage's own mode.
+  const light = block(/:root(?:, [^{\n]*)? \{[^\n]*\n([\s\S]*?)\n\}/), dark = block(/:where\(:root\)\[data-cc-scheme="dark"\][^{\n]* \{([\s\S]*?)\n\}/);
   const value = (b, name) => (new RegExp(`--cc-${name}:\\s*([^;]+);`).exec(b) ?? [])[1]?.trim();
   for (const name of ['positive', 'warning', 'negative']) assert.doesNotMatch(value(light, name) ?? '', /--cc-(accent|text)\b/, `${name} is never the accent or the text`);
   const colour = { light: { positive: value(light, 'positive'), warning: value(light, 'warning'), negative: value(light, 'danger') }, dark: { positive: value(dark, 'positive'), warning: value(dark, 'warning'), negative: value(dark, 'danger') } };
