@@ -877,7 +877,7 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
    vertical divider between one filter and the next */
 /* The filters run edge to edge between two lines, as a table does, their chips flush with both lines: no padding
    above or below (the owner's, 3 December 2026) */
-.pg-par-sum:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; min-height: calc(var(--cc-head-h) + var(--cc-space-xs) * 2); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }   /* a table's head and 8px more: 6px clear between its lines and the 40px chips and switch, never 2px (the owner's, 9 December 2026) */
+.pg-par-sum:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; min-height: var(--cc-bar-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }   /* a table's head and 8px more: 6px clear between its lines and the 40px chips and switch, never 2px (the owner's, 9 December 2026) */
 .pg-par-sum > .cc-chips:not(#cc-none) { padding-top: var(--cc-space-xs); padding-bottom: var(--cc-space-xs); }   /* room for a 40px chip's focus ring inside the row, which clips as it scrolls; the bar stays 54px (the owner's, 9 December 2026) */
 .cc-chips:not(#cc-none) { gap: var(--cc-space-m); }
 
@@ -1103,10 +1103,10 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 @container (max-width: 720px) { .pg-preview-card > .pg-panel:not(#cc-none) { padding-left: var(--cc-main-pad); } }
 /* A preview's stage follows the mode chosen for it, not the page's (the owner's, 1 December 2026): the mode switch sets
    the preview's color-scheme, and light-dark() picks the stage and its checker by it. */
-.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); }
+.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none), .cc-cgrid-stage:not(#cc-none) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); }
 /* Every stage's checker one faint step of the other mode's ground, so it reads as a stage and never competes with the
    component on it (the owner's, 7 December 2026: 3.5%, was 7%). */
-.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none), .pg-preview-col > .pg-story:not(#cc-none) { --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 3.5%, transparent), color-mix(in srgb, var(--cc-stage-light) 3.5%, transparent)); }
+.pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none), .cc-cgrid-stage:not(#cc-none), .pg-preview-col > .pg-story:not(#cc-none) { --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 3.5%, transparent), color-mix(in srgb, var(--cc-stage-light) 3.5%, transparent)); }
 /* The Playground's Tokens: a table with its head, in the Tokens page's label style, in view as it scrolls. */
 /* The props panel: a name on the left, its control on the right, every input and select one width that fills what the
    panel leaves, so they line up and grow and shrink together as the panel is resized; a switch at the right end. Every
@@ -1349,7 +1349,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
    every view its icon alone (the owner's, 8 December 2026). */
 @container pg-seg (min-width: 17rem) {
   .pg-panel-seg > .cc-view-switch > button[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: 1 0 auto; padding: 0 var(--cc-space-m); }
-  .pg-panel-seg > .cc-view-switch > button[aria-pressed="true"] .cc-vm-label:not(#cc-none) { display: inline; white-space: nowrap; }
+  .pg-panel-seg > .cc-view-switch > button[aria-pressed="true"] .cc-vm-label:not(#cc-none) { display: inline-block; white-space: nowrap; }   /* opened as every switch's (03) */
 }
 /* Its rows' lines run the column's full width, each row keeping the edge inside itself (the owner's, 8 December 2026). */
 .pg-panel-pane[data-pane="props"] { padding: 0 0 var(--cc-space-l); }
@@ -1450,6 +1450,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-props-head:not(#cc-none) { display: grid; grid-template-columns: calc(var(--pg-name-w) - var(--cc-space-l)) minmax(0, 1fr); column-gap: var(--cc-cell-x); justify-content: start; }
 .pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { grid-template-columns: calc(var(--pg-name-w) - var(--cc-space-l)) auto auto minmax(0, 1fr); column-gap: var(--cc-cell-x); }
 .pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *) > :last-child:not(.pg-ctl-label):not(#cc-none) { grid-column: 2; grid-row: 1; justify-self: start; }
+.pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *) > .pg-switch:last-child:not(#cc-none):not(#cc-none-2) { grid-column: 2 / -1; justify-self: end; }   /* a property's switch at the row's right edge (the owner's, 9 December 2026) */
 /* A field written in (a text, a number) or a list fills the row to its right edge. */
 .pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-controls > *) > :is(.cc-input, input, .cc-select-wrap):last-child:not(#cc-none):not(#cc-none-2) { grid-column: 2 / -1; justify-self: stretch; width: 100%; max-width: none; }
 
@@ -1557,3 +1558,18 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-vitem:is(:hover, :focus-visible):not([aria-disabled="true"]):not([aria-checked="true"]) { background: var(--cc-hover-fill); }
 .pg-vitem:focus-visible { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }
 .cc-dd-option.pg-vitem[aria-disabled="true"] { color: var(--cc-text-2); cursor: default; }
+/* A phone's bar (the owner's, 9 December 2026): the menu at its left, the theme in its middle, the search one small icon at
+   its right that opens over the whole bar while you type in it. */
+@media (max-width: 720px) {
+  .cc-controlbar:not(#cc-none):not(#cc-none-2) { position: sticky; flex-wrap: nowrap; }
+  .cc-controlbar:has(> .cc-running:not([hidden])):not(#cc-none):not(#cc-none-2) { flex-wrap: wrap; }
+  .cc-controlbar #mode-controls:not(#cc-none):not(#cc-none-2) { order: 1; flex: 1 1 auto; flex-basis: auto; min-width: 0; flex-wrap: nowrap; justify-content: center; }
+  #mode-controls .cc-brand-ctl:not(#cc-none):not(#cc-none-2) { flex: 1 1 auto; flex-basis: auto; min-width: 0; }   /* the theme the bar's whole room between the menu and the search (the owner's, 9 December 2026) */
+  #mode-controls .cc-brand-ctl :is(.cc-select, .cc-dd, .cc-select-trigger):not(#cc-none):not(#cc-none-2) { width: 100%; }
+  #cc-search:not(#cc-none):not(#cc-none-2) { order: 2; flex: none; width: var(--cc-control-h); min-width: 0; margin-left: 0; }
+  #cc-search:not(:focus-within) input:not(#cc-none) { padding: 0; color: transparent; cursor: pointer; }
+  #cc-search:not(:focus-within) input::placeholder { color: transparent; }
+  #cc-search:not(:focus-within) .cc-search-mark:not(#cc-none) { left: 50%; transform: translate(-50%, -50%); }
+  #cc-search:not(:focus-within) .cc-search-clear { display: none; }
+  #cc-search:focus-within:not(#cc-none):not(#cc-none-2) { position: absolute; z-index: 2; top: var(--cc-space-s); left: var(--cc-space-m); right: var(--cc-space-m); width: auto; }
+}

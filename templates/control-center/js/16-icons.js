@@ -1,6 +1,6 @@
   /* ── Icons: every icon is a real one from the system's symbol sheet, referenced by id ───────────────────────── */
   if ((DATA.icons || []).length) {
-    hr(); foundationLink('iconography');   // Iconography, name and address alike (the owner's, 3 December 2026)
+    hr(); foundationLink('iconography'); navCount('iconography', DATA.icons.length);   // Iconography, name and address alike (the owner's, 3 December 2026), with how many icons, as Tokens and Typography say theirs (the owner's, 9 December 2026)
     var is = section('iconography', 'Foundations', 'Iconography', null);
     foundationLead(is, plural(DATA.icons.length, 'icon', 'icons') + ' of the system, each at its own size.');
     // Every icon out of the page at the top right, as the Tokens page exports its tokens: one SVG file per icon (a .zip),

@@ -2129,7 +2129,7 @@
         panelCard('What it is for', r.t.description ? '<p>' + esc(r.t.description) + '</p>' : '') +
         vals +
         depCard });
-      m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
+      m._from = from || null; m.hidden = false; m._open = true; panelLock();
       Array.prototype.forEach.call(document.querySelectorAll('.cc-comp-panel'), function (p) { p.classList.toggle('is-top', p === m); });   // over the panel it was opened from (a text style's), as panelShow sets it
       m._key = key; setHashQuery({ panel: key });
       var td = m.querySelector('.cc-tk-detail'); if (td) td.scrollTop = 0;

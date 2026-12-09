@@ -616,6 +616,9 @@ var pgSelN = 0;
       preview.parentNode.insertBefore(storyBox, preview.nextSibling);
       preview.classList.add('pg-preview--model');
       storyIfr = storyBox.firstElementChild;
+      // Scrolled while inspected (zoomed past its stage): its marks follow it, cut at the stage again.
+      var storyScrollQ = false;
+      storyBox.addEventListener('scroll', function () { if (!inspecting || storyScrollQ) return; storyScrollQ = true; requestAnimationFrame(function () { storyScrollQ = false; drawAnatomy(); }); }, { passive: true });
       storyIfr.addEventListener('load', function () { if (!FAR) storyWhenDrawn(0); });
       if (FAR) window.addEventListener('message', function (e) {
         if (!storyIfr || e.source !== storyIfr.contentWindow) return;
@@ -1177,6 +1180,11 @@ var pgSelN = 0;
         var ir = storyIfr.getBoundingClientRect(), cr = anatBox.parentNode.getBoundingClientRect();
         anatBox.style.left = ir.left - cr.left + 'px'; anatBox.style.top = ir.top - cr.top + 'px';
         anatBox.style.width = ir.width + 'px'; anatBox.style.height = ir.height + 'px';
+        // Its marks seen only where the story is (the owner's, 9 December 2026): zoomed past its stage, the frame runs on
+        // under the side panel, and its marks with it; they are cut at the stage's edges, as the frame is.
+        var sv = storyIfr.closest('.pg-story') || anatBox.parentNode, vr = sv.getBoundingClientRect();
+        var cut = function (x) { return Math.max(0, x).toFixed(1) + 'px'; };
+        anatBox.style.clipPath = 'inset(' + cut(vr.top - ir.top) + ' ' + cut(ir.right - (vr.left + sv.clientWidth)) + ' ' + cut(ir.bottom - (vr.top + sv.clientHeight)) + ' ' + cut(vr.left - ir.left) + ')';
         stage = document.createElement('div'); stage.className = 'pg-anat-stage';
         stage.style.width = ir.width + 'px'; stage.style.height = ir.height + 'px';
         marks = document.createElement('div'); marks.className = 'pg-anat-marks'; marks.setAttribute('aria-hidden', 'true');
@@ -2108,6 +2116,27 @@ var pgSelN = 0;
       if (zoomBox) zoomSay();   // the zoom always, the live component as the anatomy (the owner's, 8 December 2026)
     }
     var inspecting = false;
+    // Zoomed and scrolled, it stays where it was looked at (the owner's, 9 December 2026): a mode, a theme or a prop
+    // changed draws it again, and the stage's width changing on the way would put it back at its corner. Where it was
+    // is read as the control is used, anywhere on the page, and given back once the new drawing has settled. Its own
+    // zoom and panning move it on purpose and are left alone.
+    (function () {
+      var keep = function (e) {
+        var bx = preview.classList.contains('pg-preview--zoomed') ? preview : anatBox && anatBox.classList.contains('pg-anatomy--zoomed') ? anatBox : null;
+        if (!bx || !sec.isConnected || !(bx.scrollLeft || bx.scrollTop)) return;
+        if (e.target.closest && e.target.closest('.pg-zoom, .pg-preview, .pg-anatomy, .pg-wsize')) return;
+        var x = bx.scrollLeft, y = bx.scrollTop, until = performance.now() + 700, own = false;
+        var mine = function () { own = true; };   // scrolled or dragged by hand meanwhile: that wins
+        bx.addEventListener('wheel', mine, { once: true, passive: true }); bx.addEventListener('pointerdown', mine, { once: true });
+        var back = function () {
+          if (own) return;
+          if (bx.scrollLeft !== x || bx.scrollTop !== y) { bx.scrollLeft = x; bx.scrollTop = y; }
+          if (performance.now() < until) requestAnimationFrame(back); else { bx.removeEventListener('wheel', mine); bx.removeEventListener('pointerdown', mine); }
+        };
+        requestAnimationFrame(back);
+      };
+      document.addEventListener('click', keep, true); document.addEventListener('change', keep, true); document.addEventListener('input', keep, true);
+    })();
     bottomBar();
     // The tools down the left start under the bar, however many lines the bar takes.
     if (barBottom && window.ResizeObserver) new ResizeObserver(function () { stageCol.style.setProperty('--pg-bar-h', (barBottom.hidden ? 0 : barBottom.offsetTop + barBottom.offsetHeight) + 'px'); }).observe(barBottom);
@@ -2607,7 +2636,7 @@ var pgSelN = 0;
         // Back on the live component while zoomed: its zoomed width, read now it is shown again, and the middle of it in view.
         // (after renderFrame, once the live component is shown again)
         if (!inspecting) { anatDim(); pickSay(null); } else if (!anatPicked) pickSay(null);   // inspecting, nothing picked yet: the column says what it reads, where it must
-        if (!inspecting) { anatPicked = null; anatPath = []; anatBox.innerHTML = ''; anatBox.classList.remove('pg-anatomy--live'); ['left', 'top', 'width', 'height'].forEach(function (k) { anatBox.style.removeProperty(k); }); }
+        if (!inspecting) { anatPicked = null; anatPath = []; anatBox.innerHTML = ''; anatBox.classList.remove('pg-anatomy--live'); anatBox.style.clipPath = ''; ['left', 'top', 'width', 'height'].forEach(function (k) { anatBox.style.removeProperty(k); }); }
         bottomBar();
         renderFrame();
         if (!inspecting && anatZoom !== 1) zoomWidth();
