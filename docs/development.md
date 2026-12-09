@@ -311,6 +311,15 @@ Three kinds of pin, because they go stale in different ways:
 A pin nothing can ask about stays in the list and is reported as unwatched, rather than left out. "Nothing can ask
 about this" is the finding, not a reason to hide it — and the list is what says the engine pins it at all.
 
+**The README's pictures of the control center are taken again by themselves.** They are pictures of the public demo
+(`rafaelmatosdasilva/rms-design-system-engine-demo`), and they live there, beside the list of what to take: the engine
+names no design system and keeps no picture. After each of the demo's builds (which follow every engine change within
+minutes), its `readme-pictures` workflow opens the page it just published with `lib/readme-shot.mjs`: a 1920 x 1080
+window drawn 2000 x 1125, dark, the rail's icons alone, the clock stopped and every animation off, so the same page is
+the same picture. Only pictures whose pixels changed are proposed, in a pull request there that merges itself; the
+same page proposes nothing. It can be started by hand (`gh workflow run readme-pictures.yml -R
+rafaelmatosdasilva/rms-design-system-engine-demo`).
+
 **When you add a pin**, add it to `PINNED` in the same change. A test reads every entry against the engine's own
 files, so a pin whose line is renamed fails the suite rather than silently reading nothing.
 
