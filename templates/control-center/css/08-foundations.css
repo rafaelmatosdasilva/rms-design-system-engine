@@ -169,6 +169,8 @@
 .cc-dep-node:is(.is-at, .is-lit):has(> .cc-cell-acts) > .cc-dep-go:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-acts, 1) * (var(--cc-cell-act) + var(--cc-line-width, 1px)) + var(--cc-space-m)); }
 /* Lit: what the pressed node is linked to, the rest of the map faded. */
 .cc-dep-map.is-lighting .cc-dep-node[data-node]:not(.is-lit) { opacity: 0.35; }
+.cc-dep-col--all:has(> .cc-dep-node.is-at) > .cc-dep-node:not(.is-at) { opacity: 0.35; }   /* a token or component chosen in the first column: the rest of its list faded, as every other column fades what is not lit (the owner's, 9 December 2026) */
+.cc-dep-map.is-lighting .cc-dep-node[data-node]:not(.is-lit):hover, .cc-dep-col--all:has(> .cc-dep-node.is-at) > .cc-dep-node:not(.is-at):hover { opacity: 1; }   /* a faded node under the pointer back to full, in every column (the owner's, 9 December 2026) */
 .cc-dep-map.is-lighting .cc-dep-line:not(.is-hot) { opacity: 0.2; }
    /* the node pressed, marked as the chosen one is (the owner's, 6 December 2026) */
 .cc-dep-map.is-lighting .cc-dep-node.is-lit { position: sticky; top: 0; bottom: 0; z-index: 1; }   /* every lit node kept in view in its column, as the chosen one is (the owner's, 6 December 2026) */
