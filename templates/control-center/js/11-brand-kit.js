@@ -2498,7 +2498,7 @@
       // Two tokens at one name cannot both be in a file: the ones left out are said on each format, never lost in silence.
       var tkLeft = (TF.dropped || []).length ? '. ' + TF.dropped.length + ' left out, another token having the same name: ' + TF.dropped.join(' · ') : '';
       var tkActs = document.createElement('div'); tkActs.className = 'cc-section-actions';
-      tkActs.appendChild(menuButton({ id: 'cc-tk-files', label: 'Export', aria: 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
+      tkActs.appendChild(menuButton({ id: 'cc-tk-files', aria: 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
         items: TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: f[3], icon: TK_ICONS[f[0]], title: f[2] + tkLeft }; }),
         onChoose: function (k) { var f = TK_FILES.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(f[3], f[5], f[4]); } }));
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);

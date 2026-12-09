@@ -1035,6 +1035,7 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 /* A list opened from a page's title (Tokens' export) shows over the filter bar that sticks under it: the title rises
    above the bar while its list is open (the owner's, 1 December 2026: the bar covered the list) */
 .cc-section > h2:has(.cc-select-list:not([hidden])), .cc-section > h2:has([aria-expanded="true"]:not(.cc-about-btn)) { z-index: 40; }   /* the Info button opens its panel beside the page, nothing over it: raised with it, the title covered the page's label above it */
+.cc-section:has(> h2 .cc-select-list:not([hidden])) > .cc-section-badge, .cc-section:has(> h2 [aria-expanded="true"]:not(.cc-about-btn)) > .cc-section-badge { z-index: 41; }   /* the page's label above the title rises with it, so opening Export never hides it (the owner's, 9 December 2026) */
 .cc-section > h2 .cc-select-list:not([hidden]) { z-index: 41; }
 .cc-tk-opt-sub { display: block; margin-top: var(--cc-space-xxs); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-select-list .cc-dd-option:has(.cc-tk-opt-sub) { align-items: flex-start; }
