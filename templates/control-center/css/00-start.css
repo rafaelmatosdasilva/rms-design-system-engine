@@ -100,6 +100,9 @@
   --cc-control-h-xs: calc(var(--cc-control-h) - 2 * var(--cc-space-s));   /* the smallest control: a text button, the "i" (24px on an 8px system) */
   --cc-control-h-s: calc(var(--cc-control-h) - var(--cc-space-s));   /* the small control: an icon button, a link pill (32px on an 8px system) */
   --cc-head-h: calc(var(--cc-control-h) + var(--cc-space-xs) + var(--cc-space-xxs));   /* every table head's height, a column's search open in it or not (46px on an 8px system): one value, set here (the owner's, 3 December 2026) */
+  --cc-bar-h: calc(var(--cc-head-h) + var(--cc-space-xs) * 2);   /* every filter bar between its two lines: its switches the same room above and below on every page, the Tokens page's (the owner's, 9 December 2026) */
+  --cc-chosen-ring: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text);   /* the one outline every chosen thing wears: a segment, a tool on, a dropdown's option (the owner's, 9 December 2026) */
+  --cc-kind-dim: 0.45;   /* a token's kind icon at rest, the Map's nodes and the Tokens table's rows alike (the owner's, 9 December 2026) */
   --cc-control-h-l: calc(var(--cc-control-h) + var(--cc-space-s));   /* the large control: a tab, a large button (48px on an 8px system). The three heights the owner set, 30 November 2026 */
   --cc-icon-btn: var(--cc-control-h-s);   /* the page's icon button: square, the small control's height, which fits inside a control's 4px inset */
   --cc-radius-s: 6px; --cc-radius: 8px; --cc-radius-l: 10px; --cc-radius-pill: 999px;   /* half what they were (the owner's, 1 December 2026) */   /* the template's own corners, whatever the system's */

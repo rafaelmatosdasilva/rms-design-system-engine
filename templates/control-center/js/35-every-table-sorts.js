@@ -352,5 +352,13 @@
 
   // The page drawn, the last thing its script does (the page's one scope closes here).
   route();
-  document.documentElement.classList.add('cc-ready');   // drawn: the page shows, never its empty shell first
+  // Shown once settled (the owner's, 9 December 2026: nothing jumping or flashing as a page opens): after the menu is
+  // built (37, cc:menu) and the page's fonts are in, a frame later, so the bars are measured; at most 800ms after.
+  (function () {
+    var html = document.documentElement, done = false, show = function () { if (done) return; done = true; html.classList.add('cc-ready'); };
+    var menu = new Promise(function (r) { if (html.classList.contains('cc-embed') || document.querySelector('.cc-rail') || !document.getElementById('cc-nav')) r(); else addEventListener('cc:menu', r, { once: true }); });
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    Promise.all([menu, fonts]).then(function () { requestAnimationFrame(function () { requestAnimationFrame(show); }); });
+    setTimeout(show, 800);
+  })();
 })();

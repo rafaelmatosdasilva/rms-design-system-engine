@@ -10,7 +10,7 @@
 /* The page's own buttons (a list's rows, a menu's options, its tabs) as tall as their words and padding make them, the
    same in every system: a system's own button height (button { height: 24px }) is for its components, never the page's.
    It weighs one class, so a rule of the page's that gives a button its height still wins. */
-:where(button)[class*="cc-"], :where(button)[class*="pg-"] { height: auto; }
+:where(button:not(.cc-thumb-live))[class*="cc-"], :where(button)[class*="pg-"] { height: auto; }   /* the page's own buttons: never a component drawn on it (its cc-thumb-live mark), whose height is its own token's; the mark inside :where, so the rule still weighs one class */
 /* Only the page's own headings and paragraphs: a rule that reached into a preview would restyle the component. */
 :where(.cc-sidebar-header, .cc-hero, .cc-section, .cc-card, .pg-header, .pg-head) > :where(h1, h2, h3, p, figure) { margin: 0; }
 /* The page's text (font, size, weight, line height, colour) is the system's own: its body rule, which the components

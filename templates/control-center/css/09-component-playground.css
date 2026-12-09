@@ -145,7 +145,7 @@ html.cc-embed .pg-header > .cc-section-badge { display: none; }   /* a component
    edge with no empty track beside it (the owner's, 14 November 2026). The page keeps its place: the room the bar took
    (--cc-gutter, measured as the page loads) is added to its right instead. */
 .cc-panel-open { overflow: hidden; }
-@media (min-width: 721px) { html.cc-panel-open { padding-right: var(--cc-gutter, 0px); } }   /* the room the bar took, given to the page, so nothing under the panel moves (a map's columns widened by it: the owner's, 3 December 2026) */
+html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width: a narrow window with a scroll bar moved too (the owner's, 9 December 2026); none (a phone's) gives 0 */   /* the room the bar took, given to the page, so nothing under the panel moves (a map's columns widened by it: the owner's, 3 December 2026) */
 .cc-embed .cc-sidebar, .cc-embed .cc-topbar, .cc-embed .cc-controlbar, .cc-embed .cc-scrim, .cc-embed .cc-nav-close { display: none; }   /* opened in the panel: the page alone */
 .cc-chips { display: flex; flex-wrap: wrap; align-items: center; }
 .cc-chip--menu > .cc-chip-label { color: var(--cc-muted); }
@@ -306,7 +306,7 @@ html.cc-embed .pg-header > .cc-section-badge { display: none; }   /* a component
 .pg-preview { min-width: 0; overflow: auto; padding: var(--cc-space-xl); display: flex; align-items: safe center; align-content: safe center; justify-content: safe center; gap: var(--cc-space-m); flex-wrap: wrap; position: relative; isolation: isolate; }   /* a component wider than the stage scrolls inside it, never over the controls */
 /* A transparency checkerboard over the system's own page surface: a transparent component shows it, an opaque one covers it. */
 /* One stage for every preview (the Playground's, its story, the token editor's), its checker faint (the owner's, 7 December 2026). */
-.pg-preview, .pg-frame, .pg-compare-stage, .cc-wi-view, .pg-preview-col > .pg-story {
+.pg-preview, .pg-frame, .pg-compare-stage, .cc-wi-view, .cc-cgrid-stage, .pg-preview-col > .pg-story {
   background-color: var(--cc-stage, var(--cc-bg));
   --cc-checker: var(--cc-a1);
   background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%);
@@ -954,6 +954,8 @@ table a[href].cc-btn--s.cc-where-pill { color: var(--cc-muted); }   /* where els
 
 .cc-tk-name { display: flex; align-items: flex-start; gap: var(--cc-space-xs); }   /* the kind's icon close to its name */
 .cc-tk-mark > svg { width: var(--cc-space-l); height: var(--cc-space-l); }   /* the kind's icon alone, as large as the box allows */
+#tokens table .cc-tk-mark > svg { opacity: var(--cc-kind-dim); transition: opacity var(--cc-fast); }   /* the Map's node icon colour, at rest (--cc-kind-dim); never a colour's swatch, which is its value */
+#tokens table tr:hover .cc-tk-mark > svg { opacity: 1; }   /* full under the pointer, as a node chosen */
 .cc-tokens-chips .cc-tk-colls { display: contents; }   /* the Collection filter first in the row of chips */
 .cc-tk-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cc-space-l) + var(--cc-space-xs)); height: calc(var(--cc-space-l) + var(--cc-space-xs)); border: 0; border-radius: var(--cc-radius-s); font-size: var(--cc-xs); color: var(--cc-muted); }
 @media (max-width: 720px) { .cc-tk { grid-template-columns: 1fr; }  .cc-tk-main { min-height: 0; }   .cc-tk > .cc-tk-main .cc-tk-table { border-left: var(--cc-line); border-radius: 0 0 var(--cc-radius) var(--cc-radius); } }

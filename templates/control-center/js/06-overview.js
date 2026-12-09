@@ -59,6 +59,11 @@
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
   var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { if (e.contentRect.width) fitThumb(e.target); }); }) : null;
   function card(grid, id, label, title, sub, thumb, status, facts, cells) {
+    // On the Components page a card is a tile of the component grid (cgridItemHTML), as a token's Edit value shows them.
+    if (grid.classList.contains('cc-cgrid')) {
+      grid.insertAdjacentHTML('beforeend', cgridItemHTML({ href: '#' + esc(id), cls: 'cc-card', attrs: ' data-name="' + esc(title.toLowerCase()) + '"', stageCls: 'cc-thumb', stageAttrs: ' aria-hidden="true"', stage: thumb || '', name: esc(title) + (status ? ' ' + statusPill(status) : ''), after: (facts || '') + (cells || '') }));
+      var t = grid.lastElementChild; THUMBS[id] = t.querySelector('.cc-thumb'); if (THUMB_RO) THUMB_RO.observe(THUMBS[id]); return t;
+    }
     var a = document.createElement('a'); a.className = 'cc-card' + (DATA.ui && DATA.ui.card ? ' ' + DATA.ui.card.cls : ' cc-card--own'); a.href = '#' + id; a.dataset.name = title.toLowerCase();
     // The thumbnail and the name, with how ready it is when the team said so: the group heading says what it is.
     a.innerHTML = '<div class="cc-thumb" aria-hidden="true">' + (thumb || '') + '</div><h3>' + esc(title) + (status ? ' ' + statusPill(status) : '') + '</h3>' + (facts || '') + (cells || '');
@@ -107,6 +112,7 @@
   if (MOT && (MOT.overview || []).length) card(fGrid, 'motion', 'Foundations', 'motion', motTimings ? motTimings + (motTimings === 1 ? ' timing' : ' timings') + ' the components move with.' : motN + ' duration and easing tokens.', motionThumb());
   if ((DATA.icons || []).length) card(fGrid, 'iconography', 'Foundations', 'iconography', DATA.icons.length + ' icons from the system\'s sheet.', DATA.icons.slice(0, 5).map(function (id) { return '<svg width="24" height="24" aria-hidden="true"><use href="#' + esc(id) + '"/></svg>'; }).join(''));
   var cGrid = SHOWN.length ? group('Components', GROUPS.components || 'Each one drawn from the code itself, with what Figma and the code agree on. Open one to try it, read how to use it and see where it is used.', SHOWN.length) : null;
+  if (cGrid) cGrid.classList.add('cc-cgrid');   // the component grid, as a token's Edit value shows components
   // Its Figma description, else its note, else the props it offers.
   var about = function (c) {
     var d = (c.description || '').replace(/@\w+/g, '').trim() || (c.note || '').trim(); if (d) return d;
@@ -141,40 +147,17 @@
     // Grid or list as two icon buttons in the page's own look, the menu's chosen fill on the one shown (the owner's,
     // 3 December 2026: icons alone, not the system's switch)
     var VIEW_IC = { grid: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>', list: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/></svg>' };
-    bar.innerHTML = '<span class="cc-view-icons" role="group" aria-label="View">' + ['grid', 'list'].map(function (v) { return '<button type="button" class="cc-view-ic" data-v="' + v + '" aria-pressed="false" aria-label="' + (v === 'grid' ? 'Grid' : 'List') + '" title="' + (v === 'grid' ? 'Grid' : 'List') + '"><span class="cc-view-ic-in">' + VIEW_IC[v] + '</span></button>'; }).join('') + '</span>';
+    bar.innerHTML = '<span class="cc-view-icons" role="group" aria-label="View">' + ['grid', 'list'].map(function (v) { return '<button type="button" class="cc-view-ic" data-v="' + v + '" aria-pressed="false" aria-label="' + (v === 'grid' ? 'Grid' : 'Table') + '" title="' + (v === 'grid' ? 'Grid' : 'Table') + '"><span class="cc-view-ic-in">' + VIEW_IC[v] + '</span></button>'; }).join('') + '</span>';
     var listOnly = key === 'components';   // Components has its Status column, from the Status table
     // Components shows a list or a bento (the owner's, 6 December 2026): the page's view switch (viewSwitchHTML), where a page's
     // filter chips sit (as on Tokens), and in the bento a search field of its own beside it, the list keeping the search
     // in its Name column.
-    var other = listOnly ? 'bento' : 'grid', dflt = listOnly ? 'list' : 'grid', bq = null, bclr = null, bnone = null;
+    var other = 'grid', dflt = listOnly ? 'list' : 'grid';
     if (listOnly) {
       bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
-      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'List', mark: 'table' }, { v: 'bento', label: 'Bento', mark: 'bento' }], 'View')
-        + '<span class="cc-cards-find" hidden><span class="cc-search-field" role="search"><input type="search" class="cc-input" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden></button></span></span></div>';
+      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'Table', mark: 'table' }, { v: 'grid', label: 'Grid', mark: 'bento' }], 'View')   // Grid, never bento (the owner's, 9 December 2026)
+        + '</div>';   // no search of its own in the grid (the owner's, 9 December 2026): the list finds in its Name column
       grid.classList.add('cc-bento');
-      bq = bar.querySelector('.cc-cards-find input'); bclr = bar.querySelector('.cc-cards-find .cc-search-clear');
-      // The page's own search marks (its icon, its clear button), the page's own drawing of them
-      bq.insertAdjacentHTML('beforebegin', SEARCH_MARK); bclr.innerHTML = CLEAR_MARK;
-      bnone = document.createElement('div'); bnone.className = 'cc-cards-none'; bnone.hidden = true; bnone.innerHTML = searchEmptyHTML(what0()); grid.insertAdjacentElement('afterend', bnone);
-      // A card hidden when its name does not hold what was typed; the others close up, the bento filling the gaps.
-      var bfind = function () {
-        var w = bq.value.trim().toLowerCase(), n = 0; bclr.hidden = !w;
-        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var on = !w || (a.dataset.name || '').indexOf(w) >= 0; a.hidden = !on; if (on) n++; });
-        bnone.hidden = n > 0;
-      };
-      // Each tile knows whether it starts or ends a row, so the first and last keep the page's own side padding while the
-      // lines run the main column's full width (the owner's, 6 December 2026).
-      var bcols = function () {
-        if (grid.classList.contains('cc-card-grid--list')) return;
-        var gs = getComputedStyle(grid), gr = grid.getBoundingClientRect(), L = gr.left + parseFloat(gs.paddingLeft), R = gr.right - parseFloat(gs.paddingRight);
-        var topY = Infinity; Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card:not([hidden])'), function (a) { topY = Math.min(topY, a.getBoundingClientRect().top); });
-        Array.prototype.forEach.call(grid.querySelectorAll(':scope > .cc-card'), function (a) { var r = a.getBoundingClientRect(); a.classList.toggle('is-row-first', Math.abs(r.left - L) < 2); a.classList.toggle('is-row-last', Math.abs(r.right - R) < 2); a.classList.toggle('is-top', !a.hidden && Math.abs(r.top - topY) < 2); });
-      };
-      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { bcols(); }).observe(grid);
-      var bfind0 = bfind; bfind = function () { bfind0(); bcols(); };
-      bq.addEventListener('input', bfind);
-      bq.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bq.value) { e.preventDefault(); bq.value = ''; bfind(); } });
-      bclr.addEventListener('click', function () { bq.value = ''; bfind(); bq.focus(); });
     }
     if (h2) h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     // A component (or a template) is found from the list's own Name column (the owner's, 3 December 2026: in the
@@ -200,12 +183,14 @@
     // from the cells the card holds. A row opens what its card does.
     cols = cols || [key === 'templates' ? 'Template' : 'Name'];
     var box = null;
+    // The tile's name without the grid's arrow: the row has its own at its end.
+    var nameOnly = function (h) { var c = h.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('.cc-cell-acts'), function (x) { x.remove(); }); return c.innerHTML; };
     var tableOf = function () {
       if (box) return box;
       box = document.createElement('div'); box.className = 'pg-par-card cc-cards-table'; box.hidden = true;
       var body = Array.prototype.map.call(grid.querySelectorAll(':scope > .cc-card'), function (a) {
-        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('h3');
-        return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? h.innerHTML : '') + '</strong></span></td>'
+        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('.cc-cgrid-name, h3');
+        return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? nameOnly(h) : '') + '</strong></span></td>'
           + cols.slice(1).map(function (k, i) { return k === 'Status' ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '<td>' + esc(cell(({ Version: 'cc-card-ver', Updated: 'cc-card-upd' })[k] || ['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';   // each cell where its column's name is
       }).join('');
       box.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr>' + cols.map(function (k, i) { return '<th' + (i ? '' : ' data-sort-default') + '>' + esc(k) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + body + '</tbody></table></div>';
@@ -221,24 +206,24 @@
     var set = function (v, kept) {
       Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; sayChoice(b, on); b.classList.toggle('is-on', on); });
       var list = v === 'list';
-      if (bq) { bar.querySelector('.cc-cards-find').hidden = list; if (list) bnone.hidden = true; else bfind(); }
       grid.classList.toggle('cc-card-grid--list', list);
       if (list || box) tableOf().hidden = !list;
       if (list && box) requestAnimationFrame(function () { Array.prototype.forEach.call(box.querySelectorAll('.cc-row-thumb'), fitThumb); });
       if (!kept) { var shown = list ? box : grid; if (shown) { shown.classList.remove('cc-view-in'); void shown.offsetWidth; shown.classList.add('cc-view-in'); } }   // the new view eases in, never a jump
       cur = v;
-      // Components (the owner's, 6 December 2026): every view has its own link (#components?view=list, ?view=bento) and the page opens in the list unless a link names another, so nothing is remembered between visits
-      if (!kept) { try { if (listOnly || v === dflt) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} if (!sec.hidden) setHashQuery({ view: listOnly ? v : v === dflt ? null : v }); }
+      // Components (the owner's, 6 December 2026): every view has its own link (#components?view=table, ?view=grid; an old ?view=list or ?view=bento link opens its view) and the page opens in the list unless a link names another, so nothing is remembered between visits
+      if (!kept) { try { if (listOnly || v === dflt) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} if (!sec.hidden) setHashQuery({ view: (listOnly || v !== dflt) ? (v === 'list' ? 'table' : v) : null }); }   // Table in its link as on its switch, the Tokens page's word for the same view (the owner's, 9 December 2026)
       if (!sec.hidden) Array.prototype.forEach.call(sec.querySelectorAll('.cc-thumb'), function (t) { if (t.querySelector('.cc-thumb-live')) fitThumb(t); });
     };
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) set(b.getAttribute('data-v')); });
     var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })(), kept = null;
+    if (asked === 'bento') asked = 'grid'; if (asked === 'table') asked = 'list';   // the link says table (an old one list or bento)
     if (!listOnly) { try { kept = localStorage.getItem(KEY); } catch (e) {} }
     var ok = function (v) { return v === 'list' || v === other; };
     set(ok(asked) ? asked : ok(kept) ? kept : dflt, true);
     if (listOnly) window.addEventListener('hashchange', function () {   // a link to a view opens it, even from the page itself; a bare link opens the list
       var h = location.hash.slice(1).split('?'); if (h[0] !== sec.id) return;
-      var a = null; try { a = new URLSearchParams(h[1] || '').get('view'); } catch (e) {}
+      var a = null; try { a = new URLSearchParams(h[1] || '').get('view'); } catch (e) {} if (a === 'bento') a = 'grid'; if (a === 'table') a = 'list';
       var v = ok(a) ? a : dflt; if (v !== cur) set(v, true);
     });
   }
@@ -278,22 +263,13 @@
     var k = at.querySelector('.cc-thumb-live'); if (!k || !at.clientWidth) return;
     // A still picture: a component's own animation (a modal that scales in) would hold its transform over the fit.
     k.style.animation = 'none'; k.style.transition = 'none'; k.style.transform = '';
+    // A tile of the component grid (the Components page) is fitted as every grid's tiles are, its size following its
+    // component (cgridFit): measured again from the grid's own size each time.
+    if (at.classList.contains('cc-cgrid-stage')) { var tl = at.closest('.cc-cgrid-item'); if (tl) tl.classList.remove('is-wide'); at.style.height = ''; cgridFit(at, k); return; }
     // Squeezed to the card, a component can spill out of its own box (a modal's buttons past its panel): it is drawn
     // as wide as its content needs, then scaled down with the rest.
     k.style.width = ''; k.style.maxWidth = '';
-    // In the bento a component that takes the room it is given (a bar, a table row) fills its box, inset as the card's
-    // title is, never drawn at the least it needs and left floating (the owner's, 6 December 2026). One with a size of
-    // its own (a swatch) keeps it. Its box is judged on what it needs first, below.
-    var fill = '', bc0 = at.parentNode, inBento = bc0 && bc0.dataset && bc0.dataset.bento && bc0.parentNode.classList.contains('cc-bento');
-    if (inBento && !/^inline/.test(getComputedStyle(k).display) && !/^(BUTTON|A|LABEL|INPUT)$/.test(k.tagName) && k.getAttribute('role') !== 'button') {
-      // Fluid, and made to fill: given the room, its own parts spread over it (a bar's ends apart, a field's input
-      // growing). A button or a badge only grows its padding, so it keeps the size it needs.
-      var spread = function () { var l = Infinity, r = -Infinity; Array.prototype.forEach.call(k.children, function (e) { var b = e.getBoundingClientRect(); if (b.width) { l = Math.min(l, b.left); r = Math.max(r, b.right); } }); return r > l ? r - l : 0; };
-      var dir = at.style.flexDirection, al = k.style.alignSelf, was0 = spread(); at.style.flexDirection = 'column'; k.style.alignSelf = 'stretch';
-      var fluid = k.offsetWidth >= at.clientWidth - 2 && spread() > was0 + 8; at.style.flexDirection = dir; k.style.alignSelf = al;
-      var side = parseFloat(getComputedStyle(bc0.querySelector('h3') || at).paddingLeft) || 16;
-      if (fluid) { fill = (at.clientWidth - 2 * side) + 'px'; k.style.maxWidth = 'none'; k.style.width = fill; }
-    }
+    var fill = '';
     var over = k.scrollWidth - k.clientWidth; if (over > 1) { k.style.maxWidth = 'none'; k.style.width = (k.offsetWidth + over) + 'px'; }
     // Nor squeezed so its parts run into each other (a bar's label under its search, the owner's, 3 December 2026): when
     // it needs more room than the card gives, it is drawn at the width its content asks for, then scaled down whole.
@@ -312,11 +288,6 @@
       for (var i = 0; i < e.children.length; i++) drawn(e.children[i]);
     })(k);
     if (!(R > L && B > T)) return;
-    // In the bento every box is one size; it is marked once laid out, then fitted again, filling it if it is fluid.
-    var bc = at.parentNode; if (bc && bc.classList && bc.classList.contains('cc-card') && !bc.dataset.bento && bc.parentNode && bc.parentNode.classList.contains('cc-bento')) {
-      bc.dataset.bento = 'one';   // every box one size since the owner chose fewer, bigger boxes (6 December 2026); kept as the mark that its box is set
-      return fitThumb(at);   // fitted again in its box, filling it if it is fluid
-    }
     var a = at.getBoundingClientRect(), kb = k.getBoundingClientRect();
     var pad = at.clientHeight < 100 ? 8 : 24, f = Math.min(1, (at.clientWidth - pad) / (R - L), (at.clientHeight - pad) / (B - T));   // a row's small picture keeps a smaller margin
     var cx = (kb.left + kb.right) / 2, cy = (kb.top + kb.bottom) / 2;

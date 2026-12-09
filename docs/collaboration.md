@@ -122,13 +122,14 @@ A full build tries every component's accessibility in a browser, so it takes min
 | Area | What you find there |
 |---|---|
 | Audit | What the engine finds in the system: Status (how far it has come, in one number and by area, and everything still open with who acts and what to do), Rules, Accessibility and Documentation |
-| Foundations | The system at a glance (Identity), the themes you make from your own tokens (Themes), Tokens, Components (a card for each component, each opening its own page, in areas you switch between), Templates (a card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates), Typography, Iconography and Motion |
+| Foundations | The system at a glance (Identity), the themes you make from your own tokens (Themes), Tokens, Components (a table or a grid of the components, each drawn as it is built and opening its own page, in areas you switch between), Templates (a card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates), Typography, Iconography and Motion |
 | Activity | What was decided (Decisions) and what changed (History) |
 | Adoption | What is made with the system (Prototypes), what it is asked for (Requests) and where it is used (Usage) |
 
 What every page shares:
 
 - **The top of the menu.** Your logo, when `controlCenter.logo` names one. With none named, the logo your team keeps in its store's `setup/` folder (`setup/logo.svg`), taken once and kept, so every person's guide and every quick rebuild shows it. With no logo anywhere, your system's own name, as `name` in `ds-config.json` gives it, over "Living control center". Never another system's name or mark. No version: a version read from the code says nothing about the Figma file the same guide shows.
+- **The menu marks the page you are on.** A component's or a template's page lights nothing, since it is not in the menu; its area stays open. On a phone the menu opens from the three-line button, the theme takes the bar's middle and the search is an icon at its end.
 - **One count for the components.** The menu's Components number is the Code card's Built number. The menu lists every component the Status table counts as built, a part inside its component however deep it sits, and a component only the code has too.
 - **Findings sent together.** Pick rows, over every findings table (Rules, Accessibility, Documentation, a component's areas), puts a tick on each open row. Tick the ones to fix together, or tick one and press Pick all like these for every row that needs the same kind of fix, then Send one plan: one request for your agent, its rows grouped by the fix each needs, in place of one request per row.
 - **Every table sorts.** Click a column's name to sort by it, and again for the other way round.
@@ -138,6 +139,9 @@ What every page shares:
 - **Every panel in one order.** What to do comes first, with See in Figma or See in code when it has one. Then what it changes or where (the components, the places), then its Status, then the rest: who acts, why, where it was read and when it was last checked. A panel says each date once.
 - **What to do is the action only.** It says what to do, each name or value in it a pill. What was found is in Why, or is the value inside the action.
 - **Every panel has its own link.** A rule's, a task's, a documentation row's, a change in Figma's and a token's: copy the address and it opens again.
+- **A panel says what it is.** A small label over its title names the kind of panel (Details, Edit value, Theme). When one panel opens over another, its back link names the one under it.
+- **Pages open in one piece.** A page shows once its menu is built and its fonts are in, so nothing appears, moves or disappears as it opens.
+- **The chosen one is outlined.** In a segmented control and in every dropdown list, the chosen item has an outline. The other items are quieter until you point at them. Choosing what is already chosen does nothing.
 - **Changes in Figma say what to do.** In Activity, a change waiting to be made, or made but not as said, opens on what to do in Figma, with See in Figma.
 - **A token's naming rule says the new name.** A token whose parts are out of the system's order (its state, its size, its kind's word) is listed with the whole name it takes, beside the name it has. The rule's title is one short sentence. Its panel says, under What to do, where most names put each part, with one of your own names that does.
 
@@ -349,6 +353,7 @@ Every table shows each mode as a column of its own, side by side, never a switch
     - **Each card opens its details** in the side panel, a token's as the table opens it and a component's page as the Status table does. A component with no page of its own is named but not a link.
     - **Its own address.** `#tokens?view=map&token=<name>` or `&component=<name>` opens the map on that one. An old `#dependencies` link opens it the same way.
   - **Every token's panel says what it points at and what points at it**, each name opening that token, with **Open in the map** to see the rest.
+  - **Try a new value.** A token's panel can open **Edit value**, with its own address, so Back returns to it. Its value is set for each mode or breakpoint it has, and the components it reaches are drawn with it, in the same grid as the Components page, before and after. A mode the token does not vary by follows the control center's own.
 - **Typography.** The system's font family, then each text style, largest first: its name, a sample drawn in it, and a column each for its size, line height and weight. A value that changes by breakpoint reads from the widest screen to the narrowest (19px → 17px), and one that does not is said once. A row opens the style in the side panel: the sample at each breakpoint, its values at each, and the token behind each value, which opens that token's own details.
 - **Colours, type, spacing and radii** have no page of their own: Identity draws them, and Tokens lists each one in every mode. An old link to one of those pages opens Tokens.
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
