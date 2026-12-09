@@ -1349,7 +1349,9 @@
           var num = function (t) { return String(Math.round((parseFloat(bkNow(t)) || 0) * 10) / 10); };
           return { name: base, shadowed: !!b, lifted: lifted, bare: !bg && !border, rad: r ? num(r) : null, fx: lifted && x && y && b ? [x, y, b, sp].map(function (t) { return t ? num(t) : '0'; }).join(' ') + (c ? ' · ' + bkHex(c) : '') : null, bgHex: bg ? bkHex(bg) : null, line: border ? '--dp-line:' + bkCss(bd) + ';--dp-line-w:' + bkCss(bw, 'px') + ';' : '',
             css: 'background:' + (bg ? bkCss(bg) : 'transparent') + ';' + (r ? 'border-radius:calc(' + bkCss(r, 'px') + ' * var(--dp-k, 1));' : '') + (border ? 'border:calc(' + bkCss(bw, 'px') + ' * var(--dp-k, 1)) solid ' + bkCss(bd) + ';' : '') +
-              'box-shadow:' + (lifted && x && y && b ? [x, y, b].concat(sp ? [sp] : []).map(function (t) { return 'calc(' + bkCss(t, 'px') + ' * var(--dp-k, 1))'; }).join(' ') + ' ' + (c ? bkCss(c) : 'currentColor') : 'none') + ';' };   /* all at the drawing's scale */
+              'box-shadow:' + (lifted && x && y && b ? [x, y, b].concat(sp ? [sp] : []).map(function (t) { return 'calc(' + bkCss(t, 'px') + ' * var(--dp-k, 1))'; }).join(' ') + ' ' + (c ? bkCss(c) : 'currentColor') : 'none') + ';' +
+              // How far its shadow reaches past it on any side: a bar on the page's edge runs that far past it (dpPlace).
+              (lifted && x && y && b ? '--dp-reach:calc((' + [x, y].map(function (t) { var v = bkCss(t, 'px'); return 'max(' + v + ', ' + v + ' * -1)'; }).concat([bkCss(b, 'px')], sp ? ['max(' + bkCss(sp, 'px') + ', 0px)'] : []).join(' + ') + ') * var(--dp-k, 1));' : '') };   /* all at the drawing's scale */
         };
         // A surface with a background for each status (a toast: positive, info, alert, negative) is one sample each.
         var dpList = [];
@@ -1373,11 +1375,13 @@
         var dpM = '2cqw', dpIn = 'calc(' + dpM + ' + var(--cc-space-l))', dpLow = 'calc(14% + var(--cc-space-l))';
         var dpCol = function (side, top, bottom) { return side + ':' + dpM + ';width:calc((100% - ' + dpM + ' * 3) / 2);top:' + top + ';bottom:' + bottom; };
         // The rows run past the drawing's top and bottom (clipped there): only the corners between them show, as a page
-        // that scrolls on past what is in view.
+        // that scrolls on past what is in view. A bar on the page's edge runs past it by as far as its shadow reaches, as a
+        // window's edge cuts an app's header: the edge cuts the bar and its shadow together, never the shadow alone.
+        var dpOut = 'calc(var(--dp-reach, 0px) * -1)', dpPast = function (size) { return 'calc(' + size + ' + var(--dp-reach, 0px))'; };
         var dpRow = [['-12%', 'calc(50% + ' + dpM + ' / 2)'], ['calc(50% + ' + dpM + ' / 2)', '-12%']];
         var dpPlace = { card: dpCol('left', dpRow[0][0], dpRow[0][1]), card2: dpCol('right', dpRow[0][0], dpRow[0][1]), card3: dpCol('left', dpRow[1][0], dpRow[1][1]),
-          card4: dpCol('right', dpRow[1][0], dpRow[1][1]), header: 'left:0;top:0;right:0;height:9%',
-          side: 'left:0;top:9%;bottom:9%;width:24%', drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:0;right:0;bottom:0;height:9%', fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
+          card4: dpCol('right', dpRow[1][0], dpRow[1][1]), header: 'left:' + dpOut + ';top:' + dpOut + ';right:' + dpOut + ';height:' + dpPast('9%'),
+          side: 'left:' + dpOut + ';top:9%;bottom:9%;width:' + dpPast('24%'), drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:' + dpOut + ';right:' + dpOut + ';bottom:' + dpOut + ';height:' + dpPast('9%'), fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
           toast: 'left:50%;bottom:calc(' + dpM + ' + var(--cc-space-s));width:50%;height:7.2%;transform:translateX(-50%)',
           modal: 'left:50%;top:50%;width:52%;height:34%;transform:translate(-50%,-50%)' };
         // A toast holds its buttons at its end: the system's quietest button (its fourth level, else its third), in that

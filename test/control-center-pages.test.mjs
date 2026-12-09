@@ -49,3 +49,46 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.match(said[1], /^ {3}Not read in the 0 minutes this step has: \d+ of the page's own \([^)]*\) and \d+ component pages?\. The next build starts with them\. Every component page has been read since 2026-01-01\.$/);
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(memory, 'utf8')).read).sort(), [...comps].sort(), 'what was read is kept for the next build');
 });
+
+// A large library's names: tokens and a component named in one long word, aliases that point at them, a text style drawn
+// large enough to run past its cell, and a header whose shadow reaches past the page's edge. Each is cut where the page
+// cuts it (an ellipsis, a name cut at its start), broken where it must break, or runs past the edge with its shadow:
+// none is drawn over its neighbour, and no shadow is cut alone.
+test('a large library\'s long names, large type and lifted bars draw clean on the pages that show them', { timeout: 900000 }, async () => {
+  const dir = tempDir('cc-pages-long-');
+  cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
+  symlinkSync(join(ENGINE, 'test', '.vue-tools', 'node_modules'), join(dir, 'node_modules'), 'dir');
+  const edit = (f, fn) => { const p = join(dir, f); const j = JSON.parse(readFileSync(p, 'utf8')); fn(j); writeFileSync(p, JSON.stringify(j)); };
+  const LONG = 'buttonCloseSearchBarBackgroundHoverStateLabelPressedAndHeld';
+  const toks = [`advanced/${LONG}/color`, `advanced/${LONG}Secondary/color`, 'advanced/actionSaveLabelSavedColourOnTheLongestToolbarEver/color'];
+  const COMP = 'table/GroupbyParameterWithAnUnbrokenNameRunningLong';
+  edit('figma/vars.snapshot.json', (v) => {
+    for (const [m, hex] of [['light', '#0a6c74'], ['dark', '#3fb3bc']]) {
+      for (const t of toks) v.color[m][t] = hex;
+      Object.assign(v.color[m], { 'header/background/color': m === 'light' ? '#ffffff' : '#0e141a', 'header/shadow/color': '#00000040' });
+      v.aliases[m] = { [toks[1]]: [toks[0]], [toks[2]]: [toks[0]] };
+    }
+    Object.assign(v.sizing, { 'header/shadow/X': '0px', 'header/shadow/Y': '2px', 'header/shadow/blur': '12px', 'header/shadow/spread': '0px',
+      'typography/display/font-size': '64px', 'typography/display/font-weight': '700', 'typography/display/line-height': '72px' });
+    v.typography['display/strong'] = { size: '64px', weight: '700', lh: '72px', vars: { size: 'typography/display/font-size', weight: 'typography/display/font-weight', lh: 'typography/display/line-height' } };
+  });
+  const vars = (hex, more = '') => `${more}${toks.map((t) => `  --hb-${t.replace(/\/color$/, '').replace(/\//g, '-')}: ${hex};`).join('\n')}`;
+  const css = readFileSync(join(dir, 'styles', 'tokens.css'), 'utf8')
+    .replace(':root {', `:root {\n${vars('#0a6c74', '  --hb-typography-display-font-size: 64px;\n  --hb-typography-display-font-weight: 700;\n  --hb-typography-display-line-height: 72px;\n')}`)
+    .replace(':root.theme-dark {', `:root.theme-dark {\n${vars('#3fb3bc')}`);
+  writeFileSync(join(dir, 'styles', 'tokens.css'), css);
+  writeFileSync(join(dir, 'components', 'HbGroupby.vue'), '<script setup lang="ts">\n</script>\n<template><div class="hb-groupby">Group by</div></template>\n');
+  edit('figma/structure.snapshot.json', (s) => { s.components[COMP] = { h: 24, defaultVariant: '', variants: {} }; });
+  edit('figma/props.snapshot.json', (p) => { p[COMP] = { nodeId: '4:1', properties: {}, annotations: [] }; });
+  edit('ds-config.json', (c) => { c.componentFiles[COMP] = 'components/HbGroupby.vue'; });
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--quick', '--force'], { cwd: dir, encoding: 'utf8', timeout: 600000 });
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
+  const comp = `c-${COMP.replace(/\//g, '-')}`;
+  const r = await checkPages(page, { pages: ['tokens', 'identity', 'typography', 'documentation', comp] });
+  assert.ok(!r.why, r.why);
+  assert.deepEqual(r.missed, []);
+  assert.deepEqual(r.pages.map((p) => p.page).sort(), ['documentation', 'identity', 'tokens', 'typography', comp].sort(), 'each page with a long name was read');
+  const faults = r.pages.flatMap((p) => p.findings.map((f) => `#${p.page}: ${faultLine(f)}`));
+  assert.deepEqual(faults, [], (await pageFaultLines(r)).join('\n'));
+});
