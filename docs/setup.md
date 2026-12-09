@@ -163,6 +163,15 @@ A file **you** named in `paths.themeCSS` is yours, not the engine's: if it is mi
 - On a project already set up, `rms-design-system-engine --init --figma-url=<link>` changes only `figmaFileKey`. Refresh the Figma data next, so the snapshots come from the new file.
 - Branches need a Figma Organization or Enterprise plan. A duplicate of the file works the same way on any plan.
 
+### One Figma file for the system
+
+The checks read the file `figmaFileKey` names. An agent may be told to build from another one, and then nothing it builds matches what is checked. Setup and every full run say when the project names more than one file for its system, with where each was named.
+
+- **Where it looks.** `ds-config.json`, the instruction files agents read (`AGENTS.md`, `CLAUDE.md`, Cursor's rules, Copilot's and Windsurf's) and their MCP settings, each contract's Figma file, and the intent layer.
+- **What counts as the same file.** A branch of it, and the upstream file `figmaSourceKey` names.
+- **What it leaves out.** A link from an intent-layer page to one frame. It is an example, often a product's screen, and never names the system's file.
+- **What to do.** Decide which file is the system's, then point every place the warning lists at it.
+
 ### Code on GitLab
 
 The code can be read straight from GitLab instead of a folder, on gitlab.com or a company-hosted GitLab.
