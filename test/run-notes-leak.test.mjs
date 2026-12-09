@@ -6,7 +6,7 @@
 // It is built the way the engine's other checks are: a planted fault proves the test fires. A note builder that does
 // what a careless one would - carry through what it was handed - must be caught by the same assertion that passes
 // the real one. A leak test that cannot fail proves nothing.
-import { test } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,6 +29,13 @@ const MARK = {
   product: 'zqxwvu9shop',
 };
 const MARKERS = Object.values(MARK);
+
+// Notes are off on CI and wherever someone opted out (run-notes.mjs, wanted), and the routes under test read the
+// process's own environment. This file runs in a process of its own, so it lifts both for its run, then puts them back:
+// on CI the routes would write nothing, and a leak test over no notes passes whatever the notes would hold.
+const LIFTED = ['CI', 'DESIGN_SYSTEM_ENGINE_NO_NOTES'], kept = {};
+before(() => { for (const k of LIFTED) { kept[k] = process.env[k]; delete process.env[k]; } });
+after(() => { for (const k of LIFTED) if (kept[k] !== undefined) process.env[k] = kept[k]; });
 
 // A project marked in every name the engine reads.
 function markedProject() {
