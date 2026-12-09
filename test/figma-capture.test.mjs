@@ -3,7 +3,7 @@
 // sized like a real design system's, read in compact answers that give the same snapshot as the full form before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, OUT_OF_TIME, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue, COUNT_NAME } from '../lib/figma-capture.mjs';
@@ -205,12 +205,34 @@ test('the commands write the script for a chunk and import what was saved', asyn
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const script = join(root, '.design-system-engine-out/figma-capture/vars-0.js');
   assert.ok(existsSync(script));
-  assert.match(r.stdout, /NEXT: run it unchanged with the Figma tool \(use_figma\) on the design system's file, save its answer as it came to \.design-system-engine-out\/figma-capture\/vars-0\.json/);
+  // Every path it says is whole, so it reads the same from wherever the command was run.
+  const at = (p) => realpathSync(join(root, p)).replace(/\\/g, '/');
+  assert.ok(r.stdout.includes(`→ ${at('.design-system-engine-out/figma-capture/vars-0.js')} (read only`), r.stdout);
+  assert.ok(r.stdout.includes(`save its answer as it came to ${at('.design-system-engine-out/figma-capture')}/vars-0.json`), r.stdout);
   const f = makeFile(), run = runIn(f), { of } = await run(readFileSync(script, 'utf8'));
   for (let n = 0; n < of; n++) writeFileSync(join(root, '.design-system-engine-out/figma-capture', `vars-${n}.json`), JSON.stringify(await run(varsScript(n))));
   r = cli('--capture-import');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /✓ Figma's variables read in \d+ checked chunks?: 484 colours in 2 modes, 2 sizes, 3 text styles, the scopes of 245 variables → src\/figma-vars\.snapshot\.json/);
+});
+
+// Run from a folder that remembers its project elsewhere (.design-system-engine-project): the engine works in the
+// project, so a path said from there would be wrong here. Each path it says is the whole one.
+test('the capture paths it says are whole when the project is another folder', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const ENGINE = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+  const root = project(), from = tempDir('capture-from-');
+  writeFileSync(join(from, '.design-system-engine-project'), root + '\n');
+  const cli = (...a) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...a], { cwd: from, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const cap = realpathSync(root).replace(/\\/g, '/') + '/.design-system-engine-out/figma-capture';
+  let r = cli('--capture-script', 'vars', 'sums');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(existsSync(join(root, '.design-system-engine-out/figma-capture/vars-sums.js')), 'written in the project');
+  assert.ok(r.stdout.includes(`→ ${cap}/vars-sums.js (read only`), r.stdout);
+  assert.ok(r.stdout.includes(`save its answer as it came to ${cap}/vars-sums.json`), r.stdout);
+  r = cli('--capture-import', 'vars');
+  assert.ok(r.stdout.includes(`No answer saved in ${cap} yet.`) || r.stdout.includes(`${cap}/vars-`), r.stdout);
+  assert.doesNotMatch(r.stdout, /(^|[\s(])\.design-system-engine-out\//m, 'no path said from the project');
 });
 
 // On a real file: Tidepool's answer, saved as the Figma tool returned it (test/fixtures/tidepool-figma/figma-capture).

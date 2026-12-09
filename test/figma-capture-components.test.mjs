@@ -6,7 +6,7 @@
 // returned them in the format before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -529,16 +529,17 @@ test('components: the commands write each script and import the answers saved', 
   r = cli('--capture-script', 'components', 'sums', 'new');   // a new pass (here the first)
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const out = join(root, '.design-system-engine-out/figma-capture');
-  assert.match(r.stdout, /NEXT: run it unchanged with the Figma tool \(use_figma\) on the design system's file, save its answer as it came to \.design-system-engine-out\/figma-capture\/components-sums\.json, then run rms-design-system-engine --capture-import: it names each chunk to read\.$/m);
+  const whole = realpathSync(out).replace(/\\/g, '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(r.stdout, new RegExp(`NEXT: run it unchanged with the Figma tool \\(use_figma\\) on the design system's file, save its answer as it came to ${whole}/components-sums\\.json, then run rms-design-system-engine --capture-import: it names each chunk to read\\.$`, 'm'));
   const f = makeFile(4), run = runIn(f);
   save(out, 'components-sums.json', await run(readFileSync(join(out, 'components-sums.js'), 'utf8')));
   r = cli('--capture-import');
   assert.equal(r.status, 1);
   assert.match(r.stdout, /8 of 8 components still to read\./);
   const pass = readComponents(out).pass;
-  assert.match(r.stdout, new RegExp(`--capture-script components next, .*save its answer as it came to \\.design-system-engine-out/figma-capture/components-${pass}-0\\.json`));
+  assert.match(r.stdout, new RegExp(`--capture-script components next, .*save its answer as it came to ${whole}/components-${pass}-0\\.json`));
   r = cli('--capture-script', 'components', 'next');
-  assert.match(r.stdout, new RegExp(`save its answer as it came to \\.design-system-engine-out/figma-capture/components-${pass}-0\\.json, then run rms-design-system-engine --capture-import\\.`));
+  assert.match(r.stdout, new RegExp(`save its answer as it came to ${whole}/components-${pass}-0\\.json, then run rms-design-system-engine --capture-import\\.`));
   assert.match(readFileSync(join(out, `components-${pass}-0.js`), 'utf8'), /IDS=\["/, 'the script reads its components by id');
   save(out, `components-${pass}-0.json`, await run(readFileSync(join(out, `components-${pass}-0.js`), 'utf8')));
   for (let c = readComponents(out); c.todo.length; c = readComponents(out)) save(out, `components-${pass}-${c.slot}.json`, await run(captureScript('components', 'next', { dir: out })));

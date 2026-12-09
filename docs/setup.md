@@ -480,6 +480,7 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
 - A component's facts the capture does not read are kept. A component no longer in Figma is taken out, and the import names it.
 - Each component's Figma page comes from the checksums. When the answers name none (answers saved before the checksums did), the page the file already held is kept, and the import names once the components left with none, whose specs then name no page.
 - On a refresh only the checksums are asked, and only the components that changed are read again.
+- Every path these commands print is the whole path, so it is right from the folder you ran them in, even when that folder only points to the project (`.design-system-engine-project`). The same holds for the other Figma reads that write a script (`--figma-effects`, `--figma-motion`, `--figma-examples`, `--figma-brands`, `--figma-screens`, `--figma-a11y`, `--annotation-categories`).
 - No script switches Figma's page: switching it is saved with the file, so a capture that only reads would still change it.
 - You choose which pages are read:
   - `figma.componentsPage` names the page of your components, or a list of pages. Only those are read.

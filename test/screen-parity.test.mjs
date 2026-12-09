@@ -155,7 +155,7 @@ test('in the browser: the product\'s page at the screen\'s size, against the scr
     // what differs.
     const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: ds, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: chromePath } });
     const a = run('--figma-screens');
-    assert.match(a.stdout, /Screen capture script for 2 screens → \.design-system-engine-out\/figma-capture\/screen-capture\.js \(read-only/, a.stdout + a.stderr);
+    assert.match(a.stdout, /Screen capture script for 2 screens → \S+\/\.design-system-engine-out\/figma-capture\/screen-capture\.js \(read-only/, a.stdout + a.stderr);
     assert.match(readFileSync(join(ds, '.design-system-engine-out/figma-capture/screen-capture.js'), 'utf8'), /const SCREEN_IDS = \["1:2","3:4"\];/);
     writeFileSync(join(ds, 'answer.json'), JSON.stringify({ result: JSON.parse(readFileSync(join(ds, 'figma', 'figma-screen-layout.snapshot.json'), 'utf8')) }));
     const c = run('--figma-screens', 'answer.json');
