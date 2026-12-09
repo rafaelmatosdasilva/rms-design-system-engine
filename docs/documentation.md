@@ -416,6 +416,21 @@ jobs:
 
 Name your base branch where it says `main`. To post the report on the pull request, add a step that reads `.design-system-engine-out/contract-changes.md`.
 
+### What a Figma branch would change, before it merges
+
+A Figma branch merges, and the code finds out after which contracts it moved. Ask before it merges, with the branch's link (in Figma, open the branch and copy its link):
+
+```bash
+rms-design-system-engine --figma-branch "<the branch's link>" --name "<what the branch is>"
+```
+
+- **The branch is read into a folder of its own.** `.design-system-engine-out/figma-branch/<branch>/figma` starts with the main file's snapshots and names the branch as the Figma file, with no store, so nothing read from the branch reaches your team's snapshots. Your own snapshots and contracts are left as they are.
+- **Read the way you read Figma.** figma-cli or Figma Console MCP read it straight away, with the branch open in Figma. With the Figma tool of your agent's session, the engine says which folder to read it into, then compares with `--read`. A `design.json` made from the branch works too: `--design <file>`.
+- **Compared from your own code.** The contracts are built twice, on the main file's snapshots and on the branch's, and compared the way a merge request's are: each option, state, slot, token and default that moves, what breaks in the code, and which products use the component.
+- **Said, never blocked.** The run always passes: the person decides whether the branch merges, or whether the code changes with it.
+- **Where the team reviews.** The report is written to `.design-system-engine-out/figma-branch-changes.md`, to paste into the branch's review in Figma and into the merge request. The engine reads Figma and never writes to it, so it posts no comment there itself.
+- **On the control center.** Activity's History lists each contract the branch would change, under Contracts, the branch named, from the next build.
+
 ### Which option changes which part
 
 A developer read which option moves which part from the list of variants, one at a time, and a binding lost in a variant nobody opened stayed hidden. Each contract now carries `optionParts`, read from how Figma builds each variant:
