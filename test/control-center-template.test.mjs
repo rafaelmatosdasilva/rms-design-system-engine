@@ -930,7 +930,7 @@ test('in the browser: no script error, a control changes the real component, the
         assert.ok(await waitForTrue(send, web.sessionId, `!window.__sameVisit && !!document.querySelector('#cc-part-wait .pg-missing')`, { attempts: 600, intervalMs: 100, tolerateErrors: true }), 'opened again, then the part said missing');
         assert.equal(await wrun(`location.hash.split('/')[0]`), '#c-' + gone.replace(/[^\w-]+/g, '-'), 'at the same address');
         assert.equal(pageAsked() - before, 1, 'opened again once, never again and again');
-        assert.match(await wrun(`document.querySelector('#cc-part-wait .pg-missing').textContent`), new RegExp(goneFile.replace(/\./g, '\\.') + ' is not beside the page'));
+        assert.ok((await wrun(`document.querySelector('#cc-part-wait .pg-missing').textContent`)).includes(goneFile + ' is not beside the page'), 'it names the missing file');
       } finally { renameSync(kept, join(root, goneFile)); }
       assert.deepEqual(errors, []);
     } finally { server.close(); }
