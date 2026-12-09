@@ -12,12 +12,13 @@
 .cc-tip-bubble { position: absolute; left: 0; }   /* the bubble floats over the page, never takes room beside its ? (a criterion's long one stretched it to the bubble's height: the owner's, 3 December 2026) */
 .cc-tip > .cc-btn--info { flex: none; }
 .cc-btn--info { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-control-fill); transition: background-color var(--cc-fast), border-color var(--cc-fast); color: var(--cc-text-2); font: inherit; line-height: normal; cursor: help; }
+/* One size for every ? wherever it sits (the owner's, 9 December 2026): in a panel's title it took the title's type and shrank to its glyph. */
+.cc-btn--info:not(#cc-none) { width: calc(var(--cc-space-l) + var(--cc-space-xxs)); height: calc(var(--cc-space-l) + var(--cc-space-xxs)); font-size: var(--cc-xs); font-weight: var(--cc-control-weight); }
 .cc-btn--info:hover, .cc-btn--info:focus-visible { color: var(--cc-text); }
 .cc-btn--info:hover { background-color: var(--cc-hover-fill); border-color: var(--cc-border-hover); }   /* the shared hover */
 .cc-btn--info:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-tip-bubble { top: calc(100% + var(--cc-space-xs)); z-index: 20; width: max-content; max-width: min(18rem, 70vw); padding: var(--cc-space-s) var(--cc-space-m); border-radius: calc(var(--cc-radius-s) - var(--cc-space-xs)); background: var(--cc-text); color: var(--cc-bg); font-size: var(--cc-s); line-height: var(--cc-lh); text-align: left; box-shadow: var(--cc-shadow-lift); visibility: hidden; }
 .cc-mx-why { display: inline-flex; align-items: center; gap: var(--cc-space-s); }   /* a word and the ? that says why */
-.cc-mx-why .cc-btn--info { width: calc(var(--cc-space-l) + var(--cc-space-xxs)); height: calc(var(--cc-space-l) + var(--cc-space-xxs)); font-size: var(--cc-xs); }
 :is(.cc-mx-why, td) .cc-tip-bubble { position: fixed; right: auto; white-space: normal; }   /* placed by script over the table, never cut by its scroll */
 .cc-tip-bubble > .cc-tip-title, .cc-tip-bubble > .cc-tip-part { display: block; }
 .cc-tip-bubble > .cc-tip-part { margin-top: var(--cc-space-s); }

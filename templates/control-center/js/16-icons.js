@@ -55,7 +55,7 @@
       ['sheet', 'Sprite sheet', fileBase + '-icons.svg', 'Every icon as a <symbol> by its id, shown on a grid when the file is opened']
     ];
     var dl = document.createElement('div'); dl.className = 'cc-section-actions';
-    dl.appendChild(menuButton({ id: 'cc-icon-files', label: 'Export', aria: 'Export the icons', lead: DOWNLOAD_SVG, cls: 'cc-icon-dl', menuCls: 'cc-tk-menu',
+    dl.appendChild(menuButton({ id: 'cc-icon-files', aria: 'Export the icons', lead: DOWNLOAD_SVG, cls: 'cc-icon-dl', menuCls: 'cc-tk-menu',
       items: ICON_FILES.map(function (f) { return { key: f[0], label: f[1], sub: f[2], title: f[3] }; }),
       onChoose: function (k) {
         if (k === 'each') saveFile(ICON_FILES[0][2], 'application/zip', zipOf(iconFiles()));

@@ -512,7 +512,7 @@ var pgSelN = 0;
         // The column beside the stage holds three things, one at a time, chosen with the page's own icon switch (the owner's,
         // 8 December 2026: the tokens and the code beside the stage, not under it): its properties, the tokens behind what
         // is drawn, and its code.
-        (ALL ? '' : '<div class="pg-panel-seg">' + viewSwitchHTML([{ v: 'props', label: 'Properties', mark: 'props' }, { v: 'layers', label: 'Layers', mark: 'layers' }, { v: 'tokens', label: 'Tokens', mark: 'tokens' }, { v: 'code', label: c.api && c.api.tag ? 'Code' : 'HTML', mark: 'code' }], 'What the column shows', PANE, 'data-pane-go') + '</div><div class="pg-pick" hidden></div>') +
+        (ALL ? '' : '<div class="pg-panel-seg">' + viewSwitchHTML([{ v: 'props', label: 'Properties', mark: 'props' }, { v: 'tokens', label: 'Tokens', mark: 'tokens' }, { v: 'layers', label: 'Layers', mark: 'layers' }, { v: 'code', label: c.api && c.api.tag ? 'Code' : 'HTML', mark: 'code' }], 'What the column shows', PANE, 'data-pane-go') + '</div><div class="pg-pick" hidden></div>') +
         (ALL ? '<div class="pg-panel-pane" data-pane="props"><div class="pg-controls"></div></div>' : '') +
         // Its layers (the owner's, 8 December 2026): the parts as a tree, on and off Inspect; a click picks one in Inspect.
         (ALL ? '' : '<div class="pg-panel-pane" data-pane="layers"' + (PANE === 'layers' ? '' : ' hidden') + '><div class="pg-props-head"><span>Layer</span></div><div class="pg-layers" role="tree" aria-label="Layers"></div></div>') +   // the same head as Properties'

@@ -256,6 +256,7 @@
       '<div class="cc-select-list cc-menu' + (o.menuCls ? ' ' + o.menuCls : '') + '" id="' + esc(o.id) + '" role="menu" aria-label="' + esc(aria) + '" tabindex="-1" hidden>' +
       o.items.map(function (x, i) { return '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join('') + '</div>';
     var btn = wrap.querySelector('[data-menu-open]'), menu = wrap.querySelector('[role="menu"]'), at = 0;
+    if (!o.label && !o.btnCls) btn.classList.add('cc-icon-only');   // no words: the shared square button, its icon alone, its name said on pointing (Export: the owner's, 9 December 2026)
     var items = function () { return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]')); };
     var mark = function (i) { var its = items(); at = (i + its.length) % its.length; its.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); menu.setAttribute('aria-activedescendant', its[at].id); };
     var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };

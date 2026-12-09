@@ -357,7 +357,7 @@ test('in the browser: no script error, a control changes the real component, the
     // control at all; with more, one square button showing the size now and its flyout of every size (checked below).
     assert.equal(await run(`document.querySelector('#c-chip .pg-stage-size').children.length + '|' + document.querySelector('#c-chip .pg-stage-bar--tools').hidden`), '0|false', 'one sizing mode: no control, the tools still shown');
     // Three columns (the owner's, 8 December 2026): the properties alone at the left, the stage, the layers, tokens and code at the right.
-    assert.equal(await run(`(() => { const card = document.querySelector('#c-chip .pg-preview-card'); return [...card.children].filter((k) => k.offsetParent).map((k) => (k.className.match(/pg-panel--props|pg-preview-col|pg-panel--side/) || [''])[0]).filter(Boolean).join() + '|' + !!card.querySelector('.pg-panel--props .pg-controls > *') + '|' + [...card.querySelectorAll('.pg-panel--side [data-pane-go]')].map((b) => b.dataset.paneGo).join() + '|' + card.querySelectorAll('.pg-panel-grip').length; })()`), 'pg-panel--props,pg-preview-col,pg-panel--side|true|props,layers,tokens,code|2');
+    assert.equal(await run(`(() => { const card = document.querySelector('#c-chip .pg-preview-card'); return [...card.children].filter((k) => k.offsetParent).map((k) => (k.className.match(/pg-panel--props|pg-preview-col|pg-panel--side/) || [''])[0]).filter(Boolean).join() + '|' + !!card.querySelector('.pg-panel--props .pg-controls > *') + '|' + [...card.querySelectorAll('.pg-panel--side [data-pane-go]')].map((b) => b.dataset.paneGo).join() + '|' + card.querySelectorAll('.pg-panel-grip').length; })()`), 'pg-panel--props,pg-preview-col,pg-panel--side|true|props,tokens,layers,code|2');
     // Wide, Properties is no pane of the switch (its own column); narrow it is one, open at first (the owner's, 8 December 2026).
     assert.equal(await run(`(() => { const card = document.querySelector('#c-chip .pg-preview-card'), one = getComputedStyle(card).gridTemplateColumns.trim().split(/\\s+/).length === 1, b = card.querySelector('[data-pane-go="props"]'); return [one === card.classList.contains('pg-pane-narrow'), (getComputedStyle(b).display === 'none') === !one, !one || (b.getAttribute('aria-pressed') === 'true' && [...card.querySelectorAll('.pg-panel--side .pg-panel-pane')].every((p) => !p.offsetParent))].join('|'); })()`), 'true|true|true', 'Properties a pane of the switch only on a narrow page, open at first there');
     // The tokens' names as wide as the longest too (the owner's, 8 December 2026): measured once their pane shows.
@@ -519,7 +519,7 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
     // At the stage's right, one column: its layers, the tokens behind what is drawn or its code, chosen with the page's
     // own icon switch, the layers first; the properties have the left column to themselves (the owner's, 8 December 2026).
-    assert.deepEqual(JSON.parse(await run(`JSON.stringify([...document.querySelectorAll('#c-chip .pg-panel-seg [data-pane-go]')].map((b) => b.getAttribute('data-pane-go') + ':' + b.getAttribute('aria-pressed')))`)), ['props:false', 'layers:true', 'tokens:false', 'code:false']);
+    assert.deepEqual(JSON.parse(await run(`JSON.stringify([...document.querySelectorAll('#c-chip .pg-panel-seg [data-pane-go]')].map((b) => b.getAttribute('data-pane-go') + ':' + b.getAttribute('aria-pressed')))`)), ['props:false', 'tokens:false', 'layers:true', 'code:false']);
     // Layers: the parts as a tree, on and off Inspect.
     assert.match(await run(`[...document.querySelectorAll('#c-chip .pg-layer')].map((r) => r.getAttribute('aria-level') + ':' + r.querySelector('.pg-layer-name').textContent).join()`), /^1:chip,2:/, 'the component, then its parts one level in');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-panel-pane')].filter((p) => !p.hidden).map((p) => p.dataset.pane).join()`), 'props,layers');
@@ -1646,7 +1646,8 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
   for (const [key, label, file, from] of [['dtcg', 'DTCG', 'tokens\\.json', 'tkJson\\(TF\\.dtcg\\)'], ['css', 'CSS', 'tokens\\.css', 'TF\\.css'], ['scss', 'SCSS', '_tokens\\.scss', 'TF\\.scss'],
     ['sd', 'Style Dictionary', 'style-dictionary\\.json', 'tkJson\\(TF\\.styleDictionary\\)'], ['studio', 'Tokens Studio', 'tokens-studio\\.json', 'tkJson\\(TF\\.tokensStudio\\)'], ['wordpress', 'WordPress', 'theme\\.json', 'tkJson\\(TF\\.wordpress\\)']])
     assert.match(tpl, new RegExp("\\['" + key + "', '" + label + "', [^\\n]*'" + file + "', " + from + ', '), label);
-  assert.match(tpl, /menuButton\(\{ id: 'cc-tk-files', label: 'Export'/);
+  assert.match(tpl, /menuButton\(\{ id: 'cc-tk-files', aria: 'Export the tokens', lead: DOWNLOAD_SVG/, 'Export is its icon alone, its name said on pointing (the owner\'s, 9 December 2026)');
+  assert.match(tpl, /if \(!o\.label && !o\.btnCls\) btn\.classList\.add\('cc-icon-only'\)/, 'a menu button with no words is the shared square icon button');
   assert.match(tpl, /saveFile\(f\[3\], f\[5\], f\[4\]\)/);
   assert.doesNotMatch(tpl, /Download all tokens|collections: TK_COLLS\.map/, 'the engine\'s own token file is gone');
 });
@@ -2192,4 +2193,11 @@ test('a smaller screen: its rules only ever under a max-width, the menu a panel 
   assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'every table fitted on a smaller screen');
   assert.match(js, /if \(wide\) \{ unfit\(t\); if \(!fitSpills\(t\)\) \{/, 'on a wide one, only a table whose cells spill over: one that fits keeps its look');
   for (const sel of ['.cc-cx-table', '.cc-il', '.cc-dec-table', '.cc-proto-table', '.cc-req-table', '.cc-matrix', '.cc-a11y-table', '.cc-log', '.cc-issues']) assert.ok(js.includes(`sel: '${sel}'`), `${sel} says its important columns`);
+});
+
+test('every ? that opens a tip is one size, wherever it sits: only the shared rule sizes it (the owner\'s, 9 December 2026)', () => {
+  const tpl = templateText();
+  assert.match(tpl, /\.cc-btn--info:not\(#cc-none\) \{ width: calc\(var\(--cc-space-l\) \+ var\(--cc-space-xxs\)\); height: calc\(var\(--cc-space-l\) \+ var\(--cc-space-xxs\)\); font-size: var\(--cc-xs\);/, 'the shared ? has its own size');
+  const own = [...tpl.matchAll(/([^{}]*\.cc-btn--info[^{}]*)\{([^}]*)\}/g)].filter(([, sel, body]) => !/^\s*\.cc-btn--info(:not\(#cc-none\))?\s*$/.test(sel.split('*/').pop()) && /(^|;)\s*(width|height|font-size|min-width|min-height)\s*:/.test(body) && !/::after/.test(sel));
+  assert.deepEqual(own.map(([, sel]) => sel.split('*/').pop().trim()), [], 'no page, table or title sizes its ? its own way');
 });
