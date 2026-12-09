@@ -416,6 +416,16 @@ jobs:
 
 Name your base branch where it says `main`. To post the report on the pull request, add a step that reads `.design-system-engine-out/contract-changes.md`.
 
+### Which option changes which part
+
+A developer read which option moves which part from the list of variants, one at a time, and a binding lost in a variant nobody opened stayed hidden. Each contract now carries `optionParts`, read from how Figma builds each variant:
+
+- **Each option against where the component starts.** For every option of every variant axis, the variant that differs from the resting one on that axis alone, layer by layer.
+- **Every value Figma has on a layer.** Each variable it binds, its opacity, border width, text size and style, padding and gap, whether it shows, and what it sets on an instance it holds.
+- **A binding lost.** A value bound to a variable where the component starts and to none in the option is marked, with the layer it is on.
+- **An option not drawn.** One no variant draws beside the resting options is listed as such.
+- **Beside the code's.** The component's Variants area shows it as a grid and measures your code's drawing of each part in the browser, so a value Figma changes and the code draws the same is marked.
+
 ### Contracts for patterns and flows
 
 A component's contract says how to use one piece of code. A pattern (Save, Error, Empty) or a flow (Settings) is how several are put together, and that lived only as prose in the intent layer. Each one now gets a contract of its own, written from its page:
