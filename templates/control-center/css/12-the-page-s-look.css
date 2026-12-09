@@ -1028,7 +1028,7 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 
 /* Every modifier at once: its name over its first context, a quiet line where a modifier's columns begin */
 .cc-tk-th-mod { display: block; margin-bottom: var(--cc-space-xxs); color: var(--cc-text); }
-:is(.cc-tk-table, .cc-ty-table) :is(th.cc-tk-mod-start, td[data-mod-start]):not(:first-child) { box-shadow: inset var(--cc-line-width, 1px) 0 0 var(--cc-line-colour); }
+.cc-tk-table :is(th.cc-tk-mod-start, td[data-mod-start]):not(:first-child) { box-shadow: inset var(--cc-line-width, 1px) 0 0 var(--cc-line-colour); }
 #tokens .cc-tk-table :is(thead th, tbody td):not(:first-child):not(:last-child) { width: auto; }
 #tokens .pg-inspect.cc-token-card.cc-tk-table .cc-token-name-col { width: auto; }
 #tokens .pg-inspect.cc-token-card.cc-tk-table .cc-tk-export:not(#cc-none):not(#cc-none-2) { white-space: normal; overflow-wrap: anywhere; }

@@ -241,9 +241,9 @@ html.cc-embed .pg-header > .cc-section-badge { display: none; }   /* a component
 .cc-issues [data-empty-col] { display: none; }   /* a column with nothing in any row */
 
 /* The Construction table: the rule widest, the rest even, its status last. */
-.cc-cx-table { table-layout: fixed; width: 100%; min-width: 64rem; }   /* narrower, it scrolls: no word broken in two */
+.cc-cx-table { table-layout: fixed; width: 100%; min-width: 56rem; }   /* narrower, it scrolls: no word broken in two. 56rem fits a laptop's room beside the menu (976px at 1280): at 64rem the Status column and the arrow were cut there */
 .cc-cx-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
-.cc-cx-table col.cc-cx-rule { width: 32%; } .cc-cx-table col.cc-cx-col { width: 12%; } .cc-cx-table col.cc-cx-follow-col { width: 16%; } .cc-cx-table col.cc-cx-owner-col { width: 16%; }   /* Follow it holds a count, its share and the bar under them */
+.cc-cx-table col.cc-cx-rule { width: 30%; } .cc-cx-table col.cc-cx-col { width: 11%; } .cc-cx-table col.cc-cx-follow-col { width: 15%; } .cc-cx-table col.cc-cx-owner-col { width: 15%; }   /* Follow it holds a count, its share and the bar under them. 93% in all: the rest is the arrow's column, which had none */
 /* Decisions: every row lines up. A decision a later one replaced follows it and says so under its title, never set in. */
 /* A decision's mark, beside what it is about (a prop, a token, a rule): its question in quiet words, the Decisions page's
    signpost before them, opening the decision's card. A line of its own under a name, never a pill: it is not a value. */

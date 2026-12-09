@@ -1902,21 +1902,64 @@
       return i >= 0 ? { v: String(t.values[i]), alias: t.aliases && t.aliases[i] } : { v: o ? String(o.value) : '' };
     };
     var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + at(o, bp).v + ';' : ''; }).join(''); };
-    // Each breakpoint its own column, as the Tokens page sets a mode's (the owner's, 3 December 2026): a part's name over
-    // its first breakpoint, the value in each, the token it comes from under the first, and the one that token points
-    // at in each breakpoint, when it is an alias.
-    var COLS = BPS.length ? BPS : [''];
-    var cells = function (o) {
-      if (!o) return COLS.map(function (bp, i) { return '<td class="pg-dim"' + (i ? '' : ' data-mod-start') + '>—</td>'; }).join('');
-      return COLS.map(function (bp, i) { var v = at(o, bp); return '<td' + (i ? '' : ' data-mod-start') + '><span class="cc-ty-val">' + esc(v.v) + '</span>' + (!i && o.var ? '<span class="cc-ty-var cc-trunc-start"><bdi>' + esc(o.var) + '</bdi></span>' : '') + (v.alias ? '<span class="cc-ty-var cc-trunc-start"><bdi>→ ' + esc(v.alias) + '</bdi></span>' : '') + '</td>'; }).join('');
-    };
-    // The part named over its first breakpoint, and said (unseen) over the others, so a row's panel names each one in full.
-    var heads = PARTS.map(function (p) { return COLS.map(function (bp, i) { return '<th' + (i ? '' : ' class="cc-tk-mod-start"') + '><span class="cc-tk-th-mod' + (i ? ' cc-ty-th-again' : '') + '">' + p[0] + (bp ? ' ' : '') + '</span>' + esc(bp || 'Value') + '</th>'; }).join(''); }).join('');
+    // One column per part, its value from the widest breakpoint to the narrowest, and one line of heads (the owner's,
+    // 9 December 2026: a column per part and breakpoint, under two lines of heads, was too wide to read). A row opens
+    // its style in full: drawn at each breakpoint, its values at each, and the tokens they come from.
     var SAMPLE = 'The quick brown fox jumps over the lazy dog';
     var fam = famName ? '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(STYLES[0])) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(famName) + '</p>' + (famVar ? '<p class="cc-ty-var">' + esc(famVar) + '</p>' : '') + '</div></div>' : '';
-    var rowsAt = function (bp) { return sorted.map(function (st) { return '<tr><td><strong>' + esc(st.scale || st.size.figma) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>' + PARTS.map(function (p) { return cells(st[p[1]]); }).join('') + '</tr>'; }).join(''); };
+    var nameOf = function (st) { return st.scale || st.size.figma; };
+    var rowsAt = function (bp) {
+      return sorted.map(function (st, i) {
+        return '<tr class="cc-row-open" tabindex="0" data-ty-row="' + i + '"><td><strong>' + esc(nameOf(st)) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>'
+          + PARTS.map(function (p) { var o = st[p[1]]; return o ? '<td>' + spanOf(o) + '</td>' : '<td class="pg-dim">—</td>'; }).join('')
+          + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
+      }).join('');
+    };
+    // A part's value from the widest breakpoint to the narrowest, said once when every breakpoint has the same (the
+    // owner's, 9 December 2026: no breakpoint to choose, as Tokens has none): 19px → 17px. Each breakpoint's own is in
+    // the row's panel.
+    var spanOf = function (o) {
+      var vs = (BPS.length ? BPS : ['']).map(function (m) { return at(o, m).v; }), wide = vs[0], narrow = vs[vs.length - 1];
+      return vs.every(function (v) { return v === wide; }) ? esc(wide) : esc(wide) + '<span class="cc-ty-to"> → </span>' + esc(narrow);
+    };
     var bp = BPS[0] || '';   // the sample drawn at the widest breakpoint
-    sec.insertAdjacentHTML('beforeend', fam + '<div class="pg-par-card cc-ty-table"><div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr><th>Style</th><th>Preview</th>' + heads + '</tr></thead><tbody>' + rowsAt(bp) + '</tbody></table></div></div>');
+    sec.insertAdjacentHTML('beforeend', fam + '<div class="pg-par-card cc-ty-table"><div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr><th>Style</th><th>Preview</th>' + PARTS.map(function (p) { return '<th>' + esc(p[0]) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + rowsAt(bp) + '</tbody></table></div></div>');
+    // A style's panel: its letters at each breakpoint, its values at each (a part with one value says it once), and each
+    // part's token, which opens that token's own panel.
+    var tyPanel = function (i, from) {
+      var st = sorted[i]; if (!st) return;
+      var m = panelShell('cc-ty-panel', 'Text style'); m._key = 'ty:' + nameOf(st);
+      if (!m._tyWired) {
+        m._tyWired = true;
+        m.addEventListener('click', function (e) { var b = e.target.closest('[data-ty-token]'); if (b && window.CC_TK) window.CC_TK.open(b.getAttribute('data-ty-token'), b); });
+      }
+      var list = BPS.length ? BPS : [''];
+      var label = function (m) { return m ? capital(m) : 'Value'; };
+      var preview = '<div class="cc-users-grid cc-tk-vgrid">' + list.map(function (m) { return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(label(m)) + '</span><span class="cc-ty-sample"><span style="' + esc(styleOf(st, m)) + '">' + SAMPLE + '</span></span></div>'; }).join('') + '</div>';
+      var parts = PARTS.filter(function (p) { return st[p[1]]; });
+      // Its values at each breakpoint in the panels' own grid, each part named once above (as a token's users are).
+      var values = '<div class="cc-users-grid cc-ty-values" role="table" style="grid-template-columns: repeat(' + (parts.length + 1) + ', minmax(0, 1fr))"><div class="cc-users-head" role="row"><span role="columnheader">' + (BPS.length ? 'Breakpoint' : '') + '</span>' + parts.map(function (p) { return '<span role="columnheader">' + esc(p[0]) + '</span>'; }).join('') + '</div>'
+        + list.map(function (m) { return '<div class="cc-users-row" role="row"><span role="rowheader"><span class="cc-tk-mode-name">' + esc(label(m)) + '</span></span>' + parts.map(function (p) { return '<span role="cell">' + esc(at(st[p[1]], m).v) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>';
+      // Each part's token by its name in the code, a button when the Tokens page has it, with what it points at.
+      var tokens = '<div class="cc-users-grid cc-tk-vgrid">' + parts.map(function (p) {
+        var o = st[p[1]], t = o.var && TOK[o.var], nm = o.var && window.CC_TK ? window.CC_TK.name(o.var) : o.var;
+        var said = !o.var ? '<span class="pg-dim">' + esc(o.value) + ', no token</span>'
+          : (t ? '<button type="button" class="cc-btn cc-btn--s cc-btn--table" data-ty-token="' + esc(o.var) + '">' + esc(nm) + '</button>' : '<code class="cc-name">' + esc(nm) + '</code>');
+        var al = []; (t && t.aliases || []).forEach(function (x) { if (x && al.indexOf(x) < 0) al.push(x); });
+        return '<div class="cc-users-row"><span class="cc-tk-mode-name">' + esc(p[0]) + '</span><span class="cc-il-codes">' + said + (al.length ? '<span class="cc-ty-var">→ ' + esc(al.join(' · ')) + '</span>' : '') + '</span></div>';
+      }).join('') + '</div>';
+      var body = panelCard('Preview', preview, { bare: true })
+        + panelCard(BPS.length ? 'Values by breakpoint' : 'Values', values)
+        + panelCard('Tokens', tokens, { bare: true });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: trailHere(from), title: nameOf(st), sub: famName ? famName + (st.weight ? ' · ' + at(st.weight, bp).v : '') : '', body: body });
+      panelShow(m, from);
+    };
+    sec.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, input, select, textarea') || String(window.getSelection && window.getSelection()).length) return;
+      var tr = e.target.closest('tr[data-ty-row]'); if (tr) tyPanel(+tr.getAttribute('data-ty-row'), tr);
+    });
+    sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-ty-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); tyPanel(+tr.getAttribute('data-ty-row'), tr); } });
+    sec._openKey = function (key) { if (key.indexOf('ty:') !== 0) return false; var i = sorted.findIndex(function (st) { return 'ty:' + nameOf(st) === key; }); if (i >= 0) tyPanel(i, null); return i >= 0; };
     // The family's name as the theme in use sets it (the owner's, 3 December 2026: Classic and Retro have their own), read
     // from the letters drawn, again whenever the theme or mode changes.
     var famNow = function () { var aa = sec.querySelector('.cc-ty-aa'), nm = sec.querySelector('.cc-ty-fam-name'); if (!aa || !nm) return; var f = String(getComputedStyle(aa).fontFamily).split(',')[0].replace(/["']/g, '').trim(); if (f && !/^(system-ui|sans-serif)$/i.test(f)) nm.textContent = f; };
@@ -2083,6 +2126,7 @@
         vals +
         depCard });
       m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
+      Array.prototype.forEach.call(document.querySelectorAll('.cc-comp-panel'), function (p) { p.classList.toggle('is-top', p === m); });   // over the panel it was opened from (a text style's), as panelShow sets it
       m._key = key; setHashQuery({ panel: key });
       var td = m.querySelector('.cc-tk-detail'); if (td) td.scrollTop = 0;
       m.classList.remove('cc-panel-scrolled');
