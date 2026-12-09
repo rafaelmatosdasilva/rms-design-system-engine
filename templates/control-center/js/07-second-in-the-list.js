@@ -1830,7 +1830,7 @@
       var p = rows[i]; if (!p) return;
       // What the agents read of each page is in a later file (control-center-files.mjs): the panel opens once it is here.
       // One that cannot be read opens it without (asked for again on the next load of the page).
-      if (!ilLaterFailed && needLater('intentLayer', function (ok) { if (!ok) ilLaterFailed = true; ilPanel(i, from); })) return;
+      if (!ilLaterFailed && needLater('intentLayer', function (ok) { if (!ok) { if (openAgain(LATER.intentLayer)) return; ilLaterFailed = true; } ilPanel(i, from); })) return;
       var c = ilCellsOf(p), m = panelShell('cc-il-panel', 'Documentation');
       m._key = ilKey(p, i);
       var card = panelCard;
