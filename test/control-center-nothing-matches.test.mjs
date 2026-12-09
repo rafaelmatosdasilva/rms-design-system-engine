@@ -33,7 +33,7 @@ test('every filter that hides rows says so when it hides them all', () => {
   // The Rules page is built whenever the library was read for its rules, mined or none, so its table is the one that
   // can stand there with no row of its own. History builds no page at all until it has a change to show.
   assert.match(tpl, /tableNone\(sec\.querySelector\('\.cc-cx-table'\), 'rules', \{ head: 'No rule has been mined yet', say: '[^']+' \}\);/, 'the Rules table says what fills it');
-  assert.match(tpl, /if \(CHANGES\.length \|\| RLOG\.length \|\| DECISIONS\.length \|\| FCH\.length \|\| \(DATA\.intentChanges \|\| \[\]\)\.length\) \{/, 'History is built only once it has a change: it is never empty');
+  assert.match(tpl, /if \(CHANGES\.length \|\| RLOG\.length \|\| DECISIONS\.length \|\| FCH\.length \|\| \(DATA\.intentChanges \|\| \[\]\)\.length \|\| \(DATA\.contractChanges \|\| \[\]\)\.length \|\| DATA\.figmaBranchChanges\) \{/, 'History is built only once it has a change (a contract change and a Figma branch\'s report count): it is never empty');
 });
 
 test('a table filtered to nothing: the head goes with the rows, and one line says why', { timeout: budget(300000) }, async (t) => {
