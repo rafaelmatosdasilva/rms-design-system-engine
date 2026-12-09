@@ -945,6 +945,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that adds markup the static accessibility rules fail, such as an image with no alt.
 - An edit that puts a component inside one the system says it must never go in.
 - An edit that adds a class rule nearly copying a system component instead of using it.
+- An edit that builds by hand what a system component is for, such as a table of divs or a search field of its own.
 - An edit that puts a text colour on a surface it was not made for.
 - An edit that formats a date, number or price by hand where the system keeps formats per market.
 - An edit that writes what a lesson or a team rule held as a guard rules out.
