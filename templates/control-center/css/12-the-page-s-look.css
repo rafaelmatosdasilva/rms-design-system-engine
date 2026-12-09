@@ -1363,26 +1363,10 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 
 /* All variants (the owner's, 8 December 2026): the Variants page's list over the stage, the column beside it left in
    view; its head stays at the top as the list scrolls inside the stage. */
-.pg-preview-col > .pg-spread-box { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; overflow: hidden; background: var(--cc-bg); }
-.pg-preview-col > .pg-spread-box > .pg-variants { flex: 1 1 auto; min-height: 0; overflow: auto; }   /* only the list under the head scrolls (the owner's, 8 December 2026) */
-.pg-preview-col > .pg-spread-box[hidden] { display: none; }
-.pg-all-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); box-sizing: border-box; min-height: calc(var(--cc-control-h) + 2 * var(--cc-space-s)); padding: var(--cc-space-s) var(--cc-cell-x); background: var(--cc-bg); border-bottom: var(--cc-line); }   /* its Close with the head's room above and below (the owner's, 8 December 2026) */
-.pg-all-head > h3:not(#cc-none) { margin: 0; font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
-/* Spread: each option a cell of the stage, its name above it; the one in the Playground outlined. */
-.pg-spread-grid:not(#cc-none) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--cc-space-m); padding: var(--cc-space-l) var(--cc-cell-x); flex-direction: row; }
-.cc-card.pg-spread-cell:not(#cc-none) { flex-direction: column; align-items: stretch; gap: var(--cc-space-s); padding: var(--cc-space-m); font: inherit; text-align: left; cursor: pointer; }   /* the page's own card, as a button */
-.cc-card.pg-spread-cell:hover { border-color: var(--cc-a5); }
-.cc-card.pg-spread-cell[aria-pressed="true"] { border-color: var(--cc-text); }
-.pg-spread-name { font-size: var(--cc-s); color: var(--cc-text-2); }
-.pg-spread-cell > .pg-variant-stage { display: flex; align-items: center; justify-content: center; min-height: calc(var(--cc-control-h) * 2); overflow: hidden; pointer-events: none; }
-.pg-controls > .pg-ctl > .pg-spread-btn:not(#cc-none):not(#cc-none-2) { flex: none; width: var(--cc-control-h-s); height: var(--cc-control-h-s); min-height: 0; padding: 0; color: var(--cc-muted); }
-.pg-controls > .pg-ctl > .cc-btn.pg-spread-btn[aria-pressed="true"]:not(#cc-none) { color: var(--cc-text); background: var(--cc-a3); }
-.pg-spread-btn svg { width: var(--cc-mark); height: var(--cc-mark); }
-/* A property's row: its name, the spread button when it has one, then its control, every control in the same column. */
+/* A property's row: its name, then its control, every control in the same column. */
 .pg-preview-card > .pg-panel .pg-ctl:is(.pg-width, .pg-controls > *):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { grid-template-columns: minmax(0, 1fr) var(--cc-control-h-s) auto; column-gap: var(--cc-space-s); }
 .pg-preview-card > .pg-panel .pg-ctl:is(.pg-width, .pg-controls > *) > .pg-ctl-label { grid-column: 1; }
 .pg-preview-card > .pg-panel .pg-ctl:is(.pg-width, .pg-controls > *) > :last-child:not(.pg-ctl-label) { grid-column: 3; }
-.pg-spread-name, .cc-card.pg-spread-cell:not(#cc-none) { font-family: var(--cc-font-text); }
 /* A tab with a mark (a component's areas): the mark alone, its name opening beside it under the pointer or the
    keyboard's focus, and the tab chosen saying its name beside it, the name opening as the line under it grows, so moving between areas reads
    as one motion (the owner's, 8 December 2026). On a touch screen, where nothing hovers, and
@@ -1462,9 +1446,8 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-props-head:not(#cc-none) { display: grid; grid-template-columns: calc(var(--pg-name-w) - var(--cc-space-l)) minmax(0, 1fr); column-gap: var(--cc-cell-x); justify-content: start; }
 .pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { grid-template-columns: calc(var(--pg-name-w) - var(--cc-space-l)) auto auto minmax(0, 1fr); column-gap: var(--cc-cell-x); }
 .pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *) > :last-child:not(.pg-ctl-label):not(#cc-none) { grid-column: 2; grid-row: 1; justify-self: start; }
-.pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *) > .pg-spread-btn:not(#cc-none) { grid-column: 3; grid-row: 1; }
-/* A field written in (a text, a number) or a list with no spread button fills the row to its right edge. */
-.pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-controls > *):not(:has(> .pg-spread-btn)) > :is(.cc-input, input, .cc-select-wrap):last-child:not(#cc-none):not(#cc-none-2) { grid-column: 2 / -1; justify-self: stretch; width: 100%; max-width: none; }
+/* A field written in (a text, a number) or a list fills the row to its right edge. */
+.pg-preview-card > .pg-panel .pg-panel-pane .pg-ctl:is(.pg-controls > *) > :is(.cc-input, input, .cc-select-wrap):last-child:not(#cc-none):not(#cc-none-2) { grid-column: 2 / -1; justify-self: stretch; width: 100%; max-width: none; }
 
 .pg-preview-col .pg-frame-box:not(#cc-none) { border: 0; border-radius: 0; background: transparent; }   /* no edge of its own: the component on the stage as at Fit, the handles on it (the owner's, 8 December 2026) */
 
@@ -1473,7 +1456,6 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 
 .pg-preview-card .pg-stage-bar:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: var(--cc-space-m) var(--cc-space-l) var(--cc-space-m) var(--cc-main-pad); }   /* the column's segment's room above and below, so the rows line up; at the left the page's own margin, so the size lines up with the page's title and tabs (the owner's, 8 December 2026) */
 @container (max-width: 720px) { .pg-panel-seg:not(#cc-none) { padding-left: var(--cc-main-pad); padding-right: var(--cc-main-pad); } .pg-preview-card .pg-stage-bar:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding-right: var(--cc-main-pad); } }   /* the column under the stage: its segment on the page's margin, as the bars above it (the owner's, 8 December 2026) */
-.cc-main .pg-spread-box > .pg-all-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { position: static; flex: none; height: calc(var(--cc-control-h) + 2 * var(--cc-space-m)); min-height: 0; padding: var(--cc-space-m) var(--pg-bar-r, var(--cc-space-l)) var(--cc-space-m) var(--cc-main-pad); border: 0; box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-colour); }   /* as tall as the bar it covers, its X where the bar's controls end, its line the stage's whole width (the owner's, 8 December 2026) */
 
 .pg-preview-col > .pg-zoom:not(#cc-none) { position: absolute; z-index: 7; right: var(--cc-space-l); bottom: var(--cc-space-m); display: flex; flex-direction: column; gap: var(--cc-space-s); }   /* in above out, down the stage's bottom right (the owner's, 8 December 2026) */
 .pg-preview-col > .pg-zoom[hidden] { display: none; }
