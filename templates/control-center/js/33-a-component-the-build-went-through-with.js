@@ -126,7 +126,7 @@ var pgSelN = 0;
       // tried, and named with those the sweep could not measure.
       if (!partHere(c) && !partFailed[c.name] && needPart(c, function (ok) { if (!ok) partFailed[c.name] = true; setTimeout(next, 0); })) { sweepAt--; return; }
       if (partFailed[c.name]) { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); return setTimeout(next, 0); }
-      var sec = null; try { sec = document.getElementById(id) || (BUILDERS[id] && BUILDERS[id]()); } catch (e) { setTimeout(next, 0); throw e; }
+      var sec = null, builtHere = !document.getElementById(id); try { sec = document.getElementById(id) || (BUILDERS[id] && BUILDERS[id]()); } catch (e) { setTimeout(next, 0); throw e; }
       if (!sec || !sec._a11yRun) { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; return setTimeout(next, 0); }   // nothing to try in a browser
       sec.hidden = false; sec.classList.add('pg-offstage');
       var finish = function () {
@@ -134,6 +134,8 @@ var pgSelN = 0;
         // Only the page being viewed shows: the person may have moved on while this one was tried.
         var here = document.getElementById(hashParts().id || homeId()); if (!here || !here.matches('main > section')) here = document.getElementById('index');
         Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== here; });
+        // A page built only to be tried is let go once tried (dropBuilt), unless the person has opened it meanwhile.
+        if (builtHere && sec !== here && !(ONLY && ONLY.indexOf(c.name) >= 0)) { try { dropBuilt(sec); } catch (e) { /* kept */ } }
         // The next one is tried whatever happens here: one component's error never stops the rest.
         try { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (!c.__a11y.live && sec.querySelector('.pg-a11y-rows') && sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); if (Date.now() - sweepPainted > 1500) { sweepPainted = Date.now(); keepA11y(); fillTodo(); } } finally { idleNext(next); }
       };

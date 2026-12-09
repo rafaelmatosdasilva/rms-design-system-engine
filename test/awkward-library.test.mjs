@@ -81,6 +81,31 @@ test('Vue: a large, untidy library is drawn whole from its code under the limit 
   assert.ok(Date.now() - t0 < 90000 + 60000, `ended by its deadline (${Date.now() - t0} ms)`);
 });
 
+test('Vue: the sweep that tries every component lets go of each page it built to try it, so the hundredth costs what the first did', { skip: VUE, timeout: budget(900000) }, async () => {
+  const dir = copy('harbor-ds', 'vue', 'aw-vue-sweep-');
+  const { names } = awkwardVue(dir, 40);
+  const r = build(dir, { DESIGN_SYSTEM_ENGINE_PAGES_MS: '1000' });
+  assert.equal(r.status, 0, r.stdout.slice(-3000) + r.stderr.slice(-3000));
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const c = await launchChrome(CHROME);
+  try {
+    const { send, close } = await connectCDP(c.wsUrl, { timeoutMs: 120000 });
+    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#status?bake=0/1`);
+    const sections = async () => (await send('Runtime.evaluate', { expression: "document.querySelectorAll('main > section').length", returnByValue: true }, sessionId)).result.value;
+    let most = 0;
+    for (let t0 = Date.now(); Date.now() - t0 < 600000;) {
+      most = Math.max(most, await sections());
+      if ((await send('Runtime.evaluate', { expression: 'window.__ccSweepDone === true', returnByValue: true }, sessionId)).result.value === true) break;
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+    const tried = (await send('Runtime.evaluate', { expression: 'Object.keys(window.__ccA11yResults()).length', returnByValue: true }, sessionId)).result.value;
+    assert.ok(tried >= names.length, `every component tried (${tried})`);
+    // The page's own pages and the one or two being tried, never a page for every component tried.
+    assert.ok(most < 30, `the page stays its size while it tries ${tried} components (at most ${most} pages in it)`);
+    close();
+  } finally { c.kill(); }
+});
+
 test('Vue: a drawing that breaks once the build has started fails the build and is never published, in a line of its own', { skip: VUE, timeout: budget(600000) }, () => {
   const dir = copy('harbor-ds', 'vue', 'aw-vue-broke-');
   awkwardVue(dir, 6);
