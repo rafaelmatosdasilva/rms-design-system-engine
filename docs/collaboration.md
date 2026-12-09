@@ -423,6 +423,8 @@ People can install the control center from Chrome (Install in the address bar, o
 - **Its icon comes with it.** Every control center has the same icon, drawn by the engine, so there is nothing to set up. It installs from Chrome on a computer (macOS, Windows, Linux).
 - **Your own, if you want one.** `controlCenter.installIcon` names a square PNG in your project, 512 × 512 pixels, to use instead. A PNG also lets Chrome on a phone install it. One that is not a PNG, not square, or smaller than 144 × 144 pixels (the least Chrome takes) is said, with why, and the control center's own icon is used.
 - **It keeps itself up to date.** The page asks your host when its newest copy was published: when it opens, every ten minutes, and each time you come back to it. Opening, a newer one opens at once. Left open (an installed one stays open for days), it moves to the newer one while its window is hidden, or once it was left alone for five minutes, never while you type in a field or have a side panel open. It stays on the page you were on.
+- **A tab open on an older build still works.** Each build keeps the files of the build before it, on your computer and in your team's store, and removes only older ones. So a component opened in a tab left open since then still loads.
+- **A missing file opens the page again.** When a component's details can't be loaded, the page opens again once, on the same component, and reads the newest files. If they are still missing, the component's page says which file is missing.
 - **Its icon is in the tab too.** The browser's tab shows the same icon.
 - **Where it opens.** The published page, over https or on `localhost`. A page opened from a folder on disk (`file://`) can never be installed.
 

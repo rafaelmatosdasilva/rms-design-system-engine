@@ -451,7 +451,7 @@
     var srPending = function (s) { return s.markup === '' && !laterHere('showroom'); }, srWaiting = [];
     var srLoad = function () {
       needLater('showroom', function (ok) {
-        if (!ok) return;
+        if (!ok) { openAgain(LATER.showroom); return; }
         srWaiting.splice(0).forEach(function (w) { w(); });
         var at = srDetail.dataset.at; if (at && !srDetail.hidden) { delete srDetail.dataset.at; sr._screen(at); }
         if (typeof refit === 'function') refit();
