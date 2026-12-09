@@ -871,7 +871,7 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 /* The filters run edge to edge between two lines, as a table does, their chips flush with both lines: no padding
    above or below (the owner's, 3 December 2026) */
 .pg-par-sum:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; min-height: calc(var(--cc-head-h) + var(--cc-space-xs) * 2); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }   /* a table's head and 8px more: 6px clear between its lines and the 40px chips and switch, never 2px (the owner's, 9 December 2026) */
-.pg-par-sum > .cc-chips:not(#cc-none) { padding-top: 0; padding-bottom: 0; }
+.pg-par-sum > .cc-chips:not(#cc-none) { padding-top: var(--cc-space-xs); padding-bottom: var(--cc-space-xs); }   /* room for a 40px chip's focus ring inside the row, which clips as it scrolls; the bar stays 54px (the owner's, 9 December 2026) */
 .cc-chips:not(#cc-none) { gap: var(--cc-space-m); }
 
 /* Every count, in a filter, a list or the menu, set the same way (the owner's, 1 December 2026): the mono figures on
