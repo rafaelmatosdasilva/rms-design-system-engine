@@ -56,7 +56,8 @@ test('in the browser: rows picked, every row like them added, and one plan group
     await run(`(${CARD}).querySelector('input.cc-pick:checked').click()`);
     await waitForTrue(send, sessionId, `!(${CARD}).querySelector('input.cc-pick:checked') && [...(${CARD}).querySelectorAll('tbody tr')].filter((tr) => tr.querySelector('input.cc-pick')).some((tr, i, rows) => rows.filter((x) => x.cells[1].textContent.trim() === tr.cells[1].textContent.trim()).length > 1)`, { attempts: 50 });
     assert.equal(await run(`(() => { const rows = [...(${CARD}).querySelectorAll('tbody tr')].filter((tr) => tr.querySelector('input.cc-pick')); const k = (tr) => tr.cells[1].textContent.trim(); const twin = rows.find((tr) => rows.filter((x) => k(x) === k(tr)).length > 1); if (!twin) return false; twin.querySelector('input.cc-pick').click(); return true; })()`), true, 'two open rows share a kind of fix: ' + await run(`[...(${CARD}).querySelectorAll('tbody tr')].map((tr) => tr.dataset.status + ':' + !!tr.querySelector('input.cc-pick') + ':' + [...tr.cells].slice(0, 3).map((c) => c.textContent.trim().slice(0, 30)).join('/')).join(' | ')`));
-    await run(`(${CARD}).querySelector('[data-pick-like]').click()`);
+    // The table drawn again just before the click, its ticks not back yet: what was picked still counts.
+    await run(`(() => { const tb = (${CARD}).querySelector('table.cc-issues tbody'); tb.replaceChildren(...[...tb.children].map((tr) => { const c = tr.cloneNode(true); c.querySelectorAll('input.cc-pick').forEach((b) => b.remove()); return c; })); (${CARD}).querySelector('[data-pick-like]').click(); })()`);
     await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length >= 2`, { attempts: 50 });
     const n = await run(`(${CARD}).querySelectorAll('input.cc-pick:checked').length`);
     assert.ok(n >= 2, `every row like it picked (${n})`);

@@ -83,7 +83,9 @@
       var t = tableOf(b); if (!t) return;
       if (b.hasAttribute('data-pick-start')) { var on = !t.classList.contains('is-picking'); if (on) start(t); else stop(t); b.setAttribute('aria-pressed', String(on)); return; }
       if (b.hasAttribute('data-pick-done')) { stop(t); var s = card(t).querySelector('[data-pick-start]'); if (s) { s.setAttribute('aria-pressed', 'false'); s.focus(); } return; }
-      // Every open row shown in this table that needs a kind of fix already picked.
+      // Every open row shown in this table that needs a kind of fix already picked. A table drawn again a moment ago
+      // has its ticks back first, so what was picked is read from them, never from rows still without one.
+      start(t);
       var kinds = new Set(picked(t).map(function (tr) { return fixOf(rowOf(tr)); }));
       trs(t).forEach(function (tr) { var x = tr.querySelector('input.cc-pick'); if (x && shown(tr) && kinds.has(fixOf(rowOf(tr)))) x.checked = true; });
       keep(t); sync(t); return;
@@ -91,6 +93,7 @@
     // While picking, a click on a row ticks it rather than opening its panel.
     var tr = e.target.closest && e.target.closest('table.cc-issues.is-picking tbody tr[data-row-detail]');
     if (!tr) return;
+    if (!tr.querySelector('input.cc-pick')) start(tr.closest('table'));   // a row drawn again this moment: its tick first
     var box = tr.querySelector('input.cc-pick');
     if (!box) { e.stopPropagation(); e.preventDefault(); return; }   // a row with nothing to fix is not picked, nor opened
     if (e.target !== box && !e.target.closest('a, button')) { e.stopPropagation(); box.checked = !box.checked; }
