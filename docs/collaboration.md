@@ -152,7 +152,7 @@ Every row says what to do and who acts.
 
 Each row also shows its status (To fix, To check, New in the last audit), when it was last updated and where it was read. The system's own items come first. Under The system you find what the tokens owe, such as descriptions to write in Figma, a token named after a product, an alias that points nowhere, and a retired token still in use.
 
-Accessibility is tried while the page is built and kept in it, so the page opens with the final results and nothing runs while you read. A component the build could not try is tried in your browser instead. A page whose own script fails is never published, so the last good page stays.
+Accessibility is tried while the page is built and kept in it, so the page opens with the final results and nothing runs while you read. A component the build could not try is tried in your browser instead. The build gives it an hour by the clock: a page that stops answering is counted as not done, never waited on, and the components it did not reach are named and tried in your browser. Video players a component embeds are not loaded while it is tried, since the check reads the frame, never the player inside it. A page whose own script fails is never published, so the last good page stays.
 
 ### Requests
 

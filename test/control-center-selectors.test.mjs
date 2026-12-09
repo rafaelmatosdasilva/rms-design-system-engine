@@ -15,3 +15,12 @@ test('a class with a bracket, a space or a date is escaped, one class at a time'
   assert.equal(clsSel('tile-one  tile--big'), '.tile-one.tile--big');
   assert.equal(clsSel(''), '');
 });
+
+test('a class the playground adds is only ever a valid class token, so one odd Figma name never stops the page', () => {
+  const tsrc = /function clsTokens\(cls\) \{[^\n]*\}/.exec(html)[0];
+  const clsTokens = new Function(`${tsrc}; return clsTokens;`)();
+  assert.deepEqual(clsTokens('🟡 cardTile (deprecated, to be removed in 2030)'), [], 'a name that is no list of classes adds none');
+  assert.deepEqual(clsTokens('chip chip--big'), ['chip', 'chip--big']);
+  assert.deepEqual(clsTokens(''), []);
+  assert.doesNotMatch(html, /classList\.add\(clsName\(c\)\)/, 'never the name added unchecked');
+});

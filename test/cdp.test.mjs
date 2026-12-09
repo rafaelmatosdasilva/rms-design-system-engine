@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { budget, tempDir, standIn } from './helpers.mjs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles } from '../lib/cdp.mjs';
+import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles, evaluateLarge, SLICE_CHARS } from '../lib/cdp.mjs';
 
 const none = () => null;
 
@@ -164,4 +164,51 @@ setTimeout(() => {}, ${budget(5000)});
   assert.match(b.wsUrl, /^ws:\/\/127\.0\.0\.1:1\//);
   b.kill();
   await assert.rejects(launchChrome(join(dir, 'no-such-browser'), { timeoutMs: 500, retryAfterMs: 10 }), /could not start|exited/);
+});
+
+// A large answer read back in slices (evaluateLarge). Node's own WebSocket closes on a message over about 4 MB, and a
+// large library's cases and CSS came to more, so every component fell back to its template's markup, unsaid.
+// The same text, made in the page and here: quotes, backslashes, control characters, accents, and characters outside
+// the BMP placed so some slice would end between their two halves.
+const BIG_TEXT = `(() => { const bits = ['"', '\\\\', '\\n', '\\u0001', 'é', 'ção', '日本', '😀', 'a'.repeat(997)]; let s = ''; for (let i = 0; s.length < 6 * 1024 * 1024; i++) s += bits[i % bits.length] + (i % 7 === 0 ? '🟡' : ''); return s; })()`;
+const bigHere = () => (0, eval)(BIG_TEXT);
+
+test('a large answer comes back whole and unchanged, in slices under the connection\'s limit', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false, timeout: budget(120000) }, async () => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'cdp-test-' });
+  try {
+    const { send, close } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, 'about:blank');
+    let most = 0;
+    const watched = async (m, p, sid) => { const r = await send(m, p, sid); most = Math.max(most, Buffer.byteLength(JSON.stringify(r ?? null))); return r; };
+    const out = await evaluateLarge(watched, sessionId, BIG_TEXT);
+    const want = bigHere();
+    assert.ok(want.length > 6 * 1024 * 1024);
+    assert.equal(out.length, want.length);
+    assert.ok(out === want, 'every character as the page made it');
+    assert.ok(most < 2 * 1024 * 1024, `each message under 2 MB (largest ${most})`);
+    // A promise, a value that is not a string, and an expression that throws.
+    assert.equal(await evaluateLarge(send, sessionId, 'Promise.resolve("ok")'), 'ok');
+    assert.equal(await evaluateLarge(send, sessionId, '({ a: [1, "é"] })'), '{"a":[1,"é"]}');
+    assert.equal(await evaluateLarge(send, sessionId, '(() => { throw new Error("no") })()'), null);
+    // Nothing left behind in the page.
+    const left = await send('Runtime.evaluate', { expression: 'Object.keys(globalThis).filter((k) => k.startsWith("__dseLarge")).length', returnByValue: true }, sessionId);
+    assert.equal(left.result.value, 0);
+    close();
+  } finally { browser.kill(); }
+});
+
+test('a slice never ends between the two halves of a character, and a page that stops answering ends the read', async () => {
+  // A stand-in page: keeps the string, answers each slice as the page would.
+  const page = (text, { failAt = Infinity } = {}) => {
+    const g = {}; let calls = 0;
+    return async (method, { expression }) => {
+      if (++calls > failAt) throw new Error('Runtime.evaluate: no answer');
+      const fn = new Function('globalThis', `return (${expression});`);
+      return { result: { value: await fn(g) } };
+    };
+  };
+  const text = 'a' + '😀'.repeat(5);   // a high surrogate at every even index after the first
+  for (const slice of [2, 3, 4]) assert.equal(await evaluateLarge(page(text), 's', JSON.stringify(text), { slice }), text, `slice ${slice}`);
+  await assert.rejects(() => evaluateLarge(page('x'.repeat(10), { failAt: 2 }), 's', JSON.stringify('x'.repeat(10)), { slice: 3 }), /no answer/);
+  assert.ok(SLICE_CHARS * 6 < 4 * 1024 * 1024, 'a slice stays under the limit even with every character escaped');
 });

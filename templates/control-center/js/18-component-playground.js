@@ -6,6 +6,9 @@
   // The class a preview draws a component with: its own, or, for one the system defines by id (#tt, kept once in
   // the page for the system's scripts), a class standing for that id whose rules are the id's (idAliasRules).
   function clsName(c) { return /^#/.test(c.cls || '') ? 'cc-id-' + c.cls.slice(1) : c.cls; }
+  // The classes a preview adds: a list of valid class tokens, else none. A Figma name used as it is (a status mark, a
+  // note in brackets) makes classList.add throw, which would stop the page's script and every playground with it.
+  function clsTokens(cls) { var ks = String(cls || '').trim().split(/\s+/).filter(Boolean); return ks.every(function (k) { return /^-?[A-Za-z_][\w-]*$/.test(k); }) ? ks : []; }
   // A class (or several, space-separated) as a selector, each escaped: a name with a bracket, a space or a date in it
   // (Card (2026)) is never an invalid selector that stops what queries it.
   function clsSel(cls) { return String(cls || '').trim().split(/\s+/).filter(Boolean).map(function (k) { return '.' + (window.CSS && CSS.escape ? CSS.escape(k) : k.replace(/[^\w-]/g, '\\$&')); }).join(''); }
@@ -112,7 +115,7 @@
     }
     // A stand-in, not the code's markup: the accessibility check says it is not checked instead of reading it.
     e.setAttribute('data-cc-standin', '');
-    if (c.cls) e.classList.add(clsName(c));
+    clsTokens(clsName(c)).forEach(function (k) { e.classList.add(k); });
     // Its name as the words only when no text prop fills it.
     if (e.tagName !== 'INPUT' && !(c.controls || []).some(function (k) { return k.type === 'TEXT'; })) e.textContent = c.name.charAt(0).toUpperCase() + c.name.slice(1);
     return e;
