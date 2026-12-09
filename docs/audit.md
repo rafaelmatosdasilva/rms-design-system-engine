@@ -894,6 +894,7 @@ The engine reads what your design system defines in Figma, its tokens and each c
 - **Icons.** From the shared set, drawn the same way as in Figma, whether the code keeps them in one sprite or as one SVG file each (Figma's icons matched to the files by Code Connect's links).
 - **Motion and effects.** How each component moves, and what it draws beyond its colours (both below).
 - **Product screens.** Where each product puts each component (below).
+- **Against one Figma file.** Each run compares with the file `figmaFileKey` names, and says first when agents' rules, a contract or the intent layer name another one for the system ([One Figma file for the system](setup.md#one-figma-file-for-the-system)).
 
 - **Parts.** Each part of a component is paired with the element that draws it, and measured on its own element.
   - Paired by its name (Label with `.btn__label`).
