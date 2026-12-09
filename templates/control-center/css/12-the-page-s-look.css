@@ -49,7 +49,7 @@
 @media (prefers-reduced-motion: reduce) { .cc-area.is-swap-down > *, .cc-area.is-swap-up > * { animation: none; } }
 /* The menu's width, dragged at its right edge (the owner's, 1 December 2026): the Playground's grip, at the menu's edge */
 @media (min-width: 1101px) { .cc-sidebar:has(.cc-rail) { overflow: visible; z-index: 6; border-right: 0; } }   /* a phone's drawer keeps its own level, over the page's dimmer */
-@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:has(.cc-rail) { width: var(--cc-side-w, 328px); } }
+@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:has(.cc-rail) { width: var(--cc-side-w, 304px); } }
 .cc-sidebar > .cc-side-grip { right: calc(-1 * var(--cc-space-s)); }
 .cc-side-resizing, .cc-side-resizing * { cursor: col-resize !important; user-select: none; }
 .cc-side-grip:focus-visible::before { background: var(--cc-accent); }
@@ -151,11 +151,11 @@
 /* While it folds or opens, the head and the list keep their full width and are clipped by the narrowing menu, so they
    slide out of view rather than vanish or wrap again (the owner's, 1 December 2026: it flickered) */
 .cc-sidebar.is-folding .cc-side-body { overflow: hidden; }
-.cc-sidebar.is-folding .cc-areas-col { flex: none; width: calc(var(--cc-side-w, 328px) - var(--cc-rail-w)); }
+.cc-sidebar.is-folding .cc-areas-col { flex: none; width: calc(var(--cc-side-w, 304px) - var(--cc-rail-w)); }
 .cc-sidebar.is-folding { overflow: hidden; }
 /* The head is always as wide as the open menu: a narrowing menu clips it, never squeezes it, so the system's name is
    measured the same at every moment (the owner's, 1 December 2026) */
-@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { min-width: calc(var(--cc-side-w, 328px) - var(--cc-line-width, 1px)); } }
+@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:has(> .cc-side-body) > .cc-sidebar-header { min-width: calc(var(--cc-side-w, 304px) - var(--cc-line-width, 1px)); } }
 .cc-embed .cc-sidebar.cc-sidebar { display: none; }   /* a page in a side panel never shows the menu */
 @media (min-width: 1101px) { .cc-controlbar { min-height: var(--cc-stripe-h, auto); box-sizing: border-box; } }
 /* Dragging the menu's edge follows the pointer at once: no width animation while it is held (the owner's, 1 December 2026) */
@@ -176,7 +176,7 @@
 /* The folded menu's card: beside the rail, over the page, its section in it (the owner's, 1 December 2026) */
 .cc-area-fly { display: none; }
 @media (min-width: 1101px) {
-  .cc-menu-folded .cc-area-fly.is-open { display: block; position: absolute; z-index: 2; left: var(--cc-rail-w);   width: calc(var(--cc-side-w, 328px) - var(--cc-rail-w)); overflow: hidden auto;   border-left: 0;   }
+  .cc-menu-folded .cc-area-fly.is-open { display: block; position: absolute; z-index: 2; left: var(--cc-rail-w);   width: calc(var(--cc-side-w, 304px) - var(--cc-rail-w)); overflow: hidden auto;   border-left: 0;   }
 
 }
 .cc-area-fly.is-in { animation: cc-peek-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -541,7 +541,7 @@
 /* As the page opens, the menu shows only once it is built (its rail in place, its Mode button at the foot), at its
    own width: no first draw of the plain list that then jumps (the owner's, 1 December 2026) */
 .cc-sidebar:not(:has(.cc-rail)) { visibility: hidden; }
-@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:not(:has(.cc-rail)) { width: var(--cc-side-w, 328px); } html.cc-menu-folded .cc-sidebar:not(:has(.cc-rail)) { width: calc(var(--cc-space-xxl) * 3.5); } }
+@media (min-width: 1101px) and (hover: hover) { .cc-sidebar:not(:has(.cc-rail)) { width: var(--cc-side-w, 304px); } html.cc-menu-folded .cc-sidebar:not(:has(.cc-rail)) { width: calc(var(--cc-space-xxl) * 3.5); } }
 /* The accessibility band comes and goes softly: it fades in, and on leaving fades out as it slides up out of sight */
 .cc-running:not([hidden]) { animation: cc-running-in var(--cc-move); }
 .cc-running.is-leaving { animation: cc-running-out 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; }

@@ -249,9 +249,9 @@
   side.addEventListener('focusout', function (e) { if (flyA && !inFly(e.relatedTarget)) closeFly(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && flyA) closeFly(); });
   // The menu's width, dragged at its right edge with the page's own grip (the Playground's), or with the arrow keys on
-  // it; a double click gives back 328px (280px and 24 more, the owner's, 1 December 2026; 24 more again for the areas, 9 December 2026). Kept on this device only. A phone's menu is a drawer, with no grip.
+  // it; a double click gives back 304px (280px and 24 more, the owner's, 1 December 2026). Kept on this device only. A phone's menu is a drawer, with no grip.
   (function () {
-    var MIN = 220, MAX = 480, BASE = 328, KEY = 'cc-menu-w';
+    var MIN = 220, MAX = 480, BASE = 304, KEY = 'cc-menu-w';
     var grip = document.createElement('div'); grip.className = 'pg-panel-grip cc-side-grip'; grip.tabIndex = 0;
     grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', 'Menu width');
     grip.setAttribute('aria-valuemin', MIN); grip.setAttribute('aria-valuemax', MAX); grip.title = 'Drag to resize the menu. Double-click for its usual width.';

@@ -13,6 +13,9 @@ const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
 test('a picture is the size the README has always shown: 2000 x 1125, 16:9', () => {
   assert.equal(Math.round(SHOT.width * SHOT.scale), 2000);
   assert.equal(Math.round(SHOT.height * SHOT.scale), 1125);
+  // 328px in the pictures alone: the menu every control center opens with stays 304px (the owner's, 9 December 2026).
+  assert.equal(SHOT.menuWidth, 328);
+  assert.match(readFileSync(new URL('../templates/control-center/js/37-the-menu-in-areas.js', import.meta.url), 'utf8'), /BASE = 304\b/);
   assert.deepEqual(DEFAULT_SHOTS.map((s) => s.hash), ['#status']);
 });
 
