@@ -59,6 +59,9 @@
   // Each kind of issue in a table of its own shape: Parity compares Figma with the code, Accessibility a criterion with
   // what Figma states and what was found, Documentation a kind with what is written, and the rest where it is and what
   // to do. A component's own Parity, Accessibility and Documentation areas show the same tables as the Status page.
+  // A token named in a table cell is its name alone: the row itself opens its panel, where the name opens what the
+  // token is (the owner's, 8 December 2026).
+  function plainTokens(html) { return String(html || '').replace(/<button type="button" class="cc-token-link"[^>]*>([^<]*)<\/button>/g, '$1'); }
   var ISSUE_CELL = {
     no: function (r) { var n = isOpen(r) ? TODO_NO[r.key] : null; return '<td class="pg-par-type cc-todo-no" data-todo-key="' + esc(encodeURIComponent(r.key)) + '">' + (n || '') + '</td>'; },
     kind: function (r) { return '<td class="cc-todo-area">' + (r.kindHTML || esc(r.kind || '')) + '</td>'; },
@@ -66,15 +69,15 @@
     // December 2026).
     changes: function (r) { return '<td>' + (r.changes || '') + '</td>'; },
     // Figma and the code: the name and its value under it, to compare; a finding written out in full is the row panel's.
-    figma: function (r) { return '<td>' + clip(firstLine(r.figma)) + '</td>'; },
+    figma: function (r) { return '<td>' + plainTokens(clip(firstLine(r.figma))) + '</td>'; },
     // When it was last updated, in a column of its own: short, the full date and time on hover.
     updated: function (r) { return '<td class="pg-at-cell"' + (r.at ? ' data-at="' + esc(r.at) + '"' : '') + '>' + (r.at ? '<span class="pg-at-date" title="' + esc(when(r.at)) + '">' + esc(whenShort(r.at)) + '</span>' : '') + '</td>'; },
-    written: function (r) { return '<td class="pg-written">' + clip(r.written) + '</td>'; },
-    code: function (r) { return '<td>' + clip(firstLine(r.code)) + '</td>'; },
-    where: function (r) { return '<td>' + (r.where || r.code || esc(r.kind || '')) + '</td>'; },
+    written: function (r) { return '<td class="pg-written">' + plainTokens(clip(r.written)) + '</td>'; },
+    code: function (r) { return '<td>' + plainTokens(clip(firstLine(r.code))) + '</td>'; },
+    where: function (r) { return '<td>' + plainTokens(r.where || r.code || esc(r.kind || '')) + '</td>'; },
     // What to do says only what to do: who acts, and whether it is local or shared, are not repeated in it (the owner's,
     // 12 November 2026).
-    todo: function (r) { return '<td>' + (r.steps > 1 ? '<span class="cc-todo-step" title="' + esc('Step ' + r.step + ' of ' + r.steps + ': it follows another person\u2019s task') + '">' + r.step + '/' + r.steps + '</span>' : '') + (r.todo || '') + '</td>'; },
+    todo: function (r) { return '<td>' + (r.steps > 1 ? '<span class="cc-todo-step" title="' + esc('Step ' + r.step + ' of ' + r.steps + ': it follows another person\u2019s task') + '">' + r.step + '/' + r.steps + '</span>' : '') + plainTokens(r.todo) + '</td>'; },
     // Who acts, in a column of its own: an accessibility task says the person, so a team can see its own work without
     // opening every row.
     whoCell: function (r) { return '<td class="cc-todo-whocell">' + (r.who ? '<span class="cc-todo-who">' + esc(r.who) + '</span>' : '') + '</td>'; },
@@ -107,7 +110,7 @@
   // was checked, what to do and what was found read in full in its panel (the owner's choice, 11 November 2026);
   // Documentation's table is its task, kind, status and when it was checked, what is written and what to do read in
   // its panel.
-  var PANEL_ONLY = { Parity: ['todo'], Accessibility: ['todo', 'figma', 'code'], Documentation: ['written', 'todo'], Motion: ['code', 'figma'] };   // Motion: five columns, as most tables have, the timings in the panel (the owner's, 24 November 2026)   // the rest: the row's panel
+  var PANEL_ONLY = { Parity: ['todo'], Accessibility: ['todo', 'figma', 'code'], Documentation: ['written', 'todo'], Motion: ['code', 'figma', 'todo'] };   // Motion: its task, when, what changes, status and date, the timings and what to do in the panel (the owner's, 24 November and 8 December 2026)   // the rest: the row's panel
   var tableColsOf = function (area) { var off = PANEL_ONLY[area] || []; return colsOf(area).filter(function (col) { return off.indexOf(col[1]) < 0; }); };
   // A long cell (what is written, what was found, what Figma states) shows its first lines in the table; the whole row
   // opens in the side panel (openRowPanel).
@@ -201,6 +204,17 @@
       if (k === 'updated') { var how = statusLine(r), open = openFor(r);
         return (how ? card('How it was checked', '<p>' + esc(how) + '</p>') : '') + card(col[0], r.at ? '<p>' + esc(whenShort(r.at) + (open ? ' \u00b7 ' + open : '')) + '</p>' : ''); }   // the table's own format, its one date
       var v = k === 'where' ? (r.where || r.code || '') : k === 'written' && r.writtenFull ? r.writtenFull : r[k];
+      // A token the code names is its name, then the components that use it as a table (the owner's, 8 December 2026):
+      // what the token's own panel said, read in place rather than opened from a link.
+      if (k === 'code' && /class="cc-token-link"/.test(v || '')) {
+        var toks = [];
+        v = v.replace(/<button type="button" class="cc-token-link"[^>]*data-token="([^"]*)"[^>]*>[^<]*<\/button>/g, function (m, t) { if (toks.indexOf(t) < 0) toks.push(t); return '<code>' + t + '</code>'; });
+        return card(col[0], v) + toks.map(function (t) {
+          var u = usesOf(t, (TOKEN_INFO[t] || {}).figma), names = u.direct.concat(u.via.map(function (x) { return x.name; }));
+          names = names.filter(function (n, i) { return names.indexOf(n) === i; }).sort(function (a, b) { return a.localeCompare(b); });
+          return card(toks.length > 1 ? 'Where ' + t + ' is used' : 'Where it is used', usersTable(names), { bare: true });
+        }).join('');
+      }
       // A column with nothing to say for this row is left out of its panel, never shown as Nothing (the owner's, 1 December
       // 2026).
       return card(col[0], v || '');

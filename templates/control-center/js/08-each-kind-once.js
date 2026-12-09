@@ -349,9 +349,9 @@
   // A page each (the owner's, 3 December 2026), at the address its card had on the one Templates page
   // (#template-<name>), so a link to it still opens it; #templates opens the first (34-a-component-the-system-defines-by-its-id.js).
   if ((DATA.templates || []).length) {
-    // Templates, an area of its own shaped like Components: a card for each template, its frame as its picture, opening its own page.
+    // Templates, a page of Foundations shaped like Components: a card for each template, its frame as its picture, opening its own page.
     hr(); navLink('templates');
-    var tplSec = section('templates', 'Templates', 'Templates', '');
+    var tplSec = section('templates', 'Foundations', 'Templates', '');
     var tplGrid = document.createElement('div'); tplGrid.className = 'cc-card-grid'; tplSec.appendChild(tplGrid); cardsView(tplSec, tplGrid, 'templates');
     var TPL_IDS = {};
     var TPL_STATE = { used: ['In the code', 'connected'], missing: ['Not in the code', 'deprecated'], exempt: ['Kept out on purpose', ''], 'in-progress': ['In progress', 'beta'], 'not-compared': ['Not compared', ''] };
@@ -387,7 +387,7 @@
     // With none, Templates is Coming soon, as Usage is: what it will hold in three steps, nothing to press (the
     // owner's, 8 December 2026: the empty page with its request read as a page that works).
     hr(); navLink('templates');
-    var tsoon = section('templates', 'Templates', 'Templates', null);
+    var tsoon = section('templates', 'Foundations', 'Templates', null);
     tsoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Page templates built from your system', ['Frames linked|Your pages from Figma', 'Parts read|Each component it holds', 'Code checked|Whether it uses each one'], 'Each page layout your team builds, with the components it is made of and whether its code uses each one.'));
   }
   // Each page's place in the menu is its place in the table of pages (00-start.js).

@@ -165,9 +165,9 @@ test("a Lit system's Playground draws a bar with its tabs, writes them as Lit bi
     const drawn = await inPage(`document.querySelector('#c-acme-tabs .pg-preview acme-tabs').shadowRoot.querySelectorAll('[role="tab"]').length`);
     const code = await inPage(`document.querySelector('#c-acme-tabs .pg-code code').textContent`);
     await go('acme-toast');
-    const buttons = await inPage(`[...document.querySelectorAll('#c-acme-toast .pg-actions button')].map((b) => b.textContent.trim())`);
+    const buttons = await inPage(`[...document.querySelectorAll('#c-acme-toast .pg-actions :is(button:not(.cc-flyout-btn), .cc-flyout-item)')].map((b) => b.textContent.trim())`);
     // An exit puts its class on the host, and the drawing comes back once it has played.
-    const during = await inPage(`(() => { [...document.querySelectorAll('#c-acme-toast .pg-actions button')].find((b) => /Play exit/.test(b.textContent)).click(); return document.querySelector('#c-acme-toast .pg-preview acme-toast').classList.contains('closing'); })()`);
+    const during = await inPage(`(() => { [...document.querySelectorAll('#c-acme-toast .pg-actions :is(button:not(.cc-flyout-btn), .cc-flyout-item)')].find((b) => /Play exit/.test(b.textContent)).click(); return document.querySelector('#c-acme-toast .pg-preview acme-toast').classList.contains('closing'); })()`);
     await new Promise((res) => setTimeout(res, 1200));
     const after = await inPage(`document.querySelector('#c-acme-toast .pg-preview acme-toast').classList.contains('closing')`);
     return { drawn, code, buttons, during, after };
@@ -194,7 +194,7 @@ test("an Angular system's Playground draws a bar with its tabs, writes them as A
     const drawn = await inPage(`document.querySelectorAll('#c-acme-tabs .pg-preview [role="tab"]').length`);
     const code = await inPage(`document.querySelector('#c-acme-tabs .pg-code code').textContent`);
     await go('acme-toast');
-    const hide = `[...document.querySelectorAll('#c-acme-toast .pg-actions button')].find((b) => /^(Hide|Show) /.test(b.textContent.trim()))`;
+    const hide = `[...document.querySelectorAll('#c-acme-toast .pg-actions :is(button:not(.cc-flyout-btn), .cc-flyout-item)')].find((b) => /^(Hide|Show) /.test(b.textContent.trim()))`;
     const label = await inPage(`(${hide} || {}).textContent`);
     const during = await inPage(`(() => { ${hide}.click(); return document.querySelector('#c-acme-toast .pg-preview .acmeToast').classList.contains('acmeToast--out'); })()`);
     await new Promise((res) => setTimeout(res, 600));
