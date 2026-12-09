@@ -1017,7 +1017,7 @@ var pgSelN = 0;
     function showArea(v, kept) {
       // The area last chosen, kept for the next component only when that one has it (not every one is built with others).
       // Variants, once an area of its own, is the Playground's list now: a link to it opens the list over the stage.
-      var wantAll = v === 'variants';
+      var wantAll = v === 'variants' && !sec.querySelector('.pg-area[data-area="variants"]');   // with the grid of what each option changes, its own tab
       if (!sec.querySelector('.pg-area[data-area="' + v + '"]')) v = 'play';   // Specs, once its own area, is in the Playground
       if (!kept) AREA = v;
       areaNow = v;

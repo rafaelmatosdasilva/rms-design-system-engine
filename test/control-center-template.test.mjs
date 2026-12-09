@@ -666,7 +666,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Its header: only its version and when it last changed (with the time), its links at the top right, no issue link.
     assert.doesNotMatch(await run(`(document.querySelector('#c-chip .pg-facts') || {}).textContent || ''`), /Figma|Accessibility|Used in/);
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-header').textContent`), /Report an issue/);
-    // Its card on the Components page (an area of its own since 8 December 2026): the name only, no line on Figma or accessibility.
+    // Its card on the Components page (a page of Foundations since 9 December 2026): the name only, no line on Figma or accessibility.
     assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > h3').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
     // word said to a screen reader (componentStates), and the page no line about it.

@@ -114,9 +114,7 @@ A full build tries every component's accessibility in a browser, so it takes min
 | Area | What you find there |
 |---|---|
 | Audit | What the engine finds in the system: Status (how far it has come, in one number and by area, and everything still open with who acts and what to do), Rules, Accessibility and Documentation |
-| Foundations | The system at a glance (Identity), the themes you make from your own tokens (Themes), Tokens, Typography, Motion and Iconography |
-| Components | A card for each component, each opening its own page, in areas you switch between |
-| Templates | A card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates |
+| Foundations | The system at a glance (Identity), the themes you make from your own tokens (Themes), Tokens, Components (a card for each component, each opening its own page, in areas you switch between), Templates (a card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates), Typography, Iconography and Motion |
 | Activity | What was decided (Decisions) and what changed (History) |
 | Adoption | What is made with the system (Prototypes), what it is asked for (Requests) and where it is used (Usage) |
 
