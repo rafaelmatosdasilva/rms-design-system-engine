@@ -399,7 +399,8 @@
   }
   if (!ALL && window.ResizeObserver) new ResizeObserver(pageTop).observe(main);
   // The page shown while a component's part loads (a moment), never a blank one: its name, then that it is loading, or
-  // that its part could not be read (a file missing beside the page). The component's own page replaces it.
+  // that its part could not be read (a file missing beside the page, once the page has been opened again: openAgain).
+  // The component's own page replaces it.
   function partWaitPage(c, failed) {
     var s = document.getElementById('cc-part-wait');
     if (!s) { s = document.createElement('section'); s.id = 'cc-part-wait'; s.className = 'cc-section'; main.appendChild(s); }
@@ -510,7 +511,7 @@
     var at = hashParts(), id = at.id || homeId(), built = !!document.getElementById(id);
     // A component whose part is not here yet: its page says so while it loads, then is drawn as the address asks.
     var partOf = !built && BUILDERS[id] && BUILDERS[id]._c;
-    if (partOf && needPart(partOf, function (ok) { if ((hashParts().id || homeId()) !== id) return; if (ok) route(); else partWaitPage(partOf, true); })) { partWaitPage(partOf, false); return; }
+    if (partOf && needPart(partOf, function (ok) { if ((hashParts().id || homeId()) !== id) return; if (ok) route(); else if (!openAgain(PARTS[partOf.name])) partWaitPage(partOf, true); })) { partWaitPage(partOf, false); return; }
     if (!built && BUILDERS[id]) BUILDERS[id]();
     // An area named in the address (#c-chip/accessibility) opens on it; moving to another component opens its Playground.
     // The area first, then what the address sets in it: a component already drawn writes its address from the area it

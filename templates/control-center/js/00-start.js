@@ -95,6 +95,16 @@
     return true;
   }
   Object.keys(LATER).forEach(laterTake);
+  // A file the page names that could not be read, when a person is waiting for it: a build since this page opened has
+  // taken it (each build keeps the one before it, no more), or the connection dropped. The page is opened again once, at
+  // the same address, and reads the files its folder holds now. Once a file for this tab: missed again, the page says so
+  // instead, never opening again and again. The page's own check for a newer copy (in the template's head) moves to one
+  // only over http and when nobody is in the middle of something: this is for the moment a person is waiting, on a file
+  // opened from disk too. true: the page is opening again.
+  function openAgain(file) {
+    try { var k = 'cc-open-again:' + file; if (!file || sessionStorage.getItem(k)) return false; sessionStorage.setItem(k, '1'); } catch (e) { return false; }
+    location.reload(); return true;
+  }
   // A component the code has only as a CSS class (its class in the stylesheet, no component file, nothing it renders):
   // found, yet with no props to read or try, so its page draws it from Figma's structure.
   // Where an accessibility finding is, as places of a table (What it affects, in the row's panel), never a run-on list in

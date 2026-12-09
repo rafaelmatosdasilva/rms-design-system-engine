@@ -70,7 +70,10 @@ test('written: the page and its files; read back as one page, the same data; an 
   const first = writeControlCenter(join(d, 'index.html'), page(json.replace('Acme', 'Northwind')));
   writeControlCenter(join(d, 'button.html'), page());   // a page of one component beside the whole system's
   const second = writeControlCenter(join(d, 'index.html'), page());
-  assert.ok(!existsSync(join(d, first.files.find((f) => /\.data\./.test(f)))), 'the first build\'s data is gone');
+  const firstData = join(d, first.files.find((f) => /\.data\./.test(f)));
+  assert.ok(existsSync(firstData), 'the build before keeps its data one build longer, for a tab still open on it');
+  writeControlCenter(join(d, 'index.html'), page());
+  assert.ok(!existsSync(firstData), 'the first build\'s data is gone once two builds came after it');
   for (const f of [...second.files, 'my.theme.json', 'app.0123456789.js', 'button.html']) assert.ok(existsSync(join(d, f)), f);
   assert.ok(readdirSync(join(d, 'assets')).some((f) => /^button\.data\.[0-9a-f]{10}\.js$/.test(f)), 'the other page keeps its own data');
   assert.deepEqual(readdirSync(d).filter((f) => /\.(css|js)$/.test(f)), ['app.0123456789.js'], 'the page\'s files are in assets/, none loose beside it');
@@ -131,6 +134,8 @@ test('pictures: published and copied with the page that names them; an older bui
   writeControlCenter(join(d, 'button.html'), pageWith(withPictures(2)));   // a page of one component, with its own picture
   const second = writeControlCenter(join(d, 'index.html'), pageWith(withPictures(3)));
   const now = second.files.find((f) => f.startsWith('assets/img/'));
+  assert.ok(existsSync(join(d, old)), 'the build before keeps its picture one build longer');
+  writeControlCenter(join(d, 'index.html'), pageWith(withPictures(3)));
   assert.ok(!existsSync(join(d, old)), 'the first build\'s picture is gone');
   assert.ok(existsSync(join(d, now)));
   assert.equal(readdirSync(join(d, 'assets/img')).length, 2, 'the other page keeps its own picture');
@@ -211,6 +216,8 @@ test('parts: published and copied with the page that names them; an older build\
   const chip = writeControlCenter(join(d, 'chip.html'), pageWith(sys(2))).files.find((f) => /\.part\./.test(f));
   const second = writeControlCenter(join(d, 'index.html'), pageWith(sys(3)));
   const now = second.files.find((f) => /\.part\./.test(f));
+  assert.ok(existsSync(join(d, old)), 'the build before keeps its part one build longer: a tab still open on it opens its components');
+  writeControlCenter(join(d, 'index.html'), pageWith(sys(3)));
   assert.ok(!existsSync(join(d, old)), 'the first build\'s part is gone');
   assert.ok(existsSync(join(d, now)) && existsSync(join(d, chip)), 'the other page keeps its own part');
   assert.ok([...pageFiles(join(d, 'index.html')).keys()].includes(now), 'the store is sent the part');

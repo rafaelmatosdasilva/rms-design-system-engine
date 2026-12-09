@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -632,7 +632,9 @@ test('in the browser: no script error, a control changes the real component, the
     // while the component is still smaller than the stage (the owner's, 8 December 2026).
     await run(`(() => { const pv = document.querySelector('#c-chip .pg-preview'), k = pv.firstElementChild.getBoundingClientRect(); window.__pinch = { x: k.left + k.width * 0.8, y: k.top + k.height * 0.7 }; pv.dispatchEvent(new WheelEvent('wheel', { deltaY: -60, ctrlKey: true, clientX: window.__pinch.x, clientY: window.__pinch.y, bubbles: true, cancelable: true })); })()`);
     for (let i = 0; i < 40 && (await run(`document.querySelector('#c-chip .pg-zoom-level').textContent`)) === '100'; i++) await new Promise((r) => setTimeout(r, 50));
-    assert.equal(await run(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), p = window.__pinch; return [Math.abs((p.x - k.left) / k.width - 0.8) < 0.01, Math.abs((p.y - k.top) / k.height - 0.7) < 0.01, +document.querySelector('#c-chip .pg-zoom-level').textContent > 150].join('|'); })()`), 'true|true|true', 'the point under the pointer kept, the zoom past 150%');
+    // Read once the zoom has settled, never at the first frame its level changed: the component is placed under the
+    // pointer a frame or two after the level is written, and a busy machine read it in between (1 run in 5 on main).
+    assert.equal(await until(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), p = window.__pinch; return [Math.abs((p.x - k.left) / k.width - 0.8) < 0.01, Math.abs((p.y - k.top) / k.height - 0.7) < 0.01, +document.querySelector('#c-chip .pg-zoom-level').textContent > 150].join('|'); })()`, (v) => v === 'true|true|true', 'the pinch zoom'), 'true|true|true', 'the point under the pointer kept, the zoom past 150%');
     // Zoomed, the stage keeps its column's width (the zoom buttons never under the column beside) and the component its own size.
     assert.equal(await run(`(() => { document.querySelector('#c-chip .pg-zoom').scrollIntoView({ block: 'center' }); const col = document.querySelector('#c-chip .pg-preview-col'), pv = document.querySelector('#c-chip .pg-preview'), k = pv.firstElementChild; return [Math.abs(pv.getBoundingClientRect().width - col.clientWidth) < 2, [...document.querySelectorAll('#c-chip .pg-zoom button')].every((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })].join('|'); })()`), 'true|true');
     // Picking a part in Inspect, zoomed, never moves the component: its copy is drawn again where it was (the owner's, 8 December 2026).
@@ -898,7 +900,7 @@ test('in the browser: no script error, a control changes the real component, the
       const web = await openPage(send, 'about:blank');
       await send('Network.enable', {}, web.sessionId);
       const asked = [];
-      on('Network.requestWillBeSent', (p, sid) => { if (sid === web.sessionId) asked.push({ url: p.request.url, frame: p.frameId }); });
+      on('Network.requestWillBeSent', (p, sid) => { if (sid === web.sessionId) asked.push({ url: p.request.url, frame: p.frameId, type: p.type }); });
       await send('Page.navigate', { url: `http://localhost:${server.address().port}/index.html#status` }, web.sessionId);
       const wrun = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, web.sessionId)).result.value;
       assert.ok(await waitForTrue(send, web.sessionId, `document.documentElement.classList.contains('cc-ready')`, { attempts: 1200, tolerateErrors: true }), 'the page drawn over http');
@@ -915,6 +917,21 @@ test('in the browser: no script error, a control changes the real component, the
       await wrun(`(() => { const w = document.querySelector('.cc-comp-panel-frame').contentWindow; w.location.replace(w.location.pathname + w.location.search + '#c-chip'); })()`);
       assert.ok(await waitForTrue(send, web.sessionId, `(() => { const w = document.querySelector('.cc-comp-panel-frame').contentWindow, s = w.document.getElementById('c-chip'); return !!s && !s.hidden && !!s.querySelector('.pg-preview'); })()`, { attempts: 400, tolerateErrors: true }), 'drawn in the panel');
       assert.equal(asked.filter((r) => /\.part\./.test(r.url)).length, parts, 'the panel takes the part the page already holds');
+      // A part a build has taken since the page opened: the page opens again once, at the same address, and reads the
+      // files there now. A part still missing after that is said on its page, and the page never opens again for it.
+      const gone = await wrun(`Object.keys(self.CC_DATA.ccParts || {}).find((n) => n !== 'chip')`);
+      assert.ok(gone, 'another component with a part');
+      const goneFile = await wrun(`self.CC_DATA.ccParts[${JSON.stringify(gone)}]`), kept = join(root, goneFile + '.kept');
+      const pageAsked = () => asked.filter((r) => r.frame === top && r.type === 'Document').length;
+      const before = pageAsked();
+      renameSync(join(root, goneFile), kept);
+      try {
+        await wrun(`window.__sameVisit = true; location.hash = '#c-' + ${JSON.stringify(gone)}.replace(/[^\\w-]+/g, '-')`);
+        assert.ok(await waitForTrue(send, web.sessionId, `!window.__sameVisit && !!document.querySelector('#cc-part-wait .pg-missing')`, { attempts: 600, intervalMs: 100, tolerateErrors: true }), 'opened again, then the part said missing');
+        assert.equal(await wrun(`location.hash.split('/')[0]`), '#c-' + gone.replace(/[^\w-]+/g, '-'), 'at the same address');
+        assert.equal(pageAsked() - before, 1, 'opened again once, never again and again');
+        assert.match(await wrun(`document.querySelector('#cc-part-wait .pg-missing').textContent`), new RegExp(goneFile.replace(/\./g, '\\.') + ' is not beside the page'));
+      } finally { renameSync(kept, join(root, goneFile)); }
       assert.deepEqual(errors, []);
     } finally { server.close(); }
     close();

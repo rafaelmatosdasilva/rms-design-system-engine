@@ -447,8 +447,11 @@ test('publishing the control center again removes the files an earlier page link
   const files = pageFiles(join(d, 'index.html'));
   const r = await pushStore(project(), cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }), 'controlCenter', files, 'Control center', { env, http: g.http });
   assert.equal(r.ok, true, r.line);
-  assert.ok(!('cc/' + old in g.files), 'the last build\'s data is removed');
-  assert.ok(!('cc/index.data.0123456789.js' in g.files), 'and one an older build left beside the page');
+  assert.ok('cc/' + old in g.files, 'the last build\'s data stays one send longer, for a tab still open on it');
+  assert.ok(!('cc/index.data.0123456789.js' in g.files), 'one an older build left beside the page is removed');
+  writeControlCenter(join(d, 'index.html'), page(3));
+  assert.equal((await pushStore(project(), cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }), 'controlCenter', pageFiles(join(d, 'index.html')), 'Control center', { env, http: g.http })).ok, true);
+  assert.ok(!('cc/' + old in g.files), 'and removed by the send after');
   for (const f of ['cc/chip.data.0123456789.js', 'cc/notes.txt', 'cc/chip.html', ...[...files.keys()].map((k) => 'cc/' + k)]) assert.ok(f in g.files, f);
   // A folder store too.
   const dir = project(), cfg = cfgWith({ controlCenter: { write: { folder: dir } } });
@@ -476,7 +479,10 @@ test('publishing the control center again removes a picture its last data named,
   assert.ok([...files.keys()].some((f) => f.startsWith('assets/img/')), 'the picture is sent with the page');
   const r = await pushStore(project(), cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }), 'controlCenter', files, 'Control center', { env, http: g.http });
   assert.equal(r.ok, true, r.line);
-  assert.ok(!('cc/' + oldData in g.files) && !('cc/' + oldPic in g.files), 'the last build\'s data and picture are removed');
+  assert.ok(('cc/' + oldData in g.files) && ('cc/' + oldPic in g.files), 'the last build\'s data and picture stay one send longer');
+  writeControlCenter(join(d, 'index.html'), page(4));
+  assert.equal((await pushStore(project(), cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }), 'controlCenter', pageFiles(join(d, 'index.html')), 'Control center', { env, http: g.http })).ok, true);
+  assert.ok(!('cc/' + oldData in g.files) && !('cc/' + oldPic in g.files), 'and are removed by the send after');
   for (const f of ['chip.html', chipData, chipPic]) assert.ok('cc/' + f in g.files, f);
 });
 
@@ -499,7 +505,10 @@ test('publishing the control center again removes the parts its last data named,
   const files = pageFiles(join(d, 'index.html'));
   const r = await pushStore(project(), cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }), 'controlCenter', files, 'Control center', { env, http: g.http });
   assert.equal(r.ok, true, r.line);
-  assert.ok(!('cc/' + oldPart in g.files) && !('cc/' + oldPic in g.files), 'the last build\'s part and its picture are removed');
+  assert.ok(('cc/' + oldPart in g.files) && ('cc/' + oldPic in g.files), 'the last build\'s part and its picture stay one send longer: a tab still open on it opens its components');
+  writeControlCenter(join(d, 'index.html'), page(4));
+  assert.equal((await pushStore(project(), cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }), 'controlCenter', pageFiles(join(d, 'index.html')), 'Control center', { env, http: g.http })).ok, true);
+  assert.ok(!('cc/' + oldPart in g.files) && !('cc/' + oldPic in g.files), 'and are removed by the send after');
   for (const f of ['chip.html', chipPart, chipPic]) assert.ok('cc/' + f in g.files, f);
   // A folder store whose other page's data cannot be read: its part may still be named there, so none goes.
   const dir = project(), cfg = cfgWith({ controlCenter: { write: { folder: dir } } });
