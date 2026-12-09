@@ -102,3 +102,11 @@ test('run from a product beside the system, the engine works on the system, a fi
   assert.doesNotMatch(init.stderr, /the design system this folder installs/);
   rmSync(parent, { recursive: true, force: true });
 });
+
+test('what a product beside the system uses counts as the system\'s usage, listed or not', async () => {
+  const { codeRoots } = await import('../lib/code-roots.mjs');
+  const { parent, sys, proto } = side();
+  const a = proto('proto-a');
+  assert.deepEqual(codeRoots(sys, {}), [sys, a]);
+  rmSync(parent, { recursive: true, force: true });
+});
