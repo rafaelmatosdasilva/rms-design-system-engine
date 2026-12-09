@@ -1144,7 +1144,13 @@ Each finding on a product's page says whether your system has the answer, so a t
 - **A gap.** The system has nothing for it, such as a colour no token holds or a new token Figma has no variable for. It is kept as a request (Requests, on the Collaboration page) and never counts against the page: `--edit-check` passes a file whose findings are all gaps, and a prototype is not held for one.
 - **Unsure.** The system has something near, not the same (the nearest colour, a prop's other values). The finding names it, for a person to say.
 
-The edit check marks gaps and unsure ones on its lines, and `rms-design-system-engine --edit-check <files> --json` gives each finding with its `ds` (error, gap or unsure), `use` and `gap`. In `findings.json`, a finding about a product's files carries the same `ds`, `use` and `gap`; your system's own findings carry none.
+Where you see it:
+
+- **The edit check** marks gaps and unsure ones on its lines.
+- **`rms-design-system-engine --edit-check <files> --json`** gives each finding with its `ds` (error, gap or unsure), `use` and `gap`.
+- **`findings.json`.** A finding about a product's files carries the same `ds`, `use` and `gap`. Your system's own findings carry none.
+- **Prototypes in the full run.** Each prototype page is read whole by the edit check, and its findings go into `findings.json` under the check Prototype pages, named for the product its folder says (`prototypes/<Product>/`).
+- **The git hooks.** A push is never refused for a gap: it is shown, marked as kept for a request. So a team with gaps still to decide keeps its pre-push hook.
 
 Each finding in `findings.json` says its `layer`, and what its check did with it (`does`): **prevents** (the hook held the edit), **catches** (it fails the run) or **advises** (it is said, and stops nothing). The end of each run's summary says what each layer answered and what is left for the reviewer.
 

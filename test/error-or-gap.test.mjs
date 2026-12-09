@@ -107,3 +107,21 @@ test('a component built from scratch is found by what it is for, and names the s
   assert.equal(systemFor(PURPOSES[0], ['TableCell', 'TableRow', 'DataTable']), 'DataTable');
   assert.equal(systemFor(PURPOSES[2], ['Tab', 'Tabs']), 'Tabs');
 });
+
+// A team that decides each handoff from the full run's findings.json found nothing there about its prototypes.
+import { prototypeFindings, PROTOTYPE_CHECK } from '../lib/prototype-findings.mjs';
+import { mkdirSync } from 'node:fs';
+
+test('the full run\'s findings.json holds each prototype page\'s findings, under its product, each with its word', () => {
+  const dir = demo();
+  mkdirSync(join(dir, 'prototypes', 'Shop'), { recursive: true });
+  writeFileSync(join(dir, 'prototypes', 'Shop', 'Cart.vue'), '<template>\n  <p style="color: #7a00ff">Hi</p>\n  <p style="color: #1b2433">x</p>\n</template>\n');
+  const { pageLines, productOf } = prototypeFindings(dir, cfgOf(dir));
+  const recs = findingRecords(pageLines.map((l) => l.line), [], { productOf });
+  assert.deepEqual(recs.map((r) => [r.check, r.product, r.ds, r.use ?? r.gap?.need]), [
+    [PROTOTYPE_CHECK, 'Shop', 'gap', '#7a00ff'],
+    [PROTOTYPE_CHECK, 'Shop', 'error', 'var(--text-primary)'],
+  ]);
+  assert.deepEqual(prototypeFindings(dir, { ...cfgOf(dir), editCheck: false }).pageLines, []);
+  rmSync(dir, { recursive: true, force: true });
+});
