@@ -877,8 +877,8 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
    vertical divider between one filter and the next */
 /* The filters run edge to edge between two lines, as a table does, their chips flush with both lines: no padding
    above or below (the owner's, 3 December 2026) */
-.pg-par-sum:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; min-height: var(--cc-head-h); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }   /* as tall as a table's head (the owner's, 3 December 2026) */
-.pg-par-sum > .cc-chips:not(#cc-none) { padding-top: 0; padding-bottom: 0; }
+.pg-par-sum:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; box-sizing: border-box; min-height: calc(var(--cc-head-h) + var(--cc-space-xs) * 2); border-top: var(--cc-line); border-bottom: var(--cc-line); padding: 0 var(--cc-main-pad); margin-inline: calc(-1 * var(--cc-main-pad)); }   /* a table's head and 8px more: 6px clear between its lines and the 40px chips and switch, never 2px (the owner's, 9 December 2026) */
+.pg-par-sum > .cc-chips:not(#cc-none) { padding-top: var(--cc-space-xs); padding-bottom: var(--cc-space-xs); }   /* room for a 40px chip's focus ring inside the row, which clips as it scrolls; the bar stays 54px (the owner's, 9 December 2026) */
 .cc-chips:not(#cc-none) { gap: var(--cc-space-m); }
 
 /* Every count, in a filter, a list or the menu, set the same way (the owner's, 1 December 2026): the mono figures on
@@ -1318,12 +1318,8 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
    3 December 2026): its column's own gap counted in, never added to it */
 #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { padding-bottom: 0; margin-bottom: calc(var(--cc-space-xxl) - var(--cc-card-gap)); }
 @media (min-width: 1101px) { #tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2) { margin-bottom: calc(var(--cc-space-xxl) + var(--cc-space-s) - var(--cc-card-gap)); } }
-/* A filter's chip in its bar keeps its whole height to press, its fill under the pointer 8px shorter, 4px off the top
-   and the bottom (the owner's, 3 December 2026): one rule for every bar. Its corners taller by that border, so the ring
-   and the fill inside it keep the segmented control's 6px, never 6px wide and 2px high (the owner's, 7 December 2026). */
-.pg-par-sum .cc-chips .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-block: var(--cc-space-xs) solid transparent; background-clip: padding-box; border-radius: var(--cc-control-radius) / calc(var(--cc-control-radius) + var(--cc-space-xs)); }
-/* Its focus ring round the pill it draws, inside the clear border that makes it shorter: the bar's own edge, which clips, never cuts it. */
-.pg-par-sum .cc-chips .cc-chip:focus-visible:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { outline-offset: calc(var(--cc-focus-offset) - var(--cc-space-xs)); }
+/* A filter's chip in its bar is as tall as the segmented control beside it, its fill under the pointer and chosen the
+   whole 40px (the owner's, 9 December 2026: it was 8px shorter, 4px off the top and the bottom, since 3 December). */
 /* The map's Tokens and Components chips: each its mark before its name, as a status chip has its dot (the owner's,
    7 December 2026), drawn as every mark of the page is. */
 /* The token map's Sort and Start from: as wide as its chips, not stretched across the bar. */
