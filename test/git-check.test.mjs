@@ -121,6 +121,15 @@ test('a push refuses what the commits it sends use, read against what the remote
   const w = gitCheck(dir, { stage: 'push', stdin: `refs/heads/main ${head} refs/heads/main ${base}\n`, cfg: {} });
   assert.equal(w.refuse, false);
   assert.match(gitCheckText(w), /marked wrong by a person: shown, never refused/);
+  // A gap (a value the system has nothing for) is kept as a request and shown, and never holds the push.
+  writeFileSync(join(dir, 'src/pages/Promo.jsx'), '<p style={{ color: "#7a00ff" }}>Promo</p>\n');
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'promo');
+  const head2 = git(dir, 'rev-parse', 'HEAD').trim();
+  const g = gitCheck(dir, { stage: 'push', stdin: `refs/heads/main ${head2} refs/heads/main ${head}\n`, cfg: { paths: { themeCSS: 'src/theme.css' } } });
+  assert.deepEqual(g.edits.map((e) => e.ds), ['gap']);
+  assert.equal(g.refuse, false);
+  assert.match(gitCheckText(g), /#7a00ff is not a design-system colour.* \(gap: kept as a request, never refused\)/);
+  assert.match(gitCheckText(g), /each a gap the system's team answers or marked wrong by a person: the push goes ahead/);
 });
 
 test('installed as the repository\'s own git hooks: git runs them, a commit warns, a push is refused', () => {

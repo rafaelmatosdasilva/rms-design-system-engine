@@ -809,11 +809,18 @@ When you correct what an AI made, the correction is usually said once, in a chat
 
 | Form | When | Where a yes writes it |
 |---|---|---|
-| A check | The engine can measure it: a component inside another, a prop combination, a value written by hand, an import with what replaces it | The authored contract (`neverCombineWith`, or its `guards`), or `imports` in `ds-config.json`. The edit check holds it from the next edit |
+| A check | The engine can measure it: a component inside another, a prop combination, a value written by hand, an import with what replaces it | The authored contract (`neverCombineWith`, `onlyInside`, or its `guards`), or `imports` in `ds-config.json`. The edit check holds it from the next edit |
 | A step agents read | It is about how the agent works, such as asking before adding a token | Said to the agent with every request in Claude Code, and in the engine's section of `AGENTS.md` and the other instruction files that have it |
 | A rule for your guidelines | Anything else | One sentence a reviewer can check, drafted on the component's page or the System page of your intent layer, for your team to approve |
 
 Answer with `--lesson-answer <id> yes` or `no`. `--rule "<sentence>"` gives a step or a rule in your own words. Only your answer writes anything: the hooks ask you first.
+
+**Write where a component goes yourself.** A composition rule needs no lesson first. In `contract.authored.json`, under the component:
+
+- `"neverCombineWith": ["Card"]`: it is never put inside a Card.
+- `"onlyInside": ["Toolbar"]`: it goes only inside a Toolbar. Every component around it counts, so a search bar in a row of a toolbar is inside the toolbar.
+
+The edit check holds both from the next edit, in the hooks, `--edit-check` and a prototype's check. A component placed in a file of its own that is only ever used inside the right one is the one case it cannot see: mark that finding wrong.
 
 - Each proposal shows what it rests on: the screens, files or edits it was seen in, and when.
 - It also shows where a yes would write it: a check, a step in the agent rules, or a rule for your guidelines.
@@ -938,6 +945,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that adds markup the static accessibility rules fail, such as an image with no alt.
 - An edit that puts a component inside one the system says it must never go in.
 - An edit that adds a class rule nearly copying a system component instead of using it.
+- An edit that builds by hand what a system component is for, such as a table of divs or a search field of its own.
 - An edit that puts a text colour on a surface it was not made for.
 - An edit that formats a date, number or price by hand where the system keeps formats per market.
 - An edit that writes what a lesson or a team rule held as a guard rules out.

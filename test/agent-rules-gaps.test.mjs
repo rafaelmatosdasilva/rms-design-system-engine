@@ -72,12 +72,19 @@ test('--edit-check runs the hook\'s check on demand, on the files changed since 
   let r = run();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /nothing the design system does not have was added since the last commit/);
+  // A colour the system has nothing near is a gap: shown, kept as a request, and never a failure.
   appendFileSync(join(d, 'src', 'theme.css'), '.promo { color: #ff0000; }\n');
   r = run();
-  assert.equal(r.status, 1);
-  assert.match(r.stdout, /src\/theme\.css:\d+ {2}#ff0000 is not a design-system colour/);
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /no errors\. 1 gap/);
+  assert.match(r.stdout, /src\/theme\.css:\d+ {2}#ff0000 is not a design-system colour.*\(gap: the system has nothing for it\)/);
+  assert.equal(run('src/theme.css').status, 0, 'a file named, a gap');
+  // A check switched off is the page's own error, so the run fails.
+  appendFileSync(join(d, 'src', 'theme.css'), '/* stylelint-disable */\n.promo2 { color: red; }\n');
+  r = run();
+  assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /^NEXT: fix each one/m);
-  assert.equal(run('src/theme.css').status, 1, 'a file named');
+  assert.equal(run('src/theme.css').status, 1, 'a file named, an error');
 });
 
 // What each gap tried, so whoever decides works from the evidence.
