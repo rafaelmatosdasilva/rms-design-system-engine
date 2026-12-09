@@ -368,7 +368,7 @@
     var m = componentPanel();
     var frame = m.querySelector('.cc-comp-panel-frame'), path = href + (area ? '/' + area : '') + (filter ? '?st=' + filter : '');
     m.querySelector('.cc-comp-panel-box').setAttribute('aria-label', name);
-    m.querySelector('.cc-comp-panel-close').setAttribute('aria-label', 'Close ' + name);
+    panelBackTo(m);
     frame.title = name;
     PANEL_PATH = path.slice(1);
     var w = null; try { w = frame._loaded && frame._base === panelBase() ? frame.contentWindow : null; } catch (e) { w = null; }
@@ -385,14 +385,17 @@
     var m = document.getElementById('cc-comp-panel');
     if (!m) {
       m = document.createElement('div'); m.id = 'cc-comp-panel'; m.className = 'cc-comp-panel'; m.hidden = true;
-      // The page alone, sliding in from the right at the window's full height, its close button hanging off its edge.
+      // The page alone, sliding in from the right at the window's full height, its way back across its top.
       m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" tabindex="-1">' +
-        '<button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button>' +   // first, so Tab reaches it before the page
+        panelBack() +   // first, so Tab reaches it before the page
         '<iframe class="cc-comp-panel-frame" title="Component"></iframe></div>';
       // Shown once the page inside has its own colours: never a white flash while it loads.
       m.querySelector('.cc-comp-panel-frame').addEventListener('load', function () {
         if (this.getAttribute('src') === 'about:blank') return;
         this._loaded = true; this.classList.add('is-ready');
+        // The way back at the margin of the page inside, which steps by its own width, not the window's.
+        var fr = this, bar = m.querySelector('.cc-panel-back'), margin = function () { try { var mn = fr.contentDocument.querySelector('.cc-main'); if (mn && bar) bar.style.setProperty('--cc-panel-back-x', getComputedStyle(mn).paddingLeft); } catch (e) { /* another origin */ } };
+        margin(); try { if (!fr._margin) { fr._margin = true; fr.contentWindow.addEventListener('resize', margin); } } catch (e) { /* another origin */ }
         // Its tab and filter, as the page inside writes them, written into this page's address too.
         var w = this.contentWindow, follow = function () { try { var hh = w.location.hash.slice(1), cur = PANEL_PATH; if (hh && cur !== null && hh !== cur) { PANEL_PATH = hh; todoLink(); } } catch (e) { /* another origin */ } };
         try { w.addEventListener('hashchange', follow); w.addEventListener('popstate', follow); var rs = w.history.replaceState.bind(w.history); w.history.replaceState = function () { rs.apply(null, arguments); follow(); }; } catch (e) { /* another origin */ }

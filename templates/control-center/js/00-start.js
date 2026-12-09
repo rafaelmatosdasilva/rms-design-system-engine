@@ -548,6 +548,8 @@
   // A table's rows put in another order: its filter bar shows the first ones again.
   function rowsMoved(el) { if (el) el.dispatchEvent(new CustomEvent('cc-sorted', { bubbles: true })); }
   var PILLS_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5v9M3.5 8h9"/></svg>';   // a plus: every "N more" adds the rest (the owner's choice, 1 December 2026)
+  // The way back: a chevron pointing left, the one mark for it (the Showroom's way back, a side panel's).
+  var BACK_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>';
   function pillsMore(n, attr) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" ' + (attr || 'data-pills-more') + '>' + PILLS_CHEV + esc(n.toLocaleString('en') + ' more') + '</button>'; }
   function namePill(n) { return '<code class="cc-name">' + esc(n) + '</code>'; }
   // A token's name as the export writes it, from its Figma path: one name for a token on every page (the owner's, 6 December 2026).
