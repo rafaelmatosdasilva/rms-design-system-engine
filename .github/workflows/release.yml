@@ -112,6 +112,10 @@ jobs:
           name="rms-design-system-engine-${{ steps.tag.outputs.next }}"
           git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "${{ steps.tag.outputs.next }}"
           node lib/release-sbom.mjs "${{ steps.tag.outputs.next }}" "$name.tar.gz" > "$name.cdx.json"
+          # The one file an install fetches, so GitHub's download count says how many people installed the engine
+          # (lib/install-count.mjs): its clone count is almost all this repository's own CI and every install's daily
+          # self-update. Its name never carries the tag: the installer asks for latest/download/installed.txt.
+          node lib/install-count.mjs "${{ steps.tag.outputs.next }}" > installed.txt
           echo "ARCHIVE=$name.tar.gz" >> "$GITHUB_ENV"
           echo "SBOM=$name.cdx.json" >> "$GITHUB_ENV"
       - id: attest
@@ -127,7 +131,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp "${{ steps.attest.outputs.bundle-path }}" "$ARCHIVE.intoto.jsonl"
-          gh release upload "${{ steps.tag.outputs.next }}" "$ARCHIVE" "$SBOM" "$ARCHIVE.intoto.jsonl"
+          gh release upload "${{ steps.tag.outputs.next }}" "$ARCHIVE" "$SBOM" "$ARCHIVE.intoto.jsonl" installed.txt
       # The same version as an npm package, on npmjs.org (rms-design-system-engine) and on GitHub Packages
       # (@rafaelmatosdasilva/rms-design-system-engine), for teams that install from a registry. Its name, version and
       # registry are set here only: the committed package.json stays the private one the repository runs from.

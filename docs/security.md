@@ -15,7 +15,7 @@ What a security review asks, in one place.
 
 For whoever approves tools for a team: each line links to its detail below.
 
-- **No telemetry.** The engine sends nothing about you, your project or how you use it to its author or anyone else. There is no analytics, no crash report and no usage ping. When a run stops on an error it did not expect, it says where to report it, and nothing is sent for you.
+- **No telemetry.** The engine sends nothing about you, your project or how you use it to its author or anyone else. There is no analytics and no crash report, and no run ever reports anything. When a run stops on an error it did not expect, it says where to report it, and nothing is sent for you. The one exception is the install itself, and it says so as it happens: it downloads one small public file from the latest release so GitHub's own download counter can say how many people installed the engine, which its clone count cannot ([counting installs](#counting-installs)). The download carries nothing about you, and `DESIGN_SYSTEM_ENGINE_NO_COUNT=1` leaves it out.
 - **No server and no account.** It runs on your computer or your CI runner, as plain Node scripts ([what runs where](#what-runs-where)).
 - **No npm dependencies.** No third-party package to trust. Each release comes with a software bill of materials (CycloneDX) and signed provenance.
 - **A fixed list of hosts.** It talks only to the services you use (Figma, your code host, Notion) and the few downloads listed in [what goes over the network](#what-goes-over-the-network). [Allow it through a firewall](#allow-it-through-a-firewall) lists them by name.
@@ -76,6 +76,8 @@ Everything it writes stays on your computer, and almost all of it in the project
 - **What it builds** (the control center, findings, contracts), in `.design-system-engine-out/`.
 - **Your tokens,** in the git-ignored `.env`, only when you put them there.
 - **A usage log,** only when you turn it on (`DESIGN_SYSTEM_ENGINE_USAGE_LOG=1`): which route each request took, never the request's text, in `.design-system-engine-out/skill-usage.json`.
+- **What each request cost,** while the hooks are on: how many rounds a UI edit took and how many tokens, with the first 120 characters of the request so you can tell one from another, in `.design-system-engine-out/generations.jsonl`.
+- **Notes on how the engine behaved,** in `.design-system-engine-out/run-notes.jsonl`: which of its own checks blocked or warned and whether somebody overrode it, which lesson held, and where in its own code a run stopped. These say nothing about your project, and they are built so that they cannot: every field is on a fixed list and every value comes from one of the engine's own lists, so a component name, a token, a path or a request has nowhere to land, and anything the engine does not recognise is written as `other`. A test runs the engine over a project whose every name carries a marker and fails if one reaches a note. Nothing is sent. `DESIGN_SYSTEM_ENGINE_NO_NOTES=1` turns them off, and they are never kept on CI.
 - **Outside the project, one file:** the list of control center pages this computer built, so they can be rebuilt when the engine updates (`~/.claude/.rms-design-system-engine-pages.json`). It holds paths only.
 
 Delete the project's `.design-system-engine-out/` and that one file, and nothing of the engine's is left beside the engine itself.
@@ -88,11 +90,26 @@ An IT team can allow only these hosts. Leave out the ones for a service you do n
 |---|---|
 | `api.figma.com`, `www.figma.com` | Reading the Figma file and its images |
 | Your GitLab host, or `github.com`, `api.github.com` and `raw.githubusercontent.com` | Reading code and documentation, installing and the daily self-update |
+| `release-assets.githubusercontent.com` | Where GitHub serves a release's files. The install fetches one from there once, to be counted ([counting installs](#counting-installs)); nothing else ever does |
 | `api.notion.com` | Guidelines kept in Notion |
 | `cdnjs.cloudflare.com`, with `registry.npmjs.org` as its fallback | Downloading axe-core once, for the accessibility checks |
 | `fonts.googleapis.com`, `fonts.gstatic.com`, `api.fontsource.org` and `cdn.jsdelivr.net` | Embedding the system's web fonts in the control center |
 
 With the self-update off (`DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1`) and axe-core already downloaded, the engine needs only the hosts of the services your system lives in.
+
+### Counting installs
+
+The only number GitHub keeps about this repository is its clones, and almost all of them are the project's own: its CI on every pull request, its test machines, and every install's daily self-update, which is a `git pull`. In the first fourteen days kept that was 1,254 cloning machines against 81 visitors. Clones count machines, and never people.
+
+What GitHub counts separately is how often a release's file is downloaded. So each release carries one small public file, and the installer fetches it once, while it installs:
+
+- **Once, by the installer only.** The self-update stays a `git pull`, and no run ever fetches it. One download is one install.
+- **It carries nothing about you.** No name, no identifier, no project, no words, no header of the engine's own: an anonymous request for a public file, exactly like the clone a moment earlier. The file is thrown away as soon as it arrives.
+- **Nothing is sent to anyone.** GitHub's counter goes up by one. A count has no sender, and the engine's author sees a number and nothing else.
+- **It says so while it happens,** in the installer's own output, rather than only here.
+- **Turn it off** with `DESIGN_SYSTEM_ENGINE_NO_COUNT=1`, and the install is the same in every other way. An install on CI is never counted.
+
+Open the file yourself if you want to see what your install downloaded: it is `installed.txt` on the [latest release](https://github.com/rafaelmatosdasilva/rms-design-system-engine/releases/latest), and it says the same as this section.
 
 ### Compliance
 
