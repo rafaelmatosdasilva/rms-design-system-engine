@@ -49,6 +49,7 @@ const sizes = themeSizes(':root {\n  --space-2: 8px;\n  --space-3: 12px;\n}');
 const primitives = primitiveTable({ primitives: [{ component: 'Text', props: { size: 'medium' }, when: { font: 'var(--body-medium)' } }] });
 const imports = { replaced: { '@old/ui': '@acme/ds' }, system: '@acme/ds' };
 const nesting = { modal: { children: ['button'], neverCombineWith: ['modal'], props: {} }, button: {} };
+const scratchTruth = { ...truth, components: ['DataTable', 'TableRow', 'Button'] };
 const copySystem = '.button { display: inline-flex; padding: 4px 12px; border-radius: 6px; background: var(--button-background); color: var(--button-text); font: inherit; }\n';
 const copies = { targets: () => systemRules(copySystem, { button: '.button' }) };
 const pairTheme = [':root {', '  --content-on-interactive: #ffffff;', '  --surface-interactive: #1a5fd0;', '  --surface-base: #ffffff;', '}'].join('\n');
@@ -163,6 +164,10 @@ export const proofs = {
   'edit-check.mjs:nesting': {
     planted: () => editAt('<Modal>\n  <Modal />\n</Modal>', [1], { nesting }),
     clean: () => editAt('<Modal>\n  <Button />\n</Modal>', [1], { nesting }),
+  },
+  'edit-check.mjs:scratch': {
+    planted: () => editAt('<div role="table" class="balances">\n  <span>12</span>\n</div>', [0], { truth: scratchTruth }),
+    clean: () => editAt('<DataTable class="balances">\n  <span>12</span>\n</DataTable>', [0], { truth: scratchTruth }),
   },
   'edit-check.mjs:copy': {
     planted: () => edit(['.promoButton { display: inline-flex; padding: 4px 12px; border-radius: 6px; background: var(--accent); color: var(--button-text); font: inherit; }'], { copies }, { sheet: true }),
