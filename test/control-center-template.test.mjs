@@ -1565,8 +1565,9 @@ test('Variants: a component with a variant prop or an on/off prop has the area; 
   assert.deepEqual(rows([{ type: 'VARIANT', label: 'Size', options: [{ label: 'S' }, { label: 'M' }] }]), ['Size']);
   assert.deepEqual(rows([{ type: 'TEXT', label: 'Label' }, { type: 'SLOT', label: 'Slot' }, { type: 'INSTANCE_SWAP', label: 'Icon' }]), [], 'nothing to vary');
   // The area and its tab follow the same rows.
-  assert.match(tpl, /\(ALL \|\| !variantRows\(c\)\.length \? '' : '<div class="pg-area" data-area="variants">/);
-  assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && variantRows\(c\)\.length\)/);
+  // The grid of what each option changes opens it too.
+  assert.match(tpl, /\(ALL \|\| \(!variantRows\(c\)\.length && !\(c\.optionParts && c\.optionParts\.cells\.length\)\) \? '' : '<div class="pg-area" data-area="variants">/);
+  assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && \(variantRows\(c\)\.length \|\| \(c\.optionParts && c\.optionParts\.cells\.length\)\)\)/);
 });
 
 test('Width: the modes Figma gives a viewport width, narrowest first; none, none', async () => {

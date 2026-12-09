@@ -1358,3 +1358,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 #identity .cc-bk-pers-t:not(#cc-none) { line-height: var(--cc-lh-headline); }   /* the claim's lines set close, as a headline (the owner's, 7 December 2026) */
 @media (min-width: 1101px) {
 }
+/* What each option changes: the part a chosen cell is about, outlined in both drawings. */
+.pg-optgrid-part { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
+.pg-optgrid-detail { margin-top: var(--cc-space-m); }
+.cc-optgrid th[scope="row"] { white-space: nowrap; }
