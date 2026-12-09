@@ -130,7 +130,15 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 /* Panels scroll with the system's own scroll bar, as every other part of the page does (the owner's, 1 December 2026) */
 .cc-comp-panel-frame { flex: 1; width: 100%; height: 100%; border: 0; background: var(--cc-bg); visibility: hidden; }
 .cc-comp-panel-frame.is-ready { visibility: visible; }
-.cc-btn.cc-comp-panel-close { position: absolute; top: var(--cc-space-xxl); left: 0; z-index: 20; transform: translateX(-50%); justify-content: center; width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; }   /* the page's own button, square, solid, centred on the panel's edge */
+.cc-btn.cc-comp-panel-close { position: absolute; top: var(--cc-space-xxl); left: 0; z-index: 20; transform: translateX(-50%); justify-content: center; width: var(--cc-control-h); height: var(--cc-control-h); padding: 0; }   /* Info's close button (a side panel's way back is the bar below): the page's own button, square, solid, centred on the panel's edge */
+/* A side panel's way back (the owner's, 9 December 2026): a bar across the panel's top, out of what scrolls, the page's
+   text button in it at the margin of what the panel shows, so its mark stands over the title's first letter (the mark's
+   own inset taken back). The bar takes the click and the hover across its whole width. */
+.cc-panel-back { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; box-sizing: border-box; height: var(--cc-control-h-l); padding: 0 var(--cc-panel-back-x, var(--cc-page-x)); background: var(--cc-bg); border-bottom: var(--cc-line); cursor: pointer; }
+.cc-panel-back > .cc-btn--text { margin-left: calc(-1 * var(--cc-space-xs)); }
+.cc-comp-panel-box:has(> .cc-panel-back) { padding-top: var(--cc-control-h-l); }
+.cc-comp-panel-box:has(> .cc-panel-back) .cc-panel-crumbs { display: none; }   /* the way back says where it goes: no path under it too */
+html.cc-embed .pg-header > .cc-section-badge { display: none; }   /* a component's page in a panel: the bar above it says where it goes back to */
 @media (max-width: 720px) { .cc-comp-panel-box { width: 100vw; } .cc-btn.cc-comp-panel-close { left: auto; right: var(--cc-space-m); top: var(--cc-space-m); transform: none; } }   /* a phone's panel fills the screen: its close button inside it, top right (it was held on the left edge, half off the screen) */
 @media (min-width: 721px) { html { overflow-y: scroll; scrollbar-gutter: stable; } }   /* the scroll bar's room kept on every page, so nothing moves from page to page (on a wide screen: a phone's bar takes no room, and a narrow window needs all 320px): a page exactly as tall as the window (an empty Decisions) lost it, and the head moved 12px (the owner's, 1 December 2026); the gutter alone was not kept where nothing scrolls */
 /* While a panel is open the page stops scrolling and gives its scroll bar's room back, so the panel runs to the window's

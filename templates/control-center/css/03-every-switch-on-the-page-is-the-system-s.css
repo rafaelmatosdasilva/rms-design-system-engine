@@ -57,6 +57,16 @@
 :is(.cc-btn-link, .cc-mx-clear, .cc-log-only, .cc-ts-reset, .cc-ts-trail):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 :is(.cc-btn-link, .cc-mx-clear, .cc-log-only, .cc-ts-reset, .cc-ts-trail):disabled { color: var(--cc-muted); cursor: not-allowed; opacity: 0.5; }
 :is(.cc-btn-link, .cc-mx-clear, .cc-log-only, .cc-ts-reset, .cc-ts-trail)[hidden] { display: none; }
+/* The page's text button with a mark (cc-btn--text): its words and a mark, no box, at the controls' smallest height.
+   The pointer underlines the words and moves the mark the way it points: one after the words points down (a link down
+   to the table), one before them points back (a side panel's way back to the page under it). */
+.cc-btn--text { display: inline-flex; align-items: center; gap: var(--cc-space-xs); box-sizing: border-box; min-height: var(--cc-control-h-xs); margin: 0; padding: 0; border: 0; background: none; color: var(--cc-text); font: inherit; font-size: var(--cc-control-text); font-weight: var(--cc-control-weight); cursor: pointer; }
+.cc-btn--text > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); transition: transform var(--cc-fast); }
+/* A bar that takes its button's click (a side panel's way back) takes its hover too. */
+.cc-btn--text:hover, .cc-panel-back:hover > .cc-btn--text { text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
+:is(.cc-btn--text:hover, .cc-panel-back:hover > .cc-btn--text) > svg:last-child { transform: translateY(var(--cc-space-xxs)); }
+:is(.cc-btn--text:hover, .cc-panel-back:hover > .cc-btn--text) > svg:not(:last-child) { transform: translateX(calc(-1 * var(--cc-space-xxs))); }
+.cc-btn--text:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-btn--icon[aria-pressed="true"]:not(#cc-none), .cc-btn--icon[aria-pressed="true"]:not(#cc-none):hover { background: transparent; color: var(--cc-text); box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }   /* on (a tool that stays on): by its outline, as a switch's chosen option is (the owner's, 8 December 2026) */
 .cc-btn--icon:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-btn--icon:disabled { cursor: not-allowed; opacity: 0.4; }

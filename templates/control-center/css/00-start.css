@@ -92,7 +92,7 @@
   --cc-focus-offset: 1px;   /* every focus ring's distance from what it rings */
   --cc-focus-room: calc(2px + var(--cc-focus-offset));   /* how far a focus ring reaches past what it rings (its 2px and its offset): the room a box that clips leaves for it */
   --cc-panel-w: min(80vw, 72rem);
-  --cc-panel-page-w: 80vw;   /* a component's whole page opened in a panel (from the Status page): a page, as wide as before */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
+  --cc-panel-page-w: 90vw;   /* a component's whole page opened in a panel (from the Status page): 90% of the window, the page under it still showing at its left (the owner's, 9 December 2026) */   /* every side panel's width (a component, a token, a task): one width, the whole window on a narrow one */
   --cc-card-gap: calc(var(--cc-space-xl) + var(--cc-space-s));   /* the room between any two cards or tables, side by side or one under another (32px on an 8px system) */
   --cc-control-h: calc(var(--cc-space-xxl) + var(--cc-space-s));   /* every capsule control's height: a switch, a select, a search, a button (40px on an 8px system) */   /* every table row at least this tall, from the system's spacing */
   --cc-control-text: var(--cc-s);    /* every control's words: one size and one weight, whatever control it is, tabs too (14px, 560: the owner's, 30 November and 1 December 2026) */

@@ -2067,7 +2067,7 @@
       var key = 'tk:' + name;
       if (!m) {
         m = document.createElement('div'); m.id = 'cc-tk-panel'; m.className = 'cc-comp-panel cc-comp-panel--narrow'; m.hidden = true;
-        m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="Token details" tabindex="-1"><button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button><div class="cc-tk-detail"></div></div>';
+        m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="Token details" tabindex="-1">' + panelBack() + '<div class="cc-tk-detail"></div></div>';
         (document.querySelector('.cc-layout') || document.body).appendChild(m);
         var shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus({ preventScroll: true }); };   // back where it was opened from, the list left where it was scrolled (the owner's, 6 December 2026)
         m.addEventListener('click', function (e) {
@@ -2128,6 +2128,9 @@
       m._from = from || null; m.hidden = false; m._open = true; document.documentElement.classList.add('cc-panel-open');
       Array.prototype.forEach.call(document.querySelectorAll('.cc-comp-panel'), function (p) { p.classList.toggle('is-top', p === m); });   // over the panel it was opened from (a text style's), as panelShow sets it
       m._key = key; setHashQuery({ panel: key });
+      var td = m.querySelector('.cc-tk-detail'); if (td) td.scrollTop = 0;
+      m.classList.remove('cc-panel-scrolled');
+      panelBackTo(m);
       panelHeads(m);   // its tables' heads stuck under the panel's head as it scrolls
       requestAnimationFrame(function () { requestAnimationFrame(function () { if (m._open) m.classList.add('is-open'); }); });
       m.querySelector('.cc-comp-panel-box').focus({ preventScroll: true });
