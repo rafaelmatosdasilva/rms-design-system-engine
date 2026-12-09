@@ -713,6 +713,16 @@ Where you see it:
 
 A file that only says what not to use is noted too. Saying that the design system is installed and its components are the ones to use is what moves agents onto it.
 
+#### Components built from scratch
+
+A component built from scratch copies none of your system's styles, so nothing that compares values sees it. The engine reads what the markup says the element is for instead, the way a browser and a screen reader read it:
+
+- **A table of divs** (`role="table"` or `grid`), **a search field** (`type="search"`, `role="search"`), **tabs** (`role="tablist"`), **a dialog**, **a switch**, **a menu**, **a list to choose from**, **a group of options**, **a progress bar**, **a tooltip**, **pagination** and **a breadcrumb** (by their `aria-label`), **a disclosure** (`<details>`).
+- **Only when your system has a component for it.** It is found by its name (DataTable, SearchBar, Tabs), the whole and never one of its parts (Tabs, not Tab).
+- **Each finding says what it read**, so nobody has to trust a guess: "`<div>` builds a table by hand (read from `role="table"`), and the system's DataTable is for that".
+- **Only raw HTML.** A component's tag is the system already, and your system's own component files are never flagged.
+- **Where you see it.** The edit check, on the lines an edit adds, and every check that runs it (the git hooks, `--edit-check`, a prototype's check).
+
 #### Primitives written by hand
 
 Once the library owner declares which styling means which component (`primitives` in `ds-config.json`), the engine spots it written by hand. A `<span>` given the body text style and the secondary colour is `<Text size="medium" color="secondary">`, and a flex `<div>` with the system's gap is its `Stack`. No token check sees these, since their values are the system's own. The audit lists each one, the edit check hands it back when an AI adds one, and `llms.txt` gives generators the table.
@@ -1127,6 +1137,22 @@ A change is checked three ways, and the report keeps them apart:
 - **Rules.** The engine answers yes or no, the same every time. Every gate is one.
 - **Guidance.** A model reads the change against what your team wrote (`--judge-a11y`), for a person to confirm.
 - **Taste.** How it looks and reads. Only a person in a review can call it.
+
+#### Error or gap
+
+Each finding on a product's page says whether your system has the answer, so a team deciding a handoff never guesses:
+
+- **An error.** The system has what was meant: the finding names it (`use`), such as the token to write or the component to use.
+- **A gap.** The system has nothing for it, such as a colour no token holds or a new token Figma has no variable for. It is kept as a request (Requests, on the Collaboration page) and never counts against the page: `--edit-check` passes a file whose findings are all gaps, and a prototype is not held for one.
+- **Unsure.** The system has something near, not the same (the nearest colour, a prop's other values). The finding names it, for a person to say.
+
+Where you see it:
+
+- **The edit check** marks gaps and unsure ones on its lines.
+- **`rms-design-system-engine --edit-check <files> --json`** gives each finding with its `ds` (error, gap or unsure), `use` and `gap`.
+- **`findings.json`.** A finding about a product's files carries the same `ds`, `use` and `gap`. Your system's own findings carry none.
+- **Prototypes in the full run.** Each prototype page is read whole by the edit check, and its findings go into `findings.json` under the check Prototype pages, named for the product its folder says (`prototypes/<Product>/`).
+- **The git hooks.** A push is never refused for a gap: it is shown, marked as kept for a request. So a team with gaps still to decide keeps its pre-push hook.
 
 Each finding in `findings.json` says its `layer`, and what its check did with it (`does`): **prevents** (the hook held the edit), **catches** (it fails the run) or **advises** (it is said, and stops nothing). The end of each run's summary says what each layer answered and what is left for the reviewer.
 
