@@ -794,12 +794,69 @@ test('components: a call stopped for time is asked again with half the time, and
   assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
   assert.deepEqual(times.slice(0, 3), [FIGMA_CLI_TIME, FIGMA_CLI_TIME / 2, FIGMA_CLI_TIME / 4]);
   assert.deepEqual([...new Set(times.slice(2))], [2500], 'every call after the cut reads for the shorter time');
-  // Another failure is not a matter of time: it still ends the capture, said as it was.
-  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { throw new Error('figma-cli eval did not finish, twice: Make sure Figma is running'); }, dir: join(project(), 'cap'), kind: 'components' }),
-    /Make sure Figma is running/);
+  // Another failure is not a matter of time: Figma lost is waited for, within its bound, then ends the capture, said as
+  // it was; a script that fails ends it at once.
+  let clock = 0;
+  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { throw new Error('figma-cli eval did not finish, twice: Make sure Figma is running'); }, dir: join(project(), 'cap'), kind: 'components',
+    pause: async (ms) => { clock += ms; }, clock: () => clock }), /lost Figma and it did not come back in 300 s .*Make sure Figma is running/);
+  let tried = 0;
+  await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { tried++; throw new Error('figma-cli eval did not finish, twice: ✗ Error: x is not defined'); }, dir: join(project(), 'cap'), kind: 'components' }),
+    /x is not defined/);
+  assert.equal(tried, 1, 'a script that fails is not run again');
   // Cut even at a second a call: said, never asked for ever.
   let n = 0;
   await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { n++; throw new Error('figma-cli eval did not finish, once: Plugin execution timeout (25s)'); }, dir: join(project(), 'cap'), kind: 'components' }),
     /Plugin execution timeout/);
   assert.equal(n, 5, '10 s, 5 s, 2.5 s, 1.25 s and 1 s, then it stops');
+});
+
+// On a large file figma-cli's snapshot can run past the 25 s Safe Mode gives a script, and its plugin is then gone for a
+// minute or more: figma-cli prints its own line and exits 0 ("✗ fetch failed", "Plugin not connected"). Each call is
+// asked again, the pauses longer each time, until the plugin is back; what is saved is the answer alone, never that
+// line, so no chunk is ever an error the next call would ask for again.
+test('components: a large file read in chunks through figma-cli survives the plugin dropping mid-read, and no error is saved', async () => {
+  const f = standin.largeComponentsFile(11, 60), figma = standin.asComponentsFigma(f);
+  const root = project(), dir = join(root, 'cap');
+  let clock = 0, calls = 0;
+  const paused = [];
+  const pause = async (ms) => { paused.push(ms); clock += ms; };
+  // The plugin drops on the third call and is gone for 70 s: figma-cli says so in each of its own ways meanwhile.
+  const gone = ['✗ fetch failed\n', '✗ Plugin not connected.\nIn Figma: Plugins → Development → FigCli (keep that tab open).\n'];
+  let downAt = null;
+  const run = async (code) => {
+    calls++;
+    if (calls === 3) downAt = clock;
+    if (downAt != null && clock - downAt < 70000) return gone[calls % 2];
+    // An answer figma-cli wrapped in lines of its own: only the answer is kept.
+    return `⚠ Daemon error, trying sync path...\n${JSON.stringify(await new AsyncFunction('figma', code)(figma))}\n`;
+  };
+  const r = await captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', pause, clock: () => clock });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+  assert.equal(r.counts.components, 60);
+  assert.ok(r.counts.chunks >= 4, `${r.counts.chunks} chunks: read a few at a time, never in one go`);
+  // While it was gone: 5, 10, 20 and 40 s, each pause longer than the one before, and the fifth call found it back.
+  assert.deepEqual(paused, [5000, 10000, 20000, 40000]);
+  assert.equal(calls, readdirSync(dir).length + 4, 'one call for each answer saved, and the four made while the plugin was gone');
+  for (const file of readdirSync(dir)) {
+    const text = readFileSync(join(dir, file), 'utf8');
+    assert.doesNotMatch(text, /✗|fetch failed|Plugin not connected|Daemon error/, `${file} holds the answer alone`);
+    assert.equal(JSON.parse(text).capture, 'components', file);
+  }
+  assert.deepEqual(readComponents(dir).bad, []);
+});
+
+test('components: a plugin that never comes back ends the capture within its bound, with nothing saved for the call it lost', async () => {
+  const f = makeFile(), root = project(), dir = join(root, 'cap');
+  let clock = 0, calls = 0;
+  const run = async (code) => (++calls === 1 ? JSON.stringify(await runIn(f)(code)) : '✗ fetch failed\n');
+  await assert.rejects(captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', pause: async (ms) => { clock += ms; }, clock: () => clock, dropWaitMs: 120000 }),
+    /^Error: figma-cli lost Figma and it did not come back in 120 s \(\d+ tries for the components\): ✗ fetch failed$/);
+  assert.ok(clock >= 120000 && clock < 120000 + 60000, `${clock} ms waited, within the bound`);
+  assert.ok(calls <= 8, `${calls} calls: bounded, not one every few seconds`);
+  // The checksums were saved, the read Figma never answered was not: the next capture asks for that read, not for an
+  // error.
+  assert.deepEqual(readdirSync(dir).filter((x) => !x.startsWith('components-sums')), []);
+  const c = readComponents(dir);
+  assert.deepEqual(c.bad, []);
+  assert.equal(c.todo.length, 34);
 });

@@ -419,6 +419,20 @@ test('a dropped answer through figma-cli is asked once more; two in a row say wh
     /figma-cli did not return the checksums \(is Figma Desktop open on the design system's file\?\), twice: Plugin not ready, try again/);
 });
 
+// The variables are read in the same checked chunks, and wait for a plugin that dropped the same way the components do.
+test('the variables\' chunks through figma-cli wait for a plugin that dropped, and only answers are saved', async () => {
+  const f = largeVarsFile(), root = project(), dir = join(root, 'cap');
+  const real = async (code) => JSON.stringify(await new AsyncFunction('figma', code)(asLargeFigma(f)));
+  let calls = 0, clock = 0;
+  const paused = [];
+  const run = async (code) => (++calls === 2 || calls === 3 ? '✗ fetch failed\n' : real(code));
+  const r = await captureWithFigmaCli(root, cfg, { run, dir, pause: async (ms) => { paused.push(ms); clock += ms; }, clock: () => clock });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+  assert.deepEqual(paused, [5000, 10000]);
+  for (const file of readdirSync(dir)) assert.doesNotMatch(readFileSync(join(dir, file), 'utf8'), /✗|fetch failed/, file);
+  assert.ok(LOST_FIGMA.test('✗ fetch failed') && LOST_FIGMA.test('Plugin not connected.'), 'figma-cli\'s own words for a plugin gone');
+});
+
 // A script figma-cli's Safe Mode stopped for time is not run again unchanged: the capture asks again with less time.
 test('figma-cli: a script stopped for time is tried once, and the error says so', async () => {
   let n = 0;
