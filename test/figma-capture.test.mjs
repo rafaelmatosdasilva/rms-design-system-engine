@@ -3,7 +3,7 @@
 // sized like a real design system's, read in compact answers that give the same snapshot as the full form before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, utimesSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { varsScript, readCapture, importCapture, captureWithFigmaCli, figmaCliEval, LOST_FIGMA, OUT_OF_TIME, daemonTokenStale, parseAnswer, cyrb53, recipeScripts, importLines, varsItems, encodeValue, decodeValue, COUNT_NAME } from '../lib/figma-capture.mjs';
@@ -205,12 +205,34 @@ test('the commands write the script for a chunk and import what was saved', asyn
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const script = join(root, '.design-system-engine-out/figma-capture/vars-0.js');
   assert.ok(existsSync(script));
-  assert.match(r.stdout, /NEXT: run it unchanged with the Figma tool \(use_figma\) on the design system's file, save its answer as it came to \.design-system-engine-out\/figma-capture\/vars-0\.json/);
+  // Every path it says is whole, so it reads the same from wherever the command was run.
+  const at = (p) => realpathSync(join(root, p)).replace(/\\/g, '/');
+  assert.ok(r.stdout.includes(`→ ${at('.design-system-engine-out/figma-capture/vars-0.js')} (read only`), r.stdout);
+  assert.ok(r.stdout.includes(`save its answer as it came to ${at('.design-system-engine-out/figma-capture')}/vars-0.json`), r.stdout);
   const f = makeFile(), run = runIn(f), { of } = await run(readFileSync(script, 'utf8'));
   for (let n = 0; n < of; n++) writeFileSync(join(root, '.design-system-engine-out/figma-capture', `vars-${n}.json`), JSON.stringify(await run(varsScript(n))));
   r = cli('--capture-import');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /✓ Figma's variables read in \d+ checked chunks?: 484 colours in 2 modes, 2 sizes, 3 text styles, the scopes of 245 variables → src\/figma-vars\.snapshot\.json/);
+});
+
+// Run from a folder that remembers its project elsewhere (.design-system-engine-project): the engine works in the
+// project, so a path said from there would be wrong here. Each path it says is the whole one.
+test('the capture paths it says are whole when the project is another folder', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const ENGINE = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+  const root = project(), from = tempDir('capture-from-');
+  writeFileSync(join(from, '.design-system-engine-project'), root + '\n');
+  const cli = (...a) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...a], { cwd: from, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const cap = realpathSync(root).replace(/\\/g, '/') + '/.design-system-engine-out/figma-capture';
+  let r = cli('--capture-script', 'vars', 'sums');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(existsSync(join(root, '.design-system-engine-out/figma-capture/vars-sums.js')), 'written in the project');
+  assert.ok(r.stdout.includes(`→ ${cap}/vars-sums.js (read only`), r.stdout);
+  assert.ok(r.stdout.includes(`save its answer as it came to ${cap}/vars-sums.json`), r.stdout);
+  r = cli('--capture-import', 'vars');
+  assert.ok(r.stdout.includes(`No answer saved in ${cap} yet.`) || r.stdout.includes(`${cap}/vars-`), r.stdout);
+  assert.doesNotMatch(r.stdout, /(^|[\s(])\.design-system-engine-out\//m, 'no path said from the project');
 });
 
 // On a real file: Tidepool's answer, saved as the Figma tool returned it (test/fixtures/tidepool-figma/figma-capture).
@@ -417,6 +439,20 @@ test('a dropped answer through figma-cli is asked once more; two in a row say wh
   assert.equal(r.ok, true, 'the second asking read the checksums, and the capture went on');
   await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => 'Plugin not ready, try again\n', dir: join(project(), 'cap'), pause: async () => {} }),
     /figma-cli did not return the checksums \(is Figma Desktop open on the design system's file\?\), twice: Plugin not ready, try again/);
+});
+
+// The variables are read in the same checked chunks, and wait for a plugin that dropped the same way the components do.
+test('the variables\' chunks through figma-cli wait for a plugin that dropped, and only answers are saved', async () => {
+  const f = largeVarsFile(), root = project(), dir = join(root, 'cap');
+  const real = async (code) => JSON.stringify(await new AsyncFunction('figma', code)(asLargeFigma(f)));
+  let calls = 0, clock = 0;
+  const paused = [];
+  const run = async (code) => (++calls === 2 || calls === 3 ? '✗ fetch failed\n' : real(code));
+  const r = await captureWithFigmaCli(root, cfg, { run, dir, pause: async (ms) => { paused.push(ms); clock += ms; }, clock: () => clock });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+  assert.deepEqual(paused, [5000, 10000]);
+  for (const file of readdirSync(dir)) assert.doesNotMatch(readFileSync(join(dir, file), 'utf8'), /✗|fetch failed/, file);
+  assert.ok(LOST_FIGMA.test('✗ fetch failed') && LOST_FIGMA.test('Plugin not connected.'), 'figma-cli\'s own words for a plugin gone');
 });
 
 // A script figma-cli's Safe Mode stopped for time is not run again unchanged: the capture asks again with less time.

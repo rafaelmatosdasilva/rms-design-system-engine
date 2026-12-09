@@ -1,13 +1,13 @@
-// Figma read through a console bridge (Figma Console MCP), where the project configures it: found in the project's MCP
-// config, started as its own process over stdio, waited on until its Desktop Bridge plugin answers, and used as the
+// Figma read through a console bridge (Figma Console MCP), where an MCP config sets it up: found in the project's MCP
+// config or the person's own (Claude Code's, Cursor's, Codex's), started as its own process over stdio, waited on until its Desktop Bridge plugin answers, and used as the
 // capture's runner, so the snapshots are the ones every other route writes. A stand-in server on stdio
 // (test/figma-console-standin.mjs) runs the code on the stand-in Figma file, through the real protocol.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findFigmaConsole, stdioMcp, executeAnswer, figmaConsoleRunner, figmaConsoleAnswers, figmaConsoleOff, olderThan, CONSOLE_MIN_VERSION } from '../lib/figma-console.mjs';
+import { findFigmaConsole, codexMcpServers, CONSOLE_PLACES, stdioMcp, executeAnswer, figmaConsoleRunner, figmaConsoleAnswers, figmaConsoleOff, olderThan, CONSOLE_MIN_VERSION } from '../lib/figma-console.mjs';
 import { readdirSync } from 'node:fs';
 import { chooseFigmaSource, refreshFromFigmaConsole, consoleLine, figmaRouteChoice, figmaRunner } from '../lib/figma-source.mjs';
 import { spawnSync } from 'node:child_process';
@@ -25,7 +25,7 @@ const cfg = {
 const project = (mcp, more = {}) => {
   const d = tempDir('console-');
   writeFileSync(join(d, 'ds-config.json'), JSON.stringify({ ...cfg, ...more }));
-  if (mcp) { mkdirSync(dirname(join(d, mcp.file)), { recursive: true }); writeFileSync(join(d, mcp.file), JSON.stringify(mcp.body)); }
+  if (mcp) { mkdirSync(dirname(join(d, mcp.file)), { recursive: true }); writeFileSync(join(d, mcp.file), typeof mcp.body === 'string' ? mcp.body : JSON.stringify(mcp.body)); }
   return d;
 };
 const standinEntry = (env = {}) => ({ command: process.execPath, args: [STANDIN, '--figma-console-mcp'], env });
@@ -76,7 +76,7 @@ test('the runner waits for the Desktop Bridge plugin to find the server, runs in
   // The file named is not the one open in Figma: the wait ends and says so.
   await assert.rejects(figmaConsoleRunner('/p', { figmaFileKey: 'OTHER' }, { server: standinEntry({ STANDIN_FILE_KEY: 'KEY1' }), connect: (s) => stdioMcp(s), waitMs: 0, ...fast }),
     /Desktop Bridge plugin did not answer in 0 s \(is it open in Figma Desktop on the design system's file\?\): figma_execute failed: File OTHER is not connected/);
-  await assert.rejects(figmaConsoleRunner('/p', {}, { server: null }), /not configured in this project/);
+  await assert.rejects(figmaConsoleRunner('/p', {}, { server: null }), /not set up in any MCP config: this project's \.mcp\.json/);
 });
 
 test('the server\'s version: said when the bridge answers, and one that stops scripts at 30 s refused at the start with what to do', async () => {
@@ -206,7 +206,7 @@ test('every read beyond the capture gets one runner the same way: figma-cli, Fig
   await go('console', { pin: false });
   assert.equal(asked.figmaFileKey, undefined, 'pin: false runs in the file active in Figma');
   assert.match((await go('figma-cli', { cliAnswers: () => false })).error, /figmaRoute is figma-cli, and figma-cli did not answer/);
-  assert.match((await go('console', { bridge: async () => null })).error, /figmaRoute is console, and Figma Console MCP is not configured/);
+  assert.match((await go('console', { bridge: async () => null })).error, /figmaRoute is console, and Figma Console MCP is not set up in any MCP config \(this project's .* or your own ~\/\.claude\.json/);
   assert.match((await go('console', { bridge: async () => { throw new Error('the Desktop Bridge plugin did not answer in 30 s'); } })).error, /Figma Console MCP did not answer: the Desktop Bridge plugin did not answer in 30 s/);
 });
 
@@ -218,8 +218,62 @@ test('a read the person runs is run through the bridge by the engine itself, wit
   assert.match(r.stdout, /✓ the effects of 12 components read from Figma → /);
   assert.doesNotMatch(r.stdout, /NEXT: run it unchanged/, 'no script handed to a person');
   // The route chosen not there: the read stops and says why, and writes no script for another route.
+  // Nowhere, the person's own configs included (a home folder with none): every place it can be set up is named.
   const off = project(null, { figmaRoute: 'console' });
-  const o = spawnSync(process.execPath, [join(HERE, '..', 'lib', 'audit.mjs'), '--figma-effects'], { cwd: off, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
+  const bare = tempDir('console-home-');
+  const o = spawnSync(process.execPath, [join(HERE, '..', 'lib', 'audit.mjs'), '--figma-effects'], { cwd: off, encoding: 'utf8', env: { ...process.env, HOME: bare, USERPROFILE: bare, CODEX_HOME: '', NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
   assert.equal(o.status, 2);
-  assert.match(o.stdout, /❌ figmaRoute is console, and Figma Console MCP is not configured in this project/);
+  assert.ok(o.stdout.includes(`❌ figmaRoute is console, and Figma Console MCP is not set up in any MCP config (${CONSOLE_PLACES})`), o.stdout);
+  for (const place of ['.mcp.json', '.cursor/mcp.json', '.vscode/mcp.json', '.codex/config.toml', '~/.claude.json', '~/.cursor/mcp.json', '~/.codex/config.toml']) assert.ok(CONSOLE_PLACES.includes(place), place);
+});
+
+// A home folder holding the person's own MCP configs: { 'rel/path': text or object }.
+const homeWith = (files) => {
+  const h = tempDir('console-home-');
+  for (const [f, body] of Object.entries(files)) { mkdirSync(dirname(join(h, f)), { recursive: true }); writeFileSync(join(h, f), typeof body === 'string' ? body : JSON.stringify(body)); }
+  return h;
+};
+
+test('a server set up for the person rather than the project is found too: Claude Code\'s user and local scope, Cursor\'s and Codex\'s own configs', () => {
+  const npx = { command: 'npx', args: ['-y', 'figma-console-mcp@latest'], env: { ENABLE_MCP_APPS: 'false' } };
+  const dir = project(null);
+  const none = { env: {} };
+  // Claude Code, user scope: ~/.claude.json's own list.
+  assert.deepEqual(findFigmaConsole(dir, { ...none, home: homeWith({ '.claude.json': { mcpServers: { 'figma-console': npx } } }) }),
+    { file: '~/.claude.json', name: 'figma-console', ...npx });
+  // Claude Code, local scope: this project's entry under projects, by its full path; another project's is not this one's.
+  const local = homeWith({ '.claude.json': { projects: { [realpathSync(dir)]: { mcpServers: { fc: npx } }, '/somewhere/else': { mcpServers: { other: npx } } } } });
+  assert.deepEqual(findFigmaConsole(dir, { ...none, home: local }), { file: '~/.claude.json (local scope, this project)', name: 'fc', ...npx });
+  assert.equal(findFigmaConsole(project(null), { ...none, home: local }), null, 'set up locally for another project only');
+  // Local scope wins over the project's file, which wins over the person's own, as Claude Code orders them.
+  const both = project({ file: '.mcp.json', body: { mcpServers: { shared: npx } } });
+  assert.equal(findFigmaConsole(both, { ...none, home: homeWith({ '.claude.json': { mcpServers: { mine: npx } } }) }).name, 'shared');
+  assert.equal(findFigmaConsole(both, { ...none, home: homeWith({ '.claude.json': { projects: { [realpathSync(both)]: { mcpServers: { mine: npx } } } } }) }).name, 'mine');
+  // Cursor's own config.
+  assert.equal(findFigmaConsole(dir, { ...none, home: homeWith({ '.cursor/mcp.json': { mcpServers: { c: npx } } }) })?.file, '~/.cursor/mcp.json');
+  // Codex's own config.toml, and the project's: [mcp_servers.<name>], its args over several lines, its env table.
+  const toml = ['model = "x"', '', '[mcp_servers."figma-console"]', 'command = "npx"', 'args = [', '  "-y",', "  'figma-console-mcp@latest', # pinned by hand", ']', '', '[mcp_servers."figma-console".env]', 'ENABLE_MCP_APPS = "false"', '', '[mcp_servers.other]', 'command = "node"', 'args = ["mcp.mjs"]', '', '[profiles.x]', 'command = "figma-console-mcp"'].join('\n');
+  assert.deepEqual(codexMcpServers(toml), { 'figma-console': { command: 'npx', args: ['-y', 'figma-console-mcp@latest'], env: { ENABLE_MCP_APPS: 'false' } }, other: { command: 'node', args: ['mcp.mjs'], env: {} } });
+  assert.deepEqual(codexMcpServers('[mcp_servers.fc]\ncommand = "figma-console-mcp"\nenv = { FIGMA_X = "1" }'), { fc: { command: 'figma-console-mcp', env: { FIGMA_X: '1' } } });
+  assert.deepEqual(findFigmaConsole(dir, { ...none, home: homeWith({ '.codex/config.toml': toml }) }), { file: '~/.codex/config.toml', name: 'figma-console', ...npx });
+  const codexHome = homeWith({ 'config.toml': toml });
+  assert.equal(findFigmaConsole(dir, { env: { CODEX_HOME: codexHome }, home: homeWith({}) })?.file, '$CODEX_HOME/config.toml', 'CODEX_HOME moves Codex\'s config, as Codex reads it');
+  assert.equal(findFigmaConsole(project({ file: '.codex/config.toml', body: toml }), { ...none, home: homeWith({}) })?.file, '.codex/config.toml');
+  // An entry by URL in the person's config is still a server some other process runs.
+  assert.equal(findFigmaConsole(dir, { ...none, home: homeWith({ '.claude.json': { mcpServers: { c: { type: 'http', url: 'http://localhost:3845/figma-console-mcp' } } } }) }), null);
+  assert.equal(findFigmaConsole(dir, { ...none, home: homeWith({}) }), null, 'nowhere at all');
+});
+
+test('a run in a project with no MCP config of its own reads through the server the person set up for every project, and the switch still turns it off', () => {
+  const dir = project(null, { figmaRoute: 'console' });
+  const cli = (home, more = {}) => spawnSync(process.execPath, [join(HERE, '..', 'lib', 'audit.mjs'), '--figma-effects', '--keep-snapshots'], { cwd: dir, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: '', NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1', ...more } });
+  for (const home of [homeWith({ '.claude.json': { mcpServers: { 'figma-console': standinEntry() } } }), homeWith({ '.claude.json': { projects: { [realpathSync(dir)]: { mcpServers: { 'figma-console': standinEntry() } } } } })]) {
+    const r = cli(home);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Reading the effects in Figma through Figma Console MCP/);
+    assert.match(r.stdout, /✓ the effects of 12 components read from Figma → /);
+  }
+  const off = cli(homeWith({ '.claude.json': { mcpServers: { 'figma-console': standinEntry() } } }), { DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' });
+  assert.equal(off.status, 2);
+  assert.match(off.stdout, /DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE=none/);
 });

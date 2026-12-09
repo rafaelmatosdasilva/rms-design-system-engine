@@ -18,7 +18,8 @@ const LINK = `https://${HOST}/design/snapshots`;
 // readOnly: tokens whose user has a role but which may only read (their scopes).
 // noRepoRead: tokens whose scopes do not reach the repository, so listing its files is refused though the role allows it.
 // treeMissing: the path is not in the store yet, as a first write finds it.
-function fakeGitlab({ roles = { 'read-token': 20, 'write-token': 30 }, readOnly = [], noRepoRead = [], treeMissing = false, branch = { name: 'main', can_push: true }, files = {} } = {}) {
+// maxBytes: the most content one commit may carry; a larger one is turned down (413), as a gateway does.
+function fakeGitlab({ roles = { 'read-token': 20, 'write-token': 30 }, readOnly = [], noRepoRead = [], treeMissing = false, branch = { name: 'main', can_push: true }, files = {}, maxBytes = Infinity } = {}) {
   let n = 1;
   const g = { head: 'a'.repeat(40), files: { ...files }, calls: [], mrs: [], branches: { [branch.name]: true } };
   const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, arrayBuffer: async () => { const b = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } });
@@ -51,6 +52,7 @@ function fakeGitlab({ roles = { 'read-token': 20, 'write-token': 30 }, readOnly 
     if (path === '/repository/branches') { g.branches[new URL(url).searchParams.get('branch')] = true; return res(201, {}); }
     if (path === '/repository/commits') {
       if (body.branch === branch.name && !branch.can_push) return res(403, { message: 'protected' });
+      if (body.actions.reduce((t, a) => t + String(a.content ?? '').length, 0) > maxBytes) return res(413, { message: 'Request Entity Too Large' });
       for (const a of body.actions) if (a.action === 'delete') delete g.files[a.file_path]; else g.files[a.file_path] = Buffer.from(a.content, 'base64').toString('utf8');
       if (body.branch === branch.name) { g.head = String(++n).padStart(40, '0'); g.title = String(body.commit_message ?? '').split('\n')[0]; }
       return res(201, { id: g.head, web_url: `https://${HOST}/design/snapshots/-/commit/${g.head}` });
@@ -562,31 +564,119 @@ test('a commit the gateway timed out on but GitLab made is sent, said once and n
   assert.equal(once.files['index.html'], '<p>again</p>');
 });
 
-test('a large control center goes in parts: pictures, then its parts and data, the page that links them last, each on the one before', async () => {
-  const { inParts } = await import('../lib/stores.mjs');
+test('a large control center goes in parts only when one commit is turned down: pictures, then its parts and data, the page that links them last', async () => {
+  const { inParts, publishParts, PUBLISHED } = await import('../lib/stores.mjs');
   const act = (file_path, n, action = 'create') => ({ action, file_path, ...(action === 'delete' ? {} : { content: 'x'.repeat(n) }) });
   const acts = [act('cc/index.html', 10), act('cc/assets/index.data.0123456789.js', 60), act('cc/assets/img/0123456789.png', 50), act('cc/assets/tile.part.0123456789.js', 30), act('cc/assets/img/abcdef0123.png', 50), act('cc/old.data.0123456789.js', 0, 'delete')];
   assert.deepEqual(inParts(acts, 1000).map((p) => p.length), [6], 'it all fits: one part');
   const parts = inParts(acts, 100).map((p) => p.map((x) => x.file_path.replace('cc/', '')));
   assert.deepEqual(parts, [['assets/img/0123456789.png', 'assets/img/abcdef0123.png'], ['assets/tile.part.0123456789.js', 'assets/index.data.0123456789.js'], ['index.html', 'old.data.0123456789.js']]);
-  // Sent: three commits in that order, each said as a part, the state kept after each.
+  // The marker: taken out in the first part, written again in the last; one part when it fits, the marker in it.
+  const marked = publishParts(acts, { marker: `cc/${PUBLISHED}`, marked: true, bytes: 100 }).map((p) => p.map((x) => `${x.action} ${x.file_path.replace('cc/', '')}`));
+  assert.equal(marked[0][0], `delete ${PUBLISHED}`);
+  assert.equal(marked.at(-1).at(-1), `create ${PUBLISHED}`);
+  assert.deepEqual(publishParts(acts, { marker: `cc/${PUBLISHED}`, marked: true, bytes: 1000 }).map((p) => p.length), [7]);
+
+  // A host that takes it whole: one commit, every file and the marker in it, however large.
+  const files = new Map([['index.html', '<script src="assets/index.data.0123456789.js"></script>'], ['assets/index.data.0123456789.js', 'd'.repeat(200)], ['assets/img/0123456789.png', 'p'.repeat(150)], ['assets/img/abcdef0123.png', 'q'.repeat(150)]]);
+  const commitsOf = (g) => g.writes().filter((c) => c[1].endsWith('/repository/commits'));
   const g = fakeGitlab(), ROOT = project();
-  const files = new Map([['index.html', '<script src="assets/index.data.0123456789.js"></script>'], ['assets/index.data.0123456789.js', 'd'.repeat(60)], ['assets/img/0123456789.png', 'p'.repeat(50)], ['assets/img/abcdef0123.png', 'q'.repeat(50)]]);
-  const r = await pushStore(ROOT, cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: g.http, partBytes: 150 });
+  const r = await pushStore(ROOT, cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: g.http, partBytes: 450 });
   assert.equal(r.ok, true, r.line);
-  assert.match(r.line, /4 files committed on .* in 3 parts/);
-  const commits = g.writes().filter((c) => c[1].endsWith('/repository/commits'));
-  assert.deepEqual(commits.map((c) => c[3].commit_message), ['Control center published (part 1 of 3)', 'Control center published (part 2 of 3)', 'Control center published (part 3 of 3)']);
-  assert.deepEqual(commits.at(-1)[3].actions.map((x) => x.file_path), ['index.html'], 'the page last');
+  assert.match(r.line, /4 files committed on .* in one commit/);
+  assert.equal(commitsOf(g).length, 1, 'one commit');
+  assert.deepEqual(commitsOf(g)[0][3].commit_message, 'Control center published');
   for (const [k, v] of files) assert.equal(g.files[k], v, k);
+  assert.match(g.files[PUBLISHED], /"complete": true/);
+  // The same page again: nothing sent, the marker already there.
+  forgetAccess();
+  assert.match((await pushStore(ROOT, cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: g.http })).line, /already has these files/);
+  assert.equal(commitsOf(g).length, 1, 'still the one commit');
+
+  // A host that turns the one commit down for its size (413): three parts in order, the marker gone from the first
+  // and back in the last, and every part but the last asking the store's CI not to run.
+  forgetAccess();
+  const small = fakeGitlab({ maxBytes: 500, files: { [PUBLISHED]: '{"complete":true}' } }), seen = [];
+  const send0 = small.http.send;
+  small.http.send = async (url, o) => { const res = await send0(url, o); if (o?.body?.branch && res.ok) seen.push(PUBLISHED in small.files); return res; };
+  const p = await pushStore(project(), cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: small.http, partBytes: 450 });
+  assert.equal(p.ok, true, p.line);
+  assert.match(p.line, new RegExp(`4 files committed on .* in 3 parts, ${PUBLISHED.replace('.', '\\.')} last: GitLab would not take them as one commit \\(it answered 413\\)`));
+  const sent = commitsOf(small);
+  assert.equal(sent.length, 4, 'the one commit tried, then three parts');
+  assert.deepEqual(sent.slice(1).map((c) => c[3].commit_message.split('\n')[0]), ['Control center published (part 1 of 3)', 'Control center published (part 2 of 3)', 'Control center published (part 3 of 3)']);
+  assert.deepEqual(sent.slice(1).map((c) => c[3].commit_message.includes('[skip ci]')), [true, true, false]);
+  assert.deepEqual(sent.at(-1)[3].actions.map((x) => x.file_path), ['index.html', PUBLISHED], 'the page, then the marker, last');
+  assert.deepEqual(seen, [false, false, true], 'the marker is missing until the last part has landed');
+  for (const [k, v] of files) assert.equal(small.files[k], v, k);
+  // Refused for something else (400): never split, said as GitLab said it.
+  forgetAccess();
+  const bad = fakeGitlab(), sendBad = bad.http.send;
+  bad.http.send = async (url, o) => (o?.body?.branch ? { ok: false, status: 400, json: async () => ({ message: 'A file with this name already exists' }) } : sendBad(url, o));
+  const no = await pushStore(project(), cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: bad.http, partBytes: 450 });
+  assert.equal(no.ok, false);
+  assert.equal(commitsOf(bad).length, 0, 'one refused commit, no parts');
   // The branch moves between two parts: what landed is said, and the rest waits for the next round.
-  const m = fakeGitlab(), send = m.http.send;
+  const m = fakeGitlab({ maxBytes: 500 }), send = m.http.send;
   m.http.send = async (url, o) => { const res = await send(url, o); if (o?.body?.branch && /part 1 of/.test(o.body.commit_message)) m.head = 'f'.repeat(40); return res; };
   forgetAccess();
-  const moved = await pushStore(project(), cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: m.http, partBytes: 150 });
+  const moved = await pushStore(project(), cfgWith({ controlCenter: { write: LINK } }), 'controlCenter', files, 'Control center published', { env, http: m.http, partBytes: 450 });
   assert.equal(moved.ok, false);
   assert.match(moved.line, /1 of 3 parts committed, then main moved \(now ffffffff\): run again to send the rest/);
   assert.equal(m.files['index.html'], undefined, 'the page never names files not there yet');
+  assert.equal(m.files[PUBLISHED], undefined, 'and no marker says a half-published page is whole');
+});
+
+test('a merge request is one commit on its own branch too, in parts only when GitLab will not take it', async () => {
+  const { PUBLISHED } = await import('../lib/stores.mjs');
+  const files = new Map([['index.html', '<p>page</p>'], ['assets/index.data.0123456789.js', 'd'.repeat(120)], ['assets/img/0123456789.png', 'p'.repeat(120)]]);
+  const cfg = cfgWith({ controlCenter: { write: LINK, mode: 'merge-request' } });
+  const onBranch = (g) => g.writes().filter((c) => c[1].endsWith('/repository/commits') && String(c[3].branch).startsWith('design-system-engine/'));
+  const g = fakeGitlab();
+  const r = await pushStore(project(), cfg, 'controlCenter', files, 'Control center published', { env, http: g.http, partBytes: 150 });
+  assert.equal(r.ok, true, r.line);
+  assert.equal(onBranch(g).length, 1, 'one commit');
+  assert.ok(onBranch(g)[0][3].actions.some((x) => x.file_path === PUBLISHED));
+  assert.equal(g.mrs.length, 1);
+  forgetAccess();
+  const small = fakeGitlab({ maxBytes: 400 });
+  const p = await pushStore(project(), cfg, 'controlCenter', files, 'Control center published', { env, http: small.http, partBytes: 150 });
+  assert.equal(p.ok, true, p.line);
+  assert.deepEqual(onBranch(small).map((c) => c[3].commit_message.split('\n')[0]), ['Control center published', 'Control center published (part 1 of 3)', 'Control center published (part 2 of 3)', 'Control center published (part 3 of 3)']);
+  assert.equal(onBranch(small).at(-1)[3].actions.at(-1).file_path, PUBLISHED, 'the marker last');
+  assert.equal(small.mrs.length, 1, 'one merge request lands them together');
+});
+
+test('the control center lands as one commit with git (GitHub, or GitLab with no token), and in a folder the marker is written last', async () => {
+  const { PUBLISHED } = await import('../lib/stores.mjs');
+  const home = tempDir('git-cc-home-'), remote = tempDir('git-cc-remote-'), seed = tempDir('git-cc-seed-');
+  const run = (args, cwd) => execFileSync('git', args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+  run(['init', '--bare', '-q', '-b', 'main', remote]);
+  run(['init', '-q', '-b', 'main'], seed);
+  run(['config', 'user.email', 'demo@example.com'], seed); run(['config', 'user.name', 'Demo'], seed);
+  writeFileSync(join(seed, 'README.md'), 'store');
+  run(['add', '-A'], seed); run(['commit', '-qm', 'one'], seed); run(['push', '-q', remote, 'main'], seed);
+  const git = (args, input, e) => execFileSync('git', args.map((a) => (/^(git@|https?:\/\/)/.test(a) ? remote : a)), { input, maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...e } });
+  const cfg = cfgWith({ controlCenter: { write: { github: 'https://github.com/acme/design-store', path: 'cc' } } });
+  const files = new Map([['index.html', '<p>page</p>'], ['assets/index.data.0123456789.js', 'd'.repeat(5000)], ['assets/img/0123456789.png', 'p'.repeat(5000)], ['assets/tile.part.0123456789.js', 't'.repeat(5000)]]);
+  const count = () => Number(String(run(['rev-list', '--count', 'main'], remote)).trim());
+  const before = count();
+  const r = await pushStore(project(), cfg, 'controlCenter', files, 'Control center published', {
+    env, gitStore: () => ({ sha: 'b'.repeat(40), files: new Map() }),
+    gitPushStore: (gp, place, sendable, message, o) => gitStorePush(gp, place, sendable, message, { ...o, git, home }), partBytes: 100,
+  });
+  assert.equal(r.ok, true, r.line);
+  assert.equal(count(), before + 1, 'one commit, whatever its size');
+  const names = String(run(['ls-tree', '-r', '--name-only', 'main'], remote)).split('\n').filter(Boolean).sort();
+  assert.deepEqual(names, ['README.md', 'cc/assets/img/0123456789.png', 'cc/assets/index.data.0123456789.js', 'cc/assets/tile.part.0123456789.js', `cc/${PUBLISHED}`, 'cc/index.html'].sort());
+  assert.match(r.line, /4 files pushed/, 'the marker is not counted as a file of the page');
+
+  // A folder: the marker taken away first and written once every other file is there.
+  const dir = project();
+  writeFileSync(join(dir, PUBLISHED), 'old');
+  const f = await pushStore(project(), cfgWith({ controlCenter: { write: { folder: dir } } }), 'controlCenter', files, 'Control center');
+  assert.equal(f.ok, true, f.line);
+  assert.match(readFileSync(join(dir, PUBLISHED), 'utf8'), /"complete": true/);
 });
 
 // ── Writing a store with the person's own git access ────────────────────────────────────────────────────────────

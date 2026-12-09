@@ -41,6 +41,34 @@ test('a page whose script stops is said at once, never waited out for an hour', 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('the time limit is a time: a page that stops answering ends the bake by the clock, never waited out a try at a time', { timeout: budget(120000) }, async (t) => {
+  const { findChrome } = await import('../lib/cdp.mjs');
+  if (!findChrome({ playwright: true }) || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const { writeFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { bakeA11y } = await import('../lib/control-center-bake.mjs');
+  const dir = tempDir('cc-frozen-');
+  try {
+    const file = join(dir, 'index.html');
+    // It starts its sweep, measures one component, then its script never gives the page back.
+    writeFileSync(file, '<html><body><script type="application/json" id="cc-data">{"components":[{"name":"chip"},{"name":"tag"}]}</script><script>var r = { chip: { sig: "c", live: { tried: 1 }, items: [] } }; window.__ccA11yResults = function () { return r; }; setTimeout(function () { for (;;) {} }, 1500);</script></body></html>');
+    const t0 = Date.now();
+    const r = await bakeA11y(file, { jobs: 1, timeoutMs: 6000, askMs: 1500 });
+    const took = Date.now() - t0;
+    assert.ok(took < 40000, `ended by its deadline, not by the connection's two minutes a try (${took} ms)`);
+    assert.equal(r.dead, false, JSON.stringify(r));
+    assert.equal(r.unfinished, 1, 'said as not done');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('video players are never loaded while the bake measures the page', async () => {
+  const { BLOCKED_PLAYERS } = await import('../lib/control-center-bake.mjs');
+  const glob = (p) => new RegExp('^' + p.split('*').map((x) => x.replace(/[.?+^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+  const blocked = (u) => BLOCKED_PLAYERS.some((p) => glob(p).test(u));
+  for (const u of ['https://www.youtube.com/embed/abc?rel=0', 'https://www.youtube-nocookie.com/embed/abc', 'https://player.vimeo.com/video/1']) assert.ok(blocked(u), u);
+  for (const u of ['https://www.youtube.com/watch?v=abc', 'file:///x/index.html', 'https://example.com/a.png']) assert.ok(!blocked(u), u);
+});
+
 test('saved results go into the page before it tries anything, so it tries only what changed; they come back with the new ones', { timeout: budget(120000) }, async (t) => {
   const { findChrome } = await import('../lib/cdp.mjs');
   if (!findChrome({ playwright: true }) || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
