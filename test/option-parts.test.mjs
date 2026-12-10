@@ -87,7 +87,7 @@ test('in the browser: the grid of what each option changes, the code measured be
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#button`);
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#c-button`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     const SEC = (n) => `[...document.querySelectorAll('section')].find((x) => x.querySelector('.pg-head h2')?.textContent.trim() === '${n}')`;
@@ -101,11 +101,11 @@ test('in the browser: the grid of what each option changes, the code measured be
     assert.deepEqual(button[0], 'Part | variant Secondary | size Large');
     // Secondary binds a border and no fill: its fill's binding is lost. Large pads more in Figma, the same in the code.
     assert.equal(button[1], 'the component | fill, border colour Binding lost | padding Code differs');
-    await run(`location.hash = '#badge'`);
+    await run(`location.hash = '#c-badge'`);
     const badge = await grid('badge');
     assert.match(badge.join('\n'), /^the component \| fill \| fill$/m, 'the code paints each tone too: nothing marked');
     // A cell chosen: the part drawn as it starts and with the option, outlined, each value with what the code does.
-    await run(`location.hash = '#button'`);
+    await run(`location.hash = '#c-button'`);
     await waitForTrue(send, sessionId, `!!(${SEC('button')}).querySelector('.cc-optgrid [data-og]')`, { attempts: 100 });
     await run(`[...(${SEC('button')}).querySelectorAll('.cc-optgrid [data-og]')].find((b) => /padding/.test(b.textContent)).click()`);
     const detail = await run(`(() => { const d = (${SEC('button')}).querySelector('.pg-optgrid-detail'); return { hidden: d.hidden, text: d.innerText.replace(/\\s+/g, ' '), outlined: d.querySelectorAll('.pg-optgrid-part').length, stages: d.querySelectorAll('.pg-variant-stage').length }; })()`);

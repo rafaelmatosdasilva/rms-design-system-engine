@@ -81,6 +81,26 @@ td,th{padding:8px;text-align:left}.group th{position:sticky;top:0;background:#ff
   });
 });
 
+test('words cut short by the box they are in are read only where they are drawn: an ellipsis is never over the next cell', { skip, timeout: 120000 }, async () => {
+  const name = 'table/GroupbyParameterWithAnUnbrokenNameRunningLong';
+  const page = (cut) => `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}table{table-layout:fixed;width:400px;border-collapse:collapse}td{padding:4px}
+.cut{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.start{direction:rtl;text-align:left}.whole{display:block;white-space:nowrap}
+.lifted{position:relative;overflow:hidden;height:24px}.lifted b{position:absolute;left:0;top:0;white-space:nowrap}</style></head><body><main><table>
+<tr><td><span class="${cut ? 'cut' : 'whole'}">${name}</span></td><td>Components</td></tr>
+<tr><td><span class="${cut ? 'cut start' : 'whole'}"><bdi>--${name}</bdi></span></td><td>Foundations</td></tr>
+<tr><td><div class="${cut ? 'lifted' : ''}"><b>${name}</b></div></td><td>Placed</td></tr>
+</table></main></body></html>`;
+  await withPage(page(true), async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'textovertext').map(faultLine), [], 'cut at its end, at its start, or by the box it is placed in');
+  });
+  await withPage(page(false), async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    const over = r.findings.filter((f) => f.kind === 'textovertext').map((f) => f.withText);
+    for (const t of ['Components', 'Placed']) assert.ok(over.includes(t), `the same words left whole run over the next cell, and are read there: ${over.join(', ')}`);
+  });
+});
+
 test('a check that misses its planted fault is said, and what it found is left out', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const proof = { proved: new Set(KINDS.filter((k) => k !== 'textovertext')), missed: ['textovertext'] };
