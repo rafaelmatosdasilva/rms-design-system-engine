@@ -73,8 +73,12 @@ test('what a page measured is read as it goes, so a page that stops answering at
     // It measures one component, then, as a large system's page did an hour in, it stops answering: the read at the
     // end gets nothing back.
     writeFileSync(file, '<html><body><script type="application/json" id="cc-data">{"components":[{"name":"chip"},{"name":"tag"}]}</script><script>var r = { chip: { sig: "c", live: { tried: 1 }, items: [] } }; window.__ccA11yResults = function () { return r; }; setTimeout(function () { for (;;) {} }, 3500);</script></body></html>');
-    const r = await bakeA11y(file, { jobs: 1, timeoutMs: 7000, askMs: 1500, readEveryMs: 500 });
+    const said = [];
+    const r = await bakeA11y(file, { jobs: 1, timeoutMs: 7000, askMs: 1500, readEveryMs: 500, say: (l) => said.push(l), sayEveryMs: 1000 });
     assert.equal(r.unfinished, 1, 'said as not done');
+    // Said as it went, never silent while it worked: the theme, what it had measured, and the time it had left.
+    assert.ok(said.length >= 2, `a line a second while it worked (${said.length})`);
+    assert.match(said[said.length - 1], /^ {3}♿ \d+ min: default (\d+ of \d+|done) \(at most \d+ min left\)$/, said.join('\n'));
     assert.deepEqual(Object.keys(r.results), ['chip'], 'what it measured before it stopped answering is kept');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -154,4 +158,14 @@ test('a page built without trying its accessibility carries the saved results: t
   assert.match(r.stdout, /Accessibility from the saved results/);
   const baked = JSON.parse(new RegExp(`<script id="${BAKED_ID}" type="application/json">([\\s\\S]*?)</script>`).exec(readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html')))[1]);
   assert.deepEqual(baked, { at: '2026-01-01T00:00:00.000Z', themes: { default: { button: { sig: 'x.y', live: { ran: {} }, items: [] } } } });
+});
+
+test('pages try at once only as many as the machine\'s memory holds', async () => {
+  const { jobsFor } = await import('../lib/control-center-bake.mjs');
+  const GB = 1024 ** 3;
+  assert.equal(jobsFor({ cores: 8, memory: 8 * GB }), 1, 'an 8 GB laptop: one page at a time');
+  assert.equal(jobsFor({ cores: 8, memory: 16 * GB }), 1, 'a 16 GB laptop: one, never four that swap');
+  assert.equal(jobsFor({ cores: 12, memory: 32 * GB }), 3);
+  assert.equal(jobsFor({ cores: 2, memory: 64 * GB }), 2, 'never more than its cores');
+  assert.equal(jobsFor({ cores: 16, memory: 128 * GB }), 4, 'never more than four');
 });
