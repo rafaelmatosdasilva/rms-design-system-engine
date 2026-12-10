@@ -70,8 +70,8 @@ test('the control center has a Prototypes page: a grid or a table, filtered by s
   assert.match(tpl, /var soon = '<p class="cc-il-line">' \+ soonLabel\(\) \+ '<\/p>';/);
   assert.doesNotMatch(tpl, /--request "' \+ x\.key \+ '" --decide/);
   assert.match(tpl, /soonPage\('requests', 'What your prototypes ask for', \['Gap appears\|Something the system lacks', 'Request listed\|The most asked first', 'Team decides\|Whether to build it'\]/);
-  // A grid or a table, switched beside the title, the grid following the table's filters and order.
-  assert.match(tpl, /segHTML\(\[\{ v: 'grid', label: 'Grid' \}, \{ v: 'table', label: 'Table' \}\], 'View'\)/);
+  // A grid or a table, the template's own view switch, the grid following the table's filters and order.
+  assert.match(tpl, /viewSwitchHTML\(\[\{ v: 'grid', label: 'Grid', mark: 'bento' \}, \{ v: 'table', label: 'Table', mark: 'table' \}\], 'View'\)/);
   assert.match(tpl, /<th>Prototype<\/th><th>Source<\/th><th>Product<\/th><th>System version<\/th><th>Asked by<\/th><th>Asked on<\/th><th>Status<\/th>/);
   assert.match(tpl, /new MutationObserver\(follow\)/, 'the grid follows the table');
   // The statuses in the page's own words, and Product as a list chip, as the Rules page's Area.

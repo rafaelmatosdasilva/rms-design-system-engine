@@ -149,7 +149,21 @@ A prototype page is written the way your own components are, and drawn and measu
 
 ### In a product beside your system
 
-A product checked out beside your system (listed in `pluginDirs` or `products` in `ds-config.json`) imports it by its package name, as products do: `import { AcmeButton } from '@acme/ds'`.
+A product checked out beside your system imports it by its package name, as products do: `import { AcmeButton } from '@acme/ds'`. A team that gives each piece of work a repository of its own (a prototype per feature) clones each one next to the system's project:
+
+```
+projects/
+  acme-ds/          your system, where the engine is set up
+  proto-feature-a/  installs @acme/ds: a product beside it
+```
+
+Nothing to set up in the product:
+
+- **It is found by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is read as one of its products or prototypes. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
+- **A prototype or a product, never guessed from its name.** Listed in `pluginDirs` or `products`, it is a product. Holding the pin (`design-system-pin.json`), it is a prototype. Named by a pattern in `prototype.beside` (`"beside": ["proto-*"]`), it is a prototype. Anything else is a product. A prototype's use of a component is said apart from the products' (`in prototypes:`), so what ships and what is only being tried are never counted together. The same holds for the prototypes in your system's own prototype folder.
+- **The engine works from its folder.** Run there, any command works on your system and reads a file you name as the product's own (`--edit-check src/Page.vue`). Only setting up (`--init`) stays where it is run, since a new system may install another.
+- **The hooks follow.** The first time the engine runs in the product, or runs in your system, the product gets the same hooks your system has, so an agent working in the product's folder has each edit checked against your system. `--install-hooks` does it at once. The product's git hooks stay its own team's.
+- **What it finds stays with your system** (`edit-findings.json`, Requests), never in the product.
 
 - **Its components are your system's.** The page check follows the package's entry to each component's file, so a named import, a renamed one (`AcmeBadge as Pill`) and a default one all count.
 - **A name the package does not have is said as such**, with the nearest one it has.
@@ -487,7 +501,7 @@ What you hand over is a tag, and whoever receives it should get the same answer 
 - **Told when the pin falls behind.** A pin that a product has moved past is said on every check and every `--pin`. A release newer than the pinned one is said when the work starts (`--prototype --catalog`), with how many prototypes it would break, so moving is decided before a page is built on the old one.
 - **Renamed, not missing.** An icon or a token the system renamed is said by its new name ("the system renamed this icon to `bag`"), read from the system's own history: an icon's file renamed, or a token's declaration moved to a new name with the same value. Nothing is guessed from the names.
 - **Check it at its tag.** `--prototype prototypes/Orders.vue --at handoff/orders/v1` reads the page as the tag has it, not as the folder has it today.
-- **Evidence or a draft.** The report opens by saying which. It is evidence only at a tag, with the system and the intent layer in front of it the ones pinned. Otherwise it says what is missing, such as "the system here is v2.2.0, the prototype pinned v2.3.0".
+- **Evidence or a draft.** The report opens by saying which. It is evidence only at a tag, with the system and the intent layer in front of it the ones pinned. Otherwise it says what is missing, such as "the system here is v2.2.0, the prototype pinned v2.3.0", or the files changed by hand in the system's folder, each named.
 - **What it added.** Every dependency the project's `package.json` gained or moved since the work began, with its version, for the building team to accept or refuse.
 - **Its demonstration code.** With your convention set, the check keeps the product's code apart from code that only simulates a service or stages the demonstration. A file named as demonstration code among the product's is a finding. A product file with demonstration branches lists the lines to take out.
 - **The copy of the system it holds**, held to the release it pinned. See [A copy of the system inside a product](audit.md#a-copy-of-the-system-inside-a-product).

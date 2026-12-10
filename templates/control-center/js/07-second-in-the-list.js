@@ -491,8 +491,151 @@
   var protoDot = function (x) { var s = protoSt(x); return parDot(s[0], s[1]); };
   // What needs doing first, then by name: the order the page opens in, before any column is sorted (once the Figma
   // prototypes have joined, below).
+  // A page seen as a grid of cards or as a table, one switch for every page that has both (Prototypes, Products): the
+  // template's view switch, first on the page's filter line before its chips, as Components and Tokens have it (the
+  // owner's, 9 December 2026), after the title when the page has no filters. Kept in the address so a link opens the
+  // view it was sent in, the grid first. Called once the page's filter line is made. The grid follows
+  // the table: the cards in the rows' order, a card hidden with its row, so its filters and sorting hold for both.
+  // o: { table, tableCard, grid, row: the rows' attribute, card: the cards' attribute (the same number), onGrid }
+  function gridOrTable(sec, o) {
+    var h2 = sec.querySelector(':scope > h2'), line = sec.querySelector(':scope > .cc-todo-head .pg-par-sum');
+    var sw = viewSwitchHTML([{ v: 'grid', label: 'Grid', mark: 'bento' }, { v: 'table', label: 'Table', mark: 'table' }], 'View'), bar;
+    if (line) { line.insertAdjacentHTML('afterbegin', sw); bar = line.firstElementChild; }
+    else { bar = document.createElement('div'); bar.className = 'cc-proto-view'; bar.innerHTML = sw; if (h2) h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar); }
+    var follow = function () { Array.prototype.forEach.call(o.table.tBodies[0].rows, function (tr) { var card = o.grid.querySelector('[' + o.card + '="' + tr.getAttribute(o.row) + '"]'); if (card) { o.grid.appendChild(card); card.hidden = tr.hidden; } }); };
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(follow).observe(o.table.tBodies[0], { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    var setView = function (v, kept) {
+      Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { sayChoice(b, b.getAttribute('data-v') === v); });
+      o.tableCard.hidden = v !== 'table'; o.grid.hidden = v !== 'grid';
+      if (v === 'grid' && o.onGrid) o.onGrid();
+      if (!kept) setHashQuery({ view: v === 'grid' ? null : v });
+    };
+    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) setView(b.getAttribute('data-v')); });
+    var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })();
+    setView(asked === 'table' ? 'table' : 'grid', true);
+    follow();
+    return setView;
+  }
+  // Products: every product that uses the system (product-list.mjs), the first page of Adoption (the owner's,
+  // 9 December 2026: there was no place to see them, and Usage is kept for what the numbers say across the system).
+  // A row a product: the components it uses, the release it builds with and the findings in its files. A row opens its
+  // panel: what to do, then a card for each column, then its page as it opens and its folder. A prototype is never a
+  // product here: it has its own page.
   (function () {
-    hr();   // its group's rule, Prototypes then the Requests they lead to
+    hr();   // its group's rule: Products, Prototypes, then the Requests they lead to
+    navLink('products');
+    var sec = section('products', 'Adoption', 'Products', '');
+    var LIST = DATA.productList || [];
+    if (!LIST.length) {
+      sec.insertAdjacentHTML('beforeend', '<div class="cc-empty" role="status">' + emptyHTML('none', 'No products yet', 'A product shows here once ds-config.json lists it, or once its repository is checked out beside the system and installs it.') + '</div>');
+      return;
+    }
+    navCount('products', LIST.length);
+    var stateOf = function (x) { return !x.uses || !x.latest ? 'unknown' : x.behind ? 'behind' : 'current'; };
+    var RELEASE = { behind: ['differs', 'Behind'], current: ['match', 'Up to date'], unknown: ['figma', 'Not known'] };
+    var line = function (t) { return '<p class="cc-il-line">' + t + '</p>'; };
+    var used = function (x) { return x.components.filter(function (c) { return !c.figmaOnly; }); };
+    var releaseHTML = function (x) { var st = stateOf(x); return parDot(RELEASE[st][0], RELEASE[st][1]); };
+    var dotOnly = function (x) { var r = RELEASE[stateOf(x)]; return '<span class="pg-par-status pg-par--' + r[0] + '" title="' + esc(r[1]) + '"><span class="pg-par-sign" aria-hidden="true"></span><span class="cc-hidden-text">' + esc(r[1]) + '</span></span>'; };
+    // The release it builds with, and the newest beside it when it is behind.
+    var versionHTML = function (x) { return x.uses ? esc(x.uses + (x.behind ? ' (newest ' + x.latest + ')' : '')) : '<span class="pg-dim">Not known</span>'; };
+    // Open it, as an icon beside the arrow, on a row and on a card alike (the owner's, 9 December 2026).
+    // The open icon and the arrow, one set for a row and a card alike: the row's own actions, lit as a row's are.
+    var actsHTML = function (x, i) { return '<span class="cc-cell-acts">' + previewHTML(x, i) + '<span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></span>'; };
+    var PLAY_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5z"/></svg>';   // play, in the page\'s outline icons
+    // Its picture: its web page as it opens, in the page's own mode when it was pictured in both (light and dark, the
+    // page showing the one it is in: the owner's, 9 December 2026), else the picture it keeps of itself.
+    var shotOf = function (x) {
+      var p = DATA.productPreviews && DATA.productPreviews[x.key];
+      if (p) return typeof p === 'string' ? { light: p } : { light: p.light, dark: p.dark, accent: p.accent, framed: true };
+      var own = x.picture && DATA.products && DATA.products[x.key] && DATA.products[x.key].shot;
+      return own ? { light: own } : null;
+    };
+    var shotHTML = function (s, alt, lazy) {
+      var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };
+      return s.light && s.dark ? img(s.light, 'light') + img(s.dark, 'dark') : img(s.light || s.dark);
+    };
+    // Preview: the product opened in a window over the control center, the page's shared button with a play mark before its words, on a
+    // row and a card alike (the owner's, 9 December 2026).
+    var previewHTML = function (x, i) {
+      return x.page != null ? sysButton('button', 'Preview', ' data-prod-open="' + i + '" aria-label="' + esc('Preview ' + x.name) + '" title="Open the app in a window"', 'cc-btn--s', null, PLAY_SVG) : '';
+    };
+    var rowHTML = function (x, i) {
+      var n = used(x).length;
+      return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
+        '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + '</td>' +
+        '<td>' + releaseHTML(x) + '</td>' +
+        '<td>' + versionHTML(x) + '</td>' +
+        '<td>' + (x.findings ? esc(plural(x.findings, 'finding', 'findings')) : '<span class="pg-dim">None</span>') + '</td>' +
+        '<td class="cc-row-go">' + actsHTML(x, i) + '</td></tr>';
+    };
+    var panel = function (i, from) {
+      var x = LIST[i]; if (!x) return;
+      var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
+      var card = panelCard, comps = used(x), byHand = x.components.filter(function (c) { return c.figmaOnly; });
+      var todo = x.behind ? line('Move it from ' + namePills([x.uses]) + ' to ' + namePills([x.latest]) + '.') : '';
+      var shot = shotOf(x);
+      var body = card('What to do', todo)
+        + card('Components', comps.length ? line(namePills(comps.map(function (c) { return c.name; }))) + line(esc('Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
+        + card('Built by hand', byHand.length ? line(namePills(byHand.map(function (c) { return c.name; }))) + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
+        + card('Release', line(releaseHTML(x)))
+        + card('Version', line(versionHTML(x)) + (x.uses ? '' : line(esc('Its package.json names no release of the system.'))))
+        + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
+        // Try it: its page as it opens, and the button that opens it below, nothing more (the owner's, 9 December 2026).
+        + card('Try it', (shot ? '<figure class="cc-proto-screen">' + shotHTML(shot, x.name + ' as it opens', true) + '</figure>' : '')
+          + (x.page != null ? '<p class="cc-il-line"><button type="button" class="cc-btn cc-btn--s" data-prod-window>Open it</button></p>' : ''), { see: !!shot })
+        + (x.href ? card('Link', line('<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + esc(x.href) + '</a>')) : '');
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });
+      var winBtn = m.querySelector('[data-prod-window]');
+      if (winBtn) winBtn.addEventListener('click', function () { openWindow(x); });
+      panelShow(m, from);
+    };
+    // A product opened in a window over the control center (the owner's, 9 December 2026): nothing around it but one
+    // close button, from its card, its row and its panel alike. Never a tab or another window, whose bars show the
+    // address. Its page runs in a frame of its own, sandboxed: its scripts run, nothing of this page is theirs. Esc closes.
+    var openWindow = function (x) {
+      if (x.page == null) return;
+      var d = document.createElement('dialog'); d.className = 'cc-dialog cc-dialog--app'; d.setAttribute('aria-label', x.name);
+      d.innerHTML = '<button type="button" class="cc-btn cc-btn--icon cc-app-close" aria-label="' + esc('Close ' + x.name) + '" title="Close">' + CLOSE_X_SVG + '</button>';
+      d.addEventListener('close', function () { d.remove(); });
+      d.querySelector('.cc-app-close').addEventListener('click', function () { d.close(); });
+      document.body.appendChild(d); d.showModal();
+      var go = function () {
+        if (!x.page) { d.close(); return; }
+        var f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-downloads'); f.title = x.name; f.srcdoc = x.page;
+        d.insertBefore(f, d.firstChild);
+      };
+      if (!needLater('productPages', go)) go();
+    };
+    // A card a product: its page as it opens, then its name, its release and its version, and its Preview button.
+    // A tile of the component grid (cgridItemHTML), as Components' are: its web app framed on a backdrop tinted with its own
+    // accent (the owner's, 10 December 2026), else the picture it keeps of itself; its name, its release and version, and
+    // its Preview button. A box, not a link, since it holds a button: its name is the link, a click elsewhere opens it too.
+    var cardHTML = function (x, i) {
+      var shot = shotOf(x), tint = shot && /^#[0-9a-f]{6}$/i.test(shot.accent || '') ? ' style="--cc-prod-accent: ' + shot.accent + '"' : '';
+      return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
+        stageCls: 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''), stageAttrs: tint + ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
+        name: esc(x.name),
+        // One quiet line (the owner's, 9 December 2026): its release's dot, its words kept for the ear and the pointer, then its version.
+        after: '<p class="cc-prod-meta">' + dotOnly(x) + ' <span class="pg-dim">' + esc([x.uses, x.findings ? plural(x.findings, 'finding', 'findings') : null].filter(Boolean).join(' · ')) + '</span></p>'
+          + (x.page != null ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
+    };
+    sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th><th>Components</th><th>Release</th><th>Version</th><th>Findings</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
+      + '<div class="cc-card-grid cc-cgrid cc-prod-grid">' + LIST.map(cardHTML).join('') + '</div>');   // the component grid, as Components'
+    var open = function (tr) { if (tr) panel(+tr.getAttribute('data-prod-row'), tr); };
+    sec.addEventListener('click', function (e) {
+      var opener = e.target.closest('[data-prod-open]'); if (opener) { e.preventDefault(); openWindow(LIST[+opener.getAttribute('data-prod-open')]); return; }
+      var card = e.target.closest('[data-prod-card]'); if (card) { e.preventDefault(); panel(+card.getAttribute('data-prod-card'), card); return; }
+      if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-prod-row]'));
+    });
+    sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-prod-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
+    var nOf = function (st) { return LIST.filter(function (x) { return stateOf(x) === st; }).length; };
+    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current'), dot: 'match' }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+    var prodGrid = sec.querySelector('.cc-prod-grid');
+    gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
+    sec._openKey = function (key) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, null); return i >= 0; };
+  })();
+  (function () {
     navLink('prototypes');
     // The section the Figma prototypes' screen pages were built in (PROTO_HOST, 06-overview.js), put in its place here:
     // one page, its list and each screen's page. Without screens from Figma, a section of its own.
@@ -618,11 +761,6 @@
       }
       panelShow(m, from);
     };
-    // The switch, beside the title: Grid or Table, kept in the address so a link opens the view it was sent in.
-    var h2 = sec.querySelector(':scope > h2');
-    var viewBar = document.createElement('div'); viewBar.className = 'cc-proto-view';
-    viewBar.innerHTML = segHTML([{ v: 'grid', label: 'Grid' }, { v: 'table', label: 'Table' }], 'View');
-    if (h2) h2.insertAdjacentElement('afterend', viewBar); else sec.prepend(viewBar);
     sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-proto-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-proto-table"><thead><tr><th>Prototype</th><th>Source</th><th>Product</th><th>System version</th><th>Asked by</th><th>Asked on</th><th>Status</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + PROTO.map(rowHTML).join('') + '</tbody></table></div></div>'
       + '<div class="cc-card-grid cc-proto-grid">' + PROTO.map(cardHTML).join('') + '</div>');
     var table = sec.querySelector('.cc-proto-table'), grid = sec.querySelector('.cc-proto-grid'), tableCard = sec.querySelector('.cc-proto-tablecard');
@@ -635,18 +773,6 @@
       ph.replaceWith(card);
       if (card._fit && sec._fit) sec._fit(card._fit);
     });
-    // The grid follows the table: the cards in the rows' order, a card hidden with its row.
-    var follow = function () { Array.prototype.forEach.call(table.tBodies[0].rows, function (tr) { var card = grid.querySelector('[data-proto-card="' + tr.getAttribute('data-proto-row') + '"]'); if (card) { grid.appendChild(card); card.hidden = tr.hidden; } }); };
-    if (typeof MutationObserver !== 'undefined') new MutationObserver(follow).observe(table.tBodies[0], { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-    var setView = function (v, kept) {
-      Array.prototype.forEach.call(viewBar.querySelectorAll('[data-v]'), function (b) { sayChoice(b, b.getAttribute('data-v') === v); });
-      tableCard.hidden = v !== 'table'; grid.hidden = v !== 'grid';
-      if (v === 'grid' && sec._refit) requestAnimationFrame(sec._refit);   // the Figma prototypes' screens fitted to the cards
-      if (!kept) setHashQuery({ view: v === 'grid' ? null : v });
-    };
-    viewBar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) setView(b.getAttribute('data-v')); });
-    var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })();
-    setView(asked === 'table' ? 'table' : 'grid', true);
     var openRow = function (tr) { if (tr) protoPanel(+tr.getAttribute('data-proto-row'), tr); };
     sec.addEventListener('click', function (e) { if (e.target.closest('button') || e.target.closest('.cc-showroom-detail')) return; var card = e.target.closest('[data-proto-card]'); if (card) { if (PROTO[+card.getAttribute('data-proto-card')].screen) return; e.preventDefault(); protoPanel(+card.getAttribute('data-proto-card'), card); return; } if (e.target.closest('a')) return; openRow(e.target.closest('tr[data-proto-row]')); });
     sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-proto-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); openRow(tr); } });
@@ -657,7 +783,7 @@
     // status chips alone, as the Requests page has them.
     if (!filterBar(sec, { total: PROTO.length, said: 'prototypes', chips: chips, cols: [{ key: 'status' }, { key: 'source', label: 'Source' }, { key: 'product', label: 'Product' }] }))
       pageBar(sec, { said: 'prototypes', chips: ['fix', 'missing', 'not checked', 'done'].map(function (k) { return { key: k, label: PROTO_ST[k][1], n: PROTO.filter(function (x) { return x.state === k; }).length, dot: PROTO_ST[k][0] }; }).filter(function (c) { return c.n; }) });
-    follow();
+    gridOrTable(sec, { table: table, tableCard: tableCard, grid: grid, row: 'data-proto-row', card: 'data-proto-card', onGrid: function () { if (sec._refit) requestAnimationFrame(sec._refit); } });   // the Figma prototypes' screens fitted to the cards
   })();
   // Below Prototypes, since a prototype's check is where a request comes from, and always in the menu: with none yet,
   // it says what it will hold, and that asking for one from the page is coming soon (the owner's, 23 November 2026).

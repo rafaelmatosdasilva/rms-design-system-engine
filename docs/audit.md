@@ -1152,6 +1152,11 @@ Where you see it:
 
 - **The edit check** marks gaps and unsure ones on its lines.
 - **`rms-design-system-engine --edit-check <files> --json`** gives each finding with its `ds` (error, gap or unsure), `use` and `gap`.
+- **`.design-system-engine-out/edit-findings.json`.** Every edit check, in the hooks and `--edit-check`, keeps what it found there, by file: each finding's line, its kind (one of the checks listed above), its words, its `ds`, `use` and `gap`, the line it is on and when it was first found. It holds what stands in each file now, so a team's tooling can build its list of what the system lacks from it:
+  - A finding leaves once its line is no longer in the file, fixed or taken out.
+  - A finding whose line moved follows it.
+  - A finding found again keeps when it was first found.
+  - A file with nothing left, or that is gone, leaves the list.
 - **`findings.json`.** A finding about a product's files carries the same `ds`, `use` and `gap`. Your system's own findings carry none.
 - **Prototypes in the full run.** Each prototype page is read whole by the edit check, and its findings go into `findings.json` under the check Prototype pages, named for the product its folder says (`prototypes/<Product>/`).
 - **The git hooks.** A push is never refused for a gap: it is shown, marked as kept for a request. So a team with gaps still to decide keeps its pre-push hook.
