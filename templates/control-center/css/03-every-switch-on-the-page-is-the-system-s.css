@@ -146,7 +146,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .cc-cgrid:not(.cc-card-grid--list) { display: grid; }
 .cc-cgrid > .cc-cgrid-item.is-wide { grid-column: 1 / -1; }   /* a component wider than a tile (12-dependencies.js marks it) on a row of its own */
 .cc-cgrid { grid-auto-flow: row dense; }   /* and no hole left by it: the next small ones fill in */
-.cc-cgrid > .cc-cgrid-item:not(#cc-none):not(#cc-none-2) { position: relative; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; box-sizing: border-box; border: var(--cc-cgrid-edge); border-radius: var(--cc-cgrid-radius); box-shadow: none; background: transparent; overflow: hidden; transform: none; color: inherit; text-decoration: none; transition: border-color var(--cc-fast); }
+.cc-cgrid > .cc-cgrid-item:not(#cc-none):not(#cc-none-2) { position: relative; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; box-sizing: border-box; border: var(--cc-cgrid-edge); border-radius: var(--cc-cgrid-radius); box-shadow: none; background: transparent; overflow: hidden; transform: none; color: inherit; text-decoration: none; transition: border-color var(--cc-fast), background-color var(--cc-fast); }
 .cc-cgrid > .cc-cgrid-item[hidden]:not(#cc-none):not(#cc-none-2) { display: none; }
 /* One line between any two things, never two side by side (the owner's, 9 December 2026). The rows' lines run across the
    whole grid, as a table's do: a tile's line under it and over its name are drawn out to both sides (a border image
@@ -166,10 +166,14 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 /* A tile stretched to its row's tallest takes the extra room in its stage, never under its name: every name's area
    the same height (the owner's, 9 December 2026). */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2) { flex: none; display: flex; align-items: baseline; gap: var(--cc-space-s); min-width: 0; margin: 0; padding: var(--cc-cgrid-name-pad); border-top: var(--cc-cgrid-edge); background: transparent; font-size: var(--cc-cgrid-name-size); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); letter-spacing: normal; text-transform: none; text-decoration: none; color: var(--cc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--cc-fast); }
-.cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name:not(#cc-none):not(#cc-none-2) { color: var(--cc-text); }   /* the name quiet, full under the pointer */
+/* Under the pointer, as a table's row: the tile's ground the shared hover fill and its arrow full; its name one colour
+   always, the tiles' own (the owner's, 10 December 2026). */
+.cc-cgrid > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-4) { color: var(--cc-text); }
+.cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)):not(#cc-none):not(#cc-none-2):not(#cc-none-4) { background-color: var(--cc-hover-fill); }
+.cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none):not(#cc-none-2) { color: var(--cc-text); }
 /* The tables' row arrow at a tile's name's end, quiet, full with the tile's hover as a row's is (the owner's, 9 December
    2026); it takes no height of its own, the name's bar as tall as before. */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts:not(#cc-none) { align-self: center; margin: calc(-1 * var(--cc-space-s)) calc(-1 * var(--cc-space-xs)) calc(-1 * var(--cc-space-s)) auto; flex: none; }
-/* The arrow the name's colour, quiet with it and full with it, at once as a table row's (the owner's, 9 December 2026). */
-.cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none) { color: inherit; transition: none; }
+/* The arrow quiet, full with the tile's hover, at once as a table row's (the owner's, 9 December 2026). */
+.cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none) { color: var(--cc-muted); transition: none; }
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: none; }
