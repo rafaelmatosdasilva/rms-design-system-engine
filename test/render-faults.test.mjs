@@ -47,6 +47,22 @@ test('the planted page names each fault where it is', { skip, timeout: 120000 },
   });
 });
 
+test('a tab flush with the edge of the row it scrolls in has its ring cut; a row that keeps room for the ring does not', { skip, timeout: 120000 }, async () => {
+  // The row scrolled so its last tab ends flush with the row's edge: focus finds it in view and moves nothing.
+  const page = (pad) => `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}
+    .row{display:flex;gap:8px;width:300px;overflow-x:auto;padding:4px;${pad ? 'scroll-padding-inline:4px;' : ''}}
+    .tab{flex:none;width:90px;height:32px}.tab:focus{outline:2px solid #06c;outline-offset:2px}</style></head><body>
+    <div class="row">${'<button class="tab">Tab</button>'.repeat(5)}</div>
+    <script>const r = document.querySelector('.row'), t = r.lastElementChild; r.scrollLeft = t.offsetLeft + t.offsetWidth - r.clientWidth - r.offsetLeft;</script></body></html>`;
+  for (const [pad, cut] of [[false, true], [true, false]]) {
+    await withPage(page(pad), async (send, sessionId) => {
+      const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+      const rings = r.findings.filter((f) => f.kind === 'clippedring');
+      assert.equal(rings.length > 0, cut, `${pad ? 'with' : 'without'} scroll-padding: ${r.findings.map(faultLine).join('; ')}`);
+    });
+  }
+});
+
 test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
   const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);margin:24px;padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
   await withPage(clean, async (send, sessionId) => {
