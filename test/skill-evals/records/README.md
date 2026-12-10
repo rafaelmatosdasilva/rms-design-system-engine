@@ -375,5 +375,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-06-figma-pages-chosen-and-left` | The 25 guide tasks on Haiku (engine e07156a1) | "Figma pages chosen and left out, counts kept unitless, setup without hooks said" |
 | `2026-12-07-the-reason-a-value-holds` | The 25 guide tasks on Haiku (engine 38af4eaf) | "The reason a value holds, in front of the agent before it moves it" |
 | `2026-12-08-one-router-row-per-recipe` | The 25 guide tasks on Haiku (engine ee479246) | "Page templates from a Figma link" |
+| `2026-12-09-the-guide-says-where-figma` | The 25 guide tasks on Haiku (engine fe22377b) | "The guide says where Figma Console MCP is found, and that design.json never replaces a capture" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
