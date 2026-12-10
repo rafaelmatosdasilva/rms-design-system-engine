@@ -3,9 +3,10 @@
 // browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, cpSync, chmodSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, cpSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget, tempDir } from './helpers.mjs';
 import {
@@ -409,35 +410,28 @@ test('a copy that ended with nothing kept says how it ended and its last line', 
 
 // A browser that closes while a part is checked (the computer takes it back when memory runs short) stopped the whole
 // check, and every part already checked went with it: on a 16 GB laptop the copies kept nothing and said nothing. That
-// part is now said not checked, and a new browser goes on with the next. The browser here is Chrome itself, behind a
-// stand-in that closes the first one as soon as the second page opens.
-// The stand-in is a script run as the browser, which Windows runs only by its extension: the check's code is the same there.
-test('a browser that closes partway costs the part it was on, not the run: a new one checks the rest', { skip: !HAS_CHROME ? 'no Chrome available' : process.platform === 'win32' ? 'the stand-in browser is a script, which Windows does not run as a program' : false, timeout: budget(600000) }, () => {
+// part is now said not checked, and a new browser goes on with the next. Here the browser is asked to close itself
+// (Browser.close, through the port its profile names) as the second page starts, the way a closed one ends.
+test('a browser that closes partway costs the part it was on, not the run: a new one checks the rest', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(600000) }, async () => {
   const dir = makeFixture({
     'p1.html': PAGE.replace('BODY', '<img src="x.png">'), 'p2.html': PAGE.replace('BODY', '<p>two</p>'), 'p3.html': PAGE.replace('BODY', '<a href="#"></a>'),
     'ds-config.json': JSON.stringify({ a11y: { parallel: 1 } }),
   });
-  const stand = join(dir, 'chrome-that-closes.mjs'), once = join(dir, 'closed-once');
-  writeFileSync(stand, `#!${process.execPath}
-import { spawn } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
-const chrome = spawn(${JSON.stringify(CHROME)}, process.argv.slice(2), { stdio: ['ignore', 'ignore', 'pipe'] });
-for (const s of ['SIGTERM', 'SIGINT', 'SIGKILL']) try { process.on(s, () => { chrome.kill('SIGKILL'); process.exit(0); }); } catch {}
-chrome.on('exit', () => process.exit(0));
-let port = null;
-chrome.stderr.on('data', (b) => { process.stderr.write(b); const m = /ws:\\/\\/[^:]+:(\\d+)\\//.exec(String(b)); if (m) port = m[1]; });
-if (!existsSync(${JSON.stringify(once)})) setInterval(async () => {
-  if (!port) return;
-  const list = await fetch('http://127.0.0.1:' + port + '/json/list').then((r) => r.json()).catch(() => []);
-  if (list.some((t) => /p2\\.html/.test(t.url))) { writeFileSync(${JSON.stringify(once)}, ''); chrome.kill('SIGKILL'); }
-}, 100);
-`);
-  chmodSync(stand, 0o755);
-  let out;
   const urls = ['p1.html', 'p2.html', 'p3.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
-  try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', timeout: budget(300000), env: { ...process.env, CHROME_PATH: stand } }); }
-  catch (e) { out = (e.stdout ?? '') + (e.stderr ?? ''); }
-  assert.ok(existsSync(once), `the stand-in closed the browser on the second page: ${out}`);
+  // --shard 0/1: one run that says each page as it starts it.
+  const child = spawn(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--shard', '0/1', '--json-out', join(dir, 'a11y.json')], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '', closed = false;
+  const closeBrowser = async () => {
+    const profile = readdirSync(tmpdir()).filter((d) => d.startsWith(`rms-chrome-${child.pid}-a11y-check-`)).map((d) => join(tmpdir(), d)).find((d) => existsSync(join(d, 'DevToolsActivePort')));
+    const [port, path] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+    ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+    closed = true;
+  };
+  child.stdout.on('data', (b) => { out += b; if (!closed && /checking file:.*p2\.html/.test(out)) { closed = true; closeBrowser().catch((e) => { out += `\n(could not close the browser: ${e.message})`; }); } });
+  child.stderr.on('data', (b) => { out += b; });
+  await new Promise((done) => child.on('close', done));
   assert.match(out, /the browser closed while it checked .*p2\.html: a new one goes on with the next/, out);
   const json = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
   assert.ok(!json.notChecked, `the run went on: ${json.notChecked}`);
