@@ -227,11 +227,57 @@
   };
   // Scrolled, the page's title steps down to a smaller size and its i button steps away, so the stuck title takes less
   // room; back at the top, both return (the owner's, 1 December 2026).
-  // While the title eases to its new size, the page measures its stuck bars every frame, so nothing gaps or overlaps:
   // cc:bars, heard only where what sticks is measured (never a resize, which would run every resize listener).
-  // What sticks under the title is measured again as the title changes size: at once, halfway and once it has eased
-  // (three times, never a frame each: every listener on the page measured 22 times a change).
-  var follow = function () { var go = function () { window.dispatchEvent(new Event('cc:bars')); }; requestAnimationFrame(go); setTimeout(go, 180); setTimeout(go, 380); };
+  // A page's title steps down with the scroll itself (the owner's, 10 December 2026): its words scale from their large
+  // size to the small one over the first 160px of scroll, so the two start and finish together, and its buttons fade
+  // over the same stretch. Its box keeps the scrolled title's height the whole way (the two sizes differ by a few
+  // pixels), its margin giving the rest back at the top, so nothing under it moves and the bars stuck under it never
+  // part from it. Only a transform and an opacity change as it scrolls: nothing is laid out. Eased on a timer instead,
+  // by its font size, it redrew its words every frame, slow and crooked on a large page, with the page showing between
+  // it and the bars.
+  var SPAN = 160;
+  var shownSec = function () { return Array.prototype.find.call(main.children, function (e) { return e.matches('section') && !e.hidden; }); };
+  var tt = null;   // the shown page's title: { sec, h, words, acts, big, small }
+  var scalingOf = function (sec) {
+    var h = sec && sec.querySelector(':scope > h2'); if (!h || !h.offsetParent || getComputedStyle(h).position !== 'sticky') return null;   // a title that stays at the top
+    var words = h.querySelector(':scope > .cc-title-words');
+    if (!words) {   // its own words in a box of their own, so they scale apart from its buttons
+      words = document.createElement('span'); words.className = 'cc-title-words';
+      var lead = []; for (var n = h.firstChild; n && !(n.nodeType === 1 && n.matches('.cc-section-actions, .cc-about-btn, button, .pg-head-links')); n = n.nextSibling) lead.push(n);
+      h.insertBefore(words, lead[0] || h.firstChild); lead.forEach(function (x) { words.appendChild(x); });
+    }
+    var acts = Array.prototype.slice.call(h.querySelectorAll(':scope > .cc-section-actions, :scope .cc-about-btn, :scope > .cc-section-actions .cc-btn'));
+    // Both sizes read once from the page's own rules, the scrolled one and the one at the top, the title's own lines
+    // put back first; again when the window changes size.
+    var de = document.documentElement, was = de.classList.contains('cc-scrolled');
+    h.style.fontSize = h.style.paddingBottom = h.style.marginBottom = ''; words.style.transform = '';
+    var read = function () { var c = getComputedStyle(h); return { fs: parseFloat(c.fontSize), pb: parseFloat(c.paddingBottom), mb: parseFloat(c.marginBottom), H: h.offsetHeight }; };
+    de.classList.toggle('cc-scrolled', false); var big = read(); de.classList.toggle('cc-scrolled', true); var small = read(); de.classList.toggle('cc-scrolled', was);
+    if (!big.fs || !small.fs) return null;
+    // Its box at the scrolled height whatever the size of its words, its margin making up the difference at the top.
+    h.style.fontSize = big.fs + 'px'; h.style.paddingBottom = Math.max(0, big.pb + small.H - big.H) + 'px'; h.style.marginBottom = (big.mb + big.H - small.H) + 'px';
+    return { sec: sec, h: h, words: words, acts: acts, big: big, small: small };
+  };
+  var still = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var scaleTitle = function () {
+    var sec = shownSec(); if (!sec) return;
+    if (!tt || tt.sec !== sec || !tt.h.isConnected || !tt.words.isConnected) { tt = scalingOf(sec); if (tt && window.CC && window.CC.underTitle) window.CC.underTitle(sec); }
+    if (!tt) return;
+    var p = Math.min(1, Math.max(0, window.scrollY / SPAN)); if (still()) p = window.scrollY > 40 ? 1 : 0;
+    var k = 1 + (tt.small.fs / tt.big.fs - 1) * p;
+    tt.words.style.transform = k === 1 ? '' : 'scale(' + k.toFixed(4) + ')';
+    tt.acts.forEach(function (a) { a.style.transition = 'none'; a.style.opacity = String(1 - p); a.style.visibility = p >= 1 ? 'hidden' : 'visible'; a.style.pointerEvents = p > 0.5 ? 'none' : ''; });
+  };
+  var scaleQueued = false, queueScale = function () { if (scaleQueued) return; scaleQueued = true; requestAnimationFrame(function () { scaleQueued = false; scaleTitle(); }); };
+  window.addEventListener('scroll', function () { scaleTitle(); }, { passive: true });   // in the scroll's own frame, never one behind it
+  window.addEventListener('hashchange', function () { tt = null; setTimeout(queueScale, 0); });
+  var sized = null; window.addEventListener('resize', function () { clearTimeout(sized); sized = setTimeout(function () { tt = null; queueScale(); }, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tt = null; queueScale(); });
+  setTimeout(queueScale, 0);
+  var follow = function () {
+    var sec = shownSec(); if (sec && window.CC && window.CC.underTitle) window.CC.underTitle(sec);
+    window.dispatchEvent(new Event('cc:bars'));
+  };
   // Two thresholds, never one: the title steps down past 160px and back only under 40px. The space it gives back
   // moves the page under the reader (the browser keeps their place), and with one threshold that move crossed it again,
   // so the title stepped down and up for ever and the scroll stuck (the owner's, 8 December 2026).
@@ -243,7 +289,7 @@
   window.CC.settleTitle = function (y) {
     var on = y > 40; scrolledNow = on; document.documentElement.classList.toggle('cc-scrolled', on);
     Array.prototype.forEach.call(document.querySelectorAll('.cc-main .cc-section > h2, .cc-main .pg-head > h2, .cc-main .cc-about-btn'), function (h) { if (h.getAnimations) h.getAnimations().forEach(function (a) { a.finish(); }); });
-    follow();
+    follow(); scaleTitle();   // at once
   };
   // While the page tries its components' accessibility in this browser, a line under the top bar says so and why the
   // page may be slower, and goes when the check ends (the owner's, 1 December 2026).

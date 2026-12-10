@@ -550,8 +550,11 @@
   function underTitle(target) {
     if (!target) return;
     var tTitle = target.querySelector(':scope > h2'), tSwitch = Array.prototype.filter.call(target.querySelectorAll('.cc-size-switch'), function (x) { return !x.hidden; })[0] || target.querySelector('.cc-todo-head');   // the switch shown (the Showroom has one on its grid, another on a screen's page)   // what sticks under the title (a size switch, the Tasks' filter)
-    if (tTitle && tTitle.offsetParent) target.style.setProperty('--cc-title-h', stuckH(tTitle) + 'px');   // the Status page's chips: the bar is drawn again, the page keeps it
-    if (tTitle && tSwitch && tTitle.offsetParent && !tSwitch.classList.contains('cc-todo-head')) tSwitch.style.top = 'calc(var(--cc-sticky-top, 0px) + ' + stuckH(tTitle) + 'px)';
+    // The title's height as laid out, never as drawn: while it glides to a new size (38) a scale is on it, and its drawn
+    // box, measured then, left the bars under it where the larger title had been (the owner's, 10 December 2026).
+    var tH = tTitle ? Math.max(0, tTitle.offsetHeight - 1) : 0;
+    if (tTitle && tTitle.offsetParent) target.style.setProperty('--cc-title-h', tH + 'px');   // the Status page's chips: the bar is drawn again, the page keeps it
+    if (tTitle && tSwitch && tTitle.offsetParent && !tSwitch.classList.contains('cc-todo-head')) tSwitch.style.top = 'calc(var(--cc-sticky-top, 0px) + ' + tH + 'px)';
     stickHeight(target);
   }
   function stickHeight(sec) {
