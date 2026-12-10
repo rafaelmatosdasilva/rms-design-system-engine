@@ -240,6 +240,9 @@
 
 📋 Differences between Figma and the code: 9 open, in one list → .design-system-engine-out/differences.md
 ❓ Which one is right when Figma, the code and the docs disagree? Until your team says, Figma is assumed. Say "Figma is right", "the code is right", "split" (Figma for names and structure, the code for values and behaviour) or "the docs are right", and every difference says who changes it (rms-design-system-engine --truth figma|code|split|docs).
+🔎 What the engine can tell so far, to help your team choose (facts, not a suggestion):
+   • 1 component only in Figma, 0 only in the code.
+   Not read yet: when each component first appeared in Figma.
 
 ─── SUMMARY (relay this in the chat as is; also in .design-system-engine-out/summary.md) ───
 

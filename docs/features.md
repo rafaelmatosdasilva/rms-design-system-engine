@@ -172,7 +172,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Checks that a brand changes only values, never which parts a component draws or how they are laid out.
 - Warns when a Figma frame changed since the version you approved.
 - Puts every difference in one list, with who fixes it: the designer in Figma or a developer in the code.
-- Lets your team say once which one is right when Figma, the code and the docs disagree: Figma, the code, the docs, or split (Figma for names and structure, the code for values and behaviour). Until you say, Figma is assumed, and the report says so.
+- Lets your team say once which one is right when Figma, the code and the docs disagree: Figma, the code, the docs, or split (Figma for names and structure, the code for values and behaviour). Until you say, Figma is assumed, and the report says so. While you have not said, the report also lists what the engine can already tell to help you choose, as facts and never a suggestion: components only in Figma or only in the code, props only the code has, token values the code changed since Figma was read, and values one side holds rounded from the other.
 - Looks at a system as it is, untidy or never set up, and says where Figma, the code and the docs already disagree, with nothing written in your project.
 - Runs 25 checks, called gates, each listed in the [technical documentation](audit.md#the-gates).
 - Compares how components move and what they draw beyond their colours, such as shadows and blurs.
