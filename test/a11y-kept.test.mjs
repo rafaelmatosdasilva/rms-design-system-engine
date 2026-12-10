@@ -411,7 +411,8 @@ test('a copy that ended with nothing kept says how it ended and its last line', 
 // check, and every part already checked went with it: on a 16 GB laptop the copies kept nothing and said nothing. That
 // part is now said not checked, and a new browser goes on with the next. The browser here is Chrome itself, behind a
 // stand-in that closes the first one as soon as the second page opens.
-test('a browser that closes partway costs the part it was on, not the run: a new one checks the rest', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(600000) }, () => {
+// The stand-in is a script run as the browser, which Windows runs only by its extension: the check's code is the same there.
+test('a browser that closes partway costs the part it was on, not the run: a new one checks the rest', { skip: !HAS_CHROME ? 'no Chrome available' : process.platform === 'win32' ? 'the stand-in browser is a script, which Windows does not run as a program' : false, timeout: budget(600000) }, () => {
   const dir = makeFixture({
     'p1.html': PAGE.replace('BODY', '<img src="x.png">'), 'p2.html': PAGE.replace('BODY', '<p>two</p>'), 'p3.html': PAGE.replace('BODY', '<a href="#"></a>'),
     'ds-config.json': JSON.stringify({ a11y: { parallel: 1 } }),
