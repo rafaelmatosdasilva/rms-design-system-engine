@@ -1,4 +1,4 @@
-// Findings picked together and sent as one plan: every findings table has Pick rows over it, a tick on each open row
+// Findings picked together and sent as one plan: every findings table but an Accessibility one has Pick rows over it, a tick on each open row
 // while picking, Pick all like these for every row that needs the same kind of fix, and one plan for the agent with
 // its rows grouped by the fix each needs, in place of one request per row.
 import { test } from 'node:test';
@@ -36,11 +36,20 @@ test('in the browser: rows picked, every row like them added, and one plan group
     const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#accessibility`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    const CARD = `[...document.querySelectorAll('#accessibility [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
-    assert.equal(await waitForTrue(send, sessionId, `!!(${CARD})`, { attempts: 300 }), true, 'Pick rows over the Accessibility table');
+    // Never on an Accessibility screen (the owner, 10 December 2026): its page and a component's area, every row tried
+    // and open rows there, and still no Pick rows, no tick and no bar.
+    const NONE = (sel) => `!document.querySelector('${sel} [data-pick-start], ${sel} input.cc-pick, ${sel} .cc-pick-bar')`;
+    assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#accessibility tr[data-status="pending"]') && document.querySelectorAll('#accessibility table.cc-issues tbody tr[data-status="todo"]').length > 2`, { attempts: 600 }), true, 'open rows on the Accessibility page');
+    assert.equal(await run(NONE('#accessibility')), true, 'no Pick rows on the Accessibility page');
+    await run(`location.hash = '#c-button/accessibility'`);
+    assert.equal(await waitForTrue(send, sessionId, `[...document.querySelectorAll('#c-button table.cc-a11y-table, #c-button table.cc-issues--a11y')].some((t) => t.offsetParent && t.querySelector('tbody tr[data-status="todo"]'))`, { attempts: 600 }), true, 'open rows in a component\'s Accessibility area');
+    assert.equal(await run(`![...document.querySelectorAll('table.cc-a11y-table, table.cc-issues--a11y')].some((t) => t.closest('.pg-par-card').querySelector('[data-pick-start], input.cc-pick, .cc-pick-bar'))`), true, 'no Pick rows in a component\'s Accessibility area');
+    await run(`location.hash = '#rules'`);
+    const CARD = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
+    // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw.
+    assert.equal(await waitForTrue(send, sessionId, `(() => { const c = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = c && c.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (!tr) return false; tr.after(tr.cloneNode(true), tr.cloneNode(true)); return true; })()`, { attempts: 300 }), true, 'an open Rules row');
+    assert.equal(await waitForTrue(send, sessionId, `!!(${CARD})`, { attempts: 300 }), true, 'Pick rows over a Rules table');
     assert.equal(await run(`(${CARD}).querySelectorAll('input.cc-pick').length`), 0, 'no ticks until picking starts');
-    // Every row tried in this browser first: a row still being tried has nothing to fix yet.
-    assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#accessibility tr[data-status="pending"]')`, { attempts: 600 }), true, 'every row tried');
     // And the table still: a result that comes late draws rows again, and on a busy machine it came between the clicks.
     await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
     assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
@@ -71,7 +80,7 @@ test('in the browser: rows picked, every row like them added, and one plan group
     assert.equal(await waitForTrue(send, sessionId, `(${CARD}).querySelectorAll('input.cc-pick:checked').length === ${n}`, { attempts: 200 }), true, 'the same rows ticked after the table is drawn again');
     const plan = await run(`(${CARD}).querySelector('[data-pick-send]').getAttribute('data-copy')`);
     assert.match(plan, new RegExp(`^rms-design-system-engine fix these ${n} findings as one plan, one group per kind of fix`));
-    assert.match(plan, /\n\n1\. Accessibility · [^\n]+ \(\d+\)\n {3}- \w+: /, 'a group: its kind of fix and how many, then each row where it is and what to do');
+    assert.match(plan, /\n\n1\. [^\n·]+ · [^\n]+ \(\d+\)\n {3}- [^\n:]+: /, 'a group: its kind of fix and how many, then each row where it is and what to do');
     assert.doesNotMatch(plan, /\n2\. /, 'one kind of fix, one group');
     assert.match(await run(`(${CARD}).querySelector('.cc-pick-n').textContent`), new RegExp(`^${n} picked, 1 kind of fix$`));
     // Done takes the ticks and the bar away.

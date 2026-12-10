@@ -1,8 +1,10 @@
 /* ── Findings picked together and sent as one plan (the owner's backlog, 8 December 2026). A fault shared by dozens of
    components was fixed one row at a time: each row's panel hands one request to the agent. Every findings table
-   (Status, Rules, Accessibility, Documentation, a component's areas) now has Pick rows over it: tick the open rows you
+   (Status, Rules, Documentation, a component's areas) now has Pick rows over it: tick the open rows you
    want, or Pick all like these for every row needing the same kind of fix, and send one plan, its rows grouped by the
-   fix each needs. Built over the tables as they are drawn, so no table, column or address changes. ───────────────── */
+   fix each needs. Built over the tables as they are drawn, so no table, column or address changes. Never on an
+   Accessibility screen, the page or a component's area (the owner, 10 December 2026): those rows are fixed one at a time.
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 (function () {
   if (!window.CC || !CC.rowDetail || document.documentElement.classList.contains('cc-embed')) return;
   var esc = CC.esc, main = document.getElementById('cc-main'); if (!main) return;
@@ -25,7 +27,9 @@
       }).join('\n');
   };
   var card = function (t) { return t.closest('.pg-par-card') || t.parentNode; };
-  var trs = function (t) { return Array.prototype.filter.call(t.querySelectorAll('tbody tr[data-row-detail]'), openRow); };
+  // An Accessibility table, on its page or in a component's area, is never picked: no Pick rows, no ticks, no bar.
+  var a11y = function (t) { return t.classList.contains('cc-issues--a11y') || t.classList.contains('cc-a11y-table') || !!t.closest('#accessibility'); };
+  var trs = function (t) { return a11y(t) ? [] : Array.prototype.filter.call(t.querySelectorAll('tbody tr[data-row-detail]'), openRow); };
   var picked = function (t) { return trs(t).filter(function (tr) { var b = tr.querySelector('input.cc-pick'); return b && b.checked; }); };
   // What is picked is kept on the card by each row's finding, so a table drawn again ticks the same rows.
   var idOf = function (tr) { var d = rowOf(tr); return whereOf(d) + '\u0001' + fixOf(d) + '\u0001' + text(d.r.todo); };
@@ -71,7 +75,8 @@
   // Pick rows, once over each findings table with an open row: in the row of chips above it when it has one.
   var offer = function () {
     Array.prototype.forEach.call(main.querySelectorAll('table.cc-issues'), function (t) {
-      var c = card(t); if (!c || c.querySelector(':scope > .cc-pick-start') || !trs(t).length) return;
+      var c = card(t); if (!c || a11y(t)) { var was = c && c.querySelector(':scope > .cc-pick-start'); if (was) was.remove(); return; }
+      if (c.querySelector(':scope > .cc-pick-start') || !trs(t).length) return;
       var wrap = document.createElement('div'); wrap.className = 'cc-pick-start';
       wrap.innerHTML = CC.sysButton('button', 'Pick rows', ' data-pick-start aria-pressed="false"', 'cc-btn--l');
       c.insertBefore(wrap, c.firstChild);
@@ -80,7 +85,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pick-start], [data-pick-like], [data-pick-done]');
     if (b) {
-      var t = tableOf(b); if (!t) return;
+      var t = tableOf(b); if (!t || a11y(t)) return;
       if (b.hasAttribute('data-pick-start')) { var on = !t.classList.contains('is-picking'); if (on) start(t); else stop(t); b.setAttribute('aria-pressed', String(on)); return; }
       if (b.hasAttribute('data-pick-done')) { stop(t); var s = card(t).querySelector('[data-pick-start]'); if (s) { s.setAttribute('aria-pressed', 'false'); s.focus(); } return; }
       // Every open row shown in this table that needs a kind of fix already picked. A table drawn again a moment ago
@@ -113,7 +118,7 @@
     Array.prototype.forEach.call(main.querySelectorAll('.cc-pick-bar'), function (bar) {
       var t = bar.parentNode.querySelector('table.cc-issues'); if (t && !t.classList.contains('is-picking')) t.classList.add('is-picking');
     });
-    Array.prototype.forEach.call(main.querySelectorAll('table.cc-issues.is-picking'), function (t) { start(t); });
+    Array.prototype.forEach.call(main.querySelectorAll('table.cc-issues.is-picking'), function (t) { if (a11y(t)) stop(t); else start(t); });
   }); }).observe(main, { childList: true, subtree: true });
   offer();
 })();
