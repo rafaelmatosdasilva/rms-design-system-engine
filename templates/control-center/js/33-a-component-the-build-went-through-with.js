@@ -21,6 +21,8 @@ function pinList(wrap) {
   var first = function () { place(true); requestAnimationFrame(place); };
   btn.addEventListener('click', first, true); btn.addEventListener('keydown', first, true);
   pinned.push(place);
+  // Let go with its page (dropBuilt): a hidden list is never placed, so a scroll alone never let it go.
+  return function () { var i = pinned.indexOf(place); if (i >= 0) pinned.splice(i, 1); };
 }
 // The Playground's selects, numbered for their labels' ids.
 var pgSelN = 0;
@@ -995,7 +997,7 @@ var pgSelN = 0;
       });
       wSay();
     }
-    if (wSel) { wSel.value = WIDTH; wSel.addEventListener('change', function () { if (wSel.value !== WIDTH) showWidth(wSel.value); }); setTimeout(function () { wApi = customSelect(wSel, widthBar.querySelector('.pg-ctl-label').id); wSay(); pinList(wSel.parentElement); }, 0); }   // the width last chosen
+    if (wSel) { wSel.value = WIDTH; wSel.addEventListener('change', function () { if (wSel.value !== WIDTH) showWidth(wSel.value); }); setTimeout(function () { wApi = customSelect(wSel, widthBar.querySelector('.pg-ctl-label').id); wSay(); offs.push(pinList(wSel.parentElement) || function () {}); }, 0); }   // the width last chosen
     docCards(sec);
     labelCells(sec);
     var tTokens = sec.querySelector('.pg-tokens');
@@ -2800,7 +2802,7 @@ var pgSelN = 0;
           sync = function () { sel.value = String(state[p.label]); if (sApi) sApi.sync(); };
           sel.addEventListener('change', function () { choose(sel.value); });
           ctl._sApi = function () { return sApi; };
-          setTimeout(function () { sApi = customSelect(sel, lid); pinList(sel.parentElement); sync(); dependents(); }, 0);
+          setTimeout(function () { sApi = customSelect(sel, lid); offs.push(pinList(sel.parentElement) || function () {}); sync(); dependents(); }, 0);
         }
         syncs[p.label] = sync;
         sync();
