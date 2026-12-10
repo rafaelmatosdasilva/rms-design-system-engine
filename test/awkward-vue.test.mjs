@@ -1,0 +1,54 @@
+// A library built to be awkward (test/awkward.mjs). The test projects were small and tidy, the stand-ins polite and a
+// failed drawing quiet, so a large library met problems no test had: an answer past the browser connection's limit,
+// names Figma marks with a status and a note, a video player in every variant. This one has them all, in each
+// framework the engine draws, and is built under the limit Node 24 has, whatever Node runs the tests.
+//
+// It uses the build tools CI lays in gitignored folders (npm ci --prefix test/.vue-tools, .react-tools, .lit-tools,
+// .angular-tools).
+//
+// This file: the Vue library drawn whole, and its page.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
+import { readPage } from '../lib/control-center-files.mjs';
+import { budget } from './helpers.mjs';
+import { NODE24_LIMIT, awkwardVue } from './awkward.mjs';
+import { CHROME, copy, build, ready } from './awkward-run.mjs';
+
+const VUE = ready('vue', 'vite');
+test('Vue: a large, untidy library is drawn whole from its code under the limit Node 24 has, and its page works', { skip: VUE, timeout: budget(1200000) }, async () => {
+  const dir = copy('harbor-ds', 'vue', 'aw-vue-');
+  const { names } = awkwardVue(dir);
+  // Its pages read for a minute, not ten: the build ends on time, and says what it left.
+  const r = build(dir, { DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE: String(NODE24_LIMIT), DESIGN_SYSTEM_ENGINE_PAGES_MS: '60000' });
+  assert.match(r.stdout, /Not read in the 1 minute this step has: .*component pages/);
+  assert.equal(r.status, 0, r.stdout.slice(-4000) + r.stderr.slice(-4000));
+  const drawn = /(\d+) of (\d+) Vue components drawn as the project's own Vite renders them/.exec(r.stdout);
+  assert.ok(drawn, r.stdout.slice(-4000));
+  assert.equal(drawn[1], drawn[2], 'every component from its code, none from its template');
+  assert.ok(+drawn[2] >= names.length, `the whole library (${drawn[2]})`);
+  assert.doesNotMatch(r.stdout + r.stderr, /drawing them broke|from their templates, not from the code/);
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  // A name with a status mark and a note is found in the code by its bare name, and drawn from it.
+  const marked = /\{"name":"🟡 awTile57 \(deprecated, to be removed in 2030\)","cls":"awTile57",[^{}]*/.exec(readPage(file))?.[0];
+  assert.ok(marked, 'found by its bare name, its class clean');
+  assert.match(marked, /class=\\"aw-tile57 aw-tile57--quiet\\"/, 'drawn from its own code');
+  // The page's script runs whole: one odd name stops no playground.
+  const c = await launchChrome(CHROME);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`);
+    assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { attempts: 1200 }), true);
+    assert.deepEqual(errors, [], 'no script error on the page');
+    close();
+  } finally { c.kill(); }
+  // Its accessibility tried as a build tries it: ended by its deadline, whatever the video players.
+  const { bakeA11y } = await import('../lib/control-center-bake.mjs');
+  const t0 = Date.now();
+  const b = await bakeA11y(file, { jobs: 2, timeoutMs: 90000 });
+  assert.equal(b.dead, false, JSON.stringify(b.errors));
+  assert.ok(Date.now() - t0 < 90000 + 60000, `ended by its deadline (${Date.now() - t0} ms)`);
+});
