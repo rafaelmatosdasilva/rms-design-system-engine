@@ -45,14 +45,16 @@ test('in the browser: rows picked, every row like them added, and one plan group
     assert.equal(await waitForTrue(send, sessionId, `[...document.querySelectorAll('#c-button table.cc-a11y-table, #c-button table.cc-issues--a11y')].some((t) => t.offsetParent && t.querySelector('tbody tr[data-status="todo"]'))`, { attempts: 600 }), true, 'open rows in a component\'s Accessibility area');
     assert.equal(await run(`![...document.querySelectorAll('table.cc-a11y-table, table.cc-issues--a11y')].some((t) => t.closest('.pg-par-card').querySelector('[data-pick-start], input.cc-pick, .cc-pick-bar'))`), true, 'no Pick rows in a component\'s Accessibility area');
     await run(`location.hash = '#rules'`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules [data-pick-start]') && [...document.querySelectorAll('#rules [data-pick-start]')].some((b) => b.closest('.pg-par-card').querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'))`, { attempts: 300 }), true, 'an open Rules row');
+    // And the table still before its rows are copied: a result that comes late draws the rows again, which takes the
+    // copies with it (on a slow Windows runner it came between the copy and the next read), and it came between the clicks.
+    await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
+    assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
     const CARD = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
     // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw.
     assert.equal(await waitForTrue(send, sessionId, `(() => { const c = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = c && c.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (!tr) return false; tr.after(tr.cloneNode(true), tr.cloneNode(true)); return true; })()`, { attempts: 300 }), true, 'an open Rules row');
     assert.equal(await waitForTrue(send, sessionId, `!!(${CARD})`, { attempts: 300 }), true, 'Pick rows over a Rules table');
     assert.equal(await run(`(${CARD}).querySelectorAll('input.cc-pick').length`), 0, 'no ticks until picking starts');
-    // And the table still: a result that comes late draws rows again, and on a busy machine it came between the clicks.
-    await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
-    assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
     await run(`(${CARD}).querySelector('[data-pick-start]').click()`);
     // A tick on every open row, none on a row with nothing to fix.
     assert.equal(await waitForTrue(send, sessionId, `(() => { const c = ${CARD}; const open = [...c.querySelectorAll('table.cc-issues tbody tr[data-row-detail]')].filter((tr) => /^(todo|check)$/.test(tr.dataset.status) && !tr.hasAttribute('data-extra')); return open.length > 0 && open.every((tr) => tr.querySelector('input.cc-pick')) && !c.querySelector('tbody tr[data-status="done"] input.cc-pick'); })()`, { attempts: 200 }), true, 'a tick on every open row');
