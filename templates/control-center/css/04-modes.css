@@ -109,7 +109,7 @@
 /* The Tokens page's downloads, at the right of its title: the button with a chip menu's sides (.cc-chip), and the list
    opening to the left, under it. CSS's and SCSS's marks are drawn small inside their box, so they are one step larger. */
 .cc-tk-dl > .cc-btn { padding-left: calc(var(--cc-cell-x) + var(--cc-space-xxs)); padding-right: calc(var(--cc-cell-x) + var(--cc-space-xxs)); }
-.cc-tk-dl .cc-tk-menu { left: auto; right: 0; min-width: 13rem; width: max-content; }
+:is(.cc-tk-dl, .cc-icon-dl) .cc-tk-menu { left: auto; right: 0; min-width: 13rem; width: max-content; }
 .cc-tk-menu > [data-key="css"] > svg, .cc-tk-menu > [data-key="scss"] > svg { width: calc(var(--cc-mark) + var(--cc-space-xxs)); height: calc(var(--cc-mark) + var(--cc-space-xxs)); }
 .cc-brand-ctl > .cc-mode-diff { position: absolute; top: 100%; margin-top: var(--cc-space-xxs); }
 

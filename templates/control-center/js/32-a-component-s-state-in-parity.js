@@ -385,6 +385,9 @@
     todoLink();
     m.classList.remove('is-parked'); m.hidden = false; m._from = from || null; panelLock();
     m._open = true;
+    // Over every other open panel, as panelShow puts the one it opens: a component opened from a product's panel had slid in
+    // under it (found 10 December 2026).
+    Array.prototype.forEach.call(document.querySelectorAll('.cc-comp-panel'), function (p) { p.classList.toggle('is-top', p === m); });
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (m._open) m.classList.add('is-open'); }); });   // unless closed in the meantime
     m.querySelector('.cc-comp-panel-box').focus({ preventScroll: true });   // the dialog itself, so no ring shows on its close button; Tab reaches it next
   }

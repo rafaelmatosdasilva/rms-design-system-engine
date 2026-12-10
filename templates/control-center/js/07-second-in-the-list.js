@@ -527,7 +527,7 @@
     var sec = section('products', 'Adoption', 'Products', '');
     var LIST = DATA.productList || [];
     if (!LIST.length) {
-      sec.insertAdjacentHTML('beforeend', '<div class="cc-empty" role="status">' + emptyHTML('none', 'No products yet', 'A product shows here once ds-config.json lists it, or once its repository is checked out beside the system and installs it.') + '</div>');
+      sec.insertAdjacentHTML('beforeend', pageNone('products', 'No products yet', 'A product shows here once ds-config.json lists it, or once its repository is checked out beside the system and installs it.'));   // its menu mark, on the Coming soon lines (the owner's, 10 December 2026)
       return;
     }
     navCount('products', LIST.length);
@@ -547,7 +547,7 @@
     // page showing the one it is in: the owner's, 9 December 2026), else the picture it keeps of itself.
     var shotOf = function (x) {
       var p = DATA.productPreviews && DATA.productPreviews[x.key];
-      if (p) return typeof p === 'string' ? { light: p } : { light: p.light, dark: p.dark, accent: p.accent, framed: true };
+      if (p) return typeof p === 'string' ? { light: p } : { light: p.light, dark: p.dark, framed: true };
       var own = x.picture && DATA.products && DATA.products[x.key] && DATA.products[x.key].shot;
       return own ? { light: own } : null;
     };
@@ -555,18 +555,22 @@
       var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };
       return s.light && s.dark ? img(s.light, 'light') + img(s.dark, 'dark') : img(s.light || s.dark);
     };
-    // Preview: the product opened in a window over the control center, the page's shared button with a play mark before its words, on a
-    // row and a card alike (the owner's, 9 December 2026).
+    // Open: the product itself opened in a window over the control center, the page's shared button with a play mark before its
+    // words, on a row, a card and its panel alike. Open, never Preview, since it is the product and not a picture of it (the owner's,
+    // 10 December 2026).
     var previewHTML = function (x, i) {
-      return x.page != null ? sysButton('button', 'Preview', ' data-prod-open="' + i + '" aria-label="' + esc('Preview ' + x.name) + '" title="Open the app in a window"', 'cc-btn--s', null, PLAY_SVG) : '';
+      return x.page != null ? sysButton('button', 'Open', ' data-prod-open="' + i + '" aria-label="' + esc('Open ' + x.name) + '" title="Open the app in a window"', '', null, PLAY_SVG) : '';
     };
+    // When its own code last changed, said as every date on the page is (the owner's, 10 December 2026: the table's last column).
+    var updatedHTML = function (x) { return x.updated ? esc(dayShort(x.updated)) : '<span class="pg-dim">Not known</span>'; };
     var rowHTML = function (x, i) {
       var n = used(x).length;
       return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
         '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + '</td>' +
         '<td>' + releaseHTML(x) + '</td>' +
-        '<td>' + versionHTML(x) + '</td>' +
         '<td>' + (x.findings ? esc(plural(x.findings, 'finding', 'findings')) : '<span class="pg-dim">None</span>') + '</td>' +
+        '<td>' + versionHTML(x) + '</td>' +
+        '<td>' + updatedHTML(x) + '</td>' +
         '<td class="cc-row-go">' + actsHTML(x, i) + '</td></tr>';
     };
     var panel = function (i, from) {
@@ -574,20 +578,23 @@
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
       var card = panelCard, comps = used(x), byHand = x.components.filter(function (c) { return c.figmaOnly; });
       var todo = x.behind ? line('Move it from ' + namePills([x.uses]) + ' to ' + namePills([x.latest]) + '.') : '';
-      var shot = shotOf(x);
-      var body = card('What to do', todo)
-        + card('Components', comps.length ? line(namePills(comps.map(function (c) { return c.name; }))) + line(esc('Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
-        + card('Built by hand', byHand.length ? line(namePills(byHand.map(function (c) { return c.name; }))) + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
+      // The product itself, by the same Open button as its card and row, first under its name and no picture of it (the
+      // owner's, 10 December 2026).
+      // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
+      var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
+        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
+        + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
         + card('Release', line(releaseHTML(x)))
-        + card('Version', line(versionHTML(x)) + (x.uses ? '' : line(esc('Its package.json names no release of the system.'))))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
-        // Try it: its page as it opens, and the button that opens it below, nothing more (the owner's, 9 December 2026).
-        + card('Try it', (shot ? '<figure class="cc-proto-screen">' + shotHTML(shot, x.name + ' as it opens', true) + '</figure>' : '')
-          + (x.page != null ? '<p class="cc-il-line"><button type="button" class="cc-btn cc-btn--s" data-prod-window>Open it</button></p>' : ''), { see: !!shot })
+        + card('Version', line(versionHTML(x)) + (x.uses ? '' : line(esc('Its package.json names no release of the system.'))))
+        + card('Last updated', line(updatedHTML(x)))
         + (x.href ? card('Link', line('<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + esc(x.href) + '</a>')) : '');
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });
-      var winBtn = m.querySelector('[data-prod-window]');
-      if (winBtn) winBtn.addEventListener('click', function () { openWindow(x); });
+      m.querySelector('.cc-row-detail').addEventListener('click', function (e) {
+        var o = e.target.closest('[data-prod-open]'); if (o) { e.preventDefault(); openWindow(x); return; }
+        // A component's chip opens that component's page in the side panel, as a name does on Decisions.
+        var c = e.target.closest('[data-prod-comp]'); if (c) { e.preventDefault(); openComponentPanel(c.getAttribute('data-prod-comp'), '#' + cid(c.getAttribute('data-prod-comp')), '', '', c); }
+      });
       panelShow(m, from);
     };
     // A product opened in a window over the control center (the owner's, 9 December 2026): nothing around it but one
@@ -607,20 +614,20 @@
       };
       if (!needLater('productPages', go)) go();
     };
-    // A card a product: its page as it opens, then its name, its release and its version, and its Preview button.
-    // A tile of the component grid (cgridItemHTML), as Components' are: its web app framed on a backdrop tinted with its own
-    // accent (the owner's, 10 December 2026), else the picture it keeps of itself; its name, its release and version, and
-    // its Preview button. A box, not a link, since it holds a button: its name is the link, a click elsewhere opens it too.
+    // A card a product: its page as it opens, then its name, its release and its version, and its Open button.
+    // A tile of the component grid (cgridItemHTML), as Components' are: its web app framed on a plain, neutral ground (the
+    // owner's, 10 December 2026), else the picture it keeps of itself; its name, its release and version, and its Open button. A box, not a link, since it holds a button: its name is the link, a click elsewhere opens it too.
     var cardHTML = function (x, i) {
-      var shot = shotOf(x), tint = shot && /^#[0-9a-f]{6}$/i.test(shot.accent || '') ? ' style="--cc-prod-accent: ' + shot.accent + '"' : '';
+      var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
-        stageCls: 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''), stageAttrs: tint + ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
+        stageCls: 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its release's dot, its words kept for the ear and the pointer, then its version.
         after: '<p class="cc-prod-meta">' + dotOnly(x) + ' <span class="pg-dim">' + esc([x.uses, x.findings ? plural(x.findings, 'finding', 'findings') : null].filter(Boolean).join(' · ')) + '</span></p>'
+          // Open over its picture's lower right corner, apart from the name's arrow (the owner's, 10 December 2026).
           + (x.page != null ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
     };
-    sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th><th>Components</th><th>Release</th><th>Version</th><th>Findings</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
+    sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th><th>Components</th><th>Release</th><th>Findings</th><th>Version</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
       + '<div class="cc-card-grid cc-cgrid cc-prod-grid">' + LIST.map(cardHTML).join('') + '</div>');   // the component grid, as Components'
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-prod-row'), tr); };
     sec.addEventListener('click', function (e) {

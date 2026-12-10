@@ -42,18 +42,19 @@ test('in the browser: rows picked, every row like them added, and one plan group
     assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#accessibility tr[data-status="pending"]') && document.querySelectorAll('#accessibility table.cc-issues tbody tr[data-status="todo"]').length > 2`, { attempts: 600 }), true, 'open rows on the Accessibility page');
     assert.equal(await run(NONE('#accessibility')), true, 'no Pick rows on the Accessibility page');
     await run(`location.hash = '#c-button/accessibility'`);
-    assert.equal(await waitForTrue(send, sessionId, `[...document.querySelectorAll('#c-button table.cc-a11y-table, #c-button table.cc-issues--a11y')].some((t) => t.offsetParent && t.querySelector('tbody tr[data-status="todo"]'))`, { attempts: 600 }), true, 'open rows in a component\'s Accessibility area');
+    assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#c-button tr[data-status="pending"]') && [...document.querySelectorAll('#c-button table.cc-a11y-table, #c-button table.cc-issues--a11y')].some((t) => t.offsetParent && t.querySelector('tbody tr[data-status="todo"]'))`, { attempts: 600 }), true, 'open rows in a component\'s Accessibility area');
     assert.equal(await run(`![...document.querySelectorAll('table.cc-a11y-table, table.cc-issues--a11y')].some((t) => t.closest('.pg-par-card').querySelector('[data-pick-start], input.cc-pick, .cc-pick-bar'))`), true, 'no Pick rows in a component\'s Accessibility area');
     await run(`location.hash = '#rules'`);
+    // The page still first: a result that comes late draws rows again, the rows added below with them, and on a busy
+    // machine it came between the clicks (the screens' accessibility results before it, a Linux run, 10 December 2026).
+    await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
+    assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
     const CARD = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
     // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw. Added
     // again whenever a result that comes late draws the table afresh without them (a slow Windows machine did, after
     // they were added once, and the three rows never came).
     assert.equal(await waitForTrue(send, sessionId, `(() => { if (${CARD}) return true; const c = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = c && c.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); return !!(${CARD}); })()`, { attempts: 300 }), true, 'Pick rows over a Rules table, three open rows in it');
     assert.equal(await run(`(${CARD}).querySelectorAll('input.cc-pick').length`), 0, 'no ticks until picking starts');
-    // And the table still: a result that comes late draws rows again, and on a busy machine it came between the clicks.
-    await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
-    assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
     // Picking started, and started again if a result that comes later still draws the card afresh: a second of quiet
     // was not always the end of them, and a card drawn again has its copied rows and its picking gone.
     const PICKING = `(() => { const c = ${CARD}; if (!c) { const f = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = f && f.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); return false; } if (!c.querySelector('table.is-picking')) { c.querySelector('[data-pick-start]').click(); return false; } return true; })()`;
