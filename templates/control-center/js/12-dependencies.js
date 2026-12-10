@@ -708,15 +708,18 @@
     // The search is the columns' own, as the Components list finds (the owner's, 3 December 2026): the first column's
     // finds any token or component to choose, the ones that reach the most first, and each other column's narrows its
     // own nodes.
+    // A press on a node the search found keeps the search, so the node is there to be chosen (the owner's, 10 December
+    // 2026: it emptied on the press and the node went before the click).
+    var inCol = function (col) { return function (t) { return col.contains(t); }; };
     var finders = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.querySelectorAll('.cc-dep-col');
       Array.prototype.forEach.call(hs, function (h, i) {
         var col = cs[i]; if (!col || !col.querySelector('.cc-dep-node')) return;   // a column with nothing in it has nothing to find
         // The first column finds in its own list, a token or a component as the List filter says (the owner's, 6 December
         // 2026); Enter chooses the first one found.
-        if (!i) { var kind0 = listing(); columnFind(h, 'Find a ' + kind0, { input: function (w) { narrow(col, w, kind0 + 's'); }, enter: function () { var f = col.querySelector('.cc-dep-node:not([hidden]) [data-dep]'); if (f) f.click(); } }); return; }
+        if (!i) { var kind0 = listing(); columnFind(h, 'Find a ' + kind0, { input: function (w) { narrow(col, w, kind0 + 's'); }, keep: inCol(col), enter: function () { var f = col.querySelector('.cc-dep-node:not([hidden]) [data-dep]'); if (f) f.click(); } }); return; }
         var say = h.querySelector('.cc-dep-col-label').textContent.toLowerCase();
-        columnFind(h, 'Find in ' + say, { input: function (w) { narrow(col, w, say); } });
+        columnFind(h, 'Find in ' + say, { input: function (w) { narrow(col, w, say); }, keep: inCol(col) });
       });
     };
     // A column narrowed to the nodes whose name holds what was typed; nothing found says so, as the Components list does
