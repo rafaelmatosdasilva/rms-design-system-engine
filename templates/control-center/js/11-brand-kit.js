@@ -2332,12 +2332,23 @@
       // 7 December 2026: "Start from", the map's origin).
       var listChip = state.view === 'map' && tkMapHost.draw ? '<span class="cc-chips" role="group" aria-label="Map">' + tkChip('list', 'Start from', state.list === 'components' ? 'Components' : 'Tokens', tkOpt('list', 'tokens', 'Tokens', mapN.tokens, state.list !== 'components') + tkOpt('list', 'components', 'Components', mapN.components, state.list === 'components')).replace('aria-pressed="true"', 'aria-pressed="false"')
         + tkChip('sort', 'Sort', state.sort === 'az' ? 'A\u2013Z' : 'Most used', tkOpt('sort', '', 'Most used', null, state.sort !== 'az') + tkOpt('sort', 'az', 'A\u2013Z', null, state.sort === 'az')).replace('aria-pressed="true"', 'aria-pressed="false"') + '</span>' : '';
-      tkBar.innerHTML = (tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
+      tkBarPut((tkMapHost.draw ? viewSwitch : '') + listChip + '<span class="cc-chips" role="group" aria-label="Filter"' + (state.view === 'map' ? ' hidden' : '') + '>'
         + tkChip('mod', 'Modifier', state.mod === 'all' ? '' : state.mod, modList, nShown)   // All is where it starts, so not shown as a choice made (the owner's, 3 December 2026)
         + tkChip('group', 'Group', state.group ? state.group.split('/').join(' \u203a ') : '', groupList, nShown)
         + tkChip('kind', 'Type', state.kind || '', typeList, nShown)
         + '<button type="button" class="cc-mx-clear" data-tkf-clear' + (on ? '' : ' hidden') + '>Clear filters</button></span>'
-        ;   // how the code switches a modifier is said in its list, under its name, not beside the bar
+        );   // how the code switches a modifier is said in its list, under its name, not beside the bar
+    };
+    // The bar written part by part, a part put in again only when what it says has changed: typing in the Name search
+    // changes the chips' counts, never the view switch, and rewriting the whole bar on every key made the switch blink
+    // (the owner's, 10 December 2026).
+    var tkBarPut = function (html) {
+      var box = document.createElement('div'); box.innerHTML = html;
+      var news = Array.prototype.slice.call(box.children), olds = Array.prototype.slice.call(tkBar.children);
+      if (news.length !== olds.length || olds.some(function (o) { return o._tkHTML == null; })) {
+        tkBar.innerHTML = html; Array.prototype.forEach.call(tkBar.children, function (c, i) { c._tkHTML = news[i].outerHTML; }); return;
+      }
+      news.forEach(function (n, i) { var html1 = n.outerHTML; if (olds[i]._tkHTML === html1) return; n._tkHTML = html1; tkBar.replaceChild(n, olds[i]); });
     };
     tkBar.addEventListener('click', function (e) {
       var vb = e.target.closest('[data-tk-view]'); if (vb) { var v = vb.getAttribute('data-tk-view'); if (v !== state.view) { state.view = v; if (v === 'map' && tkMapHost.pick) tkMapHost.pick(null); draw(); } return; }   // the map always opens on its start, nothing chosen (the owner's, 6 December 2026)
@@ -2374,6 +2385,7 @@
       list.insertAdjacentHTML('beforeend', q ? hits.slice(0, 40).map(function (g) { return tkOpt('group', g, g.split('/').join(' \u203a '), seen[g], state.group === g); }).join('') : '');
     });
     var draw = function () {
+      if (tkNameFind._f && tkNameFind._open) tkNameFind._f.hush();   // the open search held still while the page is drawn again (columnFind)
       if (!state.coll || TK_COLLS.indexOf(state.coll) < 0) state.coll = TK_COLLS[0] || '';   // always one collection, as in Figma
       // A table a collection, its modes as columns, its tokens under a row naming their group (spacing / gap).
       // Modes as columns (the owner's, 1 December 2026): tokens of different modifiers never share one table, so each
@@ -2396,18 +2408,31 @@
       var onMap = state.view === 'map' && !!tkMapHost.draw;
       tables.hidden = onMap; mapBox.hidden = !onMap;
       if (onMap) { tkMapHost.draw(); tkLink(); stickHeight(tk); return; }   // the map draws itself, the table waits
-      tables.innerHTML = !shown.length ? (tkNameFind._open ? '<div class="pg-inspect cc-token-card cc-tk-table"><table><thead><tr><th scope="col" class="cc-token-name-col">Name</th></tr></thead></table></div><div class="cc-cards-none">' + searchEmptyHTML('tokens') + '</div>' : '<p class="cc-info cc-area-na">No token matches.</p>') : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
-      tkHeadRoom(tables); setTimeout(tkNameFind, 0);   // once the page's sorter has made Name a button (35), its search mark beside it, as Components'
+      // Nothing found keeps the Name head as wide as it was, an empty head beside it taking the rest, so the search in it
+      // never spreads across the page (the owner's, 10 December 2026).
+      var finder = tkNameFind._f, typing = !!finder && document.activeElement === finder.q, wasName = tables.querySelector('th.cc-token-name-col'), nameW = tkNameFind._open && wasName ? Math.round(wasName.getBoundingClientRect().width) : 0;
+      tables.innerHTML = !shown.length ? (tkNameFind._open ? '<div class="pg-inspect cc-token-card cc-tk-table cc-tk-none-head"><table><thead><tr><th scope="col" class="cc-token-name-col"' + (nameW ? ' style="width:' + nameW + 'px"' : '') + '>Name</th><th aria-hidden="true"></th></tr></thead></table></div><div class="cc-cards-none">' + searchEmptyHTML('tokens') + '</div>' : '<p class="cc-info cc-area-na">No token matches.</p>') : (state.mod === 'all' ? allMods() : tkTablesHTML(cut, shown.length, state.mod === 'none')) + (shown.length > cut.length ? '<div class="cc-tk-more">' + pillsMore(shown.length - cut.length, 'data-tk-more') + '</div>' : '');
+      tkHeadRoom(tables);
+      // Once the page's sorter has made Name a button (35), its search mark beside it, as Components'. While it finds, the
+      // sorter is run at once and the open search carried into the new head in the same moment, so nothing blinks as it narrows.
+      if (finder && tkNameFind._open && typeof sortTables === 'function') { sortTables(tables); tkNameFind(typing); } else setTimeout(tkNameFind, 0);
       tkLink(); stickHeight(tk);
     };
     // Name finds, as Components' does (the owner's, 7 December 2026): the search mark in the first table's Name head,
     // what is typed narrowing every table by a token's name (state.q, every row, not only those drawn). The tables are
     // drawn again as it narrows, the field open again over them where it was, with what was typed.
-    var tkNameFind = function () {
+    // One search, made once and carried into each Name head drawn after (columnFind's move). A press on what it found (a
+    // row, the token's panel it opens) keeps it, as Components' does: the row stays to be chosen.
+    var tkNameFind = function (typing) {
       var th = tables.querySelector('th.cc-token-name-col'); if (!th || th.querySelector('.cc-col-find-btn') || typeof columnFind !== 'function') return;
-      var later = null, f = columnFind(th, 'Find a token', {
+      if (tkNameFind._f) { tkNameFind._f.move(th, typing === true); return; }
+      var later = null, f = tkNameFind._f = columnFind(th, 'Find a token', {
         hold: function (on) { tkNameFind._open = on; },
-        input: function (w) { if (w === (state.q || '').toLowerCase()) return; state.q = w; clearTimeout(later); later = setTimeout(function () { th.classList.remove('is-finding'); draw(); }, 0); }
+        // The tables drawn again once typing pauses, never on every key: a large system's took a second a key, the page
+        // still while it drew (the owner's, 10 December 2026).
+        input: function (w) { if (w === (state.q || '').toLowerCase()) return; state.q = w; clearTimeout(later); later = setTimeout(draw, w ? 150 : 0); },
+        fixed: true,
+        keep: function (t) { return !!t.closest && (tables.contains(t) || !!t.closest('#cc-tk-panel')); }
       });
       if (!tkNameFind._open) return;
       th.querySelector('.cc-col-find-btn').click();
@@ -2426,7 +2451,7 @@
         var fresh = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens', sort: '' };
         var moved = Object.keys(fresh).some(function (k) { return (state[k] || '') !== (fresh[k] || ''); }) || !!tkLevel || !!state.mapAt || !!(tkMapHost && tkMapHost.focusId && tkMapHost.focusId());
         if (!moved) return;
-        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = ''; tkNameFind._open = false;
+        Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; }); state.mapAt = null; tkLevel = ''; tkNameFind._open = false; if (tkNameFind._f) tkNameFind._f.shut(false);
         if (tkMapHost && tkMapHost.pick) tkMapHost.pick(null);
         tkRun(); return;   // drawn when the page next shows
       }

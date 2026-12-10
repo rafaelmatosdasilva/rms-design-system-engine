@@ -707,6 +707,7 @@
     // the screen's element and its fit, to call again when the box changes size.
     axes: AXES,   // the system's modes: each { attr, colour, values: [{ label, value }] }
     icons: { figma: FIGMA_SVG }, navMarks: NAV_MARK,   // the menu's marks, so a module draws the same ones
+    underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
     brandChoice: BRAND_CTL,   // the Theme choice: { select, set(brand), refresh(), sync() }, when the system has brands
     screens: DATA.showroom || [],

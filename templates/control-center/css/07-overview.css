@@ -274,6 +274,7 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
    3 December 2026); the field takes its column's width, never more */
 .cc-col-find:not(#cc-none) { width: 100%; max-width: none; }
 .cc-col-find > .cc-input { min-width: 0; }
+.cc-col-find.cc-no-ease, .cc-col-find.cc-no-ease * { transition: none !important; }   /* moved into a head drawn again: no easing from its unfocused look (the owner's, 10 December 2026) */
 .cc-col-find:not(#cc-none) { font-family: var(--cc-font-text); }   /* what is typed reads as the page's search does, not as the head's label */
 .cc-col-find > .cc-input:not(#cc-none) { font-weight: normal; }   /* typed as the page's search is, not in the head's weight */
 /* The column's search fades in, its mark gliding into it (columnFind's glide; the owner's, 8 December 2026: a fade, not a reveal from the side, the mark never hidden) */
