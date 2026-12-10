@@ -81,14 +81,17 @@ test('a large library\'s long names, large type and lifted bars draw clean on th
   edit('figma/structure.snapshot.json', (s) => { s.components[COMP] = { h: 24, defaultVariant: '', variants: {} }; });
   edit('figma/props.snapshot.json', (p) => { p[COMP] = { nodeId: '4:1', properties: {}, annotations: [] }; });
   edit('ds-config.json', (c) => { c.componentFiles[COMP] = 'components/HbGroupby.vue'; });
+  // A release, so the Components list shows each component's version beside its long name, as a real library's does.
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'the library'); git('tag', 'v2.11.01');
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--quick', '--force'], { cwd: dir, encoding: 'utf8', timeout: 600000 });
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
   const comp = `c-${COMP.replace(/\//g, '-')}`;
-  const r = await checkPages(page, { pages: ['tokens', 'identity', 'typography', 'documentation', comp] });
+  const r = await checkPages(page, { pages: ['tokens', 'identity', 'typography', 'documentation', 'components', comp] });
   assert.ok(!r.why, r.why);
   assert.deepEqual(r.missed, []);
-  assert.deepEqual(r.pages.map((p) => p.page).sort(), ['documentation', 'identity', 'tokens', 'typography', comp].sort(), 'each page with a long name was read');
+  assert.deepEqual(r.pages.map((p) => p.page).sort(), ['components', 'documentation', 'identity', 'tokens', 'typography', comp].sort(), 'each page with a long name was read');
   const faults = r.pages.flatMap((p) => p.findings.map((f) => `#${p.page}: ${faultLine(f)}`));
   assert.deepEqual(faults, [], (await pageFaultLines(r)).join('\n'));
 });
