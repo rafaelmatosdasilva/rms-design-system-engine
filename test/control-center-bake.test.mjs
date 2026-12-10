@@ -159,3 +159,13 @@ test('a page built without trying its accessibility carries the saved results: t
   const baked = JSON.parse(new RegExp(`<script id="${BAKED_ID}" type="application/json">([\\s\\S]*?)</script>`).exec(readPage(join(dir, '.design-system-engine-out', 'control-center', 'index.html')))[1]);
   assert.deepEqual(baked, { at: '2026-01-01T00:00:00.000Z', themes: { default: { button: { sig: 'x.y', live: { ran: {} }, items: [] } } } });
 });
+
+test('pages try at once only as many as the machine\'s memory holds', async () => {
+  const { jobsFor } = await import('../lib/control-center-bake.mjs');
+  const GB = 1024 ** 3;
+  assert.equal(jobsFor({ cores: 8, memory: 8 * GB }), 1, 'an 8 GB laptop: one page at a time');
+  assert.equal(jobsFor({ cores: 8, memory: 16 * GB }), 1, 'a 16 GB laptop: one, never four that swap');
+  assert.equal(jobsFor({ cores: 12, memory: 32 * GB }), 3);
+  assert.equal(jobsFor({ cores: 2, memory: 64 * GB }), 2, 'never more than its cores');
+  assert.equal(jobsFor({ cores: 16, memory: 128 * GB }), 4, 'never more than four');
+});

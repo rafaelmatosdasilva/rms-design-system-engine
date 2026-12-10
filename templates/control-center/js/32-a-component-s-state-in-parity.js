@@ -152,9 +152,16 @@
     };
     set();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(set);
-    addEventListener('resize', set);
-    if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(tiles.parentElement || tiles);
+    // One resize listener for every set of tiles, and those no longer in the page let go each time another is fitted:
+    // a listener and a watcher each, kept, held every component page the accessibility sweep had tried and let go,
+    // and a large system's sweep grew to some 6 GB.
+    FITS = FITS.filter(function (f) { if (f.tiles.isConnected) return true; if (f.ro) f.ro.disconnect(); return false; });
+    var ro = typeof ResizeObserver === 'function' ? new ResizeObserver(set) : null;
+    if (ro) ro.observe(tiles.parentElement || tiles);
+    FITS.push({ tiles: tiles, set: set, ro: ro });
+    if (!fitTiles.listening) { fitTiles.listening = true; addEventListener('resize', function () { FITS.forEach(function (f) { f.set(); }); }); }
   }
+  var FITS = [];
 
   function fillHealth(mx) {
     if (!hl || !mx) return;

@@ -377,6 +377,12 @@ var pgSelN = 0;
   }
 
   function buildCard(c) {
+    // What the page listens to and watches outside its own section (the document, the window), each registered here, so
+    // the page let go (dropBuilt) takes them with it: kept, each tried component left its page and some 27,000 elements
+    // held by them, and a large system's sweep grew to some 6 GB, past what a 16 GB laptop gives it with three others.
+    var offs = [];
+    var onG = function (t, type, fn, opts) { t.addEventListener(type, fn, opts); offs.push(function () { t.removeEventListener(type, fn, opts); }); };
+    var watchG = function (mo) { offs.push(function () { mo.disconnect(); }); return mo; };
     var props = c.controls || [];
     // An option pair the component never takes (its contract's neverTogether): the pair that choosing label=v would
     // make with what is set (state), else null.
@@ -423,6 +429,7 @@ var pgSelN = 0;
     // drew, instead of running through each one (the owner's, 8 December 2026).
     function writeLink() { if (ALL || probing || drawingVariants || checking || hashParts().id !== sec.id) return; if (!areaNow && hashParts().area) return; var h = linkFor(); if (h !== location.hash) history.replaceState(null, '', h); }
     var sec = document.createElement('section'); sec.id = cid(c.name); sec.className = 'cc-section pg-card-section';
+    sec._offs = offs;   // what it listens to outside itself, let go with it (dropBuilt)
     if (!ALL && hashParts().id === sec.id) fromLink(hashParts().q);
     var facts = factsOf(c), states = componentStates(c);
     // Its documentation: Figma's description and annotations first, then the code's own note.
@@ -620,7 +627,7 @@ var pgSelN = 0;
       var storyScrollQ = false;
       storyBox.addEventListener('scroll', function () { if (!inspecting || storyScrollQ) return; storyScrollQ = true; requestAnimationFrame(function () { storyScrollQ = false; drawAnatomy(); }); }, { passive: true });
       storyIfr.addEventListener('load', function () { if (!FAR) storyWhenDrawn(0); });
-      if (FAR) window.addEventListener('message', function (e) {
+      if (FAR) onG(window, 'message', function (e) {
         if (!storyIfr || e.source !== storyIfr.contentWindow) return;
         var m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
         var ev = m && m.key === 'storybook-channel' && m.event, a = ev && (ev.args || [])[0];
@@ -968,12 +975,12 @@ var pgSelN = 0;
       // follow it at once and again as it settles.
       var wSoon = function () { placeW(); setTimeout(placeW, 250); setTimeout(placeW, 700); };
       if (window.MutationObserver) {
-        new MutationObserver(wSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-color', 'data-size', 'data-cc-scheme'] });
+        watchG(new MutationObserver(wSoon)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-color', 'data-size', 'data-cc-scheme'] });
         var wCard = sec.querySelector('.pg-preview-card'); if (wCard) new MutationObserver(wSoon).observe(wCard, { attributes: true, attributeFilter: ['style', 'class'] });
         new MutationObserver(wSoon).observe(preview, { attributes: true, attributeFilter: ['style', 'class'] });
       }
       wCol.addEventListener('transitionend', placeW);
-      window.addEventListener('cc:bars', placeW);
+      onG(window, 'cc:bars', placeW);
     }
     if (wReset) wReset.addEventListener('click', function () { showWidth('fit'); });
     var dockTools = sec.querySelector('.pg-stage-tools');
@@ -2097,7 +2104,7 @@ var pgSelN = 0;
       [function (a) { return a.scoped && a.attr === 'data-size'; }, function (a) { return a.scoped && a.attr !== 'data-size'; }].forEach(function (which, i) {
         if (!AXES.some(which)) return;
         var row = SGModes.controls(preview, function () { refresh(); if (inspecting) requestAnimationFrame(drawAnatomy); }, which);
-        slots[i].appendChild(row); SGModes.register(row);
+        slots[i].appendChild(row); offs.push(SGModes.register(row));   // let go with its page
         // In the dock's field: a select drawn without a frame of its own (the shared in-field look).
         if (!slots[i].classList.contains('pg-stage-size')) Array.prototype.forEach.call(row.querySelectorAll('.cc-select-wrap'), function (w) { w.classList.add('cc-select-wrap--in-field'); });   // the size, at the top left, a select of its own (the owner's, 8 December 2026)
       });
@@ -2135,7 +2142,7 @@ var pgSelN = 0;
         };
         requestAnimationFrame(back);
       };
-      document.addEventListener('click', keep, true); document.addEventListener('change', keep, true); document.addEventListener('input', keep, true);
+      onG(document, 'click', keep, true); onG(document, 'change', keep, true); onG(document, 'input', keep, true);
     })();
     bottomBar();
     // The tools down the left start under the bar, however many lines the bar takes.
@@ -2569,7 +2576,7 @@ var pgSelN = 0;
       anatBox.addEventListener('scroll', anatDim, { passive: true });
       // Ctrl or Cmd with 0: back to 100%, while the pointer or the focus is on this stage (the browser's own zoom
       // otherwise), as a browser and Figma do (the owner's, 8 December 2026).
-      document.addEventListener('keydown', function (e) {
+      onG(document, 'keydown', function (e) {
         if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== '0' || anatZoom === 1 || !sec.isConnected) return;
         if (!stageCol.matches(':hover') && !stageCol.contains(document.activeElement)) return;
         e.preventDefault(); zoomTo(1);
@@ -2580,12 +2587,12 @@ var pgSelN = 0;
       var typing = function (el) { return !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable); };
       var panBox = function () { return inspecting ? anatBox : (frame && !frame.hidden ? frame : preview); };
       var panReady = function (on) { spaceDown = on; stageCol.classList.toggle('pg-pan-ready', on); if (!on && !panFrom) stageCol.classList.remove('pg-panning'); };
-      document.addEventListener('keydown', function (e) {
+      onG(document, 'keydown', function (e) {
         if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || typing(document.activeElement) || !sec.isConnected || !stageCol.matches(':hover')) return;
         e.preventDefault(); if (!spaceDown) panReady(true);
       });
-      document.addEventListener('keyup', function (e) { if (e.key === ' ' && spaceDown) { e.preventDefault(); panReady(false); } });
-      window.addEventListener('blur', function () { panReady(false); });
+      onG(document, 'keyup', function (e) { if (e.key === ' ' && spaceDown) { e.preventDefault(); panReady(false); } });
+      onG(window, 'blur', function () { panReady(false); });
       stageCol.addEventListener('pointerdown', function (e) {
         if (!spaceDown || e.button !== 0) return;
         e.preventDefault(); e.stopPropagation();
