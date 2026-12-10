@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, cpSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget, tempDir } from './helpers.mjs';
 import {
@@ -419,10 +418,12 @@ test('a browser that closes partway costs the part it was on, not the run: a new
   });
   const urls = ['p1.html', 'p2.html', 'p3.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
   // --shard 0/1: one run that says each page as it starts it.
-  const child = spawn(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--shard', '0/1', '--json-out', join(dir, 'a11y.json')], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+  // The check's own temp folder, where its browser keeps its profile and names its port.
+  const tmp = tempDir('closes-');
+  const child = spawn(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--shard', '0/1', '--json-out', join(dir, 'a11y.json')], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp } });
   let out = '', closed = false;
   const closeBrowser = async () => {
-    const profile = readdirSync(tmpdir()).filter((d) => d.startsWith(`rms-chrome-${child.pid}-a11y-check-`)).map((d) => join(tmpdir(), d)).find((d) => existsSync(join(d, 'DevToolsActivePort')));
+    const profile = readdirSync(tmp).filter((d) => d.startsWith(`rms-chrome-${child.pid}-a11y-check-`)).map((d) => join(tmp, d)).find((d) => existsSync(join(d, 'DevToolsActivePort')));
     const [port, path] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/);
     const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
     await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
