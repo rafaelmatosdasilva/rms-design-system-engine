@@ -527,7 +527,7 @@
     var sec = section('products', 'Adoption', 'Products', '');
     var LIST = DATA.productList || [];
     if (!LIST.length) {
-      sec.insertAdjacentHTML('beforeend', '<div class="cc-empty" role="status">' + emptyHTML('none', 'No products yet', 'A product shows here once ds-config.json lists it, or once its repository is checked out beside the system and installs it.') + '</div>');
+      sec.insertAdjacentHTML('beforeend', pageNone('products', 'No products yet', 'A product shows here once ds-config.json lists it, or once its repository is checked out beside the system and installs it.'));   // its menu mark, on the Coming soon lines (the owner's, 10 December 2026)
       return;
     }
     navCount('products', LIST.length);
