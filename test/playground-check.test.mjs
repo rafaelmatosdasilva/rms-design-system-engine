@@ -21,6 +21,15 @@ test('a text field and a control drawn only beside another prop are no option li
   assert.deepEqual(playgroundFindings([{ name: 'chip', controls: [SIZE, label, align], renders }]), []);
 });
 
+test("Figma's option and the code's value are one when only their case differs: Quiet drawn is quiet drawn", () => {
+  const tone = { label: 'Tone', prop: 'tone', type: 'VARIANT', default: 'quiet', options: [{ label: 'quiet' }, { label: 'loud' }] };
+  const drawn = (loud) => [{ label: 'default', props: { Tone: 'Quiet' }, markup: '<div class="tile tile--quiet"></div>' },
+    { label: 'Tone=Loud', props: { Tone: 'Loud' }, markup: `<div class="tile tile--${loud}"></div>` }];
+  assert.deepEqual(playgroundFindings([{ name: 'tile', controls: [tone], renders: drawn('loud') }]), []);
+  const same = playgroundFindings([{ name: 'tile', controls: [tone], renders: drawn('quiet') }]);
+  assert.deepEqual(same.map((f) => f.kind), ['same-drawing'], 'two options drawn alike are still said');
+});
+
 test('a component with no drawn cases is held only to its defaults', () => {
   assert.deepEqual(playgroundFindings([{ name: 'chip', controls: [{ ...SIZE, default: 'm' }] }]).map((f) => f.kind), ['default-not-option']);
 });

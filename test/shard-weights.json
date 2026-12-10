@@ -39,6 +39,7 @@
   "authority.test.mjs": 0,
   "auto-build.test.mjs": 1.1,
   "awkward-frameworks.test.mjs": 120,
+  "awkward-tokens.test.mjs": 150,
   "awkward-vue-sweep.test.mjs": 150,
   "awkward-vue.test.mjs": 240,
   "badge-svg.test.mjs": 0,

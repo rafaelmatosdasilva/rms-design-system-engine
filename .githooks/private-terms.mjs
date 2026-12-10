@@ -302,7 +302,9 @@ export function projectTerms(root) {
           for (const o of p?.variantOptions ?? p?.options ?? []) name(o, `${from} option`);
           if (typeof p?.defaultValue === 'string' && p.type === 'VARIANT') name(p.defaultValue, `${from} option`);
         }
-        for (const s of c.parts ?? c.children ?? []) name(typeof s === 'string' ? s : s?.name, `${from} part`);
+        // Parts listed, or keyed by their names (a structure snapshot's parts): each one's name either way.
+        const parts = c.parts ?? c.children ?? [];
+        for (const s of Array.isArray(parts) ? parts : isObj(parts) ? Object.entries(parts).map(([k, v]) => (isObj(v) && typeof v.name === 'string' ? v.name : k)) : []) name(typeof s === 'string' ? s : s?.name, `${from} part`);
       }
     }
   }

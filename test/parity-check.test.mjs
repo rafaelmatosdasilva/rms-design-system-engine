@@ -27,6 +27,19 @@ test('[regression] a color token whose CSS var diverges from Figma fails', () =>
   assert.equal(code, 1, out);
 });
 
+test('[bugfix] a system with many ramps: a token through --neutral-200 is read as Neutral 200, never another hue\'s 200', () => {
+  const prim = { 'primitives/Neutral 200': '#cac7c4', 'primitives/Indigo 200': '#eaa4c7', 'primitives/Ocean Blue 200': '#a4c7ea' };
+  const { code, out } = runGate(GATE, {
+    'ds-config.json': { paths, figma: { colorCollection: 'Color' } },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --neutral-200: #cac7c4; --indigo-200: #eaa4c7; --ocean-blue-200: #a4c7ea; --surface: var(--neutral-200); --accent: var(--indigo-200); }',
+    'figma-vars.snapshot.json': { primitives: { light: prim }, color: { light: { 'surface/color': '#cac7c4', 'accent/color': '#eaa4c7' } },
+      aliases: { light: { 'surface/color': ['primitives/Neutral 200'], 'accent/color': ['primitives/Indigo 200'] } } },
+  });
+  assert.equal(code, 0, out);
+  assert.doesNotMatch(out, /surface .*should resolve/);
+});
+
 test('[bugfix] a data-attribute mode override written [data-theme] is found', () => {
   const { code, out } = runGate(GATE, {
     'ds-config.json': { paths, figma: { colorCollection: 'Color', modes: [

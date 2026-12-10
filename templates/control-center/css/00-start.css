@@ -115,6 +115,11 @@
   --cc-ease: 0s;
   --cc-label-colour: color-mix(in srgb, var(--cc-muted), var(--cc-bg) 10%);   /* about 5:1 on white */
 }
+/* Every box of the page's own that scrolls keeps a focus ring's room at its edges: focus brings a control into view
+   by its nearest edge, and one left flush with the box's edge has its ring cut (a tab row, the Playground's panel). At
+   no weight, so a row that keeps more room (the chips, a swipe) keeps its own; a component drawn in the page is not
+   the page's, and scrolls as its code says. */
+:where([class^="cc-"], [class*=" cc-"], [class^="pg-"], [class*=" pg-"]) { scroll-padding: var(--cc-focus-room); }
 /* The dark scheme, by the page's own attribute (data-cc-scheme, set from the device and on every switch): a change of
    attribute makes the browser work every colour out again, where light-dark() left some (a link, a line) in the old
    scheme. As light as the light roles above, so the system's own (CHROME, next) still win. */
