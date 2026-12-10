@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { builtPage, productList, versionOf } from '../lib/product-list.mjs';
+import { aboutOf, builtPage, productList, versionOf } from '../lib/product-list.mjs';
 import { windowSize } from '../lib/product-shots.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -69,4 +69,17 @@ test('a product listed by the system: its name, folder, release against the newe
   const [y] = productList(root, cfg, { plugs: [{ key: 'lab', match: 'acme-lab', name: 'The Lab', href: 'https://example.com/lab' }], latest: '2.0.3' });
   assert.deepEqual([y.key, y.name, y.href, y.behind], ['lab', 'The Lab', 'https://example.com/lab', false], 'the control center\'s own label, and up to date');
   assert.equal('page' in y, false, 'no page given: none said');
+});
+
+test('a product says what it is in its README\'s words, its comments left out, else in its package.json\'s', () => {
+  const dir = tempDir('about-');
+  put(dir, 'README.md', '<!-- a note --><!-- another -->\n# Acme Lab\n\n**Checks every card at once.**\n\nAcme Lab reads [the cards](https://example.com) and\nsays which *break*.\n\n## Use\nmore\n<!-- left open');
+  assert.deepEqual(aboutOf(dir), { line: 'Checks every card at once.', text: 'Acme Lab reads the cards and says which break.' });
+  const open = tempDir('about-open-');
+  put(open, 'README.md', 'Acme reads cards.\n<!-- never closed\nhidden words');
+  assert.deepEqual(aboutOf(open), { text: 'Acme reads cards.' }, 'a comment left open hides what follows it');
+  const bare = tempDir('about-bare-');
+  put(bare, 'package.json', JSON.stringify({ description: 'Acme\'s `card` checker' }));
+  assert.deepEqual(aboutOf(bare), { text: 'Acme\'s card checker' });
+  assert.equal(aboutOf(tempDir('about-none-')), null);
 });
