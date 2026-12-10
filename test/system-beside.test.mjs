@@ -1,10 +1,10 @@
 // A product in a repository of its own, checked out beside the system it installs: an agent working in the product's
 // folder is checked against the system, with nothing listed in the system's setup and the hooks in the product too.
 import { test } from 'node:test';
+import { tempDir } from './helpers.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, cpSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, cpSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { systemRootFor, productDirsBeside } from '../lib/system-beside.mjs';
@@ -15,7 +15,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const page = '<template>\n  <p style="color: #7a00ff">Hi</p>\n</template>\n';
 
 function side() {
-  const parent = mkdtempSync(join(tmpdir(), 'beside-'));
+  const parent = tempDir('beside-');
   const sys = join(parent, 'acme-ds');
   cpSync(join(ENGINE, 'test', 'fixtures', 'demo-ds'), sys, { recursive: true });
   writeFileSync(join(sys, 'package.json'), JSON.stringify({ name: '@acme/ds', version: '1.0.0' }));

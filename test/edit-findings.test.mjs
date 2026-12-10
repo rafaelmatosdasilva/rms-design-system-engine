@@ -2,13 +2,12 @@
 // decides a handoff, from records rather than from the words the hook printed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { editCheckRun } from '../lib/edit-check.mjs';
 import { EDIT_FINDINGS, noteEditFindings, editFindingsNow } from '../lib/edit-findings.mjs';
-import { fixtureProject } from './helpers.mjs';
+import { fixtureProject, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const cfgOf = (dir) => JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
@@ -31,7 +30,7 @@ test('an edit check keeps each finding with its file, line, kind, words, and whe
 });
 
 test('a file\'s list is what stands in it now: a fixed line leaves, a moved one follows, one found again keeps its first time', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'editdata-'));
+  const dir = tempDir('editdata-');
   mkdirSync(join(dir, 'src'));
   writeFileSync(join(dir, 'src', 'Page.vue'), '');
   const page = ['<template>', '  <p style="color: #7a00ff">Hi</p>', '  <ul class="moves"></ul>', '</template>'];
