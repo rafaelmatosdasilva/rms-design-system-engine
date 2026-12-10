@@ -46,16 +46,20 @@ test('in the browser: rows picked, every row like them added, and one plan group
     assert.equal(await run(`![...document.querySelectorAll('table.cc-a11y-table, table.cc-issues--a11y')].some((t) => t.closest('.pg-par-card').querySelector('[data-pick-start], input.cc-pick, .cc-pick-bar'))`), true, 'no Pick rows in a component\'s Accessibility area');
     await run(`location.hash = '#rules'`);
     const CARD = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
-    // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw.
-    assert.equal(await waitForTrue(send, sessionId, `(() => { const c = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = c && c.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (!tr) return false; tr.after(tr.cloneNode(true), tr.cloneNode(true)); return true; })()`, { attempts: 300 }), true, 'an open Rules row');
-    assert.equal(await waitForTrue(send, sessionId, `!!(${CARD})`, { attempts: 300 }), true, 'Pick rows over a Rules table');
+    // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw. Added
+    // again whenever a result that comes late draws the table afresh without them (a slow Windows machine did, after
+    // they were added once, and the three rows never came).
+    assert.equal(await waitForTrue(send, sessionId, `(() => { if (${CARD}) return true; const c = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = c && c.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); return !!(${CARD}); })()`, { attempts: 300 }), true, 'Pick rows over a Rules table, three open rows in it');
     assert.equal(await run(`(${CARD}).querySelectorAll('input.cc-pick').length`), 0, 'no ticks until picking starts');
     // And the table still: a result that comes late draws rows again, and on a busy machine it came between the clicks.
     await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
     assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
-    await run(`(${CARD}).querySelector('[data-pick-start]').click()`);
+    // Picking started, and started again if a result that comes later still draws the card afresh: a second of quiet
+    // was not always the end of them, and a card drawn again has its copied rows and its picking gone.
+    const PICKING = `(() => { const c = ${CARD}; if (!c) { const f = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = f && f.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); return false; } if (!c.querySelector('table.is-picking')) { c.querySelector('[data-pick-start]').click(); return false; } return true; })()`;
+    assert.equal(await waitForTrue(send, sessionId, PICKING, { attempts: 300 }), true, 'picking rows in a Rules table of three open rows');
     // A tick on every open row, none on a row with nothing to fix.
-    assert.equal(await waitForTrue(send, sessionId, `(() => { const c = ${CARD}; const open = [...c.querySelectorAll('table.cc-issues tbody tr[data-row-detail]')].filter((tr) => /^(todo|check)$/.test(tr.dataset.status) && !tr.hasAttribute('data-extra')); return open.length > 0 && open.every((tr) => tr.querySelector('input.cc-pick')) && !c.querySelector('tbody tr[data-status="done"] input.cc-pick'); })()`, { attempts: 200 }), true, 'a tick on every open row');
+    assert.equal(await waitForTrue(send, sessionId, `(() => { if (!${PICKING}) return false; const c = ${CARD}; const open = [...c.querySelectorAll('table.cc-issues tbody tr[data-row-detail]')].filter((tr) => /^(todo|check)$/.test(tr.dataset.status) && !tr.hasAttribute('data-extra')); return open.length > 0 && open.every((tr) => tr.querySelector('input.cc-pick')) && !c.querySelector('tbody tr[data-status="done"] input.cc-pick'); })()`, { attempts: 200 }), true, 'a tick on every open row');
     const send0 = await run(`(${CARD}).querySelector('[data-pick-send]').disabled`);
     assert.equal(send0, true, 'nothing to send before a row is picked');
     // A click on a row ticks it and opens no panel.
