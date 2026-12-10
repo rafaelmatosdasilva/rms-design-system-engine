@@ -112,7 +112,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 /* The view switch and a page's filters share one line, never wrapping (the owner's, 6 December 2026): the switch keeps its
    size, the chips beside it scroll sideways (fading where more of them is), and Components' search shrinks before it goes. */
 .cc-tk-filter:not(#cc-none):not(#cc-none-2), .cc-cards-filter:not(#cc-none):not(#cc-none-2) { flex-wrap: nowrap; }
-:is(.cc-tk-filter, .cc-cards-filter) > .cc-view-switch { flex: none; }
+:is(.cc-tk-filter, .cc-cards-filter, .cc-todo-sum) > .cc-view-switch { flex: none; }
 .cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: calc(var(--cc-space-xxs) + var(--cc-focus-offset) * 2); box-sizing: border-box; }   /* room above and below so the scroll edge never clips a chip's outline or corners */
 .cc-tk-filter > .cc-chips::-webkit-scrollbar { display: none; }
 /* A chip's menu is drawn from inside the scrolling row: while one is open the row neither fades nor clips, as either
@@ -158,15 +158,15 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .cc-cgrid:not(.cc-card-grid--list) > .cc-cgrid-item::before { content: ""; position: absolute; inset: 0 0 calc(-1 * var(--cc-line-width, 1px)) 0; z-index: 2; pointer-events: none; border-left: var(--cc-line-width, 1px) solid var(--cc-line-solid); border-right: var(--cc-line-width, 1px) solid var(--cc-line-solid); }
 /* No line between a tile's drawing and its name: the name sits on the drawing, one tile (the owner's, 9 December 2026). */
 .cc-cgrid:not(.cc-card-grid--list) > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-top: 0; }
-.cc-cgrid:not(.cc-card-grid--list) > a.cc-cgrid-item:is(:hover, :focus-visible):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { z-index: 3; }   /* above its neighbours' lines (theirs at 2), its outline whole */
-.cc-cgrid:not(.cc-card-grid--list) > a.cc-cgrid-item:is(:hover, :focus-visible)::before { border: var(--cc-line-width, 1px) solid var(--cc-cgrid-edge-hover); top: calc(-1 * var(--cc-line-width, 1px)); }   /* the tile under the pointer outlined, over its neighbours' lines */
-.cc-cgrid > a.cc-cgrid-item:not(#cc-none):not(#cc-none-2):is(:hover, :focus-visible) { border-color: var(--cc-cgrid-edge-hover); transform: none; }
-.cc-cgrid > a.cc-cgrid-item:not(#cc-none):not(#cc-none-2)::after { content: none; }   /* the whole tile is the link, in every grid: no arrow, no link inside it */
+.cc-cgrid:not(.cc-card-grid--list) > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { z-index: 3; }   /* above its neighbours' lines (theirs at 2), its outline whole */
+.cc-cgrid:not(.cc-card-grid--list) > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within))::before { border: var(--cc-line-width, 1px) solid var(--cc-cgrid-edge-hover); top: calc(-1 * var(--cc-line-width, 1px)); }   /* the tile under the pointer outlined, over its neighbours' lines */
+.cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)):not(#cc-none):not(#cc-none-2) { border-color: var(--cc-cgrid-edge-hover); transform: none; }
+.cc-cgrid > :is(a.cc-cgrid-item, .cc-cgrid-item--open):not(#cc-none):not(#cc-none-2)::after { content: none; }   /* the whole tile is the link, in every grid: no arrow, no link inside it */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-stage:not(#cc-none):not(#cc-none-2) { position: relative; flex: 1 0 auto; box-sizing: border-box; height: auto; min-height: var(--cc-cgrid-stage-h); border: 0; border-radius: 0; overflow: hidden; contain: layout paint; }
 /* A tile stretched to its row's tallest takes the extra room in its stage, never under its name: every name's area
    the same height (the owner's, 9 December 2026). */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2) { flex: none; display: flex; align-items: baseline; gap: var(--cc-space-s); min-width: 0; margin: 0; padding: var(--cc-cgrid-name-pad); border-top: var(--cc-cgrid-edge); background: transparent; font-size: var(--cc-cgrid-name-size); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); letter-spacing: normal; text-transform: none; text-decoration: none; color: var(--cc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--cc-fast); }
-.cc-cgrid > a.cc-cgrid-item:is(:hover, :focus-visible) > .cc-cgrid-name:not(#cc-none):not(#cc-none-2) { color: var(--cc-text); }   /* the name quiet, full under the pointer */
+.cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name:not(#cc-none):not(#cc-none-2) { color: var(--cc-text); }   /* the name quiet, full under the pointer */
 /* The tables' row arrow at a tile's name's end, quiet, full with the tile's hover as a row's is (the owner's, 9 December
    2026); it takes no height of its own, the name's bar as tall as before. */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts:not(#cc-none) { align-self: center; margin: calc(-1 * var(--cc-space-s)) calc(-1 * var(--cc-space-xs)) calc(-1 * var(--cc-space-s)) auto; flex: none; }

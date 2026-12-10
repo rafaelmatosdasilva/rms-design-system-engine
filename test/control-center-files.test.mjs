@@ -309,6 +309,21 @@ test('what the first screen never shows goes into later files; the data keeps ea
   assert.deepEqual(pageFiles(join(d, 'index.html')).size, files.size + 1, 'published with the page: the page and every file, the later ones too');
 });
 
+// Each product's own built page is a later file too, loaded the first time someone opens one: the list keeps each
+// product's place, its page empty, and reading the page back puts every page where it was. An invented product (Acme).
+test('a product\'s built page goes into a later file of its own; the list keeps its place, empty; read back, the same', () => {
+  const data = { title: 'Acme', components: [], productList: [{ key: 'acme-lab', name: 'Acme Lab', page: '<!doctype html><title>Acme Lab</title>' }, { key: 'acme-ink', name: 'Acme Ink' }] };
+  const { files } = splitPage(pageWith(data), 'index');
+  assert.deepEqual([...files.keys()].filter((f) => /\.later\./.test(f)).map((f) => /index-(\w+)\.later/.exec(f)[1]), ['productPages']);
+  const ctx = { self: {} };
+  runInNewContext(files.get([...files.keys()].find((f) => /\.data\./.test(f))), ctx);
+  const slim = JSON.parse(JSON.stringify(ctx.self.CC_DATA));
+  assert.deepEqual(slim.productList.map((x) => x.page), ['', undefined], 'its page taken out; a product with none stays as it was');
+  const d = tempDir('cc-later-prod-');
+  writeControlCenter(join(d, 'index.html'), pageWith(data));
+  assert.equal(JSON.stringify(pageData(join(d, 'index.html'))), JSON.stringify(data), 'read back: every page where it was');
+});
+
 test('a later file loads with the page when its address shows it at once: a brand chosen, the Showroom, the Documentation page, ?all', () => {
   const { html, files } = splitPage(pageWith(LATE), 'index');
   const name = (k) => [...files.keys()].find((f) => f.includes(`-${k}.later`)), data = [...files.keys()].find((f) => /\.data\./.test(f));
