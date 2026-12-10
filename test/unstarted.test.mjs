@@ -25,6 +25,10 @@ test('once only: on its second attempt a run that still got no machine stays red
   const asked = [];
   assert.equal(run(1, 1, { jobs: NO_MACHINE, rerun: (id) => asked.push(id) }).ran, true);
   assert.equal(run(1, 2, { jobs: NO_MACHINE, rerun: (id) => asked.push(id) }).ran, false);
+  // Run again by hand first (10 December 2026): GitHub refuses a second, which is the run in hand, not a broken helper.
+  const byHand = (id) => { const e = new Error('Command failed: gh run rerun'); e.stderr = `run ${id} cannot be rerun; This workflow is already running\n`; throw e; };
+  assert.deepEqual([run(1, 1, { jobs: NO_MACHINE, rerun: byHand })].map((r) => [r.ran, r.already]), [[false, true]]);
+  assert.throws(() => run(1, 1, { jobs: NO_MACHINE, rerun: () => { throw new Error('HTTP 403: Resource not accessible by integration'); } }), /403/, 'any other refusal still fails the run');
   assert.deepEqual(asked, [1]);
 });
 

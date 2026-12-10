@@ -288,3 +288,37 @@ test('out of time: what the pages it finished found is kept, the page it was on 
     assert.ok(found || said.includes('first.html'), `the quick page's finding is neither kept nor accounted for:\n${said}`);
   } finally { for (const r of held) r.destroy(); server.close(); }
 });
+
+// Out of time before any page was checked (a cold Chrome on a slow Windows runner, 10 December 2026): the check still
+// writes the file it was asked for, every page said not checked and nothing counted as checked. It wrote nothing, and
+// the caller read no file as a check that never ran.
+test('out of time before any page: the file asked for is still written, every page said not checked', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(240000) }, async () => {
+  const { createServer } = await import('node:http');
+  const { spawn } = await import('node:child_process');
+  const { readFileSync, writeFileSync } = await import('node:fs');
+  const { keepA11yResult } = await import('../lib/a11y-check.mjs');
+  const held = [];
+  const server = createServer((req, res) => { held.push(res); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  // Each slow page gives up loading on its own after 10s and is never checked: enough of them outlast the budget.
+  const slow = Array.from({ length: 6 * TIME_SCALE }, (_, i) => `slow${i}.html`);
+  const dir = makeFixture(Object.fromEntries(slow.map((f, i) => [f, `<!doctype html><html lang="en"><title>Slow</title><body><img alt="" src="http://127.0.0.1:${server.address().port}/${i}.png"></body></html>`])));
+  try {
+    writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ a11y: { timeoutSec: 30 * TIME_SCALE, parallel: 1 } }, null, 2));
+    const out = await new Promise((done) => {
+      const child = spawn(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...slow.flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]), '--no-axe', '--no-states', '--json-out', join(dir, 'a11y.json')], { cwd: dir, env: { ...process.env, CHROME_PATH: CHROME, NO_COLOR: '1' } });
+      let o = '';
+      child.stdout.on('data', (d) => { o += d; });
+      child.stderr.on('data', (d) => { o += d; });
+      child.on('close', () => done(o));
+    });
+    assert.match(out, /before any page was checked/, out);
+    const d = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
+    assert.equal(d.total, 0);
+    assert.deepEqual(d.issues, []);
+    assert.ok(slow.every((f) => (d.notRead ?? []).some((l) => l.includes(f))), `every page said not checked:\n${(d.notRead ?? []).join('\n')}`);
+    // Nothing in it counts as checked: the audit keeps its last result over it.
+    writeFileSync(join(dir, 'last.json'), JSON.stringify({ total: 1, checkedAt: 'before' }));
+    assert.deepEqual(keepA11yResult(join(dir, 'a11y.json'), join(dir, 'last.json')), { replaced: false, keptFrom: 'before' });
+  } finally { for (const r of held) r.destroy(); server.close(); }
+});
