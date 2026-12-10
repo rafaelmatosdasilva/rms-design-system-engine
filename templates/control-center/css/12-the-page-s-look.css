@@ -478,9 +478,12 @@
 /* Half the room between a page's filters and the table under them (16px, was 32px), stuck or not (the owner's,
    1 December 2026) */
 .cc-main .cc-todo-head:not(#cc-none) { padding-bottom: var(--cc-space-l); }
-/* The title changes size smoothly as the page scrolls, the bars stuck under it following it frame by frame */
-.cc-main .cc-section > h2, .cc-main .pg-head > h2 { transition: font-size var(--cc-move), padding var(--cc-move); }
-@media (prefers-reduced-motion: reduce) { .cc-main .cc-section > h2, .cc-main .pg-head > h2 { transition: none; } }
+/* A page's title steps down with the scroll itself, its words scaled (38-about-a-page.js): never eased by its font size,
+   which redrew its words every frame (the owner's, 10 December 2026) */
+.cc-title-words { display: inline-block; transform-origin: 0 0; }   /* no layer of its own: drawn with the page, its words as crisp and as heavy as the title's */
+/* A component's own title keeps its eased step, its head holding more than the title */
+.cc-main .pg-head > h2 { transition: font-size var(--cc-move), padding var(--cc-move); }
+@media (prefers-reduced-motion: reduce) { .cc-main .pg-head > h2 { transition: none; } }
 /* The title line's buttons fade out as the page scrolls and back in at the top, on the page's own easing, never
    vanishing at once (the owner's, 1 December 2026: it jumped) */
 .cc-main .cc-section > h2 > .cc-section-actions, .cc-main .cc-about-btn, .cc-main .pg-head > .cc-btn { transition: opacity var(--cc-move), visibility 0s linear 0s; }

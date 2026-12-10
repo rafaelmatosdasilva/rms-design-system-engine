@@ -764,16 +764,32 @@
     };
     var shut = function (back) {
       var at = !field.hidden && markIn ? markIn.getBoundingClientRect() : null;   // where it sits, measured before the field goes
-      q.value = ''; input(); th.classList.remove('is-finding'); field.hidden = true; hold(false); if (back) { open.classList.add('is-quiet'); open.focus(); }
+      q.value = ''; input(); th.classList.remove('is-finding'); field.hidden = true; field.style.width = ''; hold(false); if (back) { open.classList.add('is-quiet'); open.focus(); }
       if (at) glide({ getBoundingClientRect: function () { return at; } }, markOut, th.querySelectorAll(':scope > :not(.cc-col-find):not(.cc-col-find-btn)'));
     };   // back on its mark, unringed until a key moves on (the owner's, 3 December 2026)
     open.addEventListener('blur', function () { open.classList.remove('is-quiet'); });
     open.addEventListener('keydown', function () { open.classList.remove('is-quiet'); });
-    open.addEventListener('click', function () { var from = markOut && markOut.getBoundingClientRect(); hold(true); th.classList.add('is-finding'); field.hidden = false; q.focus(); glide({ getBoundingClientRect: function () { return from; } }, markIn, [q]); });   // the input fades, the mark (beside it, not in it) does not
+    // o.fixed: the field keeps the width it opened at, whatever its column does as rows come and go (a table drawn
+    // again as it narrows, the Tokens page's: the owner's, 10 December 2026). A list that only hides rows holds its
+    // columns instead (its hold).
+    open.addEventListener('click', function () { var from = markOut && markOut.getBoundingClientRect(); hold(true); th.classList.add('is-finding'); field.hidden = false; if (o.fixed) field.style.width = Math.round(field.getBoundingClientRect().width) + 'px'; q.focus(); glide({ getBoundingClientRect: function () { return from; } }, markIn, [q]); });   // the input fades, the mark (beside it, not in it) does not
     q.addEventListener('input', input);
     q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); shut(true); } if (e.key === 'Enter' && o.enter) { e.preventDefault(); o.enter(); } });
     q.addEventListener('blur', function () { setTimeout(function () { if (!q.value.trim() && !field.contains(document.activeElement)) shut(false); }, 0); });
     clr.addEventListener('click', function () { q.value = ''; input(); q.focus(); });
-    document.addEventListener('pointerdown', function (e) { if (th.classList.contains('is-finding') && !th.contains(e.target) && !(o.keep && o.keep(e.target))) shut(false); });
-    return { q: q, clr: clr, shut: shut };
+    // A head drawn again (its table redrawn as it narrows) is gone from the page: its old search no longer listens.
+    document.addEventListener('pointerdown', function (e) { if (th.isConnected && th.classList.contains('is-finding') && !th.contains(e.target) && !(o.keep && o.keep(e.target))) shut(false); });
+    // Carried into a head drawn again in its place, open as it was, with what was typed and where the caret was: never
+    // built and opened again, which replayed its opening on every key (the owner's, 10 December 2026).
+    // Its colours held while its table is drawn again and it moves into the new head: it lost its focus there and eased
+    // from its unfocused look back to its focused one on every key, a blink (the owner's, 10 December 2026). Held from
+    // before the old head goes until two frames after it is back.
+    var hush = function () { if (field.classList.contains('cc-no-ease')) return; field.classList.add('cc-no-ease'); requestAnimationFrame(function () { requestAnimationFrame(function () { field.classList.remove('cc-no-ease'); }); }); };
+    var move = function (to, typing) {
+      var on = th.classList.contains('is-finding'), a = q.selectionStart, b = q.selectionEnd;
+      hush();
+      to.appendChild(open); to.appendChild(field); to.classList.toggle('is-finding', on); th = to;
+      if (on && typing) { q.focus({ preventScroll: true }); try { q.setSelectionRange(a, b); } catch (e) {} }   // the caret back only while typing, never taken from a panel the press opened
+    };
+    return { q: q, clr: clr, shut: shut, move: move, hush: hush };
   }
