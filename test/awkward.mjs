@@ -8,11 +8,13 @@
 //   awkwardLit(dir, n)      acme-lit         src/components/aw-tile-<i>.ts
 //   awkwardAngular(dir, n)  acme-angular     src/components/aw-tile-<i>.component.ts
 //
-// Each returns { names, locate } as the framework's harness takes them. A problem a large library meets goes here,
+// Each returns { names, locate } as the framework's harness takes them. awkwardTokens(dir) gives any of those copies a
+// large system's tokens and brands: about fifteen hundred, four brands over the system in each of its modes. A problem a large library meets goes here,
 // so every test after it meets it too. Build under NODE24_LIMIT (DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE) to meet the
 // limit Node 24 has on any Node.
 import { writeFileSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { resolveNamingSpec, tokenToVar } from '../lib/naming-convention.mjs';
 
 // What Node 24's own WebSocket accepts in one message, about.
 export const NODE24_LIMIT = 4 * 1024 * 1024;
@@ -102,4 +104,89 @@ export class AwTile${i}Component {
     names.push(`aw-tile-${i}`);
   }
   return { names, locate: (k) => (names.includes(k) ? join(dir, 'src', 'components', `${k}.component.ts`) : null) };
+}
+
+// A large system's tokens, in Figma's snapshot and the code's CSS alike, laid over a fixture's copy: a primitive ramp,
+// semantic tokens that point at it, component tokens that point at those, sizes, and four brands over the system in
+// each of its modes (Figma's extended collections, as figma-brands.mjs reads them). A few names are untidy, as a
+// real file's are: a space, brackets, a comma, a status mark. → { tokens, brands: [key], themes: ['default', ...keys] }
+export const BRANDS = ['North Theme', 'Coast Theme', 'Summit Colours', 'Field Tokens'];
+export function awkwardTokens(dir, { components = 75 } = {}) {
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+  const spec = resolveNamingSpec(cfg), name = (t) => tokenToVar(t, spec);
+  const modes = cfg.figma?.modes?.length ? cfg.figma.modes : [{ name: 'Light', snapshotKey: 'light', cssSelector: 'root' }];
+  const prim = cfg.figma?.primitivePrefix ?? 'primitives/';
+  const primVar = (t) => `--${t.slice(prim.length).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+  const hex = (h, s, l) => {   // HSL to #rrggbb
+    const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  };
+  // The ramp: twelve hues in ten steps, the same in every mode.
+  const HUES = ['Ocean Blue', 'Neutral', 'Forest', 'Ember', 'Plum', 'Sand', 'Teal', 'Rose', 'Slate', 'Lime', 'Amber', 'Indigo'];
+  const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+  const ramp = {};
+  HUES.forEach((h, i) => STEPS.forEach((st, k) => { ramp[`${prim}${h} ${st}`] = hex(i * 30, i === 1 ? 0.06 : 0.62, 0.96 - k * 0.09); }));
+  const step = (hue, st) => `${prim}${HUES[hue % HUES.length]} ${st}`;
+  // Semantic tokens: eight groups, five roles, ten states; light on a light step, dark on its mirror.
+  const GROUPS = ['surface', 'text', 'border', 'action', 'feedback', 'focus', 'overlay', 'chart'];
+  const ROLES = ['default', 'subtle', 'strong', 'inverse', 'muted'];
+  const STATES = ['rest', 'hover', 'pressed', 'disabled', 'selected', 'focus', 'visited', 'active', 'raised', 'sunken'];
+  const semantic = [];   // [path, hue, light step]
+  GROUPS.forEach((g, gi) => ROLES.forEach((r, ri) => STATES.forEach((st, si) => semantic.push([`${g}/${r}/${st}/color`, gi + ri, STEPS[(ri * 2 + si) % 10]]))));
+  // Untidy, as real files are: a space and brackets, a heading's number, a comma.
+  semantic.push(['Brand Accent/On Surface (legacy)/color', 0, 700], ['text/Heading 1/color', 1, 900], ['surface/elevation 0,5/color', 1, 50]);
+  const mirror = (st) => STEPS[9 - STEPS.indexOf(st)];
+  // Component tokens: each component's four parts in three states, pointing at a semantic token.
+  const PARTS = ['container', 'label', 'icon', '🟡 badge'], CSTATES = ['default', 'hover', 'pressed'];
+  const comp = [];   // [path, semantic path]
+  for (let c = 0; c < components; c++) PARTS.forEach((pt, pi) => CSTATES.forEach((st, si) => comp.push([`advanced/awTile${c}/${pt}/${st}/color`, semantic[(c * 7 + pi * 3 + si) % semantic.length][0]])));
+  const sizing = {};
+  for (let k = 0; k < 50; k++) sizing[`spacing/${k}`] = `${k * 2}px`;
+  for (let k = 0; k < 40; k++) sizing[`radius/${k}`] = `${k}px`;
+  sizing['spacing/0,75'] = '3px';
+  // Figma's snapshot: every colour by mode, its alias chain, the ramp apart.
+  const vp = join(dir, cfg.paths?.snapshotVars ?? 'figma/vars.snapshot.json');
+  const v = JSON.parse(readFileSync(vp, 'utf8'));
+  const css = Object.fromEntries(modes.map((m) => [m.snapshotKey, []]));
+  const valueOf = {};
+  for (const [i, m] of modes.entries()) {
+    const dark = i > 0 && /dark/i.test(m.name);
+    v.color[m.snapshotKey] ??= {}; v.aliases ??= {}; v.aliases[m.snapshotKey] ??= {}; v.primitives ??= {}; v.primitives[m.snapshotKey] = { ...(v.primitives[m.snapshotKey] ?? {}), ...ramp };
+    if (i === 0) for (const [t, h] of Object.entries(ramp)) css[m.snapshotKey].push(`  ${primVar(t)}: ${h};`);
+    const sem = {};
+    for (const [t, hue, st] of semantic) {
+      const to = step(hue, dark ? mirror(st) : st);
+      sem[t] = [to, ramp[to]];
+      v.color[m.snapshotKey][t] = ramp[to]; v.aliases[m.snapshotKey][t] = [to];
+      css[m.snapshotKey].push(`  ${name(t)}: var(${primVar(to)});`);
+    }
+    for (const [t, to] of comp) {
+      v.color[m.snapshotKey][t] = sem[to][1]; v.aliases[m.snapshotKey][t] = [to, sem[to][0]];
+      css[m.snapshotKey].push(`  ${name(t)}: var(${name(to)});`);
+    }
+    valueOf[m.snapshotKey] = sem;
+  }
+  Object.assign(v.sizing ??= {}, sizing);
+  writeFileSync(vp, JSON.stringify(v, null, 2));
+  // The code's CSS: the mode's own block, as its selector says.
+  const sel = (s = 'root') => (s === 'root' ? ':root' : s.startsWith('class:') ? `:root.${s.slice(6)}` : s.startsWith('data:') ? `:root[data-${s.slice(5).split('=')[0]}="${s.split('=')[1]}"]` : ':root');
+  const themeCss = [cfg.paths?.themeCSS].flat()[0] ?? 'styles/tokens.css';
+  const sizes = Object.entries(sizing).map(([t, px]) => `  ${tokenToVar(t, spec, { raw: true })}: ${px};`);
+  const blocks = modes.map((m, i) => `${sel(m.cssSelector)} {\n${[...css[m.snapshotKey], ...(i ? [] : sizes)].join('\n')}\n}`);
+  writeFileSync(join(dir, themeCss), `${readFileSync(join(dir, themeCss), 'utf8')}\n/* The awkward library's tokens */\n${blocks.join('\n')}\n`);
+  // Four brands over the system: each sets a sixth of the semantic tokens its own way, a few by pointing at another.
+  const collections = BRANDS.map((b, bi) => {
+    const overrides = {};
+    semantic.forEach(([t, hue, st], k) => {
+      if (k % 6 !== bi) return;
+      overrides[t] = Object.fromEntries(modes.map((m, i) => [m.name, k % 5 === 0 ? { alias: semantic[(k + 1) % semantic.length][0] } : ramp[step(hue + bi + 1, i && /dark/i.test(m.name) ? mirror(st) : st)]]));
+    });
+    return { name: b, parent: 'Theme', root: 'Theme', modes: modes.map((m) => m.name), overrides };
+  });
+  const bp = cfg.paths?.snapshotBrands ? join(dir, cfg.paths.snapshotBrands) : join(dirname(vp), 'figma-brands.snapshot.json');
+  writeFileSync(bp, JSON.stringify({ _read: new Date().toISOString(), collections }, null, 2));
+  const keys = ['north', 'coast', 'summit', 'field'];
+  // Each token as the token check names it (a colour without its last /color), the ramp apart.
+  const names = [...semantic.map(([t]) => t), ...comp.map(([t]) => t)].map((t) => t.replace(/\/color$/, '')).concat(Object.keys(sizing));
+  return { tokens: Object.keys(ramp).length + semantic.length + comp.length + Object.keys(sizing).length, primitives: Object.keys(ramp).length, names, brands: keys, themes: ['default', ...keys] };
 }
