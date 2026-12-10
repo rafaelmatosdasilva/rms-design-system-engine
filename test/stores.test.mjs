@@ -83,6 +83,18 @@ test('a place: a link or a folder alone, a branch from the link, nowhere', () =>
   assert.equal(s.decisions.read, null);
 });
 
+test('a run that sends nothing (--no-publish, --quick) writes to no store, even with the right to', async () => {
+  const g = fakeGitlab({ roles: { 'read-token': 30, 'write-token': 30 } });
+  const cfg = cfgWith({ snapshots: { read: LINK, write: LINK } });
+  const r = await pushStore(project(), cfg, 'snapshots', new Map([['a11y-results.snapshot.json', '{}']]), 'm', { env, http: g.http, sendsNothing: true });
+  assert.equal(r.ok, false);
+  assert.match(r.line, /not sent: this run sends nothing/);
+  assert.deepEqual(g.writes(), [], 'nothing was sent to GitLab');
+  // The same setup, on a run that sends: written.
+  const sent = await pushStore(project(), cfg, 'snapshots', new Map([['a11y-results.snapshot.json', '{}']]), 'm', { env, http: g.http, sendsNothing: false });
+  assert.equal(sent.ok, true, sent.line);
+});
+
 test('a Reporter never writes, even when the setup names a write place', async () => {
   const g = fakeGitlab({ roles: { 'read-token': 20, 'write-token': 20 } });
   const ROOT = project();
