@@ -187,3 +187,6 @@
 /* The page's light and dark button lives in the menu's rail, moved there once the menu is built: never drawn in the bar
    first, so it never shows there and jumps away as a page opens (the owner's, 9 December 2026). */
 #mode-controls .cc-mode-ctl--toggle { display: none; }
+.cc-dialog.cc-dialog--app { width: 90vw; height: 90vh; max-width: none; max-height: none; padding: 0; overflow: visible; }   /* a product in a window of its own over the control center, the page dimmed behind it, the page's own dialog otherwise (the owner's, 9 December 2026) */
+.cc-dialog--app > iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; }
+.cc-dialog--app > .cc-app-close { position: absolute; top: 0; left: calc(100% + var(--cc-space-s)); }   /* outside the window, beside its top right corner, never over the app (the owner's, 9 December 2026) */

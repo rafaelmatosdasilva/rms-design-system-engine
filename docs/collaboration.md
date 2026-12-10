@@ -35,10 +35,11 @@ How the engine publishes the living control center and the playground. What each
 - **Easy to host.** The page keeps its styles, code, fonts and data in an `assets` folder beside it, each file named by what it holds. To open it on your computer, download `index.html` and the `assets` folder. A host serves them once and a browser keeps them, so after a rebuild a visitor downloads only the page and its data, and the component panel opens from what is already there. It still opens from disk, double-clicked.
 - **Read by machines too.** Every build writes the page's twin in text beside it, from the same data the page is drawn from: an index and one file per component ([Read by machines too](#read-by-machines-too)).
 - **The first screen loads first.** What only a component's own page reads (its code, its whole changelog, its Code Connect, its Figma images) is a small file of its own in `assets`, loaded when that component opens. The Status page, the menu and the overview show without waiting for it.
-- **Three more load when first used.**
+- **Four more load when first used.**
   - The brands' embedded fonts, when a brand is chosen.
   - The drawings of the prototypes from Figma, when the Prototypes page or one of their cards is shown.
   - What the agents read of each intent layer page, when its row opens on the Documentation page.
+  - Each product's own page, when someone opens it from the Products page.
   - An address that shows one at once (a brand already chosen, `#prototypes`, `#documentation`) loads it with the page.
 - **A publish lands as one commit.** A store whose own CI deploys on every push never sees half a control center:
   - Through GitLab's API, every file (and every file removed) is one commit, however large. A merge request is one commit on its own branch too.
@@ -208,6 +209,27 @@ A row or a card from a prompt or a page opens the prototype's page in the side p
 - **Its screens,** one width at a time (and each state it was pictured in), what the system lacks for it, the components it uses, its handoff's versions with what changed, its notes with their owners, and the comments on it.
 
 A component's page links each prototype that uses it to that prototype's own page. The page reads what is kept beside each prototype and changes none of it.
+
+### Products
+
+The Products page lists every product that uses your system: the ones `ds-config.json` names, and any checked out beside the system. It shows them as a grid or a table, with a switch beside the title.
+
+- **Each card.** The product's own page as it opens, its name, the release of the system it builds with, and a **Preview** button.
+- **The table.** Product, Components, System version and Status, each column sortable.
+- **Up to date or behind.** A product that builds with an older release than your newest is Behind. One whose release is not known says so.
+- **Its panel.** A row or a card opens the product's panel: what it builds with, the components it uses (most used first), how many edit-check findings stand in its files, and a **Try it** card with its picture and an **Open it** button.
+
+#### Its own page
+
+- **Found by itself.** A web build of its own (`web/index.html`) comes first. Then a Figma plugin's interface (the one its `manifest.json` names), then a framework's build (`dist/index.html`, an Angular `dist/<app>/browser/index.html`). Its source is never shown.
+- **Opened in a window.** Preview and Open it show the page in a window over the control center, the page dimmed behind it. The page runs in a sandbox: it reaches nothing of the control center's.
+- **A plugin on the web.** A Figma plugin built for the web answers what it would ask Figma from your system's own data, so it opens whole. One built only for Figma waits on what Figma would answer.
+
+#### Its picture
+
+- **Its web page, framed.** A product with a web build is pictured from it at every build: one window size for every product (1000 by 620), at twice its size so it stays sharp, in light and in dark. The card shows the one your page is in.
+- **Tinted by its own app.** The window sits on a backdrop tinted with the colour the app shows most. An app that shows only greys gets the page's own.
+- **Else its own picture.** A product with no web build shows the picture it keeps of itself (`docs/preview.png`, a screenshot), else its page pictured as it opens.
 
 ### Each component's page
 

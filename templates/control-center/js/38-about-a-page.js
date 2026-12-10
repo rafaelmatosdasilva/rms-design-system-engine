@@ -25,6 +25,7 @@
     components: 'Every component in the system, read from Figma and from the code. The grid draws each one as it is built, and the table shows how closely its Figma and code versions match. Open a component to try its properties, see its tokens and check its parity, accessibility and documentation.',
     templates: 'A page layout made from the system\'s components: the components it holds, in their order, and whether its code uses each one.',
     themes: 'Where you make a theme of your own: start from one your system has, give its tokens new values, and see every component take them. Each change is one of your tokens, and the colours are checked for contrast before you save.',
+    products: 'Everything built on the system: which release each uses, what it uses of the system and what it draws on its own. Open one to try it.',
     usage: 'Which products use each component of the system, and how often, so your team knows what matters most and what nobody uses.',
     prototypes: 'Screens your AI agent builds from the system\'s own components. Describe a screen and it is put together from what the system has, and whatever it is missing becomes a request.'
   };

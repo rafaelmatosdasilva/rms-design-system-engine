@@ -43,7 +43,7 @@ test('four areas, each one word, Components and Templates among the foundations'
   assert.deepEqual(inMenu('audit'), ['status', 'rules', 'accessibility', 'documentation']);
   assert.deepEqual(PAGES.filter((p) => p.area === 'foundations').map((p) => p.id), ['identity', 'themes', 'tokens', 'components', 'templates', 'typography', 'iconography', 'motion']);
   assert.deepEqual(inMenu('activity'), ['decisions', 'history']);
-  assert.deepEqual(inMenu('adoption'), ['prototypes', 'requests', 'usage']);
+  assert.deepEqual(inMenu('adoption'), ['products', 'prototypes', 'requests', 'usage']);
 });
 
 test('each page the parts build is one the table names, and each page the table names is built', () => {

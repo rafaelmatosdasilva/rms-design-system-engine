@@ -71,6 +71,7 @@
   // it at once) is put back before anything is drawn.
   var LATER = DATA.ccLater || {}, LATER_IN = {}, LATER_WAIT = {};
   var LATER_GIVE = {
+    productPages: function (m) { (DATA.productList || []).forEach(function (x) { if (x && x.page === '' && Object.prototype.hasOwnProperty.call(m, x.key)) x.page = m[x.key]; }); },
     fonts: function (f) { if (DATA.brands) DATA.brands.faces = f; },
     showroom: function (m) { (DATA.showroom || []).forEach(function (x) { if (x && x.markup === '' && Object.prototype.hasOwnProperty.call(m, x.key)) x.markup = m[x.key]; }); },
     intentLayer: function (t) { var il = DATA.intentLayer; if (!il) return; (t.pages || []).forEach(function (x, i) { var p = il.pages && il.pages[i]; if (x && p) Object.keys(x).forEach(function (k) { p[k] = x[k]; }); }); if (t.noPageOthers) il.noPageOthers = t.noPageOthers; }
@@ -107,6 +108,11 @@
   // own hooks, never a look), o.attrs and o.stageAttrs (escaped attributes: a tip, a data mark), o.stage (the drawing),
   // o.name (the name's HTML: its words, a status beside them), o.after (after the name, hidden: a list view's cells).
   function cgridItemHTML(o) {
+    // A tile that holds a control of its own (o.box: a product's Preview button) is a box, never a link, since a button is
+    // never inside a link: its name is the link, and it opens and lights as a link tile does (cc-cgrid-item--open).
+    if (o.box) return '<div class="cc-cgrid-item cc-cgrid-item--open' + (o.cls ? ' ' + o.cls : '') + '"' + (o.attrs || '') + '>'
+      + '<div class="cc-cgrid-stage' + (o.stageCls ? ' ' + o.stageCls : '') + '"' + (o.stageAttrs || '') + '>' + (o.stage || '') + '</div>'
+      + '<span class="cc-cgrid-name"><a href="' + o.href + '">' + (o.name || '') + '</a>' + rowMark() + '</span>' + (o.after || '') + '</div>';
     return '<a class="cc-cgrid-item' + (o.cls ? ' ' + o.cls : '') + '" href="' + o.href + '"' + (o.attrs || '') + '>'
       + '<div class="cc-cgrid-stage' + (o.stageCls ? ' ' + o.stageCls : '') + '"' + (o.stageAttrs || '') + '>' + (o.stage || '') + '</div>'
       + '<span class="cc-cgrid-name">' + (o.name || '') + (o.href ? rowMark() : '') + '</span>' + (o.after || '') + '</a>';   // a link: the tables' row arrow at its name's end (the owner's, 9 December 2026)
@@ -376,6 +382,8 @@
   };
   NAV_MARK.requests = '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>';   // a lightbulb: what others ask the system for
   NAV_MARK.themes = '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75v12.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" stroke="none"/>';   // a circle half filled: one system, light and dark and every theme
+  // Products: a box, what ships to people built on the system (the owner's, 9 December 2026), never the components' mark.
+  NAV_MARK.products = '<path d="M2.5 3h11v2.5h-11z"/><path d="M3.25 5.5v7a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-7"/><path d="M6.5 8.25h3"/>';   // a pixel inside the others' frame, to sit as light as they do (the owner's, 9 December 2026)
   NAV_MARK.usage = '<path d="M2 13.5h12"/><path d="M4 13.5V9M8 13.5V4.5M12 13.5V7"/>';   // bars: how much each component is used
   NAV_MARK.prototypes = '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6.5 5.6v4.8l4.1-2.4Z"/>';   // a screen that plays: a page somebody can try
   function navMark(id) { return '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (NAV_MARK[id] || (/^template-/.test(id) ? NAV_MARK.templates : NAV_MARK.component)) + '</svg>'; }
@@ -449,6 +457,7 @@
     { id: 'motion', label: 'motion', area: 'foundations', when: 'always: empty until the system has motion' },
     { id: 'decisions', label: 'decisions', area: 'activity', when: 'always' },
     { id: 'history', label: 'history', area: 'activity', when: 'always: empty until something changed' },
+    { id: 'products', label: 'products', area: 'adoption', when: 'always: empty until the system has a product' },
     { id: 'prototypes', label: 'prototypes', area: 'adoption', when: 'always' },
     { id: 'requests', label: 'requests', area: 'adoption', when: 'always: empty until something is asked of the system' },
     { id: 'usage', label: 'usage', area: 'adoption', when: 'always: Coming soon' }

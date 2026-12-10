@@ -905,7 +905,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 /* The Prototypes page: its Grid or Table switch at the right under the title, and each card its widest screen in small,
    from the top of the page down. */
 .cc-proto-view { display: flex; justify-content: flex-end; margin-bottom: var(--cc-space-m); }
-.cc-proto-grid[hidden], .cc-proto-tablecard[hidden] { display: none; }   /* the view not chosen, whatever display its own class gives it */
+.cc-proto-grid[hidden], .cc-proto-tablecard[hidden], .cc-prod-tablecard[hidden], .cc-prod-grid[hidden] { display: none; }   /* the view not chosen, whatever display its own class gives it */
 .pg-par-table.cc-proto-table thead th, .pg-par-table.cc-proto-table thead th .cc-mx-sort { white-space: normal; text-align: left; }   /* a two-word head (System version) wraps rather than running into the next */
 .cc-proto-thumb { overflow: hidden; }
 .cc-proto-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
@@ -1395,3 +1395,19 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 .pg-pick-name { font-size: var(--cc-xl); color: var(--cc-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* what is picked: the strongest line of the column */
 span.pg-pick-inst { display: inline-flex; align-items: center; gap: var(--cc-space-xxs); color: var(--cc-text-2); white-space: nowrap; }
 .pg-pick-inst { margin-left: var(--cc-space-xs); align-self: center; }
+/* Products: tiles of the component grid (cc-cgrid), as Components' are (the owner's, 10 December 2026). */
+.cc-prod-card > .cc-cgrid-name a { color: inherit; text-decoration: none; }
+.cc-prod-card > .cc-cgrid-name a::before { content: ''; position: absolute; inset: 0; z-index: 1; }   /* its name the link, and the whole tile with it */
+.cc-prod-card > .cc-cgrid-name { padding-bottom: var(--cc-space-xs); }   /* its details close under its name */
+.cc-prod-card > p:not(#cc-none) { margin: 0; padding: 0 var(--cc-space-l) var(--cc-space-l); font-size: var(--cc-xs); line-height: var(--cc-lh); color: var(--cc-muted); }
+.cc-prod-card > .cc-prod-preview:not(#cc-none) { position: relative; z-index: 2; }   /* its Preview button over the tile's link */
+.cc-prod-card > .cc-prod-meta :is(.pg-par-status, .pg-dim) { font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-prod-grid { --cc-cgrid-stage-h: 300px; }   /* a product's preview 300px tall (the owner's, 10 December 2026) */
+.cc-prod-shot--dark, :root[data-cc-scheme="dark"] .cc-prod-shot--light { display: none !important; }   /* the picture in the page's own mode */
+:root[data-cc-scheme="dark"] .cc-prod-shot--dark { display: block !important; }
+.cc-cgrid-stage.cc-prod-thumb:not(#cc-none):not(#cc-none-2) { height: var(--cc-cgrid-stage-h); }
+.cc-prod-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }   /* a picture it keeps of itself, filling its tile */
+.cc-cgrid-stage.cc-prod-thumb.cc-prod-stage:not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; justify-content: center; padding: var(--cc-space-xl); background: radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, var(--cc-prod-accent, var(--cc-bg-2)) 24%, var(--cc-bg)) 0%, var(--cc-bg) 75%); }   /* its web app framed on a backdrop of its own accent (the owner's, 10 December 2026) */
+.cc-prod-stage img:not(#cc-none) { width: 100%; height: auto; max-height: 100%; object-fit: contain; border: var(--cc-line); border-radius: var(--cc-radius-s); box-shadow: 0 var(--cc-space-m) var(--cc-space-xl) var(--cc-overlay); transition: transform var(--cc-move), box-shadow var(--cc-move); }   /* its corners the page's smallest, and it rises and settles smoothly (the owner's, 10 December 2026) */
+.cc-prod-card:is(:hover, :focus-within) .cc-prod-stage img:not(#cc-none) { transform: translateY(calc(-1 * var(--cc-space-xs))); box-shadow: 0 var(--cc-space-l) var(--cc-space-xl) var(--cc-overlay); }
+@media (prefers-reduced-motion: reduce) { .cc-prod-stage img:not(#cc-none) { transition: none; } .cc-prod-card:is(:hover, :focus-within) .cc-prod-stage img:not(#cc-none) { transform: none; } }
