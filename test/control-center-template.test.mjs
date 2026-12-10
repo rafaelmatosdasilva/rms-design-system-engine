@@ -939,6 +939,33 @@ test('in the browser: no script error, a control changes the real component, the
       } finally { renameSync(kept, join(root, goneFile)); }
       assert.deepEqual(errors, []);
     } finally { server.close(); }
+    // A component page let go takes what it listens to outside itself with it: opened and let go twice over, the
+    // document and the window hold no more listeners after the second round than after the first (a large system's
+    // accessibility sweep, which lets go of each page it tries, kept them all, and its page grew to some 6 GB).
+    const globalListeners = async () => {
+      // After the frames a page's opening keeps its brief listeners for (holdTop: two frames), so only what stays counts.
+      await send('Runtime.evaluate', { expression: 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 100)))))', awaitPromise: true }, sessionId);
+      let n = 0;
+      for (const expr of ['document', 'window']) {
+        const { result } = await send('Runtime.evaluate', { expression: expr }, sessionId);
+        n += (await send('DOMDebugger.getEventListeners', { objectId: result.objectId }, sessionId)).listeners.length;
+      }
+      return n;
+    };
+    const comps = await run(`[...new Set([...document.querySelectorAll('a[href^="#c-"]')].map((a) => a.getAttribute('href').slice(1).split(/[/?]/)[0]))]`);
+    assert.ok(comps.length >= 2, `components to open (${comps})`);
+    const round = async () => {
+      for (const id of comps) {
+        await run(`location.hash = '#${id}'`);
+        await until(`(() => { const s = document.getElementById('${id}'); return !!s && !s.hidden && s.getBoundingClientRect().height > 0; })()`, (v) => v === true, `${id} drawn`);
+        await run(`location.hash = '#status'`); await shownIs('status');
+        await run(`window.__ccLetGo('${id}')`);
+        assert.equal(await run(`!document.getElementById('${id}')`), true, `${id} let go`);
+      }
+    };
+    await round(); const after1 = await globalListeners();
+    await round(); const after2 = await globalListeners();
+    assert.ok(after2 <= after1, `no listener kept for a page let go: ${after1} after the first round, ${after2} after the second`);
     close();
   } finally { c.kill(); }
 });
