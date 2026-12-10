@@ -116,6 +116,17 @@ test('a word of the web a project happens to use is no project\'s: the name it r
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('a component\'s parts keyed by their names are read as names, never stop the list being made', () => {
+  const dir = tempDir('parts-keyed-');
+  try {
+    writeFileSync(join(dir, 'figma-structure.snapshot.json'), JSON.stringify({
+      components: { QuokkaTile: { parts: { quokkaHandle: { h: 4 }, wombatCap: { name: 'wombatCapLabel' } } }, NumbatRow: { parts: ['numbatDot'] } },
+    }));
+    const { terms } = projectTerms(dir);
+    for (const w of ['quokkahandle', 'wombatcaplabel', 'numbatdot']) assert.equal(terms.has(w), true, `${w}: ${[...terms.keys()].join(' ')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the engine\'s own name is never a project\'s, and a hosted file is no repository', () => {
   const dir = tempDir('own-name-');
   try {
