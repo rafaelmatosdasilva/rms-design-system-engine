@@ -508,6 +508,9 @@
   function a11ySig(x) { var r = x.r; return [r.st, r.who || '', r.at || '', TODO_NO[r.key] || '', r.said ? 1 : 0, a11yLevelOf(r), a11yDiffers(x) ? 1 : 0, plainText(r.kindHTML || r.kind || '')].join('\u0001'); }
   // Every table drawn by this code (the page's, and each component's area): '*' for the page, else the component's name.
   var A11Y_TABLES = {};
+  // A component's table whose page was let go (the accessibility sweep lets go of each page it tried) is let go too:
+  // kept, it held that page whole, and a large system's sweep grew to some 6 GB.
+  function a11yTablesKept() { Object.keys(A11Y_TABLES).forEach(function (k) { if (k !== '*' && !A11Y_TABLES[k].scope.isConnected) delete A11Y_TABLES[k]; }); }
   var a11yStatusChips = function () { return ['todo', 'check', 'done'].map(function (k) { return { key: k, label: rowWord(k, 'Accessibility'), dot: STATUS[k][2], col: 'status', word: rowWord(k, 'Accessibility') }; }).concat([{ key: 'differs', label: 'Differs by browser' }]); };
   var a11yBarOpts = function () { return { said: 'criteria', chips: a11yStatusChips(), cols: [{ key: 'status' }, { key: 'level', label: 'Level', order: A11Y_LEVELS }, { key: 'who', label: 'Who acts' }] }; };
   // The table in scope, drawn the first time with its filters, its sorting and its rows; after that its rows are
@@ -517,6 +520,7 @@
   // and as brought up to date (one list for both, so an update never drops rows and adds them back).
   function compA11yRows(c) { return a11yPageRows(c).concat(c.stub ? [] : a11yMoreRows(c).map(function (r) { return { r: r, c: c }; })); }
   function a11yTable(scope, only) {
+    a11yTablesKept();
     var key = only || '*', e = A11Y_TABLES[key], c = only ? COMPONENTS.filter(function (k) { return k.name === only; })[0] : null;
     // A component's own table holds what is beyond WCAG 2.2 at A and AA too (zoom, reduced motion, forced colours, what
     // no check reads), as rows of the same table, never a second one (the owner's, 1 December 2026).
@@ -610,6 +614,7 @@
   // The page: drawn the first time it is asked for, then each table this code drew is brought up to date (every
   // component's area too), and the cards counted again from what is known.
   function fillA11yPage() {
+    a11yTablesKept();
     Object.keys(A11Y_TABLES).forEach(function (k) { var e = A11Y_TABLES[k]; if (k !== '*') { var cc = COMPONENTS.filter(function (c) { return c.name === k; })[0] || { name: k, stub: true }; a11yUpdate(e, compA11yRows(cc)); } });
     var sec = a11ySec; if (!sec) return;
     var first = !A11Y_TABLES['*'];

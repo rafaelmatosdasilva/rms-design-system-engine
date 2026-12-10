@@ -70,6 +70,8 @@
   }
   // → the variable's name; '' when a rule sets it with a value of its own (no token), or, inside a preview, when nothing
   // of the component sets it; null when nothing says.
+  // A line or a fill in currentColor (a border, an outline) is drawn in the element's own text colour: its token is the
+  // one that colour reads (a library's buttons drew their border so, and their border was listed as a bare value).
   function declaredVar(el, prop) {
     var inPreview = el.closest && el.closest('.pg-preview');
     for (var at = el; at && at.nodeType === 1; at = INHERITS.test(prop) ? at.parentElement : null) {
@@ -84,7 +86,7 @@
         r.selectorText.split(',').forEach(function (sel) { var ok = false; try { ok = at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
       });
       if (!best && at.getAttribute && at.getAttribute(prop)) best = at.getAttribute(prop);
-      if (best) { var m = /var\(\s*(--[\w-]+)/.exec(best); return m ? m[1] : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(at.parentElement, /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : ''); }
+      if (best) { var m = /var\(\s*(--[\w-]+)/.exec(best); return m ? m[1] : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(at.parentElement, /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) ? declaredVar(at, 'color') : ''); }
       if (at.classList && at.classList.contains('pg-preview')) return '';   // never past the stage: the page's own text is not the component's
     }
     return inPreview ? '' : null;

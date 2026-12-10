@@ -176,7 +176,7 @@
     }
     var boxes = [];
     follow();   // the page starts in the mode this device asks for
-    return { controls: controls, effective: effective, follow: follow, prefers: PREFERS, register: function (b) { boxes.push(b); }, syncAll: function () { boxes.forEach(function (b) { b._sync(); }); } };
+    return { controls: controls, effective: effective, follow: follow, prefers: PREFERS, register: function (b) { boxes.push(b); return function () { var i = boxes.indexOf(b); if (i >= 0) boxes.splice(i, 1); }; }, syncAll: function () { boxes.forEach(function (b) { b._sync(); }); } };
   })();
 
   // The stage behind each preview is the system's own page surface, so a dark mode reads as dark.

@@ -297,6 +297,10 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 
 /* A component's picture in the list (the owner's, 3 December 2026): its card's drawing, fitted to a small frame. */
 .cc-row-name { display: inline-flex; align-items: center; gap: var(--cc-space-m); }
+/* A long one-word name beside its picture, in a column shared evenly on a phone or tablet, breaks inside its cell
+   rather than running over the next one (a large library's long names were drawn over their version). */
+.cc-row-name { max-width: 100%; }
+.cc-row-name > strong { min-width: 0; overflow-wrap: anywhere; }
 .cc-thumb.cc-row-thumb:not(#cc-none) { flex: none; width: calc(var(--cc-space-xxl) * 3); height: var(--cc-control-h-l); border-radius: var(--cc-radius-s); }
 /* Components and Templates as a list (the owner's, 9 December 2026): the named columns share the row evenly, the arrow
    that opens a row only as wide as its arrow and the row's end. */

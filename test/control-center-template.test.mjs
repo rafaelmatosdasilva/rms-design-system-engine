@@ -334,6 +334,11 @@ test('in the browser: no script error, a control changes the real component, the
     // The tokens behind what is drawn follow the control just set; every token it has is in Parity, not here.
     assert.match(await run(`document.querySelector('#c-chip .pg-tokens').textContent`), /--chip-background/);
     assert.equal(await run(`document.querySelectorAll('#c-chip [data-area="play"] .pg-own').length`), 0, 'no Its tokens table');
+    // A border in currentColor is drawn in the element's text colour: its row names the token that colour reads, never
+    // a bare value (a library's buttons drew their border so).
+    await run(`(() => { const st = document.createElement('style'); st.id = 'cur-probe'; st.textContent = '#c-chip .pg-preview .chip { color: var(--chip-background) !important; border: 1px solid currentColor !important; }'; document.head.appendChild(st); const s = [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'L')); s.value = [...s.options].find((o) => o.value !== 'L').value; s.dispatchEvent(new Event('change', { bubbles: true })); s.value = 'L'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    assert.match(await until(`[...document.querySelectorAll('#c-chip .pg-tokens tr')].map((tr) => tr.textContent).find((t) => /^border/.test(t)) || ''`, (v) => /--chip-background/.test(v), 'the border row in currentColor'), /--chip-background/, 'a border in currentColor names its text colour\'s token');
+    await run(`document.getElementById('cur-probe').remove()`);
     // The code a product writes for what is shown: its own tag, the prop just set, a default left out; copied by the
     // system's own button.
     assert.equal(await run(`document.querySelector('#c-chip .pg-code code').textContent`), '<Chip Size="L" Icon={false} Label="Filter" />');

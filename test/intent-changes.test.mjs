@@ -207,6 +207,14 @@ test('reviewing drafts: approve takes the marker off, change writes the new text
   assert.match(describeReview(r), /^Drafts reviewed on 1 page: 1 approved, 0 changed, 1 dropped\./);
 });
 
+test('a run that sends nothing (--no-publish, --quick) fixes the layer on no branch, and says so', async () => {
+  const { autoFix } = await import('../lib/intent-changes.mjs?sends-nothing');
+  const said = await autoFix('.', { intentLayer: { gitlab: 'https://gitlab.acme.test/ux/layer', autoFix: 'commit' } }, { sendsNothing: true });
+  assert.match(said, /not fixed this run: it sends nothing/);
+  // Once a run: a second call says nothing more and still commits nothing.
+  assert.equal(await autoFix('.', { intentLayer: { gitlab: 'https://gitlab.acme.test/ux/layer', autoFix: 'commit' } }, { sendsNothing: true }), null);
+});
+
 test('each run fixes the layer only where intentLayer.autoFix is "commit", never offline; --intent-autofix turns it on and off, the file\'s indentation kept', async () => {
   const { autoFix } = await import('../lib/intent-changes.mjs');
   assert.equal(await autoFix('.', { intentLayer: 'https://gitlab.acme.test/ux/layer' }), null);

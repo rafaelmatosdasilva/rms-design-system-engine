@@ -9,6 +9,7 @@
   // (route builds any page not in the document), so the sweep lets go of each page it built only to try it: kept, a
   // large system's pages grew the document from 116,000 elements to 682,000, and each try cost more than the last.
   function dropBuilt(sec) {
+    (sec._offs || []).splice(0).forEach(function (off) { try { off(); } catch (e) { /* gone already */ } });
     var at = refreshers.indexOf(sec._redraw); if (at >= 0) refreshers.splice(at, 1);
     if (sec._line && sec._line.parentNode) sec._line.parentNode.removeChild(sec._line);
     if (sec.parentNode) sec.parentNode.removeChild(sec);
