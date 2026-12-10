@@ -14,6 +14,11 @@
 //
 // What it chose, and why, is written to stderr, so the list alone reaches `node --test`.
 //   node test/affected.mjs [--base origin/main] [--why]
+//
+// --slow lists instead the test files the change itself adds or edits that drive Chrome, for a second run with every
+// page's CPU three times slower (RMS_TEST_CPU_SLOWDOWN=3 node --test $(node test/affected.mjs --slow)): a new browser
+// test that leans on the clock fails here as it would on GitHub's Windows runners, which are that much slower, rather
+// than on every pull request after it merged (two did on 10 December 2026, each within hours).
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname, basename, relative, resolve, sep } from 'node:path';
@@ -25,6 +30,8 @@ const ROOT = resolve(HERE, '..');
 
 // A file at or under this many seconds always runs.
 export const QUICK = 2;
+// A test file that drives Chrome, by what it calls.
+export const BROWSER = /\b(launchChrome|findChrome|openPage|HAS_CHROME|chromePath)\b/;
 // Always run, whatever changed: the engine's own lint, and the check that the guide set is measured.
 export const ALWAYS = ['lint.test.mjs', 'skill-evals.test.mjs'];
 // Past this share of the suite's time the change reaches most of it, and the whole suite runs.
@@ -113,7 +120,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const say = (s) => process.stderr.write(`${s}\n`);
   let changed = null;
   try { changed = changedFiles(base); } catch (e) { say(`affected: no ${base} to compare with (${String(e.message).split('\n')[0]}): the whole suite runs`); }
-  if (!changed) {
+  if (argv.includes('--slow')) {
+    const own = (changed ?? []).filter((p) => /^test\/[^/]+\.test\.mjs$/.test(p) && existsSync(join(ROOT, p)) && BROWSER.test(readFileSync(join(ROOT, p), 'utf8')));
+    say(`affected --slow: ${own.length} changed browser test file(s), for a run with the CPU slowed`);
+    process.stdout.write(own.join(' ') + '\n');
+  } else if (!changed) {
     process.stdout.write(tests.map((t) => `test/${t}`).join(' ') + '\n');
   } else {
     const memo = new Map();
