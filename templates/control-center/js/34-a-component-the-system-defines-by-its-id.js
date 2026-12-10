@@ -5,6 +5,17 @@
   // Everything drawn again for a brand or mode change (each page only while it shows: lazyDraw).
   // A panel's head stuck (its content scrolled under it) carries the full-width line.
   document.addEventListener('scroll', function (e) { var d = e.target; if (!d || !d.classList || !d.classList.contains('cc-tk-detail')) return; var h = d.querySelector('.cc-panel-head'); if (h) h.classList.toggle('cc-sticky-edge', d.scrollTop > 0); }, true);
+  // A component's page let go: the page, the line before it and its redraw. Opened again, it is built again
+  // (route builds any page not in the document), so the sweep lets go of each page it built only to try it: kept, a
+  // large system's pages grew the document from 116,000 elements to 682,000, and each try cost more than the last.
+  function dropBuilt(sec) {
+    var at = refreshers.indexOf(sec._redraw); if (at >= 0) refreshers.splice(at, 1);
+    if (sec._line && sec._line.parentNode) sec._line.parentNode.removeChild(sec._line);
+    if (sec.parentNode) sec.parentNode.removeChild(sec);
+  }
+  // For the build's read of each page (control-center-render.mjs): a component's page it has moved on from is let go,
+  // as the sweep lets go of what it tried, so the hundredth page is read as fast as the first.
+  window.__ccLetGo = function (id) { var sec = document.getElementById(id); if (sec && BUILDERS[id] && '_line' in sec && pageNow() !== id) dropBuilt(sec); };
   function redrawAll() { refreshers.concat(DRAWERS).forEach(function (r) { try { r(); } catch (e) {} }); }
   // The components' group says how many there are: Components (117).
   if (COMPONENTS.length) { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.dataset.group = 'Components'; lab.innerHTML = 'Components' + countHTML(menuCount()); nav.appendChild(lab); }
@@ -17,13 +28,13 @@
   COMPONENTS.forEach(function (c) { var f = menuFamily(c); if (f && !FAM_FIRST[f]) FAM_FIRST[f] = c.name; });
   COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
     BUILDERS[cid(c.name)] = function () {
-      hr();
-      var cardEl = buildCard(c); main.appendChild(cardEl); cardEl.hidden = false;
+      hr(); var line = main.lastElementChild;
+      var cardEl = buildCard(c); main.appendChild(cardEl); cardEl.hidden = false; cardEl._line = line;
       if (ONLY) cardEl.classList.add('cc-only-keep');
       cardEl._refresh();   // measure after it is in the page: a detached node computes to nothing
       thumbOf(c, cardEl.querySelector('.pg-preview').firstElementChild);
       cardEl._area('play', true);   // a component opens on its Playground
-      refreshers.push(lazyDraw(cardEl, cardEl._refresh));   // redrawn on a brand or mode change while it shows, else when it is opened
+      refreshers.push(cardEl._redraw = lazyDraw(cardEl, cardEl._refresh));   // redrawn on a brand or mode change while it shows, else when it is opened
       return cardEl;
     };
     BUILDERS[cid(c.name)]._c = c;   // drawn once its part is here (needPart)

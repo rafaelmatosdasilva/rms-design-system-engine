@@ -61,6 +61,33 @@ test('the time limit is a time: a page that stops answering ends the bake by the
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('what a page measured is read as it goes, so a page that stops answering at the end keeps what it measured', { timeout: budget(120000) }, async (t) => {
+  const { findChrome } = await import('../lib/cdp.mjs');
+  if (!findChrome({ playwright: true }) || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const { writeFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { bakeA11y } = await import('../lib/control-center-bake.mjs');
+  const dir = tempDir('cc-slowing-');
+  try {
+    const file = join(dir, 'index.html');
+    // It measures one component, then, as a large system's page did an hour in, it stops answering: the read at the
+    // end gets nothing back.
+    writeFileSync(file, '<html><body><script type="application/json" id="cc-data">{"components":[{"name":"chip"},{"name":"tag"}]}</script><script>var r = { chip: { sig: "c", live: { tried: 1 }, items: [] } }; window.__ccA11yResults = function () { return r; }; setTimeout(function () { for (;;) {} }, 3500);</script></body></html>');
+    const r = await bakeA11y(file, { jobs: 1, timeoutMs: 7000, askMs: 1500, readEveryMs: 500 });
+    assert.equal(r.unfinished, 1, 'said as not done');
+    assert.deepEqual(Object.keys(r.results), ['chip'], 'what it measured before it stopped answering is kept');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('what a build measured goes over the saved results, never in place of them', async () => {
+  const { overSaved } = await import('../lib/control-center-bake.mjs');
+  const saved = { default: { chip: { sig: 'a' }, tag: { sig: 'b' } }, hub: { chip: { sig: 'a' } } };
+  // A build out of time: one theme gave nothing, another one component, measured again.
+  assert.deepEqual(overSaved(saved, { default: {}, hub: { chip: { sig: 'z' } }, id: { tag: { sig: 'c' } } }),
+    { default: { chip: { sig: 'a' }, tag: { sig: 'b' } }, hub: { chip: { sig: 'z' } }, id: { tag: { sig: 'c' } } });
+  assert.deepEqual(overSaved(null, { default: { chip: { sig: 'a' } } }), { default: { chip: { sig: 'a' } } });
+});
+
 test('video players are never loaded while the bake measures the page', async () => {
   const { BLOCKED_PLAYERS } = await import('../lib/control-center-bake.mjs');
   const glob = (p) => new RegExp('^' + p.split('*').map((x) => x.replace(/[.?+^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
