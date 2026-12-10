@@ -1852,7 +1852,10 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     // Read once the page's tries have ended (data-cc-trying gone): a card still being filled (its dash, its count of
     // components not tried yet) changes a moment later on a slow computer (Windows), and the filled card read after Back
     // was taken for content that moved.
-    await until(`!document.documentElement.hasAttribute('data-cc-trying')`, (v) => v === true, 'the page has tried every component');
+    // While it tries, how far it has come is what is read: each component it finishes is a change, so a slow machine keeps
+    // the wait going and only a page stuck on one component runs it out. A plain "not yet" never changed, and a Windows
+    // run that was working through them failed as if it had hung (9 December 2026).
+    await until(`(() => { const r = document.documentElement; if (!r.hasAttribute('data-cc-trying')) return true; const p = window.__sgSweepProgress; return 'trying ' + r.getAttribute('data-cc-trying') + (p ? ', ' + p.done + ' of ' + p.total : ''); })()`, (v) => v === true, 'the page has tried every component');
     await new Promise((r) => setTimeout(r, 300));
     const left = await run(seen);
     await run(`location.hash = '#tokens'`);
