@@ -20,6 +20,7 @@ import { ruleContext, pageRules, ruleProposals } from '../../lib/rule-checks.mjs
 import { additionsOf, valueChangesOf, refusal, readHeld } from '../../lib/sign-off.mjs';
 import { judge } from '../../lib/guard.mjs';
 import { checkUi } from '../../lib/ui-catalog.mjs';
+import { useForRules } from '../../lib/use-for.mjs';
 
 const F = 'prototype-with-your-real-components';
 const G = 'maintain-usage-guidelines';
@@ -164,6 +165,10 @@ export const proofs = {
   'edit-check.mjs:nesting': {
     planted: () => editAt('<Modal>\n  <Modal />\n</Modal>', [1], { nesting }),
     clean: () => editAt('<Modal>\n  <Button />\n</Modal>', [1], { nesting }),
+  },
+  'edit-check.mjs:use-for': {
+    planted: () => editAt('<ReportTemplate>\n  <ul class="moves"></ul>\n</ReportTemplate>', [1], { useFor: useForRules({ components: { Table: { useFor: [{ purpose: 'list', on: 'Report' }] } } }) }),
+    clean: () => editAt('<ReportTemplate>\n  <Table :rows="moves" />\n</ReportTemplate>', [1], { useFor: useForRules({ components: { Table: { useFor: [{ purpose: 'list', on: 'Report' }] } } }) }),
   },
   'edit-check.mjs:scratch': {
     planted: () => editAt('<div role="table" class="balances">\n  <span>12</span>\n</div>', [0], { truth: scratchTruth }),
