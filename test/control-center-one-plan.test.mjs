@@ -45,10 +45,10 @@ test('in the browser: rows picked, every row like them added, and one plan group
     assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#c-button tr[data-status="pending"]') && [...document.querySelectorAll('#c-button table.cc-a11y-table, #c-button table.cc-issues--a11y')].some((t) => t.offsetParent && t.querySelector('tbody tr[data-status="todo"]'))`, { attempts: 600 }), true, 'open rows in a component\'s Accessibility area');
     assert.equal(await run(`![...document.querySelectorAll('table.cc-a11y-table, table.cc-issues--a11y')].some((t) => t.closest('.pg-par-card').querySelector('[data-pick-start], input.cc-pick, .cc-pick-bar'))`), true, 'no Pick rows in a component\'s Accessibility area');
     await run(`location.hash = '#rules'`);
-    // The page still first: a result that comes late draws rows again, the rows added below with them, and on a busy
-    // machine it came between the clicks (the screens' accessibility results before it, a Linux run, 10 December 2026).
-    await run(`(() => { window.__ccQuiet = Date.now(); new MutationObserver(() => { window.__ccQuiet = Date.now(); }).observe(document.getElementById('cc-main'), { childList: true, subtree: true, characterData: true }); })()`);
-    assert.equal(await waitForTrue(send, sessionId, `Date.now() - window.__ccQuiet > 1000`, { attempts: 600 }), true, 'the table still');
+    // The page done first: what it tries late (a component's accessibility, a row's check) draws rows again, the rows
+    // added below with them, and on a busy machine it came between the clicks. Read from the page's own marks, never
+    // from a quiet spell, which a slow machine outlasts (a Windows and a Linux run, 10 December 2026).
+    assert.equal(await waitForTrue(send, sessionId, `!document.documentElement.hasAttribute('data-cc-trying') && !document.querySelector('tr[data-status="pending"]')`, { attempts: 1200, intervalMs: 250 }), true, 'the page done trying');
     const CARD = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
     // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw. Added
     // again whenever a result that comes late draws the table afresh without them (a slow Windows machine did, after
