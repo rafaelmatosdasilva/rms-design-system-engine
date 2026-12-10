@@ -63,6 +63,22 @@ test('a tab flush with the edge of the row it scrolls in has its ring cut; a row
   }
 });
 
+test('a field flush with the foot of a panel that scrolls has its ring cut; a panel that keeps room for the ring does not', { skip, timeout: 120000 }, async () => {
+  // The panel scrolled so its last field ends flush with the panel's foot, as tabbing down to it leaves it.
+  const page = (pad) => `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}
+    .pane{height:200px;overflow-y:auto;padding:4px;${pad ? 'scroll-padding:4px;' : ''}}
+    .field{display:block;width:200px;height:40px;margin:0 0 8px}.field:focus{outline:2px solid #06c;outline-offset:2px}</style></head><body>
+    <div class="pane">${'<input class="field">'.repeat(8)}</div>
+    <script>const p = document.querySelector('.pane'), f = p.lastElementChild; p.scrollTop = f.offsetTop + f.offsetHeight - p.clientHeight - p.offsetTop;</script></body></html>`;
+  for (const [pad, cut] of [[false, true], [true, false]]) {
+    await withPage(page(pad), async (send, sessionId) => {
+      const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+      const rings = r.findings.filter((f) => f.kind === 'clippedring');
+      assert.equal(rings.length > 0, cut, `${pad ? 'with' : 'without'} scroll-padding: ${r.findings.map(faultLine).join('; ')}`);
+    });
+  }
+});
+
 test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
   const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);margin:24px;padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
   await withPage(clean, async (send, sessionId) => {
