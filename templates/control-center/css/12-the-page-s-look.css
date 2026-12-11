@@ -378,6 +378,13 @@
 /* A row's line sits on the boundary below it, so under the last row it falls exactly on the grid's closing line: one
    line, never two (the owner's, 1 December 2026) */
 .cc-icon-grid > .icon-chip::after { bottom: calc(-1 * var(--cc-line-width, 1px)); }
+/* With no boxed cards (09-component-playground.css), a size's name is a plain label, and the grid still keeps its own
+   lines (the owner's, 11 December 2026: the top lines had gone and the labels sat at the page's edge): the label lines up
+   with the title, the grid draws its line on top from edge to edge, and the card keeps its closing line under the last
+   row however few icons it holds. */
+.cc-main .cc-token-cards > .pg-inspect.cc-icon-card > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: 0 var(--cc-main-pad) var(--cc-space-s); }
+.cc-main .cc-token-cards > .pg-inspect.cc-icon-card > .cc-icon-grid:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-top: var(--cc-line-width, 1px) solid var(--cc-line-solid); }
+.cc-main .cc-token-cards > .pg-inspect.cc-icon-card:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-bottom: var(--cc-line-width, 1px) solid var(--cc-line-solid); }
 /* Every row's side panel (Rules, Accessibility, Documentation, Requests, Decisions, Activity, a token) written as the
    Info panel is (the owner's, 1 December 2026): no boxed cards, each part a small label and what it holds, a line
    between parts. The theme editor keeps its own layout. */
