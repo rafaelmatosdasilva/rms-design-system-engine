@@ -217,6 +217,12 @@ The Products page lists every product that uses your system: the ones `ds-config
 - **Each card.** The product's own page as it opens, its name, the release of the system it builds with, and a **Preview** button.
 - **The table.** Product, Components, System version and Status, each column sortable.
 - **Up to date or behind.** A product that builds with an older release than your newest is Behind. One whose release is not known says so.
+- **A copy of the system.** Some teams copy the system's component files into each product to freeze it at a release, instead of installing it. The engine finds that copy by file, so it reads the same for Vue, React, Angular and Web Components.
+  - **How it finds it.** It looks in the product for the folder that holds the system's component files at the same paths, and compares each file's content.
+  - **Same file.** The product uses that component at the system's version.
+  - **Changed file.** The product has its own changed copy. It shows in the product's components and in the component's Used in as drawn on its own, and counts as drift. The engine never changes the product's code.
+  - **Which release.** The version the product records itself comes first (a `designSystem` field in its `package.json`). Otherwise the engine compares the copy with the system's tagged releases (its git tags) and names the closest, with how many files differ from it. A system checkout with no tags says so, and only the product's own record is read.
+- **Private products.** A product on a private GitLab or GitHub is fetched with the `GITLAB_TOKEN` or `GITHUB_TOKEN` in your `.env`. It is sent only to that product's host, through git's environment, and is never written anywhere or printed.
 - **Its panel.** A row or a card opens the product's panel: what it builds with, the components it uses (most used first), how many edit-check findings stand in its files, and a **Try it** card with its picture and an **Open it** button.
 
 #### Its own page
