@@ -3,19 +3,18 @@
 // Figma and the code then says which side changes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { truthOf, rightSide, kindOf, truthLine, truthSaid, TRUTHS, fromEvidence, sideOf, TRUTH_FROM_EVIDENCE } from '../lib/truth.mjs';
 import { plainAction, differencesMarkdown } from '../lib/run-diff.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
 test('the choice is figma, code, split or docs; with none written and nothing worked out, Figma by default, said so, and nothing asked', () => {
-  const none = mkdtempSync(join(tmpdir(), 'truth-none-'));
+  const none = tempDir('truth-none-');
   assert.deepEqual(TRUTHS, ['figma', 'code', 'split', 'docs']);
   assert.deepEqual(truthOf({}, { root: none }), { truth: 'figma', decided: false, why: null });
   assert.deepEqual(truthOf({ truth: 'Code' }, { root: none }), { truth: 'code', decided: true });
@@ -48,7 +47,7 @@ test('worked out only from what says who copied whom: enough facts, most of them
 });
 
 test('what the audit worked out is read back for the whole run, and a team\'s own choice comes first', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'truth-kept-'));
+  const dir = tempDir('truth-kept-');
   mkdirSync(dirname(join(dir, TRUTH_FROM_EVIDENCE)), { recursive: true });
   writeFileSync(join(dir, TRUTH_FROM_EVIDENCE), JSON.stringify({ truth: 'code', clear: true, why: '9 of 10 components dated on both sides were in the code first, 1 in Figma first' }));
   const t = truthOf({}, { root: dir });
