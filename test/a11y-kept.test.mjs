@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget, tempDir } from './helpers.mjs';
 import {
-  copiesFor, copyEndSay,
+  copiesFor, copyEndSay, closedWhy, browserEnd,
   stableJson, engineFiles, checkSignature, runSignature, controlCenterSignatures, projectSignature,
   keptMark, keptDelta, keptApply, keptWhole, keptToWrite, readKept, KEPT_FILE, whyChecked, whyCheckedLine, cssRuleList, sharedOnly,
 } from '../lib/a11y-check.mjs';
@@ -433,11 +433,24 @@ test('a browser that closes partway costs the part it was on, not the run: a new
   child.stdout.on('data', (b) => { out += b; if (!closed && /checking file:.*p2\.html/.test(out)) { closed = true; closeBrowser().catch((e) => { out += `\n(could not close the browser: ${e.message})`; }); } });
   child.stderr.on('data', (b) => { out += b; });
   await new Promise((done) => child.on('close', done));
-  assert.match(out, /the browser closed while it checked .*p2\.html: a new one goes on with the next/, out);
+  assert.match(out, /the browser closed while it checked .*p2\.html \((.+; )?Chrome (ended with exit code \d+|was still running but stopped answering|was ended by \w+)[^;]*; [\d.]+ of [\d.]+ GB free\): a new one goes on with the next/, out);
   const json = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
   assert.ok(!json.notChecked, `the run went on: ${json.notChecked}`);
   const read = (json.pages?.criteria?.['3.1.1']?.pages ?? []).map((u) => u.split('/').pop());
   assert.deepEqual(read, ['p1.html', 'p3.html'], 'the page before it kept what it found, and the one after was read in the new browser');
   assert.ok(json.total > 0, 'what the pages found is reported');
   assert.match(JSON.stringify(json), /its browser closed while it was checked/, 'the part it was on is said not checked, never clean');
+});
+
+test('a closed browser says what failed, how Chrome ended and the memory free, so it is never only a guess', () => {
+  const G = 1024 ** 3;
+  assert.equal(closedWhy({ said: 'Page.navigate: Session with given id not found.', ended: { signal: 'SIGKILL' }, free: 0.4 * G, total: 16 * G }),
+    'Page.navigate: Session with given id not found; Chrome was ended by SIGKILL, the way the computer takes a browser back; 0.4 of 16.0 GB free');
+  assert.equal(closedWhy({ said: 'Emulation.setEmulatedMedia: the browser connection closed', ended: { code: 11 }, free: 2 * G, total: 16 * G }),
+    'Emulation.setEmulatedMedia: the browser connection closed; Chrome ended with exit code 11; 2.0 of 16.0 GB free');
+  assert.match(closedWhy({ said: 'x', ended: { running: true }, free: G, total: 8 * G }), /Chrome was still running but stopped answering/);
+  assert.deepEqual(browserEnd({ signalCode: 'SIGKILL', exitCode: null }), { signal: 'SIGKILL' });
+  assert.deepEqual(browserEnd({ signalCode: null, exitCode: 0 }), { code: 0 });
+  assert.deepEqual(browserEnd({ signalCode: null, exitCode: null }), { running: true });
+  assert.equal(browserEnd(null), null);
 });
