@@ -1147,6 +1147,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 .pg-code-import > .pg-import.pg-links:not(#cc-none):not(#cc-none-2) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); min-height: var(--cc-row-h); box-sizing: border-box; padding: var(--cc-space-s) var(--cc-main-pad); border-bottom: var(--cc-line); margin: 0; }
 .pg-code-import > .pg-import.pg-links > .pg-usage-label:not(#cc-none) { flex: 0 0 calc(38% - var(--cc-space-s)); }
 .pg-code-import + .pg-doc > .pg-doc-card:not(#cc-none) { border-top: 0; }
+.cc-main .pg-area .pg-doc > .pg-inspect.pg-doc-card > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-left: var(--cc-main-pad); padding-right: var(--cc-main-pad); }   /* its label starts where its rows' names do, never at the page's edge: the Details under a component's Code (the owner, 11 December 2026) */
 .pg-code-import > .pg-import:not(.pg-links):not(:has(.pg-selector)) > code:not(#cc-none) { grid-row: 1 / span 2; }
 /* A Playground value with several tokens (a text style's): its pills and words in a row that wraps, evenly spaced. */
 .cc-pg-toks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-m); }

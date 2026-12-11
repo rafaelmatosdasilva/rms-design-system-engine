@@ -1438,9 +1438,11 @@ test('usage on every component, from Figma, the code or the authored contract', 
 test('built with: its own area, each component the overview\'s card with its preview, linked to its page', () => {
   const tpl = templateText();
   assert.match(tpl, /\['built', 'Built with'\], \['parts', 'Parts'\], \['used', 'Used in'\]/, 'its parts beside what it is built with');
-  const src = tpl.slice(tpl.indexOf('function builtWithHTML'), tpl.indexOf('function builtThumbs'));
-  const html = new Function('DATA', 'esc', 'cid', src + 'return builtWithHTML;')({ ui: { card: { cls: 'card' } } }, (x) => String(x), (n) => 'c-' + n)({ uses: ['buttonPrimary', 'buttonSecondary'] });
-  assert.equal(html, '<div class="cc-card-grid"><a class="cc-card card" href="#c-buttonPrimary"><div class="cc-thumb" aria-hidden="true" data-thumb="buttonPrimary"></div><h3>buttonPrimary</h3></a><a class="cc-card card" href="#c-buttonSecondary"><div class="cc-thumb" aria-hidden="true" data-thumb="buttonSecondary"></div><h3>buttonSecondary</h3></a></div>');
+  // Each is a tile of the component grid (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).
+  const src = tpl.slice(tpl.indexOf('function tileOf'), tpl.indexOf('function builtThumbs'));
+  const tile = (o) => '<tile href="' + o.href + '" cls="' + o.cls + '" stage="' + o.stageCls + o.stageAttrs + '">' + o.name + '</tile>';
+  const html = new Function('cgridItemHTML', 'esc', 'cid', src + 'return builtWithHTML;')(tile, (x) => String(x), (n) => 'c-' + n)({ uses: ['buttonPrimary', 'buttonSecondary'] });
+  assert.equal(html, '<div class="cc-card-grid cc-cgrid"><tile href="#c-buttonPrimary" cls="cc-card" stage="cc-thumb aria-hidden="true" data-thumb="buttonPrimary"">buttonPrimary</tile><tile href="#c-buttonSecondary" cls="cc-card" stage="cc-thumb aria-hidden="true" data-thumb="buttonSecondary"">buttonSecondary</tile></div>', 'the component grid\'s own tiles, each with its drawing and its name, linked to its page');
   assert.doesNotMatch(tpl.slice(tpl.indexOf('function importHTML'), tpl.indexOf('function builtWithHTML')), /pg-usage-label">Built with/, 'no longer a row of buttons under the import line');
   assert.match(tpl, /if \(!sec\.querySelector\('\.pg-area\[data-area="' \+ v \+ '"\]'\)\) v = 'play';/, 'a component without it opens on the playground');
 });
