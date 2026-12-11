@@ -2,7 +2,7 @@
 // scrolls sideways (a component's areas) or a code block may scroll inside its own box; the page itself never does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -80,5 +80,48 @@ test('the Identity and Status pages at laptop widths: nothing drawn over anythin
       return (spill ? 'spills' : '') + (wrap ? 'wraps' : '') || 'ok';
     }))()`);
     assert.ok(status.length && status.every((s) => s === 'ok'), `every Status card holds its words at 1280: ${status.join(', ')}`);
+  } finally { close(); browser.kill(); }
+});
+
+// Found on the public example (11 December 2026): a rule for every card on every page (no boxed cards) took the
+// Iconography grid's line on top and its closing line under the last row, and set each size's label at the page's edge
+// rather than under the title. Each size's grid keeps both lines, and its label and first icon line up with the title.
+test('Iconography: each size\'s grid has its line on top and under its last row, its label and first icon under the title', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
+  const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-icons-');
+  const svg = (n, d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}"><path d="${d}"/></svg>\n`;
+  for (const [n, names] of [[12, ['info', 'book']], [16, ['check', 'plus', 'minus', 'cross', 'search', 'copy']]]) {
+    mkdirSync(join(dir, 'icons', String(n)), { recursive: true });
+    for (const name of names) writeFileSync(join(dir, 'icons', String(n), `${name}.svg`), svg(n, `M1 1h${n - 2}v${n - 2}H1z`));
+  }
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-icons-' });
+  const { send, close } = await connectCDP(browser.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, 'about:blank');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1380, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await send('Page.navigate', { url: pathToFileURL(file).href + '#iconography' }, sessionId);
+    await waitForTrue(send, sessionId, 'document.readyState === "complete"', { attempts: 200, intervalMs: 50 });
+    await new Promise((res) => setTimeout(res, 1200));
+    const cards = (await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+      const title = document.querySelector('#iconography h2').getBoundingClientRect().left;
+      return [...document.querySelectorAll('#iconography .cc-icon-card')].map((c) => {
+        const h = c.querySelector('.pg-inspect-head'), g = c.querySelector('.cc-icon-grid'), first = g.firstElementChild;
+        const gs = getComputedStyle(g), cs = getComputedStyle(c);
+        return { label: h.textContent.trim(), top: parseFloat(gs.borderTopWidth) >= 1 && gs.borderTopStyle !== 'none' ? Math.round(g.getBoundingClientRect().width) : 0,
+          bottom: parseFloat(cs.borderBottomWidth) >= 1 && cs.borderBottomStyle !== 'none' ? Math.round(c.getBoundingClientRect().width) : 0,
+          width: Math.round(c.getBoundingClientRect().width),
+          labelOff: Math.round(h.getBoundingClientRect().left + parseFloat(getComputedStyle(h).paddingLeft) - title),
+          firstOff: Math.round(first.getBoundingClientRect().left - title) };
+      });
+    })()` }, sessionId)).result.value;
+    assert.equal(cards.length, 2, `a grid for each size: ${JSON.stringify(cards)}`);
+    for (const c of cards) {
+      assert.equal(c.top, c.width, `${c.label}: a line on top of its grid, edge to edge: ${JSON.stringify(c)}`);
+      assert.equal(c.bottom, c.width, `${c.label}: a line under its last row, edge to edge: ${JSON.stringify(c)}`);
+      assert.ok(Math.abs(c.labelOff) <= 1, `${c.label}: its label under the title: ${JSON.stringify(c)}`);
+      assert.ok(Math.abs(c.firstOff) <= 1, `${c.label}: its first icon under the title: ${JSON.stringify(c)}`);
+    }
   } finally { close(); browser.kill(); }
 });
