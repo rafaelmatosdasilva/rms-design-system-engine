@@ -2,7 +2,7 @@
 // written, the code fetched read-only, and why a fetch failed said in words. Invented products only (Acme).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { addProduct, fetchFailures, fetchProducts, fetchedDir, fetchedProductDirs, listedProducts, repoOf } from '../lib/product-repos.mjs';
 import { titleOf } from '../lib/product-list.mjs';
@@ -10,13 +10,14 @@ import { tempDir } from './helpers.mjs';
 
 const put = (dir, rel, text = '') => { mkdirSync(join(dir, rel, '..'), { recursive: true }); writeFileSync(join(dir, rel), text); };
 const list = (dir) => JSON.parse(readFileSync(join(dir, 'products.json'), 'utf8')).products;
-// A git that clones by making the folder with a package.json, or fails as git says a missing repository.
+// A git that clones by making the folder with a package.json, or fails as git says a missing repository. A node script,
+// so it runs the same on Windows, where a shell script is not a command.
 const fakeGit = (dir, fail = false) => {
-  const f = join(dir, fail ? 'git-fails' : 'git-ok');
-  writeFileSync(f, fail ? '#!/bin/sh\necho "remote: Repository not found." >&2\nexit 128\n'
-    : '#!/bin/sh\nfor a; do last="$a"; done\nmkdir -p "$last" && echo "{}" > "$last/package.json"\nexit 0\n');
-  chmodSync(f, 0o755);
-  return f;
+  const f = join(dir, fail ? 'git-fails.mjs' : 'git-ok.mjs');
+  writeFileSync(f, fail ? "process.stderr.write('remote: Repository not found.\\n'); process.exit(128);\n"
+    : "import { mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';\n"
+      + "const last = process.argv.at(-1); mkdirSync(last, { recursive: true }); writeFileSync(join(last, 'package.json'), '{}');\n");
+  return [process.execPath, f];
 };
 
 test('a repository read in every form people paste it', () => {
