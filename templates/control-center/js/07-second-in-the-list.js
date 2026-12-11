@@ -191,6 +191,16 @@
     ];
     var sortOf = {}; SORT.forEach(function (c) { sortOf[c[0]] = c[1]; });
     var cxKey = function (r) { return 'cx:' + r.id; };
+    // What a product that carries a copy of the system's files says of it, and which release the copy is from.
+    var copyLines = function (x) {
+      var c = x.copy; if (!c) return '';
+      var r = c.release, out = [line(esc(plural(c.same, 'file is', 'files are') + ' the same as the system\'s in ' + c.folder + (c.changed ? ', ' + plural(c.changed, 'is a changed copy', 'are changed copies') : '') + (c.missing ? ', and ' + plural(c.missing, 'file is', 'files are') + ' not in the copy' : '') + '.'))];
+      out.push(line(esc(r && r.from === 'tags' ? 'Copied from ' + r.tag + (r.differ ? ', ' + plural(r.differ, 'file differs', 'files differ') + ' from it.' : ', exactly.')
+        : r && r.from === 'package.json' ? 'Its package.json records release ' + r.version + '.'
+        : r && r.from === 'system' ? 'It is the same as the system\'s current files.'
+        : c.noTags ? 'The system\'s checkout has no tagged releases, so which release it was copied from is not known.' : 'Which release it was copied from is not known.')));
+      return out.join('');
+    };
     var panel = function (i, from) {
       var r = rows[i]; if (!r) return;
       var m = panelShell('cc-cx-panel', 'Rules'); m._key = cxKey(r);
@@ -644,11 +654,12 @@
       // owner's, 10 December 2026).
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
       var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
-        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
+        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
+        + card('Copy of the system', copyLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
-        + card('Version', line(versionHTML(x)) + (x.uses ? '' : line(esc('Its package.json names no release of the system.'))))
+        + card('Version', line(versionHTML(x)) + (x.uses || x.copy ? '' : line(esc('Its package.json names no release of the system.'))))
         + card('Last updated', line(updatedHTML(x)))
         + (x.href ? card('Link', line('<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + esc(x.href) + '</a>')) : '');
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });

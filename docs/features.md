@@ -345,7 +345,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - An Activity page where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
 - Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
 - A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
-- A Products page: each product that uses your system, its version and the components it uses. Add one with its repository's link from the page: the engine fetches its code, read-only, and keeps it up to date.
+- A Products page: each product that uses your system, its version and the components it uses, whether it installs the system or carries a copy of its component files. Add one with its repository's link from the page: the engine fetches its code, read-only, with your token when it is private, and keeps it up to date.
 - One look of its own on every system, with every component, token and preview drawn in your own font and look.
 - Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
 - Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
