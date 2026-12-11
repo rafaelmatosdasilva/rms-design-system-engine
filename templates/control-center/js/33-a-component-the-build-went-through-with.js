@@ -1318,8 +1318,10 @@ var pgSelN = 0;
     }
     function zoomKeep(a) {
       if (!a || !a.el.isConnected) { if (a && inspecting && anatCopy) { a.el = anatCopy; } else return; }
-      var r = a.el.getBoundingClientRect();
-      a.sc.scrollLeft += r.left + a.fx * r.width - a.x; a.sc.scrollTop += r.top + a.fy * r.height - a.y;
+      // Rounded to the nearest device pixel, as a scroll can only stop on one: given a fraction, Chrome drops it, and the
+      // point under the pointer moved by up to a whole pixel (one at 100% on a screen of one pixel per point).
+      var r = a.el.getBoundingClientRect(), px = window.devicePixelRatio || 1, snap = function (v) { return Math.round(v * px) / px; };
+      a.sc.scrollLeft = snap(a.sc.scrollLeft + r.left + a.fx * r.width - a.x); a.sc.scrollTop = snap(a.sc.scrollTop + r.top + a.fy * r.height - a.y);
     }
     // Inspect's canvas alike: room round the copy while zoomed, centred again at 100%.
     function anatPan() {
