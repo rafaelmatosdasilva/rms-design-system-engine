@@ -35,7 +35,7 @@ test('the lines are facts only: no side is suggested, and what was not read is s
   assert.match(t, /The code has 6 props Figma does not, in 2 components/);
   assert.match(t, /1 token value in Figma reads as the code's, rounded \(space\/md: Figma 14px, the code 13\.5px\)/);
   assert.match(t, /Not read: which token values the code changed/);
-  assert.match(t, /Not read yet: when each component first appeared in Figma/);
+  assert.match(t, /Not read: which side had each component first/);
   assert.doesNotMatch(t, /is right|we suggest|probably/i);
   assert.match(clueLines(cluesOf({ onlyFigma: 0, onlyCode: 0, codeFirst: { changed: 0 } })).join('\n'), /Nothing yet that shows which side leads/);
 });

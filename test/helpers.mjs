@@ -187,9 +187,9 @@ export function normalise(text, dir) {
     // The once-a-day update notice, with the blank line it prints before itself (audit.mjs): which run of the suite
     // gets it depends on which audit runs first on a machine, so a report never carries either.
     .replace(/\n?^.*newer version of the engine.*\n/gm, '')
-    // Whether the code at Figma's read can be read from git: bareEnv links git only where `which` finds it (not on
-    // Windows), so one clue under the truth question is read on one machine and said as not read on another.
-    .replace(/^ {3}Not read: which token values the code changed since Figma was read.*\n/gm, '');
+    // The facts under the truth question (truth-clues.mjs) read git, which bareEnv links only where `which` finds it
+    // (not on Windows): the block is one placeholder here, and its facts are proved in truth-clues and first-seen tests.
+    .replace(/^🔎 What the audit shows about each side[^\n]*\n(?: {3}[^\n]*\n)*/gm, '<CLUES>\n');
 }
 
 // The whole audit on a fresh copy, its output normalised.
