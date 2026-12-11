@@ -314,4 +314,4 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 /* The Components grid's lines edge to edge, as the bars' are, its tiles inside the page's margin (the owner's, 9 December
    2026): the grid out past the margin, the margin given back inside it, as far under the bar as the table is, its own top
    line across. */
-:is(#components, #products) .cc-cgrid:not(.cc-card-grid--list):not(#cc-none):not(#cc-none-2) { margin-inline: calc(-1 * var(--cc-main-pad)); padding-inline: var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-line-width, 1px)); }
+:is(#components, #products, .pg-area) .cc-cgrid:not(.cc-card-grid--list):not(#cc-none):not(#cc-none-2) { margin-inline: calc(-1 * var(--cc-main-pad)); padding-inline: var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-line-width, 1px)); }
