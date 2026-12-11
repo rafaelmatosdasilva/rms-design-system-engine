@@ -6,7 +6,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync, cpSync } from 'node
 import { join, dirname } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { FEEDS, STEPS, WATCHED, roundLines, stepsFor, storeChanges, whatMoved, recordOf, runRound, autoRound, takeLock, pageFingerprint, publishIfChanged, localCode, LOCK, LOG, LAST_BUILD } from '../lib/auto-build.mjs';
+import { FEEDS, STEPS, WATCHED, roundLines, stepsFor, storeChanges, whatMoved, recordOf, runRound, autoRound, takeLock, pageFingerprint, publishIfChanged, localCode, readState, LOCK, LOG, LAST_BUILD } from '../lib/auto-build.mjs';
 import { builtFrom } from '../lib/guide-freshness.mjs';
 import { tempDir, budget } from './helpers.mjs';
 
@@ -74,7 +74,7 @@ test('one round now: only the intent layer moved, only its steps run; published 
   assert.deepEqual(h.ran, ['outputs', 'build'], 'no audit gates, which read only Figma and the code');
   assert.equal(h.pubs.length, 1);
   assert.equal(lastRecord(root).sources['intentLayer:specs'], 'l2');
-  assert.match(logLines(root).at(-1), /moved: intentLayer:specs l1 → l2 · ran outputs, build, publish · \d+s · published$/);
+  assert.match(logLines(root).at(-1), /moved: intentLayer:specs l1 → l2 · ran outputs \d+s, build \d+s, publish \d+s · \d+s · published$/);
   const again = harness(root, { sources: { now: { ...BASE, 'intentLayer:specs': 'l2' } } });
   assert.equal((await autoRound(root, again.deps)).result, 'nothing moved', 'the next round has nothing to do');
 });
@@ -229,7 +229,7 @@ test('a round runs only what the moved sources feed, and publishes only a page t
   ran.length = 0;
   await round(['themes:themes']);
   assert.deepEqual(ran, ['build'], 'a store: only what it feeds');
-  assert.match(logLines(root).at(-1), /moved: themes:themes · ran build, publish · \d+s · not published \(the page is the same as the one published\)/);
+  assert.match(logLines(root).at(-1), /moved: themes:themes · ran build \d+s, publish \d+s · \d+s · not published \(the page is the same as the one published\)/);
 });
 
 test('--guide-status says what this folder\'s last round did, and nothing about a watch', async () => {
@@ -242,7 +242,7 @@ test('--guide-status says what this folder\'s last round did, and nothing about 
   record(root, BASE);
   await autoRound(root, harness(root, { sources: { now: { ...BASE, 'intentLayer:specs': 'l9' } } }).deps);
   const said = roundLines(root);
-  assert.match(said[0], /Its last round, .*moved: intentLayer:specs l1 \u2192 l9 \u00b7 ran outputs, build, publish \u00b7 .* \u00b7 published\.$/);
+  assert.match(said[0], /Its last round, .*moved: intentLayer:specs l1 \u2192 l9 \u00b7 ran outputs \d+s, build \d+s, publish \d+s \u00b7 .* \u00b7 published\.$/);
   assert.ok(!said.some((l) => /watch/i.test(l)), 'no watch is offered, because none exists');
 });
 
@@ -292,4 +292,26 @@ test('the accessibility check stops a browser copy that runs past its limit, say
   // What a copy did not finish waits for the next run, and the page the system's build draws has a copy of its own.
   assert.match(src, /if \(!t\.kept && t\.sig\) t\.later = true;/);
   assert.match(src, /'--built', JSON\.stringify\(built\)/);
+});
+
+test('a round says how long each step took, so an hour-long round says where the hour went', async () => {
+  const root = tempDir('acme-auto-');
+  record(root, BASE);
+  let t = Date.parse('2026-12-10T16:46:00Z');
+  const cost = { page: 6 * 60e3 + 12e3, audit: 30 * 60e3 + 1e3, build: 17 * 60e3 + 3e3 };
+  const h = harness(root, { sources: { now: { ...BASE, 'the engine': 'e2' } } });
+  const run = h.deps.run;
+  h.deps.run = (step) => { t += cost[step.id] ?? 1e3; return run(step); };
+  const pub = h.deps.publish;
+  h.deps.publish = async () => { t += 9e3; return pub(); };
+  h.deps.now = () => t;
+  const r = await autoRound(root, h.deps);
+  assert.equal(r.result, 'published');
+  for (const [id, ms] of Object.entries(cost)) if (h.ran.includes(id)) assert.equal(r.took[id], ms, id);
+  assert.equal(r.took.publish, 9e3);
+  const line = logLines(root).at(-1);
+  if (h.ran.includes('audit')) assert.match(line, /audit 30m01s/);
+  if (h.ran.includes('build')) assert.match(line, /build 17m03s/);
+  assert.match(line, /publish 9s · \d+m\d{2}s · published$/);
+  assert.deepEqual(readState(root).took, r.took, 'the round kept for --guide-status has the times too');
 });

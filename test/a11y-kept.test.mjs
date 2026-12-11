@@ -3,12 +3,13 @@
 // browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, cpSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, cpSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget, tempDir } from './helpers.mjs';
 import {
+  copiesFor, copyEndSay,
   stableJson, engineFiles, checkSignature, runSignature, controlCenterSignatures, projectSignature,
   keptMark, keptDelta, keptApply, keptWhole, keptToWrite, readKept, KEPT_FILE, whyChecked, whyCheckedLine, cssRuleList, sharedOnly,
 } from '../lib/a11y-check.mjs';
@@ -386,4 +387,57 @@ test('the signature follows what decides a result, not every line that lives nea
   differs('wcag-page.js', (s) => `${s}\n// a line of code\nconst nothing = 1;`, 'the page script decides a result');
   // The words module is not walked at all, so nothing it imports can sign a result either.
   assert.equal(engineFiles(join(dir, 'a11y-check.mjs'), { skip: ['a11y-words.mjs'] }).some((f) => f.endsWith('/a11y-words.mjs')), false);
+});
+
+test('the copies that check the parts follow the memory, not only the cores: 16 GB checks them in one browser', () => {
+  const G = 1024 ** 3;
+  assert.equal(copiesFor({ open: 31, built: true, memory: 16 * G, cores: 8 }), 1, 'a 16 GB laptop: two copies and the build page beside them ran out of memory');
+  assert.equal(copiesFor({ open: 31, built: true, memory: 8 * G, cores: 8 }), 1);
+  assert.equal(copiesFor({ open: 31, built: true, memory: 32 * G, cores: 12 }), 2, 'the build page takes one of the three browsers 32 GB holds');
+  assert.equal(copiesFor({ open: 31, memory: 32 * G, cores: 12 }), 3);
+  assert.equal(copiesFor({ open: 31, memory: 128 * G, cores: 32 }), 4, 'never more than four');
+  assert.equal(copiesFor({ open: 3, memory: 128 * G, cores: 32 }), 1, 'never more than half the parts');
+  assert.equal(copiesFor({ open: 31, parallel: 3, built: true, memory: 16 * G, cores: 8 }), 3, 'a11y.parallel is the team\'s to set');
+});
+
+test('a copy that ended with nothing kept says how it ended and its last line', () => {
+  const line = copyEndSay('page 1 of 2', { signal: 'SIGKILL', said: 'checking acmeWidget' });
+  assert.match(line, /^page 1 of 2 ended by SIGKILL with nothing kept; its last line: checking acmeWidget\. /);
+  assert.match(line, /a11y\.parallel: 1/);
+  assert.match(copyEndSay('page 2 of 2', { code: 1, said: '' }), /ended with exit 1 with nothing kept; its last line: nothing printed\./);
+});
+
+// A browser that closes while a part is checked (the computer takes it back when memory runs short) stopped the whole
+// check, and every part already checked went with it: on a 16 GB laptop the copies kept nothing and said nothing. That
+// part is now said not checked, and a new browser goes on with the next. Here the browser is asked to close itself
+// (Browser.close, through the port its profile names) as the second page starts, the way a closed one ends.
+test('a browser that closes partway costs the part it was on, not the run: a new one checks the rest', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(600000) }, async () => {
+  const dir = makeFixture({
+    'p1.html': PAGE.replace('BODY', '<img src="x.png">'), 'p2.html': PAGE.replace('BODY', '<p>two</p>'), 'p3.html': PAGE.replace('BODY', '<a href="#"></a>'),
+    'ds-config.json': JSON.stringify({ a11y: { parallel: 1 } }),
+  });
+  const urls = ['p1.html', 'p2.html', 'p3.html'].flatMap((f) => ['--url', pathToFileURL(join(dir, f)).href]);
+  // --shard 0/1: one run that says each page as it starts it.
+  // The check's own temp folder, where its browser keeps its profile and names its port.
+  const tmp = tempDir('closes-');
+  const child = spawn(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), ...urls, '--shard', '0/1', '--json-out', join(dir, 'a11y.json')], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp } });
+  let out = '', closed = false;
+  const closeBrowser = async () => {
+    const profile = readdirSync(tmp).filter((d) => d.startsWith(`rms-chrome-${child.pid}-a11y-check-`)).map((d) => join(tmp, d)).find((d) => existsSync(join(d, 'DevToolsActivePort')));
+    const [port, path] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+    ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+    closed = true;
+  };
+  child.stdout.on('data', (b) => { out += b; if (!closed && /checking file:.*p2\.html/.test(out)) { closed = true; closeBrowser().catch((e) => { out += `\n(could not close the browser: ${e.message})`; }); } });
+  child.stderr.on('data', (b) => { out += b; });
+  await new Promise((done) => child.on('close', done));
+  assert.match(out, /the browser closed while it checked .*p2\.html: a new one goes on with the next/, out);
+  const json = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
+  assert.ok(!json.notChecked, `the run went on: ${json.notChecked}`);
+  const read = (json.pages?.criteria?.['3.1.1']?.pages ?? []).map((u) => u.split('/').pop());
+  assert.deepEqual(read, ['p1.html', 'p3.html'], 'the page before it kept what it found, and the one after was read in the new browser');
+  assert.ok(json.total > 0, 'what the pages found is reported');
+  assert.match(JSON.stringify(json), /its browser closed while it was checked/, 'the part it was on is said not checked, never clean');
 });
