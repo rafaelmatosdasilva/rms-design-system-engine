@@ -93,7 +93,7 @@ reference it points to say, never from memory or from this table alone.
 | Figma brought in line with the code (a component's role, its accessibility spec), accessibility findings pinned on the screens, or the prototypes' gaps sent to Figma as a to do list, once the person says yes | `figma-edits` |
 | a component's props and values, where a component is used, or a token's variable and value, asked or needed to write UI | `ask-the-system` |
 | CI, webhooks, git hooks or the project's Claude hooks | `ci-and-hooks` |
-| the control center published for the team, one link rebuilt on every push (GitHub Pages or GitLab Pages) | `publish-control-center` |
+| the control center published for the team, one link rebuilt on every push (GitHub Pages or GitLab Pages), or a product added to its Products page by its repository link | `publish-control-center` |
 | an idea, an article or a fix for the engine itself, not for a design system | `engine-ideas` |
 
 Reference (`rms-design-system-engine --reference <name>`): `usage` (every command, option and output), `config`
