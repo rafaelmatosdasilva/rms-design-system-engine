@@ -1009,6 +1009,15 @@ the page shows the differences), builds the page again, checks it (a page that f
 `public/`. A job already there is never overwritten, and nothing is committed. A GitHub Pages site is public even from
 a private repository (only GitHub Enterprise Cloud keeps it private); GitLab Pages can be kept to project members.
 
+**Products added by their repository.** `--add-product <repository>` lists a product that uses the system by its
+repository (`owner/name`, or its GitHub or GitLab link) in `products.json`, and fetches its code at once, read-only (a
+shallow copy in `.design-system-engine-out/products/<name>`, brought up to date on every `--control-center`; a product
+already checked out beside the system is read there instead). `--name <name>` is the name the Products page shows; given
+for a product listed already, it renames it. Without one, the page takes the name in `products.json`, else the
+README's first title, else the repository's name made readable. A repository the engine cannot fetch (private, gone,
+offline) stays listed and is said on the Products page with why. The Products page's Add a product sends this request
+to the person's agent. Commit `products.json` with the system so the published page lists the product too.
+
 **Is the published page behind?** With a control center store (`stores.controlCenter`), each publish writes beside the page
 what it was built from (`built-from.json`: the engine's commit and each source's latest commit, as `--ci-changed` reads
 them: the code, each store read from GitLab, the profile, the Figma file). A run compares it with the sources now, at

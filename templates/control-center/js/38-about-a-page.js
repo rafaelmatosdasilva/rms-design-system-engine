@@ -182,7 +182,7 @@
   // The button opens it, and closes it again when it is open on this page.
   var toggle = function (sec, b) { if (dock && dock.classList.contains('is-open') && dockSec === sec) closeDock(); else open(sec, b); };
   // Every title line's actions as the same square button, its icon alone, its name said on pointing and to a screen
-  // reader (the owner's, 1 December 2026).
+  // reader (the owner's, 1 December 2026; Add a product too, its plus alone, filled: 10 December 2026).
   var iconOnly = function (row) {
     Array.prototype.forEach.call(row.querySelectorAll(':scope > .cc-btn:not(.cc-about-btn), :scope > .cc-dd > .cc-btn'), function (x) {
       var said = Array.prototype.filter.call(x.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });

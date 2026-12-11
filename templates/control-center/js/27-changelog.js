@@ -187,7 +187,10 @@
   function agentLine() {
     var w = agentChosen();
     return w ? '<span class="cc-agent-now"><span class="cc-dd-icon" aria-hidden="true">' + AGENT_MARKS[w.id] + '</span>' + (w.link ? 'Opens in ' + esc(w.name) : 'Copies the request') + '</span>' +
-      '<button type="button" class="cc-mx-clear" data-agent-change aria-label="Switch the agent for requests">Switch</button>' : '';   // the filters' Clear, a quiet underlined word
+      '<button type="button" class="cc-mx-clear" data-agent-change aria-label="Switch the agent for requests">Switch</button>'
+      // A request opened by a link: the agent asks for it to be checked before it runs, as it does for any page's. Said
+      // here first, so nobody is alarmed (the owner's, 11 December 2026).
+      + (w.link ? '<span class="cc-agent-note">' + esc(w.name) + ' will ask you to check it first. That\'s expected.</span>' : '') : '';   // the filters' Clear, a quiet underlined word
   }
   function paintAgentLines(root) { Array.prototype.forEach.call((root || document).querySelectorAll('.cc-decide-said'), function (s) { s.innerHTML = agentLine(); }); }
   var watchAgentLines = function () {

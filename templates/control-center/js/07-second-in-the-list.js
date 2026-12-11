@@ -526,10 +526,72 @@
     navLink('products');
     var sec = section('products', 'Adoption', 'Products', '');
     var LIST = DATA.productList || [];
+    // Add a product (the owner's, 10 December 2026): a product named by its repository's address, which the engine adds
+    // to products.json and fetches (product-repos.mjs). The page's one filled button, in the empty page's middle, else
+    // beside the title's About. It opens a box for the repository's link, checked as it is typed, and sends the request
+    // with the link in it to the person's agent: nothing to edit by hand.
+    var addHTML = function () { return sysButton('button', 'Add a product', ' data-prod-add aria-haspopup="dialog"', 'cc-btn--fill', null, '<svg class="cc-link-mark cc-add-plus" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>'); };
+    // What the engine reads as a repository (product-repos.mjs repoOf): owner/name, or a GitHub or GitLab link.
+    var REPO = /^(?:(?:https?:\/\/)?(?:www\.)?(?:github\.com|gitlab\.[\w.-]+)\/[\w.-]+\/[\w.-]+(?:\/[^\s]*)?|git@(?:github\.com|gitlab\.[\w.-]+):[\w.-]+\/[\w.-]+(?:\.git)?|[\w.-]+\/[\w.-]+)$/i;
+    // The side panel Add a product opens (the owner's, 10 December 2026: a panel, with room for what a product may be
+    // given later): its repository's link, checked as it is typed, and a name of its own when the team wants one. Send
+    // to agent sends the request as every request on the page does (toAgent, the agent line under it).
+    var addPanel = function (from) {
+      var m = panelShell('cc-prod-add-panel', 'Add a product'); m._key = 'prod:add';
+      var field = function (id, label, ph, say, req) { return '<div class="cc-add-field"><label class="cc-add-label" for="' + id + '">' + esc(label) + (req ? '<span class="cc-add-req" aria-hidden="true">*</span>' : '') + '</label><input type="text" class="cc-input" id="' + id + '"' + (req ? ' aria-required="true"' : '') + ' autocomplete="off" spellcheck="false" placeholder="' + esc(ph) + '" aria-describedby="' + id + '-say"><p class="cc-add-say" id="' + id + '-say">' + esc(say) + '</p></div>'; };
+      // Its parts straight in the panel's body, so they are drawn as every panel's are: plain sections between lines,
+      // never boxed cards (the owner's, 10 December 2026). The name stays out of the way until someone wants one.
+      var body = '<div class="cc-add-first">' + field('cc-add-repo', 'Repository link', 'Paste a link', 'On GitHub or GitLab, like github.com/acme/gallery-app or acme/gallery-app.', true)   // an instruction for a placeholder, never an example that reads as typed; the example in the help text, which stays (the owner's, 10 December 2026) + '</div>'   // no label over it: the title already says what it is (the owner's, 10 December 2026)
+        // The name it will show under, once the link is in, as the link's own words made readable; Rename for another
+        // (the owner's, 10 December 2026: one field in front of everyone, the name seen before it is sent).
+        + '<div class="cc-add-shows" hidden><span class="cc-add-mark">' + navMark('products') + '</span><span class="cc-hidden-text">Shows as </span><b class="cc-add-guess"></b><button type="button" class="cc-mx-clear cc-add-rename" aria-controls="cc-add-name-field">Rename</button></div>'   // the product as it will be: the Products page's own mark, its name, Rename
+        + '<div class="cc-add-name" id="cc-add-name-field" hidden>' + field('cc-add-name', 'Name', '', 'Its name on the Products page.') + '</div>'
+        + '<div class="cc-add-end"><div class="cc-add-acts">' + sysButton('button', 'Cancel', ' data-panel-close') + sysButton('button', 'Send to agent', ' data-add-send', 'cc-btn--fill') + '</div>' + SAID + '</div>';
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: [], title: 'Add a product', purpose: '', body: body });
+      var box = m.querySelector('.cc-row-detail'), repo = box.querySelector('#cc-add-repo'), name = box.querySelector('#cc-add-name'), send = box.querySelector('[data-add-send]'), say = box.querySelector('#cc-add-repo-say'), SAY0 = say.textContent;
+      var good = function () { return REPO.test(repo.value.trim()); };
+      // Send to agent always active: a click with no link, or a wrong one, says so on the field and puts the cursor
+      // there (the owner's, 10 December 2026: a disabled button never says why). Until that first try, no complaints.
+      var tried = false;
+      var check = function () {
+        var v = repo.value.trim(), ok = good();
+        repo.setAttribute('aria-invalid', String(!ok));
+        say.classList.toggle('cc-add-say--error', !ok);
+        say.textContent = ok ? SAY0 : !v ? 'Add the repository\'s link.' : 'Not a repository link: give it as github.com/owner/name, or owner/name.';
+        return ok;
+      };
+      var shows = box.querySelector('.cc-add-shows'), guessEl = box.querySelector('.cc-add-guess'), nameBox = box.querySelector('#cc-add-name-field'), guess = '';
+      // A repository's name made readable, as the engine makes it: gallery-app is Gallery App
+      var readable = function (v) { var last = v.replace(/[?#].*$/, '').replace(/\/(-\/)?tree\/.*$|\/-\/.*$/, '').replace(/\.git$/, '').replace(/\/+$/, '').split(/[\/:]/).pop() || ''; return last.split(/[-_.\s]+/).filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); };
+      repo.addEventListener('input', function () {
+        if (tried) check();
+        var ok = good(); guess = ok ? readable(repo.value.trim()) : '';
+        guessEl.textContent = guess; shows.hidden = !ok || !nameBox.hidden;
+        if (!nameBox.hidden && !name.value) name.placeholder = guess;
+      });
+      box.querySelector('.cc-add-rename').addEventListener('click', function () {
+        shows.hidden = true; nameBox.hidden = false; name.value = guess; name.focus(); name.select();
+      });
+      var go = function (e) {
+        tried = true;
+        if (!check()) { repo.focus(); return; }
+        var n = ((nameBox.hidden ? '' : name.value.trim()) || guess).replace(/"/g, '\'');   // the name it showed, or the one given: what was seen is what shows
+        toAgent(ENGINE + ' add a product from its repository: ' + repo.value.trim() + (n ? ', named "' + n + '"' : ''), send, box.querySelector('.cc-decide-said'), e);
+      };
+      send.addEventListener('click', go);
+      [repo, name].forEach(function (f) { f.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(e); } }); });
+      panelShow(m, from);   // its field left as every field rests, unfocused, so an empty one never reads as filled (the owner's, 10 December 2026)
+    };
+    sec.addEventListener('click', function (e) { var b = e.target.closest('[data-prod-add]'); if (b) { e.preventDefault(); addPanel(b); } });
+    // A product listed by its repository that could not be fetched, said with why (product-repos.mjs fetchFailures).
+    var failedHTML = (DATA.productFetch || []).map(function (f) { return '<p class="cc-il-line">' + esc(f.key + ' (' + f.repo + ') could not be read: ' + f.why + '.') + '</p>'; }).join('');
     if (!LIST.length) {
-      sec.insertAdjacentHTML('beforeend', pageNone('products', 'No products yet', 'A product shows here once ds-config.json lists it, or once its repository is checked out beside the system and installs it.'));   // its menu mark, on the Coming soon lines (the owner's, 10 December 2026)
+      sec.insertAdjacentHTML('beforeend', pageNone('products', 'No products yet', 'Products that use this design system show up here once you add their repository link', '<div class="cc-page-none-links">' + addHTML() + '</div>' + failedHTML));   // its menu mark, on the Coming soon lines (the owner's, 10 December 2026)
       return;
     }
+    var prodActs = document.createElement('div'); prodActs.className = 'cc-section-actions'; prodActs.innerHTML = addHTML();
+    (sec.querySelector(':scope > h2') || sec).appendChild(prodActs);
+    if (failedHTML) sec.insertAdjacentHTML('beforeend', failedHTML);
     navCount('products', LIST.length);
     var stateOf = function (x) { return !x.uses || !x.latest ? 'unknown' : x.behind ? 'behind' : 'current'; };
     var RELEASE = { behind: ['differs', 'Behind'], current: ['match', 'Up to date'], unknown: ['figma', 'Not known'] };

@@ -1006,6 +1006,14 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 /* its label never sticks, so it paints no strip over the card's top border (by the panel's id, as the theme editor does) */
 .pg-inspect.cc-lead-card > .cc-row-detail-body { padding: var(--cc-space-xs) var(--cc-cell-x) var(--cc-cell-x); }
 .pg-inspect.cc-lead-card > .cc-row-detail-body :last-child { margin-bottom: 0; }
+/* No boxed cards with a bar over them, on a page or in a panel (the owner's, 10 December 2026: "they shouldn't exist",
+   "they go from everywhere"): each card is drawn as a side panel's sections already are (12-the-page-s-look.css), a
+   plain section, its name a small label over what it holds, with no box, bar or corner marks. A table in one keeps its
+   own lines. */
+.pg-inspect:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; box-shadow: none; background: none; overflow: visible; }
+.pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0 0 var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-label-colour); }
+.pg-inspect > .pg-inspect-head::before, .pg-inspect > .pg-inspect-head::after { content: none; }
+.pg-inspect > .cc-row-detail-body:not(#cc-none):not(#cc-none-2) { padding: 0; }
 /* a slight grey under it, the template's own second ground (a card head's), so the task stands apart from the cards after it */   /* the last thing in it (its buttons) ends on the card's own padding, never on a margin of its own: the same space all round */   /* the same space all round: the sides' on top and at the bottom */
 .pg-inspect.cc-lead-card > .cc-row-detail-body { font-size: var(--cc-m); line-height: var(--cc-lh-read); }   /* one structure in every What to do: its sentence, its bullets, a quieter note, names in pills */
 .pg-inspect.cc-lead-card > .cc-row-detail-body > .cc-il-line:first-child, .pg-inspect.cc-lead-card > .cc-row-detail-body > p:first-child, .pg-inspect.cc-lead-card > .cc-row-detail-body > .cc-il-line:first-child :is(.cc-il-text, strong) { font-size: var(--cc-xl); line-height: var(--cc-lh-read); font-weight: var(--cc-heading-weight); color: var(--cc-text); }   /* its sentence, the task itself, one step up the template's scale */

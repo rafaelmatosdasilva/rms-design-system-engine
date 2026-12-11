@@ -25,7 +25,7 @@ What the engine does for design and product teams. Every part reads the same kno
 
 | Feature | What it does | Status |
 |---|---|---|
-| [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions and history, with who acts on each. | Ready to use |
+| [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
 | [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Early development |
 
 ### Creation
@@ -345,6 +345,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - An Activity page where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
 - Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
 - A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
+- A Products page: each product that uses your system, its version and the components it uses. Add one with its repository's link from the page: the engine fetches its code, read-only, and keeps it up to date.
 - One look of its own on every system, with every component, token and preview drawn in your own font and look.
 - Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
 - Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
@@ -361,6 +362,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine check the modal and show it in the control center` | One component's page |
 | `/rms-design-system-engine publish the control center for the team` | The job that publishes it on every push |
 | `/rms-design-system-engine rebuild my control center` | Your own copy built again, only the parts the change reached |
+| `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
 
 ## Try components in a playground
 

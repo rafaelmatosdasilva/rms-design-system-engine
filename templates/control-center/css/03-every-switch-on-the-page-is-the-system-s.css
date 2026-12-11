@@ -24,6 +24,10 @@
    picture behind it shows through. */
 .cc-btn:hover { --cc-btn-step: 7%; border-color: var(--cc-border-hover); }
 .cc-btn:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+/* Filled: the page's one first action, in the text's own colour, so it is light on a dark page and dark on a light one
+   (the owner's, 10 December 2026: Add a product). Its hover steps toward the background, as every button's does. */
+.cc-btn.cc-btn--fill { --cc-btn-fill: var(--cc-text); border-color: var(--cc-text); color: var(--cc-bg); }
+.cc-btn.cc-btn--fill:hover { --cc-btn-fill: color-mix(in srgb, var(--cc-text) 86%, var(--cc-bg)); border-color: var(--cc-btn-fill); }
 .cc-btn[aria-pressed="true"] { --cc-btn-step: 10%; }
 /* Selected: any button that stays on, outlined in the text colour on the page's own background, as a chosen chip or
    a switch's chosen option is (the owner's, 8 December 2026). */
@@ -177,3 +181,5 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 /* The arrow quiet, full with the tile's hover, at once as a table row's (the owner's, 9 December 2026). */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none) { color: var(--cc-muted); transition: none; }
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: none; }
+.cc-btn.cc-btn--fill:disabled, .cc-btn.cc-btn--fill:disabled:hover { --cc-btn-fill: var(--cc-a1); background: var(--cc-a1); border-color: var(--cc-line-solid); color: var(--cc-muted); opacity: 0.6; cursor: not-allowed; }   /* not ready: barely there, so it never reads as the next step (the owner's, 10 December 2026) */
+.cc-btn .cc-link-mark.cc-add-plus:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-mark) + 3px); height: calc(var(--cc-mark) + 3px); }   /* Add a product's plus, 3px bigger (the owner's, 10 December 2026) */

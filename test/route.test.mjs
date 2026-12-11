@@ -1,7 +1,7 @@
 // route.mjs: the request routed to a recipe and the exact command by the engine, the same on any model.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { route, routeText, namedComponents, otherSystem, themeFolderSaid } from '../lib/route.mjs';
+import { route, routeText, namedComponents, otherSystem, themeFolderSaid, addProductAsked } from '../lib/route.mjs';
 
 const P = { hasConfig: true, components: ['button', 'chip', 'field', 'statusBar'] };
 const r = (text, p = P) => route(text, p);
@@ -460,4 +460,16 @@ test('a link to the frames a team builds its pages from keeps them as templates;
   }
   assert.equal(r('make a new page template in Figma like Settings').recipe, 'build-component-figma');
   assert.deepEqual(r('use https://www.figma.com/design/AbC123/T instead').run, ["rms-design-system-engine --init --figma-url='https://www.figma.com/design/AbC123/T'"], 'a file with no frame named is the file to read');
+});
+
+test('a product added by its repository: the Products page\'s request, or said in words, runs --add-product then builds', () => {
+  const sent = route('rms-design-system-engine add a product from its repository: https://github.com/acme/gallery-app, named "Gallery App"', { names: ['tidepool'] });
+  assert.equal(sent.recipe, 'publish-control-center');
+  assert.deepEqual(sent.run, ["rms-design-system-engine --add-product 'https://github.com/acme/gallery-app' --name 'Gallery App'", 'rms-design-system-engine --control-center'], 'never read as another system, nor as a request about the engine');
+  assert.deepEqual(route('adiciona o produto acme/store do repositório').run[0], "rms-design-system-engine --add-product 'acme/store'", 'in Portuguese');
+  assert.deepEqual(addProductAsked('add a product from its repository: acme/x, named "O\'Brien Shop"'), { link: 'acme/x', name: "O'Brien Shop" }, 'an apostrophe stays in the name');
+  const none = route('add a product from its repository');
+  assert.equal(none.ask, "the product's repository link, on GitHub or GitLab", 'no link: asked for before anything runs');
+  assert.equal(addProductAsked('how do I add a product from a repository?'), null, 'a question is answered, not run');
+  assert.equal(addProductAsked('add a product card to the page'), null, 'a product named without a repository is another request');
 });

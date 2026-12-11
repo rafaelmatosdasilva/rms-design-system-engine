@@ -292,6 +292,8 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
    state alike, whatever line its mark was drawn with (the owner's, 7 December 2026). */
 .cc-empty-ic:not(#cc-none), .cc-empty-ic:not(#cc-none) * { stroke-width: 0.75; }
 .cc-empty-title:not(#cc-none) { display: block; margin: 0; font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+/* A whole page's empty state says it larger than an empty list in a card does (the owner's, 10 December 2026). */
+.cc-page-none .cc-empty-title:not(#cc-none):not(#cc-none-2) { font-size: var(--cc-xl); line-height: var(--cc-title-lh); font-weight: var(--cc-heading-weight); }   /* the page's heading weight, as its titles (the owner's, 11 December 2026) */
 .cc-empty-hint:not(#cc-none) { display: block; margin: 0; max-width: 36ch; font-size: var(--cc-s); line-height: var(--cc-lh); color: var(--cc-muted); }
 .cc-empty-act { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-s); margin-top: var(--cc-space-m); }
 .cc-results .cc-empty:not(#cc-none):not(#cc-none-2) { padding: var(--cc-space-xl) var(--cc-space-l); }   /* in the menu's search, as wide as the menu */
