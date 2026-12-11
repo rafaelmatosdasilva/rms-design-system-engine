@@ -256,7 +256,7 @@
   // A side panel's way back (the owner's, 9 December 2026): a bar across its top that stays as the panel scrolls, the
   // page's text button in it naming where the panel goes back to, at the panel's own margin. The whole bar takes the
   // click. Info keeps its close button, as the dock it stands in for has one, and a theme's panel has none (Escape and
-  // Cancel close it).
+  // Cancel close it). Add a product has none either: its Cancel answers the adding itself (the owner's, 10 December 2026).
   function panelBack() {
     return '<div class="cc-panel-back" data-panel-close><button type="button" class="cc-btn--text cc-comp-panel-close" data-panel-close aria-label="Back">' + BACK_MARK + '<span class="cc-panel-back-to">Back</span></button></div>';
   }
@@ -291,7 +291,7 @@
   function panelShell(id, label) {
     var m = document.getElementById(id); if (m) return m;
     m = document.createElement('div'); m.id = id; m.className = 'cc-comp-panel cc-comp-panel--wide'; m.hidden = true;
-    m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="' + esc(label) + '" tabindex="-1">' + (id === 'cc-about-panel' || id === 'cc-theme-panel' ? '<button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button>' : panelBack()) + '<div class="cc-tk-detail cc-row-detail"></div></div>';
+    m.innerHTML = '<div class="cc-comp-panel-scrim" data-panel-close></div><div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-label="' + esc(label) + '" tabindex="-1">' + (id === 'cc-prod-add-panel' ? '' : id === 'cc-about-panel' || id === 'cc-theme-panel' ? '<button type="button" class="cc-btn cc-comp-panel-close" data-panel-close aria-label="Close">' + MX_COLLAPSE + '</button>' : panelBack()) + '<div class="cc-tk-detail cc-row-detail"></div></div>';
     (document.querySelector('.cc-layout') || document.body).appendChild(m);
     m._shut = function () { if (m._key && new URLSearchParams(location.hash.split('?')[1] || '').get('panel') === m._key) setHashQuery({ panel: null }); m._open = false; m.classList.remove('is-open'); document.documentElement.classList.remove('cc-panel-open'); setTimeout(function () { if (!m._open) m.hidden = true; }, 200); if (m._from && document.contains(m._from)) m._from.focus(); };
     m.addEventListener('click', function (e) { if (e.target.closest('[data-panel-close]') || e.target.closest('.cc-row-detail a[href^="#"]')) m._shut(); });

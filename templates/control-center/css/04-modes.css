@@ -190,3 +190,4 @@
 .cc-dialog.cc-dialog--app { width: 90vw; height: 90vh; max-width: none; max-height: none; padding: 0; overflow: visible; }   /* a product in a window of its own over the control center, the page dimmed behind it, the page's own dialog otherwise (the owner's, 9 December 2026) */
 .cc-dialog--app > iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; }
 .cc-dialog--app > .cc-app-close { position: absolute; top: 0; left: calc(100% + var(--cc-space-s)); }   /* outside the window, beside its top right corner, never over the app (the owner's, 9 December 2026) */
+.cc-decide-said .cc-agent-note { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); }   /* under the agent's line, its own: what the agent will ask */

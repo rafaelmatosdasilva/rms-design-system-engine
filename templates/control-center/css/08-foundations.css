@@ -10,6 +10,22 @@
 .cc-token-pop { position: absolute; z-index: 60; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); padding: var(--cc-space-m); font-size: var(--cc-m); color: var(--cc-text); }
 .cc-token-pop[hidden] { display: none; }
 .cc-token-pop:focus { outline: none; }   /* the panel takes the focus to be read from its start; its controls show theirs */
+/* Add a product's side panel (the Products page): its fields, what happens next, then Cancel and Send to agent. */
+.cc-add-field { display: flex; flex-direction: column; gap: var(--cc-space-xs); }
+.cc-add-label { font-weight: var(--cc-heading-weight); font-size: var(--cc-s); }
+.cc-add-req:not(#cc-none) { margin-left: 0.15em; font-weight: var(--cc-text-weight); color: var(--cc-muted); }   /* required, shown as the asterisk forms use, and said (aria-required): the owner's, 10 December 2026 */
+.cc-add-field .cc-input { width: 100%; box-sizing: border-box; }
+.cc-add-field .cc-input[aria-invalid="true"]:not(#cc-none), .cc-add-field .cc-input[aria-invalid="true"]:focus:not(#cc-none) { border-color: var(--cc-danger); }   /* red while wrong, focused or not */
+.cc-add-say.cc-add-say--error:not(#cc-none):not(#cc-none-2) { color: var(--cc-danger); }   /* what to fix, said on the field */
+.cc-add-say:not(#cc-none):not(#cc-none-2) { margin: 0; color: var(--cc-muted); font-size: var(--cc-s); }   /* helper text, dimmed under its field */
+.cc-add-end { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-s); padding-top: var(--cc-space-xxl); }   /* no line over the buttons: the agent's line under them is the one */
+.cc-add-shows:not([hidden]) { display: flex; align-items: center; gap: var(--cc-space-s); margin-top: var(--cc-space-l); font-size: var(--cc-s); }
+.cc-add-mark { display: inline-grid; place-items: center; width: var(--cc-control-h); height: var(--cc-control-h); flex: none; border: var(--cc-line); border-radius: var(--cc-radius); color: var(--cc-muted); }   /* where its own thumbnail can go later */
+.cc-add-mark .cc-nav-mark { width: 16px; height: 16px; }
+.cc-add-shows b { font-weight: var(--cc-heading-weight); }
+.cc-add-shows .cc-add-rename:not(#cc-none) { margin-left: var(--cc-space-xs); padding: 0; }
+.cc-add-name { padding-bottom: var(--cc-space-s); }
+.cc-add-acts { display: flex; gap: var(--cc-space-m); }
 .cc-token-pop .pg-updated { margin: var(--cc-space-s) 0; }
 .cc-token-pop .pg-updated > div { grid-template-columns: minmax(max-content, 30%) 1fr; }   /* the names as wide as their words, the values the rest */
 .cc-token-pop-actions { display: flex; gap: var(--cc-space-s); }
@@ -336,3 +352,5 @@
 #cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-right: calc(-1 * var(--cc-page-x)); padding-right: calc(var(--cc-page-x) + var(--cc-space-m)); }
 #cc-whatif-panel .cc-wi-preview :is(.cc-wi-head, .cc-cgrid):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-right: calc(-1 * (var(--cc-page-x) + var(--cc-space-m))); padding-right: calc(var(--cc-page-x) + var(--cc-space-m)); }
 #cc-whatif-panel .cc-wi-preview .cc-cgrid:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-right: calc(var(--cc-page-x) + var(--cc-space-m) + var(--cc-line-width, 1px)); }
+#cc-prod-add-panel .cc-add-first { padding: var(--cc-space-m) 0 var(--cc-space-l); }
+#cc-prod-add-panel .cc-add-end .cc-decide-said { align-self: stretch; }   /* its line the panel's full width, as the one above the buttons */
