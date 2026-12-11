@@ -129,3 +129,21 @@ test('a time that ticks over between two pictures moves nothing', { timeout: bud
     assert.equal(await where('Just now', QUIET), await where('1 min ago', QUIET), 'and QUIET holds it still');
   } finally { b.kill(); }
 });
+
+// A round builds the page twice: once for its audit to measure on, and once after the audit for the team. The page's
+// own pages were read in both, ten minutes each on a large library (twenty of its 37), and the first read went with
+// its page. Only the round's own build reads them now.
+test('the page a round builds for its audit does not read the page\'s own pages; the round\'s build does', { timeout: budget(600000) }, async (t) => {
+  const { findChrome } = await import('../lib/cdp.mjs');
+  if (!findChrome({ playwright: true }) || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const dir = tempDir('cc-round-pages-');
+  cpSync(HARBOR, dir, { recursive: true });
+  const run = (args, env = {}) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-publish', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '', ...env } });
+  const OWN = /The control center's own (\d+ of )?\d+ pages|None of the control center's/;
+  const forAudit = run(['--no-a11y-bake'], { DESIGN_SYSTEM_ENGINE_ROUND: '1' });
+  assert.equal(forAudit.status, 0, forAudit.stdout + forAudit.stderr);
+  assert.doesNotMatch(forAudit.stdout, OWN, 'the page for the audit reads none of its own pages');
+  const alone = run(['--no-a11y-bake']);
+  assert.equal(alone.status, 0, alone.stdout + alone.stderr);
+  assert.match(alone.stdout, OWN, 'the same build outside a round reads them');
+});
