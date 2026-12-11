@@ -1,4 +1,4 @@
-// Findings picked together and sent as one plan: every findings table but an Accessibility one has Pick rows over it, a tick on each open row
+// Findings picked together and sent as one plan: every findings table but an Accessibility, Parity or Motion one has Pick rows over it, a tick on each open row
 // while picking, Pick all like these for every row that needs the same kind of fix, and one plan for the agent with
 // its rows grouped by the fix each needs, in place of one request per row.
 import { test } from 'node:test';
@@ -44,6 +44,11 @@ test('in the browser: rows picked, every row like them added, and one plan group
     await run(`location.hash = '#c-button/accessibility'`);
     assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#c-button tr[data-status="pending"]') && [...document.querySelectorAll('#c-button table.cc-a11y-table, #c-button table.cc-issues--a11y')].some((t) => t.offsetParent && t.querySelector('tbody tr[data-status="todo"]'))`, { attempts: 600 }), true, 'open rows in a component\'s Accessibility area');
     assert.equal(await run(`![...document.querySelectorAll('table.cc-a11y-table, table.cc-issues--a11y')].some((t) => t.closest('.pg-par-card').querySelector('[data-pick-start], input.cc-pick, .cc-pick-bar'))`), true, 'no Pick rows in a component\'s Accessibility area');
+    // Nor in a component's Parity and Motion areas (the owner, 11 December 2026).
+    await run(`location.hash = '#c-button/parity'`);
+    assert.equal(await waitForTrue(send, sessionId, `!document.querySelector('#c-button tr[data-status="pending"]') && !!document.querySelector('#c-button .pg-area[data-area="parity"] table.cc-issues tbody tr[data-status="todo"], #c-button .pg-area[data-area="parity"] table.cc-issues tbody tr[data-status="check"]')`, { attempts: 600 }), true, 'open rows in a component\'s Parity area');
+    assert.equal(await run(NONE('.pg-area[data-area="parity"]')), true, 'no Pick rows in a component\'s Parity area');
+    assert.equal(await run(NONE('.pg-area[data-area="motion"]')), true, 'no Pick rows in a component\'s Motion area');
     await run(`location.hash = '#rules'`);
     // The page done first: what it tries late (a component's accessibility, a row's check) draws rows again, the rows
     // added below with them, and on a busy machine it came between the clicks. Read from the page's own marks, never

@@ -1,9 +1,9 @@
   // ── Built with: the system's components it is made of, each the card the overview shows (its own preview, drawn
   // small, and its name), linked to its page ──────────────────────────────────────────────────────────────────────────
+  // The tiles are the component grid's own (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).
+  function tileOf(n) { return cgridItemHTML({ href: '#' + esc(cid(n)), cls: 'cc-card', stageCls: 'cc-thumb', stageAttrs: ' aria-hidden="true" data-thumb="' + esc(n) + '"', name: esc(n) }); }
   function builtWithHTML(c) {
-    return '<div class="cc-card-grid">' + builtUses(c).map(function (n) {
-      return '<a class="cc-card' + (DATA.ui && DATA.ui.card ? ' ' + esc(DATA.ui.card.cls) : ' cc-card--own') + '" href="#' + esc(cid(n)) + '"><div class="cc-thumb" aria-hidden="true" data-thumb="' + esc(n) + '"></div><h3>' + esc(n) + '</h3></a>';
-    }).join('') + '</div>';
+    return '<div class="cc-card-grid cc-cgrid">' + builtUses(c).map(tileOf).join('') + '</div>';
   }
   // What it is built with: the system's components it holds, its own parts aside (they have the Parts area).
   function builtUses(c) { return (c.uses || []).filter(function (n) { return (c.parts || []).indexOf(n) < 0; }); }
@@ -11,7 +11,7 @@
   // (the root's Parts section, under the part's name), or where to write it.
   function partsHTML(c) {
     var parts = (c.parts || []).map(function (n) { return COMPONENTS.find(function (k) { return k.name === n; }); }).filter(Boolean);
-    var cardOf = function (p) { return '<a class="cc-card' + (DATA.ui && DATA.ui.card ? ' ' + esc(DATA.ui.card.cls) : ' cc-card--own') + '" href="#' + esc(cid(p.name)) + '"><div class="cc-thumb" aria-hidden="true" data-thumb="' + esc(p.name) + '"></div><h3>' + esc(p.name) + '</h3></a>'; };
+    var cardOf = function (p) { return tileOf(p.name); };
     var page = parts[0] && parts[0].partOf && parts[0].partOf.page;
     var docs = parts.map(function (p) {
       var lines = (p.partOf && p.partOf.docs) || [];
@@ -19,5 +19,5 @@
         (lines.length ? lines.map(function (l) { return '<tr><td>' + esc(l) + '</td></tr>'; }).join('')
           : '<tr><td><span class="pg-dim">Not documented yet. Write it in ' + (page ? esc(page.file) : 'its page in the intent layer') + ', under Parts, as ### ' + esc(p.name) + '.</span></td></tr>') + '</table></div>';
     }).join('');
-    return '<p class="pg-par-sum">Placed only inside ' + esc(c.name) + ', never on their own. Each is documented here, in its page\'s Parts section.</p><div class="cc-card-grid">' + parts.map(cardOf).join('') + '</div><div class="pg-cards">' + docs + '</div>';
+    return '<p class="pg-par-sum">Placed only inside ' + esc(c.name) + ', never on their own. Each is documented here, in its page\'s Parts section.</p><div class="cc-card-grid cc-cgrid">' + parts.map(cardOf).join('') + '</div><div class="pg-cards">' + docs + '</div>';
   }
