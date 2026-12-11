@@ -1,26 +1,68 @@
-// Which source is right (truth.mjs): one choice for the whole system, Figma assumed until the team makes it, and every
-// difference between Figma and the code then says which side changes.
+// Which source is right (truth.mjs): one choice for the whole system, the team's own when it wrote one, else worked out
+// from what says which side was copied from which, else Figma by default. Nobody is asked. Every difference between
+// Figma and the code then says which side changes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, mkdtempSync } from 'node:fs';
+import { readFileSync, rmSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixtureProject, budget } from './helpers.mjs';
-import { truthOf, rightSide, kindOf, truthLine, truthSaid, TRUTHS } from '../lib/truth.mjs';
+import { truthOf, rightSide, kindOf, truthLine, truthSaid, TRUTHS, fromEvidence, sideOf, TRUTH_FROM_EVIDENCE } from '../lib/truth.mjs';
 import { plainAction, differencesMarkdown } from '../lib/run-diff.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
-test('the choice is figma, code, split or docs, and Figma is assumed, said as assumed, until the team makes it', () => {
+test('the choice is figma, code, split or docs; with none written and nothing worked out, Figma by default, said so, and nothing asked', () => {
+  const none = mkdtempSync(join(tmpdir(), 'truth-none-'));
   assert.deepEqual(TRUTHS, ['figma', 'code', 'split', 'docs']);
-  assert.deepEqual(truthOf({}), { truth: 'figma', decided: false });
-  assert.deepEqual(truthOf({ truth: 'Code' }), { truth: 'code', decided: true });
-  assert.deepEqual(truthOf({ truth: 'whatever' }), { truth: 'figma', decided: false });
-  assert.match(truthSaid(truthOf({})), /assumed/);
-  assert.match(truthLine(truthOf({})), /Which one is right when Figma, the code and the docs disagree/);
-  assert.equal(truthLine(truthOf({ truth: 'split' })), null);
+  assert.deepEqual(truthOf({}, { root: none }), { truth: 'figma', decided: false, why: null });
+  assert.deepEqual(truthOf({ truth: 'Code' }, { root: none }), { truth: 'code', decided: true });
+  assert.equal(truthOf({ truth: 'whatever' }, { root: none }).decided, false);
+  assert.match(truthSaid(truthOf({}, { root: none })), /the engine's default/);
+  const line = truthLine(truthOf({}, { root: none }));
+  assert.match(line, /Which one is right: Figma, the engine's default/);
+  assert.doesNotMatch(line, /\?|your team|say "/i, 'never a question');
+  assert.equal(truthLine(truthOf({ truth: 'split' }, { root: none })), null);
+  rmSync(none, { recursive: true, force: true });
+});
+
+test('worked out only from what says who copied whom: enough facts, most of them one way', () => {
+  const fs = (code, figma) => ({ counts: { code, figma, unknown: 3, older: 40 } });
+  const r = (n, copy) => Array.from({ length: n }, (_, i) => ({ token: `t${i}`, copy }));
+  assert.equal(sideOf({ code: 4, figma: 0 }), null, 'too few facts');
+  assert.equal(sideOf({ code: 6, figma: 2 }), 'code');
+  assert.equal(sideOf({ code: 5, figma: 3 }), null, 'not three to one');
+  assert.deepEqual([fromEvidence({ firstSeen: fs(9, 1) }).truth, fromEvidence({ firstSeen: fs(9, 1) }).clear], ['code', true]);
+  assert.deepEqual([fromEvidence({ firstSeen: fs(1, 9) }).truth, fromEvidence({ firstSeen: fs(1, 9) }).clear], ['figma', true]);
+  const split = fromEvidence({ firstSeen: fs(1, 9), rounded: r(30, 'figma') });
+  assert.deepEqual([split.truth, split.clear], ['split', true], 'Figma had the components first, and rounded the code\'s values');
+  assert.match(split.why, /1 of 10 components dated on both sides were in the code first, 9 in Figma first; 30 of 30 rounded token values are Figma's copies of the code's/);
+  const mixed = fromEvidence({ firstSeen: fs(9, 1), rounded: r(30, 'code') });
+  assert.deepEqual([mixed.truth, mixed.clear], ['figma', false], 'the code\'s names and Figma\'s values: no setting says that');
+  const nothing = fromEvidence({});
+  assert.deepEqual([nothing.truth, nothing.clear], ['figma', false]);
+  assert.match(nothing.why, /nothing read yet says which side was copied from which/);
+  assert.equal(fromEvidence({ firstSeen: fs(0, 0) }).clear, false, '"older than the record" and "cannot tell" say nothing');
+});
+
+test('what the audit worked out is read back for the whole run, and a team\'s own choice comes first', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'truth-kept-'));
+  mkdirSync(dirname(join(dir, TRUTH_FROM_EVIDENCE)), { recursive: true });
+  writeFileSync(join(dir, TRUTH_FROM_EVIDENCE), JSON.stringify({ truth: 'code', clear: true, why: '9 of 10 components dated on both sides were in the code first, 1 in Figma first' }));
+  const t = truthOf({}, { root: dir });
+  assert.deepEqual(t, { truth: 'code', decided: true, evidence: true, why: '9 of 10 components dated on both sides were in the code first, 1 in Figma first' });
+  assert.match(truthLine(t), /^⚖️ Which one is right: the code is right; Figma follows, worked out from what the audit reads \(9 of 10/);
+  assert.match(truthSaid(t), /worked out from what the audit reads/);
+  assert.deepEqual(truthOf({ truth: 'figma' }, { root: dir }), { truth: 'figma', decided: true });
+  const measured = 'chip › label padding (left/right): Figma 16, rendered 12 → set it to 16';
+  assert.match(plainAction(measured, 'chip', { truth: t }).todo, /The code is right here, from what the audit reads\.$/);
+  writeFileSync(join(dir, TRUTH_FROM_EVIDENCE), JSON.stringify({ truth: 'figma', clear: false, why: 'nothing read yet says which side was copied from which' }));
+  assert.deepEqual(truthOf({}, { root: dir }), { truth: 'figma', decided: false, why: 'nothing read yet says which side was copied from which' });
+  writeFileSync(join(dir, TRUTH_FROM_EVIDENCE), JSON.stringify({ truth: 'docs', clear: true }));
+  assert.equal(truthOf({}, { root: dir }).decided, false, 'the docs are only ever the team\'s word');
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('split: Figma for names and structure, the code for values and behaviour', () => {
@@ -48,10 +90,12 @@ test('once chosen, each difference goes to the side that is wrong, whatever move
   assert.deepEqual(plainAction(contrast, 'chip', { truth: { truth: 'code', decided: true } }), plainAction(contrast, 'chip'));
 });
 
-test('the differences list says which one is right, and asks while nobody has said', () => {
+test('the differences list says which one is right and why, never asking', () => {
   const d = { total: 1, fresh: 0, groups: [{ component: 'chip', items: [{ check: 'Token values', what: 'radii/chip' }] }] };
-  assert.match(differencesMarkdown(d, { truth: truthOf({}) }), /Which one is right: Figma is right; the code follows \(assumed: the team has not chosen yet\)\. Your team says which/);
-  assert.match(differencesMarkdown(d, { truth: truthOf({ truth: 'split' }) }), /Which one is right: Figma is right about names and structure, the code about values and behaviour\.\n/);
+  const md = differencesMarkdown(d, { truth: { truth: 'figma', decided: false, why: 'nothing read yet says which side was copied from which' } });
+  assert.match(md, /Which one is right: Figma is right; the code follows \(the engine's default: what the audit reads does not point one way\) \(nothing read yet says which side was copied from which\)\./);
+  assert.doesNotMatch(md, /Your team says|--truth/);
+  assert.match(differencesMarkdown(d, { truth: { truth: 'split', decided: true } }), /Which one is right: Figma is right about names and structure, the code about values and behaviour\.\n/);
 });
 
 test('--truth saves the team\'s answer in ds-config.json, and refuses one that is not a choice', { timeout: budget(60000) }, () => {
@@ -77,7 +121,7 @@ test('a request reaches them in plain words: a first look needs no setup, and th
   assert.equal(route('split').run[0], 'rms-design-system-engine --truth split');
   assert.equal(route('the docs are the source of truth').run[0], 'rms-design-system-engine --truth docs');
   const unsure = route('which one is the source of truth?');
-  assert.match(unsure.run[0], /--truth <figma\|code\|split\|docs>$/);
-  assert.ok(unsure.ask);
+  assert.match(unsure.run[0], /--truth$/, 'the side the engine took is said, and the person is never asked');
+  assert.equal(unsure.ask, undefined);
   assert.match(route('keep the chip radius on purpose because brand').run[0], /--keep/);
 });
