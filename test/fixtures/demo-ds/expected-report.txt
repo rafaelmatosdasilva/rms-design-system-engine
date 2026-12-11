@@ -312,12 +312,7 @@ Verdict: 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA
 
 📋 Differences between Figma and the code: 11 open, in one list → .design-system-engine-out/differences.md
 ❓ Which one is right when Figma, the code and the docs disagree? Until your team says, Figma is assumed. Say "Figma is right", "the code is right", "split" (Figma for names and structure, the code for values and behaviour) or "the docs are right", and every difference says who changes it (rms-design-system-engine --truth figma|code|split|docs).
-🔎 What the audit shows about each side, to help your team choose (facts, not a suggestion):
-   Names and structure
-   • 2 components only in Figma, 0 only in the code.
-   Not read yet: when each component first appeared in Figma.
-   Not read: how often each side changed since Figma was read before (known from the second Figma read on).
-   Not read: whether the products use the code's components (no product files found).
+<CLUES>
 
 ─── SUMMARY (relay this in the chat as is; also in .design-system-engine-out/summary.md) ───
 
