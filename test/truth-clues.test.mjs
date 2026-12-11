@@ -1,0 +1,51 @@
+// The clues to which side came first (truth-clues.mjs): facts shown while the team has not said which source is right,
+// never a suggestion, and each part not read said as not read.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { roundedPairs, propsFromDrift, cluesOf, clueLines } from '../lib/truth-clues.mjs';
+import { lookReport } from '../lib/first-look.mjs';
+
+test('a value rounded to a whole pixel reads as the copy; two whole values or a real change tell nothing', () => {
+  const r = roundedPairs([
+    { token: 'space/md', figma: '14px', css: '13.5px' },
+    { token: 'radius/s', figma: '3.75px', css: '4px' },
+    { token: 'space/lg', figma: '16px', css: '24px' },
+    { token: 'space/xl', figma: '16px', css: '17px' },
+    { token: 'color/bg', figma: '#ffffff', css: '#fafafa' },
+    { token: 'space/xs', figma: '4px' },
+  ]);
+  assert.deepEqual(r.map((x) => [x.token, x.copy]), [['space/md', 'figma'], ['radius/s', 'code']]);
+});
+
+test('props the code has and Figma does not are summed from the drift records, one component each', () => {
+  const recs = [
+    { check: 'Code → design drift', component: 'chip', evidence: 'chip: 4 (a, b, c, d)' },
+    { check: 'Code → design drift', component: null, evidence: 'card: 2 (x, y)' },
+    { check: 'Token values', component: 'chip', evidence: 'chip: 9 things' },
+  ];
+  assert.deepEqual(propsFromDrift(recs), { props: 6, components: 2 });
+});
+
+test('the lines are facts only: no side is suggested, and what was not read is said as not read', () => {
+  const c = cluesOf({ onlyFigma: 3, onlyCode: 1, codeProps: { props: 6, components: 2 }, codeFirst: null,
+    rounded: [{ token: 'space/md', figma: '14px', css: '13.5px', copy: 'figma' }] });
+  const t = clueLines(c).join('\n');
+  assert.match(t, /facts, not a suggestion/);
+  assert.match(t, /3 components only in Figma, 1 only in the code/);
+  assert.match(t, /The code has 6 props Figma does not, in 2 components/);
+  assert.match(t, /1 token value in Figma reads as the code's, rounded \(space\/md: Figma 14px, the code 13\.5px\)/);
+  assert.match(t, /Not read: which token values the code changed/);
+  assert.match(t, /Not read yet: when each component first appeared in Figma/);
+  assert.doesNotMatch(t, /is right|we suggest|probably/i);
+  assert.match(clueLines(cluesOf({ onlyFigma: 0, onlyCode: 0, codeFirst: { changed: 0 } })).join('\n'), /Nothing yet that shows which side came first/);
+});
+
+test('the first look shows the clues only while the team has not chosen', () => {
+  const records = [{ check: 'Token values', component: 'chip', evidence: 'chip: Figma 14px, the code writes 13.5px', difference: true, verdict: 'fails' }];
+  const clues = cluesOf({ onlyFigma: 2, onlyCode: 0, codeFirst: { changed: 5, since: '2026-12-01' } });
+  const open = lookReport(records, { project: 'acme', sources: { figma: true, code: true }, clues });
+  assert.match(open.lines.join('\n'), /5 token values changed in the code since Figma was last read \(2026-12-01\)/);
+  assert.match(open.markdown, /## What the engine can tell so far/);
+  const chosen = lookReport(records, { project: 'acme', sources: { figma: true, code: true }, truth: { truth: 'code', decided: true }, clues });
+  assert.doesNotMatch(chosen.lines.join('\n') + chosen.markdown, /What the engine can tell so far/);
+});
