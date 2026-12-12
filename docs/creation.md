@@ -900,6 +900,7 @@ rms-design-system-engine --judge-change --request "Show the orders with their st
   never the session that made the change, which would be marking its own work. It reads the diff (your branch
   against its base, else what is not committed), the request (`--request`, or `--request-file` with a pull request's
   description) and each component of your system with what it is for.
+- **How far it reaches, first.** Before the model is asked, the change to the tokens is counted: how many brand and mode combinations it moves, and whether it adds a name, moves an inherited value or touches one variation's own ([How far a change to the tokens reaches](audit.md#how-far-a-change-to-the-tokens-reaches)).
 - **Two answers, apart.** *It stayed inside the system*: the component made for each job, nothing rebuilt that the
   catalog has, tokens rather than values. *It did what was asked*: the whole of the request, and nothing it did not
   ask for. Each comes with its evidence from the diff and what to check.
