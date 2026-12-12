@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Which source is right, worked out from the evidence, with nobody asked (continuous evaluation)
+
+What changed since the entry below (engine d816c4ab): reference/config.md: the truth setting, unset, is worked out from the evidence and said, never asked. The guide changed in `reference/config.md`.
+
+Guide set measured: `2aa32fdaa3f3` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md fda894ee` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 248a62a2` `rms-design-system-engine.md fd538d26`
+
+**The agent changed.** The agent's command line bundles other skills than in the runs before (2.1.330 → 2.1.346; added eval-builder): a change in the results may come from them, not from the guide.
+
+| Haiku, engine 9f263efb | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.048 | 0.048 |
+| Input a run | 78k | 80k |
+| Turns a run | 3.1 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 80k a run against 78k, in 3.3 turns against 3.1. no task changed state, and no run moved: the same result. Records: `records/2026-12-12-the-truth-tests-make-their`.
+
 ## 2026-12: Products by repository (continuous evaluation)
 
 What changed since the entry below (engine fe22377b): A product added by its repository link: the router sends the request to --add-product, and the guide names it beside the publish recipe. The guide changed in `reference/config.md`, `reference/usage.md`, `rms-design-system-engine.md`.
