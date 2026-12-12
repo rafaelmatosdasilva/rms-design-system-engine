@@ -224,6 +224,16 @@ rms-design-system-engine "check the button"
 rms-design-system-engine "what does the badge do"
 ```
 
+To see what the engine holds a design system to, without asking in words, list its rules and checks:
+
+```bash
+rms-design-system-engine --rules
+rms-design-system-engine --rules figma
+rms-design-system-engine --rules contrast --json
+```
+
+The first lists the engine's own rules and every check, by part. A word keeps what mentions it (a part's name, or a thing a check finds), several words keep what mentions any of them, and `--json` gives the same list for a script. A word nothing mentions lists the parts that hold checks and leaves with an error. Your team's own rules, read against each other, are `--prototype --rules`.
+
 With the engine's own command:
 
 - **The same road as in Claude Code.** The request is routed to the same recipe and the same command an agent would run.
@@ -400,7 +410,7 @@ Never invent a component, prop or token the query does not list.
 
 ### A tool through MCP
 
-A tool with no terminal, or one you would rather connect through MCP, starts the engine's MCP server. It answers with four tools: `query`, `catalog`, `check_ui` and `summary` (what each returns is in `reference/usage.md`, under The same answers through MCP). In each snippet, replace `<engine>` with the install folder (`~/.claude/skills/rms-design-system-engine` written out in full, since these files do not expand `~`) and `<project>` with your project's folder.
+A tool with no terminal, or one you would rather connect through MCP, starts the engine's MCP server. It answers with five tools: `query`, `catalog`, `check_ui`, `rules` and `summary` (what each returns is in `reference/usage.md`, under The same answers through MCP). `rules` lists what the engine holds a design system to: its own rules for an agent and every check it runs, by part, each in one line. Give it words (`figma`, `contrast`, `variant`) to keep what mentions them. It is the same text `rms-design-system-engine --rules` prints, so an agent with no terminal reads what one with a terminal reads. In each snippet, replace `<engine>` with the install folder (`~/.claude/skills/rms-design-system-engine` written out in full, since these files do not expand `~`) and `<project>` with your project's folder.
 
 Claude Desktop (`claude_desktop_config.json`), Cursor (`.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`) and Gemini CLI (`.gemini/settings.json`) share one format:
 
