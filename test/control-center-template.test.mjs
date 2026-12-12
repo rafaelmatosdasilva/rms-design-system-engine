@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, renameSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -2236,4 +2236,60 @@ test('every ? that opens a tip is one size, wherever it sits: only the shared ru
   assert.match(tpl, /\.cc-btn--info:not\(#cc-none\) \{ width: calc\(var\(--cc-space-l\) \+ var\(--cc-space-xxs\)\); height: calc\(var\(--cc-space-l\) \+ var\(--cc-space-xxs\)\); font-size: var\(--cc-xs\);/, 'the shared ? has its own size');
   const own = [...tpl.matchAll(/([^{}]*\.cc-btn--info[^{}]*)\{([^}]*)\}/g)].filter(([, sel, body]) => !/^\s*\.cc-btn--info(:not\(#cc-none\))?\s*$/.test(sel.split('*/').pop()) && /(^|;)\s*(width|height|font-size|min-width|min-height)\s*:/.test(body) && !/::after/.test(sel));
   assert.deepEqual(own.map(([, sel]) => sel.split('*/').pop().trim()), [], 'no page, table or title sizes its ? its own way');
+});
+
+// A product's panel opens with no script error, with a copy of the system's files (the panel says so and which release) and
+// without one. Both come from the Products page alone refreshed onto a built page (--control-center --only products), so
+// the test needs no full build. Opened by a click on each row, as a person opens it.
+test('in the browser: a product panel opens with no script error, with a copy of the system and without', { timeout: budget(300000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const top = tempDir('tp-prod-');
+  const dir = join(top, 'system');
+  mkdirSync(top, { recursive: true });
+  cpSync(fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-prod-src-'), dir, { recursive: true });
+  const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
+  const files = ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx', 'src/components/button.css', 'src/components/Button.jsx'];
+  for (const p of files) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
+  // Two products: one carries a copy of the component files (one of them changed) and records its release, one carries none.
+  const copy = join(top, 'acme-copy'), plain = join(top, 'acme-plain');
+  for (const p of files.slice(1)) { mkdirSync(dirname(join(copy, 'app', 'ds', p.slice('src/components/'.length))), { recursive: true }); writeFileSync(join(copy, 'app', 'ds', p.slice('src/components/'.length)), readFileSync(join(dir, p), 'utf8') + (p.endsWith('Chip.jsx') ? '\n// changed in the product\n' : '')); }
+  writeFileSync(join(copy, 'package.json'), JSON.stringify({ name: 'acme-copy', designSystem: '1.2.0' }));
+  mkdirSync(plain, { recursive: true }); writeFileSync(join(plain, 'package.json'), JSON.stringify({ name: 'acme-plain' }));
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, pluginDirs: { 'acme-copy': '../acme-copy', 'acme-plain': '../acme-plain' } }));
+  const audit = join(ENGINE, 'lib', 'audit.mjs');
+  const built = spawnSync(process.execPath, [audit, '--control-center', '--quick', '--force'], { cwd: dir, encoding: 'utf8', timeout: 240000 });
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
+  const refreshed = spawnSync(process.execPath, [audit, '--control-center', '--only', 'products', '--offline'], { cwd: dir, encoding: 'utf8', timeout: 120000 });
+  assert.match(refreshed.stdout, /Products page/, refreshed.stdout + refreshed.stderr);
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = [];
+    on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') errors.push((p.args ?? []).map((a) => a.value ?? a.description).join(' ')); });
+    const { sessionId } = await openPage(send, `file://${page}#products`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+    const until = untilWith(run, errors);
+    await until(`document.querySelectorAll('[data-prod-row]').length`, (n) => n === 2, 'the two products listed');
+    const panelOf = async (name) => {
+      await run(`(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf(${JSON.stringify(name)}) >= 0; }); r.click(); })()`);
+      const text = await until(`(function () { var p = document.querySelector('#cc-prod-panel .cc-row-detail'); return p ? p.textContent : ''; })()`, (v) => v.length > 20 || errors.length > 0, `the panel of ${name}`);
+      assert.deepEqual(errors, [], `no script error opening the panel of ${name}`);
+      await run(`(function () { var x = document.querySelector('#cc-prod-panel [data-panel-close]'); if (x) x.click(); })()`);
+      return text;
+    };
+    const withCopy = await panelOf('Acme Copy');
+    assert.match(withCopy, /Copy of the system/, 'a product that carries a copy says so');
+    assert.match(withCopy, /1\.2\.0/, 'and the release it records');
+    assert.match(withCopy, /changed cop/, 'and which of its files are changed');
+    const without = await panelOf('Acme Plain');
+    assert.doesNotMatch(without, /Copy of the system/, 'a product with none has no such card');
+    assert.deepEqual(errors, [], 'no script error opening either panel');
+    await close();
+  } finally { c.kill?.(); }
 });
