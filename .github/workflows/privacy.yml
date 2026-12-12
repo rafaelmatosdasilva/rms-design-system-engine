@@ -2,7 +2,8 @@ name: Privacy
 
 # The last gate: nothing private reaches this public repository, whatever got past the hooks on a computer. Every
 # commit a push or a pull request brings is checked whole (its message, its author, the lines and files it adds), and
-# a pull request's title and description too. The `main` ruleset requires this check before anything merges.
+# a pull request's title and description too, and the whole repository as it stands. The `main` ruleset requires this
+# check before anything merges.
 on:
   push:
   pull_request:
@@ -39,5 +40,26 @@ jobs:
         run: |
           printf '%s\n\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr.txt"
           node .githooks/private-check.mjs --text "$RUNNER_TEMP/pr.txt"
+      # The evaluation records (test/skill-evals/records/, 56 MB of what agents replied, word for word) take three and a
+      # half of this job's seven minutes, and they are read again only where they can have changed: on main, so main is
+      # always read whole; by hand; and in a run whose commits touch the records or the hashed list that refuses names
+      # (.githooks/). Everywhere else they are the records main already read. Every check but that one runs in every
+      # run as before (2,320 runs in the month to 12 December 2026, 27 refusals, every one a commit's or a title's, none
+      # the records'). A range git cannot read (a branch's first push) reads them: in doubt, the whole of it.
+      - name: Whether the evaluation records are read again
+        id: records
+        shell: bash
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          again=yes
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || { [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ]; }; then
+            if changed=$(git diff --name-only "$BEFORE..$AFTER" -- test/skill-evals/records .githooks 2>/dev/null); then
+              [ -n "$changed" ] || again=no
+            fi
+          fi
+          echo "again=$again" >> "$GITHUB_OUTPUT"
+          echo "The evaluation records are read again: $again"
       - name: The whole repository as it is now
-        run: node .githooks/private-check.mjs --records
+        run: node .githooks/private-check.mjs ${{ steps.records.outputs.again == 'yes' && '--records' || '' }}
