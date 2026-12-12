@@ -30,7 +30,7 @@ test('the lines are facts only: no side is suggested, and what was not read is s
   const c = cluesOf({ onlyFigma: 3, onlyCode: 1, codeProps: { props: 6, components: 2 }, codeFirst: null,
     rounded: [{ token: 'space/md', figma: '14px', css: '13.5px', copy: 'figma' }] });
   const t = clueLines(c).join('\n');
-  assert.match(t, /facts, not a suggestion/);
+  assert.match(t, /^🔎 What the audit shows about each side:$/m);
   assert.match(t, /3 components only in Figma, 1 only in the code/);
   assert.match(t, /The code has 6 props Figma does not, in 2 components/);
   assert.match(t, /1 token value in Figma reads as the code's, rounded \(space\/md: Figma 14px, the code 13\.5px\)/);
