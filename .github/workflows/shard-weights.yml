@@ -1,0 +1,93 @@
+name: Shard weights
+
+# The suite runs on six machines on each system, split by how long each file last took there (test/shard-weights.json,
+# test/shard-weights-windows.json; test/shard.mjs says how). A table ages: files are added, tests grow, and on
+# 12 December 2026 Ubuntu's four machines ran 25 minutes each against a table measured on another computer. Every run
+# already measures each file's seconds on its own machine and keeps them with its count (weights-<n>.json). Here, once
+# a week, the latest green run of main on each system is read back into its table, and a pull request carries the
+# change when a machine's share had drifted past a tenth over the mean; a table still even is left alone, so the
+# seconds' ordinary jitter opens nothing. A pull request a workflow opens starts no checks of its own, so this starts
+# them, and turns auto-merge on: the tables are measurement, every file still runs on exactly one machine
+# (test/tests-workflow.test.mjs), and the owner's rule is that every pull request here merges itself once green.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shard-weights
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: What the latest green run of main measured on each system
+        id: measured
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for wf in tests windows; do
+            id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$wf.yml" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            [ -n "$id" ] || { echo "no green run of $wf.yml on main yet"; continue; }
+            mkdir -p "$RUNNER_TEMP/$wf"
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/$wf" --pattern '*count-*' || echo "run $id kept no artifacts any more"
+            echo "$wf.yml: run $id, $(ls "$RUNNER_TEMP/$wf"/*/weights-*.json 2>/dev/null | wc -l | tr -d ' ') machines measured"
+            echo "$wf=$id" >> "$GITHUB_OUTPUT"
+          done
+          : > "$RUNNER_TEMP/report.txt"
+          if ls "$RUNNER_TEMP"/tests/*/weights-*.json >/dev/null 2>&1; then
+            node test/shard.mjs merge test/shard-weights.json "$RUNNER_TEMP"/tests/*/weights-*.json --if-uneven 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
+          fi
+          if ls "$RUNNER_TEMP"/windows/*/weights-*.json >/dev/null 2>&1; then
+            node test/shard.mjs merge test/shard-weights-windows.json "$RUNNER_TEMP"/windows/*/weights-*.json --if-uneven 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
+          fi
+          git diff --stat
+      - name: The tables that moved, on a branch of their own, and the pull request
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
+          TESTS_RUN: ${{ steps.measured.outputs.tests }}
+          WINDOWS_RUN: ${{ steps.measured.outputs.windows }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then echo "every table still splits the suite evenly: nothing to open"; exit 0; fi
+          branch="shards/weights-$(date -u +%Y-%m-%d)"
+          moved=$(git diff --name-only | tr '\n' ' ')
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -am "Shard weights: as main's latest green runs measured them"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          {
+            echo "The suite's machines had drifted apart: by what main's latest green runs measured, one machine carried more than a tenth over the mean. Each table below is rewritten from those runs ($moved), so each of the six machines gets about a sixth of the time again. Every file still runs on exactly one machine; nothing in the engine changes."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/report.txt"
+            echo '```'
+            echo
+            [ -n "$TESTS_RUN" ] && echo "- Ubuntu: https://github.com/$GITHUB_REPOSITORY/actions/runs/$TESTS_RUN"
+            [ -n "$WINDOWS_RUN" ] && echo "- Windows: https://github.com/$GITHUB_REPOSITORY/actions/runs/$WINDOWS_RUN"
+          } > "$RUNNER_TEMP/body.md"
+          if [ -z "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main \
+              --title "Shard weights, as main's latest green runs measured them" --body-file "$RUNNER_TEMP/body.md" --label 'release: patch' --label 'after: nothing'
+            gh pr merge --repo "$GITHUB_REPOSITORY" --auto --squash "$branch"
+          else
+            echo "a pull request for $branch is already open: the branch is up to date and nothing more is opened"
+          fi
+          for w in tests.yml windows.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref "$branch"; done
+          if [ "$OWN_TOKEN" != true ]; then
+            echo "No UPDATE_BEHIND_TOKEN: the pull request's own checks wait for an approval." >> "$GITHUB_STEP_SUMMARY"
+          fi

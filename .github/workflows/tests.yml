@@ -22,18 +22,20 @@ permissions:
   contents: read
 
 jobs:
-  # The suite is split by file across four machines that run at once: one machine took about sixteen minutes, most of it
-  # waiting on browsers, and a shared runner has only four cores. test/shard.mjs gives each machine an equal share of the
-  # time each file last took. Each quarter is a whole run of its own, with every tool installed, so a file never
-  # depends on which quarter it lands in.
+  # The suite is split by file across six machines that run at once, as Windows' is: test/shard.mjs gives each machine
+  # an equal share of the time each file last took on this system (test/shard-weights.json), and each run measures
+  # those seconds again (weights-<n>.json beside the count, read back into the table by shard-weights.yml). Four
+  # machines ran up to 25 minutes each on 12 December 2026, most of it waiting on browsers on a shared runner's four
+  # cores, against a table measured on another computer. Each sixth is a whole run of its own, with every tool
+  # installed, so a file never depends on which sixth it lands in.
   suite:
-    name: suite ${{ matrix.shard }}/4
+    name: suite ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
     strategy:
-      # A failing quarter does not stop the others: the run then names every failing test, not just the first ones.
+      # A failing sixth does not stop the others: the run then names every failing test, not just the first ones.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -134,7 +136,9 @@ jobs:
         run: |
           set -o pipefail
           code=0
-          node --test $(node test/shard.mjs ${{ matrix.shard }} 4) 2>&1 | tee test.log || code=$?
+          # Split by this system's own seconds (test/shard-weights.json), which this run also measures: each file's time
+          # goes to weights-<shard>.json beside the TAP the steps below read.
+          node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./test/shard.mjs --test-reporter-destination=weights-${{ matrix.shard }}.json $(node test/shard.mjs ${{ matrix.shard }} 6) 2>&1 | tee test.log || code=$?
           if [ "$code" != 0 ]; then
             grep -n '^not ok' test.log | while IFS= read -r line; do
               n=${line%%:*}
@@ -153,14 +157,17 @@ jobs:
           count=$(grep -m1 '^# tests ' test.log | awk '{print $3}')
           echo "${count:-0}" > count-${{ matrix.shard }}.txt
           exit $code
-      # What this quarter counted, for the test job below to add up. Kept even when the quarter failed.
+      # What this sixth counted, for the test job below to add up, and each file's seconds on this machine (read back
+      # into test/shard-weights.json by shard-weights.yml to keep the sixths even). Kept even when the sixth failed.
       - name: Keep the count
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: count-${{ matrix.shard }}
-          path: count-${{ matrix.shard }}.txt
-          retention-days: 1
+          path: |
+            count-${{ matrix.shard }}.txt
+            weights-${{ matrix.shard }}.json
+          retention-days: 7
 
   # The other path: Playwright drives the browsers (lib/playwright.mjs), the engine's pinned copy with its own Firefox
   # and WebKit, on each system. The suite above runs without it, so every browser check runs both ways, and the tests
@@ -197,8 +204,8 @@ jobs:
             exit 1
           fi
 
-  # The check a pull request waits for (main's ruleset requires `test`): it passes only when all four quarters and every Playwright run passed,
-  # and it adds up what they counted, for the badge job below. A quarter that never reported counts nothing.
+  # The check a pull request waits for (main's ruleset requires `test`): it passes only when all six sixths and every Playwright run passed,
+  # and it adds up what they counted, for the badge job below. A sixth that never reported counts nothing.
   test:
     needs: [suite, playwright]
     if: always()
@@ -224,7 +231,7 @@ jobs:
           # here twice with every quarter and every Playwright run green (6 December 2026).
           count=$({ cat count-*.txt 2>/dev/null || true; } | awk '{s+=$1} END{print s+0}')
           echo "count=$count" >> "$GITHUB_OUTPUT"
-          echo "The four quarters ran $count tests: $RESULT."
+          echo "The six sixths ran $count tests: $RESULT."
           echo "Through Playwright: $PLAYWRIGHT."
           [ "$RESULT" = success ] && [ "$PLAYWRIGHT" = success ]
 
