@@ -55,15 +55,13 @@ GitHub runs twenty jobs at a time for this repository, and a pull request starts
 - **A newer commit cancels its pull request's older run** of the suite, Windows and CodeQL: only the newest commit can merge. A run of `main` is never cancelled.
 - **The DSDS releases are kept between runs** (`actions/cache`), keyed by the releases fetched and by `lib/dsds-release.mjs`. A pull request reads what `main` kept and never writes where another run reads.
 
-On a pull request, CI runs the suite on four machines at once, each a quarter of the files. `test/shard.mjs` splits them so each machine gets about a quarter of the time, by how long each file took when last measured. When the quarters drift apart, measure again:
+On a pull request, CI runs the suite on six machines at once, on Ubuntu and on Windows alike, each a sixth of the files. `test/shard.mjs` splits them so each machine gets about a sixth of the time, by how long each file took when last measured on that system: `test/shard-weights.json` holds Ubuntu's seconds and `test/shard-weights-windows.json` Windows', where some files take several times longer. Every run measures them again and keeps each machine's as `weights-<n>.json` in its count artifact. Once a week `shard-weights.yml` reads the latest green run of `main` on each system back into the two tables and opens a pull request when a machine's share has drifted past a tenth over its mean; `workflow_dispatch` runs it at once. To refresh a table by hand:
 
 ```bash
-node --test --test-reporter=./test/shard.mjs test/*.test.mjs > test/shard-weights.json
+node test/shard.mjs merge test/shard-weights.json weights-*.json
 ```
 
 Every file also counts one second for its start, which the measured seconds leave out, so the many quick files are dealt out evenly too.
-
-Windows runs the suite on six machines, split by its own seconds in `test/shard-weights-windows.json`: some files take several times longer there than on Ubuntu. Every Windows run measures them again and keeps each machine's as `weights-<n>.json` in its `windows-count-<n>` artifact. To refresh the table, download a green run's artifacts and merge the six files into `test/shard-weights-windows.json`.
 
 All six (`windows 1/6` to `windows 6/6`) are required before anything merges, as the Ubuntu suite is: the engine promises Windows, and while they were optional a Windows-only bug merged twice in two days with every required check green. They were made required once Windows was steady on `main`, and steady is read as a rate, never as a streak: at most one failed run in the last twenty, and no single check failing twice in that window. A streak measures luck as readily as health — four green Windows runs stood in a row one afternoon while three known faults were still in `main`, unfixed and simply not triggered, and would have read as ready. Twenty runs cannot be carried by luck, and the second half catches what the rate alone misses: a check that fails one run in ten looks fine as a rate and would hold every merge once it is required.
 
