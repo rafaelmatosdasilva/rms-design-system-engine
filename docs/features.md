@@ -573,7 +573,7 @@ Your tools stay as they are, and the engine fits around them.
 - Follows a Figma branch, so edits on the main file do not restart a long scan.
 - Reads very large Figma files in checked pieces, and only what changed on the next refresh.
 - Reads Figma the way you choose: figma-cli, Figma Console MCP or the Figma tool of your Claude session, every read through the one you set (or, left to the engine, the first that answers, the Figma API among them).
-- Answers agents that have no terminal, such as prototyping tools, through MCP: look up a component or token, read the catalog, check generated screens and list the engine's rules and checks, the same text the terminal gives.
+- Answers agents that have no terminal, such as prototyping tools, through MCP: look up a component or token, read the catalog, check generated screens, list the engine's rules and checks, read the decision records, check the guidelines and run the audit, the same text the terminal gives.
 
 ## What you can count on
 
