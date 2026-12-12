@@ -377,5 +377,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-08-one-router-row-per-recipe` | The 25 guide tasks on Haiku (engine ee479246) | "Page templates from a Figma link" |
 | `2026-12-09-the-guide-says-where-figma` | The 25 guide tasks on Haiku (engine fe22377b) | "The guide says where Figma Console MCP is found, and that design.json never replaces a capture" |
 | `2026-12-11-products-by-repository-one-row` | The 25 guide tasks on Haiku (engine d816c4ab) | "Products by repository" |
+| `2026-12-12-the-truth-tests-make-their` | The 25 guide tasks on Haiku (engine 9f263efb) | "Which source is right, worked out from the evidence, with nobody asked" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
