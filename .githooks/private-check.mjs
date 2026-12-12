@@ -2456,7 +2456,7 @@ const isForbidden = (s) => { let v = seen.get(s); if (v === undefined) { v = FOR
 
 // The one public page that may be named: the owner's design system went public, and its living style guide, built by
 // this engine, is the README's example of the output. Only this exact address is allowed, nothing else of that project.
-export const PUBLIC_EXAMPLE = 'https://rafaelmatosdasilva.github.io/rms-ds-figma-plugins/';
+export const PUBLIC_EXAMPLE = 'https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/';
 
 export function forbiddenHits(text) {
   const words = text.split(PUBLIC_EXAMPLE).join(' ').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
