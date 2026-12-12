@@ -334,6 +334,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
+- Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
 - Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
@@ -354,6 +355,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Hands a renamed prop or value back with its way across: the old name kept as a deprecated alias, a patch for each product and the version that removes it.
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
+- Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in fifteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
 ### Each value, patch and loop check
@@ -534,7 +536,9 @@ What two or more products work around is the system asking for a change (`rms-de
 - When the same override (one component's one property) or the same detach repeats in two or more products, it becomes a proposal: what to change, where it was seen (file and line, or the screen) and the products that use the component, which the change would reach.
 - A person decides each one: `--proposal <id> --accept`, `--reject "<why>"` or `--research`, always with `--by "<who>"`. A rejection needs its reason.
 - Decisions are kept in `design-system-engine-proposals.json`. A rejected proposal is said in one line with its reason, never drafted again as new.
-- The full check says in one line, under the drift check, how many are open. The proposals are written to `handback/proposals.md`.
+- **The way back.** In a project with two products or more, a system component only one product uses (and that no other system component holds) is listed with that product and the date it began using it, from the history: promote it for a second product, send it back, or keep it. So is a component whose own code carries a product's name in its words, classes or keys. Accepting one sends it back to its product. A rejection keeps it in the system, its reason saying for whom. `proposals.wayBack: false` turns this part off.
+- Every proposal, either way, asks the same four questions: can what it knows of one product come out of it and be passed in, is it made of the system's tokens and components alone, would a second product use it as it is, and who keeps it once it is the system's.
+- The full check says in one line, under the drift check, how many are open, and in a second line how many components serve one product. The proposals are written to `handback/proposals.md`.
 
 #### System health report
 
@@ -574,6 +578,13 @@ Every token and code check can pass while the page a person opens is broken in w
 - **One text drawn over another**, from two different elements.
 - **A font the browser stood in for**: the family a page names, against the font Chrome says it really drew with.
 - **The errors the page reports** as it draws.
+
+It measures alignment where a slip shows, as advice that never fails a page, and says only a near miss:
+
+- **A block off the layout grid**: the grid is read from the tokens (a `--…grid-columns` or `--…layout-columns` count and a `--…gutter`, with a margin if one is named), laid over the page's widest container held to a max-width. A block as wide as whole columns whose edge misses a column edge by more than 1.5px and less than half a gutter is said, with how far. A page whose tokens name no grid is never read against one.
+- **Cards that are not level**: in a row of cards of one class and one width, a part each card holds once (by its class) that sits at a different height in each.
+- **A panel's content off its edges**: in a dialog, drawer or sheet with a title, content whose left edge misses the title's by less than 12px, or whose right edge misses the close button's.
+- The control center's own pages are not measured for alignment: their layout is the template's.
 
 It also scrolls each page with Chrome's own wheel, never a script:
 
