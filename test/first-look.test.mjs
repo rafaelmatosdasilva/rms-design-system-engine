@@ -47,15 +47,19 @@ test('the report counts the disagreements by source and says who changes, Figma 
     { check: 'Docs tell the truth', component: 'chip', evidence: 'chip page names --chip-old, which no token is', verdict: 'advisory', difference: true },
     { check: 'Data is up to date', component: null, evidence: 'figma snapshot is 40 days old', verdict: 'fails', difference: false },
   ];
-  const r = lookReport(records, { project: 'acme', sources: { figma: true, code: true, docs: true } });
+  const r = lookReport(records, { project: 'acme', sources: { figma: true, code: true, docs: true }, truth: { truth: 'figma', decided: false, why: null } });
   const text = r.lines.join('\n');
   assert.match(text, /3 places where the sources already disagree/);
   assert.match(text, /Figma and the code: 2 · the docs and the others: 1/);
-  assert.match(text, /with Figma assumed right until your team chooses/);
-  assert.match(text, /Your team says which one is right once/);
-  assert.match(r.markdown, /Which one is right: Figma is right; the code follows \(assumed/);
+  assert.match(text, /with Figma right by the engine's default/);
+  assert.match(text, /Which one is right: Figma, the engine's default/);
+  assert.doesNotMatch(text, /Your team says|until your team/);
+  assert.match(r.markdown, /Which one is right: Figma is right; the code follows \(the engine's default/);
   const split = lookReport(records, { project: 'acme', sources: { figma: true, code: true }, truth: { truth: 'split', decided: true } }).lines.join('\n');
-  assert.doesNotMatch(split, /Your team says which one is right once/);
+  assert.doesNotMatch(split, /Which one is right/);
+  const worked = lookReport(records, { project: 'acme', sources: { figma: true, code: true }, truth: { truth: 'code', decided: true, evidence: true, why: '9 of 10 components dated on both sides were in the code first, 1 in Figma first' } }).lines.join('\n');
+  assert.match(worked, /Who changes, from what the audit reads: the code 0 · Figma 3/);
+  assert.match(worked, /the code is right; Figma follows, worked out from what the audit reads \(9 of 10/);
   assert.match(split, /Not read: the docs/);
 });
 
