@@ -86,7 +86,9 @@ test('the Identity and Status pages at laptop widths: nothing drawn over anythin
 // Found on the public example (11 December 2026): a rule for every card on every page (no boxed cards) took the
 // Iconography grid's line on top and its closing line under the last row, and set each size's label at the page's edge
 // rather than under the title. Each size's grid keeps both lines, and its label and first icon line up with the title.
-test('Iconography: each size\'s grid has its line on top and under its last row, its label and first icon under the title', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
+// The label sticks as the icons scroll: it is drawn on the page's colour with its line under it, so the icons pass behind
+// it, never through it (the owner's, the same day).
+test('Iconography: each size\'s grid has its line on top and under its last row, its label and first icon under the title, its label solid when it sticks', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-icons-');
   const svg = (n, d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}"><path d="${d}"/></svg>\n`;
   for (const [n, names] of [[12, ['info', 'book']], [16, ['check', 'plus', 'minus', 'cross', 'search', 'copy']]]) {
@@ -108,8 +110,10 @@ test('Iconography: each size\'s grid has its line on top and under its last row,
       const title = document.querySelector('#iconography h2').getBoundingClientRect().left;
       return [...document.querySelectorAll('#iconography .cc-icon-card')].map((c) => {
         const h = c.querySelector('.pg-inspect-head'), g = c.querySelector('.cc-icon-grid'), first = g.firstElementChild;
-        const gs = getComputedStyle(g), cs = getComputedStyle(c);
-        return { label: h.textContent.trim(), top: parseFloat(gs.borderTopWidth) >= 1 && gs.borderTopStyle !== 'none' ? Math.round(g.getBoundingClientRect().width) : 0,
+        const gs = getComputedStyle(g), cs = getComputedStyle(c), hs = getComputedStyle(h);
+        // The line on top of the grid is the grid's own or the label's, under it: either way one line, edge to edge.
+        const line = (s, side) => parseFloat(s['border' + side + 'Width']) >= 1 && s['border' + side + 'Style'] !== 'none';
+        return { label: h.textContent.trim(), top: line(gs, 'Top') ? Math.round(g.getBoundingClientRect().width) : line(hs, 'Bottom') && Math.abs(h.getBoundingClientRect().bottom - g.getBoundingClientRect().top) <= 1 ? Math.round(h.getBoundingClientRect().width) : 0,
           bottom: parseFloat(cs.borderBottomWidth) >= 1 && cs.borderBottomStyle !== 'none' ? Math.round(c.getBoundingClientRect().width) : 0,
           width: Math.round(c.getBoundingClientRect().width),
           labelOff: Math.round(h.getBoundingClientRect().left + parseFloat(getComputedStyle(h).paddingLeft) - title),
@@ -123,5 +127,19 @@ test('Iconography: each size\'s grid has its line on top and under its last row,
       assert.ok(Math.abs(c.labelOff) <= 1, `${c.label}: its label under the title: ${JSON.stringify(c)}`);
       assert.ok(Math.abs(c.firstOff) <= 1, `${c.label}: its first icon under the title: ${JSON.stringify(c)}`);
     }
+    // Scrolled until the larger size's label sticks, with its icons part way under it: a short window, so the page scrolls.
+    await send('Emulation.setDeviceMetricsOverride', { width: 1380, height: 360, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await new Promise((res) => setTimeout(res, 400));
+    const stuck = (await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(async () => {
+      const h = [...document.querySelectorAll('#iconography .cc-icon-card .pg-inspect-head')][1], s = getComputedStyle(h), at = parseFloat(s.top);
+      window.scrollTo(0, h.getBoundingClientRect().top + scrollY - at + 30);
+      await new Promise((r) => setTimeout(r, 300));
+      const box = h.getBoundingClientRect(), bg = s.backgroundColor, alpha = bg === 'transparent' ? 0 : Number((bg.match(/rgba?\\(([^)]*)\\)/)?.[1].split(/[ ,\\/]+/).filter(Boolean)[3]) ?? 1);
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return { stuck: Math.abs(box.top - at) <= 1, alpha, line: parseFloat(s.borderBottomWidth) >= 1 && s.borderBottomStyle !== 'none', onTop: !!hit && h.contains(hit), bg };
+    })()` }, sessionId)).result.value;
+    assert.ok(stuck.stuck, `the label sticks: ${JSON.stringify(stuck)}`);
+    assert.equal(stuck.alpha, 1, `the stuck label on the page's colour, the icons never through it: ${JSON.stringify(stuck)}`);
+    assert.ok(stuck.line && stuck.onTop, `the stuck label over the icons, its line under it: ${JSON.stringify(stuck)}`);
   } finally { close(); browser.kill(); }
 });

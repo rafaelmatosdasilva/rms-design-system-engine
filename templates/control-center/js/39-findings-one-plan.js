@@ -27,8 +27,9 @@
       }).join('\n');
   };
   var card = function (t) { return t.closest('.pg-par-card') || t.parentNode; };
-  // An Accessibility table, on its page or in a component's area, is never picked: no Pick rows, no ticks, no bar.
-  var a11y = function (t) { return t.classList.contains('cc-issues--a11y') || t.classList.contains('cc-a11y-table') || !!t.closest('#accessibility'); };
+  // An Accessibility table (its page or a component's area), or a component's Parity or Motion area, is never picked: no Pick rows, no ticks, no bar.
+  var a11y = function (t) { return t.classList.contains('cc-issues--a11y') || t.classList.contains('cc-a11y-table') || !!t.closest('#accessibility')
+    || !!t.closest('.pg-area[data-area="parity"], .pg-area[data-area="motion"]'); };   // and a component's Parity and Motion areas (the owner, 11 December 2026)
   var trs = function (t) { return a11y(t) ? [] : Array.prototype.filter.call(t.querySelectorAll('tbody tr[data-row-detail]'), openRow); };
   var picked = function (t) { return trs(t).filter(function (tr) { var b = tr.querySelector('input.cc-pick'); return b && b.checked; }); };
   // What is picked is kept on the card by each row's finding, so a table drawn again ticks the same rows.
