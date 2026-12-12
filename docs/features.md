@@ -83,7 +83,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[38 deterministic checks](audit.md#what-it-finds)
+[39 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -111,6 +111,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
+- Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
