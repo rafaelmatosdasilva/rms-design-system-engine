@@ -53,7 +53,8 @@ test('the matcher normalises spacing, case and separators', () => {
 
 test('the public example page is the only address of the owner\'s design system allowed', () => {
   assert.equal(forbiddenHits(PUBLIC_EXAMPLE), 0);
-  assert.ok(forbiddenHits(PUBLIC_EXAMPLE.replace('.github.io', '.example.com')) > 0, 'the same name anywhere else is still found');
+  // The example moved to a repository of its own, so its address carries no private name and needs no exception.
+  assert.equal(forbiddenHits(PUBLIC_EXAMPLE.replace('.github.io', '.example.com')), 0, 'nothing private in the example\'s address');
 });
 
 // Each planted case is built from parts, so this file does not carry what it plants.
