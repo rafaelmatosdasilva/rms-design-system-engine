@@ -473,10 +473,12 @@ Advice on keeping the system's own token layer healthy as it grows (`🧭 System
 - Semantic tokens with no description in Figma. What a token is for is what an agent reads to pick it.
 - Two components whose own rules are nearly the same.
 - Colour tokens a person cannot tell apart, in every mode they share, offered as one merge each: which one stays, which would point at it, and the components the merge reaches. Two neighbouring steps of a grey scale stay apart, two colours with different jobs (white text on a button, a white surface) stay apart, a token named after a component is never the one kept over a shared one, and a token that already points at another is that one.
+- Two tokens the team keeps apart on purpose are never offered as one, and the lines say how many pairs were held back. Equal is often chance, and the question that decides a merge is one: if one changed, would the other have to? When not, `--apart <a>,<b> --reason "<why>"` keeps the pair apart (a kept note, with the reason, who and when), or either variable's description in Figma names the other (`kept apart from text/primary`), and the offer never comes back while the mark holds.
+- One value held by tokens of two families (a space and a type size both 16px, a radius and a padding both 8px) is said to be chance, never offered as a merge: two decisions that agree today.
 - Tokens named by look (`blue-500`) rather than role, or after a product or brand (`harborNotes/accent`).
 - Aliases to a removed token, with the commit that removed it.
 - A colour token the code mixes at 0%, so it never shows. A `color-mix()` gives all of the mix to the other colour, often an opacity token given to the wrong side. It is read through a stylesheet function that returns one, such as a Sass `@function`.
-- The token budget, the same colour written by hand in two tokens instead of one primitive, and tokens only one component uses.
+- The token budget, the same colour written by hand in two tokens instead of one primitive (a pair kept apart on purpose is never one group), and tokens only one component uses.
 - The common set a system lacks:
   - It lists the system against the 23 components nearly every product builds with (button, link, text input, select, checkbox, radio, switch, form field, dialog, menu, tabs, table, card, alert, toast, tooltip, avatar, badge, icon, pagination, progress, skeleton, empty state).
   - Three columns: Figma, the code and the intent layer. A side the engine has nothing to read from is left out, never counted as missing.
