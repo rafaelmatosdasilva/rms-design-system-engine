@@ -2278,8 +2278,13 @@ test('in the browser: a product panel opens with no script error, with a copy of
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     const until = untilWith(run, errors);
     await until(`document.querySelectorAll('[data-prod-row]').length`, (n) => n === 2, 'the two products listed');
+    // Each row opened by a script written out in full here, never one put together from a value.
+    const OPEN = {
+      'Acme Copy': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Copy') >= 0; }); r.click(); })()`,
+      'Acme Plain': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Plain') >= 0; }); r.click(); })()`,
+    };
     const panelOf = async (name) => {
-      await run(`(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf(${JSON.stringify(name)}) >= 0; }); r.click(); })()`);
+      await run(OPEN[name]);
       const text = await until(`(function () { var p = document.querySelector('#cc-prod-panel .cc-row-detail'); return p ? p.textContent : ''; })()`, (v) => v.length > 20 || errors.length > 0, `the panel of ${name}`);
       assert.deepEqual(errors, [], `no script error opening the panel of ${name}`);
       await run(`(function () { var x = document.querySelector('#cc-prod-panel [data-panel-close]'); if (x) x.click(); })()`);
