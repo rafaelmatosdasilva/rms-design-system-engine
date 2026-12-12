@@ -195,3 +195,56 @@ const last = process.argv.at(-1); mkdirSync(last, { recursive: true }); writeFil
   try { assert.match(fetchProducts(bare, { git: [process.execPath, script] }).failed[0].why, /private.*GITLAB_TOKEN or GITHUB_TOKEN/); } finally { delete process.env.FAIL; }
   assert.ok(existsSync(log));
 });
+
+// A project built from a plain folder (no .git) has no tags to read: the system's own remote is asked (system-releases.mjs).
+// The remote here is a folder, git's own file protocol, so nothing is fetched from a network.
+import { remoteTags, systemRemote, releasesDir } from '../lib/system-releases.mjs';
+
+test('with no checkout and no tags in the folder, the closest release is read from the system\'s remote and cached', () => {
+  const sys = system('vue');                                  // the remote: a checkout with v1.0.0, CR-01012026 and v1.1.0
+  const plain = tempDir('copy-plain-');                       // the folder the project is built from: files only, no .git
+  put(plain, 'ds-config.json', '{}'); write(plain, 'vue', FOLDER, { card: 2, badge: 3, toggle: 3, tabs: 4 });
+  const p = product('vue', { card: 2, badge: 3, toggle: 3 });  // a copy of v1.1.0 exactly
+  assert.deepEqual(systemTags(plain), [], 'the folder itself has no tags');
+  const r = remoteTags(plain, { url: `file://${sys}` });
+  assert.ok(!r.why, r.why);
+  assert.deepEqual(r.tags.map((t) => t.tag).sort(), ['CR-01012026', 'v1.0.0', 'v1.1.0']);
+  assert.ok(r.dir.startsWith(releasesDir(plain)), 'cached under the project\'s own output folder');
+  assert.deepEqual(readdirSync(plain).filter((f) => f === '.git'), [], 'nothing is written into the system\'s folder as a checkout');
+  const copies = detectCopies(plain, {}, [p], { remote: () => remoteTags(plain, { url: `file://${sys}` }) });
+  assert.equal(copies['acme-app'].release.tag, 'v1.1.0');
+  assert.equal(copies['acme-app'].release.differ, 0);
+  assert.equal(copies['acme-app'].release.remote, true);
+  assert.ok(!copies['acme-app'].noTags);
+  // Offline, the earlier read is used and said to be an earlier one.
+  const off = remoteTags(plain, { offline: true });
+  assert.equal(off.tags.length, 3); assert.equal(off.stale, true);
+});
+
+test('a remote that cannot be reached is said plainly, never a release guessed; an earlier read still serves', () => {
+  const plain = tempDir('copy-plain2-');
+  put(plain, 'ds-config.json', '{}'); write(plain, 'vue', FOLDER);
+  const p = product('vue', { card: 2 });
+  const gone = remoteTags(plain, { url: `file://${plain}/nowhere.git` });
+  assert.equal(gone.tags.length, 0); assert.ok(gone.why);
+  const copies = detectCopies(plain, {}, [p], { remote: () => gone });
+  assert.equal(copies['acme-app'].release, null);
+  assert.equal(copies['acme-app'].noTags, true);
+  assert.equal(copies['acme-app'].remoteWhy, gone.why);
+  // The Products page carries why, for the panel to say it.
+  const e = productList(plain, { pluginDirs: { 'acme-app': p.dir } }, { copies }).find((x) => x.copy);
+  assert.ok(e, 'the product is listed with its copy');
+  assert.equal(e.copy.remoteWhy, gone.why);
+  const none = remoteTags(plain, { offline: true });
+  assert.ok(none.why && !none.tags.length, 'offline with no earlier read says so');
+});
+
+test('where the system lives: its git remote, else the project its mirror state names; never credentials in the address', () => {
+  const a = tempDir('copy-where-'); mkdirSync(join(a, '.git'));
+  writeFileSync(join(a, '.git', 'config'), '[remote "origin"]\n\turl = https://user:secret@git.example.test/acme/system.git\n');
+  assert.deepEqual(systemRemote(a), { url: 'https://git.example.test/acme/system.git', host: 'git.example.test', path: 'acme/system' });
+  const b = tempDir('copy-where2-');
+  writeFileSync(join(b, '.gitlab-source.json'), JSON.stringify({ origin: 'https://git.example.test', host: 'git.example.test', path: 'acme/system' }));
+  assert.equal(systemRemote(b).url, 'https://git.example.test/acme/system.git');
+  assert.equal(systemRemote(tempDir('copy-where3-')), null);
+});
