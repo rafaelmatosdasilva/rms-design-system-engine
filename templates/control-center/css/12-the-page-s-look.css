@@ -385,6 +385,11 @@
    and the icons pass behind it, never through it (the owner's, 11 December 2026). */
 .cc-main .cc-token-cards > .pg-inspect.cc-icon-card > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: var(--cc-space-s) var(--cc-main-pad); background: var(--cc-bg); border-bottom: var(--cc-line-width, 1px) solid var(--cc-line-solid); }
 .cc-main .cc-token-cards > .pg-inspect.cc-icon-card:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-bottom: var(--cc-line-width, 1px) solid var(--cc-line-solid); }
+/* Every other card's name that sticks on a page (a component's code and API, the Tokens' tables, Motion) is solid and has its
+   line under it too, as a size's label is above and a table's head row is: the page's colour behind it, the page's gap
+   above it painted, and its line from edge to edge (the owner's, 11 December 2026: the no boxed cards rule had left them
+   with no colour, so the rows scrolled through their words). The side panels keep their own. */
+.cc-main .pg-inspect:not(.cc-lead-card):not(.cc-icon-card) > .pg-inspect-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(.cc-comp-panel *, .cc-about-dock *) { background: var(--cc-bg); padding-top: var(--cc-cell-y, var(--cc-space-m)); padding-bottom: var(--cc-cell-y, var(--cc-space-m)); box-shadow: 0 calc(-1 * var(--cc-stick-gap)) 0 var(--cc-bg), 0 var(--cc-line-width, 1px) 0 0 var(--cc-line-solid); }
 /* Every row's side panel (Rules, Accessibility, Documentation, Requests, Decisions, Activity, a token) written as the
    Info panel is (the owner's, 1 December 2026): no boxed cards, each part a small label and what it holds, a line
    between parts. The theme editor keeps its own layout. */
@@ -1236,6 +1241,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 /* A task with one item alone: no bullet, and no head line, which only said again what the card's title says (the
    owner's, 1 December 2026). Its description, then the names. */
 .cc-il-points--one:not(#cc-none):not(#cc-none-2) { list-style: none; padding-left: 0; margin-left: 0; }
+.cc-il-points--one > li.cc-il-item:not(#cc-none):not(#cc-none-2) { list-style: none; }   /* the item carries its own disc (09), so the one-item list's none has to be on it too: a single line is a sentence, not a bullet (the owner's, 11 December 2026) */
 .cc-il-points--one > li > strong:first-child:not(#cc-none):not(#cc-none-2) { display: none; }
 /* The folded menu's card, as the hover panel: up to the top of the window, over the strip above it, its contents
    where they were (the owner's, 1 December 2026) */

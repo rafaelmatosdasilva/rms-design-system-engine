@@ -1001,10 +1001,10 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 /* A row's panel opens with what to do, in its card as every other: its words larger and bold in the text's own colour,
    whatever writes them (the owner's, 12 November 2026). Size and weight only, the template's own. */
 /* its box in a stronger line than the others, its corners with it */
-.pg-inspect.cc-lead-card > .pg-inspect-head { border-bottom: 0; padding: var(--cc-cell-x) var(--cc-cell-x) 0; }   /* no head: a small label over the sentence */
+.pg-inspect.cc-lead-card > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { border-bottom: 0; padding: var(--cc-cell-x) var(--cc-cell-x) 0; }   /* no head: a small label over the sentence */
 .pg-inspect.cc-lead-card > .pg-inspect-head::before, .pg-inspect.cc-lead-card > .pg-inspect-head::after { content: none; }
 /* its label never sticks, so it paints no strip over the card's top border (by the panel's id, as the theme editor does) */
-.pg-inspect.cc-lead-card > .cc-row-detail-body { padding: var(--cc-space-xs) var(--cc-cell-x) var(--cc-cell-x); }
+.pg-inspect.pg-inspect.cc-lead-card > .cc-row-detail-body:not(#cc-none):not(#cc-none-2) { padding: var(--cc-space-xs) var(--cc-cell-x) var(--cc-cell-x); }
 .pg-inspect.cc-lead-card > .cc-row-detail-body :last-child { margin-bottom: 0; }
 /* No boxed cards with a bar over them, on a page or in a panel (the owner's, 10 December 2026: "they shouldn't exist",
    "they go from everywhere"): each card is drawn as a side panel's sections already are (12-the-page-s-look.css), a
@@ -1295,8 +1295,8 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 .cc-main #tokens .pg-inspect.cc-token-card, #tokens.cc-section .pg-inspect.cc-token-card { border: 0; border-radius: 0; box-shadow: none; }
 /* The column a table is sorted by: its name in the text's own colour, so it reads as chosen */
 
-/* What to do: a card a step lighter than the panel, its edge a plain 1px line, never the heavy one */
-.pg-inspect.pg-inspect.cc-lead-card { --cc-line-colour: color-mix(in srgb, var(--cc-text) 10%, transparent); --cc-line-solid: color-mix(in srgb, var(--cc-text) 10%, var(--cc-bg)); border: var(--cc-line); background: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg)); }
+/* What to do: a card a step lighter than the panel, its edge a plain 1px line, never the heavy one. It carries the same id guards as the no boxed cards rule above (which strips every other card), or that rule wins and the card disappears, on every page and panel alike */
+.pg-inspect.pg-inspect.cc-lead-card:not(#cc-none):not(#cc-none-2) { --cc-line-colour: color-mix(in srgb, var(--cc-text) 10%, transparent); --cc-line-solid: color-mix(in srgb, var(--cc-text) 10%, var(--cc-bg)); border: var(--cc-line); background: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg)); }
 /* A table's rows 8px taller above and below their words (16px, was 8px), so a line that wraps has room to breathe */
 
 /* Edge to edge, a table's stuck head draws no card corner or side edges of its own (the pieces a boxed card's head adds) */
