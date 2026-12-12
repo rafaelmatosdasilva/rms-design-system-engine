@@ -35,7 +35,7 @@ test('every config is valid and starts the engine\'s own MCP server', () => {
 });
 
 test('the tools it names are the ones the server lists', async () => {
-  const named = ['query', 'catalog', 'check_ui', 'summary'];
+  const named = ['query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary'];
   for (const n of named) assert.match(section, new RegExp('`' + n + '`'), `${n} is named`);
   const child = spawn(process.execPath, [join(ENGINE, 'mcp.mjs'), `--project=${ENGINE}`], { stdio: ['pipe', 'pipe', 'ignore'] });
   const lines = [];
