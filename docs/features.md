@@ -96,7 +96,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Brands that pin a value they should inherit from the brand they extend.
 - Two components whose own rules are nearly the same.
 - Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
-- Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word no list has, offered as a proposal for the list.
+- Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - A health number per area on the control center's Status page.
 

@@ -169,6 +169,8 @@ test('a token that gives nothing: one that only repeats another everywhere, and 
   assert.ok(!lines.join('\n').includes(';'), 'never a semicolon in its words');
   // A primitive used once (a step of a scale, a colour) is there to be pointed at.
   assert.deepEqual(idleTokens([{ file: 't.css', text: ':root { --blue-500: #00f; --space-7: 28px; --acme-link-color: var(--blue-500); }\n.x { color: var(--acme-link-color); padding: var(--space-7); }' }]).once, []);
+  // A role said in the plural or as a status is a role: --radii-button and --status-success are named for what they do.
+  assert.deepEqual(idleTokens([{ file: 't.css', text: ':root { --radii-button: 6px; --status-success: #0a0; }\n.x { border-radius: var(--radii-button); color: var(--status-success); }' }]).once, []);
   assert.deepEqual(idleTokenLines(idleTokens([])), []);
 });
 
@@ -178,8 +180,8 @@ test('a token\'s words against the system\'s own lists: a mode, a short form, a 
   const nw = nameWords(names, { components: ['Button'] });
   assert.deepEqual(nw.modes, [{ name: 'color/text/dark', word: 'dark' }]);
   assert.deepEqual(nw.short, [{ name: 'color/brdr/primary', word: 'brdr' }]);
-  // secondary is a word every system uses, button the component's own, blue and 500 a colour and a step: only fancy is new.
-  assert.deepEqual(nw.proposals, [{ word: 'fancy', name: 'color/text/fancy' }]);
+  // With no list the team wrote down, no word is offered: one name's own word (fancy, a page, a control) is no fault.
+  assert.deepEqual(nw.proposals, []);
   assert.equal(nw.stated, false);
   // A list the team wrote down is the list: a word outside it is a proposal even when two names share it.
   const own = nameWords([...names, 'color/text/fancy-2'], { lists: { purposes: ['bg', 'text'], categories: ['color', 'radius'], modifiers: ['primary', 'm', 'l'] }, components: ['Button'] });

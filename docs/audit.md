@@ -482,10 +482,10 @@ Advice on keeping the system's own token layer healthy as it grows (`🧭 System
 - Tokens that give nothing, counted per component, so a system where every component writes every token again shows as it is:
   - A component's token that says `var(--x)` with the same `--x` in every block that writes it (each mode, brand and variant) only repeats that token under a second name. One that differs anywhere is a handle, and stays.
   - A token read in one place only, whose name says no role (`hero-special` rather than `hero-gap`), is one value with an official-looking name. A primitive (a colour step, a spacing step) is there to be pointed at, and is never one.
-- Token names held to the system's own words for what a token is for, its category and what tells two apart (`tokenWords` in `ds-config.json`, else the words its names already share):
+- Token names held to the system's own words for what a token is for, its category and what tells two apart (`tokenWords` in `ds-config.json`):
   - A mode inside a name (`text/dark`). A mode is switched in its collection, so the name says the role and each mode gives its value.
   - A short form nobody can read (`brdr`, `clr`). The short forms every system shares (`bg`, `fg`, `sm`, `md`) are fine.
-  - A word no list has, offered as a proposal for the list, never an error, so the list grows on purpose.
+  - A word no list has, offered as a proposal for the list, never an error, so the list grows on purpose. Only with `tokenWords` stated: a list nobody wrote is no list to hold a name to.
   - A second word for one the list has (`cta` beside `action`, `muted` beside `subtle`) is the library's own rule, one idea one name.
 - A colour token the code mixes at 0%, so it never shows. A `color-mix()` gives all of the mix to the other colour, often an opacity token given to the wrong side. It is read through a stylesheet function that returns one, such as a Sass `@function`.
 - The token budget, the same colour written by hand in two tokens instead of one primitive, and tokens only one component uses.
