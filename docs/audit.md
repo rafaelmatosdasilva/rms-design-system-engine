@@ -332,6 +332,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
+- Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
@@ -568,6 +569,17 @@ It also scrolls each page with Chrome's own wheel, never a script:
 - **A scroll trap**: a list that keeps the wheel once it reaches its end, so the page below it cannot be reached from there.
 - **A scroller too small to use**: less than two of its own lines shown, with more inside it.
 - **The page's end under a fixed bar**: its last words still hidden by a bar fixed to the bottom, however far it is scrolled.
+
+And it reads the details that make a screen feel unfinished, none of which fails a rule the engine holds elsewhere. They are advice: said under their own line, after the faults, and they never fail a page or rate a product's health.
+
+- **A corner inside a corner** whose radius does not follow from the outer one less the gap between them (16px outside, 12px in, 4px inside), so the two curves are not one curve.
+- **A hover look set outside a hover-capable media query** (`@media (hover: hover)`), which a touch screen keeps after a tap.
+- **Figures that shift width as they change**: a table column, a price or a counter set in digits of unequal width, measured in the element's own font, where tabular figures would hold still.
+- **A transition on every property** (`transition: all`), so a colour scheme switch or a layout change moves too.
+- **Light and dark switched by two mechanisms at once**: a `prefers-color-scheme` rule beside a switch on the root (`data-theme`, a dark class), so where they disagree part of the page draws in the other mode. A scheme rule written only for a page with no switch set (`:root:not([data-theme])`) is the two working as one.
+- **A component that sets a margin on its own root**: a rule of one class with a margin that is neither 0 nor auto, so the parent that lays it out cannot own the gaps between its children.
+
+They are read on a team's pages: the control center's own pages, whose look is the template's, are not read for them.
 
 **Each check proves itself first.** Before a page is read, every check is tried on a page planted with exactly its fault. A check that misses its own fault is said as not proved on that run, and what it found is left out rather than shown as a pass.
 
