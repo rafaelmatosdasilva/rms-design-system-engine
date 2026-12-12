@@ -395,7 +395,9 @@ var pgSelN = 0;
         return ks.every(function (k) { if (low(k) === low(label)) return low(pr.props[k]) === low(v); var have = Object.keys(set).filter(function (s) { return low(s) === low(k); })[0]; return have != null && low(set[have]) === low(pr.props[k]); });
       })[0] || null;
     }
-    function pairSaid(pr) { return Object.keys(pr.props).map(function (k) { return k + '=' + pr.props[k]; }).join(' with ') + (pr.from === 'figma' ? ': Figma draws no variant with both' : pr.why ? ': ' + pr.why : ': the team rules it out'); }
+    // Why it is never together: the template's copy of pairWhy (never-together.mjs), said the same on every page.
+    function pairWhyOf(pr) { var why = pr.why ? String(pr.why).replace(/\.$/, '') : ''; return pr.from === 'figma' ? 'Figma draws no variant with both' : pr.from === 'code' ? 'the code keeps them apart' + (why ? ': ' + why : '') : pr.from === 'storybook' ? 'its stories never offer both' : 'the team rules it out' + (why ? ': ' + why : ''); }
+    function pairSaid(pr) { return Object.keys(pr.props).map(function (k) { return k + '=' + pr.props[k]; }).join(' with ') + ': ' + pairWhyOf(pr); }
     var state = {};
     function byDefault(p) { return p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }
     props.forEach(function (p) { state[p.label] = byDefault(p); });

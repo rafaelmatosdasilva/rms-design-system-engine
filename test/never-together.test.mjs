@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { figmaPairs, authoredPairs, mergePairs, codePairs, attrsOf, pairFindings } from '../lib/never-together.mjs';
+import { figmaPairs, authoredPairs, mergePairs, codePairs, attrsOf, pairFindings, typePairs, guardPairs, storyPairs, guidelinePairs, pairWhy } from '../lib/never-together.mjs';
 import { familyRules } from '../lib/family-rules.mjs';
 import { checkUi } from '../lib/ui-catalog.mjs';
 import { makeFixture } from './helpers.mjs';
@@ -36,6 +36,78 @@ test('the team\'s pairs come first and each pair is said once', () => {
   const all = mergePairs(team, figmaPairs(AXES, CHIP));
   assert.equal(all.length, 2);
   assert.equal(all[0].from, 'authored');
+});
+
+// The pairs only the code says: a props type with no combination of both, in Vue and React alike, and a guard that
+// refuses them as the component runs, in Angular, Lit, a plain custom element and React alike.
+const LINK = [{ props: { variant: 'link', size: 'm' }, from: 'code', why: 'its props type has no combination with both' }, { props: { variant: 'link', size: 'l' }, from: 'code', why: 'its props type has no combination with both' }, { props: { variant: 'link', icon: 'true' }, from: 'code', why: 'its props type has no combination with both' }];
+test('a props type that keeps two options apart: each member its own combination, in Vue and React alike', () => {
+  const react = `import type { ReactNode } from 'react';
+interface Base { label: string; tone?: 'calm' | 'loud' }
+type LinkProps = { variant: 'link'; size?: never; icon?: never };
+/** A solid or ghost button takes a size and an icon. */
+type FilledProps = {
+  variant: 'solid' | 'ghost';
+  size?: 'm' | 'l';
+  icon?: boolean;
+};
+export type ButtonProps = Base & (LinkProps | FilledProps);
+export function Button(props: ButtonProps): ReactNode { return null; }`;
+  const names = ['label', 'tone', 'variant', 'size', 'icon'];
+  assert.deepEqual(typePairs(react, names), LINK, 'React');
+  const vue = `<script setup lang="ts">
+type Props = { variant: 'link'; size?: never; icon?: never } | { variant: 'solid' | 'ghost'; size?: 'm' | 'l'; icon?: boolean }
+const props = defineProps<Props>()
+</script>
+<template><button :class="variant"><slot /></button></template>`;
+  assert.deepEqual(typePairs(vue, names), LINK, 'Vue');
+  assert.deepEqual(typePairs(`type P = { size?: 'm' | 'l'; icon?: boolean } | { size?: 'm' | 'l'; tone: 'calm' }`, ['size', 'icon', 'tone']), [], 'a field one member leaves out is open there');
+  assert.deepEqual(typePairs(`type P = { icon?: boolean; tone?: never } | { icon?: never; tone: 'calm' }`, ['icon', 'tone']).map((p) => p.props), [{ icon: 'true', tone: 'calm' }], 'each member closes the other\'s field');
+  assert.deepEqual(typePairs(`type Size = 'm' | 'l'\ntype P = { size: Size; icon?: boolean }`, ['size', 'icon']), [], 'no union of combinations, no pair');
+  assert.deepEqual(typePairs(`type P = { a: 'x' } | Omit<Q, 'b'>`, ['a', 'b']), [], 'a member the file does not say in full is not guessed');
+  assert.deepEqual(typePairs(`type Ev = { kind: 'a'; at: 'x' } | { kind: 'b'; at: 'y' }`, ['size', 'icon']), [], 'a type whose fields are not the component\'s props');
+});
+
+test('a guard that refuses two props as the component runs, in Angular, Lit, a custom element and React alike', () => {
+  const want = [{ props: { size: 'xs', icon: 'true' }, from: 'code', why: 'it refuses them as it runs' }];
+  const names = ['size', 'icon'];
+  assert.deepEqual(guardPairs(`@Component({ selector: 'ds-chip' }) export class ChipComponent { @Input() size: 'xs' | 'm' = 'm'; @Input() icon = false;
+  ngOnChanges() { if (this.size === 'xs' && this.icon) { throw new Error('An xs chip has no icon'); } } }`, names), want, 'Angular');
+  assert.deepEqual(guardPairs(`class DsChip extends LitElement { willUpdate() { if (this.size == "xs" && this.icon === true) console.warn('An xs chip has no icon') } }`, names), want, 'Lit');
+  assert.deepEqual(guardPairs(`class DsChip extends HTMLElement { connectedCallback() { if (this.icon && this.size === 'xs') throw new TypeError('no') } }`, names).map((p) => p.props), [{ icon: 'true', size: 'xs' }], 'a plain custom element');
+  assert.deepEqual(guardPairs(`export function Chip({ size, icon }) { if (size === 'xs' && icon) { console.error('no'); } return null }`, names), want, 'React');
+  assert.deepEqual(guardPairs(`if (this.size === 'xs' && this.icon) { this.iconSize = 12 }`, names), [], 'a condition that only adjusts is no refusal');
+  assert.deepEqual(guardPairs(`if (this.size === 'xs' && this.icon && this.tone) throw new Error()`, [...names, 'tone']), [], 'three props are no pair');
+  assert.deepEqual(guardPairs(`if (this.open && this.busy) throw new Error()`, names), [], 'state that is not one of its props');
+});
+
+test('a control the stories show only without another: the pair they never offer', () => {
+  const docs = { argTypes: { size: { options: ['xs', 'm', 'l'] }, icon: { if: { arg: 'size', neq: 'xs' } }, tone: { options: ['calm', 'loud'], if: { arg: 'size', eq: 'l' } }, label: { if: { arg: 'busy', truthy: false } } } };
+  assert.deepEqual(storyPairs(docs, { icon: { type: 'boolean' }, busy: { type: 'boolean' } }).map((p) => p.props), [
+    { size: 'xs', icon: 'true' },
+    { size: 'xs', tone: 'calm' }, { size: 'xs', tone: 'loud' }, { size: 'm', tone: 'calm' }, { size: 'm', tone: 'loud' },
+  ], 'a text control has no option to pair');
+  assert.equal(storyPairs(docs, { icon: { type: 'boolean' } })[0].from, 'storybook');
+  assert.deepEqual(storyPairs(null), []);
+});
+
+test('a line of the written page that rules a pair out, in the code\'s form', () => {
+  const props = { size: { options: ['xs', 'm'] }, icon: { type: 'boolean' }, Tone: { variantOptions: ['Calm', 'Loud'] } };
+  assert.deepEqual(guidelinePairs(['Never use `size="xs"` with `icon`.', '- Avoid Tone=Loud on size: m buttons', 'Use `size="xs"` with `icon` in toolbars.', 'Never put two in a row.'], props), [
+    { props: { size: 'xs', icon: 'true' }, from: 'guideline', why: 'Never use `size="xs"` with `icon`.' },
+    { props: { Tone: 'Loud', size: 'm' }, from: 'guideline', why: 'Avoid Tone=Loud on size: m buttons' },
+  ], 'a line that does not rule out, or names no two options, is no pair');
+});
+
+test('why a pair is never together, said once for every place', () => {
+  assert.equal(pairWhy({ from: 'figma' }), 'Figma draws no variant with both');
+  assert.equal(pairWhy({ from: 'code', why: 'it refuses them as it runs' }), 'the code keeps them apart: it refuses them as it runs');
+  assert.equal(pairWhy({ from: 'storybook' }), 'its stories never offer both');
+  assert.equal(pairWhy({ from: 'guideline', why: 'Never with an icon.' }), 'the team rules it out: Never with an icon');
+  assert.equal(pairWhy({ from: 'authored' }), 'the team rules it out');
+  const components = { Chip: { neverTogether: [{ props: { size: 'xs', icon: 'true' }, from: 'code', why: 'it refuses them as it runs' }] } };
+  const f = pairFindings('<ds-chip size="xs" icon></ds-chip>', new Set([1]), components);
+  assert.match(f[0].text, /never takes this pair \(the code keeps them apart: it refuses them as it runs\)/, 'the edit check says where it is from');
 });
 
 test('a pair in the code\'s words: its code names and the code\'s own values', () => {
