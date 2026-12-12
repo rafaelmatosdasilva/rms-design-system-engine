@@ -191,16 +191,6 @@
     ];
     var sortOf = {}; SORT.forEach(function (c) { sortOf[c[0]] = c[1]; });
     var cxKey = function (r) { return 'cx:' + r.id; };
-    // What a product that carries a copy of the system's files says of it, and which release the copy is from.
-    var copyLines = function (x) {
-      var c = x.copy; if (!c) return '';
-      var r = c.release, out = [line(esc(plural(c.same, 'file is', 'files are') + ' the same as the system\'s in ' + c.folder + (c.changed ? ', ' + plural(c.changed, 'is a changed copy', 'are changed copies') : '') + (c.missing ? ', and ' + plural(c.missing, 'file is', 'files are') + ' not in the copy' : '') + '.'))];
-      out.push(line(esc(r && r.from === 'tags' ? 'Copied from ' + r.tag + (r.differ ? ', ' + plural(r.differ, 'file differs', 'files differ') + ' from it.' : ', exactly.')
-        : r && r.from === 'package.json' ? 'Its package.json records release ' + r.version + '.'
-        : r && r.from === 'system' ? 'It is the same as the system\'s current files.'
-        : c.noTags ? 'The system\'s checkout has no tagged releases, so which release it was copied from is not known.' : 'Which release it was copied from is not known.')));
-      return out.join('');
-    };
     var panel = function (i, from) {
       var r = rows[i]; if (!r) return;
       var m = panelShell('cc-cx-panel', 'Rules'); m._key = cxKey(r);
@@ -644,6 +634,16 @@
         '<td>' + versionHTML(x) + '</td>' +
         '<td>' + updatedHTML(x) + '</td>' +
         '<td class="cc-row-go">' + actsHTML(x, i) + '</td></tr>';
+    };
+    // What a product that carries a copy of the system's files says of it, and which release the copy is from.
+    var copyLines = function (x) {
+      var c = x.copy; if (!c) return '';
+      var r = c.release, out = [line(esc(plural(c.same, 'file is', 'files are') + ' the same as the system\'s in ' + c.folder + (c.changed ? ', ' + plural(c.changed, 'is a changed copy', 'are changed copies') : '') + (c.missing ? ', and ' + plural(c.missing, 'file is', 'files are') + ' not in the copy' : '') + '.'))];
+      out.push(line(esc(r && r.from === 'tags' ? 'Copied from ' + r.tag + (r.differ ? ', ' + plural(r.differ, 'file differs', 'files differ') + ' from it.' : ', exactly.')
+        : r && r.from === 'package.json' ? 'Its package.json records release ' + r.version + '.'
+        : r && r.from === 'system' ? 'It is the same as the system\'s current files.'
+        : c.noTags ? 'The system\'s checkout has no tagged releases, so which release it was copied from is not known.' : 'Which release it was copied from is not known.')));
+      return out.join('');
     };
     var panel = function (i, from) {
       var x = LIST[i]; if (!x) return;
