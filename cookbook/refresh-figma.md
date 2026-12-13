@@ -213,11 +213,12 @@ function boundValue(id){const v=idToVar[id];if(!v)return null;const mid=colOf[id
 const BOUND={fontSize:'size',lineHeight:'lh',fontWeight:'weight',fontFamily:'family',letterSpacing:'ls',paragraphSpacing:'ps'},r1=(n)=>Math.round(n*10)/10;
 for(const st of styles){const key=st.name.trim().toLowerCase();const b=st.boundVariables||{},vars={},val={};
   for(const [f,k] of Object.entries(BOUND)){const id=b[f]?.id;if(!id)continue;if(idToVar[id])vars[k]=idToVar[id].name;const x=boundValue(id);if(x!=null)val[k]=x;}
-  const entry={size:r1(Number(val.size??st.fontSize))+'px'};const wn=Number(val.weight);const w=val.weight!=null&&Number.isFinite(wn)?Math.round(wn):WEIGHT[st.fontName.style];if(w)entry.weight=String(w);
+  const entry={size:r1(Number(val.size??st.fontSize))+'px'};const wn=Number(val.weight);const fs=String(st.fontName?.style??''),slant=/\b(italic|oblique)\b/i.test(fs);const w=val.weight!=null&&Number.isFinite(wn)?Math.round(wn):WEIGHT[fs.replace(/\s*\b(italic|oblique)\b\s*/i,' ').trim()||'Regular'];if(w)entry.weight=String(w);if(slant)entry.fontStyle='italic';
   if(val.lh!=null)entry.lh=r1(Number(val.lh))+'px';else if(st.lineHeight?.unit==='PIXELS')entry.lh=r1(st.lineHeight.value)+'px';
   const ls=val.ls??st.letterSpacing?.value;if(ls)entry.ls=(st.letterSpacing?.unit==='PERCENT'?Math.round(ls*100)/10000+'em':Math.round(ls*100)/100+'px');
   if(val.ps)entry.ps=r1(Number(val.ps))+'px';
   if(st.textCase&&st.textCase!=='ORIGINAL')entry.textTransform=(st.textCase==='UPPER'?'uppercase':st.textCase==='LOWER'?'lowercase':st.textCase.toLowerCase());
+  if(st.textDecoration==='UNDERLINE')entry.textDecoration='underline';else if(st.textDecoration==='STRIKETHROUGH')entry.textDecoration='line-through';
   const fam=val.family??st.fontName?.family;if(fam)entry.family=String(fam);if(Object.keys(vars).length)entry.vars=vars;typo[key]=entry;}
 const _modeOrder={};for(const c of collections){if(c.modes.length<2)continue;const key=m=>(c.name===COLOR_COLLECTION?(MODES.find(x=>x.name===m.name)||{}).snapshotKey:null)||m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');_modeOrder[c.name===COLOR_COLLECTION?'color':c.name]=c.modes.map(key);} // Figma's own order of each collection's modes
 const _collections={color:col.name,colorModes:col.modes.map(m=>m.name),sizing:[...sizedBy]}; // the collections read, which the engine writes into ds-config.json
@@ -354,11 +355,12 @@ function boundValue(id){const v=idToVar[id];if(!v)return null;const mid=colOf[id
 const BOUND={fontSize:'size',lineHeight:'lh',fontWeight:'weight',fontFamily:'family',letterSpacing:'ls',paragraphSpacing:'ps'},r1=(n)=>Math.round(n*10)/10;
 for(const st of styles){const key=st.name.trim().toLowerCase();const b=st.boundVariables||{},vars={},val={};
   for(const [f,k] of Object.entries(BOUND)){const id=b[f]?.id;if(!id)continue;if(idToVar[id])vars[k]=idToVar[id].name;const x=boundValue(id);if(x!=null)val[k]=x;}
-  const entry={size:r1(Number(val.size??st.fontSize))+'px'};const wn=Number(val.weight);const w=val.weight!=null&&Number.isFinite(wn)?Math.round(wn):WEIGHT[st.fontName.style];if(w)entry.weight=String(w);
+  const entry={size:r1(Number(val.size??st.fontSize))+'px'};const wn=Number(val.weight);const fs=String(st.fontName?.style??''),slant=/\b(italic|oblique)\b/i.test(fs);const w=val.weight!=null&&Number.isFinite(wn)?Math.round(wn):WEIGHT[fs.replace(/\s*\b(italic|oblique)\b\s*/i,' ').trim()||'Regular'];if(w)entry.weight=String(w);if(slant)entry.fontStyle='italic';
   if(val.lh!=null)entry.lh=r1(Number(val.lh))+'px';else if(st.lineHeight?.unit==='PIXELS')entry.lh=r1(st.lineHeight.value)+'px';
   const ls=val.ls??st.letterSpacing?.value;if(ls)entry.ls=(st.letterSpacing?.unit==='PERCENT'?Math.round(ls*100)/10000+'em':Math.round(ls*100)/100+'px');
   if(val.ps)entry.ps=r1(Number(val.ps))+'px';
   if(st.textCase&&st.textCase!=='ORIGINAL')entry.textTransform=(st.textCase==='UPPER'?'uppercase':st.textCase==='LOWER'?'lowercase':st.textCase.toLowerCase());
+  if(st.textDecoration==='UNDERLINE')entry.textDecoration='underline';else if(st.textDecoration==='STRIKETHROUGH')entry.textDecoration='line-through';
   const fam=val.family??st.fontName?.family;if(fam)entry.family=String(fam);if(Object.keys(vars).length)entry.vars=vars;typo[key]=entry;}
 const _modeOrder={};for(const c of collections){if(c.modes.length<2)continue;const key=m=>(c.name===COLOR_COLLECTION?(MODES.find(x=>x.name===m.name)||{}).snapshotKey:null)||m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');_modeOrder[c.name===COLOR_COLLECTION?'color':c.name]=c.modes.map(key);} // Figma's own order of each collection's modes
 const _collections={color:col.name,colorModes:col.modes.map(m=>m.name),sizing:[...sizedBy]}; // the collections read, which the engine writes into ds-config.json
@@ -941,7 +943,7 @@ once auto-checks all its box geometry against the live frame; no per-prop hand-a
 uses style `m`, 600) - every token value is individually correct, so gates [3]/[11] stay green. An
 assertion tagged `textStyle: '<name>'` sources the expected `font-size`/`font-weight`/`line-height`/
 `letter-spacing`/`text-transform` from that named DS text style in the **typography snapshot**
-(`figma-vars.snapshot.json → typography`, e.g. `m: { size, weight, lh, ls, textTransform }`) and expands into
+(`figma-vars.snapshot.json → typography`, e.g. `m: { size, weight, lh, ls, textTransform, fontStyle, textDecoration }`) and expands into
 one computed-style assertion per facet (a tier with no line-height - an auto-leading style - omits that one; a
 style with no letter spacing expects `normal`, and one in its original case expects `none`). Point it at the **real** selector, not a
 `probe`, so the element is measured inside its actual container and the inheritance is what gets
