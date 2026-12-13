@@ -57,8 +57,14 @@ test('in the browser: a product panel opens with no console error, with a hosted
     const thumbs = await run(`JSON.stringify([...document.querySelectorAll('[data-prod-card]')].map(function (x) { return [x.getAttribute('data-name'), x.querySelectorAll('img.cc-prod-shot, .cc-prod-thumb img').length > 0]; }))`);
     const byName = Object.fromEntries(JSON.parse(thumbs));
     assert.deepEqual([byName['acme live'], byName['acme down'], byName['acme nolink']].map(Boolean), [true, true, false], thumbs);
+    // Each row opened by a script written out in full here, never one put together from a value.
+    const OPEN = {
+      'Acme Live': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Live') >= 0; }); r.click(); })()`,
+      'Acme Down': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Down') >= 0; }); r.click(); })()`,
+      'Acme Nolink': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Nolink') >= 0; }); r.click(); })()`,
+    };
     const panelOf = async (name) => {
-      await run(`(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf(${JSON.stringify(name)}) >= 0; }); r.click(); })()`);
+      await run(OPEN[name]);
       await until(`(function () { var p = document.querySelector('#cc-prod-panel .cc-row-detail'); return p && !document.getElementById('cc-prod-panel').hidden ? p.textContent : ''; })()`, (v) => v.includes(name) || errors.length > 0, `the panel of ${name}`);
       assert.deepEqual(errors, [], `no console error opening the panel of ${name}`);
       const text = await run(`document.querySelector('#cc-prod-panel .cc-row-detail').textContent`);
