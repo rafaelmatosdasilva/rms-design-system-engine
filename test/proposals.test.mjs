@@ -52,3 +52,50 @@ test('a decision is kept with who made it, a rejection must say why, and a decid
     assert.deepEqual(proposalLines(list), ['   detach:card: rejected by QA on 2026-11-15: each product needs its own layout']);
   }
 });
+
+test('the way back: a system component one product alone uses, and one carrying a product\'s words, each offered back with the four questions', async () => {
+  const { wayBack, proposalLines, proposalsMarkdown, PROMOTION_QUESTIONS } = await import('../lib/proposals.mjs');
+  const reach = { promoTile: ['Shop'], badge: ['Shop', 'Admin'], chip: ['Shop'] };
+  const own = { badge: { file: 'src/badge.vue', text: '<span class="badge">{{ label }}</span>\n<script>const from = "shop-api";</script>' }, promoTile: { file: 'src/promoTile.vue', text: '<div class="promoTile" />' } };
+  const list = wayBack({ reach, products: ['Shop', 'Admin'], own, held: { chip: ['promoTile'] }, since: (c) => (c === 'promoTile' ? '2026-10-02' : null) });
+  // chip sits inside promoTile, so it serves the system through it.
+  assert.deepEqual(list.map((p) => p.id), ['one-product:promoTile', 'product-words:badge']);
+  assert.equal(list[0].what, 'promoTile is the system\'s, and only Shop uses it (since 2026-10-02). Promote it for a second product, send it back to Shop, or keep it.');
+  assert.deepEqual(list[1].seen, [{ product: 'Shop', at: 'src/badge.vue', value: 'shop' }]);
+  assert.match(list[1].what, /carries Shop's words in its own code \(shop\)\. Take them out and pass them in, or send it back to Shop\./);
+  for (const p of list) assert.equal(p.questions, PROMOTION_QUESTIONS);
+  assert.equal(PROMOTION_QUESTIONS.length, 4);
+  // One product in the whole project: nothing to ask a second product.
+  assert.deepEqual(wayBack({ reach, products: ['Shop'], own }), []);
+  const lines = proposalLines(list).join('\n');
+  assert.match(lines, /2 proposals drafted from how the products use the system: 0 the same workaround in two or more products, 2 a component one product holds the system to/);
+  assert.match(lines, /answers the same four: Can what it knows of one product come out of it/);
+  assert.match(lines, /accept sends it back to its product, and a rejection keeps it in the system/);
+  assert.ok(!lines.includes(';'));
+  assert.equal(proposalsMarkdown(list).split('Before it is decided:').length, 3);
+});
+
+test('the way back, read from a project: the component\'s own file, what holds it, and since when its product uses it', async () => {
+  const { projectProposals } = await import('../lib/proposals.mjs');
+  const { spawnSync } = await import('node:child_process');
+  const { writeFileSync: w, mkdirSync: md } = await import('node:fs');
+  const { join: j } = await import('node:path');
+  const dir = tempDir('way-back-');
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+  for (const d of ['src', 'apps/shop/src', 'apps/admin/src']) md(j(dir, d), { recursive: true });
+  w(j(dir, 'figma-structure.snapshot.json'), JSON.stringify({ components: { promoTile: {}, badge: {}, chip: {} } }));
+  w(j(dir, 'ds-config.json'), JSON.stringify({ paths: { plugins: ['shop', 'admin'] } }));
+  w(j(dir, 'src/promoTile.vue'), '<template><div class="promoTile"><Chip /></div></template>');
+  w(j(dir, 'src/chip.vue'), '<template><span class="chip" /></template>');
+  w(j(dir, 'src/badge.vue'), '<template><span class="badge">Admin only</span></template>');
+  w(j(dir, 'apps/shop/src/Home.vue'), '<template><main><PromoTile /><Badge /></main></template>');
+  w(j(dir, 'apps/admin/src/Home.vue'), '<template><main><Badge /></main></template>');
+  git('init', '-q'); git('config', 'user.email', 'a@example.com'); git('config', 'user.name', 'QA');
+  git('add', '.'); git('commit', '-qm', 'start');
+  const { list } = await projectProposals(dir, JSON.parse('{"paths":{"plugins":["shop","admin"]}}'));
+  const ids = list.map((p) => p.id);
+  assert.ok(ids.includes('one-product:promoTile'), ids.join(', '));
+  assert.ok(!ids.includes('one-product:chip'), 'chip is held by promoTile, and no product uses it on its own');
+  assert.ok(ids.includes('product-words:badge'), ids.join(', '));
+  assert.match(list.find((p) => p.id === 'one-product:promoTile').what, /only Shop uses it \(since \d{4}-\d{2}-\d{2}\)/);
+});
