@@ -91,3 +91,16 @@ test('a name recorded in contract.authored.json bindings is the agreed one, lett
   const { code, out } = runGate(GATE, reactProject({ Label: { attribute: 'label' }, Disabled: { attribute: 'disabled' } }));
   assert.equal(code, 0, out);
 });
+
+test('a props type written as a union of object types: each prop takes every value any member gives it, and is required only where every member requires it', async () => {
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const vue = `<script setup lang="ts">\nwithDefaults(defineProps<{ tone?: 'quiet'; size?: 'small' | 'large' } | { tone: 'loud'; size?: 'small' }>(), { tone: 'quiet', size: 'small' });\n</script>\n<template><div class="aw"></div></template>`;
+  const v = textComponentApi('/x/AwTile.vue', vue).props;
+  assert.deepEqual(v.tone.options, ['quiet', 'loud']);
+  assert.equal(v.tone.required, false, 'one member leaves it optional');
+  assert.deepEqual(v.size.options, ['small', 'large']);
+  const tsx = `type TileProps = { tone?: 'quiet'; size?: 'small' | 'large' } | { tone: 'loud'; size?: 'small' };\nexport function Tile({ tone = 'quiet', size = 'small' }: TileProps) { return <div className="tile" />; }\n`;
+  const r = textComponentApi('/x/Tile.tsx', tsx).props;
+  assert.deepEqual(r.tone.options, ['quiet', 'loud']);
+  assert.equal(r.tone.required, false);
+});
