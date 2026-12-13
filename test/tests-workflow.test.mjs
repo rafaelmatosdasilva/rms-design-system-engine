@@ -109,7 +109,9 @@ test('shard-weights.yml refreshes both tables from main\'s own runs, and opens a
   assert.match(sw, /if git diff --quiet; then echo "[^"]+"; exit 0; fi/, 'nothing opens when no table moved');
   assert.match(sw, /gh pr create --repo "\$GITHUB_REPOSITORY" --head "\$branch" --base main \\\n\s+--title "[^"$]+" --body-file/, 'a literal title, the body from a file');
   assert.match(sw, /gh pr merge --repo "\$GITHUB_REPOSITORY" --auto --squash "\$branch"/, 'measurement merges itself once green');
-  assert.match(sw, /for w in tests\.yml windows\.yml privacy\.yml codeql\.yml; do gh workflow run "\$w"/, 'a workflow\'s pull request starts its own checks');
+  // The owner's token's push starts the checks itself and may not dispatch a workflow (403 on 13 December 2026); only the
+  // default token's push starts nothing, and only then are they started here.
+  assert.match(sw, /if \[ "\$OWN_TOKEN" != true \]; then\n\s+for w in tests\.yml windows\.yml privacy\.yml codeql\.yml; do gh workflow run "\$w"/, 'a workflow\'s pull request starts its own checks only when its push could not');
   assert.match(sw, /GH_TOKEN: \$\{\{ secrets\.UPDATE_BEHIND_TOKEN \|\| github\.token \}\}/, 'the owner\'s token when there is one, so the checks need no approval');
 });
 
