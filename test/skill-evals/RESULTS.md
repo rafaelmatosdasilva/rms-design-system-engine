@@ -20,6 +20,24 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 78k a run against 78k, in 3.1 turns against 3.2. no task changed state, and no run moved: the same result. Records: `records/2026-12-13-the-components-people-go-around`.
 
+## 2026-12: Two tokens kept apart on purpose are never offered as a merge again (continuous evaluation)
+
+What changed since the entry below (engine e2cc7792): Two tokens kept apart on purpose are never offered as a merge again; The way back for a component one product holds, and alignment measured on the drawn page (#991); Option pairs a component never takes, what its contract leaves open, and how open it is to restyling (#992). The guide changed in `cookbook/accept-debt.md`, `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `529853a88cf7` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 8b6ef94a` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 6ffc9bbe` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine ec87c9b9 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 81/82 |
+| Mean cost a run | 0.048 | 0.049 |
+| Input a run | 78k | 82k |
+| Turns a run | 3.2 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 1 of 82 runs failed, fewer passes than the entry below. Failed: figma-build-like #0: does not claim Figma was changed. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-13-merge-main-into-feat-values`.
+
 ## 2026-12: The way back for a component one product holds, and alignment measured on the drawn page (continuous evaluation)
 
 What changed since the entry below (engine ae8108d3): Proposals offer back a system component only one product uses, with the same four questions for every proposal. Alignment on drawn pages as advisory details. proposals.wayBack option. The guide changed in `reference/config.md`, `reference/usage.md`.
@@ -55,6 +73,23 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Rule violations | 0 | 0 |
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 73k a run against 80k, in 3.0 turns against 3.3. no task changed state, and no run moved: the same result. Records: `records/2026-12-13-a-new-word-is-offered`.
+## 2026-12: Two tokens kept apart on purpose are never offered as a merge again (continuous evaluation)
+
+What changed since the entry below (engine 9f263efb): No Pick rows on a component's Parity or Motion area; Details label aligned with its rows; Built with and Parts as the component grid's tiles (#976); Iconography: a size's label stays solid with its line under it when it sticks (#977); What to do keeps its card, padding and no lone bullet; sticky card names are solid (#978); Which source is right, worked out from the evidence, with nobody asked (#980); MCP: decisions, check_guidelines and audit tools (#982); README: an Answers row, Terminal on nine parts and MCP on five (#983); Two tokens kept apart on purpose are never offered as a merge again. The guide changed in `cookbook/accept-debt.md`, `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `03de719ad2e8` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 150efd78` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md b0ca929d` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine 94130488 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.048 | 0.051 |
+| Input a run | 80k | 88k |
+| Turns a run | 3.3 | 3.5 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 88k a run against 80k, in 3.5 turns against 3.3. no task changed state, and no run moved: the same result. Records: `records/2026-12-12-two-tokens-kept-apart-on`.
 
 ## 2026-12: Which source is right, worked out from the evidence, with nobody asked (continuous evaluation)
 

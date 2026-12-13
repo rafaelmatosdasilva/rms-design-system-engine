@@ -156,6 +156,8 @@ rms-design-system-engine --baseline --findings           # the same, each failin
 rms-design-system-engine --keep --match <words> [--component <name>] --reason "<why>" [--owner <name>] [--truth figma|code] [--review <date|90d>]   # keep the open differences of the last full audit that match, on purpose, with the person's reason (commit design-system-engine-kept.json)
 rms-design-system-engine --keep                          # list the kept differences
 rms-design-system-engine --unkeep --match <words> [--component <name>]   # take kept differences back: open again on the next audit
+rms-design-system-engine --apart <a>,<b> --reason "<why>" [--owner <name>]   # keep two tokens that hold one value apart on purpose: no merge is offered for them again (a kept note in design-system-engine-kept.json)
+rms-design-system-engine --apart                         # list the pairs kept apart, the marks in Figma descriptions included
 rms-design-system-engine --baseline --findings --match radi   # only the lines that name it (the radius, not the rest)
 rms-design-system-engine --no-baseline                   # ignore any design-system-engine-baseline.json this run (enforce every gate)
 rms-design-system-engine --checked badge 1.3.3 --by "QA"  # the person checked a criterion only a person can judge: Done in the control center, by them and when, until the component changes (commit design-system-engine-checked.json)
@@ -1126,7 +1128,8 @@ never a grade and never blocking); and **prune candidates** (a leaner library is
 to read and mis-picks less: surfaces deprecated tokens still present, variant axes that do not vary
 (a "variant" prop with one option), components used in exactly one place, and the token budget: the same
 colour written by hand in two tokens, with no alias (two primitives for one colour, a token that repeats a primitive
-instead of pointing at it; tokens that point at the same one share its value by design and are never listed) and
+instead of pointing at it; tokens that point at the same one share its value by design and are never listed, and a pair
+the team keeps apart on purpose, `--apart`, is never one group) and
 tokens only one component uses (a candidate to keep inside it) — each a QUESTION, never
 a verdict; totals each run, full list with `--prune`). One more **opt-in, project-declared** advisory:
 **list duplication** (`ds-config.json → duplication: { surfaces: ["AGENTS.md", ".cursorrules", …], minCluster? }`) —
@@ -2455,6 +2458,20 @@ contract lists it under `kept` (what differs, the side that is right, why; never
 it beside the component, so an agent follows the side the team chose. `--keep` alone lists the decisions. Only the
 person keeps a difference: the project's hooks ask before `--keep` or an edit of the file unless their latest message
 says to keep it.
+
+**Two tokens kept apart (`--apart`).** The merge offers (System health's colour tokens no one can tell apart, the token
+budget's same value written by hand in two tokens) read equal as one decision, and equal is often chance: a spacing step
+and a root font size agree today, and a merge would tie one to the other for good. The question that decides it is one:
+if one changed, would the other have to? When not, `--apart <a>,<b> --reason "<why>"` keeps the pair apart, a kept note
+under the check Kept apart in the same file (the person's reason, who and when, as every kept difference), and no merge
+is offered for it again while the note holds. A mark in Figma does the same with no command: either variable's
+description naming the other (`kept apart from text/primary`, `separate from --gap-s`, `not the same as padding/m`,
+`independente de …`), read from the vars snapshot on every run. A name matches however it is written (`--text-primary`,
+`text/primary`, `text.primary.color`), and a name the system does not have (no Figma variable, no variable the theme
+declares) is refused rather than kept for good. `--apart` alone lists the pairs, and `--unkeep --match <a name>` takes
+a note back. System health says how many pairs were held back from an offer, and a value held by tokens of two families
+(a space and a type size both 16px) is said to be chance from the start, never offered as one. Only the person keeps two
+tokens apart: the project's hooks ask before `--apart` unless their latest message says so.
 
 #### Values written by hand (`--census`)
 
