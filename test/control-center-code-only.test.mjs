@@ -3,6 +3,10 @@
 // the code); controlCenter.showCodeOnly: false leaves it off the pages, a task alone. Before
 // Figma's data is captured, every component is the code's: shown with its file and the props its code declares, marked
 // as compared with nothing in Figma, and drawn from its own source (a Vue template, as a React return is).
+//
+// What the code is read as, and the two pages built without a browser. The whole Vue system is in
+// test/control-center-code-only-vue.test.mjs and the pages read in the browser in test/control-center-code-only-browser.test.mjs:
+// one file of 15 minutes was the floor of a CI machine's time (13 December 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -89,128 +93,6 @@ test('with Figma\'s components a component only the code has is shown, marked so
   assert.equal(shown.components.find((c) => c.name === 'Chip').codeOnly.figma, true);
   assert.equal(shown.notInFigma, undefined);
   assert.match(shown.notAgreed.line, /1 component the code has is not in Figma: shown, marked as compared with nothing\.$/);
-});
-
-const chipVue = `<script setup lang="ts">\nwithDefaults(defineProps<{ tone?: 'quiet' | 'loud'; label?: string }>(), { tone: 'quiet', label: 'Filter' });\n</script>\n<template><button :class="['hb-chip', \`hb-chip--\${tone}\`]" type="button">{{ label }}</button></template>\n`;
-
-test('the control center of a Vue system: Figma\'s components with Figma\'s data, the code\'s before it', { timeout: budget(300000) }, () => {
-  const run = (dir, ...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
-  // With Figma's data and controlCenter.showCodeOnly: false: its three components; a chip only the code has is a task,
-  // with its file.
-  const withFigma = tempDir('cc-code-only-');
-  cpSync(HARBOR, withFigma, { recursive: true });
-  writeFileSync(join(withFigma, 'components', 'HbChip.vue'), chipVue);
-  const off = JSON.parse(readFileSync(join(withFigma, 'ds-config.json'), 'utf8')); off.controlCenter = { showCodeOnly: false };
-  writeFileSync(join(withFigma, 'ds-config.json'), JSON.stringify(off, null, 2));
-  const a = run(withFigma);
-  assert.equal(a.status, 0, a.stdout + a.stderr);
-  assert.match(a.stdout, /\(3 components agreed, 1 in the code and not in Figma, on the Status page · the engine's template\)/);
-  assert.match(a.stdout, /1 component the code has and Figma does not\. Each one is on the Status page/);
-  const page = readPage(join(withFigma, '.design-system-engine-out', 'control-center', 'index.html'));
-  assert.doesNotMatch(page, /"name":"HbChip","cls"/, 'not one of the page\'s components');
-  assert.doesNotMatch(page, /"codeOnly":\{/);
-  assert.match(page, /"notInFigma":\[\{"name":"HbChip","file":"components\/HbChip.vue","scope":\{"scope":"shared","reason":"Shared: HbChip is the system's: [^"]*"/, 'a task, with whether it is local or shared');
-  // A page for it alone says where it is instead.
-  const one = run(withFigma, '--component', 'HbChip');
-  assert.match(one.stdout, /HbChip: in the code and not in Figma, so not on the page; a task on the whole system's Status page\./, one.stdout + one.stderr);
-  assert.doesNotMatch(one.stdout, /HbChip: not a component of this system/);
-  // By default it has its page, marked Only in the code.
-  const shown = tempDir('cc-show-code-only-');
-  cpSync(HARBOR, shown, { recursive: true });
-  writeFileSync(join(shown, 'components', 'HbChip.vue'), chipVue);
-  const s = run(shown);
-  assert.equal(s.status, 0, s.stdout + s.stderr);
-  assert.match(s.stdout, /\(3 components agreed, 1 only in the code · the engine's template\)/);
-  const shownPage = readPage(join(shown, '.design-system-engine-out', 'control-center', 'index.html'));
-  assert.match(shownPage, /"name":"HbChip","cls":"hb-chip"[^}]*"markup":"\\u003cbutton class=\\"hb-chip\\" type=\\"button\\">Filter\\u003c\/button>","markupFrom":"vue"/);
-  assert.match(shownPage, /"codeOnly":\{"file":"components\/HbChip.vue","props":\[\{"name":"tone","default":"quiet","options":\["quiet","loud"\]\},\{"name":"label","default":"Filter"\}\],"figma":true\}/);
-  // Before Figma's data: the code's three components, said so.
-  const noFigma = tempDir('cc-no-figma-');
-  cpSync(HARBOR, noFigma, { recursive: true });
-  rmSync(join(noFigma, 'figma'), { recursive: true });
-  const cfg = JSON.parse(readFileSync(join(noFigma, 'ds-config.json'), 'utf8')); delete cfg.componentFiles;
-  writeFileSync(join(noFigma, 'ds-config.json'), JSON.stringify(cfg, null, 2));
-  const b = run(noFigma);
-  assert.equal(b.status, 0, b.stdout + b.stderr);
-  assert.match(b.stdout, /\(3 only in the code · the engine's template\)\n\s+No Figma data yet: these are the 3 components the code has/);
-});
-
-test('in the browser: with Figma\'s data a component only the code has has its page and menu item, and its Status row says what to do', { timeout: budget(300000) }, async (t) => {
-  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
-  const chromePath = findChrome({ playwright: true });
-  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
-  const dir = tempDir('cc-code-only-tasks-');
-  cpSync(HARBOR, dir, { recursive: true });
-  writeFileSync(join(dir, 'components', 'HbChip.vue'), chipVue);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  const c = await launchChrome(chromePath);
-  try {
-    const { send, on, close } = await connectCDP(c.wsUrl);
-    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status`);
-    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-matrix')`);
-    // A component only the code has is built, so it is in the menu: the menu lists what the Code card counts as built,
-    // one number on both (the owner's, 11 November 2026). Its Status row still says what to do about it.
-    assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#c-HbChip"]')`), true, 'in the menu, as the Code card counts it');
-    assert.equal(await run(`!!document.querySelector('#status tr.cc-mx-row.is-link[data-name="HbChip"] td.cc-mx-open-cell .cc-cell-acts > button.cc-btn--icon[data-open]')`), true, 'its row opens its page');
-    assert.equal(await run(`!!document.querySelector('.cc-nav a[href="#c-button"]')`), true, 'Figma\'s components are');
-    // A row of the table: in the code, not in Figma; a tip on its Figma cell says what to do.
-    const row = await run(`(() => { const tr = document.querySelector('#status tr.cc-mx-row[data-name="HbChip"]'); if (!tr) return ''; return [...tr.cells].slice(1, 4).map((td) => (td.querySelector('.pg-par-status') || td).textContent).join('|') + '|' + tr.cells[1].textContent; })()`);
-    assert.match(row, /^Missing\|Built\|N\/A/);
-    assert.match(row, /components\/HbChip\.vue/);
-    assert.match(row, /Add HbChip to Figma, remove it from the code, or keep it as a known exception\./);
-    assert.deepEqual(errors, []);
-    close();
-  } finally { c.kill(); }
-});
-
-// Built from the code alone, the page shows what it knows: no card, column, filter or area with nothing in it. Parity
-// and Documentation have nothing to count without Figma, Used in nothing before a product's pages are read, History
-// nothing before a commit names the component (the owner's, 19 November 2026).
-test('in the browser: built from the code alone, nothing is shown empty', { timeout: budget(300000) }, async (t) => {
-  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
-  const chromePath = findChrome({ playwright: true });
-  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
-  const dir = tempDir('cc-code-alone-');
-  cpSync(HARBOR, dir, { recursive: true });
-  rmSync(join(dir, 'figma'), { recursive: true });
-  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')); delete cfg.componentFiles;
-  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify(cfg, null, 2));
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  const c = await launchChrome(chromePath);
-  try {
-    const { send, on, close } = await connectCDP(c.wsUrl);
-    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status`);
-    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`);
-    // The cards: Code and Accessibility, never a dash over 0 of everything for Parity or Documentation.
-    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-health-label')].map((p) => p.textContent)`), ['Code', 'Accessibility']);
-    // The table: no Figma, Parity or Documentation column, and no filter for them; sorted by a column that shows.
-    const shown = await run(`[...document.querySelectorAll('#status .cc-matrix thead th[data-sort]')].filter((th) => getComputedStyle(th).display !== 'none').map((th) => th.textContent.trim()).filter(Boolean)`);
-    assert.deepEqual(shown, ['Component', 'Code', 'Accessibility', 'Last checked']);
-    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-chip-label')].map((s) => s.textContent)`), ['Code', 'Accessibility']);
-    assert.equal(await run(`!!document.querySelector('#status .cc-matrix th[aria-sort="descending"][data-sort="Accessibility"]')`), true, 'sorted by Accessibility');
-    // A component's page: no Parity, Documentation, Used in or History area, and the Playground points to its props.
-    const first = await run(`document.querySelector('.cc-nav a[href^="#c-"]').getAttribute('href')`);
-    await run(`location.hash = ${JSON.stringify(first)}`);
-    await waitForTrue(send, sessionId, `!!document.querySelector('${first} .pg-areas [data-v]')`);
-    const tabs = await run(`[...document.querySelectorAll('${first} .pg-areas [data-v]')].flatMap((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.v) : [b.dataset.v])`);   // a tab's own area, or every area its list holds
-    for (const gone of ['parity', 'docs', 'used', 'log']) {
-      assert.equal(tabs.includes(gone), false, `no ${gone} tab: ${tabs}`);
-      assert.equal(await run(`!!document.querySelector('${first} .pg-area[data-area="${gone}"]')`), false, `no ${gone} area`);
-    }
-    assert.ok(tabs.includes('play') && tabs.includes('api'), tabs.join(' '));
-    assert.match(await run(`document.querySelector('${first} .pg-controls').textContent`), /Its props are under Code|Its code declares no props/);
-    assert.doesNotMatch(await run(`document.querySelector('${first}').textContent`), /none in Figma/);
-    assert.deepEqual(errors, []);
-    close();
-  } finally { c.kill(); }
 });
 
 test('with no Figma data and no component in the code, the control center says there is nothing to compare, never that they agree', { timeout: budget(300000) }, () => {
