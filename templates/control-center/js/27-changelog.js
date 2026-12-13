@@ -16,8 +16,7 @@
   function fillHistoryArea(sec, c) {
     var area = sec.querySelector('.pg-area[data-area="log"]'), box = area && area.querySelector('.pg-doc'); if (!box) return;
     if (!historyTable(box, c.name, box.firstChild)) {
-      var tab = sec.querySelector('.pg-areas [data-v="log"]');
-      if (tab) tab.parentNode.removeChild(tab);
+      tabItemRemove(sec.querySelector('.pg-areas'), 'log');   // out of Activity's list, or its tab, as nothing else is left there
       area.parentNode.removeChild(area);
     }
   }
@@ -33,7 +32,7 @@
   // A text copied, the button says so for a moment and a screen reader hears it.
   // The address of a view, the area of a component after a / (#c-chip/accessibility), and after a ? the props of the
   // variant it shows (#c-chip?Size=L&Label=Save): each area has its own link to send someone to.
-  var AREA_SLUG = { play: 'playground', variants: 'variants', rules: 'rules', docs: 'documentation', api: 'code', motion: 'motion', a11y: 'accessibility', parity: 'parity', built: 'built-with', parts: 'parts', used: 'used-in', requests: 'requests', decisions: 'decisions', log: 'history' };
+  var AREA_SLUG = { play: 'playground', variants: 'variants', rules: 'rules', docs: 'documentation', api: 'code', motion: 'motion', a11y: 'accessibility', parity: 'parity', built: 'built-with', parts: 'parts', used: 'used-in', requests: 'requests', decisions: 'decisions', log: 'history', protos: 'prototypes', products: 'products' };   // products: an old address only, its area now in Rules (AREA_MOVED)
   // What a page shows is in its address, so a link opens it as it is: each filter chosen (show, st, the Tokens page's
   // coll, group, kind and q, a Showroom screen's kind) and the side panel open (panel=doc:<file> | row:<area>:<row>).
   // Written in place (no new history entry); a filter at its All and a panel closed leave nothing.
@@ -269,19 +268,24 @@
   // A width dragged to with the component's handles: its pixels, kept as one more width (the owner's, 8 December 2026).
   var CUSTOM_W = ['custom', 'Custom', 0];
   function widthNow() { return WIDTH === 'fit' ? null : WIDTH === 'custom' ? CUSTOM_W : WIDTHS.find(function (x) { return x[0] === WIDTH; }) || null; }
-  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['built', 'Built with'], ['parts', 'Parts'], ['used', 'Used in'], ['requests', 'Requests'], ['decisions', 'Decisions'], ['products', 'Products'], ['log', 'Activity']], AREA = 'play';
-  // Each area's tab is its mark alone, its name said and shown on hover, and written under it where nothing hovers (a
-  // touch screen), as the rail's are (the owner's, 8 December 2026). An area that is a page of its own wears that
-  // page's mark from the menu (NAV_MARK); the others have their own, drawn the same way.
-  var AREA_MARK = {
-    play: '<path d="M5 3.25v9.5L12.5 8z"/>',   // play: the component, live
-    parity: '<path d="M2.75 5.25h10.5M10.5 2.5l2.75 2.75L10.5 8M13.25 10.75H2.75M5.5 8l-2.75 2.75L5.5 13.5"/>',   // two arrows each way: Figma and the code checked against each other (the owner's, 8 December 2026)
-    rules: NAV_MARK.rules, a11y: NAV_MARK.accessibility, docs: NAV_MARK.documentation, motion: NAV_MARK.motion,
-    api: CODE_PATH,   // code's one mark
-    built: NAV_MARK.component,
-    parts: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 8h12M8 8v6"/>',   // a whole in parts
-    used: NAV_MARK.usage, requests: NAV_MARK.requests, decisions: NAV_MARK.decisions, products: NAV_MARK.showroom, log: NAV_MARK.history
-  };
+  // What it is built with is said in its Parts, and a product's near copies of it are rows of its Rules (the owner's,
+  // 12 December 2026): neither is an area of its own now, and an old address to either opens where it went (AREA_MOVED).
+  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['parts', 'Parts'], ['used', 'Products'], ['protos', 'Prototypes'], ['requests', 'Requests'], ['decisions', 'Decisions'], ['log', 'History']], AREA = 'play';
+  var AREA_MOVED = { built: 'parts', products: 'rules' };
+  // The row over a component's areas: five tabs, each the areas of one kind (the owner's, 12 December 2026), named as the
+  // menu's areas where its areas are those pages', each in the order it is read in. A tab whose list holds one area is a
+  // plain tab, and one with none is left out.
+  var AREA_GROUPS = [['play', 'Playground', ['play', 'variants']], ['audit', 'Audit', ['parity', 'rules', 'a11y', 'docs']], ['build', 'Build', ['parts', 'motion', 'api']], ['activity', 'Activity', ['decisions', 'log']], ['adoption', 'Adoption', ['used', 'protos', 'requests']]];
+  function areaTabs(items) {
+    var by = {}; items.forEach(function (o) { by[o.v] = o; });
+    return AREA_GROUPS.map(function (g) {
+      var list = g[2].filter(function (v) { return by[v]; }).map(function (v) { return by[v]; });
+      if (!list.length) return null;
+      // A group of one area: no list to open, its area said after its name once chosen ("Adoption Products": the owner's, 13 December 2026).
+      if (list.length === 1) return { v: list[0].v, label: g[1], state: list[0].state, one: list[0].label === g[1] ? '' : list[0].label };
+      return { v: 'g-' + g[0], label: g[1], list: list, state: worstState(list) };
+    }).filter(Boolean);
+  }
   // What the column beside the Playground's stage shows (its properties, its tokens or its code), kept for the next component.
   var PANE = 'tokens', PANE_PROPS = true;   // Tokens first and open at first (the owner's, 9 December 2026)   // PANE_PROPS: on a narrow page the properties are one of the column's panes, open at first (the owner's, 8 December 2026)   // the properties have a column of their own (the owner's, 8 December 2026)
   // The props whose options are its variants (two or more built), in Figma's order.

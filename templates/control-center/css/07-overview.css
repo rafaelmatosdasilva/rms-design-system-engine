@@ -56,7 +56,7 @@ a.cc-card > h3, a.cc-card > h3 + p { padding-right: calc(var(--cc-space-l) * 2 +
 /* The Showroom: a grid of its screens, each in small; a screen's own page shows it at Figma's size, scaled to fit,
    beside what it still lacks (stacked on a narrower window). */
 .pg-usedin-title { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0 0 var(--cc-space-m); }
-.pg-usedin + .pg-usedin-title { margin-top: var(--cc-card-gap); }   /* the Showroom's screens a card's gap under the products */
+.pg-usedin + .pg-usedin-title, .pg-usedin-prods + .pg-usedin-title { margin-top: var(--cc-card-gap); }   /* the Showroom's screens a card's gap under the products */
 .cc-card-grid.cc-showroom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* The cards as a list (the owner's, 3 December 2026): the page's one table style, full width, the same as every
    other table's; the grid's cards step aside while it shows. */

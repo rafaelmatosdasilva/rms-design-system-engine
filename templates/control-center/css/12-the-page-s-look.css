@@ -1398,24 +1398,41 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .cc-tab-words { display: inline-grid; grid-template-columns: 0fr; opacity: 0; margin-left: 0; transition: grid-template-columns var(--cc-move), opacity var(--cc-move), margin-left var(--cc-move); }
 .cc-tab-words > span { min-width: 0; overflow: hidden; white-space: nowrap; }
 :is(.is-on, [aria-selected="true"], :hover, :focus-visible) > .cc-tab-words { grid-template-columns: 1fr; opacity: 1; margin-left: var(--cc-space-s); }
-.pg-areas .cc-tab.is-on::after { animation: cc-tab-line var(--cc-move); transform-origin: center; }
-@keyframes cc-tab-line { from { transform: scaleX(0.3); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
-/* The line under the areas in pieces, one under each tab, 1px apart, then on to the row's end (the owner's, 8 December 2026). */
-.pg-areas .cc-tabs:not(#cc-none) { gap: var(--cc-space-xxs); box-shadow: none; }
-/* A closed tab shows only what must be fixed (the owner's, 8 December 2026): its red dot stays; to decide, to review or
-   partial shows on the tab open, under the pointer or the keyboard's focus. Its word still reads to a screen reader. */
+.pg-areas .cc-tab.is-on::after { animation: cc-tab-line var(--cc-move); transform-origin: left; }   /* the line drawn from the left, as text is read (the owner's, 12 December 2026) */
+@keyframes cc-tab-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The line under the areas in pieces, one under each tab, 4px apart, then on to the row's end (the owner's, 8 December 2026). */
+.pg-areas .cc-tabs:not(#cc-none) { gap: var(--cc-space-xs); box-shadow: none; }   /* 4px between tabs (the owner's, 13 December 2026) */
+/* A closed tab shows what is left to do (the owner's, 8 and 13 December 2026): its red dot and its yellow one stay, so
+   a group says it holds something before it is opened; a done one shows on the tab open, under the pointer or the
+   keyboard's focus. Its word still reads to a screen reader. */
 /* Where the names always show (a phone, a touch screen), every state shows with them (the owner's, 8 December 2026). */
 @media (hover: hover) and (min-width: 721px) {
-  .pg-areas .cc-tab:not(.is-on, [aria-selected="true"], :hover, :focus-visible) > .cc-tab-state:not(:has(.pg-par--differs)) { margin-left: 0; }
-  .pg-areas .cc-tab:not(.is-on, [aria-selected="true"], :hover, :focus-visible) > .cc-tab-state > .pg-par-status:not(.pg-par--differs) { display: none; }
+  .pg-areas .cc-tab:not(.is-on, [aria-selected="true"], :hover, :focus-visible) > .cc-tab-state:has(:is(.pg-par--match, .pg-par--done, .pg-par--none, .pg-par--paired)) { margin-left: 0; }
+  .pg-areas .cc-tab:not(.is-on, [aria-selected="true"], :hover, :focus-visible) > .cc-tab-state > .pg-par-status:is(.pg-par--match, .pg-par--done, .pg-par--none, .pg-par--paired) { display: none; }
 }
 .pg-areas .cc-tabs > .cc-tab:not(#cc-none) { padding-inline: calc(var(--cc-cell-x) + var(--cc-space-s)); justify-content: center; }   /* each area's tab 16px wider, a mark alone not cramped (the owner's, 8 December 2026) */
 .pg-areas .cc-tabs > .cc-tab, .pg-areas .cc-tabs::after { box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-a5); }
 .pg-areas .cc-tabs::after { content: ''; flex: 1 1 auto; }
+/* The tabs' line across the page's whole width, edge to edge as the filter bar's under it (the owner's, 13 December 2026):
+   the line under the tabs carried out to the main column's edges, under the row's own pieces. */
+.pg-areas::after { content: ''; position: absolute; left: calc(-1 * var(--cc-main-pad, 0px)); right: calc(-1 * var(--cc-main-pad, 0px)); bottom: calc(var(--cc-space-s) * 2); height: var(--cc-line-width, 1px); background: var(--cc-a5); pointer-events: none; }   /* at the tabs' own line: the row's padding under them (09-component-playground.css) 
 @media (hover: none), (max-width: 720px) {
   .cc-tab-words { grid-template-columns: 1fr; opacity: 1; margin-left: var(--cc-space-s); }   /* every name beside its mark, in a row, as the chosen tab's is (the owner's, 8 December 2026) */
 }
 @media (prefers-reduced-motion: reduce) { .cc-tab-words { transition: none; } .pg-areas .cc-tab.is-on::after { animation: none; } }
+/* A tab with a list (the owner's, 12 December 2026): the area chosen in it after its name, as a filter chip says its
+   choice (its name quieter, the choice full, a chip's gap between), then the arrow every list's
+   control wears. The list is the page's one menu (cc-select-list), as wide as its words. */
+.cc-tab-name:has(+ .cc-tab-pick:not(:empty)) { color: var(--cc-muted); }
+.cc-tab-pick { margin-left: var(--cc-space-s); color: var(--cc-text); }
+.cc-tab-pick:empty { display: none; }
+.cc-tab > .cc-dd-mark { flex: none; margin-left: var(--cc-space-s); }   /* the arrow, a chip's gap after the words, as a filter chip's */
+/* A list's arrow turns up while its list is open (the owner's, 12 December 2026); a filter's mark stays as it is. */
+.cc-dd-arrow { transition: transform var(--cc-move); }
+[aria-expanded="true"] > .cc-dd-arrow { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .cc-dd-arrow { transition: none; } }
+.cc-tab-menu { right: auto; width: max-content; min-width: 12rem; }
+.cc-tab-menu-name { margin-right: auto; padding-right: var(--cc-space-l); }
 
 /* A stage that fills the window runs to its bottom edge: no page space under it while the Playground shows (the owner's, 8 December 2026). */
 .cc-main:has(> .pg-to-edge:not([hidden]) > .pg-area[data-area="play"]:not([hidden])) { padding-bottom: 0; }

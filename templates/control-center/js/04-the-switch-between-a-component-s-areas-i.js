@@ -12,9 +12,84 @@
       if (o.icon) text = WARN_SVG + text;
       if (o.say) text += '<span class="cc-hidden-text">, ' + esc(o.say) + '</span>';
       if (o.count != null) text += countHTML(o.count);   // its number in the segments' badge
+      // A tab with a list: the area chosen in it after its name, then the arrow every list's control wears (tabListShow fills it in).
+      if (o.list) text = '<span class="cc-tab-name">' + text + '</span><span class="cc-tab-pick"></span>' + DD_MARK;   // the arrow every control that opens a list wears
+      else if (o.one) text = '<span class="cc-tab-name">' + text + '</span><span class="cc-tab-pick" data-one="' + esc(o.one) + '"></span>';   // a group of one area: its area after its name once chosen, no arrow
       if (o.state) text += stateMark(o.state);   // its area's state, the Status row's dot
-      return '<' + tag + (tag === 'button' ? ' type="button"' : '') + (TABS ? '' : ' role="tab"') + (cls ? ' class="' + esc(cls) + '"' : '') + ' data-v="' + esc(o.v) + '">' + text + '</' + tag + '>';
+      var list = o.list ? ' data-name="' + esc(o.label) + '" data-list="' + esc(JSON.stringify(o.list.map(function (x) { return { v: x.v, label: x.label, state: x.state || null }; }))) + '" aria-haspopup="menu" aria-expanded="false"' : '';
+      return '<' + tag + (tag === 'button' ? ' type="button"' : '') + (TABS ? '' : ' role="tab"') + (cls ? ' class="' + esc(cls) + '"' : '') + ' data-v="' + esc(o.v) + '"' + list + '>' + text + '</' + tag + '>';
     }).join('') + (TABS ? TABS.close : '</div>');
+  }
+  // A tab may carry a list (the owner's, 12 December 2026): the same tab, its name, then the area chosen in it once it
+  // is the tab chosen, said as a filter chip says its choice ("Audit Parity": the name quieter, the choice full), and the
+  // arrow. A click opens the list under it, in the page's one menu (the
+  // look and keys of Send to's), and choosing an area chooses the tab. A list of one is never drawn: that tab is plain.
+  var STATE_RANK = { differs: 3, figma: 2, code: 2, match: 1 };
+  function worstState(list) { var w = null; list.forEach(function (x) { if (x.state && x.state.say !== 'N/A' && (!w || (STATE_RANK[x.state.cls] || 0) > (STATE_RANK[w.cls] || 0))) w = x.state; }); return w; }
+  function tabList(tab) { if (!tab || !tab.hasAttribute('data-list')) return null; if (!tab._list) { try { tab._list = JSON.parse(tab.getAttribute('data-list')); } catch (e) { tab._list = []; } } return tab._list; }
+  // Whether a tab is, or holds, the area v.
+  function tabHolds(tab, v) { var l = tabList(tab); return l ? l.some(function (x) { return x.v === v; }) : tab.dataset.v === v; }
+  // A tab with a list says the area chosen in it and that area's own dot, or, when another tab is chosen, the worst dot of
+  // its areas: a dot is always the colour of what it stands for (the owner's, 12 December 2026).
+  function tabListShow(tab, v) {
+    var l = tabList(tab), one = tab.querySelector('.cc-tab-pick[data-one]');
+    if (!l) { if (one) one.innerHTML = v ? '<span class="cc-hidden-text"> </span>' + esc(one.getAttribute('data-one')) : ''; return; }
+    var on = l.filter(function (x) { return x.v === v; })[0], pick = tab.querySelector('.cc-tab-pick');
+    if (pick) pick.innerHTML = on && on.label !== tab.getAttribute('data-name') ? '<span class="cc-hidden-text"> </span>' + esc(on.label) : '';   // never "Playground Playground"
+    tab.setAttribute('data-on', on ? v : '');
+    areaState(tab, on ? on.state : worstState(l));
+  }
+  // An area's state set after the page is drawn (its accessibility, once tried), on its own tab or in its tab's list.
+  function tabItemState(bar, v, state) {
+    var tab = bar && segItems(bar).filter(function (t) { return tabHolds(t, v); })[0]; if (!tab) return;
+    var l = tabList(tab); if (!l) { areaState(tab, state); return; }
+    l.forEach(function (x) { if (x.v === v) x.state = state || null; });
+    tabListShow(tab, tab.getAttribute('data-on') || '');
+  }
+  // An area left out after the page is drawn (nothing known to have changed it): out of its list, and a list left with
+  // one area is a plain tab for it, as one drawn so would be.
+  function tabItemRemove(bar, v) {
+    var tab = bar && segItems(bar).filter(function (t) { return tabHolds(t, v); })[0]; if (!tab) return;
+    var l = tabList(tab); if (!l) { tab.parentNode.removeChild(tab); return; }
+    l.splice(l.map(function (x) { return x.v; }).indexOf(v), 1);
+    if (l.length > 1) { tab.setAttribute('data-list', JSON.stringify(l)); tab._list = l; tabListShow(tab, tab.getAttribute('data-on') || ''); return; }
+    var only = l[0]; tab.removeAttribute('data-list'); tab.removeAttribute('aria-haspopup'); tab.removeAttribute('aria-expanded'); tab._list = null;
+    Array.prototype.forEach.call(tab.querySelectorAll('.cc-tab-pick, .cc-dd-mark'), function (n) { n.remove(); });
+    tab.dataset.v = only.v; areaState(tab, only.state);
+  }
+  // The list under a tab: the page's one menu (cc-select-list, its options cc-dd-option), each area with its dot, the one
+  // chosen checked. Over everything, where the tab is, so the row's scroll never cuts it. A scroll closes it.
+  var TAB_MENU = null;
+  function tabListOpen(tab, cur, onPick) {
+    if (TAB_MENU) { var was = TAB_MENU.tab; TAB_MENU.shut(false); if (was === tab) return; }
+    var l = tabList(tab) || [], host = document.querySelector('.cc-layout') || document.body;
+    var m = document.createElement('div'); m.className = 'cc-select-list cc-menu cc-tab-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', (tab.textContent || '').trim()); m.tabIndex = -1;
+    m.innerHTML = l.map(function (x) { return '<div class="cc-dd-option cc-menu-item" role="menuitemradio" aria-checked="' + (x.v === cur) + '" tabindex="-1" data-pick="' + esc(x.v) + '"><span class="cc-tab-menu-name">' + esc(x.label) + '</span>' + stateMark(x.state) + '</div>'; }).join('');
+    host.appendChild(m);
+    var r = tab.getBoundingClientRect(), gap = 4, w = m.offsetWidth, h = m.offsetHeight, top = r.bottom + gap + h > window.innerHeight && r.top - gap - h > 0 ? r.top - gap - h : r.bottom + gap, left = Math.max(gap, Math.min(r.left, window.innerWidth - w - gap));
+    m.style.position = 'fixed'; m.style.top = top + 'px'; m.style.left = left + 'px';
+    var at0 = m.getBoundingClientRect(); m.style.top = (top - (at0.top - top)) + 'px'; m.style.left = (left - (at0.left - left)) + 'px';   // where a box around it moves what fixed means
+    tab.setAttribute('aria-expanded', 'true');
+    var items = Array.prototype.slice.call(m.querySelectorAll('[data-pick]')), at = 0;
+    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); };
+    var outside = function (e) { if (!m.contains(e.target) && !tab.contains(e.target)) shut(false); };
+    var scrolled = function () { shut(false); };
+    var shut = function (back) { m.remove(); TAB_MENU = null; tab.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); window.removeEventListener('scroll', scrolled, true); window.removeEventListener('resize', scrolled); if (back) tab.focus(); };
+    var pick = function (i) { var v = items[i].getAttribute('data-pick'); shut(true); onPick(v); };
+    m.addEventListener('click', function (e) { var x = e.target.closest('[data-pick]'); if (x) pick(items.indexOf(x)); });
+    m.addEventListener('mousemove', function (e) { var x = e.target.closest('[data-pick]'); if (x) mark(items.indexOf(x)); });
+    m.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); mark(at + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); mark(0); }
+      else if (e.key === 'End') { e.preventDefault(); mark(items.length - 1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(at); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(true); }
+      else if (e.key === 'Tab') shut(false);
+    });
+    TAB_MENU = { tab: tab, shut: shut };
+    mark(Math.max(0, l.map(function (x) { return x.v; }).indexOf(cur))); m.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
+    window.addEventListener('scroll', scrolled, true); window.addEventListener('resize', scrolled);
   }
   function tabSelect(el, on) {
     if (TABS) {
@@ -32,7 +107,8 @@
     if (!list || !/^(ArrowRight|ArrowLeft|ArrowDown|ArrowUp|Home|End)$/.test(e.key)) return;
     var tabs = Array.prototype.filter.call(list.querySelectorAll('[role="tab"]'), function (k) { return !k.disabled && k.getClientRects().length; }), i = tabs.indexOf(t);
     var j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : /Right|Down/.test(e.key) ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
-    e.preventDefault(); tabs[j].focus(); tabs[j].click();
+    // A tab with a list is only reached: its list opens on Enter or Space, never as the arrows pass it.
+    e.preventDefault(); tabs[j].focus(); if (!tabs[j].hasAttribute('data-list')) tabs[j].click();
   });
   function segItems(box) { return Array.prototype.slice.call(box.querySelectorAll('[data-v]')); }
 

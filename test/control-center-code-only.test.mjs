@@ -200,7 +200,7 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     const first = await run(`document.querySelector('.cc-nav a[href^="#c-"]').getAttribute('href')`);
     await run(`location.hash = ${JSON.stringify(first)}`);
     await waitForTrue(send, sessionId, `!!document.querySelector('${first} .pg-areas [data-v]')`);
-    const tabs = await run(`[...document.querySelectorAll('${first} .pg-areas [data-v]')].map((b) => b.dataset.v)`);
+    const tabs = await run(`[...document.querySelectorAll('${first} .pg-areas [data-v]')].flatMap((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.v) : [b.dataset.v])`);   // a tab's own area, or every area its list holds
     for (const gone of ['parity', 'docs', 'used', 'log']) {
       assert.equal(tabs.includes(gone), false, `no ${gone} tab: ${tabs}`);
       assert.equal(await run(`!!document.querySelector('${first} .pg-area[data-area="${gone}"]')`), false, `no ${gone} area`);

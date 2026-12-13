@@ -96,7 +96,8 @@
   function areaState(btn, x) {
     if (!btn) return;
     Array.prototype.forEach.call(btn.querySelectorAll('.cc-tab-state'), function (n) { n.remove(); });
-    if (x) btn.insertAdjacentHTML('beforeend', stateMark(x));
+    var arrow = btn.querySelector(':scope > .cc-dd-mark');   // a tab with a list: its dot before its arrow, the arrow always last (the owner's, 13 December 2026)
+    if (x) { if (arrow) arrow.insertAdjacentHTML('beforebegin', stateMark(x)); else btn.insertAdjacentHTML('beforeend', stateMark(x)); }
   }
   // On a tab, the state's dot alone, its word said to a screen reader; N/A, nothing (its area says why, in an info box).
   function stateMark(x) { return !x || x.say === 'N/A' ? '' : '<span class="cc-tab-state"><span class="pg-par-status pg-par--' + x.cls + (x.say === 'Untested' ? ' is-untested' : '') + '"><span class="pg-par-sign" aria-hidden="true"></span></span><span class="cc-hidden-text">, ' + esc(x.say) + '</span></span>'; }

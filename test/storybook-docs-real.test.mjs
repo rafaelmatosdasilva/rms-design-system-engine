@@ -95,9 +95,10 @@ for (const SB of STORYBOOKS) describe(SB.name, () => {
       const { send, close } = await connectCDP(c.wsUrl);
       const { sessionId } = await openPage(send, `${server.url}/index.html#c-button`);
       const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }, sessionId)).result?.value;
-      const tab = `[...document.querySelectorAll('[role="tab"], .cc-tab')].find((b) => b.offsetParent && /^Documentation/.test(b.textContent.trim()))`;
+      // Documentation is in Audit's list (the owner's, 12 December 2026): the tab that holds it, then Documentation in its list.
+      const tab = `[...document.querySelectorAll('[role="tab"], .cc-tab')].find((b) => b.offsetParent && (b.dataset.list || '').includes('"docs"'))`;
       assert.ok(await waitForTrue(send, sessionId, `!!${tab}`, { attempts: 200, intervalMs: 50 }), 'the Documentation area');
-      await ev(`${tab}.click()`);
+      await ev(`${tab}.click(); document.querySelector('.cc-tab-menu [data-pick="docs"]').click()`);
       // Its row in the Documentation table opens what to do: each disagreement a change to make, never a draft to write.
       const row = `[...document.querySelectorAll('tbody tr')].find((x) => x.offsetParent && /button/.test(x.textContent))`;
       assert.ok(await waitForTrue(send, sessionId, `!!${row}`, { attempts: 200, intervalMs: 50 }), 'its row');

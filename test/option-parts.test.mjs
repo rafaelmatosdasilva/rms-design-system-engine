@@ -93,7 +93,8 @@ test('in the browser: the grid of what each option changes, the code measured be
     const SEC = (n) => `[...document.querySelectorAll('section')].find((x) => x.querySelector('.pg-head h2')?.textContent.trim() === '${n}')`;
     const grid = async (n) => {
       assert.equal(await waitForTrue(send, sessionId, `!!(${SEC(n)})?.querySelector('[role=tab]')`, { attempts: 300 }), true, `${n}'s page`);
-      await run(`[...(${SEC(n)}).querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === 'Variants').click()`);
+      // Variants is in the Playground's list (the owner's, 12 December 2026): its tab opens the list, and Variants is chosen there.
+      await run(`[...(${SEC(n)}).querySelectorAll('[role=tab]')].find((t) => (t.dataset.list || '').includes('"variants"')).click(); document.querySelector('.cc-tab-menu [data-pick="variants"]').click()`);
       assert.equal(await waitForTrue(send, sessionId, `!!(${SEC(n)}).querySelector('.cc-optgrid')`, { attempts: 300 }), true, `${n}'s grid`);
       return run(`[...(${SEC(n)}).querySelectorAll('.cc-optgrid tr')].map((tr) => [...tr.cells].map((x) => x.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`);
     };

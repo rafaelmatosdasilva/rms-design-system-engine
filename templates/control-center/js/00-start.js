@@ -475,6 +475,7 @@
     filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/><path d="M3 13.5 13 2.5"/>',
     component: '<g transform="scale(0.6667)" stroke-width="2.25"><path d="M12 2.5l3.3 3.3L12 9.1 8.7 5.8zM5.8 8.7 9.1 12l-3.3 3.3L2.5 12zM18.2 8.7 21.5 12l-3.3 3.3L14.9 12zM12 14.9l3.3 3.3-3.3 3.3-3.3-3.3z"/></g>',   // the menu's Components mark, drawn on the empty state's 16px grid
     none: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 7.5h3l1 1.5h3l1-1.5h3"/>',
+    props: '<path d="M2.5 4.5h3M8.5 4.5h5M2.5 8h7M12.5 8h1M2.5 11.5h1M6.5 11.5h7"/><circle cx="7" cy="4.5" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="11.5" r="1.5"/>',   // no props to set: the props' own controls, three sliders (the owner's, 12 December 2026)
     pick: '<path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9Z"/><circle cx="8" cy="8" r="2"/>',   // nothing chosen yet: a token, waiting to be picked
     unlinked: '<path d="M8.8 5.4l1.7-1.7a2.1 2.1 0 0 1 3 3l-1.7 1.7M7.2 10.6l-1.7 1.7a2.1 2.1 0 0 1-3-3l1.7-1.7"/><path d="M6 2.5V4M2.5 6H4M10 13.5V12M13.5 10H12"/>'   // a link broken: nothing reaches it, or it reaches nothing
   };
@@ -625,6 +626,10 @@
   var parDot = function (k, label) { return '<span class="pg-par-status pg-par--' + k + '"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(label) + '</span>'; };
   var STATUS_PILL = function (ok, yes) { return parDot(ok ? 'match' : 'differs', ok ? yes || 'Found' : 'Missing'); };
   var USERS_ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+  // The mark every control that opens a list to choose from wears, a select or a tab with a list alike: one filled
+  // arrow pointing down, turned up while its list is open (the owner's, 12 December 2026). A filter keeps its own mark
+  // below: a filter is a filter, a list to choose from is another thing.
+  var DD_MARK = '<svg class="cc-dd-mark cc-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6.2h6.8a.6.6 0 0 1 .46.98l-3.4 4.08a.6.6 0 0 1-.92 0L4.14 7.18a.6.6 0 0 1 .46-.98z" fill="currentColor"/></svg>';
   // A filter's mark: three lines, each shorter, centred. Shared, as the sort mark is: the pages that filter are built
   // before the Status page's part runs.
   var FILTER_MARK = '<svg class="cc-dd-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3"/></svg>';

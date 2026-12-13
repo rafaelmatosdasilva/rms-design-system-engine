@@ -77,6 +77,14 @@ const propsSnap = {
 };
 const row = (component, figmaProp, codeProp, status, codeValue = '') => ({ component, figmaProp, codeProp, status, codeValue });
 
+
+// A component's area chosen as a person does: the tab that is it or holds it, then, for a tab with a list, the area in
+// the list it opens (the owner's, 12 December 2026). And what an area says (its name, its state's word): its own tab's
+// words, or its line in the list its tab opens, the list closed again after.
+const areaTab = (sec, v) => `[...document.querySelectorAll('${sec} .pg-areas [data-v]')].find((b) => b.dataset.v === '${v}' || (b.dataset.list && JSON.parse(b.dataset.list).some((x) => x.v === '${v}')))`;
+const areaGo = (sec, v) => `(() => { const t = ${areaTab(sec, v)}; t.click(); const m = document.querySelector('.cc-tab-menu [data-pick="${v}"]'); if (m) m.click(); return true; })()`;
+const areaSays = (sec, v) => `(() => { const t = ${areaTab(sec, v)}; if (!t.dataset.list) return t.textContent; t.click(); const s = document.querySelector('.cc-tab-menu [data-pick="${v}"]').textContent; t.click(); return s; })()`;
+
 test('a prop both sides agree on is a control with Figma\'s label and the code\'s prop; the rest is only counted', () => {
   const rows = [row('chip', 'Size', 'size', 'match'), row('chip', 'Icon', 'icon', 'match'), row('chip', 'Label', 'label', 'match'), row('chip', 'not in Figma', 'pressed', 'extra'),
     row('button', 'Disabled', 'disabled', 'match'), row('button', 'Tone', 'variant', 'value')];
@@ -424,7 +432,7 @@ test('in the browser: no script error, a control changes the real component, the
     await run(`(() => { const s = [...document.querySelectorAll('#c-chip .pg-ctl select')].find((x) => [...x.options].some((o) => o.value === 'L')); s.value = 'L'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     // A token's name opens a panel in place: its value, the components that use it and a copy button; the page stays where
     // it is, and Escape closes it, the focus back on the name.
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
+    await run(areaGo('#c-chip', 'parity'));
     // On a wide window, where the table shows every column (narrower, a column may be in the row's panel only).
     await atWidth(1200);
     // In the table a token is its name alone; the row's panel names it and has where it is used as a table (the owner's,
@@ -458,7 +466,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.match(await run(`document.querySelector('#c-chip [data-area="api"] .pg-footer').textContent`), /Props.*Label.*default Filter.*Read from src\/components\/Chip\.jsx/s, 'its API in an area of its own');
     // Every variant tried in the browser when the Accessibility area shows, whatever the Playground has set, as Parity
     // lists everything: the chip's Size, Icon and pressed sides, each check said once with the variants it holds in.
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'a11y').click()`);
+    await run(areaGo('#c-chip', 'a11y'));
     const a11y = await run(`document.querySelector('#c-chip .pg-a11y').textContent`);
     // One table by WCAG criterion, in the Playground's card, the same table as Parity's and the To do page's: the issue
     // number, the criterion, the status with when and where it was read, and the arrow that opens the row; what the
@@ -518,10 +526,10 @@ test('in the browser: no script error, a control changes the real component, the
     // Another page mode: what was tried in every colour mode while the page was built stands, with its ratio.
     await run(`document.querySelector('[data-scheme-toggle]').click()`);   // the page's one light and dark icon button, switching to the other mode (Dark here)
     assert.equal(await run(`document.documentElement.getAttribute('data-theme')`), 'dark');
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'a11y').click()`);
+    await run(areaGo('#c-chip', 'play'));
+    await run(areaGo('#c-chip', 'a11y'));
     assert.match(await run(ROW_FULL(`[...document.querySelectorAll('#c-chip .pg-a11y-rows tr')].find((r) => r.querySelector('.cc-todo-area') && /1\.4\.3 Contrast/.test(r.querySelector('.cc-todo-area').textContent))`)), /\d+\.\d:1.*(Met|Issues)/s, 'measured again in the other mode');
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
+    await run(areaGo('#c-chip', 'play'));
     // At the stage's right, one column: its layers, the tokens behind what is drawn or its code, chosen with the page's
     // own icon switch, the layers first; the properties have the left column to themselves (the owner's, 8 December 2026).
     assert.deepEqual(JSON.parse(await run(`JSON.stringify([...document.querySelectorAll('#c-chip .pg-panel-seg [data-pane-go]')].map((b) => b.getAttribute('data-pane-go') + ':' + b.getAttribute('aria-pressed')))`)), ['props:false', 'tokens:false', 'layers:true', 'code:false']);
@@ -538,9 +546,15 @@ test('in the browser: no script error, a control changes the real component, the
     // The page in areas, one at a time, switched with the system's own control; the chosen one stays for the next view.
     // Built with only where the component is made of others (the chip is not); Used in only once products' pages are
     // read (this system names none). Decisions, since the difference this system kept on the chip is read at last.
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.textContent.split(',')[0]).join()`), 'Playground,Parity,Rules,Accessibility,Documentation,Motion,Code,Decisions,Activity', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.textContent.split(',')[0]).join()`), 'Playground,Audit,Build,Activity', 'five tabs at most, each the areas of one kind (the owner\'s, 12 December 2026), Adoption left out with nothing in it');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.label).join('+') : b.textContent.split(',')[0]).join()`), 'Playground,Parity+Rules+Accessibility+Documentation,Motion+Code,Decisions+History', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'parity').click()`);
+    // Audit's tab opens its list, the page's one menu, every area with its dot; choosing Parity shows it and the tab
+    // says so as a filter chip does ("Audit Parity"), its dot Parity's own; the list closes.
+    await run(`${areaTab('#c-chip', 'parity')}.click()`);
+    assert.equal(await run(`[...document.querySelectorAll('.cc-tab-menu [data-pick]')].map((m) => m.dataset.pick).join() + '|' + ${areaTab('#c-chip', 'parity')}.getAttribute('aria-expanded')`), 'parity,rules,a11y,docs|true');
+    await run(`document.querySelector('.cc-tab-menu [data-pick="parity"]').click()`);
+    assert.equal(await run(`${areaTab('#c-chip', 'parity')}.textContent.split(',')[0] + '|' + !!document.querySelector('.cc-tab-menu')`), 'Audit Parity|false');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'parity');
     // Parity: one table of everything the chip has (props, variables, values), Figma beside code, what to do, a status and
     // when, the same table as the Accessibility area's and the To do page's.
@@ -563,7 +577,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Inspect: the Playground turns into its anatomy (an inert copy at the Playground's size, as the controls set it, each part, padding
     // and gap outlined, never filled with a colour); a click on one says in one line what it is and its value; again
     // puts the live component back.
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
+    await run(areaGo('#c-chip', 'play'));
     assert.equal(await run(`document.querySelector('#c-chip .pg-anatomy').hidden`), true, 'off until asked for');
     const liveH = await run(`document.querySelector('#c-chip .pg-preview .chip').getBoundingClientRect().height`);
     await run(`[...document.querySelectorAll('#c-chip .pg-stage-tools button')].find((b) => /nspect/.test(b.textContent)).click()`);
@@ -637,9 +651,11 @@ test('in the browser: no script error, a control changes the real component, the
     // while the component is still smaller than the stage (the owner's, 8 December 2026).
     await run(`(() => { const pv = document.querySelector('#c-chip .pg-preview'), k = pv.firstElementChild.getBoundingClientRect(); window.__pinch = { x: k.left + k.width * 0.8, y: k.top + k.height * 0.7 }; pv.dispatchEvent(new WheelEvent('wheel', { deltaY: -60, ctrlKey: true, clientX: window.__pinch.x, clientY: window.__pinch.y, bubbles: true, cancelable: true })); })()`);
     for (let i = 0; i < 40 && (await run(`document.querySelector('#c-chip .pg-zoom-level').textContent`)) === '100'; i++) await new Promise((r) => setTimeout(r, 50));
+    // To the pixel: the stage scrolls by whole pixels, so a stage that starts between two pixels keeps the point up to
+    // one pixel off, and a share of the component's size (1% of a 58px chip is 0.6px) asked more than a scroll can give.
     // Read once the zoom has settled, never at the first frame its level changed: the component is placed under the
     // pointer a frame or two after the level is written, and a busy machine read it in between (1 run in 5 on main).
-    assert.equal(await until(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), p = window.__pinch; return [Math.abs((p.x - k.left) / k.width - 0.8) < 0.01, Math.abs((p.y - k.top) / k.height - 0.7) < 0.01, +document.querySelector('#c-chip .pg-zoom-level').textContent > 150].join('|'); })()`, (v) => v === 'true|true|true', 'the pinch zoom'), 'true|true|true', 'the point under the pointer kept, the zoom past 150%');
+    assert.equal(await until(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), p = window.__pinch; return [Math.abs(p.x - k.left - k.width * 0.8) <= 1, Math.abs(p.y - k.top - k.height * 0.7) <= 1, +document.querySelector('#c-chip .pg-zoom-level').textContent > 150].join('|'); })()`, (v) => v === 'true|true|true', 'the pinch zoom'), 'true|true|true', 'the point under the pointer kept, the zoom past 150%');
     // Zoomed, the stage keeps its column's width (the zoom buttons never under the column beside) and the component its own size.
     assert.equal(await run(`(() => { document.querySelector('#c-chip .pg-zoom').scrollIntoView({ block: 'center' }); const col = document.querySelector('#c-chip .pg-preview-col'), pv = document.querySelector('#c-chip .pg-preview'), k = pv.firstElementChild; return [Math.abs(pv.getBoundingClientRect().width - col.clientWidth) < 2, [...document.querySelectorAll('#c-chip .pg-zoom button')].every((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })].join('|'); })()`), 'true|true');
     // Picking a part in Inspect, zoomed, never moves the component: its copy is drawn again where it was (the owner's, 8 December 2026).
@@ -649,7 +665,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`(() => { const ab = document.querySelector('#c-chip .pg-anatomy'); ab.scrollLeft = 40; ab.scrollTop = 30; const before = ab.scrollLeft + ',' + ab.scrollTop; [...ab.querySelectorAll('.pg-anat-marks [data-hit]')].pop().dispatchEvent(new MouseEvent('click', { bubbles: true })); return before === ab.scrollLeft + ',' + ab.scrollTop && before !== '0,0'; })()`), true, 'the scroll kept as a part is picked');
     await run(`${inspectBtn}.click()`);
     await run(`(() => { const b = document.querySelector('#c-chip .pg-zoom [data-zoom="1"]'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: '0', ctrlKey: true, bubbles: true, cancelable: true })); })()`);
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'docs').click()`);
+    await run(areaGo('#c-chip', 'docs'));
     assert.equal(await run(`!!document.querySelector('#c-chip [data-area="docs"] .pg-anatomy')`), false, 'Documentation draws nothing of its own');
     // Do and Don't from the references, each with its caption, the do first: in its row's panel (the table is its task,
     // kind, status and when it was checked).
@@ -671,7 +687,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > .cc-cgrid-name').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
     // word said to a screen reader (componentStates), and the page no line about it.
-    assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="parity"]').textContent + '|' + document.querySelector('#c-chip .pg-areas [data-v="a11y"]').textContent + '|' + !!document.querySelector('#c-chip [data-area-go]')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
+    assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + ${areaSays('#c-chip', 'parity')} + '|' + ${areaSays('#c-chip', 'a11y')} + '|' + !!document.querySelector('#c-chip [data-area-go]')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
     // Parity's table head stays in view under the areas as its rows scroll by.
     assert.equal(await run(`getComputedStyle(document.querySelector('#c-chip .pg-par-table th')).position`), 'sticky');
     // On a phone the areas scroll sideways in one row, never wrap; the one chosen scrolls into view.
@@ -680,16 +696,16 @@ test('in the browser: no script error, a control changes the real component, the
     // (The overview is out of sight here, so its columns read as declared, repeat(2, …), rather than as two widths.)
     assert.match(await run(`(() => { const g = document.querySelector('#index .cc-card-grid'); const t = g.querySelector('.cc-thumb'); return getComputedStyle(g).gridTemplateColumns + '|' + getComputedStyle(t).height; })()`), /^(repeat\(2, [^|]+|\d+(\.\d+)?px \d+(\.\d+)?px)\|104px$/);
     assert.equal(await run(`(() => { const s = document.querySelector('#c-chip .pg-areas-scroll'), items = [...s.querySelectorAll('[data-v]')]; return s.scrollWidth > s.clientWidth && new Set(items.map((b) => Math.round(b.getBoundingClientRect().top))).size === 1 && document.documentElement.scrollWidth <= innerWidth; })()`), true, 'one row that scrolls, the page itself no wider than the screen');
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'play').click()`);
+    await run(areaGo('#c-chip', 'play'));
     assert.ok(await run(`(() => { const k = document.querySelector('#c-chip .pg-preview').firstElementChild.getBoundingClientRect(), t = document.querySelector('#c-chip .pg-stage-bar--tools').getBoundingClientRect(); return t.right <= k.left + 1 || t.bottom <= k.top + 1; })()`), 'the tools down the stage\'s side, never over the component');
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'log').click()`);
+    await run(areaGo('#c-chip', 'log'));
     await new Promise((r) => setTimeout(r, 800));   // the strip glides the chosen tab to its middle
-    assert.equal(await run(`(() => { const s = document.querySelector('#c-chip .pg-areas-scroll'), b = s.querySelector('[data-v="log"]').getBoundingClientRect(), r = s.getBoundingClientRect(); return s.scrollLeft > 0 && b.right <= r.right + 1; })()`), true, 'History scrolled into view');
+    assert.equal(await run(`(() => { const s = document.querySelector('#c-chip .pg-areas-scroll'), b = [...s.querySelectorAll('[data-v]')].find((t) => t.dataset.v === 'log' || (t.dataset.list || '').includes('"log"')).getBoundingClientRect(), r = s.getBoundingClientRect(); return s.scrollLeft > 0 && b.right <= r.right + 1; })()`), true, 'History scrolled into view');
     // On a phone a table of several columns keeps its most important ones and drops the rest (35-every-table-sorts.js):
     // its head row kept, its rows still rows, nothing wider than its card, every value carrying its column's name for
     // the side panel its row opens, where every column is (the owner's, 29 November 2026).
     for (const area of ['parity', 'a11y']) {
-      await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === '${area}').click()`);
+      await run(areaGo('#c-chip', area));
       // Waited for, not slept on. The clause that fails is not knowable in advance - the fitting sets a class, the
       // rows take their widths and the card its box, and a read between any two of those is a read of a half-laid-out
       // table. So the whole of what is asked below is the thing waited for, and a layout that never arrives fails
@@ -699,7 +715,7 @@ test('in the browser: no script error, a control changes the real component, the
       await until(fitted, (v) => v === true, `${area}'s table fitted to the phone`);
       assert.equal(await run(fitted), true, `${area} keeps its important columns on a phone, within its card`);
     }
-    await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].find((b) => b.dataset.v === 'docs').click()`);
+    await run(areaGo('#c-chip', 'docs'));
     await atWidth(1200);
     // Its Documentation is the table every task shares: each kind with what is written, what to do and its status, every
     // kind here, written or not, what is to write first; the Status page lists the same rows, only those not written yet.
@@ -712,7 +728,7 @@ test('in the browser: no script error, a control changes the real component, the
     // what is still to write, and how, in the row's panel.
     assert.match(docPanel, /What to do[\s\S]*Stage/);
     assert.match(docPanel, /(Points to cover|How to write it)/);
-    assert.match(await run(`document.querySelector('#c-chip .pg-areas [data-v="docs"]').textContent`), /^Documentation, (Review|Missing)$/, 'its tab says its Status state, as Parity and Accessibility do');
+    assert.match(await run(areaSays('#c-chip', 'docs')), /^Documentation, (Review|Missing)$/, 'its tab says its Status state, as Parity and Accessibility do');
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-knowledge').textContent`), /Not written yet|You in Figma/, 'what is written and what to do: in the panel only');
     // The menu: three lines named Menu, first in the page's top bar on a smaller screen, and a worded Close menu; on a
     // wide screen it is always there, with nothing to hide it.
@@ -1435,9 +1451,16 @@ test('usage on every component, from Figma, the code or the authored contract', 
   assert.doesNotMatch(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /cc-contrast/);
 });
 
-test('built with: its own area, each component the overview\'s card with its preview, linked to its page', () => {
+test('built with: said in its Parts, each component the overview\'s card with its preview, linked to its page', () => {
   const tpl = templateText();
-  assert.match(tpl, /\['built', 'Built with'\], \['parts', 'Parts'\], \['used', 'Used in'\]/, 'its parts beside what it is built with');
+  assert.match(tpl, /\['parts', 'Parts'\], \['used', 'Products'\], \['protos', 'Prototypes'\]/, 'its parts an area, what it is built with no area of its own');
+  assert.match(tpl, /var AREA_MOVED = \{ built: 'parts', products: 'rules' \};/, 'an old address to Built with opens its Parts, one to Products its Rules');
+  assert.match(tpl, /'<h3 class="pg-usedin-title">Also uses<\/h3>' \+ builtWithHTML\(c\)/, 'what it is built with, under Also uses in its Parts');
+  // Used in is the Products page's own grid (the owner's, 13 December 2026): a product a tile, never a card of its own.
+  assert.match(tpl, /'<div class="cc-card-grid cc-cgrid cc-prod-grid pg-usedin-prods" aria-label="In the products">'/);
+  assert.match(tpl, /return cgridItemHTML\(\{ href: href, cls: 'cc-prod-card'/);
+  assert.match(tpl, /function productsView\(sec, LIST\) \{/, 'the Products page\'s view, one implementation');
+  assert.match(tpl, /productsView\(ua, usedProducts\(c\)\)/, 'a component\'s Products area is that view, grid and table');
   // Each is a tile of the component grid (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).
   const src = tpl.slice(tpl.indexOf('function tileOf'), tpl.indexOf('function builtThumbs'));
   const tile = (o) => '<tile href="' + o.href + '" cls="' + o.cls + '" stage="' + o.stageCls + o.stageAttrs + '">' + o.name + '</tile>';
@@ -1485,7 +1508,7 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   const logs = changelogs(dir, [{ name: 'badge', files: ['theme.css'], pattern: '\\.badge[^a-zA-Z0-9_-]' }]);
   assert.deepEqual(logs.badge.map((r) => [r.subject, r.release, r.pr]), [['Badge colour', null, '4'], ['Badge and chip', 'v1.0.0', null]]);
   const tpl = templateText();
-  assert.match(tpl, /\['log', 'Activity'\]/, 'the area is called Activity, its address still history');
+  assert.match(tpl, /\['log', 'History'\]/, 'the area is called History in Activity\'s list, its address history');
   assert.match(tpl, /'<div class="pg-head"><h2>' \+ esc\(c\.name\) \+ '<\/h2>' \+ headLinksHTML\(c\.links\)/, 'its links at the top right, beside its name');
   assert.doesNotMatch(tpl, /<dt>Code last changed<\/dt>/, 'the dates live in the changelog, not the documentation');
   // Changelog: every component's changes by release, newest version first, dated by its tag; one row per ticket (the
@@ -1536,6 +1559,28 @@ test('status and coverage: only what the team said (Figma, the code, the authore
   assert.match(tpl, /<body style="margin:0;padding:0">/, 'the system\'s own body padding takes no room in the frame');
   assert.match(tpl, /\.pg-stage-mode \.cc-mode-label \{ position: absolute; width: 1px/, 'no visible label on the switches inside the playground');
   assert.match(tpl, /'<div class="pg-areas-scroll">' \+ tabsHTML\(|<div class="pg-areas-scroll">' \+ tabsHTML\(/, 'the areas are tabs');
+  // Five tabs, each the areas of one kind, named as the menu's areas, a tab with a list being the same tab (the owner's,
+  // 12 December 2026): its list in the page's one menu, never a control of its own.
+  assert.match(tpl, /var AREA_GROUPS = \[\['play', 'Playground', \['play', 'variants'\]\], \['audit', 'Audit', \['parity', 'rules', 'a11y', 'docs'\]\], \['build', 'Build', \['parts', 'motion', 'api'\]\], \['activity', 'Activity', \['decisions', 'log'\]\], \['adoption', 'Adoption', \['used', 'protos', 'requests'\]\]\];/);
+  assert.match(tpl, /tabsHTML\(areaTabs\(AREAS\.filter\(/, 'the row is the groups, drawn by the one tabs control');
+  assert.match(tpl, /if \(list\.length === 1\) return \{ v: list\[0\]\.v, label: g\[1\]/, 'a list of one is a plain tab');
+  assert.match(tpl, /one: list\[0\]\.label === g\[1\] \? '' : list\[0\]\.label/, 'its area said after its name once chosen ("Adoption Products")');
+  assert.match(tpl, /if \(one\) one\.innerHTML = v \?/, 'only when chosen');
+  assert.match(tpl, /m\.className = 'cc-select-list cc-menu cc-tab-menu'; m\.setAttribute\('role', 'menu'\)/, 'the list is the page\'s one menu');
+  // One filled arrow on every control that opens a list to choose from, turned up while open; a filter keeps its own
+  // mark (the owner's, 12 December 2026).
+  assert.match(tpl, /var DD_MARK = '<svg class="cc-dd-mark cc-dd-arrow"/);
+  assert.match(tpl, /if \(arrow\) arrow\.insertAdjacentHTML\('beforebegin', stateMark\(x\)\)/, 'the arrow last, after the dot');
+  // No props to set shows the props' own controls, never the box an empty product list shows (the owner's, 12 December 2026).
+  assert.match(tpl, /emptyHTML\('props', 'No props to set', /);
+  assert.match(tpl, /emptyHTML\('props', 'No props to set yet', /);
+  assert.match(tpl, /var FILTER_MARK = '<svg class="cc-dd-mark" [^']*M2\.5 4\.5h11M4\.5 8h7M6\.5 11\.5h3/, 'a filter is a filter');
+  assert.match(tpl, /function listMark\(\) \{ return DD_MARK; \}/);
+  assert.match(tpl, /<span class="cc-tab-pick"><\/span>' \+ DD_MARK;/);
+  assert.match(tpl, /\[aria-expanded="true"\] > \.cc-dd-arrow \{ transform: rotate\(180deg\); \}/);
+  assert.match(tpl, /pick\.innerHTML = on && on\.label !== tab\.getAttribute\('data-name'\)/, 'the area chosen after the tab\'s name, never its own name twice');
+  assert.match(tpl, /\.cc-tab-name:has\(\+ \.cc-tab-pick:not\(:empty\)\) \{ color: var\(--cc-muted\); \}\n\.cc-tab-pick \{ margin-left: var\(--cc-space-s\); color: var\(--cc-text\); \}/, 'said as a filter chip says its choice');
+  assert.match(tpl, /areaState\(tab, on \? on\.state : worstState\(l\)\);/, 'a tab\'s dot: the chosen area\'s own, else the worst of its areas');
   assert.match(tpl, /\.cc-tab\.is-on::after \{ content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var\(--cc-radius-pill\); background: var\(--cc-text\);/, 'the page\'s own tabs mark the chosen one with a line, in the system\'s colour');
   assert.doesNotMatch(tpl, /if \(inspecting && WIDTH !== 'fit'\) showWidth\('fit'\);/, 'Inspect keeps the width set, so Resize and Inspect work together');
   assert.match(tpl, /function wTarget\(\) \{ if \(inspecting\) return/, 'inspecting, the width handles sit on the anatomy');
@@ -1711,7 +1756,7 @@ test('Variants: a component with a variant prop or an on/off prop has the list; 
   assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && c\.optionParts && c\.optionParts\.cells\.length\)/);
   assert.match(tpl, /\.pg-preview-card:not\(\.pg-props-on\) > \.pg-panel--props[^{]*\{ display: none; \}/, 'narrow: the properties shown only as the switch\'s pane');
   assert.match(tpl, /\.pg-preview-card\.pg-props-on > \.pg-panel--side > \.pg-panel-pane[^{]*\{ display: none; \}/, 'narrow: the side\'s panes hidden while Properties is open');
-  assert.match(tpl, /@media \(hover: hover\) and \(min-width: 721px\) \{\n[^}]*\}\n  \.pg-areas \.cc-tab:not\(\.is-on[^\n]*\.pg-par-status:not\(\.pg-par--differs\) \{ display: none; \}/, 'only red on closed tabs where names hide; every state on a phone or touch screen');
+  assert.match(tpl, /@media \(hover: hover\) and \(min-width: 721px\) \{\n[^}]*\}\n  \.pg-areas \.cc-tab:not\(\.is-on[^\n]*\.pg-par-status:is\(\.pg-par--match, \.pg-par--done, \.pg-par--none, \.pg-par--paired\) \{ display: none; \}/, 'red and yellow on closed tabs, done only when open; every state on a phone or touch screen');
   assert.match(tpl, /if \(\/:not\\\(\[\^\)\]\*:\(hover\|focus\|active\)\/\.test\(r\.selectorText\)\) return;/, 'a state inside :not() never copied onto a class (it would hold under the pointer too)');
   assert.match(tpl, /\.pg-panel-pane:has\(> \.pg-controls > \.pg-empty--state\) > \.pg-props-head[^{]*\{ display: none; \}/, 'no Property and Value heads over an empty state');
   assert.match(tpl, /\.pg-pan-ready, \.pg-pan-ready \* \{ cursor: grab !important;/, 'Space held over the stage: a hand, and a drag pans');

@@ -250,7 +250,7 @@
     return '<' + tag + ' class="' + esc(b.cls) + '"' + (tag === 'button' ? ' type="button"' : '') + (attrs || '') + '>' + text + ic + '</' + tag + '>';
   }
   // The mark a control that opens a list wears (the page's selects, a menu button): one drawing, wherever it is.
-  function listMark() { return '<svg class="cc-dd-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>'; }
+  function listMark() { return DD_MARK; }   // the one arrow (00-start.js), never a list of its own
   // A button that opens a menu of actions (New theme's starts, the Tokens page's downloads): the page's button, a list
   // of the page's options under it, each with its icon, and the keys a menu takes (arrows, Home, End, Enter, Escape).
   // o: { id, label, aria, lead (a mark before the words), cls (the wrapper's), btnCls, menuCls, itemCls,
