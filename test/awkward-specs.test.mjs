@@ -7,8 +7,7 @@ import assert from 'node:assert/strict';
 import { cpSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
-import { mkdtempSync } from 'node:fs';
+import { tempDir } from './helpers.mjs';
 import { awkwardVue, awkwardReact, awkwardLit, awkwardAngular, PAIRED, FREE } from './awkward.mjs';
 import { generateContracts } from '../lib/contract-gen.mjs';
 
@@ -20,7 +19,7 @@ const low = (x) => String(x).toLowerCase();
 
 for (const [fw, fixture, write] of LIBS) {
   test(`${fw}: the awkward library's contracts say the pair its code keeps apart, its free inputs, and what each leaves open`, async () => {
-    const dir = mkdtempSync(join(tmpdir(), `aw-specs-${fw.toLowerCase()}-`));
+    const dir = tempDir(`aw-specs-${fw.toLowerCase()}-`);
     try {
       cpSync(join(FIX, fixture), dir, { recursive: true });
       write(dir, 8);
