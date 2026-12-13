@@ -87,7 +87,11 @@ jobs:
           else
             echo "a pull request for $branch is already open: the branch is up to date and nothing more is opened"
           fi
-          for w in tests.yml windows.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref "$branch"; done
+          # A push made with the owner's token starts the pull request's checks as any push does, and that token may not
+          # start a workflow by hand (13 December 2026: the first run opened #993, every check started on its own, then
+          # the dispatch answered 403 and the job went red). Only a push made with the default token starts nothing,
+          # and only then are the checks started here, and said to wait for an approval.
           if [ "$OWN_TOKEN" != true ]; then
+            for w in tests.yml windows.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref "$branch"; done
             echo "No UPDATE_BEHIND_TOKEN: the pull request's own checks wait for an approval." >> "$GITHUB_STEP_SUMMARY"
           fi
