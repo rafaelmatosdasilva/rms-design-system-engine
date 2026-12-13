@@ -54,15 +54,18 @@ test('in the browser: rows picked, every row like them added, and one plan group
     // added below with them, and on a busy machine it came between the clicks. Read from the page's own marks, never
     // from a quiet spell, which a slow machine outlasts (a Windows and a Linux run, 10 December 2026).
     assert.equal(await waitForTrue(send, sessionId, `!document.documentElement.hasAttribute('data-cc-trying') && !document.querySelector('tr[data-status="pending"]')`, { attempts: 1200, intervalMs: 250 }), true, 'the page done trying');
-    const CARD = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
-    // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw. Added
-    // again whenever a result that comes late draws the table afresh without them (a slow Windows machine did, after
-    // they were added once, and the three rows never came).
-    assert.equal(await waitForTrue(send, sessionId, `(() => { if (${CARD}) return true; const c = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = c && c.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); return !!(${CARD}); })()`, { attempts: 300 }), true, 'Pick rows over a Rules table, three open rows in it');
-    assert.equal(await run(`(${CARD}).querySelectorAll('input.cc-pick').length`), 0, 'no ticks until picking starts');
+    // The fixture has one open Rules row: two more like it, as a fault shared by three components would draw. A result
+    // that comes late draws the table afresh without them (a slow Windows machine did, after they were added once, and
+    // the three rows never came), and on main on 13 December 2026 it did so between two reads of this test, which found
+    // the card gone. So the card is found through one expression that puts the two rows back whenever they are gone:
+    // every read below goes through it, and none finds nothing between two of its own steps.
+    const FOUND = `[...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card')).find((c) => c.querySelectorAll('table.cc-issues tbody tr[data-status="todo"], table.cc-issues tbody tr[data-status="check"]').length > 2)`;
+    const CARD = `(() => { let c = ${FOUND}; if (!c) { const f = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = f && f.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); c = ${FOUND}; } return c || null; })()`;
+    assert.equal(await waitForTrue(send, sessionId, `!!(${CARD})`, { attempts: 300 }), true, 'Pick rows over a Rules table, three open rows in it');
+    assert.equal(await run(`(() => { const c = ${CARD}; return c ? c.querySelectorAll('input.cc-pick').length : 0; })()`), 0, 'no ticks until picking starts');
     // Picking started, and started again if a result that comes later still draws the card afresh: a second of quiet
     // was not always the end of them, and a card drawn again has its copied rows and its picking gone.
-    const PICKING = `(() => { const c = ${CARD}; if (!c) { const f = [...document.querySelectorAll('#rules [data-pick-start]')].map((b) => b.closest('.pg-par-card'))[0]; const tr = f && f.querySelector('table.cc-issues tbody tr[data-status="todo"][data-row-detail], table.cc-issues tbody tr[data-status="check"][data-row-detail]'); if (tr) tr.after(tr.cloneNode(true), tr.cloneNode(true)); return false; } if (!c.querySelector('table.is-picking')) { c.querySelector('[data-pick-start]').click(); return false; } return true; })()`;
+    const PICKING = `(() => { const c = ${CARD}; if (!c) return false; if (!c.querySelector('table.is-picking')) { c.querySelector('[data-pick-start]').click(); return false; } return true; })()`;
     assert.equal(await waitForTrue(send, sessionId, PICKING, { attempts: 300 }), true, 'picking rows in a Rules table of three open rows');
     // A tick on every open row, none on a row with nothing to fix.
     assert.equal(await waitForTrue(send, sessionId, `(() => { if (!${PICKING}) return false; const c = ${CARD}; const open = [...c.querySelectorAll('table.cc-issues tbody tr[data-row-detail]')].filter((tr) => /^(todo|check)$/.test(tr.dataset.status) && !tr.hasAttribute('data-extra')); return open.length > 0 && open.every((tr) => tr.querySelector('input.cc-pick')) && !c.querySelector('tbody tr[data-status="done"] input.cc-pick'); })()`, { attempts: 200 }), true, 'a tick on every open row');
