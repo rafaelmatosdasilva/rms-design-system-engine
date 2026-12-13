@@ -611,12 +611,13 @@
     // The open icon and the arrow, one set for a row and a card alike: the row's own actions, lit as a row's are.
     var actsHTML = function (x, i) { return '<span class="cc-cell-acts">' + previewHTML(x, i) + '<span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></span>'; };
     var PLAY_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5z"/></svg>';   // play, in the page\'s outline icons
-    // Its picture: its web page as it opens, in the page's own mode when it was pictured in both (light and dark, the
-    // page showing the one it is in: the owner's, 9 December 2026), else the picture it keeps of itself.
+    // Its thumbnail: the picture kept of its hosted page, in the page's own mode when it was pictured in both (light and dark,
+    // the page showing the one it is in), else a picture the team gave it. Never a picture of a local build of its source, which
+    // differs from the page that is deployed (product-hosted.mjs).
     var shotOf = function (x) {
-      var p = DATA.productPreviews && DATA.productPreviews[x.key];
-      if (p) return typeof p === 'string' ? { light: p } : { light: p.light, dark: p.dark, framed: true };
-      var own = x.picture && DATA.products && DATA.products[x.key] && DATA.products[x.key].shot;
+      var p = DATA.productHosted && DATA.productHosted[x.key];
+      if (p && (p.light || p.dark)) return { light: p.light, dark: p.dark, framed: true };
+      var own = x.picture && DATA.products && DATA.products[x.key] && DATA.products[x.key].from === 'image' && DATA.products[x.key].shot;
       return own ? { light: own } : null;
     };
     var shotHTML = function (s, alt, lazy) {
@@ -654,6 +655,29 @@
         : c.noTags ? 'The system has no tagged releases, so which release it was copied from is not known.' : 'Which release it was copied from is not known.')));
       return out.join('');
     };
+    // Whether the theme a product carries is behind the system's (product-theme.mjs), in the page's own words: counts and the first
+    // names, and what it means for a person. Said only for a product that has a copy and a theme of its own.
+    var themeLines = function (x) {
+      var t = x.theme; if (!t) return '';
+      var out = [], behind = t.behind.count + t.renamed.count;
+      out.push(line(esc((t.fileCount === 1 ? 'Its theme file' : 'Its ' + t.fileCount + ' theme files') + ' declare' + (t.fileCount === 1 ? 's ' : ' ') + plural(t.declared, 'custom property', 'custom properties') + ', and the system\'s theme declares ' + t.system + '.')) + namePills(t.files));
+      if (behind) out.push(line(esc('Its theme is behind the system\'s. A change to those tokens in the system does not reach this product until its theme is generated again.')));
+      else out.push(line(esc('Every custom property of the system\'s theme is in its theme too.')));
+      if (t.behind.count) out.push(line(esc(plural(t.behind.count, 'token is', 'tokens are') + ' in the system and not in its theme:')) + namePills(t.behind.names) + (t.behind.count > t.behind.names.length ? line(esc('And ' + (t.behind.count - t.behind.names.length) + ' more.')) : ''));
+      if (t.renamed.count) out.push(line(esc(plural(t.renamed.count, 'token is', 'tokens are') + ' written another way in its theme, differing only by letter case or a separator, which CSS treats as different tokens:')) + t.renamed.pairs.map(function (r) { return line(namePills([r.system]) + ' ' + esc('in the system, and') + ' ' + namePills([r.product]) + ' ' + esc('in its theme')); }).join('') + (t.renamed.count > t.renamed.pairs.length ? line(esc('And ' + (t.renamed.count - t.renamed.pairs.length) + ' more.')) : ''));
+      if (t.ahead.count) out.push(line(esc(plural(t.ahead.count, 'token is', 'tokens are') + ' in its theme and not in the system\'s:')) + namePills(t.ahead.names) + (t.ahead.count > t.ahead.names.length ? line(esc('And ' + (t.ahead.count - t.ahead.names.length) + ' more.')) : ''));
+      if (t.undeclared.count) out.push(line(esc(plural(t.undeclared.count, 'custom property its code uses is', 'custom properties its code uses are') + ' not declared by the theme files read. Some are set in scripts or per component, so this is not an error:')) + namePills(t.undeclared.names) + (t.undeclared.count > t.undeclared.names.length ? line(esc('And ' + (t.undeclared.count - t.undeclared.names.length) + ' more.')) : ''));
+      return out.join('');
+    };
+    // Its thumbnail, in the page's own words: where it comes from, and when the page did not answer, that and the picture kept.
+    var hostedLines = function (x) {
+      if (!x.url) return line(esc('It has no hosted link, so it has no thumbnail. The thumbnail is taken from the page the team hosts for it, and from nothing else. Give its link as url in products.json, or with --url when adding it.'));
+      var h = x.hosted || { state: 'waiting' }, kept = h.kept ? ' The picture kept is from ' + dayShort(h.at) + '.' : '';
+      if (h.state === 'pictured') return line(esc('Taken from its hosted page on ' + dayShort(h.at) + '.'));
+      if (h.state === 'unanswered') return line(esc('The page did not answer' + (h.why ? ': ' + h.why : '') + '.' + (kept || ' There is no picture of it yet.')));
+      if (h.state === 'unpictured') return line(esc('The page answered but could not be pictured.' + (kept || ' There is no picture of it yet.')));
+      return line(esc('Its hosted page has not been pictured yet. The next full build of the control center takes it.'));
+    };
     var panel = function (i, from) {
       var x = LIST[i]; if (!x) return;
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
@@ -662,10 +686,12 @@
       // The product itself, by the same Open button as its card and row, first under its name and no picture of it (the
       // owner's, 10 December 2026).
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
-      var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
+      var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.url ? '<p class="cc-prod-panel-open">' + sysButton('a', 'Open prototype', ' href="' + esc(x.url) + '" target="_blank" rel="noopener" data-prod-prototype', '', null, PLAY_SVG) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
         + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
         + card('Copy of the system', copyLines(x))
+        + card('Theme', themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
+        + card('Thumbnail', hostedLines(x))
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
         + card('Version', line(versionHTML(x)) + (x.uses || x.copy ? '' : line(esc('Its package.json names no release of the system.'))))
