@@ -2,13 +2,13 @@
 // page read in a real Chrome at both widths, and the page and the code side by side.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { addressKind, runningAddresses, systemValues, kindOfToken, readRunning, codeFigures, compareRunning, runningLines, runningMarkdown, landedElsewhere } from '../lib/running-product.mjs';
 import { adoptionPlan, planLines, planMarkdown } from '../lib/adoption-plan.mjs';
 import { findChrome } from '../lib/cdp.mjs';
+import { tempDir } from './helpers.mjs';
 
 const chrome = findChrome({ playwright: true });
 const skip = !chrome || typeof WebSocket === 'undefined' ? 'no Chrome (set CHROME_PATH)' : false;
@@ -60,7 +60,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>
 </body></html>`;
 
 test('a running page, read in Chrome at both widths: the system\'s components and its values, the ones typed by hand apart', { skip, timeout: 120000 }, async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'dse-running-test-'));
+  const dir = tempDir('dse-running-test-');
   const file = join(dir, 'index.html');
   writeFileSync(file, PAGE);
   const url = pathToFileURL(file).href;
