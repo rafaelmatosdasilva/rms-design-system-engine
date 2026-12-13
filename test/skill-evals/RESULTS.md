@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: The way back for a component one product holds, and alignment measured on the drawn page (continuous evaluation)
+
+What changed since the entry below (engine ae8108d3): Proposals offer back a system component only one product uses, with the same four questions for every proposal. Alignment on drawn pages as advisory details. proposals.wayBack option. The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `90c2c0b7eb3c` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 43cd5b4f` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md e51c4068` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine e2cc7792 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.047 | 0.048 |
+| Input a run | 73k | 78k |
+| Turns a run | 3.0 | 3.2 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 78k a run against 73k, in 3.2 turns against 3.0. no task changed state, and no run moved: the same result. Records: `records/2026-12-13-alignment-joins-the-page-details`.
+
 ## 2026-12: Tokens that give nothing, names held to the team's words, how far a token change reaches (continuous evaluation)
 
 What changed since the entry below (engine 9f263efb): System health: idle tokens and token name words. The --change-reach command and its line in --judge-change. tokenWords option. The guide changed in `reference/config.md`, `reference/usage.md`.
