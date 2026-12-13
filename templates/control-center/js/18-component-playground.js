@@ -50,21 +50,24 @@
     if (!c.renders || !c.renders.length || !state) return null;
     var base = c.renders[0], baseRoot = rootOf(base.markup);
     if (!baseRoot) return base.markup;
+    // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
+    // with one spelling is the case the other names.
+    var eq = function (x, y) { return String(x).toLowerCase() === String(y).toLowerCase(); };
     var at = function (r, k) { return k.label in r.props ? String(r.props[k.label]) : String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); };
     // The case its build drew for one prop set to this value, everything else as in the default case.
     var caseFor = function (k) {
       return c.renders.filter(function (r) {
-        if (at(r, k) !== String(state[k.label])) return false;
-        return Object.keys(base.props).concat(Object.keys(r.props)).every(function (x) { return x === k.label || squashKey(x) === squashKey(k.label) || String(r.props[x]) === String(base.props[x]); });
+        if (!eq(at(r, k), state[k.label])) return false;
+        return Object.keys(base.props).concat(Object.keys(r.props)).every(function (x) { return x === k.label || squashKey(x) === squashKey(k.label) || eq(r.props[x], base.props[x]); });
       })[0] || null;
     };
-    var away = (c.controls || []).filter(function (k) { return at(base, k) !== String(state[k.label]); });
+    var away = (c.controls || []).filter(function (k) { return !eq(at(base, k), state[k.label]); });
     // The case its build drew with the most of the chosen values together (alignment centred with full width on), and
     // nothing else changed: drawn as it is, the props it does not cover added one by one as below.
     var best = null, covered = [];
     c.renders.forEach(function (r) {
-      if (!(c.controls || []).every(function (k) { var v = at(r, k); return v === String(state[k.label]) || v === at(base, k); })) return;
-      var n = away.filter(function (k) { return at(r, k) === String(state[k.label]); });
+      if (!(c.controls || []).every(function (k) { var v = at(r, k); return eq(v, state[k.label]) || eq(v, at(base, k)); })) return;
+      var n = away.filter(function (k) { return eq(at(r, k), state[k.label]); });
       if (n.length > covered.length) { best = r; covered = n; }
     });
     if (best && covered.length === away.length) return best.markup;
@@ -85,7 +88,7 @@
   }
   function squashKey(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
   // Whether its own build drew it with this value of the prop (a Vue component's every case): then the preview shows it.
-  function renderedWith(c, p, v) { return (c.renders || []).some(function (r) { return p.label in r.props && String(r.props[p.label]) === String(v); }); }
+  function renderedWith(c, p, v) { return (c.renders || []).some(function (r) { return p.label in r.props && String(r.props[p.label]).toLowerCase() === String(v).toLowerCase(); }); }
   function baseElement(c, markup) {
     markup = markup || c.markup;
     if (markup) {

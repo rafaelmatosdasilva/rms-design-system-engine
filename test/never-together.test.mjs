@@ -183,7 +183,7 @@ test('the Playground never offers a pair, and the control center hands it the co
   const play = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');
   assert.match(play, /\|\| pairWith\(state, p\.label, v\)\) return; state\[p\.label\] = v;/, 'a link that names a pair keeps the other option');
   assert.match(play, /if \(pairWith\(set, axes\[i\]\.label, o\.val\)\) return;/, 'never tried for accessibility');
-  assert.match(play, /o\.title = 'Never with ' \+ pairSaid\(pr\)/, 'its option disabled, saying why');
+  assert.match(play, /o\.title = pairNote\(pr, p\.label\)/, 'its option disabled, saying why');
   assert.match(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /if \(own\?\.neverTogether\?\.length\) c\.neverTogether = /);
 });
 
@@ -193,12 +193,13 @@ test('the Playground\'s pair rule: an option is off only when it would complete 
   assert.ok(body, 'the rule is in the Playground');
   const vm = await import('node:vm');
   const box = { c: { neverTogether: [{ props: { Size: 'M', Icon: 'True' }, from: 'figma' }] } };
-  vm.runInNewContext(body + 'this.pairWith = pairWith; this.pairSaid = pairSaid;', box);
+  vm.runInNewContext(body + 'this.pairWith = pairWith; this.pairSaid = pairSaid; this.pairNote = pairNote;', box);
   assert.ok(box.pairWith({ Size: 'M', Icon: 'False' }, 'Icon', 'True'), 'Icon=True with Size=M set');
   assert.ok(box.pairWith({ size: 'm', Icon: 'False' }, 'icon', 'true'), 'in any letter case');
   assert.equal(box.pairWith({ Size: 'L', Icon: 'False' }, 'Icon', 'True'), null, 'with Size=L it is offered');
   assert.equal(box.pairWith({ Size: 'M', Icon: 'True' }, 'Icon', 'False'), null, 'the other option is always offered');
   assert.equal(box.pairSaid(box.c.neverTogether[0]), 'Size=M with Icon=True: Figma draws no variant with both');
+  assert.equal(box.pairNote(box.c.neverTogether[0], 'Size'), 'Not with Icon · Figma draws no variant with both', 'under the option, in a few words: an on/off prop by its name');
 });
 
 test('a props type written inline in Vue\'s defineProps is read as a named one is', () => {

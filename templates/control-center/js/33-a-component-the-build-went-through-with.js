@@ -397,8 +397,9 @@ var pgSelN = 0;
     }
     // Why it is never together: the template's copy of pairWhy (never-together.mjs), said the same on every page.
     function pairWhyOf(pr) { var why = pr.why ? String(pr.why).replace(/\.$/, '') : ''; return pr.from === 'figma' ? 'Figma draws no variant with both' : pr.from === 'code' ? 'the code keeps them apart' + (why ? ': ' + why : '') : pr.from === 'storybook' ? 'its stories never offer both' : 'the team rules it out' + (why ? ': ' + why : ''); }
-    // The pair in a few words, under the option it rules out: "Not with Secondary · the code keeps them apart".
-    function pairNote(pr, label) { var others = Object.keys(pr.props).filter(function (k) { return low(k) !== low(label); }).map(function (k) { return pr.props[k]; }); var w = pairWhyOf(Object.assign({}, pr, { why: '' })); return 'Not with ' + others.join(', ') + ' · ' + w.charAt(0).toUpperCase() + w.slice(1); }
+    // The pair in a few words, under the option it rules out: "Not with Secondary · the code keeps them apart", an on or
+    // off prop by its name ("Not with Icon", "Not with no Icon").
+    function pairNote(pr, label) { var others = Object.keys(pr.props).filter(function (k) { return low(k) !== low(label); }).map(function (k) { var v = String(pr.props[k]); return /^true$/i.test(v) ? k : /^false$/i.test(v) ? 'no ' + k : v; }); var w = pairWhyOf(Object.assign({}, pr, { why: '' })); return 'Not with ' + others.join(', ') + ' · ' + w.charAt(0).toUpperCase() + w.slice(1); }
     function pairSaid(pr) { return Object.keys(pr.props).map(function (k) { return k + '=' + pr.props[k]; }).join(' with ') + ': ' + pairWhyOf(pr); }
     var state = {};
     function byDefault(p) { return p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }
@@ -1566,7 +1567,7 @@ var pgSelN = 0;
         // title saying why, as the property menus do.
         var pr = !on && setsPair(it.sets);
         var note = el.querySelector('.cc-dd-note');
-        if (pr) { el.setAttribute('aria-disabled', 'true'); el.title = 'Never with ' + pairSaid(pr); el.dataset.never = '1'; if (!note) { note = document.createElement('span'); note.className = 'cc-dd-note'; el.appendChild(note); } note.textContent = pairNote(pr, Object.keys(it.sets || {})[0] || ''); }
+        if (pr) { el.setAttribute('aria-disabled', 'true'); el.title = pairNote(pr, Object.keys(it.sets || {})[0] || '') + (pr.why ? ': ' + String(pr.why).replace(/\.$/, '') : ''); el.dataset.never = '1'; if (!note) { note = document.createElement('span'); note.className = 'cc-dd-note'; el.appendChild(note); } note.textContent = pairNote(pr, Object.keys(it.sets || {})[0] || ''); }
         else if (el.dataset.never) { el.removeAttribute('aria-disabled'); el.removeAttribute('title'); delete el.dataset.never; if (note) note.remove(); }
       });
       if (!any && first) first.tabIndex = 0;
@@ -2212,7 +2213,12 @@ var pgSelN = 0;
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
-      var stageBg = sec.querySelector('.pg-preview-col'), stageCs = getComputedStyle(preview).colorScheme; if (stageBg) stageBg.style.colorScheme = stageCs;
+      var stageBg = sec.querySelector('.pg-preview-col'), stageCs = getComputedStyle(preview).colorScheme;
+      // A system that never says its one colour scheme (none in its CSS, or both) still draws in one: its own text colour
+      // says which, dark text on a light surface, light text on a dark one. The stage takes that, never the page's own
+      // mode, or a component with no fill of its own is drawn dark on dark (a tile's words, unreadable).
+      if (!/^\s*(?:only\s+)?(?:light|dark)\s*$/.test(stageCs)) { var tx = (getComputedStyle(preview).color.match(/[\d.]+/g) || []).map(Number), lum = tx.length >= 3 ? (0.2126 * tx[0] + 0.7152 * tx[1] + 0.0722 * tx[2]) / 255 : 0.5; stageCs = lum < 0.35 ? 'light' : lum > 0.65 ? 'dark' : stageCs; }
+      if (stageBg) stageBg.style.colorScheme = stageCs;
       // What sits on the stage in the stage's own mode, so it reads on it whatever the page's: its tools, its corners and
       // the zoom too (the owner's, 8 December 2026: a mode changed, the buttons on the stage change with it).
       var stageSch = /dark/.test(stageCs) && !/light/.test(stageCs) ? 'dark' : /light/.test(stageCs) && !/dark/.test(stageCs) ? 'light' : (document.documentElement.getAttribute('data-cc-scheme') || 'light');
@@ -2316,7 +2322,7 @@ var pgSelN = 0;
           if (o.dataset.own == null) o.dataset.own = o.disabled ? '1' : '';
           var pr = o.value !== String(state[p.label]) && pairWith(state, p.label, o.value), off = !!o.dataset.own || !!pr;
           if (o.disabled !== off) { o.disabled = off; changed = true; }
-          if (pr) { o.title = 'Never with ' + pairSaid(pr); o.dataset.never = '1'; o.dataset.note = pairNote(pr, p.label); } else if (o.dataset.never) { o.removeAttribute('title'); delete o.dataset.never; delete o.dataset.note; }
+          if (pr) { o.title = pairNote(pr, p.label) + (pr.why ? ': ' + String(pr.why).replace(/\.$/, '') : ''); o.dataset.never = '1'; o.dataset.note = pairNote(pr, p.label); } else if (o.dataset.never) { o.removeAttribute('title'); delete o.dataset.never; delete o.dataset.note; }
         });
         if (changed && k._sApi && k._sApi()) k._sApi().refresh();
       });
@@ -2773,11 +2779,12 @@ var pgSelN = 0;
     // markup-only switch) is offered but disabled.
     props.forEach(function (p) {
       var ctl = document.createElement('div'); ctl.className = 'pg-ctl'; if (p.at != null) ctl.dataset.at = p.at; ctl._prop = p;
-      // A prop only the code's API takes says so: Figma has no prop for it.
+      // A prop the control is set from the code says so, in words a person says: only the code has it, or Figma has it
+      // too and the two do not agree on it yet (its values written differently: Loud and loud).
       // What the label says beyond its name is in a tooltip beside it: a prop only the code's API takes, and a value the
       // code applies only while another prop is on (alignment with fullWidth).
       var when = (p.onlyWith || []).length ? 'Applies only with ' + p.onlyWith.map(function (w) { return w.label + (w.on ? ' on' : ' off'); }).join(' and ') : '';
-      var tip = [p.fromCode ? 'From the code\'s API: Figma has no prop for it' : '', when].filter(Boolean).join('. ');
+      var tip = [p.fromCode ? (p.inFigma ? 'Figma and the code write this differently. The menu uses the code\'s' : 'Only the code has this. Figma doesn\'t yet') : '', when].filter(Boolean).join('. ');
       // The page's own tooltip, its round "i" beside the name, says it (its bubble placed over the panel, never cut).
       var name = p.prop !== p.label ? '<span title="' + esc(p.prop + ' in the code') + '">' + esc(p.label) + '</span>' : esc(p.label);   // one font in every row: the code's name in its title, not a second face beside it (the owner's, 1 December 2026)
       // What the team decided about it, beside its name: a mark that opens the decision's card (DEC_MARK).
