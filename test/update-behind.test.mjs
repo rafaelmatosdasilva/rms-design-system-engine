@@ -76,8 +76,8 @@ test('the queue also wakes when a pull request\'s checks pass, because the cron 
   // A scheduled run starts when GitHub has room: here once every six to eight hours, and a Dependabot merge at 07:45
   // left two green pull requests behind until 08:41 (7 December 2026). The checks' own runs do start this.
   const yml = readFileSync(join(ENGINE, '.github', 'workflows', 'update-behind.yml'), 'utf8');
-  assert.match(yml, /workflow_run:\n {4}workflows: \[Tests, Windows, Privacy, Sync docs, CodeQL\]\n {4}types: \[completed\]/);
-  for (const f of ['tests', 'windows', 'privacy', 'sync-docs', 'codeql']) {
+  assert.match(yml, /workflow_run:\n {4}workflows: \[Tests, Windows, Privacy, CodeQL\]\n {4}types: \[completed\]/);
+  for (const f of ['tests', 'windows', 'privacy', 'codeql']) {
     const name = readFileSync(join(ENGINE, '.github', 'workflows', `${f}.yml`), 'utf8').match(/^name: (.+)$/m)?.[1];
     assert.ok(/workflows: \[([^\]]+)\]/.exec(yml)[1].split(', ').includes(name), `${f}.yml is named ${name}, and the trigger names it so`);
   }

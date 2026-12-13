@@ -42,7 +42,7 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_run:
-    workflows: [Tests, Windows, Privacy, Sync docs, CodeQL]
+    workflows: [Tests, Windows, Privacy, CodeQL]
     types: [completed]
   workflow_dispatch:
 
