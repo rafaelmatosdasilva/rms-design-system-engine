@@ -319,6 +319,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 - What breaks only in a combination of modes, such as dark on a phone.
 - Brands that pin a value they should inherit from the brand they extend.
 - Two components whose own rules are nearly the same.
+- Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
+- Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
+- How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
 - Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
@@ -476,6 +479,14 @@ Advice on keeping the system's own token layer healthy as it grows (`🧭 System
 - Colour tokens a person cannot tell apart, in every mode they share, offered as one merge each: which one stays, which would point at it, and the components the merge reaches. Two neighbouring steps of a grey scale stay apart, two colours with different jobs (white text on a button, a white surface) stay apart, a token named after a component is never the one kept over a shared one, and a token that already points at another is that one.
 - Tokens named by look (`blue-500`) rather than role, or after a product or brand (`harborNotes/accent`).
 - Aliases to a removed token, with the commit that removed it.
+- Tokens that give nothing, counted per component, so a system where every component writes every token again shows as it is:
+  - A component's token that says `var(--x)` with the same `--x` in every block that writes it (each mode, brand and variant) only repeats that token under a second name. One that differs anywhere is a handle, and stays.
+  - A token read in one place only, whose name says no role (`hero-special` rather than `hero-gap`), is one value with an official-looking name. A primitive (a colour step, a spacing step) is there to be pointed at, and is never one.
+- Token names held to the system's own words for what a token is for, its category and what tells two apart (`tokenWords` in `ds-config.json`):
+  - A mode inside a name (`text/dark`). A mode is switched in its collection, so the name says the role and each mode gives its value.
+  - A short form nobody can read (`brdr`, `clr`). The short forms every system shares (`bg`, `fg`, `sm`, `md`) are fine.
+  - A word no list has, offered as a proposal for the list, never an error, so the list grows on purpose. Only with `tokenWords` stated: a list nobody wrote is no list to hold a name to.
+  - A second word for one the list has (`cta` beside `action`, `muted` beside `subtle`) is the library's own rule, one idea one name.
 - A colour token the code mixes at 0%, so it never shows. A `color-mix()` gives all of the mix to the other colour, often an opacity token given to the wrong side. It is read through a stylesheet function that returns one, such as a Sass `@function`.
 - The token budget, the same colour written by hand in two tokens instead of one primitive, and tokens only one component uses.
 - The common set a system lacks:
@@ -673,6 +684,24 @@ See [Who decides](documentation.md#who-decides) for what the Documentation page 
 #### Brands that pin what they inherit
 
 For a system with brands (Figma's extended collections), System health lists each value a brand sets exactly as it inherits it from the brand it extends. It changes nothing today, and pins the value: the brand no longer follows when its parent changes it. Keep each the brand must hold and remove the rest. A brand may set any variable, a component's own and ones nothing reads yet included; that is never listed. Advice, never a failure.
+
+### How far a change to the tokens reaches
+
+The same edit is cheap in one place and costly in another, and this says which before it merges.
+
+```bash
+rms-design-system-engine --change-reach [--base <ref>] [--markdown <file>]
+```
+
+- **Read twice.** The theme as it was at the base (your branch's, else the last commit) and as it is now.
+- **Each combination on its own.** Every brand by every mode, and each breakpoint or media layer, is resolved with every `var()` followed to its value. A component's own block is the component's, not a variation.
+- **Counted.** How many of those resolved sets have a value that moved.
+- **One of three kinds**, each with what it asks for:
+  - It adds, renames or removes a name every variation has to answer, or a variation itself: announce it, and give it a version.
+  - It moves a value every variation inherits: test each combination it reaches.
+  - It touches only the values one variation sets for itself: it goes through as usual.
+- **The trend.** Each change read is kept with its kind. When most of the recent ones add, rename or remove names, it says the alias layer is unfinished, since changes keep reaching every variation.
+- `--judge-change` says the same first, before the second model's answers, and `--markdown` writes it for the pull request. Counted, never asked of a model, and it never fails a run.
 
 ### In your apps' code
 

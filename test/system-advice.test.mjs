@@ -148,3 +148,48 @@ test('a colour token the code mixes at 0% never shows: read through a stylesheet
   assert.equal(row.who, 'code');
   assert.doesNotMatch(row.say + row.todo, /;/, 'no semicolon in the control center\'s words');
 });
+
+test('a token that gives nothing: one that only repeats another everywhere, and one used once that names no role', async () => {
+  const { idleTokens, idleTokenLines } = await import('../lib/system-advice.mjs');
+  const theme = ':root {\n  --blue-500: #1d4ed8;\n  --acme-action: var(--blue-500);\n  --acme-button-bg: var(--acme-action);\n  --acme-card-bg: var(--acme-surface);\n  --acme-surface: #fff;\n  --acme-hero-special: 13px;\n  --acme-tile-x: 4px;\n  --acme-tile-gap: 2px;\n}\n[data-theme="dark"] {\n  --acme-action: #60a5fa;\n  --acme-button-bg: var(--acme-action);\n  --acme-card-bg: #111;\n}\n';
+  const files = [
+    { file: 'src/theme.css', text: theme },
+    { file: 'src/Button.vue', text: '<template><button class="button" /></template>\n<style>.button { background: var(--acme-button-bg); padding: var(--acme-hero-special); }</style>' },
+    { file: 'src/card.css', text: '.card { background: var(--acme-card-bg); margin: var(--acme-tile-x); gap: var(--acme-tile-gap); }\n.tile { margin: var(--acme-tile-x); }' },
+  ];
+  const idle = idleTokens(files, { components: ['Button', 'Card', 'Hero', 'Tile'] });
+  // The button's token says var(--acme-action) in every block: a second name for it.
+  assert.deepEqual(idle.echoes.map((x) => `${x.token} ${x.target} ${x.component}`), ['--acme-button-bg --acme-action Button']);
+  // The card's differs in dark (a handle that is used), the tile's x is read twice, and its gap says its role.
+  assert.deepEqual(idle.once.map((x) => `${x.token} ${x.component}`), ['--acme-hero-special Hero']);
+  assert.deepEqual(idle.byComponent, [{ component: 'Button', echoes: 1, once: 0 }, { component: 'Hero', echoes: 0, once: 1 }]);
+  const lines = idleTokenLines(idle);
+  assert.match(lines[0], /^2 tokens give nothing a name should: 1 only repeats/);
+  assert.equal(lines[1], '   • Button: 1 (--acme-button-bg repeats --acme-action)');
+  assert.ok(!lines.join('\n').includes(';'), 'never a semicolon in its words');
+  // A primitive used once (a step of a scale, a colour) is there to be pointed at.
+  assert.deepEqual(idleTokens([{ file: 't.css', text: ':root { --blue-500: #00f; --space-7: 28px; --acme-link-color: var(--blue-500); }\n.x { color: var(--acme-link-color); padding: var(--space-7); }' }]).once, []);
+  // A role said in the plural or as a status is a role: --radii-button and --status-success are named for what they do.
+  assert.deepEqual(idleTokens([{ file: 't.css', text: ':root { --radii-button: 6px; --status-success: #0a0; }\n.x { border-radius: var(--radii-button); color: var(--status-success); }' }]).once, []);
+  assert.deepEqual(idleTokenLines(idleTokens([])), []);
+});
+
+test('a token\'s words against the system\'s own lists: a mode, a short form, a word no list has', async () => {
+  const { nameWords, nameWordLines } = await import('../lib/system-advice.mjs');
+  const names = ['color/bg/primary', 'color/bg/secondary', 'color/text/primary', 'color/text/dark', 'color/brdr/primary', 'color/text/fancy', 'radius/m', 'radius/l', 'button/bg', 'button/text', 'blue/500'];
+  const nw = nameWords(names, { components: ['Button'] });
+  assert.deepEqual(nw.modes, [{ name: 'color/text/dark', word: 'dark' }]);
+  assert.deepEqual(nw.short, [{ name: 'color/brdr/primary', word: 'brdr' }]);
+  // With no list the team wrote down, no word is offered: one name's own word (fancy, a page, a control) is no fault.
+  assert.deepEqual(nw.proposals, []);
+  assert.equal(nw.stated, false);
+  // A list the team wrote down is the list: a word outside it is a proposal even when two names share it.
+  const own = nameWords([...names, 'color/text/fancy-2'], { lists: { purposes: ['bg', 'text'], categories: ['color', 'radius'], modifiers: ['primary', 'm', 'l'] }, components: ['Button'] });
+  assert.deepEqual(own.proposals.map((p) => p.word), ['secondary', 'fancy']);
+  const lines = nameWordLines(own);
+  assert.equal(lines.length, 3);
+  assert.match(lines[2], /in no list of the system's own \(tokenWords in ds-config\.json\)/);
+  assert.match(lines[2], /Each is a proposal/);
+  // CSS variables are read the same way.
+  assert.deepEqual(nameWords(['--acme-clr-primary', '--acme-bg-primary', '--acme-bg-night']).short.map((x) => x.word), ['clr']);
+});
