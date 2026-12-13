@@ -56,10 +56,10 @@ test('the planted page names each fault where it is', { skip, timeout: 120000 },
     for (const k of DETAIL_KINDS) assert.ok(by(k).every((f) => f.detail), `${k} is a detail`);
     assert.equal(faultsOf(r).length + detailsOf(r).length, r.findings.length);
     const lines = faultLines(r);
-    const at = lines.findIndex((l) => /^6 details that make a screen feel unfinished \(advisory\):$/.test(l));
+    const at = lines.findIndex((l) => /^9 details that make a screen feel unfinished \(advisory\):$/.test(l));
     assert.ok(at > 0, lines.join('\n'));
-    assert.ok(lines.slice(at + 1, at + 7).every((l) => l.startsWith('   ')), 'the details are indented under their line, after the faults');
-    assert.match(lines[at + 1], /\.inner rounds its top left corner 12px inside \.nest, whose 16px corner is 12px away: a corner inside a corner follows the outer one less the gap, 4px here/);
+    assert.ok(lines.slice(at + 1, at + 10).every((l) => l.startsWith('   ')), 'the details are indented under their line, after the faults');
+    assert.match(lines.slice(at + 1, at + 10).find((l) => /\.inner rounds/.test(l)) ?? '', /\.inner rounds its top left corner 12px inside \.nest, whose 16px corner is 12px away: a corner inside a corner follows the outer one less the gap, 4px here/);
   });
 });
 
