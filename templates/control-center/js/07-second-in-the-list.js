@@ -606,13 +606,15 @@
     var actsHTML = function (x, i) { return '<span class="cc-cell-acts">' + previewHTML(x, i) + '<span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></span>'; };
     var PLAY_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5z"/></svg>';   // play, in the page\'s outline icons
     // Its thumbnail: the picture kept of its hosted page, in the page's own mode when it was pictured in both (light and dark,
-    // the page showing the one it is in), else a picture the team gave it. Never a picture of a local build of its source, which
-    // differs from the page that is deployed (product-hosted.mjs).
+    // the page showing the one it is in) (product-hosted.mjs). A product with no hosted link: its own web page as it opens,
+    // built from its source, the same way. Never a picture the product keeps of itself (a cover in its docs): those are old
+    // and are not the app (the owner's, 13 December 2026), so a product with neither has no thumbnail.
     var shotOf = function (x) {
       var p = DATA.productHosted && DATA.productHosted[x.key];
       if (p && (p.light || p.dark)) return { light: p.light, dark: p.dark, framed: true };
-      var own = x.picture && DATA.products && DATA.products[x.key] && DATA.products[x.key].from === 'image' && DATA.products[x.key].shot;
-      return own ? { light: own } : null;
+      var l = !x.url && DATA.productPreviews && DATA.productPreviews[x.key];
+      if (l && (l.light || l.dark)) return { light: l.light, dark: l.dark, framed: true };
+      return null;
     };
     var shotHTML = function (s, alt, lazy) {
       var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };
@@ -665,7 +667,7 @@
     };
     // Its thumbnail, in the page's own words: where it comes from, and when the page did not answer, that and the picture kept.
     var hostedLines = function (x) {
-      if (!x.url) return line(esc('It has no hosted link, so it has no thumbnail. The thumbnail is taken from the page the team hosts for it, and from nothing else. Give its link as url in products.json, or with --url when adding it.'));
+      if (!x.url) { var l = DATA.productPreviews && DATA.productPreviews[x.key]; return line(esc((l && (l.light || l.dark) ? 'Taken from its own web page, built from its source. ' : 'It has no hosted link and no web page of its own to picture, so it has no thumbnail. ') + 'Give the link of the page the team hosts for it as url in products.json, or with --url when adding it, and the thumbnail is taken from that page instead.')); }
       var h = x.hosted || { state: 'waiting' }, kept = h.kept ? ' The picture kept is from ' + dayShort(h.at) + '.' : '';
       if (h.state === 'pictured') return line(esc('Taken from its hosted page on ' + dayShort(h.at) + '.'));
       if (h.state === 'unanswered') return line(esc('The page did not answer' + (h.why ? ': ' + h.why : '') + '.' + (kept || ' There is no picture of it yet.')));
