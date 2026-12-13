@@ -1,6 +1,8 @@
 // The control center held to what a page owes its readers, beside the system's own rules: every file it links to is there
 // (a missing one fails the check, so a page with a hole is never published), its weight is said, with a warning past the
-// budget, and a build with the browser pictures its own pages and says which changed since the build before.
+// budget, and a build with the browser pictures its own pages and says which changed since the build before (the
+// build that pictures them is in test/control-center-own-checks-pictures.test.mjs: one file of 15 minutes was the floor of a
+// CI machine's time, 13 December 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, writeFileSync, readFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
@@ -83,25 +85,6 @@ test('in the browser: the same page twice is unchanged; a page whose layout move
   assert.ok(moved.changed.some((c) => c.id === 'status'), JSON.stringify(moved.changed.map((c) => c.id)));
   assert.ok(moved.changed.every((c) => c.share > 0.002 && existsSync(c.diff)));
   assert.deepEqual(readdirSync(join(shots, 'diff')).sort(), moved.changed.map((c) => basename(c.diff)).sort());
-});
-
-test('a build with the browser pictures the guide\'s own pages in a folder that keeps its builds, and says so; a first build and a CI build do not', { timeout: budget(300000) }, async (t) => {
-  const { findChrome } = await import('../lib/cdp.mjs');
-  if (!findChrome({ playwright: true }) || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
-  const dir = tempDir('cc-shots-build-');
-  cpSync(HARBOR, dir, { recursive: true });
-  // A first build in a folder: no guide before it, nothing pictured.
-  const first = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '' } });
-  assert.equal(first.status, 0, first.stdout + first.stderr);
-  assert.doesNotMatch(first.stdout, /📸|own pages not pictured/, 'a first build pictures nothing');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '' } });
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /📸 The control center's own pages pictured \(\d+\), for the next build to compare with: \.design-system-engine-out\/control-center-shots\/last\./);
-  assert.match(r.stdout, /ℹ️ {2}The page and its files weigh [\d.]+ MB \(the largest: assets\//);
-  // In CI the folder is thrown away after the run: nothing to compare with, so nothing pictured.
-  const ci = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: 'true' } });
-  assert.equal(ci.status, 0, ci.stdout + ci.stderr);
-  assert.doesNotMatch(ci.stdout, /📸|own pages not pictured/);
 });
 
 // A picture of the same build must not depend on the clock. The same page shot twice a minute apart differed by 2%
