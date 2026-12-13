@@ -214,7 +214,7 @@ A component's page links each prototype that uses it to that prototype's own pag
 
 The Products page lists every product that uses your system: the ones `ds-config.json` names, and any checked out beside the system. It shows them as a grid or a table, with a switch beside the title.
 
-- **Each card.** The product's own page as it opens, its name, the release of the system it builds with, and a **Preview** button.
+- **Each card.** The thumbnail of its hosted page (see Its picture), its name, the release of the system it builds with, and a **Preview** button.
 - **The table.** Product, Components, System version and Status, each column sortable.
 - **Up to date or behind.** A product that builds with an older release than your newest is Behind. One whose release is not known says so.
 - **A copy of the system.** Some teams copy the system's component files into each product to freeze it at a release, instead of installing it. The engine finds that copy by file, so it reads the same for Vue, React, Angular and Web Components.
@@ -223,6 +223,12 @@ The Products page lists every product that uses your system: the ones `ds-config
   - **Changed file.** The product has its own changed copy. It shows in the product's components and in the component's Used in as drawn on its own, and counts as drift. The engine never changes the product's code.
   - **Which release.** The version the product records itself comes first (a `designSystem` field in its `package.json`). Otherwise the engine compares the copy with the system's tagged releases (its git tags) and names the closest, with how many files differ from it. When the folder the project is built from is no git checkout (a plain copy of the system's files), the engine asks the system's own remote for its tags (`git ls-remote --tags`, with the `GITLAB_TOKEN` or `GITHUB_TOKEN` in `.env` for that host, the same way a product is fetched), reads them into a cache under `.design-system-engine-out/system-releases` (one shallow fetch, trees only, nothing pushed and nothing written to the system's folder) and names the closest from there. The remote is the folder's git `origin`, else the GitLab project the engine fetched the folder from. When it cannot be reached, the panel says so and why (no network, a token not accepted), never a guessed release; an earlier read of its tags still serves. A system that has no tags says so, and only the product's own record is read.
 - **Gone around.** Under the list, the components the products go around most, ranked: how many of the products that use each one override it, detach it in Figma, copy it, build their own in its place or wrap it only to change its look, what they change, and whether that is rising or falling since the run a week or more earlier. It is a ranking of components, never of teams: the next option, slot or default to give. From the last full check (`gone-around.json`).
+- **A theme behind the system's.** A product that carries a copy usually carries a generated token file of its own, which follows the system only when it is generated again. The panel's **Theme** section compares the custom properties the product declares (every CSS or SCSS file of it, not the copied component files) with the ones the system's theme declares.
+  - **Behind.** Tokens in the system and not in the product's theme, with the count and the first names. A change to those tokens in the system does not reach the product until its theme is generated again.
+  - **Written another way.** Pairs that differ only by letter case or a separator. CSS treats them as different tokens.
+  - **Only in the product.** Tokens its theme has and the system's does not.
+  - **Used and not declared.** Custom properties its code uses with `var()` that neither side declares. They are said as not declared by the theme files read, never as an error, since some are set in scripts or per component.
+  - **Nothing said.** A product with no copy, no custom properties of its own, or a system whose theme declares none. The comparison is by name and the same for Vue, React, Angular and Web Components. It is part of the Products data, so `--control-center --only products` fills it.
 - **Refresh only this page.** `--control-center --only products` fetches the listed products, reads their copies and releases again, and writes the new list into the last built page. It takes seconds and runs no audit, no accessibility step and no other page. The component usage counts and the pictures are the last full build's, so a product added since has no picture until the next full build. With no control center built yet it says so and asks for the full build once. `--add-product` runs it for you when a page is already built.
 - **Private products.** A product on a private GitLab or GitHub is fetched with the `GITLAB_TOKEN` or `GITHUB_TOKEN` in your `.env`. It is sent only to that product's host, through git's environment, and is never written anywhere or printed.
 - **Its panel.** A row or a card opens the product's panel: what it builds with, the components it uses (most used first), how many edit-check findings stand in its files, and a **Try it** card with its picture and an **Open it** button.
@@ -235,9 +241,13 @@ The Products page lists every product that uses your system: the ones `ds-config
 
 #### Its picture
 
-- **Its web page, framed.** A product with a web build is pictured from it at every build: one window size for every product (1000 by 620), at twice its size so it stays sharp, in light and in dark. The card shows the one your page is in.
+- **From its hosted page, and nothing else.** Many teams host every prototype on one internal page. Give a product its link as `url` in `products.json`, beside its repository (`--add-product <repository> --url <link>` writes it, and a link alone is never taken as the product). The thumbnail is that page opened in Chrome at its address, in light and in dark, in one window size for every product (1000 by 620) at twice its size so it stays sharp. The card shows the one your page is in. A local build of the product's source is never pictured, since it differs from the page that is deployed, and the engine never builds or installs a product's code.
+- **Taken by the full build.** The full `--control-center` build asks each hosted page and takes the picture. A Products-only refresh shows the pictures already kept and takes none.
+- **A page that did not answer.** The panel says "the page did not answer" and why (a status of 400 or more, a host that is down, no answer in time), and the last picture of the same address stays, with its date. A new address is another page, so the old picture is let go.
+- **No link, no thumbnail.** A product with no link has no thumbnail, and its panel says so and where to give the link.
+- **Open prototype.** A product with a link has an **Open prototype** link in its panel, to the page in a tab of its own.
 - **Tinted by its own app.** The window sits on a backdrop tinted with the colour the app shows most. An app that shows only greys gets the page's own.
-- **Else its own picture.** A product with no web build shows the picture it keeps of itself (`docs/preview.png`, a screenshot), else its page pictured as it opens.
+- **Kept outside your repository.** The pictures and when each was taken are kept in the engine's output folder (`product-pictures`), never in the product's repository.
 
 ### Each component's page
 
