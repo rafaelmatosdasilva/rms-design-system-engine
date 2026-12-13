@@ -213,10 +213,12 @@
 
 ℹ️  Token contrast: all pairs meet WCAG AA across 2 mode(s) (2 derived from token names).
 
-🧭 System health: 4 things to keep the system healthy as it grows. Advisory.
+🧭 System health: 5 things to keep the system healthy as it grows. Advisory.
      17 of 17 semantic tokens have no description in Figma (button/background/color, button/background/hover/color, button/text/color, chip/background/color, chip/text/color, …): what a token is for is what an agent reads to pick it.
-     2 colour tokens look the same as another in every mode they share, in 1 group: each could be one colour (keep one, point the others at it, or say why they stay apart):
+     2 colour tokens look the same as another in every mode they share, in 1 group: each could be one colour (keep one, point the others at it, or keep them apart on purpose):
         · keep --text-primary, point --chip-text at it
+        · If one changed, would the other have to? When not, they are two decisions that agree today: keep them apart with --apart <a>,<b> --reason "<why>", or say so in either one's description in Figma (kept apart from <the other>), and the merge is never offered again.
+     2 values are held by tokens of different families (radii/button (radius) and padding/s (space) are both 8px, padding/m (space) and typography/s/size (type) are both 12px): two decisions that agree today, probably by chance, so nothing to merge. If one changed, would the other have to?
      The system has 2 of the 23 components nearly every product builds with (Figma 2, the code 1). Missing on every side, so each product builds its own: link, text input, select, checkbox, radio, switch, dialog, menu, tabs, table, card, alert, toast, tooltip, avatar, badge, icon, pagination, progress, skeleton, empty state. Add each, or say why it stays out in ds-config.json → commonSet.leaveOut:
         · form field (field) is in Figma but not in the code
      The system is tokenised in 4 of the 5 token categories (colour, spacing, radius, typography). No tokens for elevation. Add tokens for it, or say why it stays out in ds-config.json → commonSet.leaveOut:
@@ -305,7 +307,7 @@ Fix first: chip. Run with --component chip, fix, run again.
 Every difference between Figma and the code, 9 open, in one list: .design-system-engine-out/differences.md
 
 **What each layer answered.**
-- Rules, answered by the engine: 7 failing, 12 advice.
+- Rules, answered by the engine: 7 failing, 14 advice.
 - Guidance, read by a model: none asked this run (--judge-a11y reads the words of each component).
 - Taste, for a person in the review: how the change looks and reads. No check answers it, and it is worth a look once the rules pass.
 
