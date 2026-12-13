@@ -1909,7 +1909,8 @@
     // that many lines (37 → 37 × the font, a row 500px tall). Weight and case have no unit.
     var UNIT = { 'font-size': 1, 'line-height': 1, 'letter-spacing': 1 };
     var cssOf = function (prop, v) { return UNIT[prop] && /^-?[\d.]+$/.test(String(v).trim()) ? String(v).trim() + 'px' : v; };
-    var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + cssOf(p[2], at(o, bp).v) + ';' : ''; }).join(''); };
+    // Its slant and its line (italic, underline) as Figma has them, after its parts.
+    var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + cssOf(p[2], at(o, bp).v) + ';' : ''; }).join('') + (st.fontStyle ? 'font-style:' + st.fontStyle.value + ';' : '') + (st.textDecoration ? 'text-decoration-line:' + st.textDecoration.value + ';' : ''); };
     // One column per part, its value from the widest breakpoint to the narrowest, and one line of heads (the owner's,
     // 9 December 2026: a column per part and breakpoint, under two lines of heads, was too wide to read). A row opens
     // its style in full: drawn at each breakpoint, its values at each, and the tokens they come from.
@@ -1959,7 +1960,7 @@
       var body = panelCard('Preview', preview, { bare: true })
         + panelCard(BPS.length ? 'Values by breakpoint' : 'Values', values)
         + panelCard('Tokens', tokens, { bare: true });
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: trailHere(from), title: nameOf(st), sub: famName ? famName + (st.weight ? ' · ' + at(st.weight, bp).v : '') : '', body: body });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: trailHere(from), title: nameOf(st), sub: famName ? [famName, st.weight ? at(st.weight, bp).v : '', st.fontStyle && st.fontStyle.value, st.textDecoration && st.textDecoration.value].filter(Boolean).join(' · ') : '', body: body });
       panelShow(m, from);
     };
     sec.addEventListener('click', function (e) {
