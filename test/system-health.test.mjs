@@ -6,8 +6,8 @@ import { route } from '../lib/route.mjs';
 
 const at = (rows, id) => rows.find((r) => r.id === id);
 
-test('fifteen questions, each under one of the engine\'s four layers, with the command that answers it and what only the team can tell', () => {
-  assert.equal(QUESTIONS.length, 15);
+test('sixteen questions, each under one of the engine\'s four layers, with the command that answers it and what only the team can tell', () => {
+  assert.equal(QUESTIONS.length, 16);
   assert.deepEqual(LAYERS.map((l) => l.name), ['Facts', 'Contracts', 'Intent', 'Evaluation']);
   for (const q of QUESTIONS) {
     assert.ok(LAYERS.some((l) => l.id === q.layer), q.id);
@@ -19,7 +19,7 @@ test('fifteen questions, each under one of the engine\'s four layers, with the c
 
 test('with nothing read, every question is unanswered and says what it could not see, never a guess', () => {
   const rows = health({});
-  assert.equal(rows.length, 15);
+  assert.equal(rows.length, 16);
   for (const r of rows) { assert.equal(r.rating, null, r.id); assert.ok(r.unseen.length, r.id); }
 });
 
@@ -89,10 +89,10 @@ test('the report groups the questions by layer, names the command for each unans
   const md = healthMarkdown(rows);
   for (const L of LAYERS) assert.ok(md.includes(`## ${L.name}: ${L.asks}`), L.id);
   for (const qn of QUESTIONS) assert.ok(md.includes(`### ${qn.question}`), qn.id);
-  assert.equal((md.match(/Only the team can tell/g) ?? []).length, 15);
-  assert.equal((md.match(/To answer it: `/g) ?? []).length, 14);
+  assert.equal((md.match(/Only the team can tell/g) ?? []).length, 16);
+  assert.equal((md.match(/To answer it: `/g) ?? []).length, 15);
   assert.doesNotMatch(md, /;/);
-  assert.match(healthLines(rows)[0], /1 of 15 questions answered .*1 poor/);
+  assert.match(healthLines(rows)[0], /1 of 16 questions answered .*1 poor/);
 });
 
 test('health requests, and the earlier inspection words, reach --health', () => {

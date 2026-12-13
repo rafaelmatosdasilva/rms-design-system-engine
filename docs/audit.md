@@ -356,7 +356,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
-- Says how healthy your system is in fifteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
+- Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
 ### Each value, patch and loop check
 
@@ -548,11 +548,11 @@ What two or more products work around is the system asking for a change (`rms-de
 
 Ask how healthy your design system is and the engine answers from what it already found (`rms-design-system-engine --health`). Run the full check first: the report reads its results.
 
-- Fourteen questions, grouped by the engine's four layers:
+- Sixteen questions, grouped by the engine's four layers:
   - **Facts**, is the picture right: is what the engine read current, do Figma and the code agree, does each part have one name, do the styles use tokens, can one colour stand in for another at the same step.
   - **Contracts**, does the code hold: the team's own rules, accessibility in every theme, tests and stories.
   - **Intent**, is it whole and explained: the parts nearly every product builds with, each component's purpose and when to use it, releases against the team's own documents.
-  - **Evaluation**, is it used: products on the system and keeping up, whether an agent can learn it, and whether what agents build with it passes.
+  - **Evaluation**, is it used: products on the system and keeping up, whether the checks are still trusted or worked around, whether an agent can learn it, whether the corrections the team makes stay fixed, and whether what agents build with it passes.
 - Each answer is good, mixed or poor, with the evidence behind it, such as "9 of 12 checks pass".
 - Each says what the engine did not see, such as a browser that is not installed.
 - A question with no evidence is left unanswered. It says why and names the command that would answer it, and never guesses.
@@ -1180,6 +1180,20 @@ Three things stop a finding from failing a run: a difference kept on purpose, a 
 - **Excused values** are written `{ "file", "pattern", "reason", "owner", "since" }`. Each run lists the ones with no reason, owner or date, or with a reason that says nothing.
 - **Accepted debt** keeps `--reason` and `--owner` on each line it accepts. Each run lists the lines with neither.
 - **Adding to any of these waits for you.** The AI asks first, and it never writes a reason for you.
+
+### A check people have stopped trusting
+
+A check that raises findings nobody acts on gets muted, one finding at a time, until it says nothing and still reads as green. The full check counts, for each check, how often it is muted and by whom:
+
+- **Switched off** in `ds-config.json` (`"workarounds": false`), with who wrote it there and when, from the file's history.
+- **Accepted whole as debt** with `--baseline`, so the check no longer fails at all.
+- **Its findings accepted as debt** with `--baseline --findings`, each with who accepted it.
+- **Its differences kept on purpose** with `--keep`.
+- **Its values excused** in `ds-config.json`'s exception lists, each with its owner and since when.
+
+The checks are ranked least trusted first: a check switched off or accepted whole says nothing any more, so it comes first, then by how many mutes it carries. The ranking is written to `check-trust.json`, answers the health report's question "Are the checks still trusted, or worked around?" and is shown on the control center's Status page. A check people keep going around is one to make right, or to retire. `"checkTrust": false` turns the count off.
+
+**A new check starts as advice.** When the engine gains a check, or a project turns one on, what it finds on its first run fails nothing: it is said, marked Advice in the summary. Each of those findings binds once it is fixed, so it fails if it comes back, and a finding the check had not found on its first run fails at once. A team is never handed a wall of red it did not cause, and every place converted to the check stays converted. The checks the project runs, and what a new one still has open, are kept in `design-system-engine-checks.json`: written on a full run only when it changes, and committed. The first full run records every check it has as binding, as before. `"advisoryFirst": false` makes every check bind at once.
 
 ### A rule that reached zero stays at zero
 
