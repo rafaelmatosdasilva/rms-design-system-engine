@@ -127,11 +127,11 @@ Nothing in this repository could see whether it did. It is the same quiet failur
 
 ### When main itself goes red
 
-Main's ruleset now makes a branch catch up before it merges (`strict` is on, 1 December 2026). It did not until then, deliberately: with a quarter-hour suite and seven pull requests in a day, making every open branch rebase and run again after each merge serializes all of them.
+Main's ruleset does not make a branch catch up before it merges (`strict` is off). It was on from 1 to 13 December 2026, with a queue (`update-behind.yml`) merging `main` into each pull request in turn. Every such merge cancelled that pull request's running suite, and with the suite taking about an hour and `main` moving about as often, a pull request could restart all day: #995 restarted six times on 13 December. So the rule went off again, and this watcher is what stands in for it.
 
-What changed its mind was a pair of changes that are each right alone and wrong together. On 24 November 2026, #701's run started against main as it then stood; #699 merged ninety seconds later, adding a badge to the README; #701's quarters finished green having never seen it, and auto-merge landed #701 against a list that did not know about the badge. Main was red from that moment and stayed red through two more merges, found only because somebody ran the suite locally for an unrelated reason. A queue that brings each branch up to date (`update-behind.yml`) is what makes the strict rule bearable.
+What changed its mind was a pair of changes that are each right alone and wrong together. On 24 November 2026, #701's run started against main as it then stood; #699 merged ninety seconds later, adding a badge to the README; #701's quarters finished green having never seen it, and auto-merge landed #701 against a list that did not know about the badge. Main was red from that moment and stayed red through two more merges, found only because somebody ran the suite locally for an unrelated reason.
 
-`.github/workflows/main-red.yml` and `lib/main-red.mjs` watch for that, in the same way everything else here watches: by asking the state rather than listening for an event. The question is **how many runs in a row has main's suite failed**.
+`.github/workflows/main-red.yml` and `lib/main-red.mjs` watch for that, in the same way everything else here watches: by asking the state rather than listening for an event. The question is **how many runs in a row has each of main's suites failed**, Tests and Windows each on its own, so a break that shows only on Windows is said too.
 
 It deliberately does not speak for a single red run. Of main's last 25 runs, four failed on their own and were green again on the very next one — the browser checks on Windows lose their browsing context now and then, and a quarter of the suite has flaked too. A watcher that spoke for each of those would be noise, and a noisy watcher gets turned off.
 

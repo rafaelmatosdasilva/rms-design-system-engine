@@ -5,7 +5,7 @@
 # Two jobs, so the new version's code never runs where anything can be written. "try" has a read-only token: it moves
 # the pin in its own copy and runs the tests that use that tool. "propose" runs none of the tool's code: it moves the
 # pin with the hash try worked out, commits, and pushes and opens the pull request with try's report as the owner
-# (UPDATE_BEHIND_TOKEN, which update-behind.yml says what it may do), so the pull request's own checks start like any
+# (UPDATE_BEHIND_TOKEN, a fine-grained token with Contents and Pull requests read and write on this repository), so the pull request's own checks start like any
 # push of theirs. Made with the default GITHUB_TOKEN, those were held for an approval nobody gives, and runs started by
 # hand are not counted by the branch rules (#863, #881). Without the secret it still opens it, starts the suite by hand
 # so its answer is seen, and says the pull request will wait. A person merges it.
