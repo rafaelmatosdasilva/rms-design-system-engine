@@ -607,14 +607,14 @@
     var PLAY_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5z"/></svg>';   // play, in the page\'s outline icons
     // Its thumbnail: the picture kept of its hosted page, in the page's own mode when it was pictured in both (light and dark,
     // the page showing the one it is in) (product-hosted.mjs). A product with no hosted link: its own web page as it opens,
-    // built from its source, the same way. Else a picture the team gave it.
+    // built from its source, the same way. Never a picture the product keeps of itself (a cover in its docs): those are old
+    // and are not the app (the owner's, 13 December 2026), so a product with neither has no thumbnail.
     var shotOf = function (x) {
       var p = DATA.productHosted && DATA.productHosted[x.key];
       if (p && (p.light || p.dark)) return { light: p.light, dark: p.dark, framed: true };
       var l = !x.url && DATA.productPreviews && DATA.productPreviews[x.key];
       if (l && (l.light || l.dark)) return { light: l.light, dark: l.dark, framed: true };
-      var own = x.picture && DATA.products && DATA.products[x.key] && DATA.products[x.key].from === 'image' && DATA.products[x.key].shot;
-      return own ? { light: own } : null;
+      return null;
     };
     var shotHTML = function (s, alt, lazy) {
       var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };

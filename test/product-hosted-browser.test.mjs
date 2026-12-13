@@ -27,6 +27,11 @@ test('in the browser: a product panel opens with no console error, with a hosted
   for (const n of names) { mkdirSync(join(top, n), { recursive: true }); writeFileSync(join(top, n, 'package.json'), JSON.stringify({ name: n })); }
   // A product with no hosted link and a web page of its own (web/index.html, as a product's web build leaves it).
   mkdirSync(join(top, 'acme-web', 'web'), { recursive: true });
+  // A product with neither, which keeps a cover of itself in its docs and has a plugin page: the cover is never its thumbnail.
+  writeFileSync(join(top, 'acme-nolink', 'manifest.json'), JSON.stringify({ name: 'Acme Nolink', ui: 'ui.html' }));
+  writeFileSync(join(top, 'acme-nolink', 'ui.html'), '<!doctype html><html><body><p>Acme Nolink</p></body></html>');
+  mkdirSync(join(top, 'acme-nolink', 'docs'), { recursive: true });
+  writeFileSync(join(top, 'acme-nolink', 'docs', 'preview.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64'));
   writeFileSync(join(top, 'acme-web', 'web', 'index.html'), '<!doctype html><html><body style="margin:0;background:#2a6"><h1>Acme Web</h1></body></html>');
   const live = 'https://proto.example.com/acme/live/', down = 'https://proto.example.com/acme/down/';
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
@@ -57,7 +62,7 @@ test('in the browser: a product panel opens with no console error, with a hosted
       assert.fail(`${what} did not become ready, last read: ${String(v).slice(0, 200)}`);
     };
     await until(`document.querySelectorAll('[data-prod-row]').length`, (n) => n === 4, 'the four products listed');
-    // The grid: a thumbnail for the two pictured hosted pages and for the product's own web page, none for the product with neither.
+    // The grid: a thumbnail for the two pictured hosted pages and for the product's own web page, none for the product with neither, whose own cover is never one.
     const thumbs = await run(`JSON.stringify([...document.querySelectorAll('[data-prod-card]')].map(function (x) { return [x.getAttribute('data-name'), x.querySelectorAll('img.cc-prod-shot, .cc-prod-thumb img').length > 0]; }))`);
     const byName = Object.fromEntries(JSON.parse(thumbs));
     assert.deepEqual([byName['acme live'], byName['acme down'], byName['acme web'], byName['acme nolink']].map(Boolean), [true, true, true, false], thumbs);
