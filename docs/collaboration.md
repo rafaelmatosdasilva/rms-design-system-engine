@@ -214,7 +214,7 @@ A component's page links each prototype that uses it to that prototype's own pag
 
 The Products page lists every product that uses your system: the ones `ds-config.json` names, and any checked out beside the system. It shows them as a grid or a table, with a switch beside the title.
 
-- **Each card.** The product's own page as it opens, its name, the release of the system it builds with, and a **Preview** button.
+- **Each card.** The thumbnail of its hosted page (see Its picture), its name, the release of the system it builds with, and a **Preview** button.
 - **The table.** Product, Components, System version and Status, each column sortable.
 - **Up to date or behind.** A product that builds with an older release than your newest is Behind. One whose release is not known says so.
 - **A copy of the system.** Some teams copy the system's component files into each product to freeze it at a release, instead of installing it. The engine finds that copy by file, so it reads the same for Vue, React, Angular and Web Components.
@@ -240,9 +240,13 @@ The Products page lists every product that uses your system: the ones `ds-config
 
 #### Its picture
 
-- **Its web page, framed.** A product with a web build is pictured from it at every build: one window size for every product (1000 by 620), at twice its size so it stays sharp, in light and in dark. The card shows the one your page is in.
+- **From its hosted page, and nothing else.** Many teams host every prototype on one internal page. Give a product its link as `url` in `products.json`, beside its repository (`--add-product <repository> --url <link>` writes it, and a link alone is never taken as the product). The thumbnail is that page opened in Chrome at its address, in light and in dark, in one window size for every product (1000 by 620) at twice its size so it stays sharp. The card shows the one your page is in. A local build of the product's source is never pictured, since it differs from the page that is deployed, and the engine never builds or installs a product's code.
+- **Taken by the full build.** The full `--control-center` build asks each hosted page and takes the picture. A Products-only refresh shows the pictures already kept and takes none.
+- **A page that did not answer.** The panel says "the page did not answer" and why (a status of 400 or more, a host that is down, no answer in time), and the last picture of the same address stays, with its date. A new address is another page, so the old picture is let go.
+- **No link, no thumbnail.** A product with no link has no thumbnail, and its panel says so and where to give the link.
+- **Open prototype.** A product with a link has an **Open prototype** link in its panel, to the page in a tab of its own.
 - **Tinted by its own app.** The window sits on a backdrop tinted with the colour the app shows most. An app that shows only greys gets the page's own.
-- **Else its own picture.** A product with no web build shows the picture it keeps of itself (`docs/preview.png`, a screenshot), else its page pictured as it opens.
+- **Kept outside your repository.** The pictures and when each was taken are kept in the engine's output folder (`product-pictures`), never in the product's repository.
 
 ### Each component's page
 
