@@ -121,6 +121,7 @@
 #cc-ty-panel .cc-users-row > span:not(.cc-tk-mode-name):not(#cc-none) { font-size: var(--cc-s); color: var(--cc-text); }
 .cc-ty-to { color: var(--cc-muted); }   /* the arrow between the widest breakpoint's value and the narrowest's */
 .cc-tk-vgrid .cc-ty-sample > span { white-space: normal; }   /* in the panel, a sample drawn whole */
+@media (max-width: 720px) { .cc-ty-table :is(th, td):nth-child(n+3):not(#cc-none) { display: none; } }   /* on a phone, only the style and its preview: a row opens its values in its panel (the owner's, 13 December 2026) */
 /* The Tokens page's Map (the owner's, 3 December 2026, a view of the Tokens page since 6 December): a map of nodes, every
    token on its left, what the chosen one reaches on its right, a line from each node to each one it reads. */
 .cc-main:has(> #tokens:not([hidden]) .cc-tk-map:not([hidden])) { padding-bottom: 0; }
