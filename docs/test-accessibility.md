@@ -226,6 +226,7 @@ The control center has a page of its own for accessibility, under Documentation 
   system that declares no dark mode, that dark is implied. It is switched by setting the colour scheme to dark, for the
   contrast checks, and the control center's Dark switch draws it the same way.
 - A text colour is checked against its background token by name (`badge/label/warning` on `badge/background/warning`).
+- **In each brand, in every mode.** A brand (Figma's extended collections, or a stylesheet of its own) changes the colours each mode draws, and whatever points at what it changes follows, a component's token included. So every pair is measured again in each brand × mode, and a pair that fails only in a brand is said with the brand and the mode (`[Coast · Dark]`). A failure the system's own colours have is said once, by the system's check.
 - **Answered with the system's own colour.** Each failing colour is tried against every colour token the system has, on every background it was measured on, in every mode. The nearest one that passes them all is named, a step on its own scale first, then one of its own role, then any other, nearest by how it looks.
   - **In Figma:** the variable to bind on the component's layers, in the finding and the control center's task.
   - **In the code:** a patch at the line that sets the text colour, `.design-system-engine-out/handback/contrast-changes.diff`, applied with `git apply` (and undone with `git apply -R`). Nothing is applied for you.

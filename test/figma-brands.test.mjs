@@ -172,3 +172,11 @@ test('a brand that names the code\'s variables gives each Figma token the value 
   assert.equal(via['chrome/color'], undefined, 'a token the brand does not reach keeps the system\'s value');
   assert.equal(via['gone/color'], undefined, 'nor one the code has no variable for');
 });
+
+test('a brand stylesheet of a system whose dark mode is a class: the class block is that mode, the root block the base', async () => {
+  const { brandsFromCss } = await import('../lib/figma-brands.mjs');
+  const css = ':root { --hb-text: #222; }\n:root.theme-dark { --hb-text: #eee; }\n:root.theme-dark-ish { --hb-line: #f00; }';
+  const snap = brandsFromCss([{ name: 'coast.css', css }], { modes: [{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'class:theme-dark' }] });
+  assert.deepEqual(snap.collections[0].overrides['--hb-text'], { Light: '#222', Dark: '#eee' });
+  assert.equal(snap.collections[0].overrides['--hb-line']?.Dark, undefined, 'a class that only starts the same is not the mode');
+});
