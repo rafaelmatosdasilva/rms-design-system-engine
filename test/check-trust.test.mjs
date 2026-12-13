@@ -88,3 +88,26 @@ test('a new check that fails without lines to name is advice until it passes onc
   const c = advisoryFirst([{ label: 'Snapshots fresh', pass: false, lines: [] }], b.record);
   assert.deepEqual(c.advisory, [], 'once it has passed it binds');
 });
+
+test('a full run leaves no new file in the project: --baseline creates the record, the runs after it keep it up to date', async () => {
+  const { auditFixture, bareEnv } = await import('./helpers.mjs');
+  const { existsSync, readFileSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const SCRIPTS_DIR = join(import.meta.dirname, '..', 'lib');
+  const { spawnSync } = await import('node:child_process');
+  const FILE = 'design-system-engine-checks.json';
+  const r = auditFixture(join(import.meta.dirname, 'fixtures', 'demo-ds'), bareEnv(), 'trust-');
+  assert.equal(existsSync(join(r.dir, FILE)), false, 'a plain full run writes no record');
+  const run = (...a) => spawnSync(process.execPath, [join(SCRIPTS_DIR, 'audit.mjs'), ...a], { cwd: r.dir, encoding: 'utf8', env: { ...bareEnv(), NO_COLOR: '1', CI: '1' } });
+  run('--baseline');
+  const rec = JSON.parse(readFileSync(join(r.dir, FILE), 'utf8'));
+  assert.ok(Object.keys(rec.checks).length > 5, 'every check the project has, recorded as binding');
+  assert.ok(Object.values(rec.checks).every((c) => !c.open && !c.whole));
+  // A check the record does not have is new: what it finds is advice, said in the summary row.
+  const failing = Object.keys(rec.checks).find((k) => k === 'Token values') ?? Object.keys(rec.checks)[0];
+  delete rec.checks[failing];
+  writeFileSync(join(r.dir, FILE), JSON.stringify(rec));
+  const again = run('--no-baseline');
+  assert.ok(JSON.parse(readFileSync(join(r.dir, FILE), 'utf8')).checks[failing], 'the run after it records the new check');
+  assert.match(again.stdout, /changed: the checks this project runs/);
+});
