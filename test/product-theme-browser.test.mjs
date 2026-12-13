@@ -35,7 +35,7 @@ test('in the browser: a product panel opens with no console error, with the them
     if (name !== 'acme-plain') for (const f of files.slice(1)) { const to = join(p, 'app', 'ds', f.slice('src/components/'.length)); mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(dir, f), 'utf8')); }
   }
   // Behind: the first token left out, the second written in capitals, and one of its own. In step: every token.
-  writeFileSync(join(top, 'acme-behind', prods['acme-behind']), css([names[1].toUpperCase().replace(/^--/, '--'), ...names.slice(2), '--acme-only-here']) + '.x { color: var(--acme-nowhere); }\n');
+  writeFileSync(join(top, 'acme-behind', prods['acme-behind']), css(['--' + names[1].slice(2).toUpperCase(), ...names.slice(2), '--acme-only-here']) + '.x { color: var(--acme-nowhere); }\n');
   writeFileSync(join(top, 'acme-current', prods['acme-current']), css(names));
   writeFileSync(join(top, 'acme-plain', prods['acme-plain']), css(names.slice(1)));
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
@@ -61,8 +61,14 @@ test('in the browser: a product panel opens with no console error, with the them
       assert.fail(`${what} did not become ready, last read: ${String(v).slice(0, 200)}`);
     };
     await until(`document.querySelectorAll('[data-prod-row]').length`, (n) => n === 3, 'the three products listed');
+    // Each row opened by a script written out in full here, never one put together from a value.
+    const OPEN = {
+      'Acme Behind': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Behind') >= 0; }); r.click(); })()`,
+      'Acme Current': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Current') >= 0; }); r.click(); })()`,
+      'Acme Plain': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Plain') >= 0; }); r.click(); })()`,
+    };
     const panelOf = async (name) => {
-      await run(`(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf(${JSON.stringify(name)}) >= 0; }); r.click(); })()`);
+      await run(OPEN[name]);
       const text = await until(`(function () { var p = document.querySelector('#cc-prod-panel .cc-row-detail'); return p && !document.getElementById('cc-prod-panel').hidden ? p.textContent : ''; })()`, (v) => v.includes(name) || errors.length > 0, `the panel of ${name}`);
       assert.deepEqual(errors, [], `no console error opening the panel of ${name}`);
       await run(`(function () { var x = document.querySelector('#cc-prod-panel [data-panel-close]'); if (x) x.click(); })()`);
