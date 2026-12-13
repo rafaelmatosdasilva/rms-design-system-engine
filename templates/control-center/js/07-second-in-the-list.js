@@ -648,6 +648,20 @@
         : c.noTags ? 'The system has no tagged releases, so which release it was copied from is not known.' : 'Which release it was copied from is not known.')));
       return out.join('');
     };
+    // Whether the theme a product carries is behind the system's (product-theme.mjs), in the page's own words: counts and the first
+    // names, and what it means for a person. Said only for a product that has a copy and a theme of its own.
+    var themeLines = function (x) {
+      var t = x.theme; if (!t) return '';
+      var out = [], behind = t.behind.count + t.renamed.count;
+      out.push(line(esc((t.fileCount === 1 ? 'Its theme file' : 'Its ' + t.fileCount + ' theme files') + ' declare' + (t.fileCount === 1 ? 's ' : ' ') + plural(t.declared, 'custom property', 'custom properties') + ', and the system\'s theme declares ' + t.system + '.')) + namePills(t.files));
+      if (behind) out.push(line(esc('Its theme is behind the system\'s. A change to those tokens in the system does not reach this product until its theme is generated again.')));
+      else out.push(line(esc('Every custom property of the system\'s theme is in its theme too.')));
+      if (t.behind.count) out.push(line(esc(plural(t.behind.count, 'token is', 'tokens are') + ' in the system and not in its theme:')) + namePills(t.behind.names) + (t.behind.count > t.behind.names.length ? line(esc('And ' + (t.behind.count - t.behind.names.length) + ' more.')) : ''));
+      if (t.renamed.count) out.push(line(esc(plural(t.renamed.count, 'token is', 'tokens are') + ' written another way in its theme, differing only by letter case or a separator, which CSS treats as different tokens:')) + t.renamed.pairs.map(function (r) { return line(namePills([r.system]) + ' ' + esc('in the system, and') + ' ' + namePills([r.product]) + ' ' + esc('in its theme')); }).join('') + (t.renamed.count > t.renamed.pairs.length ? line(esc('And ' + (t.renamed.count - t.renamed.pairs.length) + ' more.')) : ''));
+      if (t.ahead.count) out.push(line(esc(plural(t.ahead.count, 'token is', 'tokens are') + ' in its theme and not in the system\'s:')) + namePills(t.ahead.names) + (t.ahead.count > t.ahead.names.length ? line(esc('And ' + (t.ahead.count - t.ahead.names.length) + ' more.')) : ''));
+      if (t.undeclared.count) out.push(line(esc(plural(t.undeclared.count, 'custom property its code uses is', 'custom properties its code uses are') + ' not declared by the theme files read. Some are set in scripts or per component, so this is not an error:')) + namePills(t.undeclared.names) + (t.undeclared.count > t.undeclared.names.length ? line(esc('And ' + (t.undeclared.count - t.undeclared.names.length) + ' more.')) : ''));
+      return out.join('');
+    };
     var panel = function (i, from) {
       var x = LIST[i]; if (!x) return;
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
@@ -659,6 +673,7 @@
       var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
         + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
         + card('Copy of the system', copyLines(x))
+        + card('Theme', themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
