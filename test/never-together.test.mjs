@@ -200,3 +200,8 @@ test('the Playground\'s pair rule: an option is off only when it would complete 
   assert.equal(box.pairWith({ Size: 'M', Icon: 'True' }, 'Icon', 'False'), null, 'the other option is always offered');
   assert.equal(box.pairSaid(box.c.neverTogether[0]), 'Size=M with Icon=True: Figma draws no variant with both');
 });
+
+test('a props type written inline in Vue\'s defineProps is read as a named one is', () => {
+  const vue = `<script setup lang="ts">\nwithDefaults(defineProps<{ variant?: 'Primary'; size?: 'Small' | 'Large' } | { variant: 'Secondary'; size?: 'Small' }>(), { variant: 'Primary' });\n</script>`;
+  assert.deepEqual(typePairs(vue, ['variant', 'size']).map((p) => p.props), [{ variant: 'Secondary', size: 'Large' }]);
+});
