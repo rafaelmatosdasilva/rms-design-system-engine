@@ -352,6 +352,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Finds a media query written with a width none of your breakpoints holds, with the nearest one.
 - Finds a CSS variable that comes back to itself through `var()`, which a browser drops without a word.
 - Warns at a commit and stops a push, only for what the change uses: a value written by hand, a name the system does not have, or a difference in a component it uses. The rest of the system's debt never slows a commit.
+- Measures what a product uses of the system from its running pages, at a desktop's and a phone's width, when its code is out of reach or to check what its build adds: the system's components on the page, and each value the system's or typed by hand, beside what its code read says.
 - Hands a renamed prop or value back with its way across: the old name kept as a deprecated alias, a patch for each product and the version that removes it.
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
@@ -638,6 +639,20 @@ Ask for an adoption plan and the engine turns what it found about a product into
 - The steps put what needs no decision first, so the product's count falls at once.
 - Each step ends on the engine check that goes quiet once it is done, such as the census listing no value a token says.
 - The engine changes nothing in the product: the plan is written to `.design-system-engine-out/handback/adoption-<product>.md`.
+- When its running pages were read (below), the plan says beside it how much of what the page shows comes from the system, and how much of what the code writes.
+
+#### What a running product uses
+
+Give a product's address and the engine reads its running pages (`rms-design-system-engine --running <product>`), for a product whose code is out of reach, or to see what its build adds or drops. Write the address as `products.<name>.url` in `ds-config.json`: a test environment by preference, the live product otherwise.
+
+- Each page is opened at a desktop's width (1280px) and a phone's (390px) in a throwaway Chrome profile, read, and closed. Nothing is changed or sent.
+- **The system's components on the page**: each one drawn with the system's class or tag, counted where it shows.
+- **Its values**: each colour, spacing, corner radius and font size the page shows, as one of the system's values (in any of its modes) or typed by hand. Of those typed by hand, it says how many are written on the element itself. A value the browser draws on its own, such as a button's grey, was typed by nobody and is left out.
+- **Beside what the code says**: the components the product's code uses, and the values its styles take from the system's variables or type by hand. The share that comes from the system is given for each side.
+- **What only one side shows**: a component only on the page (the build adds it, or the code that draws it was not read), or only in the code (not on these pages, or the build drops it).
+- A page that does not open says so. A page that sends the browser elsewhere, such as a sign-in, says where it landed, so the figure is not taken for the product's.
+- A live address is read, and said as live: a test environment is better.
+- The figures are written to `.design-system-engine-out/running.json`, which the adoption plan reads.
 
 #### Browser support
 
