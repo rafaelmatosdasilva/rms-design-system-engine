@@ -397,6 +397,8 @@ var pgSelN = 0;
     }
     // Why it is never together: the template's copy of pairWhy (never-together.mjs), said the same on every page.
     function pairWhyOf(pr) { var why = pr.why ? String(pr.why).replace(/\.$/, '') : ''; return pr.from === 'figma' ? 'Figma draws no variant with both' : pr.from === 'code' ? 'the code keeps them apart' + (why ? ': ' + why : '') : pr.from === 'storybook' ? 'its stories never offer both' : 'the team rules it out' + (why ? ': ' + why : ''); }
+    // The pair in a few words, under the option it rules out: "Not with Secondary · the code keeps them apart".
+    function pairNote(pr, label) { var others = Object.keys(pr.props).filter(function (k) { return low(k) !== low(label); }).map(function (k) { return pr.props[k]; }); var w = pairWhyOf(Object.assign({}, pr, { why: '' })); return 'Not with ' + others.join(', ') + ' · ' + w.charAt(0).toUpperCase() + w.slice(1); }
     function pairSaid(pr) { return Object.keys(pr.props).map(function (k) { return k + '=' + pr.props[k]; }).join(' with ') + ': ' + pairWhyOf(pr); }
     var state = {};
     function byDefault(p) { return p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }
@@ -1546,12 +1548,26 @@ var pgSelN = 0;
       }).join('');
       markVariants();
     }
+    // The pair the variant's settings would make with the rest of what is set, else null.
+    function setsPair(sets) {
+      var set = {}; Object.keys(state).forEach(function (k) { set[k] = state[k]; }); Object.keys(sets || {}).forEach(function (k) { set[k] = sets[k]; });
+      return (c.neverTogether || []).filter(function (pr) {
+        var ks = Object.keys(pr.props);
+        return ks.some(function (k) { return Object.keys(sets || {}).some(function (s) { return low(s) === low(k); }); }) && ks.every(function (k) { var have = Object.keys(set).filter(function (s) { return low(s) === low(k); })[0]; return have != null && low(set[have]) === low(pr.props[k]); });
+      })[0] || null;
+    }
     function markVariants() {
       if (!vList || !vGroups) return;
       var items = vList.querySelectorAll('[data-vi]'), first = null, any = false;
       Array.prototype.forEach.call(items, function (el) {
         var at = el.getAttribute('data-vi').split(':'), it = vGroups[+at[0]].items[+at[1]], on = isCurrent(it.sets);
         el.setAttribute('aria-checked', on ? 'true' : 'false'); el.tabIndex = -1; if (!first) first = el; if (on && !any) { el.tabIndex = 0; any = true; }
+        // A variant that would make, with what the others are set to, a pair the component never takes: listed, off, its
+        // title saying why, as the property menus do.
+        var pr = !on && setsPair(it.sets);
+        var note = el.querySelector('.cc-dd-note');
+        if (pr) { el.setAttribute('aria-disabled', 'true'); el.title = 'Never with ' + pairSaid(pr); el.dataset.never = '1'; if (!note) { note = document.createElement('span'); note.className = 'cc-dd-note'; el.appendChild(note); } note.textContent = pairNote(pr, Object.keys(it.sets || {})[0] || ''); }
+        else if (el.dataset.never) { el.removeAttribute('aria-disabled'); el.removeAttribute('title'); delete el.dataset.never; if (note) note.remove(); }
       });
       if (!any && first) first.tabIndex = 0;
       // The button says the variant in the Playground, as the page's other dropdowns say their choice (the owner's,
@@ -1560,7 +1576,7 @@ var pgSelN = 0;
       if (val) val.textContent = Array.prototype.filter.call(items, function (el) { return el.getAttribute('aria-checked') === 'true'; }).map(function (el) { return el.textContent; }).join(' · ') || 'Custom';
     }
     if (vList) {
-      var vPick = function (el) { var at = el.getAttribute('data-vi').split(':'); applySets(vGroups[+at[0]].items[+at[1]].sets); vOpen(false); if (vBtn) vBtn.focus({ preventScroll: true }); };
+      var vPick = function (el) { if (el.getAttribute('aria-disabled') === 'true') return; var at = el.getAttribute('data-vi').split(':'); applySets(vGroups[+at[0]].items[+at[1]].sets); vOpen(false); if (vBtn) vBtn.focus({ preventScroll: true }); };
       vList.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-vi]'); if (el) vPick(el); });
       vList.addEventListener('keydown', function (e) {
         var el = e.target.closest && e.target.closest('[data-vi]'); if (!el) return;
@@ -2300,7 +2316,7 @@ var pgSelN = 0;
           if (o.dataset.own == null) o.dataset.own = o.disabled ? '1' : '';
           var pr = o.value !== String(state[p.label]) && pairWith(state, p.label, o.value), off = !!o.dataset.own || !!pr;
           if (o.disabled !== off) { o.disabled = off; changed = true; }
-          if (pr) { o.title = 'Never with ' + pairSaid(pr); o.dataset.never = '1'; } else if (o.dataset.never) { o.removeAttribute('title'); delete o.dataset.never; }
+          if (pr) { o.title = 'Never with ' + pairSaid(pr); o.dataset.never = '1'; o.dataset.note = pairNote(pr, p.label); } else if (o.dataset.never) { o.removeAttribute('title'); delete o.dataset.never; delete o.dataset.note; }
         });
         if (changed && k._sApi && k._sApi()) k._sApi().refresh();
       });

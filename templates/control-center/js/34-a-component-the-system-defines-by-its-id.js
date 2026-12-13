@@ -238,6 +238,8 @@
       list.innerHTML = '';
       Array.prototype.forEach.call(sel.options, function (o, i) {
         var opt = document.createElement('div'); opt.className = 'cc-dd-option'; opt.id = id + '-' + i; opt.setAttribute('role', 'option'); opt.dataset.v = o.value; opt.textContent = o.textContent;
+        // An option the select has off is off here too: listed, never chosen, its reason under it when it has a short one.
+        if (o.disabled) { opt.setAttribute('aria-disabled', 'true'); if (o.title) opt.title = o.title; if (o.dataset.note) { opt.textContent = ''; var nm = document.createElement('span'); nm.className = 'cc-dd-name'; nm.textContent = o.textContent; opt.appendChild(nm); var nt = document.createElement('span'); nt.className = 'cc-dd-note'; nt.textContent = o.dataset.note; opt.appendChild(nt); } }
         list.appendChild(opt);
       });
     };
@@ -249,7 +251,7 @@
     var sync = function () { var cur = sel.value; btn.querySelector('.cc-dd-value').textContent = (sel.options[sel.selectedIndex] || {}).textContent || ''; opts().forEach(function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
     var open = function () { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(sel.selectedIndex); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
-    var choose = function (i) { var o = opts()[i]; if (!o) return; if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
+    var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
     var outside = function (e) { if (!wrap.contains(e.target)) close(false); };
     btn.addEventListener('click', function () { if (list.hidden) open(); else close(true); });
     btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp|Enter| )$/.test(e.key)) { e.preventDefault(); open(); } });

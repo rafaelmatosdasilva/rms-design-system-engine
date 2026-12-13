@@ -22,6 +22,11 @@ export const NODE24_LIMIT = 4 * 1024 * 1024;
 export const MARKED = new Set([3, 57, 140]);
 // The ones that play a video in every variant, as a media card does.
 export const VIDEO = new Set([0, 1, 2, 3]);
+// The ones whose two options never go together, kept apart the framework's own way (a props type, a guard): a tile
+// loud and large is none. And the ones that take free styling, a class, a style or a colour as text, as a large
+// library's escape hatches do.
+export const PAIRED = new Set([5]);
+export const FREE = new Set([6]);
 export const figmaName = (i) => (MARKED.has(i) ? `🟡 awTile${i} (deprecated, to be removed in 2030)` : `awTile${i}`);
 const PLAYER = '<iframe title="How it works" src="https://www.youtube.com/embed/aw-intro" width="320" height="180"></iframe>';
 const player = (i) => (VIDEO.has(i) ? PLAYER : '');
@@ -32,10 +37,13 @@ const edit = (dir, f, fn) => { const p = join(dir, f); const j = JSON.parse(read
 export function awkwardVue(dir, n = 200) {
   const names = [];
   for (let i = 0; i < n; i++) {
+    const props = PAIRED.has(i) ? `withDefaults(defineProps<{ tone?: 'quiet'; size?: 'small' | 'large' } | { tone: 'loud'; size?: 'small' }>(), { tone: 'quiet', size: 'small' });`
+      : FREE.has(i) ? `withDefaults(defineProps<{ tone?: 'quiet' | 'loud'; color?: string }>(), { tone: 'quiet' });`
+        : `withDefaults(defineProps<{ tone?: 'quiet' | 'loud' }>(), { tone: 'quiet' });`;
     writeFileSync(join(dir, 'components', `AwTile${i}.vue`), `<script setup lang="ts">
-withDefaults(defineProps<{ tone?: 'quiet' | 'loud' }>(), { tone: 'quiet' });
+${props}
 </script>
-<template><div :class="['aw-tile${i}', \`aw-tile${i}--\${tone}\`]"><span>Tile ${i}</span>${player(i)}</div></template>
+<template><div :class="['aw-tile${i}', \`aw-tile${i}--\${tone}\`]"${FREE.has(i) ? ' :style="{ color }" v-bind="$attrs"' : ''}><span>Tile ${i}</span>${player(i)}</div></template>
 <style scoped>
 .aw-tile${i} { padding: 4px; }
 ${awkwardRules(`aw-tile${i}`)}
@@ -44,7 +52,9 @@ ${awkwardRules(`aw-tile${i}`)}
     names.push(figmaName(i));
   }
   edit(dir, 'figma/structure.snapshot.json', (c) => { for (const k of names) c[k] = { h: 24, defaultVariant: 'Tone=Quiet', variants: { 'Tone=Quiet': { h: 24 }, 'Tone=Loud': { h: 24 } } }; });
-  edit(dir, 'figma/props.snapshot.json', (c) => { names.forEach((k, i) => { c[k] = { nodeId: `90:${i}`, properties: { Tone: { type: 'VARIANT', defaultValue: 'Quiet', variantOptions: ['Quiet', 'Loud'] } }, annotations: [] }; }); });
+  edit(dir, 'figma/props.snapshot.json', (c) => { names.forEach((k, i) => { c[k] = { nodeId: `90:${i}`, properties: { Tone: { type: 'VARIANT', defaultValue: 'Quiet', variantOptions: ['Quiet', 'Loud'] }, ...(PAIRED.has(i) ? { Size: { type: 'VARIANT', defaultValue: 'Small', variantOptions: ['Small', 'Large'] } } : {}) }, annotations: [] }; }); });
+  // A paired tile: Figma draws every one of its four, so the pair is the code's alone.
+  edit(dir, 'figma/structure.snapshot.json', (c) => { names.forEach((k, i) => { if (PAIRED.has(i)) c[k] = { h: 24, defaultVariant: 'Tone=Quiet, Size=Small', variants: Object.fromEntries(['Quiet', 'Loud'].flatMap((t) => ['Small', 'Large'].map((s) => [`Tone=${t}, Size=${s}`, { h: 24 }]))) }; }); });
   edit(dir, 'ds-config.json', (c) => { names.forEach((k, i) => { c.componentFiles[k] = `components/AwTile${i}.vue`; }); });
   return { names, locate: (k) => { const i = names.indexOf(k); return i < 0 ? null : join(dir, 'components', `AwTile${i}.vue`); } };
 }
@@ -55,8 +65,9 @@ export function awkwardReact(dir, n = 200) {
     writeFileSync(join(dir, 'src', 'components', `aw-tile${i}.css`), `.aw-tile${i} { padding: 4px; }\n${awkwardRules(`aw-tile${i}`)}\n`);
     writeFileSync(join(dir, 'src', 'components', `AwTile${i}.jsx`), `import './aw-tile${i}.css';
 
-export function AwTile${i}({ tone = 'quiet' }) {
-  return <div className={\`aw-tile${i} aw-tile${i}--\${tone}\`}><span>Tile ${i}</span>${VIDEO.has(i) ? '<iframe title="How it works" src="https://www.youtube.com/embed/aw-intro" width={320} height={180} />' : ''}</div>;
+export function AwTile${i}(${PAIRED.has(i) ? `{ tone = 'quiet', size = 'small' }` : FREE.has(i) ? `{ tone = 'quiet', className = '', style, ...rest }` : `{ tone = 'quiet' }`}) {${PAIRED.has(i) ? `
+  if (tone === 'loud' && size === 'large') console.warn('AwTile${i}: a loud tile comes small only');` : ''}
+  return <div className={\`aw-tile${i} aw-tile${i}--\${tone}${FREE.has(i) ? ' \${className}' : ''}\`}${FREE.has(i) ? ' style={style} {...rest}' : ''}><span>Tile ${i}</span>${VIDEO.has(i) ? '<iframe title="How it works" src="https://www.youtube.com/embed/aw-intro" width={320} height={180} />' : ''}</div>;
 }
 `);
     names.push(`AwTile${i}`);
@@ -76,7 +87,10 @@ export class AwTile${i} extends LitElement {
     .aw-tile${i} { padding: 4px; }
 ${awkwardRules(`aw-tile${i}`)}
   \`;
-  @property({ reflect: true }) tone: 'quiet' | 'loud' = 'quiet';
+  @property({ reflect: true }) tone: 'quiet' | 'loud' = 'quiet';${PAIRED.has(i) ? `
+  @property({ reflect: true }) size: 'small' | 'large' = 'small';
+  willUpdate() { if (this.tone === 'loud' && this.size === 'large') console.warn('aw-tile-${i}: a loud tile comes small only'); }` : ''}${FREE.has(i) ? `
+  @property() color = '';` : ''}
   render() { return html\`<div class="aw-tile${i} aw-tile${i}--\${this.tone}"><span>Tile ${i}</span>${player(i)}</div>\`; }
 }
 `);
@@ -98,7 +112,11 @@ export function awkwardAngular(dir, n = 200) {
 ${awkwardRules(`aw-tile${i}`)}\`],
 })
 export class AwTile${i}Component {
-  @Input() tone: 'quiet' | 'loud' = 'quiet';
+  @Input() tone: 'quiet' | 'loud' = 'quiet';${PAIRED.has(i) ? `
+  @Input() size: 'small' | 'large' = 'small';
+  ngOnChanges() { if (this.tone === 'loud' && this.size === 'large') throw new Error('aw-tile-${i}: a loud tile comes small only'); }` : ''}${FREE.has(i) ? `
+  @Input() className = '';
+  @Input() color = '';` : ''}
 }
 `);
     names.push(`aw-tile-${i}`);
