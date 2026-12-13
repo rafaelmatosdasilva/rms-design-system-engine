@@ -384,5 +384,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-13-the-components-people-go-around` | The 25 guide tasks on Haiku (engine 6a13c079) | "The components people go around, ranked across the code and the design" |
 | `2026-12-13-merge-main-into-feat-values` | The 25 guide tasks on Haiku (engine ec87c9b9) | "Two tokens kept apart on purpose are never offered as a merge again" |
 | `2026-12-13-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine b325477d) | "Merge remote-tracking branch 'origin/main' into feat/components-gone-around" |
+| `2026-12-13-the-checks-record-is-created` | The 25 guide tasks on Haiku (engine da3eb19b) | "The checks record is created by --baseline, never by a question" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
