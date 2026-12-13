@@ -379,5 +379,7 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-11-products-by-repository-one-row` | The 25 guide tasks on Haiku (engine d816c4ab) | "Products by repository" |
 | `2026-12-12-the-truth-tests-make-their` | The 25 guide tasks on Haiku (engine 9f263efb) | "Which source is right, worked out from the evidence, with nobody asked" |
 | `2026-12-12-two-tokens-kept-apart-on` | The 25 guide tasks on Haiku (engine 94130488) | "Two tokens kept apart on purpose are never offered as a merge again" |
+| `2026-12-13-a-new-word-is-offered` | The 25 guide tasks on Haiku (engine ae8108d3) | "Tokens that give nothing, names held to the team's words, how far a token change reaches" |
+| `2026-12-13-alignment-joins-the-page-details` | The 25 guide tasks on Haiku (engine e2cc7792) | "The way back for a component one product holds, and alignment measured on the drawn page" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

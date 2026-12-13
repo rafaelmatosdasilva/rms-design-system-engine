@@ -278,6 +278,8 @@ Verdict: 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA
 ℹ️  Figma prop types → contracts/figma-props.d.ts: type a component's props with its <Name>FigmaProps so tsc shows prop drift.
 ℹ️  WordPress view → contracts/wordpress/theme.json: the tokens as its presets, 2 components as its styles, 2 style variations, for a team whose site is a WordPress theme (wordpress.theme for the patch).
 ℹ️  Decision status: 1 experimental  (llms.txt tells agents which one won and why)
+ℹ️  Left open: 12 decisions on 4 components that whoever builds from the contract makes alone (5 behaviour not said · 4 option not explained · 3 no limit). rms-design-system-engine --query <component> lists each.
+🎨 Open to restyling: 1 free input on 1 of 2 components. Each hands a design decision to every place that uses it.
 ℹ️  Prune candidates: 6 (leaner library = cheaper agent context). Advisory - decide keep or drop.
      1 group(s) of tokens with the same value written by hand · 5 token(s) only one component uses
      Run with --prune to list them.

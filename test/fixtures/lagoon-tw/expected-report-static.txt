@@ -198,6 +198,7 @@
 ℹ️  Specs view → contracts/specs: the 3 contracts in the open component specs format 0.39.0, for a team that specifies its components that way.
 ℹ️  Figma prop types → contracts/figma-props.d.ts: type a component's props with its <Name>FigmaProps so tsc shows prop drift.
 ℹ️  WordPress view → contracts/wordpress/theme.json: the tokens as its presets, 2 components as its styles, 2 style variations, for a team whose site is a WordPress theme (wordpress.theme for the patch).
+ℹ️  Left open: 11 decisions on 3 components that whoever builds from the contract makes alone (6 behaviour not said · 3 option not explained · 2 no limit). rms-design-system-engine --query <component> lists each.
 ℹ️  Prune candidates: 4 (leaner library = cheaper agent context). Advisory - decide keep or drop.
      1 group(s) of tokens with the same value written by hand · 3 token(s) only one component uses
      Run with --prune to list them.

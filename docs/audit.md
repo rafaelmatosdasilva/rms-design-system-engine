@@ -319,6 +319,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 - What breaks only in a combination of modes, such as dark on a phone.
 - Brands that pin a value they should inherit from the brand they extend.
 - Two components whose own rules are nearly the same.
+- Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
+- Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
+- How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
 - Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
@@ -331,7 +334,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
+- Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
+- Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
@@ -350,6 +355,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Hands a renamed prop or value back with its way across: the old name kept as a deprecated alias, a patch for each product and the version that removes it.
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
+- Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in fifteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
 ### Each value, patch and loop check
@@ -477,6 +483,14 @@ Advice on keeping the system's own token layer healthy as it grows (`🧭 System
 - One value held by tokens of two families (a space and a type size both 16px, a radius and a padding both 8px) is said to be chance, never offered as a merge: two decisions that agree today.
 - Tokens named by look (`blue-500`) rather than role, or after a product or brand (`harborNotes/accent`).
 - Aliases to a removed token, with the commit that removed it.
+- Tokens that give nothing, counted per component, so a system where every component writes every token again shows as it is:
+  - A component's token that says `var(--x)` with the same `--x` in every block that writes it (each mode, brand and variant) only repeats that token under a second name. One that differs anywhere is a handle, and stays.
+  - A token read in one place only, whose name says no role (`hero-special` rather than `hero-gap`), is one value with an official-looking name. A primitive (a colour step, a spacing step) is there to be pointed at, and is never one.
+- Token names held to the system's own words for what a token is for, its category and what tells two apart (`tokenWords` in `ds-config.json`):
+  - A mode inside a name (`text/dark`). A mode is switched in its collection, so the name says the role and each mode gives its value.
+  - A short form nobody can read (`brdr`, `clr`). The short forms every system shares (`bg`, `fg`, `sm`, `md`) are fine.
+  - A word no list has, offered as a proposal for the list, never an error, so the list grows on purpose. Only with `tokenWords` stated: a list nobody wrote is no list to hold a name to.
+  - A second word for one the list has (`cta` beside `action`, `muted` beside `subtle`) is the library's own rule, one idea one name.
 - A colour token the code mixes at 0%, so it never shows. A `color-mix()` gives all of the mix to the other colour, often an opacity token given to the wrong side. It is read through a stylesheet function that returns one, such as a Sass `@function`.
 - The token budget, the same colour written by hand in two tokens instead of one primitive (a pair kept apart on purpose is never one group), and tokens only one component uses.
 - The common set a system lacks:
@@ -524,7 +538,9 @@ What two or more products work around is the system asking for a change (`rms-de
 - When the same override (one component's one property) or the same detach repeats in two or more products, it becomes a proposal: what to change, where it was seen (file and line, or the screen) and the products that use the component, which the change would reach.
 - A person decides each one: `--proposal <id> --accept`, `--reject "<why>"` or `--research`, always with `--by "<who>"`. A rejection needs its reason.
 - Decisions are kept in `design-system-engine-proposals.json`. A rejected proposal is said in one line with its reason, never drafted again as new.
-- The full check says in one line, under the drift check, how many are open. The proposals are written to `handback/proposals.md`.
+- **The way back.** In a project with two products or more, a system component only one product uses (and that no other system component holds) is listed with that product and the date it began using it, from the history: promote it for a second product, send it back, or keep it. So is a component whose own code carries a product's name in its words, classes or keys. Accepting one sends it back to its product. A rejection keeps it in the system, its reason saying for whom. `proposals.wayBack: false` turns this part off.
+- Every proposal, either way, asks the same four questions: can what it knows of one product come out of it and be passed in, is it made of the system's tokens and components alone, would a second product use it as it is, and who keeps it once it is the system's.
+- The full check says in one line, under the drift check, how many are open, and in a second line how many components serve one product. The proposals are written to `handback/proposals.md`.
 
 #### System health report
 
@@ -565,11 +581,29 @@ Every token and code check can pass while the page a person opens is broken in w
 - **A font the browser stood in for**: the family a page names, against the font Chrome says it really drew with.
 - **The errors the page reports** as it draws.
 
+It measures alignment where a slip shows, as advice that never fails a page, and says only a near miss:
+
+- **A block off the layout grid**: the grid is read from the tokens (a `--…grid-columns` or `--…layout-columns` count and a `--…gutter`, with a margin if one is named), laid over the page's widest container held to a max-width. A block as wide as whole columns whose edge misses a column edge by more than 1.5px and less than half a gutter is said, with how far. A page whose tokens name no grid is never read against one.
+- **Cards that are not level**: in a row of cards of one class and one width, a part each card holds once (by its class) that sits at a different height in each.
+- **A panel's content off its edges**: in a dialog, drawer or sheet with a title, content whose left edge misses the title's by less than 12px, or whose right edge misses the close button's.
+- The control center's own pages are not measured for alignment: their layout is the template's.
+
 It also scrolls each page with Chrome's own wheel, never a script:
 
 - **A scroll trap**: a list that keeps the wheel once it reaches its end, so the page below it cannot be reached from there.
 - **A scroller too small to use**: less than two of its own lines shown, with more inside it.
 - **The page's end under a fixed bar**: its last words still hidden by a bar fixed to the bottom, however far it is scrolled.
+
+And it reads the details that make a screen feel unfinished, none of which fails a rule the engine holds elsewhere. They are advice: said under their own line, after the faults, and they never fail a page or rate a product's health.
+
+- **A corner inside a corner** whose radius does not follow from the outer one less the gap between them (16px outside, 12px in, 4px inside), so the two curves are not one curve.
+- **A hover look set outside a hover-capable media query** (`@media (hover: hover)`), which a touch screen keeps after a tap.
+- **Figures that shift width as they change**: a table column, a price or a counter set in digits of unequal width, measured in the element's own font, where tabular figures would hold still.
+- **A transition on every property** (`transition: all`), so a colour scheme switch or a layout change moves too.
+- **Light and dark switched by two mechanisms at once**: a `prefers-color-scheme` rule beside a switch on the root (`data-theme`, a dark class), so where they disagree part of the page draws in the other mode. A scheme rule written only for a page with no switch set (`:root:not([data-theme])`) is the two working as one.
+- **A component that sets a margin on its own root**: a rule of one class with a margin that is neither 0 nor auto, so the parent that lays it out cannot own the gaps between its children.
+
+They are read on a team's pages: the control center's own pages, whose look is the template's, are not read for them.
 
 **Each check proves itself first.** Before a page is read, every check is tried on a page planted with exactly its fault. A check that misses its own fault is said as not proved on that run, and what it found is left out rather than shown as a pass.
 
@@ -663,6 +697,24 @@ See [Who decides](documentation.md#who-decides) for what the Documentation page 
 #### Brands that pin what they inherit
 
 For a system with brands (Figma's extended collections), System health lists each value a brand sets exactly as it inherits it from the brand it extends. It changes nothing today, and pins the value: the brand no longer follows when its parent changes it. Keep each the brand must hold and remove the rest. A brand may set any variable, a component's own and ones nothing reads yet included; that is never listed. Advice, never a failure.
+
+### How far a change to the tokens reaches
+
+The same edit is cheap in one place and costly in another, and this says which before it merges.
+
+```bash
+rms-design-system-engine --change-reach [--base <ref>] [--markdown <file>]
+```
+
+- **Read twice.** The theme as it was at the base (your branch's, else the last commit) and as it is now.
+- **Each combination on its own.** Every brand by every mode, and each breakpoint or media layer, is resolved with every `var()` followed to its value. A component's own block is the component's, not a variation.
+- **Counted.** How many of those resolved sets have a value that moved.
+- **One of three kinds**, each with what it asks for:
+  - It adds, renames or removes a name every variation has to answer, or a variation itself: announce it, and give it a version.
+  - It moves a value every variation inherits: test each combination it reaches.
+  - It touches only the values one variation sets for itself: it goes through as usual.
+- **The trend.** Each change read is kept with its kind. When most of the recent ones add, rename or remove names, it says the alias layer is unfinished, since changes keep reaching every variation.
+- `--judge-change` says the same first, before the second model's answers, and `--markdown` writes it for the pull request. Counted, never asked of a model, and it never fails a run.
 
 ### In your apps' code
 

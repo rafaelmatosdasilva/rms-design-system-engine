@@ -2,7 +2,7 @@
 // clean page has none, and a check that misses its planted fault is said as not proved, its findings left out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, PLANTED, prove, renderFaults, faultLines, faultLine } from '../lib/render-faults.mjs';
+import { KINDS, DETAIL_KINDS, PLANTED, prove, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
 import { findChrome, launchChrome, connectCDP } from '../lib/cdp.mjs';
 
 const chrome = findChrome({ playwright: true });
@@ -44,6 +44,58 @@ test('the planted page names each fault where it is', { skip, timeout: 120000 },
     assert.equal(by('scrollsqueezed')[0]?.where, '.thin');
     assert.equal(by('endhidden')[0]?.bar, '.bar');
     assert.match(faultLines(r).join('\n'), /the page reported an error: TypeError/);
+    // The details that make a screen feel unfinished, each where it was planted, advisory.
+    assert.deepEqual(by('nestedcorner').map((f) => [f.where, f.in, f.outer, f.gap, f.inner, f.want]), [['.inner', '.nest', 16, 12, 12, 4]]);
+    assert.equal(by('stickyhover')[0]?.selector, '.hov:hover');
+    assert.equal(by('stickyhover')[0]?.property, 'background-color');
+    assert.equal(by('shiftingfigures')[0]?.where, '.figures');
+    assert.ok(by('shiftingfigures')[0]?.by > 1, 'digit 1 is drawn wider than 0 on the planted page');
+    assert.equal(by('transitionall')[0]?.where, '.moving');
+    assert.equal(by('twothemes')[0]?.by, '[data-theme="dark"]');
+    assert.deepEqual(by('rootmargin').map((f) => f.where), ['.tile'], 'only the planted class, not the page\'s own layout margins');
+    for (const k of DETAIL_KINDS) assert.ok(by(k).every((f) => f.detail), `${k} is a detail`);
+    assert.equal(faultsOf(r).length + detailsOf(r).length, r.findings.length);
+    const lines = faultLines(r);
+    const at = lines.findIndex((l) => /^9 details that make a screen feel unfinished \(advisory\):$/.test(l));
+    assert.ok(at > 0, lines.join('\n'));
+    assert.ok(lines.slice(at + 1, at + 10).every((l) => l.startsWith('   ')), 'the details are indented under their line, after the faults');
+    assert.match(lines.slice(at + 1, at + 10).find((l) => /\.inner rounds/.test(l)) ?? '', /\.inner rounds its top left corner 12px inside \.nest, whose 16px corner is 12px away: a corner inside a corner follows the outer one less the gap, 4px here/);
+  });
+});
+
+test('the details are left out where asked, findings and proof alike', { skip, timeout: 120000 }, async () => {
+  await withPage(PLANTED, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], details: false });
+    assert.deepEqual(r.findings.filter((f) => DETAIL_KINDS.includes(f.kind)), []);
+    assert.deepEqual(r.proved.filter((k) => DETAIL_KINDS.includes(k)), []);
+    assert.ok(r.findings.some((f) => f.kind === 'clippedshadow'), 'the faults are still read');
+  });
+});
+
+test('a detail is read only where it holds: a hover inside its media query, tabular figures, a corner that follows, one theme switch, a margin on a parent', { skip, timeout: 120000 }, async () => {
+  const page = `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}
+@font-face{font-family:"Dse Test Wide One";src:local("Arial"),local("Helvetica"),local("Helvetica Neue"),local("Liberation Sans"),local("DejaVu Sans"),local("Roboto"),local("Noto Sans"),local("Ubuntu"),local("Segoe UI");unicode-range:U+0031;size-adjust:160%}
+main{display:grid;gap:16px;padding:20px}
+.nest{border-radius:16px;padding:12px;background:#ddd;width:200px}.nest .inner{border-radius:4px;background:#999;height:40px}
+.far{border-radius:16px;padding:24px;background:#ddd;width:200px}.far .inner{border-radius:0;background:#999;height:40px}
+@media (hover:hover){.hov:hover{background:#036;color:#fff}}
+.moving{transition:background-color .3s,color .3s}
+:root:not([data-theme]) .themed{background:#eee}@media (prefers-color-scheme:dark){:root:not([data-theme]) .themed{background:#111}}
+[data-theme="dark"] .themed{background:#000}
+.figures{font-family:"Dse Test Wide One",sans-serif;font-variant-numeric:tabular-nums}
+.card{margin:0;padding:8px}
+</style></head><body><main>
+<div class="nest"><div class="inner">Nested</div></div>
+<div class="far"><div class="inner">Far inside</div></div>
+<button class="hov">Hover</button>
+<div class="moving">Moving</div>
+<div class="themed">Themed</div>
+<div class="card">Card</div>
+<table><tr><td class="figures">1,234.50</td><td>Plain words</td></tr></table>
+</main></body></html>`;
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Phone', px: 360 }, { name: 'Desktop', px: 1024 }], schemes: ['light', 'dark'] });
+    assert.deepEqual(detailsOf(r).map(faultLine), []);
   });
 });
 
@@ -80,7 +132,7 @@ test('a field flush with the foot of a panel that scrolls has its ring cut; a pa
 });
 
 test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
-  const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);margin:24px;padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
+  const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}main{padding:24px}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
   await withPage(clean, async (send, sessionId) => {
     const r = await renderFaults(send, sessionId, { widths: [{ name: 'Phone', px: 360 }, { name: 'Desktop', px: 1024 }], schemes: ['light', 'dark'] });
     assert.deepEqual(r.findings.map(faultLine), []);
@@ -152,4 +204,41 @@ test("a product's health says whether its pages draw whole, from what the drawn 
   assert.ok(mixed.evidence.some((e) => e === 'shop/cart.html: scrolltrap, .list'));
   assert.ok(mixed.unseen.some((u) => /not proved on this run: fallbackfont/.test(u)));
   assert.equal(row({ pages: [], why: 'no Chrome' }).rating, null);
+});
+
+test('alignment on the planted page: the block off the grid, the uneven cards and the panel\'s content are each named', { skip, timeout: 120000 }, async () => {
+  await withPage(PLANTED, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    const by = (k) => r.findings.filter((f) => f.kind === k);
+    assert.deepEqual(by('offgrid').map((f) => [f.where, f.side, f.off]), [['.grid-b', 'left', 3]]);
+    assert.deepEqual(by('cardsuneven').map((f) => [f.where, f.parts.map((x) => x.part)]), [['.card', ['.card-action']]]);
+    assert.deepEqual(by('panelinset').map((f) => [f.where, f.side, f.off, f.against]), [['.sheet-body', 'left', 4, '.sheet-title']]);
+    const words = faultLines(r).join('\n');
+    assert.match(words, /\.grid-b "Three pixels off": its left edge is 3px off the layout grid \(12 columns, 24px gutters\)/);
+    assert.match(words, /\.sheet-body "Body words" in \.sheet misses the left edge of its title \(\.sheet-title\) by 4px/);
+    assert.ok(!words.includes(';'));
+  });
+});
+
+test('alignment has a tolerance: a sub-pixel, a block placed far from the grid, a page with no grid, cards alike and a panel on its edges say nothing', { skip, timeout: 120000 }, async () => {
+  const page = ({ grid = true, nudge = 0.8, far = false }) => `<!doctype html><html><head><style>${grid ? ':root{--layout-columns:12;--layout-gutter:24px}' : ''}
+    body{margin:0;font:16px sans-serif}</style></head><body><div class="frame" style="max-width:600px">
+    <div class="row" style="display:flex"><div class="a" style="flex:none;width:80px">A</div><div class="b" style="flex:none;margin-left:${far ? 38 : 24 + nudge}px;width:184px">B</div></div>
+    <div class="cards" style="display:flex;gap:16px"><div class="card" style="width:150px;display:grid;grid-template-rows:4em auto"><p class="card-title" style="margin:0">Short</p><button class="card-action">Go</button></div>
+    <div class="card" style="width:150px;display:grid;grid-template-rows:4em auto"><p class="card-title" style="margin:0">A longer title over two lines</p><button class="card-action">Go</button></div></div>
+    <div role="dialog" class="sheet" style="position:relative;width:300px"><h2 style="margin:0 0 0 24px">Title</h2><button aria-label="Close" style="position:absolute;right:24px;top:0">×</button><p class="body" style="margin:0 24px">Body</p></div>
+    </div></body></html>`;
+  for (const opts of [{}, { far: true }, { grid: false, nudge: 3 }]) {
+    await withPage(page(opts), async (send, sessionId) => {
+      const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], scroll: false });
+      assert.deepEqual(r.findings.filter((f) => ['offgrid', 'cardsuneven', 'panelinset'].includes(f.kind)), [], JSON.stringify(opts));
+    });
+  }
+  // The same page with the block 3px off and the grid named: it is said. With details: false (the control center's own pages), it is not.
+  await withPage(page({ nudge: 3 }), async (send, sessionId) => {
+    const on = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], scroll: false });
+    assert.deepEqual(on.findings.filter((f) => f.kind === 'offgrid').map((f) => f.where), ['.b']);
+    const off = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], scroll: false, details: false, proof: { proved: new Set(KINDS), missed: [] } });
+    assert.deepEqual(off.findings.filter((f) => f.kind === 'offgrid'), []);
+  });
 });

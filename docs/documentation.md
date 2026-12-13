@@ -466,9 +466,37 @@ Each build of the control center compares the contracts with the ones the last b
 An agent that sees `Size="M"` and `Icon="true"` in a contract will put both on one instance, even when no variant in Figma has both. The engine writes such pairs into the contract as `neverTogether`:
 
 - From Figma: each option is drawn in some variant, but no variant draws the two together. When the pair empties more than one variant of the grid, the variant-grid check stops calling those a missing variant. One empty cell of a two-axis grid could be either, so it is still asked about, and other gaps still are.
+- From the code: a props type made of several combinations, where no combination takes both (`{ variant: 'link'; size?: never } | { variant: 'solid'; size?: 'm' | 'l' }`), in Vue's `defineProps` and React's props alike. A check the component makes as it runs, that throws or warns when the two are set together (`if (this.size === 'xs' && this.icon) throw …`), in Angular, Lit, a plain custom element or React.
+- From your stories: a control shown only on a condition of another (`argTypes.icon.if = { arg: 'size', neq: 'xs' }`).
+- From your written page: a line that says never, don't or avoid and names two options in the code's form (``Never use `size="xs"` with `icon`.``).
 - From your team: list them in `contract.authored.json` as `"neverTogether": [{ "props": { "Size": "M", "Icon": "true" }, "why": "the icon does not fit" }]`.
 
-The pair goes everywhere an agent looks: under the component in `llms.txt`, in its `--query` answer, in `--check-ui` and in the edit check, which names the pair in the code's own prop names (Vue, React, Angular and Web Components alike). In the control center, the Playground greys out an option that would make the pair. Pairs that live only in the code, such as a TypeScript union, are not read yet.
+Each pair says where it was read, and your team's word comes first. The pair goes everywhere an agent looks: under the component in `llms.txt`, in its `--query` answer, in `--check-ui` and in the edit check, which names the pair in the code's own prop names (Vue, React, Angular and Web Components alike). In the control center, the Playground greys out an option that would make the pair.
+
+### What a contract leaves open
+
+A contract is finished when two people building from it, each on their own, would end with the same component. Wherever it says nothing, each of them decides, and so does an agent. The engine lists those places in the contract as `leftOpen`, read from what the contract and the code say. Nobody is asked anything.
+
+- **No default:** a prop that takes one of several options and names none as the default.
+- **Open value:** a prop that takes any text or number, with no set of values, and is not content such as a label.
+- **State not listed:** a state its role is built with (a button's focus and disabled, a field's invalid) that the contract does not list.
+- **Behaviour not said:** what its role raises that nothing written answers, such as where the focus goes when it closes.
+- **No limit:** a slot or a label with no length, number of lines or overflow said.
+- **Option not explained:** an option that nothing written says when to pick.
+- **Rule without a reason:** a rule of its page that gives no reason and points at no decision.
+
+The run counts them by kind. `llms.txt` and `--query` list them under the component, and tell an agent to say which way it chose rather than choose silently.
+
+### How open a component is to restyling
+
+A free input hands one of the system's decisions to every place that uses the component: a class name, a style, a colour or a padding taken as text, or every other prop passed on to its root (React's `{...rest}`, Vue's `v-bind="$attrs"`). A closed input keeps the decision in the system: one of a set of named options, or on and off. Closed inputs are also what lets a type check refuse a value nobody designed.
+
+- **Counted per component** from its own code, in Vue, React, Angular and Web Components alike, into its contract as `restyle`.
+- **Warned about** when a component accepts almost anything: two free inputs or more, and no fewer than its named options.
+- **Kept with a reason** where a component needs one: `"freeInputs": { "className": "placed by the page grid" }` under it in `contract.authored.json`. It is still counted, never warned about.
+- **Seen over time:** each run keeps one point a day in `restyle-openness.json`, the library's free and closed inputs and each component's free ones.
+
+`llms.txt` and `--query` name each component's free inputs and tell an agent to prefer its named options.
 
 ### What the specs are checked for
 

@@ -1575,6 +1575,12 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-vitem:is(:hover, :focus-visible):not([aria-disabled="true"]):not([aria-checked="true"]) { background: var(--cc-hover-fill); }
 .pg-vitem:focus-visible { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }
 .cc-dd-option.pg-vitem[aria-disabled="true"] { color: var(--cc-text-2); cursor: default; }
+/* An option a pair rules out, in the page's menus: its name struck through, its reason under it. */
+.cc-select-list .cc-dd-option[aria-disabled="true"] { color: var(--cc-text-2); cursor: default; }
+:is(.cc-select-list .cc-dd-option[aria-disabled="true"] .cc-dd-name, .cc-dd-option.pg-vitem[data-never] > span:first-child) { text-decoration: line-through; }
+.pg-vlist .cc-dd-option.pg-vitem[data-never] { flex-wrap: wrap; }
+.pg-vlist .cc-dd-option.pg-vitem[data-never] > .cc-dd-note { flex-basis: 100%; }
+.cc-dd-option .cc-dd-note { display: block; font-size: var(--cc-xs); color: var(--cc-text-2); }
 /* A phone's bar (the owner's, 9 December 2026): the menu at its left, the theme in its middle, the search one small icon at
    its right that opens over the whole bar while you type in it. */
 @media (max-width: 720px) {
