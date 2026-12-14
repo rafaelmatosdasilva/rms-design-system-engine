@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: MCP: what the audit tool writes, merged with main (continuous evaluation)
+
+What changed since the entry below (engine 23b1e64c): usage.md as merged: the MCP section's eight tools beside main's changes. The guide changed in `cookbook/burndown.md`, `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `5c79b4c9b52a` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md c302bc64` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md feb7503c` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md fdfb0e46` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine 82866ab3 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.051 | 0.051 |
+| Input a run | 87k | 85k |
+| Turns a run | 3.4 | 3.2 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 85k a run against 87k, in 3.2 turns against 3.4. no task changed state, and no run moved: the same result. Records: `records/mcp-writes-truth-merged`.
+
 ## 2026-12: MCP: what the audit tool writes (continuous evaluation)
 
 What changed since the entry below (engine ecf553c3): usage.md's MCP section lists all eight tools and says what the audit tool commits. The guide changed in `reference/config.md`, `reference/usage.md`.

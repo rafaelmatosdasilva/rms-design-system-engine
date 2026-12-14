@@ -388,5 +388,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-13-the-checks-record-is-created` | The 25 guide tasks on Haiku (engine da3eb19b) | "The checks record is created by --baseline, never by a question" |
 | `mcp-writes-truth` | The 25 guide tasks on Haiku (engine 23b1e64c) | "MCP: what the audit tool writes" |
 | `2026-12-14-running-pages-a-route-of` | The 25 guide tasks on Haiku (engine 9ab5947e) | "Running pages: a route of their own, a test folder through tempDir, the lint count at 45" |
+| `mcp-writes-truth-merged` | The 25 guide tasks on Haiku (engine 82866ab3) | "MCP: what the audit tool writes, merged with main" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
