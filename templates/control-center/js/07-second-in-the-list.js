@@ -1908,7 +1908,8 @@
         // Said as what a person does: an option when only the engine's reading backs it (the owner's, 12 November 2026).
         var head = x.kind === 'rewrite' ? (x.quiet ? 'Also rewrite this rule (optional)' : 'Rewrite this rule') : (x.quiet ? 'Also check this rule automatically? (optional)' : 'Check this rule automatically?');
         var plainRule = String(x.rule || '').replace(/`([^`]*)`/g, '$1');
-        return ilItem(head, '<span class="pg-par-val">“' + esc(plainRule) + '”</span><span class="cc-il-text">' + esc(x.kind === 'rewrite' ? 'It would then read: ' + to : x.inWords ? 'If yes, on every change the engine checks that ' + x.inWords + '. If no, it stays written guidance and is not asked again.' : 'The engine would then check that ' + to.charAt(0).toLowerCase() + to.slice(1)) + '</span>' + (why ? '<span class="cc-il-source">' + esc(why) + '</span>' : '') + ilAnsweredBy(x),
+        var said = x.kind === 'rewrite' ? ['It would then read: ' + to] : x.inWords ? ['If yes, on every change the engine checks that ' + x.inWords + '.', 'If no, it stays written guidance and is not asked again.'] : ['The engine would then check that ' + to.charAt(0).toLowerCase() + to.slice(1)];
+        return ilItem(head, '<span class="pg-par-val">“' + esc(plainRule) + '”</span>' + said.map(function (w) { return '<span class="cc-il-text">' + esc(w) + '</span>'; }).join('') + (why ? '<span class="cc-il-source">' + esc(why) + '</span>' : '') + ilAnsweredBy(x),
           { approve: says(a[0], x), change: 'Change ' + q(x.proposal) + ': ask me for my words', changeTo: 'Change ' + q(x.proposal) + ' to "{to}"', drop: says(a[1], x) }, def, { edit: to, tips: { approve: a[0].does, drop: a[1].does } });
       };
       var askItem = function (x) {
