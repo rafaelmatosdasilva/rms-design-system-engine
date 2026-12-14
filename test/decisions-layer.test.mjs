@@ -98,7 +98,7 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // and each widens to its longest words, so a long name never runs under the next column
   assert.match(tpl, /fitCol\('cc-dec-affects', list\.map\(aboutOf\)\) \+ fitCol\('cc-dec-kind', list\.map\(decKind\)\)/);
   assert.match(tpl, /calc\(' \+ n \+ 'ch \+ var\(--cc-space-m\) \* 2\)/);
-  assert.match(tpl, /guard: \{ choice: 'Checked on every change', ruledOut: 'Guidance only, not checked' \}/);
+  assert.match(tpl, /guard: \{ choice: 'Checked on every change', ruledOut: 'Not checked automatically' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
   assert.match(tpl, /\+ panelCard\('Outcome', line\(decKind\(d\)\)\)/);
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
@@ -130,19 +130,13 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);
 });
 
-test('the Decisions page is a log: a row for each change, one summary a day for the rules kept as guidance, Changes only on at first', () => {
+test('the Decisions page lists every decision in one table: what changed first, then each rule kept as guidance', () => {
   const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
-  // An answer that changed nothing is quiet: it joins the day's summary, a row of its own for the day and the person.
+  // A rule the team chose not to check is quiet: it comes after every change, and nothing is folded or summed up.
   assert.match(tpl, /var quiet = function \(d\) \{ return d\.ofRule && d\.reads === 'ruledOut'; \};/);
-  assert.match(tpl, /var k = dayOf\(d\) \+ '\|' \+ \(d\.by \|\| ''\);/);
-  // Newest first, the changes and the summaries in one list.
-  assert.match(tpl, /items\.sort\(function \(a, b\) \{ return String\(b\.at\)\.localeCompare\(String\(a\.at\)\); \}\);/);
-  // Changes only, on at first, leaves the summaries out.
-  assert.match(tpl, /chips: sums\.length \? \[\{ key: 'change', label: 'Changes only' \}\] : \[\]/);
-  assert.match(tpl, /var co = sec\.querySelector\('\.cc-chip\[data-chip="change"\]'\); if \(co\) co\.click\(\);/);
-  // A summary speaks of the one thing the Affects filter picked, and its panel lists that one's rules alone.
-  assert.match(tpl, /title: only \? only \+ ': ' \+ plural\(n, 'rule stays', 'rules stay'\)/);
-  assert.match(tpl, /compsOf\(sm, only\)\.map\(function \(c\) \{ return panelCard\(\{ html: esc\(c\[0\]\) \+ countHTML\(c\[1\]\.length\) \}/);
-  // No row folds open in the table: a summary opens the side panel.
-  assert.doesNotMatch(tpl, /data-dec-group/);
+  assert.match(tpl, /var listed = rows\.filter\(function \(d\) \{ return !quiet\(d\); \}\)/);
+  // Two counts above the table filter it to one part.
+  assert.match(tpl, /\{ key: 'change', label: 'Changes', n: /);
+  assert.match(tpl, /\{ key: 'quiet', label: 'Not checked', n: /);
+  assert.doesNotMatch(tpl, /data-dec-sum|data-dec-group/);
 });

@@ -13,7 +13,7 @@
   var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
   // An answer on a rule of the intent layer says its kind in plain words (the owner's, 14 December 2026): whether the
   // engine checks the rule by itself or not, or whether it is rewritten, never "Ruled out" beside a rule that stands.
-  var DEC_RULE_KIND = { guard: { choice: 'Checked on every change', ruledOut: 'Guidance only, not checked' }, rewrite: { choice: 'Rewritten', ruledOut: 'Not rewritten' } };
+  var DEC_RULE_KIND = { guard: { choice: 'Checked on every change', ruledOut: 'Not checked automatically' }, rewrite: { choice: 'Rewritten', ruledOut: 'Not rewritten' } };
   var decKind = function (d) { return (d.ofRule && d.rule && DEC_RULE_KIND[d.ruleKind] && DEC_RULE_KIND[d.ruleKind][d.reads]) || DEC_KIND[d.reads]; };
   var decKey = function (d) { return 'dec:' + d.key; };
   // The address of a decision's card, for Activity's row and every other place that names one.
@@ -763,7 +763,7 @@
     });
     sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-prod-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
     var nOf = function (st) { return LIST.filter(function (x) { return stateOf(x) === st; }).length; };
-    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current'), dot: 'match' }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, null); return i >= 0; };
@@ -967,7 +967,7 @@
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-req-row]')); });
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-req-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
       var nOf = function (st) { return list.filter(function (x) { return x.status === st; }).length; };
-      pageBar(scope, { said: 'requests', chips: [{ key: 'new', label: 'New', n: nOf('new'), dot: 'figma' }, { key: 'look again', label: 'Look again', n: nOf('look again'), dot: 'differs' }, { key: 'decided', label: 'Decided', n: nOf('decided'), dot: 'match' }, { key: 'built', label: 'Built', n: nOf('built'), dot: 'match' }, { key: 'closed', label: 'Closed', n: nOf('closed') + nOf('merged'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+      pageBar(scope, { said: 'requests', chips: [{ key: 'new', label: 'New', n: nOf('new'), dot: 'figma' }, { key: 'look again', label: 'Look again', n: nOf('look again'), dot: 'differs' }, { key: 'decided', label: 'Decided', n: nOf('decided') }, { key: 'built', label: 'Built', n: nOf('built') }, { key: 'closed', label: 'Closed', n: nOf('closed') + nOf('merged'), dot: 'figma' }].filter(function (c) { return c.n; }) });
     };
     var openKey = function (key) { var i = REQ.findIndex(function (x) { return reqKey(x) === key; }); if (i >= 0) reqPanel(i, null); return i >= 0; };
     sec.insertAdjacentHTML('beforeend', tableHTML(REQ));
@@ -2319,68 +2319,21 @@
     var wire = function (scope, list, more) {
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-dec-row]')); });   // a component's name: below
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
-      filterBar(scope, { total: list.length, said: 'decisions', chips: (more || {}).chips, cols: [{ key: 'affects', label: 'Affects', multi: true, order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', multi: true, order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Checked on every change', 'Guidance only, not checked', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', multi: true, find: true }] });   // in the columns' order: the system first, then each name A to Z
+      filterBar(scope, { total: list.length, said: 'decisions', chips: (more || {}).chips, cols: [{ key: 'affects', label: 'Affects', multi: true, order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', multi: true, order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Checked on every change', 'Not checked automatically', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', multi: true, find: true }] });   // in the columns' order: the system first, then each name A to Z
     };
-    var openKey = function (key) { var sm = /^sum:(\d+)$/.exec(key || ''); if (sm && typeof sumPanel === 'function') { sumPanel(+sm[1], null); return true; } var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
-    // A log of what was decided, newest first, for a manager, a product owner or the team looking back (the owner's,
-    // 14 December 2026). Each decision of the team is a row, and so is each rule now checked or rewritten. The answers
-    // that changed nothing (a rule kept as guidance, a rewording turned down) are one row for each day and person that
-    // gave them, which opens the side panel listing them by component. Changes only, on at first, leaves those out.
+    var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
+    // Every decision, one table (the owner's, 14 December 2026: a manager, a product owner and the team read it as the
+    // record of what was decided). What changed something comes first: a decision of the team, a rule now checked on
+    // every change. Then each rule the team chose to keep as written guidance only. Each part newest first. Two counts
+    // above the table, Changes and Not checked, filter it to one part, and nothing is folded or summed up.
     var quiet = function (d) { return d.ofRule && d.reads === 'ruledOut'; };
-    var dayOf = function (d) { return String(d.at || '').slice(0, 10); };
-    var sums = [], sumAt = {};
-    rows.forEach(function (d) { if (!quiet(d) || d.status === 'replaced') return; var k = dayOf(d) + '|' + (d.by || ''); if (!sumAt[k]) { sumAt[k] = { at: d.at, by: d.by, list: [] }; sums.push(sumAt[k]); } sumAt[k].list.push(d); });
-    var compsOf = function (sm, only) { var by = {}, order = []; sm.list.forEach(function (d) { var c = aboutOf(d); if (only && c !== only) return; if (!by[c]) { by[c] = []; order.push(c); } by[c].push(d); }); return order.map(function (c) { return [c, by[c]]; }).sort(function (a, b) { return b[1].length - a[1].length; }); };
-    var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
-    // What a summary says, for every component in it or for the one the Affects filter picked.
-    var sumWords = function (sm, only) {
-      var cs = compsOf(sm, only), n = cs.reduce(function (t, c) { return t + c[1].length; }, 0);
-      var rw = cs.some(function (c) { return c[1].some(function (d) { return d.ruleKind === 'rewrite'; }); });
-      return { title: only ? only + ': ' + plural(n, 'rule stays', 'rules stay') + ' as written guidance' : 'Rules of ' + plural(cs.length, 'component', 'components') + ' stay as written guidance', sub: plural(n, 'rule', 'rules') + ' reviewed, none checked automatically' + (rw ? ' or reworded' : '') };
-    };
-    var uniqOf = function (xs) { return xs.filter(function (x, i) { return x && xs.indexOf(x) === i; }); };
-    var sumRowHTML = function (sm, i) {
-      var w = sumWords(sm);
-      return '<tr class="cc-row-open" tabindex="0" data-dec-sum="' + i + '" data-f data-f-affects="' + esc(uniqOf(sm.list.map(aboutOf)).join('|')) + '" data-f-kind="' + esc(uniqOf(sm.list.map(decKind)).join('|')) + '" data-f-by="' + esc(sm.by || 'Not known') + '">'
-        + '<td><strong data-sum-title>' + esc(w.title) + '</strong><span class="pg-par-val" data-sum-sub>' + esc(w.sub) + '</span></td>'
-        + '<td><span class="pg-dim" data-sum-on>' + esc(plural(compsOf(sm).length, 'component', 'components')) + '</span></td><td>' + esc(uniqOf(sm.list.map(decKind)).join(', ')) + '</td>'
-        + '<td data-at="' + esc(sm.at || '') + '">' + (sm.at ? esc(dayShort(sm.at)) : '<span class="pg-dim">Not known</span>') + '</td>'
-        + '<td>' + (sm.by ? esc(sm.by) : '<span class="pg-dim">Not known</span>') + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
-    };
-    var pickedAffects = function () { var b = sec.querySelector('.cc-chip--menu[data-fg="affects"] .cc-chip-word'), w = b ? b.textContent : ''; return w && w !== 'All' ? w : ''; };
-    var sumPanel = function (i, from) {
-      var sm = sums[i]; if (!sm) return;
-      var only = pickedAffects(), w = sumWords(sm, only);
-      var m = panelShell('cc-dec-panel', 'Decisions'); m._key = 'sum:' + i;
-      var item = function (d) { return '<p class="cc-il-line"><a class="cc-uses-link" href="#decisions" data-dec-item="' + rows.indexOf(d) + '">' + esc(shortOf(d)) + '</a></p>'; };
-      var body = panelCard('What was decided', line('These rules stay written guidance that people and agents read. Nothing checks them automatically, and the engine does not offer them again.'), { lead: true })
-        + compsOf(sm, only).map(function (c) { return panelCard({ html: esc(c[0]) + countHTML(c[1].length) }, c[1].map(item).join('')); }).join('')
-        + panelCard('Date', sm.at ? line(dayShort(sm.at)) : '') + panelCard('Decided by', sm.by ? line(sm.by) : '');
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Decisions'], title: w.title, body: body });
-      panelShow(m, from);
-    };
-    var shown = rows.filter(function (d) { return !quiet(d) || d.status === 'replaced'; });
-    var items = shown.map(function (d) { return { at: d.at || '', d: d }; }).concat(sums.map(function (sm, i) { return { at: sm.at || '', sm: i }; }));
-    items.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
-    var logHTML = function () { return tableHTML([]).replace('</tbody>', items.map(function (x) { return x.d ? rowHTML(x.d, rows.indexOf(x.d)).replace('data-f ', 'data-f data-f-change="1" ') : sumRowHTML(sums[x.sm], x.sm); }).join('') + '</tbody>'); };
+    var stampOf = function (d) { return String(d.at || ''); };
+    var listed = rows.filter(function (d) { return !quiet(d); }).sort(function (a, b) { return stampOf(b).localeCompare(stampOf(a)); })
+      .concat(rows.filter(quiet).sort(function (a, b) { return stampOf(b).localeCompare(stampOf(a)); }));
+    var logHTML = function () { return tableHTML([]).replace('</tbody>', listed.map(function (d) { return rowHTML(d, rows.indexOf(d)).replace('data-f ', 'data-f ' + (quiet(d) ? 'data-f-quiet="1" ' : 'data-f-change="1" ')); }).join('') + '</tbody>'); };
     sec.insertAdjacentHTML('beforeend', logHTML());
     sec._openKey = openKey;
-    wire(sec, rows, { chips: sums.length ? [{ key: 'change', label: 'Changes only' }] : [] });
-    // Changes only is on at first, when there is a quiet row to leave out.
-    var co = sec.querySelector('.cc-chip[data-chip="change"]'); if (co) co.click();
-    // The Affects filter picks one thing: each summary then speaks of that one alone.
-    sec.addEventListener('cc-filter', function () {
-      var only = pickedAffects();
-      Array.prototype.forEach.call(sec.querySelectorAll('tr[data-dec-sum]'), function (tr) {
-        var sm = sums[+tr.getAttribute('data-dec-sum')], w = sumWords(sm, only);
-        tr.querySelector('[data-sum-title]').textContent = w.title; tr.querySelector('[data-sum-sub]').textContent = w.sub;
-        tr.querySelector('[data-sum-on]').textContent = only || plural(compsOf(sm).length, 'component', 'components');
-      });
-    });
-    sec.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; var tr = e.target.closest('tr[data-dec-sum]'); if (tr) sumPanel(+tr.getAttribute('data-dec-sum'), tr); });
-    sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-sum]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); sumPanel(+tr.getAttribute('data-dec-sum'), tr); } });
-    // A rule listed in a summary's panel opens its own card.
-    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-dec-item]'); if (!a) return; e.preventDefault(); panel(+a.getAttribute('data-dec-item'), a); });
+    wire(sec, rows, { chips: rows.some(quiet) ? [{ key: 'change', label: 'Changes', n: rows.filter(function (d) { return !quiet(d); }).length }, { key: 'quiet', label: 'Not checked', n: rows.filter(quiet).length }] : [] });
     // A component's name, in a row or a card, opens its page in the side panel. Inside that panel's own page, the link
     // simply goes to it, as it is the page shown.
     document.addEventListener('click', function (e) {
