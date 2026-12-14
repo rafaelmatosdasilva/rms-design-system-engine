@@ -1435,10 +1435,14 @@ An agent with no shell (a prototyping tool, a chat assistant) reaches the engine
 `claude mcp add design-system -- node <install folder>/mcp.mjs --project=<the project's folder>` (any MCP client
 starts it the same way, over stdio). Its tools run the same commands in the project and hand back the text they print:
 `query` (`terms`: what `--query` prints), `catalog` (`for`, `answered`, `detail`: what `--prototype --catalog` prints),
-`check_ui` (`file`: what `--check-ui` prints, for a generated UI in JSON or a page) and `summary` (the last audit's
-summary). In what they hand back, each command they cover is said as the tool (`the query tool (terms: chip)`), and a
-command none covers (the audit, `--component`, `--recipe`) is left as written with a line saying it needs a terminal.
-No tool changes the project's code or design file. Where there is a shell, the command line comes first: measured on
+`check_ui` (`file`: what `--check-ui` prints, for a generated UI in JSON or a page), `rules` (`words`: what `--rules`
+prints), `decisions` (what `--decision-records` prints), `check_guidelines` (`file`: what `--check-intent` prints),
+`audit` (`only`, `offline`: the full audit's report) and `summary` (the last audit's summary). In what they hand back,
+each command they cover is said as the tool (`the query tool (terms: chip)`), and a command none covers
+(`--component`, `--recipe`) is left as written with a line saying it needs a terminal. No tool changes the project's
+code or design file: fixes to them go through the command line, the ones the control center sends an agent included.
+`audit` writes the engine's own outputs and, where `intentLayer.autoFix` is `"commit"`, commits to the intent layer the
+documentation fixes it is sure of, as a terminal run does (`offline` commits nothing). Where there is a shell, the command line comes first: measured on
 the same tasks, an agent with both used the command line, and the server is what an agent with no shell needs.
 
 #### Figma's version history (`--figma-history`, `--figma-blame`)
