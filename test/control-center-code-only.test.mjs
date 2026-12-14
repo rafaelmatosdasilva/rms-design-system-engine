@@ -17,7 +17,7 @@ import { vueMarkup } from '../lib/vue-markup.mjs';
 import { codeComponents, rootClassOf } from '../lib/component-source.mjs';
 import { agreedView } from '../lib/control-center-data.mjs';
 import { budget, tempDir } from './helpers.mjs';
-import { readPage } from '../lib/control-center-files.mjs';
+import { readPage, pageData } from '../lib/control-center-files.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
@@ -137,4 +137,30 @@ customElements.define('acme-tag', AcmeTag);`);
   assert.match(markup, /span class=/, `its own markup is shown: ${markup.slice(0, 160)}`);
   assert.doesNotMatch(markup, /style>/, 'the styles of its shadow root are the component\'s, never the page\'s');
   assert.doesNotMatch(markup, /outline: 2px solid red/, 'a rule of the component never reaches the page as markup');
+});
+
+// Which products use a component was listed for the components the design intent names, and the design intent is a
+// file the audit writes that many projects keep out of the repository. A page built before an audit (the first page a
+// published control center shows on each build) had none of them in it, so every component read "Not found in any of
+// the products' pages", and the Products page, the tokens' reach and Dependencies, which count from the same list, were
+// empty with it.
+test('a component is found in the products\' code with no design intent written yet', { timeout: budget(300000) }, () => {
+  const dir = tempDir('cc-used-');
+  mkdirSync(join(dir, 'src', 'components'), { recursive: true });
+  mkdirSync(join(dir, 'src', 'styles'), { recursive: true });
+  mkdirSync(join(dir, 'apps', 'acme-lab'), { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-wc', private: true, type: 'module' }));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ paths: { themeCSS: 'src/styles/tokens.css', plugins: ['acme-lab'], pluginCSS: ['apps/acme-lab/ui.src.html'] } }, null, 2));
+  writeFileSync(join(dir, 'src', 'styles', 'tokens.css'), ':root { --acme-accent: #2563eb; }\n.acmeTag { padding: 4px 8px; border-radius: 4px; }\n');
+  writeFileSync(join(dir, 'src', 'components', 'acme-tag.js'), `/** A small label for a status. */
+class AcmeTag extends HTMLElement {
+  connectedCallback() { this.innerHTML = \`<span class="acmeTag"><slot></slot></span>\`; }
+}
+customElements.define('acme-tag', AcmeTag);`);
+  writeFileSync(join(dir, 'apps', 'acme-lab', 'ui.src.html'), '<!doctype html><html><body><main><span class="acmeTag">New</span> <span class="acmeTag">Sold</span></main></body></html>\n');
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = pageData(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).components.find((x) => x.cls === 'acmeTag');
+  assert.ok(c, 'the component is on the page');
+  assert.deepEqual(c.usage.map((u) => u.name), ['Acme Lab'], 'the product whose page carries its class');
 });
