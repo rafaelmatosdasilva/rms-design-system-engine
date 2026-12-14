@@ -193,6 +193,7 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
     'guard:Field:a7': { answer: 'no', proposal: 'Hold the rule “Treat `--field-maxWidth` as a readable width” as a check: --field-maxWidth is never written on field.', at },
     'guard:Field:a8': { answer: 'no', proposal: 'Hold the rule “Keep one label. It sits above” as a check: field always has `label`.', at },
     'guard:Field:a9': { answer: 'no', proposal: 'Hold the rule “Keep one label. It never wraps” as a check: field always has `label`.', at },
+    'guard:Field:b1': { answer: 'no', proposal: 'Hold the rule “The colour of the time (`lastSavedAt.timestamp`), under `cardTitle` in Viewer.vue when `state="alert"`” as a check: field always has `label`.', at },
     'rewrite:Field:a4': { answer: 'no', proposal: 'Rewrite the rule “Keep it tidy” as: A field has one label', at },
   } });
   const of = (re) => list.find((d) => re.test(d.what));
@@ -208,6 +209,9 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   assert.equal(of(/without a label/).title, 'Don\'t open it without a label');
   // A token's name inside the sentence is said as words.
   assert.equal(of(/readable width/).title, 'Treat field max width as a readable width');
+  // Code is said as words: an aside in brackets goes, a camelCase name is spelled out, a file's ending is dropped.
+  assert.equal(of(/lastSavedAt/).title, 'The colour of the time, under card title in Viewer when state alert');
+  assert.match(of(/lastSavedAt/).rule, /\(`lastSavedAt\.timestamp`\)/);
   // What agents are told stays the proposal's own words.
   assert.match(of(/One field a row/).what, /^Yes: Hold the rule “One field a row/);
   // Two rules of one page that open alike take their next sentence.
