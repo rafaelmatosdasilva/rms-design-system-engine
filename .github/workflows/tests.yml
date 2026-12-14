@@ -138,8 +138,10 @@ jobs:
           code=0
           # Split by this system's own seconds (test/shard-weights.json), which this run also measures: each file's time
           # goes to weights-<shard>.json beside the TAP the steps below read. The script starts the files itself, longest
-          # first: node --test sorts the files it is given by name.
-          node test/shard.mjs run ${{ matrix.shard }} 6 --weights weights-${{ matrix.shard }}.json 2>&1 | tee test.log || code=$?
+          # first: node --test sorts the files it is given by name. Four at a time on the four cores, where node --test
+          # runs three: the slowest machine took 13.3 and 13.4 minutes in two runs for 14.9 (14 December 2026). Windows
+          # keeps three: with four its slowest took 20.1 and 19.7 minutes for 15.9.
+          node test/shard.mjs run ${{ matrix.shard }} 6 --weights weights-${{ matrix.shard }}.json --concurrency 4 2>&1 | tee test.log || code=$?
           if [ "$code" != 0 ]; then
             grep -n '^not ok' test.log | while IFS= read -r line; do
               n=${line%%:*}

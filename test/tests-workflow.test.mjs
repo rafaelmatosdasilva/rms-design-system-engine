@@ -70,7 +70,7 @@ test('the suite runs in six sixths that cover every file, and the required check
   assert.match(sum, /count=\$\(\{ cat count-\*\.txt 2>\/dev\/null \|\| true; \} \|/, 'no count file never fails the step');
   assert.match(wf, /count-\$\{\{ matrix\.shard \}\}\.txt/);
   // Each machine measures its files' seconds too, kept beside the count for shard-weights.yml to read back.
-  assert.match(wf, /node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} 6 --weights weights-\$\{\{ matrix\.shard \}\}\.json 2>&1 \| tee test\.log/, 'the TAP the steps read, and each file\'s seconds on this machine');
+  assert.match(wf, /node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} 6 --weights weights-\$\{\{ matrix\.shard \}\}\.json --concurrency 4 2>&1 \| tee test\.log/, 'the TAP the steps read, and each file\'s seconds on this machine');
   assert.doesNotMatch(wf, /node --test [^\n]*\$\(node test\/shard\.mjs/, 'never node --test over the split: it sorts the files by name');
   assert.match(wf, /weights-\$\{\{ matrix\.shard \}\}\.json\n {10}retention-days: 7/, 'kept, to refresh the table from');
 });
@@ -167,6 +167,8 @@ test('Windows runs in six that cover every file, split by its own table, and mea
   const all = shards.flatMap((i) => shardOf(testFiles(), readWeights(run[2]), i, shards.length));
   assert.deepEqual([...all].sort(), testFiles(), 'each file on exactly one machine');
   assert.match(win, /node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} 6 shard-weights-windows\.json --weights weights-\$\{\{ matrix\.shard \}\}\.json --timeout 900000 2>&1 \| tee test\.log/, 'the TAP the steps read, and each file\'s seconds on Windows');
+  // Four files at a time made Windows' slowest machine slower twice (20.1 and 19.7 minutes for 15.9, 14 December 2026).
+  assert.doesNotMatch(win, /shard\.mjs run [^\n]*--concurrency/, 'three at a time on Windows, as node --test runs them');
   assert.match(win, /weights-\$\{\{ matrix\.shard \}\}\.json\n {10}retention-days: 7/, 'kept, to refresh the table from');
 });
 
