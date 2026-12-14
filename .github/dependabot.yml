@@ -57,7 +57,8 @@ updates:
       - /test/.lit-tools
       - /test/.svelte-tools
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: '07:00'
       timezone: Etc/UTC
     groups:
@@ -80,7 +81,8 @@ updates:
     directories:
       - /test/.ci-tools
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: '08:00'
       timezone: Etc/UTC
     groups:
@@ -107,7 +109,8 @@ updates:
       - /test/.wordpress-tools
       - /test/.style-dictionary-tools
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: '09:00'
       timezone: Etc/UTC
     groups:
