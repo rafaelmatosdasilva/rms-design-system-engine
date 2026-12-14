@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { makeFixture } from './helpers.mjs';
 import {
-  intentLayerConfig, layerOf, keyOfTitle, itemsOf, entityView, readDsds, dropBoilerplate, matchComponents,
+  intentLayerConfig, layerOf, keyOfTitle, itemsOf, entityView, readDsds, dropBoilerplate, matchComponents, pageOwners,
   syncIntentLayer, readIntentLayer, componentIntent, useReport, describeSync, short, intentWords,
   addSource, configuredSources, syncSources, systemNames, namesFrom,
 } from '../lib/intent-layer.mjs';
@@ -227,9 +227,16 @@ test('a code file every component shares names none of them: each page is its ow
   // A file one page alone names finds that page, for each component drawn from it, whatever the page is called.
   const one = matchComponents(['tileBar', 'tileBar/Open'], [{ layer: 'components', name: 'The bar', code: 'src/Bar.vue' }], { tileBar: './src/Bar.vue', 'tileBar/Open': 'src/Bar.vue' });
   assert.deepEqual([...one].map(([n, e]) => [n, e.name]), [['tileBar', 'The bar'], ['tileBar/Open', 'The bar']]);
-  // A page a component has by its name is never given to another by its file.
-  const taken = matchComponents(['tileMain', 'tileBar'], [{ layer: 'components', name: 'Tile Main', code: 'src/Bar.vue' }], { tileBar: 'src/Bar.vue' });
-  assert.deepEqual([...taken.keys()], ['tileMain']);
+  // Two components on one page: it is first the one it is named for, whichever order they come in.
+  const tile = { layer: 'components', name: 'Tile Main', code: 'src/Tile.vue' }, both = { tileMain: 'src/Tile.vue', tileZoom: 'src/Tile.vue' };
+  for (const order of [['tileMain', 'tileZoom'], ['tileZoom', 'tileMain']]) {
+    const shared = matchComponents(order, [tile], both);
+    assert.deepEqual([...shared.keys()].sort(), ['tileMain', 'tileZoom'], 'both read it');
+    assert.equal(pageOwners(shared).get(tile), 'tileMain', 'and it is tileMain\'s');
+  }
+  // Named for neither: the last to match it, as before.
+  const plain = { layer: 'components', name: 'Tiles', code: 'src/Tile.vue' };
+  assert.equal(pageOwners(matchComponents(['tileMain', 'tileZoom'], [plain], both)).get(plain), 'tileZoom');
 });
 
 // ── Reading it from GitLab ────────────────────────────────────────────────────────────────────────────────────────
