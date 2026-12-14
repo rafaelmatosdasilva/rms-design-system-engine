@@ -1905,7 +1905,11 @@
       var t = o && o.var && TOK[o.var], i = t && t.modes ? t.modes.indexOf(bp) : -1;
       return i >= 0 ? { v: String(t.values[i]), alias: t.aliases && t.aliases[i] } : { v: o ? String(o.value) : '' };
     };
-    var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + at(o, bp).v + ';' : ''; }).join(''); };
+    // A size Figma gives as a bare number is in pixels: drawn as one, or CSS drops the size and reads the line height as
+    // that many lines (37 → 37 × the font, a row 500px tall). Weight and case have no unit.
+    var UNIT = { 'font-size': 1, 'line-height': 1, 'letter-spacing': 1 };
+    var cssOf = function (prop, v) { return UNIT[prop] && /^-?[\d.]+$/.test(String(v).trim()) ? String(v).trim() + 'px' : v; };
+    var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + cssOf(p[2], at(o, bp).v) + ';' : ''; }).join(''); };
     // One column per part, its value from the widest breakpoint to the narrowest, and one line of heads (the owner's,
     // 9 December 2026: a column per part and breakpoint, under two lines of heads, was too wide to read). A row opens
     // its style in full: drawn at each breakpoint, its values at each, and the tokens they come from.
