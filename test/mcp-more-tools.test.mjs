@@ -17,6 +17,7 @@ test('MCP: each tool runs the command its terminal twin runs', () => {
   assert.deepEqual(tool('check_guidelines').run({ file: 'docs/intent/button.json' }), ['audit.mjs', '--check-intent', 'docs/intent/button.json']);
   assert.deepEqual(tool('audit').run({}), ['audit.mjs']);
   assert.deepEqual(tool('audit').run({ only: '3,5', offline: true }), ['audit.mjs', '--only', '3,5', '--offline']);
+  assert.deepEqual(tool('audit').run({ only: 'a11y' }), ['audit.mjs', '--only', 'a11y'], 'the accessibility check alone, as --only a11y runs it at the terminal');
   assert.deepEqual(tool('audit').run({ offline: 'yes' }), ['audit.mjs'], 'only a true boolean means offline');
   for (const n of ['decisions', 'check_guidelines', 'audit']) assert.equal(tool(n).inputSchema.type, 'object');
 });
