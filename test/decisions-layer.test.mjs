@@ -93,8 +93,11 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /var DEC_KIND = \{ choice: 'We do this', ruledOut: 'We don\\'t do this', exception: 'Exception', confirmed: 'Confirmed' \}/);
   // Its outcome in plain words, in the table, the card and the Outcome list alike, the column wide enough for one line.
   assert.match(tpl, /<th>Affects<\/th><th>Outcome<\/th>/);
-  assert.match(tpl, /col\.cc-dec-kind \{ width: 10\.5rem; \}/);
-  assert.match(tpl, /col\.cc-dec-affects \{ width: 16rem; \}[^\n]*\n\.cc-dec-table td:nth-child\(2\), \.cc-dec-table td:nth-child\(3\) \{ white-space: nowrap; \}/);
+  assert.match(tpl, /--cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10\.5rem;/);   // the least each is
+  assert.match(tpl, /\.cc-dec-table td:nth-child\(2\), \.cc-dec-table td:nth-child\(3\) \{ white-space: nowrap; \}/);
+  // and each widens to its longest words, so a long name never runs under the next column
+  assert.match(tpl, /fitCol\('cc-dec-affects', list\.map\(aboutOf\)\) \+ fitCol\('cc-dec-kind', list\.map\(decKind\)\)/);
+  assert.match(tpl, /calc\(' \+ n \+ 'ch \+ var\(--cc-space-m\) \* 2\)/);
   assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
   assert.match(tpl, /\+ panelCard\('Outcome', line\(decKind\(d\)\)\)/);
@@ -103,7 +106,7 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // The mark reaches the page: the page's data keeps it.
   assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind, decided: d\.decided \}/);
   // There its words are plain, and one small button opens its card: never the whole text as a link.
-  assert.match(tpl, /panel: function \(list\)[^\n]*<p>' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
+  assert.match(tpl, /panel: function \(list\)[^\n]*<p class="cc-dec-said-line">' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
   assert.doesNotMatch(tpl, /Why this value\?/);
   // A replaced decision marks nothing.
   assert.match(tpl, /var decHolds = function \(d\) \{ return d\.status !== 'replaced'; \};/);
