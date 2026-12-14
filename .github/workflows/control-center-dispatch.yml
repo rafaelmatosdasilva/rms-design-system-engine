@@ -7,6 +7,12 @@ name: tell the control center
 # repository). CONTROL_CENTER_WORKFLOW names its workflow file when it is not control-center.yml. Without them nothing is
 # sent, and the control center picks the change up on its own next check. The names this repository set before the page
 # was called the control center are read when the new ones are not set.
+#
+# It asks for a build only if something changed (only_if_changed): the engine merges ten to twenty a day, and a run
+# started for each built 26 times a day from 14 November to 2 December 2026. That workflow compares the commits its page
+# was built from with the commits now, and builds nothing for a merge that touched only this repository's tests,
+# workflows or hooks. The workflow it starts must declare that input, and so must one named by
+# CONTROL_CENTER_WORKFLOW.
 
 on:
   push:
@@ -29,5 +35,5 @@ jobs:
             echo "No CONTROL_CENTER_DISPATCH or CONTROL_CENTER_REPO: nothing sent; the control center picks the change up on its own next check." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          gh api "repos/$REPO/actions/workflows/$WORKFLOW/dispatches" -f ref=main
+          gh api "repos/$REPO/actions/workflows/$WORKFLOW/dispatches" -f ref=main -f 'inputs[only_if_changed]=true'
           echo "Started $WORKFLOW in $REPO." | tee -a "$GITHUB_STEP_SUMMARY"
