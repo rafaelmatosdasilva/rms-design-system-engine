@@ -329,3 +329,13 @@ test('a rule the team turned down is kept as a decision about its own page, so n
   assert.deepEqual(guard.ruledOut, ['card never contains card']);
   assert.equal(view.all.find((d) => /There is none/.test(d.what) || /loading/.test(d.what))?.component, 'chip');
 });
+
+test('a pronoun after a clause break is what that clause moves, never the component: no nesting check comes of it', () => {
+  // "it" is the links, not the Tile: the rule never says a Tile goes inside a Card.
+  const r = on('Don\'t: put links in the header; place it in the Card content below.');
+  assert.notEqual(r.guard?.kind, 'pairing', JSON.stringify(r.proposal ?? r.check ?? null));
+  // Nor a pair from the clause that says where it goes instead: a Card and a Button named there are no nesting rule.
+  assert.notEqual(on('Don\'t: put links in the header; place them in the Card content below as a Button.').guard?.kind, 'pairing');
+  // In the rule's first clause, "it" is still the page's own component.
+  assert.equal(on('Never put it inside a Card.').guard?.kind, 'pairing');
+});

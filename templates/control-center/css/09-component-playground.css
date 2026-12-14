@@ -1032,8 +1032,9 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
    or head first, in the heading weight, then the team's own words set apart, then what each answer does, then where
    the engine's reason comes from, quieter. The same in every panel that has a What to do. */
 .pg-inspect.cc-lead-card .cc-il-item > strong { display: block; font-weight: var(--cc-heading-weight); color: var(--cc-text); margin-bottom: var(--cc-space-xs); }
-.pg-inspect.cc-lead-card .cc-il-item > .pg-par-val { margin-bottom: var(--cc-space-xs); padding-left: var(--cc-space-s); border-left: 2px solid var(--cc-border); }
-.pg-inspect.cc-lead-card .cc-il-item > .cc-il-source { display: block; margin-top: var(--cc-space-xs); font-size: var(--cc-s); color: var(--cc-muted); }
+.pg-inspect.cc-lead-card .cc-il-item > .pg-par-val { margin-bottom: var(--cc-space-m); padding-left: var(--cc-space-s); border-left: 2px solid var(--cc-border); }
+.pg-inspect.cc-lead-card .cc-il-item > .cc-il-text + .cc-il-text { margin-top: var(--cc-space-xs); }
+.pg-inspect.cc-lead-card .cc-il-item > .cc-il-source { display: block; margin-top: var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-muted); }
 .pg-inspect.cc-lead-card .cc-il-points > .cc-il-item + .cc-il-item { margin-top: var(--cc-space-m); }
 .pg-inspect.cc-lead-card .cc-il-points .cc-il-label + .cc-name-pills, .pg-inspect.cc-lead-card .cc-il-points .cc-il-label + * { margin-top: 0; }
 .pg-inspect.cc-lead-card .cc-il-points .cc-il-item > strong:first-child { display: block; font-size: inherit; line-height: inherit; font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0; }   /* its head bold, the size of its words */
