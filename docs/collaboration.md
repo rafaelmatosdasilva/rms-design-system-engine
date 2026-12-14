@@ -153,7 +153,6 @@ One page for how the system stands and what is left. It is second in the list, u
 - **Four cards at the top.** Parity, Code, Documentation and Accessibility: how many components are done in each, and what is left. A card with nothing to count is left out, and so is a column of the table that is empty in every row, with its filter. Built from the code alone, with no Figma yet, that leaves Code and Accessibility.
 - **Each number says how it was measured.** The (i) beside a card's name opens how it is counted, in a sentence, and under it three facts: what it was counted from, when that side was last read, and what the number could not see. A number with no method behind it is trusted blindly or not at all.
 - **One table of the components.** A row for each component, with its state in Figma, Code, Parity, Accessibility and Documentation, and when it was last checked. A row opens the component's page in a side panel. Filters narrow the table by state, and a link keeps what you chose. How the table works is in [The Status table](#the-status-table).
-- **Not tied to one component.** Under the table, the system's own tasks: token descriptions, components whose file is still to confirm, controls the page stands in for.
 
 Every row says what to do and who acts.
 
