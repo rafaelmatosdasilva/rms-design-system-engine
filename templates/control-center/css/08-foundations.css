@@ -253,7 +253,7 @@
 .cc-wi-chain .cc-tk-alias { max-width: 100%; }
 .cc-wi-chain .cc-token-swatch:not(#cc-none) { display: none; }   /* only the tokens it changes, by name: a swatch of one mode, unnamed, said less than it seemed to (the owner's, 7 December 2026) */
 .cc-tk-try { margin: var(--cc-space-s) 0 0; }
-.cc-dec-said p { margin: 0 0 var(--cc-space-xs); }   /* a decision in a details panel: plain lines from the section's left edge, then its button */
+.cc-dec-said-line { margin: 0 0 var(--cc-space-xs); }   /* a decision in a details panel: plain lines from the section's left edge, then its button */
 .cc-dec-said .cc-dec-said-go { margin: var(--cc-space-s) 0 0; }
 .cc-dec-said + .cc-dec-said { margin-top: var(--cc-space-m); padding-top: var(--cc-space-m); border-top: 1px solid var(--cc-line-colour); }
 .cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); }   /* the panel's own colour, no bar: it stays in view over the stages scrolling under it   /* a section's head on the page, as the token panel's; no bar behind it */
