@@ -64,11 +64,17 @@
     // The decisions about a component that name one of its props, by its label or its code name, or one of its options.
     forProp: function (comp, p) { return DEC_ALL.filter(function (d) { return decHolds(d) && decComp(d) === comp && ([p.label, p.prop].some(function (n) { return n && decSays(d, n); }) || (p.options || []).some(function (o) { var l = String(o.label || ''); return l.length > 2 && !DEC_PLAIN[l.toLowerCase()] && decSays(d, l); })); }); },
     // The decisions that name a token by its name in the code or in Figma: a name of one word is too common to count.
-    forToken: function (t) { var ns = [t.var && String(t.var).replace(/^--/, ''), t.figma].filter(function (n) { return n && /[\/._ -]/.test(n); }); return DEC_ALL.filter(function (d) { return decHolds(d) && ns.some(function (n) { return decSays(d, n); }); }); },
+    // Only a decision about the token itself (the owner's, 14 December 2026): never an answer on a rule (ofRule), which
+    // only quotes what the rule names, and never a name that stands only inside words the decision quotes (“…”).
+    forToken: function (t) { var ns = [t.var && String(t.var).replace(/^--/, ''), t.figma].filter(function (n) { return n && /[\/._ -]/.test(n); }); return DEC_ALL.filter(function (d) { if (!decHolds(d) || d.ofRule) return false; var own = d._own || (d._own = decWords([d.title, d.what].concat(d.ruledOut || []).join(' ').replace(/“[^”]*”/g, ' '))); return ns.some(function (n) { var w = decWords(n); return w.trim().length > 1 && own.indexOf(w) >= 0; }); }); },
     // The decisions that repeat a rule's own words, or name it by its id.
     forRule: function (r) { return DEC_ALL.filter(function (d) { return decHolds(d) && ((r.says && decWords(r.says).trim().split(' ').length > 2 && decSays(d, r.says)) || (r.id && decSays(d, r.id))); }); },
     // ask: the question in place of the decision's own words, where the row already names what it is about (a rule's
     // row, "Why this rule?"). A token's decisions are in its details panel, never on its row of the list.
+    // In a details panel (a token's): each decision as plain words, what was decided, why when it was said, who and
+    // when, and one small button that opens its card. Never the whole text as a link, and no column of labels (the
+    // owner's, 14 December 2026).
+    panel: function (list) { return (list || []).map(function (d) { var by = [d.by, d.at ? dayShort(d.at) : null].filter(Boolean).join(' · '); return '<div class="cc-dec-said"><p>' + esc(titleOf(d)) + '</p>' + (d.why ? '<p>' + esc(d.why) + '</p>' : '') + (by ? '<p class="pg-dim">' + esc(by) + '</p>' : '') + '<p class="cc-dec-said-go"><button type="button" class="cc-btn cc-btn--s" data-dec-open="' + esc(decKey(d)) + '">' + DEC_MARK_SVG.replace('cc-dec-mark-icon', 'cc-link-mark') + 'Open decision</button></p></div>'; }).join(''); },
     html: function (list, ask) { return (list || []).map(function (d) { return '<button type="button" class="cc-dec-mark" data-dec-open="' + esc(decKey(d)) + '" title="' + esc(titleOf(d)) + '">' + DEC_MARK_SVG + esc(ask || decAsk(d)) + '</button>'; }).join(''); }
   };
   // A mark opens the decision's card, wherever it is (a component's page in a side panel included).

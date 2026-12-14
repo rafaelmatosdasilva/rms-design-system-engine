@@ -2133,8 +2133,8 @@
         panelCard('In the code', !r.t.var ? '<p><span class="pg-missing">Not in the code</span></p>' : r.t.var !== tkExportName(r) ? '<p class="cc-tk-code-line"><code>' + esc(r.t.var) + '</code><button type="button" class="cc-btn cc-btn--s cc-tk-copy" data-copy-text="' + esc(r.t.var) + '">Copy</button></p>' : '') +
         panelCard('What it is for', r.t.description ? '<p>' + esc(r.t.description) + '</p>' : '') +
         // What the team decided about it, here and not on its row of the list (the owner's, 14 December 2026): each
-        // decision that names it, by its title, the mark that opens its card, with why and who.
-        panelCard('Decisions', ruledCard(DEC_MARK.forToken(r.t))) +
+        // decision that names it in plain words, with a button that opens its card (DEC_MARK.panel).
+        panelCard('Decisions', DEC_MARK.panel(DEC_MARK.forToken(r.t))) +
         vals +
         depCard });
       m._from = from || null; m.hidden = false; m._open = true; panelLock();

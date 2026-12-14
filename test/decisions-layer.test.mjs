@@ -79,7 +79,11 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forProp\(c\.name, p\)\)/);
   assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forRule\(r\), 'Why this rule\?'\)/);
   // A token's decisions: in its details panel, never a mark on its row of the list (the owner's, 14 December 2026).
-  assert.match(tpl, /panelCard\('Decisions', ruledCard\(DEC_MARK\.forToken\(r\.t\)\)\)/);
+  assert.match(tpl, /panelCard\('Decisions', DEC_MARK\.panel\(DEC_MARK\.forToken\(r\.t\)\)\)/);
+  // Only a decision about the token itself: an answer on a rule (ofRule) and a name inside quoted words never count.
+  assert.match(tpl, /forToken: function \(t\)[^\n]*d\.ofRule\) return false[^\n]*replace\(\/“\[\^”\]\*”\/g, ' '\)/);
+  // There its words are plain, and one small button opens its card: never the whole text as a link.
+  assert.match(tpl, /panel: function \(list\)[^\n]*<p>' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
   assert.doesNotMatch(tpl, /Why this value\?/);
   // A replaced decision marks nothing.
   assert.match(tpl, /var decHolds = function \(d\) \{ return d\.status !== 'replaced'; \};/);

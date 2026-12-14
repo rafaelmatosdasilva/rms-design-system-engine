@@ -169,3 +169,15 @@ test('an answer about the documentation itself is not listed as a decision, and 
   assert.deepEqual(all.filter((d) => d.reads).map((d) => d.title), ["Don't add a Large size to chip"], 'only the decision about the system');
   assert.equal(all.length, 3, 'the others are kept, for History and for agents');
 });
+
+test('an answer on a rule of the intent layer says so (ofRule): it quotes the rule, and is about nothing the rule names', () => {
+  const list = decisionsFrom({ answered: {
+    'guard:Chip:abc': { answer: 'no', proposal: 'Hold the rule “Buttons use `--space-gap-m`” as a check: Component never contains chip', by: 'ana', at: '2026-12-07T10:00:00.000Z' },
+    'rewrite:Colors:def': { answer: 'yes', proposal: 'Say the rule “Use the brand colour” as “Use `--brand-color`”', by: 'ana', at: '2026-12-07T10:00:00.000Z' },
+    'add:chip': { answer: 'no', proposal: 'Add a Large size', by: 'ana', at: '2026-12-07T10:00:00.000Z' },
+  } });
+  const by = (re) => list.find((d) => re.test(d.what));
+  assert.equal(by(/Hold the rule/).ofRule, true);
+  assert.equal(by(/Say the rule/).ofRule, true);
+  assert.equal(by(/Large size/).ofRule, undefined);
+});
