@@ -134,7 +134,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
       }
       assert.ok(panels.some((r) => /^[^|]*On hover.*\|\|.*(Make it|Give it a transition of) 250ms, ease-out, as Figma has it \(its prototype, State Default to Hover\)\./.test(r)), JSON.stringify(panels));
       assert.ok(panels.some((r) => /^[^|]*OpensFades in.*\|\|.*Animate it in Figma as the code does, fades in · 200ms · ease-out, on its Motion timeline or in its prototype, or stop it in the code\./.test(r)), JSON.stringify(panels));
-      assert.match(await run2(`document.querySelector('#c-button .pg-areas [data-v="motion"]').textContent`), /^Motion, \d+ to fix$/, 'its tab says what is to do');
+      assert.match(await run2(`(() => { const t = [...document.querySelectorAll('#c-button .pg-areas [data-v]')].find((b) => b.dataset.v === 'motion' || (b.dataset.list || '').includes('"motion"')); if (!t.dataset.list) return t.textContent; t.click(); const s = document.querySelector('.cc-tab-menu [data-pick="motion"]').textContent; t.click(); return s; })()`), /^Motion, \d+ to fix$/, 'its line in Build\'s list says what is to do');
       assert.equal(await run2(`[...document.querySelectorAll('#c-button tr[data-area="Parity"]')].filter((tr) => /Motion/.test(tr.cells[1] && tr.cells[1].textContent)).length`), 0, 'motion is its own kind, not Parity');
       // Its motion tasks stay on its own Motion area; the Status page's table counts the areas it lists (no Motion column).
       // The foundations' motion page: the system's timings in one table, from the fastest, each with its variables, what

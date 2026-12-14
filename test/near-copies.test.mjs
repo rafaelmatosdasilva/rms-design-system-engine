@@ -93,10 +93,11 @@ test('the audit says it under System health, and the control center puts it in t
       const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#c-button/products`);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
       const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+      // A near copy is a row of the component's Rules, the Rules page's own (the owner's, 12 December 2026): the old
+      // address of its Products area opens its Rules.
       let row = '';
-      for (let n = 0; n < 100 && !row; n++) { if (n) await new Promise((r) => setTimeout(r, 100)); row = await run(`(document.querySelector('#c-button tr[data-area="Products"]') || {}).textContent || ''`); }
-      // What to do alone: what it was found from is the row's Why, in its panel.
-      assert.match(row, /^\d+[\w-]+-shop\.shopButton shop\.css:2Decide: use button in [\w-]+-shop, with a new option if it needs one, or add \.shopButton to the system on purpose\./);
+      for (let n = 0; n < 100 && !row; n++) { if (n) await new Promise((r) => setTimeout(r, 100)); row = await run(`(() => { const a = document.querySelector('#c-button .pg-area[data-area="rules"]'); return a && !a.hidden ? ([...a.querySelectorAll('tbody tr')].find((tr) => /near copy/.test(tr.textContent)) || {}).textContent || '' : ''; })()`); }
+      assert.match(row, /A product uses the system's component, never a near copy of it/);
       close();
     } finally { c.kill(); }
     // In the audit, under the drift check, gathered under the product that copied it (product-departures.mjs), with the

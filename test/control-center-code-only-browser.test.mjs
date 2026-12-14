@@ -46,7 +46,7 @@ test('in the browser: with Figma\'s data a component only the code has has its p
 });
 
 // Built from the code alone, the page shows what it knows: no card, column, filter or area with nothing in it. Parity
-// and Documentation have nothing to count without Figma, Used in nothing before a product's pages are read, History
+// and Documentation have nothing to count without Figma, Products nothing before a product's pages are read, History
 // nothing before a commit names the component (the owner's, 19 November 2026).
 test('in the browser: built from the code alone, nothing is shown empty', { timeout: budget(300000) }, async (t) => {
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
@@ -74,11 +74,11 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     assert.deepEqual(shown, ['Component', 'Code', 'Accessibility', 'Last checked']);
     assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-chip-label')].map((s) => s.textContent)`), ['Code', 'Accessibility']);
     assert.equal(await run(`!!document.querySelector('#status .cc-matrix th[aria-sort="descending"][data-sort="Accessibility"]')`), true, 'sorted by Accessibility');
-    // A component's page: no Parity, Documentation, Used in or History area, and the Playground points to its props.
+    // A component's page: no Parity, Documentation, Products or History area, and the Playground points to its props.
     const first = await run(`document.querySelector('.cc-nav a[href^="#c-"]').getAttribute('href')`);
     await run(`location.hash = ${JSON.stringify(first)}`);
     await waitForTrue(send, sessionId, `!!document.querySelector('${first} .pg-areas [data-v]')`);
-    const tabs = await run(`[...document.querySelectorAll('${first} .pg-areas [data-v]')].map((b) => b.dataset.v)`);
+    const tabs = await run(`[...document.querySelectorAll('${first} .pg-areas [data-v]')].flatMap((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.v) : [b.dataset.v])`);   // a tab's own area, or every area its list holds
     for (const gone of ['parity', 'docs', 'used', 'log']) {
       assert.equal(tabs.includes(gone), false, `no ${gone} tab: ${tabs}`);
       assert.equal(await run(`!!document.querySelector('${first} .pg-area[data-area="${gone}"]')`), false, `no ${gone} area`);

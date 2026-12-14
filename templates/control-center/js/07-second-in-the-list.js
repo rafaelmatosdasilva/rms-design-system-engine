@@ -593,6 +593,12 @@
     (sec.querySelector(':scope > h2') || sec).appendChild(prodActs);
     if (failedHTML) sec.insertAdjacentHTML('beforeend', failedHTML);
     navCount('products', LIST.length);
+    productsView(sec, LIST);
+  })();
+  // The Products page's view, its table and its grid with the switch between them, its chips, its panel and its Open
+  // window: one implementation, the page's and a component's Products area alike (the owner's, 13 December 2026: the
+  // area the same view as the page, in both ways of seeing it). LIST: the products shown.
+  function productsView(sec, LIST) {
     var stateOf = function (x) { return !x.uses || !x.latest ? 'unknown' : x.behind ? 'behind' : 'current'; };
     var RELEASE = { behind: ['differs', 'Behind'], current: ['match', 'Up to date'], unknown: ['figma', 'Not known'] };
     var line = function (t) { return '<p class="cc-il-line">' + t + '</p>'; };
@@ -745,7 +751,7 @@
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, null); return i >= 0; };
-  })();
+  }
   (function () {
     navLink('prototypes');
     // The section the Figma prototypes' screen pages were built in (PROTO_HOST, 06-overview.js), put in its place here:

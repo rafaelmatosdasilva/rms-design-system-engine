@@ -496,7 +496,7 @@ var pgSelN = 0;
       '</div>' +
       // Each area says where it stands: Parity, Accessibility and Documentation in the Status row's own words and dots
       // (componentStates), Motion with the system's alert icon while something moves otherwise than Figma.
-      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'products' || copyRows(c).length) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'built' || builtUses(c).length) && (a[0] !== 'parts' || (c.parts || []).length) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
+      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || builtUses(c).length) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
         // Parity, Accessibility and Documentation carry their state, the Status row's word (componentStates); Motion,
         // which the Status page does not rate, its alert icon while something is to do.
         // Documentation counts what its table shows, the Documentation page's rows for it in their words, as Rules does
@@ -512,7 +512,7 @@ var pgSelN = 0;
         // Green only when something it has matches. When every motion is Not needed (only in the code, nothing to compare)
         // the tab has no dot, so it never says Match over a table that says Not needed (the owner's, 1 December 2026).
         return { v: a[0], label: a[1], state: f && motionIssueRows(c).some(function (r) { return r.st === 'done'; }) ? { cls: 'match', say: 'Match' } : null };
-      }).map(function (o) { o.mark = AREA_MARK[o.v]; return o; })) + '</div></div>' +
+      }))) + '</div></div>' +   // words alone: five tabs need no marks to be told apart (the owner's, 12 December 2026)
       // Playground: the component drawn, its controls, the tokens behind what is drawn and its code.
       '<div class="pg-area" data-area="play">' +
       '<div class="pg-stage"><div class="pg-preview-card' + (isBig(c) ? ' pg-preview-card--tall' : '') + '">' +
@@ -558,10 +558,14 @@ var pgSelN = 0;
       '<div class="pg-area" data-area="motion"><div class="pg-footer">' + motionHTML(c) + '</div></div>' +
       '<div class="pg-area" data-area="a11y"><div class="pg-footer">' + naInfo(states.acc) + a11yHTML(c) + '</div></div>' +
       (areaShown('parity') ? '<div class="pg-area" data-area="parity"><div class="pg-footer">' + parityHTML(c) + '</div></div>' : '') +
-      (builtUses(c).length ? '<div class="pg-area" data-area="built"><div class="pg-footer"><div class="pg-doc">' + builtWithHTML(c) + '</div></div></div>' : '') +
-      ((c.parts || []).length ? '<div class="pg-area" data-area="parts"><div class="pg-footer"><div class="pg-doc">' + partsHTML(c) + '</div></div></div>' : '') +
-      (areaShown('used') ? '<div class="pg-area" data-area="used"><div class="pg-footer"><div class="pg-doc">' + usedInHTML(c) + '</div></div></div>' : '') +
-      // Products: a class a product styles almost as this one, a decision each (use it, or add the new one on purpose).
+      // Parts: what is placed only inside it, then the system's other components it is made with, under Also uses (the
+      // owner's, 12 December 2026: one area for what it is made of, Built with's tiles kept as they were).
+      ((c.parts || []).length || builtUses(c).length ? '<div class="pg-area" data-area="parts"><div class="pg-footer"><div class="pg-doc">' + ((c.parts || []).length ? partsHTML(c) : '') + (builtUses(c).length ? '<h3 class="pg-usedin-title">Also uses</h3>' + builtWithHTML(c) : '') + '</div></div></div>' : '') +
+      // Adoption's Products: the Products page's own view of the products that use it (productsView, filled when first
+      // shown), else where it was looked for.
+      (areaShown('used') ? '<div class="pg-area" data-area="used">' + (usedProducts(c).length ? '' : '<div class="pg-footer"><div class="pg-doc">' + usedInHTML(c) + '</div></div>') + '</div>' : '') +
+      // Adoption's Prototypes, as the menu's (the owner's, 13 December 2026): the prototypes from Figma built with it.
+      (usedScreensHTML(c) ? '<div class="pg-area" data-area="protos"><div class="pg-footer"><div class="pg-doc">' + usedScreensHTML(c) + '</div></div></div>' : '') +
       // Rules: the Rules page's own table, filtered to the rules that change this component, on either side, to fix or
       // to decide (RULES_PAGE, 07-second-in-the-list.js), with the page's filters and sorting, each row opening the same
       // panel (the owner's, 16 November 2026). No line above the table: each rule's own panel has See in Figma.
@@ -572,7 +576,6 @@ var pgSelN = 0;
       // Decisions: the Decisions page's own table, filtered to what the team decided about it, with the page's chips,
       // each row opening the same card (DEC_PAGE, 07-second-in-the-list.js).
       (compDec.length ? '<div class="pg-area" data-area="decisions"><div class="pg-footer"><div class="pg-doc pg-par">' + DEC_PAGE.tableHTML(compDec) + '</div></div></div>' : '') +
-      (copyRows(c).length ? '<div class="pg-area" data-area="products"><div class="pg-footer"><div class="pg-doc pg-par">' + issueTableHTML(byStatus(copyRows(c)), '', '', 'Products') + '</div></div></div>' : '') +
       '<div class="pg-area" data-area="log"><div class="pg-footer"><div class="pg-doc"></div></div></div>';
     // Its Rules, Documentation, Requests, Decisions and Activity areas: the pages' own tables, wired as the pages wire them.
     if (compRules.length) RULES_PAGE.wire(sec.querySelector('.pg-area[data-area="rules"] .pg-doc'), compRules);
@@ -1036,14 +1039,15 @@ var pgSelN = 0;
     function showArea(v, kept) {
       // The area last chosen, kept for the next component only when that one has it (not every one is built with others).
       // Variants, once an area of its own, is the Playground's list now: a link to it opens the list over the stage.
+      if (AREA_MOVED[v]) v = AREA_MOVED[v];   // an area that went into another, by an old address
       var wantAll = v === 'variants' && !sec.querySelector('.pg-area[data-area="variants"]');   // with the grid of what each option changes, its own tab
       if (!sec.querySelector('.pg-area[data-area="' + v + '"]')) v = 'play';   // Specs, once its own area, is in the Playground
       if (!kept) AREA = v;
       areaNow = v;
       Array.prototype.forEach.call(sec.querySelectorAll('.pg-area'), function (a) { a.hidden = !ALL && a.getAttribute('data-area') !== v; });
-      segItems(areaBar).forEach(function (b) { tabSelect(b, b.dataset.v === v); });
+      segItems(areaBar).forEach(function (b) { var on = tabHolds(b, v); tabSelect(b, on); tabListShow(b, on ? v : ''); });
       // The area chosen in view in the scrolling bar, the page itself left where it is.
-      var strip = areaBar.querySelector('.pg-areas-scroll'), on = segItems(areaBar).find(function (b) { return b.dataset.v === v; });
+      var strip = areaBar.querySelector('.pg-areas-scroll'), on = segItems(areaBar).find(function (b) { return tabHolds(b, v); });
       // When the row scrolls (a small screen), the tab chosen slides to its middle, so the areas either side of it show
       // (the owner's, 8 December 2026).
       if (strip && on && strip.scrollWidth > strip.clientWidth) {
@@ -1059,12 +1063,14 @@ var pgSelN = 0;
       if (wantAll) setTimeout(function () { vOpen(true); });   // the old address opens Select variant's list
       if (v !== 'a11y' && wcagStop) wcagStop();
       if (v === 'a11y') checkLive();
-      if (v === 'built' || v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
+      if (v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
+      if (v === 'used') { var ua = sec.querySelector('.pg-area[data-area="used"]'); if (ua && !ua._filled && usedProducts(c).length) { ua._filled = true; productsView(ua, usedProducts(c)); } }
       if (!kept) writeLink();   // the address names the area, to send someone straight to it
       markTaskCols(sec);
       stickHeight(sec);   // its cards' heads, now in view, measured for the table heads under them
     }
-    segItems(areaBar).forEach(function (b) { b.addEventListener('click', function () { showArea(b.dataset.v); }); });
+    // A tab with a list opens it, and the area chosen there is shown; a plain tab shows its area.
+    segItems(areaBar).forEach(function (b) { b.addEventListener('click', function () { if (tabList(b)) tabListOpen(b, areaNow, function (v) { showArea(v); }); else showArea(b.dataset.v); }); });
     Array.prototype.forEach.call(sec.querySelectorAll('[data-area-go]'), function (b) { b.addEventListener('click', function () { showArea(b.getAttribute('data-area-go')); }); });
     sec._area = showArea;
     // The column's switch: one pane at a time, the choice kept for the next component.
@@ -1857,7 +1863,7 @@ var pgSelN = 0;
       if (liveNow && liveNow !== wasLive) { fillTodoSoon(); if (!checking) keepA11y(); }   // drawn again only when what it found changed   // the Status page and the Accessibility page list what it shows
       // Its tab carries its state, as its Status row says it, once the browser has tried it.
       var accNow = componentStates(c).acc;
-      areaState(sec.querySelector('.pg-areas [data-v="a11y"]'), accNow); areaNA(sec.querySelector('.pg-area[data-area="a11y"]'), accNow);
+      tabItemState(sec.querySelector('.pg-areas'), 'a11y', accNow); areaNA(sec.querySelector('.pg-area[data-area="a11y"]'), accNow);
       labelCells(a11yEl);
       // Nothing to fix or to check in its criteria at A and AA, the checks a person makes included, and none still being
       // tried: it meets WCAG 2.2 at A and AA, said with how much of that rests on a person's word.
@@ -2847,7 +2853,7 @@ var pgSelN = 0;
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('none', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
+    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
       else {
         // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
         // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).
@@ -2855,8 +2861,8 @@ var pgSelN = 0;
         pr.forEach(function (r) { if (r.status in st) st[r.status]++; });
         var gaps = [st.differs ? st.differs + (st.differs === 1 ? ' differs' : ' differ') : '', st.figma ? st.figma + ' only in Figma' : '', st.code ? st.code + ' only in the code' : ''].filter(Boolean);
         // Shown as an empty state: centred in the panel, its words and a real button (the owner's, 1 December 2026).
-        none.innerHTML = !pr.length ? emptyHTML('none', 'No props to set', 'Figma gives it no props, so there is nothing to set here.')
-          : emptyHTML('none', 'No props to set yet', 'A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.', sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"'));
+        none.innerHTML = !pr.length ? emptyHTML('props', 'No props to set', 'Figma gives it no props, so there is nothing to set here.')
+          : emptyHTML('props', 'No props to set yet', 'A prop is set here once Figma and the code agree on it. None does yet' + (gaps.length ? ', ' + gaps.join(' · ') : '') + '.', sysButton('a', 'See Parity', ' href="#' + esc(cid(c.name)) + '/parity"'));
       }
       controlsEl.appendChild(none); }
     return sec;
