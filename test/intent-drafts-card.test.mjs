@@ -328,7 +328,7 @@ test('a component with no page is asked first whether it gets one, alone: what i
   const p = { action: 'missing', missingFor: 'tileHint' }, task = '<p class="cc-il-line"><strong>Write its page in the intent layer, titled as Figma names it.</strong></p>';
   assert.deepEqual(ilPartsIn(p, write, [], [add]), ['asks']);
   const asked = ilChanges(p, write, [], task, [add]);
-  assert.match(asked, /Decide whether it gets a page of its own\./);
+  assert.match(asked, /Decide whether it gets a page of its own in the intent layer\./);
   assert.doesNotMatch(asked, /Write its page in the intent layer|Other changes|Read the drafted example/, 'nothing of a page not decided yet');
   assert.equal(setsIn(asked), 1);
   assert.equal(approved(asked, 0), 'rms-design-system-engine-acme on Component tileHint, Yes to "Its page is Tile: no page of its own.".');

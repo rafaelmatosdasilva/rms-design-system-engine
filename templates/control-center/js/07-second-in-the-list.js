@@ -1917,7 +1917,7 @@
       var lead = p._part === 'fix' ? said('Fix ' + (nd === 1 ? 'one new line' : nd + ' new lines') + ' for this page. Once fixed, ' + (nd === 1 ? 'it is' : 'they are') + ' ready to approve.')
         : onlyDrafts ? said('Review ' + (nd === 1 ? 'one new line' : nd + ' new lines') + (oneWhere || nd === 1 && drafts[0].where ? ' for ' + (oneWhere || drafts[0].where) : ' for this page') + '. Once approved, agents use ' + (nd === 1 ? 'it' : 'them') + '.' + (toFix ? ' ' + toFix + (toFix === 1 ? ' needs' : ' need') + ' a fix before you approve.' : ''))
         : onlyMove ? said('Move this page into ' + moveTo.root + '.')
-        : pageAsked ? said('Decide whether it gets a page of its own.')
+        : pageAsked ? said('Decide whether it gets a page of its own in the intent layer.')
         : p._part === 'rules' || p._part === 'checks' ? said(quietOnly ? 'The engine can check ' + (nr === 1 ? 'one of this page\'s rules' : nr + ' of this page\'s rules') + ' for you. Turn on the ' + (nr === 1 ? 'check' : 'ones') + ' you want.' : 'Decide whether the engine checks ' + (nr === 1 ? 'this rule' : 'these ' + nr + ' rules') + '.')
         : p._part === 'asks' ? said('Decide ' + (asks.length === 1 ? 'one thing' : asks.length + ' things') + ' about this page.')
         : p._part === 'other' ? said('Make ' + (no === 1 ? 'one change' : no + ' changes') + ' to this page.')
