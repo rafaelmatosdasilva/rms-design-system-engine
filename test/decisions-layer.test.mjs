@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseDecision, decisionLine, layerDecisionsOf, decisionsFrom, decisionView, ruledOutLines } from '../lib/decisions.mjs';
 import { entityView } from '../lib/doc-source-dsds.mjs';
 import { decisionPlan } from '../lib/intent-changes.mjs';
@@ -75,10 +76,56 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /forRule: function \(r\)/);
   assert.match(tpl, /data-dec-open="' \+ esc\(decKey\(d\)\)/);
   assert.match(tpl, /if \(DEC_PAGE\) DEC_PAGE\.open\(m\.getAttribute\('data-dec-open'\)\)/);
-  // Beside a prop in the Playground, in the decision's own words; on a rule's and a token's row, a question of its own.
+  // Beside a prop in the Playground, in the decision's own words; on a rule's row, a question of its own.
   assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forProp\(c\.name, p\)\)/);
   assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forRule\(r\), 'Why this rule\?'\)/);
-  assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forToken\(r\.t\), 'Why this value\?'\)/);
+  // A token's decisions: in its details panel, never a mark on its row of the list (the owner's, 14 December 2026).
+  assert.match(tpl, /panelCard\('Decisions', DEC_MARK\.panel\(DEC_MARK\.forToken\(r\.t\)\)\)/);
+  // Only a decision about the token itself: an answer on a rule (ofRule) and a name inside quoted words never count.
+  assert.match(tpl, /forToken: function \(t\)[^\n]*d\.ofRule\) return false[^\n]*replace\(\/“\[\^”\]\*\(”\|\$\)\/g, ' '\)/);
+  // An answer on a rule: its title whole in the table (never cut at its colon, where every row would read the same),
+  // and its card says what was decided, the rule and what was proposed, each on a line of its own.
+  assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
+  assert.match(tpl, /var onRule = d\.ofRule && d\.rule \? panelCard\('What was decided', line\(d\.decided \|\| decKind\(d\)\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) : '';/);
+  assert.doesNotMatch(tpl, /panelCard\('Decided'/);
+  // What each outcome means is said once, in the page's About.
+  assert.match(tpl, /Outcome says what came of each: We do this, We don\\'t do this \(never proposed again\)/);
+  assert.match(tpl, /var DEC_KIND = \{ choice: 'We do this', ruledOut: 'We don\\'t do this', exception: 'Exception', confirmed: 'Confirmed' \}/);
+  // Its outcome in plain words, in the table, the card and the Outcome list alike, the column wide enough for one line.
+  assert.match(tpl, /<th>Affects<\/th><th>Outcome<\/th>/);
+  assert.match(tpl, /--cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10\.5rem;/);   // the least each is
+  assert.match(tpl, /\.cc-dec-table td:nth-child\(2\), \.cc-dec-table td:nth-child\(3\) \{ white-space: nowrap; \}/);
+  // and each widens to its longest words, so a long name never runs under the next column
+  assert.match(tpl, /fitCol\('cc-dec-affects', list\.map\(aboutOf\)\) \+ fitCol\('cc-dec-kind', list\.map\(decKind\)\)/);
+  assert.match(tpl, /calc\(' \+ n \+ 'ch \+ var\(--cc-space-m\) \* 2\)/);
+  assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
+  assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
+  assert.match(tpl, /\+ panelCard\('Outcome', line\(decKind\(d\)\)\)/);
+  // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
+  assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
+  // The mark reaches the page: the page's data keeps it.
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind, decided: d\.decided \}/);
+  // There its words are plain, and one small button opens its card: never the whole text as a link.
+  assert.match(tpl, /panel: function \(list\)[^\n]*<p class="cc-dec-said-line">' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
+  assert.doesNotMatch(tpl, /Why this value\?/);
   // A replaced decision marks nothing.
   assert.match(tpl, /var decHolds = function \(d\) \{ return d\.status !== 'replaced'; \};/);
+});
+
+test('the Decisions page finds a name in its Affects list: a search in the list itself, the shared filter bar\'s', () => {
+  const tpl = templateText();
+  assert.match(tpl, /\{ key: 'affects', label: 'Affects', order: \['The system'\], find: true \}/);
+  // Who decided is a filter too, with its own search, and shown only when more than one person decided.
+  assert.match(tpl, /\{ key: 'by', label: 'Decided by', find: true \}/);
+  assert.match(tpl, /data-f-by="' \+ esc\(d\.by \|\| 'Not known'\)/);
+  // The field is the combobox and the values its listbox, so the list holds options only.
+  assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find>[^\n]*<\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
+  // Its X is the one every search field has, shown once something is typed.
+  assert.match(tpl, /data-dd-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' \+ CLEAR_MARK/);
+  assert.match(tpl, /if \(clr\) clr\.hidden = !w;/);
+  // On a phone the list the page placed under its chip stays there while it is open, whatever is typed in it.
+  assert.match(tpl, /\(list\.classList\.contains\('cc-list-placed'\) \|\| row\.scrollWidth > row\.clientWidth \+ 1\)/);
+  // The keys move through what the search leaves. All is no result: it goes while something is typed.
+  assert.match(tpl, /if \(w && \(k === 0 \|\| !findsIn\(o\.firstElementChild\.textContent, w\)\)\) o\.setAttribute\('data-find-out', ''\)/);
+  assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);
 });

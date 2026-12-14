@@ -169,3 +169,63 @@ test('an answer about the documentation itself is not listed as a decision, and 
   assert.deepEqual(all.filter((d) => d.reads).map((d) => d.title), ["Don't add a Large size to chip"], 'only the decision about the system');
   assert.equal(all.length, 3, 'the others are kept, for History and for agents');
 });
+
+test('an answer on a rule of the intent layer says so (ofRule): it quotes the rule, and is about nothing the rule names', () => {
+  const list = decisionsFrom({ answered: {
+    'guard:Chip:abc': { answer: 'no', proposal: 'Hold the rule “Buttons use `--space-gap-m`” as a check: Component never contains chip', by: 'ana', at: '2026-12-07T10:00:00.000Z' },
+    'rewrite:Colors:def': { answer: 'yes', proposal: 'Say the rule “Use the brand colour” as “Use `--brand-color`”', by: 'ana', at: '2026-12-07T10:00:00.000Z' },
+    'add:chip': { answer: 'no', proposal: 'Add a Large size', by: 'ana', at: '2026-12-07T10:00:00.000Z' },
+  } });
+  const by = (re) => list.find((d) => re.test(d.what));
+  assert.equal(by(/Hold the rule/).ofRule, true);
+  assert.equal(by(/Say the rule/).ofRule, true);
+  assert.equal(by(/Large size/).ofRule, undefined);
+});
+
+test('an answer on a rule is titled for a person: the rule\'s first real sentence, no heading, no code name, never what it affects', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+  const list = decisionsFrom({ answered: {
+    'guard:Chip:a1': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
+    'guard:Field:a2': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
+    'guard:Field:a3': { answer: 'yes', proposal: 'Hold the rule “One field a row” as a check: At most 1 field in a row.', at },
+    'guard:Field:a5': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--field-gap`: the space between a label and its field; never set by hand” as a check: --field-gap is never written on field.', at },
+    'guard:Field:a6': { answer: 'no', proposal: 'Hold the rule “Do and don\'t: Don\'t: Open it without a label” as a check: field always has `label`.', at },
+    'guard:Field:a7': { answer: 'no', proposal: 'Hold the rule “Treat `--field-maxWidth` as a readable width” as a check: --field-maxWidth is never written on field.', at },
+    'guard:Field:a8': { answer: 'no', proposal: 'Hold the rule “Keep one label. It sits above” as a check: field always has `label`.', at },
+    'guard:Field:a9': { answer: 'no', proposal: 'Hold the rule “Keep one label. It never wraps” as a check: field always has `label`.', at },
+    'guard:Field:b1': { answer: 'no', proposal: 'Hold the rule “The colour of the time (`lastSavedAt.timestamp`), under `cardTitle` in Viewer.vue when `state="alert"`” as a check: field always has `label`.', at },
+    'rewrite:Field:a4': { answer: 'no', proposal: 'Rewrite the rule “Keep it tidy” as: A field has one label', at },
+  } });
+  const of = (re) => list.find((d) => re.test(d.what));
+  const yes = of(/One field a row/);
+  assert.equal(yes.title, 'One field a row');
+  assert.equal(yes.rule, 'One field a row');
+  assert.equal(yes.proposed, 'At most 1 field in a row');
+  assert.equal(yes.ruleKind, 'guard');
+  assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
+  // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
+  assert.equal(of(/field-gap/).title, 'The space between a label and its field');
+  // What was decided, said for a person: the check in words, and what it means from now on.
+  assert.equal(of(/field-gap/).decided, 'Nothing checks this automatically. The rule says a field never sets its gap by hand, and it is left to the people and agents who read it.');
+  assert.equal(of(/One field a row/).decided, 'Checked on every change from now on: At most 1 field in a row. A change that breaks it is flagged.');
+  assert.match(of(/inline error/).decided, /The rule says a toast is never given the negative status,/);
+  assert.equal(of(/Keep it tidy/).decided, 'The rule stays as it was written. The team turned down a clearer wording: “A field has one label”.');
+  // "Don't:" is said with what it forbids.
+  assert.equal(of(/without a label/).title, 'Don\'t open it without a label');
+  // A token's name inside the sentence is said as words.
+  assert.equal(of(/readable width/).title, 'Treat field max width as a readable width');
+  // Code is said as words: an aside in brackets goes, a camelCase name is spelled out, a file's ending is dropped.
+  assert.equal(of(/lastSavedAt/).title, 'The colour of the time');
+  assert.match(of(/lastSavedAt/).rule, /\(`lastSavedAt\.timestamp`\)/);
+  // What agents are told stays the proposal's own words.
+  assert.match(of(/One field a row/).what, /^Yes: Hold the rule “One field a row/);
+  // Two rules of one page that open alike take their next sentence.
+  assert.equal(of(/sits above/).title, 'Keep one label. It sits above');
+  assert.equal(of(/never wraps/).title, 'Keep one label. It never wraps');
+  // One rule written on two pages keeps one name, and never the page's: the table's Affects column says which.
+  const twice = list.filter((d) => /inline error/.test(d.what));
+  assert.deepEqual(twice.map((d) => d.title), ['Use an inline error', 'Use an inline error']);
+  assert.deepEqual(twice.map((d) => d.page).sort(), ['Chip', 'Field']);
+  for (const d of list) assert.doesNotMatch(d.title, /:|--|`/);
+  for (const d of list) assert.doesNotMatch(d.title, /…/, 'a title is never cut short');
+});

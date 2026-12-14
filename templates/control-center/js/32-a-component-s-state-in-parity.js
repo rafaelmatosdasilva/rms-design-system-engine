@@ -326,25 +326,43 @@
   function mxMenu(btn, open, back) {
     var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
     var opts = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
-    var setActive = function (i) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) list.setAttribute('aria-activedescendant', opts[list._i].id); };
+    // A list with a search of its own (filterBar's find): the field keeps the focus and names the option the keys are
+    // on, and the keys move through the options the search leaves.
+    var find = list.querySelector('[data-dd-find]'), clr = find && find.parentElement.querySelector('.cc-search-clear');
+    var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out'); };
+    var setActive = function (i) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) { (find || list).setAttribute('aria-activedescendant', opts[list._i].id); if (find) opts[list._i].scrollIntoView({ block: 'nearest' }); } };
+    var move = function (from, step) { var i = from + step; while (opts[i] && !shown(opts[i])) i += step; if (opts[i]) setActive(i); };
     if (!list._wired) {
       list._wired = true;
       list.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown') { e.preventDefault(); setActive(list._i + 1); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(list._i - 1); }
-        else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
-        else if (e.key === 'End') { e.preventDefault(); setActive(opts.length - 1); }
-        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (opts[list._i]) opts[list._i].click(); }
+        if (e.target === find && (e.key === ' ' || e.key === 'Home' || e.key === 'End')) return;   // the field's own keys
+        if (e.key === 'ArrowDown') { e.preventDefault(); move(list._i, 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); move(list._i, -1); }
+        else if (e.key === 'Home') { e.preventDefault(); move(-1, 1); }
+        else if (e.key === 'End') { e.preventDefault(); move(opts.length, -1); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (shown(opts[list._i])) opts[list._i].click(); }
         else if (e.key === 'Escape') { e.preventDefault(); mxMenu(btn, false, true); }
         else if (e.key === 'Tab') mxMenu(btn, false);
       });
       list.addEventListener('mousemove', function (e) { var o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o)); });
       btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp)$/.test(e.key)) { e.preventDefault(); mxMenu(btn, true); } });
+      // The search: a value stays when its words hold what was typed (findsIn, as every column's search), and the keys
+      // start on the first value found. All is no result of a search, so it goes while something is typed (the
+      // owner's, 14 December 2026) and is back with the X.
+      if (find) find.addEventListener('input', function () {
+        var w = find.value.trim();
+        opts.forEach(function (o, k) { if (w && (k === 0 || !findsIn(o.firstElementChild.textContent, w))) o.setAttribute('data-find-out', ''); else o.removeAttribute('data-find-out'); });
+        move(-1, 1);
+        if (clr) clr.hidden = !w;
+      });
+      // Its X, as every search field's (cc-search-clear): what was typed goes, every value is back, the field keeps the focus.
+      if (clr) clr.addEventListener('click', function (e) { e.stopPropagation(); find.value = ''; find.dispatchEvent(new Event('input', { bubbles: true })); find.focus({ preventScroll: true }); });
     }
     if (open) {
       Array.prototype.forEach.call(document.querySelectorAll('.cc-chip--menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
       list.hidden = false; btn.setAttribute('aria-expanded', 'true');
-      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); list.focus({ preventScroll: true });
+      if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); }); }
+      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); (find || list).focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {
       list.hidden = true; btn.setAttribute('aria-expanded', 'false');
