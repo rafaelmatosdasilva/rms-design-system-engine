@@ -107,7 +107,12 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   const tpl = templateText();
   assert.match(tpl, /\{ key: 'affects', label: 'Affects', order: \['The system'\], find: true \}/);
   // The field is the combobox and the values its listbox, so the list holds options only.
-  assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find><\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
+  assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find>[^\n]*<\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
+  // Its X is the one every search field has, shown once something is typed.
+  assert.match(tpl, /data-dd-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' \+ CLEAR_MARK/);
+  assert.match(tpl, /if \(clr\) clr\.hidden = !w;/);
+  // On a phone the list the page placed under its chip stays there while it is open, whatever is typed in it.
+  assert.match(tpl, /\(list\.classList\.contains\('cc-list-placed'\) \|\| row\.scrollWidth > row\.clientWidth \+ 1\)/);
   // The keys move through what the search leaves, and All always stays.
   assert.match(tpl, /if \(w && k > 0 && !findsIn\(o\.firstElementChild\.textContent, w\)\) o\.setAttribute\('data-find-out', ''\)/);
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);

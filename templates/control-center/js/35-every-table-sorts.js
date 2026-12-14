@@ -305,20 +305,24 @@
     if (root.querySelectorAll) els = els.concat(Array.prototype.slice.call(root.querySelectorAll(EDGE_SEL)));
     els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) edgeRO.observe(el); edgeMarks(el); });
   }
-  function chipListsPlace() {
+  // A list once placed stays placed while it is open: out of the row, the row no longer overflows, so measured again
+  // (a key typed in the list's search, a scroll inside it) it went back into the row and was cut (14 December 2026).
+  // again: the screen changed size, so it is measured from the start.
+  function chipListsPlace(again) {
     Array.prototype.forEach.call(document.querySelectorAll('.cc-chip-dd > .cc-chip--menu'), function (btn) {
       var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
       var row = btn.closest(EDGE_SEL), open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
-      if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1) {
+      if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
+      if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX) && (list.classList.contains('cc-list-placed') || row.scrollWidth > row.clientWidth + 1)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + 'px';
       } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
     });
   }
-  var chipLater = function () { setTimeout(chipListsPlace, 0); };
+  var chipLater = function () { setTimeout(function () { chipListsPlace(); }, 0); };
   document.addEventListener('click', chipLater); document.addEventListener('keydown', chipLater);
   window.addEventListener('scroll', function () { if (document.querySelector('.cc-list-placed')) chipListsPlace(); }, true);
-  window.addEventListener('resize', chipListsPlace); window.addEventListener('cc:bars', chipListsPlace);   // cc:bars: what sticks moved with the title (38)
+  window.addEventListener('resize', function () { chipListsPlace(true); }); window.addEventListener('cc:bars', function () { chipListsPlace(); });   // cc:bars: what sticks moved with the title (38)
   edgeWatch(document);
 
   /* ── The cards at the top of a page swipe sideways on a phone ────────────────────────────────────────────────────── */

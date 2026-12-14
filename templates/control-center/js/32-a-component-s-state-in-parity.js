@@ -328,7 +328,7 @@
     var opts = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
     // A list with a search of its own (filterBar's find): the field keeps the focus and names the option the keys are
     // on, and the keys move through the options the search leaves.
-    var find = list.querySelector('[data-dd-find]');
+    var find = list.querySelector('[data-dd-find]'), clr = find && find.parentElement.querySelector('.cc-search-clear');
     var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out'); };
     var setActive = function (i) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) { (find || list).setAttribute('aria-activedescendant', opts[list._i].id); if (find) opts[list._i].scrollIntoView({ block: 'nearest' }); } };
     var move = function (from, step) { var i = from + step; while (opts[i] && !shown(opts[i])) i += step; if (opts[i]) setActive(i); };
@@ -352,12 +352,15 @@
         var w = find.value.trim();
         opts.forEach(function (o, k) { if (w && k > 0 && !findsIn(o.firstElementChild.textContent, w)) o.setAttribute('data-find-out', ''); else o.removeAttribute('data-find-out'); });
         move(w ? 0 : -1, 1);
+        if (clr) clr.hidden = !w;
       });
+      // Its X, as every search field's (cc-search-clear): what was typed goes, every value is back, the field keeps the focus.
+      if (clr) clr.addEventListener('click', function (e) { e.stopPropagation(); find.value = ''; find.dispatchEvent(new Event('input', { bubbles: true })); find.focus({ preventScroll: true }); });
     }
     if (open) {
       Array.prototype.forEach.call(document.querySelectorAll('.cc-chip--menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
       list.hidden = false; btn.setAttribute('aria-expanded', 'true');
-      if (find) { find.value = ''; opts.forEach(function (o) { o.removeAttribute('data-find-out'); }); }
+      if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); }); }
       var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); (find || list).focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {
