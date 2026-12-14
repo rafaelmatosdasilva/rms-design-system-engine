@@ -618,8 +618,29 @@
     if (!html) return '';
     // A card with nothing to say (a dash, or no words at all) is left out, never shown empty (the owner's, 1 December 2026).
     if (!opts.see && /^\s*(—|-|–)?\s*$/.test(String(html).replace(/<[^>]*>/g, ''))) return '';
-    return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + (head && head.html ? head.html : esc(head)) + '</div>' +
-      (opts.bare ? html + (opts.see || '') : '<div class="cc-row-detail-body">' + html + (opts.see || '') + '</div>') + '</div>';
+    // What to do holds only what to do and its buttons: its See in Figma or See in code sit under the card, never in it
+    // (the owner's, 14 December 2026).
+    var lead = head === 'What to do' || opts.lead, below = lead && opts.see ? '<div class="wtd-where">' + opts.see + '</div>' : '';
+    return '<div class="pg-inspect cc-token-card' + (lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + (head && head.html ? head.html : esc(head)) + '</div>' +
+      (opts.bare ? html + (below ? '' : opts.see || '') : '<div class="cc-row-detail-body">' + (head === 'What to do' ? wtdFrom(html) : html) + (below ? '' : opts.see || '') + '</div>') + '</div>' + below;
+  }
+  // One decision or task a card, for the person who reads it (the owner's, 14 December 2026): its first sentence is the
+  // heading, what follows it one line under it, the buttons after. A card already in that shape (cc-wtd) is left as it is.
+  function wtdFrom(html) {
+    var h = String(html || '');
+    if (/class="[^"]*\bcc-wtd\b/.test(h) || /cc-il-group|cc-il-draft|cc-il-points|cc-il-label|cc-cx-ways/.test(h)) return h;
+    var m = /^\s*(?:<p class="cc-il-line">|<div class="cc-il-line">)?(?:<span class="cc-il-text">)?([\s\S]*?)(?:<\/span>)?(?:<\/p>|<\/div>)?(\s*<(?:div class="cc-il-group-actions"|p class="cc-see")[\s\S]*)?$/.exec(h);
+    if (!m) return h;
+    // Several tasks, each a block of its own (one in the code, one in Figma): each its own heading.
+    var blocks = /^\s*<div>[\s\S]*<\/div>\s*$/.test(m[1]) ? Array.from(m[1].matchAll(/<div>([\s\S]*?)<\/div>/g), function (b) { return b[1]; }) : [m[1]];
+    if (blocks.some(function (t) { return /<(p|div|ul|li)\b/.test(t); })) return h;
+    var one = function (t) {
+      var cut = -1, re = /[.!?](?=\s+[A-Z<“"])/g, x;
+      while ((x = re.exec(t))) { var pre = t.slice(0, x.index + 1); if ((pre.match(/<[a-z]/g) || []).length === (pre.match(/<\//g) || []).length) { cut = x.index + 1; break; } }
+      var first = cut < 0 ? t : t.slice(0, cut), rest = cut < 0 ? '' : t.slice(cut).trim();
+      return '<div class="cc-wtd"><span class="wtd-head">' + first.trim() + '</span>' + (rest ? '<span class="wtd-part"><span class="wtd-text">' + rest + '</span></span>' : '') + '</div>';
+    };
+    return blocks.map(one).join('') + (m[2] || '');
   }
   // The components a token is used by, as the Status table shows them: whether Figma has each (Found) and the code (Built), and an
   // arrow to its page (one only in Figma has none to open).

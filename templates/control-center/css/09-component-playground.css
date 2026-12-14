@@ -1039,6 +1039,10 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .pg-inspect.cc-lead-card .cc-il-points .cc-il-label + .cc-name-pills, .pg-inspect.cc-lead-card .cc-il-points .cc-il-label + * { margin-top: 0; }
 .pg-inspect.cc-lead-card .cc-il-points .cc-il-item > strong:first-child { display: block; font-size: inherit; line-height: inherit; font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0; }   /* its head bold, the size of its words */
 .pg-inspect.cc-lead-card :is(.cc-il-source) { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); }   /* the one quieter style: a note on a bullet or over a list */
+.pg-inspect.cc-lead-card .cc-wtd + .cc-il-group-actions, .pg-inspect.cc-lead-card .cc-wtd + .cc-see { margin-top: var(--cc-space-m); }
+.pg-inspect.cc-lead-card .cc-wtd + .cc-wtd { margin-top: var(--cc-space-l); }   /* two tasks in one card (one in the code, one in Figma): each its own heading */
+.wtd-where { margin-top: calc(var(--cc-space-s) * -1); margin-bottom: var(--cc-space-l); }   /* See in Figma or See in code, under What to do, never in it */
+.wtd-where .cc-see { margin: 0; }
 .pg-inspect.cc-lead-card .cc-il-points > li.cc-wtd { display: block; list-style: none; margin: 0; color: var(--cc-text); }   /* one decision a card (the owner's, 14 December 2026): its question, why, what it would say */
 .pg-inspect.cc-lead-card .cc-wtd > .wtd-head { display: block; font-size: var(--cc-xl); line-height: var(--cc-lh-read); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
 .pg-inspect.cc-lead-card .cc-wtd > .wtd-part { display: block; margin-top: var(--cc-space-m); }

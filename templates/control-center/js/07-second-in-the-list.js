@@ -239,33 +239,37 @@
       var u = byComponent(r) ? plural2(n) : (n === 1 ? 'place' : 'places');
       // What to do comes first, says only what to do, and holds the decision: one task, one decision, for every
       // component the rule changes. Why says how much of the system already follows it.
-      var lead = '', why = '';
+      var lead = '', why = '', see = '';
+      // One card a decision or task (the owner's, 14 December 2026): its question or task as the heading, one line
+      // under it, the buttons after, See in Figma under the card.
+      var wtd = function (head, text) { return '<div class="cc-wtd"><span class="wtd-head">' + head + '</span>' + (text ? '<span class="wtd-part"><span class="wtd-text">' + text + '</span></span>' : '') + '</div>'; };
       // How many follow it is its own card, Follow it, as the table's column is. Why keeps the rest.
       if (r.status === 'rule') why = '';
       else if (r.ways) {
         var best = r.ways[0], other = r.ways[1];
-        lead = sentence('Choose one way to build every component. The others then change to match.')
+        lead = wtd('Which way should every component be built?', esc('The others then change to match.'))
           + decideRow(r.ways.map(function (w, k) { return copyBtn(k ? 'change' : 'approve', (k ? '' : 'Suggested: ') + WAY_HEAD[w.way], 'The system\'s construction rule: "' + w.says + '". Run ' + cmd + ' --construction ' + r.id + ' ' + w.way + '.'); }).join(''));
         why = '<p>' + esc(best.follows + ' of ' + r.of + ' components ' + lower(best.says) + '.') + '</p><p class="pg-par-val">' + esc(other.follows + ' ' + lower(other.says) + '.') + '</p>';
       }
       else if (r.status === 'decide') {
         // A Figma rule to decide: See in Figma too, to check there before deciding. Deciding writes nothing in Figma.
-        lead = sentence('Decide whether this is a rule of the system. If it is, the ' + n + ' ' + u + ' that don\'t follow it change.')
-          + (r.side === 'code' ? '' : seeInFigma(r))
-          + decideRow(copyBtn('approve', 'Make it the rule', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'Not a rule', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
+        lead = wtd('Is this a rule of the system?', esc('If it is, the ' + n + ' ' + u + ' that don\'t follow it change.'))
+          + decideRow(copyBtn('approve', 'Yes, make it the rule', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
+        see = r.side === 'code' ? '' : seeInFigma(r);
         why = (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
       }
       else {
         // Every change the same action (its names aside): that action is the task, else the count of what changes.
         var mains = {}; r.toFix.forEach(function (t) { mains[actionOf((t.fix && t.fix.say) || t.value).main] = 1; });
         var one = Object.keys(mains).length === 1 ? Object.keys(mains)[0] : '';
-        lead = sentence(r.kind === 'break' && r.todo ? r.todo : one ? one.replace(/\.?$/, '.') : 'Change the ' + n + ' ' + u + ' that don\'t follow it, as listed below.')
-          + noteOf(sharedIf && sharedOr ? 'Only ' + sharedIf.replace(/^if /, 'where ') + '. Otherwise ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : sharedOr ? 'If that does not fit, ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : '')
+        var orLine = sharedIf && sharedOr ? 'Only ' + sharedIf.replace(/^if /, 'where ') + '. Otherwise ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : sharedOr ? 'If that does not fit, ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : '';
+        lead = wtd(pillNamesIn(r.kind === 'break' && r.todo ? r.todo : one ? one.replace(/\.?$/, '.') : 'Change the ' + n + ' ' + u + ' that don\'t follow it, as listed below.', allNames), orLine ? pillNamesIn(orLine, allNames) : '')
           // Nothing is written in Figma (the owner's, 16 November 2026): a Figma task has no button to apply it, only See
           // in Figma, as a designer's task on the Issues page has (22-one-table-for-every-issue.js): the component's node
           // when it is one, else the file, each component's own link listed below. A person makes the change there. The
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
-          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r))) : seeInFigma(r));
+          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r))) : '');
+        see = r.side === 'code' ? '' : seeInFigma(r);
       }
       // The draft: every component or place the task changes, as labelled values (kvOne): the components on the
       // left, what they take on the right, one change a line. Components that take the same changes share one entry, so
@@ -313,7 +317,7 @@
       var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
       // A rule's longer description, when its short name in the table leaves something to say (the owner's, 1 December
       // 2026): the table keeps the plain name, the panel says the rest.
-      var body = card('What to do', lead) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
+      var body = card('What to do', lead, see ? { see: see } : null) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)
