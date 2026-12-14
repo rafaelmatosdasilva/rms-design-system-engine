@@ -711,6 +711,16 @@ The collections that switch (a colour mode by media, class or attribute, a sizin
 
 See [Who decides](documentation.md#who-decides) for what the Documentation page does with it.
 
+#### Brands, Figma against the code
+
+For a system whose brands are in Figma (its extended collections, read with `--figma-brands`) and in the code (each brand's own stylesheet, listed in `brands.css`), the full check compares the two. Each variable a brand sets in Figma, in each mode, is looked for in its stylesheet, under the name the code gives it:
+
+- **A brand the code lacks:** in Figma, with no stylesheet.
+- **A value it does not set:** the stylesheet leaves the variable as the system has it.
+- **A value it sets otherwise:** a different colour, or a variable that points somewhere else. A colour is compared as a colour, so `#9A9A9A` and `#9a9a9a` are the same.
+
+A mode written as a class (`:root.theme-dark`) is read as that mode, as one written as a data attribute or a media query is. Advice, never a failure. When the brands snapshot was read from the stylesheets themselves, there is no Figma side, and the check says so.
+
 #### Brands that pin what they inherit
 
 For a system with brands (Figma's extended collections), System health lists each value a brand sets exactly as it inherits it from the brand it extends. It changes nothing today, and pins the value: the brand no longer follows when its parent changes it. Keep each the brand must hold and remove the rest. A brand may set any variable, a component's own and ones nothing reads yet included; that is never listed. Advice, never a failure.

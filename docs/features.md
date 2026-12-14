@@ -178,6 +178,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Compares a turned part at its angle, an icon's box and its glyph as two sizes, and a font by its face, however each side names it.
 - Reads Tailwind classes as fully as CSS: each variant, state and mode, type, shadow and motion, from a v4 `@theme` or a v3 `tailwind.config`.
 - Checks that a brand changes only values, never which parts a component draws or how they are laid out.
+- Compares each brand in Figma with the brand's own stylesheet in the code, variable by variable and mode by mode: a brand the code lacks, a value it does not set, and one it sets otherwise.
 - Warns when a Figma frame changed since the version you approved.
 - Puts every difference in one list, with who fixes it: the designer in Figma or a developer in the code.
 - Works out which one is right when Figma, the code and the docs disagree, without asking anyone: from which side had each component first (your team's record of Figma reads and git, with no token; sharper with a Figma token) and from token values one side holds rounded from the other's, it takes Figma, the code, or split (Figma for names and structure, the code for values and behaviour), and every report says which side it took and the facts behind it. When those facts do not point one way, Figma leads as before and the report says it is the engine's default, then lists what the audit shows about each side, by names and structure, values and behaviour, and activity and use: components and props on one side only, names off the system's own pattern, variables one side has and the other lacks, modes the code fills with another mode's value, Figma values the code wrote by hand, values one side changed first or rounded, how often each side changed, and whether the products use the code. A team can still write its own choice (Figma, the code, split or the docs), which comes first.
@@ -212,6 +213,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Tries every component in a real browser, in every state and colour mode.
 - Measures contrast against what is really painted behind the text.
 - Answers each contrast failure with the system's own colour that passes in every mode, its own scale first: the variable to bind in Figma, and a patch at the line in the code. When no colour passes, it says so, as a gap for the design team.
+- Measures every text and background pair in each brand, in every mode, in the colours the brand gives, and says a pair that fails only in a brand.
 - Follows the Tab key through each page to find traps, lost focus and controls a keyboard never reaches.
 - Measures touch targets, on the page and again on a small 320 pixel screen.
 - Checks reading needs: text spacing, zoom, high-contrast mode and colour blindness.

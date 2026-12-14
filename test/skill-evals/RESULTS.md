@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: A value assigned once (continuous evaluation)
+
+What changed since the entry below (engine 82866ab3): MCP: say what the audit tool writes, and where fixes go (#1024); Every brand through the checks, in every mode; A value assigned once. The guide changed in `reference/config.md`.
+
+Guide set measured: `bbb98d159dba` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md c302bc64` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 3e785232` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md fdfb0e46` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine b1cb1e0b | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.051 | 0.052 |
+| Input a run | 85k | 90k |
+| Turns a run | 3.2 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 90k a run against 85k, in 3.3 turns against 3.2. no task changed state, and no run moved: the same result. Records: `records/2026-12-14-a-value-assigned-once`.
+
 ## 2026-12: MCP: what the audit tool writes, merged with main (continuous evaluation)
 
 What changed since the entry below (engine 23b1e64c): usage.md as merged: the MCP section's eight tools beside main's changes. The guide changed in `cookbook/burndown.md`, `reference/config.md`, `reference/usage.md`.
