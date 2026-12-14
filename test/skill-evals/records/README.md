@@ -380,5 +380,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-12-the-truth-tests-make-their` | The 25 guide tasks on Haiku (engine 9f263efb) | "Which source is right, worked out from the evidence, with nobody asked" |
 | `2026-12-13-a-new-word-is-offered` | The 25 guide tasks on Haiku (engine ae8108d3) | "Tokens that give nothing, names held to the team's words, how far a token change reaches" |
 | `2026-12-13-alignment-joins-the-page-details` | The 25 guide tasks on Haiku (engine e2cc7792) | "The way back for a component one product holds, and alignment measured on the drawn page" |
+| `2026-12-13-running-pages-a-route-of` | The 25 guide tasks on Haiku (engine 36c3f0ab) | "Running pages: a route of their own, a test folder through tempDir, the lint count at 45" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
