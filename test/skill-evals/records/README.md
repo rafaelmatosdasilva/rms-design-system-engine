@@ -382,5 +382,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-13-a-new-word-is-offered` | The 25 guide tasks on Haiku (engine ae8108d3) | "Tokens that give nothing, names held to the team's words, how far a token change reaches" |
 | `2026-12-13-alignment-joins-the-page-details` | The 25 guide tasks on Haiku (engine e2cc7792) | "The way back for a component one product holds, and alignment measured on the drawn page" |
 | `2026-12-13-merge-main-into-feat-values` | The 25 guide tasks on Haiku (engine ec87c9b9) | "Two tokens kept apart on purpose are never offered as a merge again" |
+| `2026-12-14-merge-remote-tracking-branch-origin` | The 25 guide tasks on Haiku (engine ecf553c3) | "Merge remote-tracking branch 'origin/main' into feat/text-style-underline-italic" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

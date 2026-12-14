@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Text styles keep their underline and italic, from Figma to the Typography page (continuous evaluation)
+
+What changed since the entry below (engine ec87c9b9): Shard weights: as main's latest green runs measured them (#993); Two tokens kept apart on purpose are never offered as a merge again (#988); No test file longer than a sixth of the suite: the three of fifteen minutes split where their own tests measured the time (#996); Products: a warning when a product's theme is behind the system's, and a hosted link with its thumbnail (#998); Shard weights starts the pull request's checks by hand only when its push could not (#994); Typography previews draw bare-number sizes in px; The one-plan test finds its card through one expression that puts the copied rows back when a late result drew the table afresh (#997); The pinch's point under the pointer held to one pixel, what the page promises (#1003); wip: underline and italic read; A branch no longer has to catch up with main to merge; main-red watches Windows too (#1005); Text styles keep their underline and italic, from Figma to the Typography page; Products: thumbnails back for a product with no hosted link, in a frame of the picture's shape (#1002); Typography previews draw bare-number sizes in px (#1004). The guide changed in `cookbook/refresh-figma.md`, `reference/config.md`.
+
+Guide set measured: `eb4e22bb47ec` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md c302bc64` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md dda92cbc` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 6ffc9bbe` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine ecf553c3 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 81/82 | 82/82 |
+| Mean cost a run | 0.049 | 0.054 |
+| Input a run | 82k | 89k |
+| Turns a run | 3.3 | 3.5 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 89k a run against 82k, in 3.5 turns against 3.3. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-14-merge-remote-tracking-branch-origin`.
+
 ## 2026-12: Two tokens kept apart on purpose are never offered as a merge again (continuous evaluation)
 
 What changed since the entry below (engine e2cc7792): Two tokens kept apart on purpose are never offered as a merge again; The way back for a component one product holds, and alignment measured on the drawn page (#991); Option pairs a component never takes, what its contract leaves open, and how open it is to restyling (#992). The guide changed in `cookbook/accept-debt.md`, `reference/config.md`, `reference/usage.md`.
