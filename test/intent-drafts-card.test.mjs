@@ -26,7 +26,7 @@ const loadReview = () => {
   // The guide's one list of names (00-start.js), as the page defines it.
   const namePills = new Function('esc', 'PILLS_SHOWN', 'pillsMore', `return (${/function namePills(\(names(?:, go, label)?\) \{[^\n]*\})/.exec(tpl)[1].replace(/^/, 'function ')})`)(esc, 5, (n) => `<button data-pills-more>${n} more</button>`);
   const isRuleChange = new Function(`return (${/var isRuleChange = (function \(x\) \{[^\n]*\});/.exec(tpl)[1]})`)();
-  return new Function('esc', 'decideMark', 'sysButton', 'copyAction', 'SAID', 'capital', 'ENGINE', 'ilOn', 'ilTaskOf', 'ilAnsweredBy', 'isRuleChange', 'pillNamesIn', 'namePills', `${src}\nreturn { ilChanges: ilChanges, ilGroupDecision: ilGroupDecision, ilDraftFrom: ilDraftFrom, ilDraftSources: ilDraftSources };`)(esc, decideMark, sysButton, copyAction, SAID, capital, ENGINE, ilOn, ilTaskOf, ilAnsweredBy, isRuleChange, pillNamesIn, namePills);
+  return new Function('esc', 'decideMark', 'sysButton', 'copyAction', 'SAID', 'capital', 'ENGINE', 'ilOn', 'ilTaskOf', 'ilAnsweredBy', 'isRuleChange', 'pillNamesIn', 'namePills', `${src}\nreturn { ilChanges: ilChanges, ilPartsIn: ilPartsIn, ilGroupDecision: ilGroupDecision, ilDraftFrom: ilDraftFrom, ilDraftSources: ilDraftSources };`)(esc, decideMark, sysButton, copyAction, SAID, capital, ENGINE, ilOn, ilTaskOf, ilAnsweredBy, isRuleChange, pillNamesIn, namePills);
 };
 const loadChanges = () => loadReview().ilChanges;
 const ENGINE = 'rms-design-system-engine-acme';
@@ -110,9 +110,10 @@ test('a draft that names a property only Figma has is offered a rewrite, beside 
   const [b] = groupsOf(html)[0].items;
   assert.match(b.body, /not a prop of DraftSaver\.vue\. The code carries it in the <code class="cc-name">time<\/code> field of <code class="cc-name">savedAt<\/code>\./);
   assert.match(b.body, /<span class="cc-il-fix-use">Use instead: “It shows the time only when Figma's <code class="cc-name">showClock<\/code> \(in the code, the <code class="cc-name">time<\/code> field of <code class="cc-name">savedAt<\/code>\) is set\.”<\/span>/, 'the rewrite, word for word');
-  // Its button copies that change for Claude Code.
-  assert.ok(unq(b.body).includes(`data-copy="rms-design-system-engine-acme on Component draftSaver, Change the draft "${text}" to "${rewrite}"."`) || unq(b.body).includes('Change the draft "' + text + '" to "' + rewrite + '".'), 'Use the suggested wording copies the change');
-  assert.match(b.body, />Use the suggested wording</);
+  // The fix has no button of its own: the group's first action takes it, said as what it does, never as Approve.
+  assert.doesNotMatch(b.body, /<button|cc-il-fix-act/, 'no button on the line');
+  assert.deepEqual(groupsOf(html)[0].actions, ['approve:Use the suggested wording', 'change:Change', 'drop:Drop']);
+  assert.equal(approved(html, 0), `rms-design-system-engine-acme on Component draftSaver, Change the draft "${text}" to "${rewrite}".`);
   const none = loadChanges()({ name: 'Draft Saver', component: 'draftSaver', file: 'd.json', drafts: [{ where: 'Limitations', text: 'Give `savedAt`.', from: { props: [], line: null } }] });
   assert.doesNotMatch(none, /Use instead|cc-il-fix/, 'nothing to mend: no box');
 });
@@ -263,4 +264,77 @@ test('a page the layer holds counts on the Intent layer card while all it has is
   const ilSourceWords = new Function('NO_LAYER', 'IL_READ', 'ilOthersOf', 'docComp', 'docIssueRows', 'docSrcNames', `${src}; return ilSourceWords;`)(false, [['purpose', 'Intent']], () => [], () => null, () => [], () => []);
   assert.deepEqual(ilSourceWords({ file: 'intent/components/button.md', reads: {} }), ['Intent layer'], 'drafts only: still the layer\'s page');
   assert.deepEqual(ilSourceWords({ missingFor: 'button', reads: {} }), [], 'a page not written yet is not the layer\'s');
+});
+
+// One set of actions a panel: every decision a row could hold at once is a row of its own, and each row's panel asks
+// for one answer. Counted on the markup, over every mix of what a page can ask for.
+const setsIn = (html) => (html.match(/<div class="cc-il-group-actions"/g) ?? []).length + (html.match(/data-copy="/g) ?? []).length;
+test('no panel ever holds two sets of actions, whatever its page asks for', () => {
+  const { ilChanges, ilPartsIn } = loadReview();
+  const fixable = { where: 'Limitations', text: 'Shows `showClock`.', from: { props: [{ name: 'showClock', from: 'Figma' }], figmaOnly: ['showClock'], rewrite: 'Shows Figma\'s `showClock`.' } };
+  const unfixable = { where: 'Purpose', text: 'Takes `ghost`.', from: { props: [{ name: 'ghost', from: 'Figma' }], figmaOnly: ['ghost'] } };
+  const ready = { where: 'Purpose', text: 'Groups content.' };
+  const guard = { kind: 'guard', key: 'guard:Tile:1', rule: 'Only one Tile per screen.', proposal: 'Hold the rule as a check: At most 1 Tile.', candidates: [{ answer: 'yes', evidence: [] }] };
+  const offered = { ...guard, key: 'guard:Tile:2', proposal: 'Hold the other rule as a check: No Tile in a Tile.', quiet: true };
+  const ask = { kind: 'fix', subject: 'searchRow', proposal: 'Keep it: it names a part in the code.', yes: 'It stays.', no: 'It is written again.' };
+  const write = [{ what: 'When to use it', where: 'specs/tile.md', html: '<span>One line.</span>' }], notes = [{ what: 'A copy of its description', from: 'Code note', remove: 'Yes: said already.' }];
+  const mixes = { drafts: [[], [ready], [fixable], [unfixable], [fixable, fixable, ready], [unfixable, ready, ready]], open: [[], [guard], [offered], [guard, offered, ask], [ask, ask]], write: [[], write], notes: [[], notes], move: [false, true] };
+  let panels = 0;
+  for (const drafts of mixes.drafts) for (const open of mixes.open) for (const w of mixes.write) for (const n of mixes.notes) for (const move of mixes.move) {
+    const p = { name: 'Tile', component: 'tile', file: 't.json', code: 'src/Tile.vue', drafts, ...(move ? { partOf: 'tileBar' } : {}) };
+    const parts = ilPartsIn(p, w, n, open);
+    for (const row of parts.length > 1 ? parts.map((k) => ({ ...p, _part: k, _parts: parts })) : [p]) {
+      const html = ilChanges(row, w, n, '', open); panels += 1;
+      assert.ok(setsIn(html) <= 1, `${row._part ?? 'the page'} of ${JSON.stringify(parts)}: ${setsIn(html)} sets of actions`);
+      assert.ok(groupsOf(html).length <= 1, `${row._part ?? 'the page'}: one group a panel`);
+    }
+  }
+  assert.ok(panels > 300, 'every mix was drawn');
+  // The page draws a row for each part, for every kind of row: none is left out of the split.
+  assert.match(tpl, /var ilPartsOf = function \(p\) \{ var c = ilCellsOf\(p\); return ilPartsIn\(p, c\.write, c\.notes, ilOpen\(p\)\); \};/);
+  assert.match(tpl, /ks\.length > 1 \? ks\.map\(function \(k\) \{ return Object\.assign\(\{\}, p, \{ _part: k, _parts: ks \}\); \}\) : \[p\]/);
+});
+
+test('lines to fix are a row apart from those ready, and its first action takes the wordings offered', () => {
+  const { ilChanges, ilPartsIn } = loadReview();
+  const a = { where: 'Limitations', text: 'Shows `showClock`.', from: { props: [], figmaOnly: ['showClock'], rewrite: 'Shows Figma\'s `showClock`.' } }, b = { where: 'Limitations', text: 'Takes `ghost`.', from: { props: [], figmaOnly: ['ghost'] } }, c = { where: 'Purpose', text: 'Groups content.' };
+  const p = { name: 'Tile', component: 'tile', file: 't.json', drafts: [a, b, c] };
+  assert.deepEqual(ilPartsIn(p, [], [], []), ['fix', 'drafts']);
+  const fix = ilChanges({ ...p, _part: 'fix' }, [], [], '', []), ok = ilChanges({ ...p, _part: 'drafts' }, [], [], '', []);
+  assert.match(fix, /Fix 2 new lines for this page\. Once fixed, they are ready to approve\./);
+  assert.deepEqual(groupsOf(fix)[0].actions, ['approve:Use the suggested wording', 'change:Change', 'drop:Drop all 2'], 'one wording is offered, and said as one');
+  assert.equal(approved(fix, 0), 'rms-design-system-engine-acme on Component tile, Change the draft "Shows `showClock`." to "Shows Figma\'s `showClock`.".', 'the line with no wording offered is left for Change');
+  assert.deepEqual(groupsOf(ok)[0].items.length, 1);
+  assert.equal(approved(ok, 0), 'rms-design-system-engine-acme on Component tile, Approve its draft.');
+  // Nothing offered for any line: there is nothing to take, so no first action.
+  assert.deepEqual(groupsOf(ilChanges({ ...p, drafts: [b] }, [], [], '', []))[0].actions, ['change:Change', 'drop:Drop']);
+});
+
+test('the rule checks only offered are a row apart from those a person decides', () => {
+  const { ilChanges, ilPartsIn } = loadReview();
+  const guard = { kind: 'guard', key: 'guard:Tile:1', rule: 'Only one Tile per screen.', proposal: 'Hold the rule as a check: At most 1 Tile.', candidates: [{ answer: 'yes', evidence: [] }] }, offered = { ...guard, key: 'guard:Tile:2', proposal: 'Hold the other rule as a check: No Tile in a Tile.', quiet: true };
+  const p = { name: 'Tile', component: 'tile', file: 't.json' };
+  assert.deepEqual(ilPartsIn(p, [], [], [guard, offered]), ['rules', 'checks']);
+  assert.deepEqual(groupsOf(ilChanges({ ...p, _part: 'rules' }, [], [], '', [guard, offered]))[0].actions, ['approve:Approve', 'change:Change', 'drop:Drop']);
+  const checks = ilChanges({ ...p, _part: 'checks' }, [], [], '', [guard, offered]);
+  assert.deepEqual(groupsOf(checks)[0].actions, ['approve:Turn it on']);
+  assert.match(checks, /The engine can check one of this page's rules for you\. Turn on the check you want\./);
+});
+
+test('a component with no page is asked first whether it gets one, alone: what its page would say waits for the answer', () => {
+  const { ilChanges, ilPartsIn } = loadReview();
+  const add = { kind: 'add', subject: 'tileHint', proposal: 'Its page is Tile: no page of its own.', yes: 'No page of its own: Tile documents it.', no: 'It gets a page of its own.', split: true };
+  const write = [{ what: 'Example', html: '<span>Read the drafted example.</span>', check: true }, { what: 'Properties', html: '<span>Publish the contracts.</span>' }];
+  const p = { action: 'missing', missingFor: 'tileHint' }, task = '<p class="cc-il-line"><strong>Write its page in the intent layer, titled as Figma names it.</strong></p>';
+  assert.deepEqual(ilPartsIn(p, write, [], [add]), ['asks']);
+  const asked = ilChanges(p, write, [], task, [add]);
+  assert.match(asked, /Decide whether it gets a page of its own in the intent layer\./);
+  assert.doesNotMatch(asked, /Write its page in the intent layer|Other changes|Read the drafted example/, 'nothing of a page not decided yet');
+  assert.equal(setsIn(asked), 1);
+  assert.equal(approved(asked, 0), 'rms-design-system-engine-acme on Component tileHint, Yes to "Its page is Tile: no page of its own.".');
+  // Answered, or never asked: what is to write shows, under the page's own task.
+  const open = ilChanges(p, write, [], task, []);
+  assert.match(open, /Write its page in the intent layer/);
+  assert.deepEqual(groupsOf(open)[0].items.map((x) => x.head), ['To check · Example', 'To draft · Properties']);
+  assert.equal(setsIn(open), 1);
 });
