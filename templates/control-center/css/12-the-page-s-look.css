@@ -316,7 +316,7 @@
 @media (min-width: 1101px) { :root { --cc-about-w: 416px; } }
 
 .cc-about-part > .cc-about-text + .cc-about-text { margin-top: var(--cc-space-xs); }
-/* Gone around, under the Products list: a plain section under its small label, one line a component with a line between
+/* Gone around, on the Usage page: a plain section under its small label, one line a component with a line between
    them as a table has, never a boxed card. */
 .cc-around { margin-top: var(--cc-space-xl); }
 .cc-around-lead { margin: 0; color: var(--cc-muted); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
