@@ -1735,19 +1735,21 @@
       return { out: out, code: code, rewrite: f.rewrite && f.rewrite !== d.text ? f.rewrite : null,
         figmaOnly: (f.figmaOnly || []).map(function (n) { return tick(n) + ' is a property of the Figma component, not a prop of ' + code + '.' + carries(n); }) };
     };
-    // A draft's notes: what is wrong with it, in a box with its fix and a button to take it (the owner's, 12 November
-    // 2026), then where its words come from, less what the card already said once over every draft (skip).
-    var ilDraftFrom = function (d, p, skip, fixCmd) {
+    // A draft's notes: what is wrong with it, in a box with its fix (the owner's, 12 November 2026), then where its
+    // words come from, less what the card already said once over every draft (skip). The fix has no button of its own:
+    // its group's first action takes it (one set of actions a panel, the owner's, 14 December 2026).
+    var ilDraftFrom = function (d, p, skip) {
       var x = ilDraftParts(d, p), box = '';
       if (x.figmaOnly.length || x.rewrite) {
         box = '<div class="cc-il-fix"><strong>' + esc(x.figmaOnly.length ? 'This names something the code doesn\'t have.' : 'This could say it better.') + '</strong> ' + x.figmaOnly.map(ilPillText).join(' ')
-          + (x.rewrite ? '<span class="cc-il-fix-use">Use instead: “' + ilPillText(x.rewrite) + '”</span>' + (fixCmd ? '<span class="cc-il-fix-act">' + copyAction('Use the suggested wording', fixCmd(x.rewrite), 'approve') + SAID + '</span>' : '')
+          + (x.rewrite ? '<span class="cc-il-fix-use">Use instead: “' + ilPillText(x.rewrite) + '”</span>'
             : '<span class="cc-il-fix-use">' + esc('Change the draft to say what the code does, or name it as Figma\'s.') + '</span>') + '</div>';
       }
       return box + x.out.filter(function (t) { return !(skip && skip[t]); }).map(function (t) { return '<span class="cc-il-source">' + ilPillText(t) + '</span>'; }).join('');
     };
     // How many drafts need a fix before they are approved.
-    var ilDraftsToFix = function (drafts, p) { return drafts.filter(function (d) { var x = ilDraftParts(d, p); return x.figmaOnly.length || x.rewrite; }).length; };
+    var ilNeedsFix = function (d, p) { var x = ilDraftParts(d, p); return !!(x.figmaOnly.length || x.rewrite); };
+    var ilDraftsToFix = function (drafts, p) { return drafts.filter(function (d) { return ilNeedsFix(d, p); }).length; };
     // One item: what it is and its body, with the words each answer adds to its group's decision (steps: approve,
     // change, drop). Its callers' other words (changeTo, opt) are not used: the panel edits nothing in place.
     var ilItem = function (head, body, steps) {
@@ -1766,8 +1768,10 @@
       quiet = quiet || []; var n = items.length + quiet.length; if (!n) return '';
       all = all || {};
       var said = function (k) { return all[k] ? ' data-il-all-' + k + '="' + esc(all[k]) + '"' : ''; };
-      var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + IL_DO.map(function (d) {
-        return sysButton('button', items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length, ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
+      // labels: a group's own word for an action (a line to fix is not approved: its suggested wording is used).
+      // skip: an action none of its items can take.
+      var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + IL_DO.filter(function (d) { return (all.skip || []).indexOf(d[0]) < 0; }).map(function (d) {
+        return sysButton('button', (all.labels || {})[d[0]] || (items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length), ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
       }).join('') + '<span class="cc-decide-said"></span></div>' : '';
       return '<div class="cc-il-group-decide" data-il-group="' + key + '"' + said('approve') + said('change') + said('drop') + '>' + (bare ? '' : '<div class="cc-il-group-head"><strong>' + esc(head + ' (' + n + ')') + '</strong></div>') + (intro || '') + (items.length ? '<ul class="cc-il-points' + (bare && items.length === 1 && !quiet.length ? ' cc-il-points--one' : '') + '">' + items.join('') + '</ul>' : '') + acts
         + (quiet.length ? '<div class="cc-il-quiet"><ul class="cc-il-points">' + quiet.join('') + '</ul>'
@@ -1794,9 +1798,27 @@
     };
     // Where each draft's words come from (the code's prop, a line it says again), in a card of its own under What to do.
     var ilDraftSources = function (p) {
-      if (p.missingFor || (p._part && p._part !== 'drafts')) return '';
+      if (p.missingFor || (p._part && p._part !== 'drafts' && p._part !== 'fix')) return '';
       // A role is one word: another line holding that word ("Slots: none") is not saying it again.
-      return (p.drafts || []).map(function (d) { var out = ilDraftParts(d, p).out.filter(function (t) { return !(ilDraftShown(d.text).where && /^Says again/.test(t)); }); return out.length ? '<p class="cc-il-line"><strong>' + esc(ilDraftShown(d.text).where || d.where) + ':</strong> ' + out.map(ilPillText).join(' ') + '</p>' : ''; }).join('');
+      return (p.drafts || []).filter(function (d) { return !p._part || ilNeedsFix(d, p) === (p._part === 'fix'); }).map(function (d) { var out = ilDraftParts(d, p).out.filter(function (t) { return !(ilDraftShown(d.text).where && /^Says again/.test(t)); }); return out.length ? '<p class="cc-il-line"><strong>' + esc(ilDraftShown(d.text).where || d.where) + ':</strong> ' + out.map(ilPillText).join(' ') + '</p>' : ''; }).join('');
+    };
+    // One set of actions a panel (the owner's, 14 December 2026): the decisions a row holds, each a row of its own when
+    // there are several (ilPartsOf), so no panel ever asks for two answers. Lines to fix apart from those ready, the
+    // rule checks a person decides apart from the ones only offered. A component with no page asks first whether it
+    // gets one, alone: what its page would say depends on that answer, and is shown once it is given.
+    var ilPageAsked = function (p, open) { return !!p.missingFor && (open || []).some(function (x) { return !isRuleChange(x); }); };
+    var ilPartsIn = function (p, write, notes, open) {
+      write = write || []; notes = notes || []; open = open || [];
+      if (ilPageAsked(p, open)) return ['asks'];
+      var drafts = p.missingFor ? [] : (p.drafts || []), rules = open.filter(isRuleChange), out = [];
+      if (p.partOf && p.component && !write.some(function (x) { return x.part; })) out.push('move');
+      if (drafts.some(function (d) { return ilNeedsFix(d, p); })) out.push('fix');
+      if (drafts.some(function (d) { return !ilNeedsFix(d, p); })) out.push('drafts');
+      if (rules.some(function (x) { return !x.quiet; })) out.push('rules');
+      if (rules.some(function (x) { return x.quiet; })) out.push('checks');
+      if (open.some(function (x) { return !isRuleChange(x); })) out.push('asks');
+      if (write.length || notes.length) out.push('other');
+      return out;
     };
     var ilChanges = function (p, write, notes, task, open) {
       var seen = {}, drafts = [];
@@ -1805,6 +1827,8 @@
         if (seen[k]) return; seen[k] = 1; drafts.push(d);
       });
       write = write || []; notes = notes || []; open = open || [];
+      var pageAsked = ilPageAsked(p, open);
+      if (pageAsked) { write = []; notes = []; }
       var rules = open.filter(isRuleChange), asks = open.filter(function (x) { return !isRuleChange(x); });
       var off = notes.filter(function (n) { return /^yes/i.test(n.remove || ''); }), fix = notes.filter(function (n) { return off.indexOf(n) < 0; });
       var parts = write.filter(function (x) { return x.part; }), toWrite = write.filter(function (x) { return !x.part; });
@@ -1813,9 +1837,9 @@
       var moveTo = p.partOf && p.component && !write.some(function (x) { return x.part; }) ? { root: p.partOf, name: p.component } : null;
       // A row that is one of a page's decisions (ilSplit) holds that decision alone: the others are rows of their own.
       if (p._part) {
-        if (p._part !== 'drafts') drafts = [];
+        drafts = p._part === 'fix' || p._part === 'drafts' ? drafts.filter(function (d) { return ilNeedsFix(d, p) === (p._part === 'fix'); }) : [];
         if (p._part !== 'move') moveTo = null;
-        if (p._part !== 'rules') rules = [];
+        rules = p._part === 'rules' || p._part === 'checks' ? rules.filter(function (x) { return !!x.quiet === (p._part === 'checks'); }) : [];
         if (p._part !== 'asks') asks = [];
         if (p._part !== 'other') { write = []; notes = []; off = []; fix = []; parts = []; toWrite = []; }
         open = rules.concat(asks);
@@ -1841,13 +1865,15 @@
         var shown = ilDraftShown(t), label = oneWhere || (onlyDrafts && nd === 1) ? '' : '<strong class="cc-il-say">' + esc(shown.where || d.where) + ':</strong> ';
         // One style a line: its section and its words, the same colour (the owner's, 14 November 2026). Where its words
         // come from is a card of its own under What to do (ilDraftSources), never a grey note on the line.
-        return ilItem('', '<span class="pg-par-val">' + label + ilPillText(shown.text) + '</span>' + (d.code != null ? '<pre class="cc-il-example"><code>' + esc(String(d.code)) + '</code></pre>' : '') + ilDraftFrom(d, p, seenOut, function (to) { return on + 'Change the draft ' + q(t) + ' to ' + q(to) + '.'; }),
-          { approve: 'Approve the draft ' + q(t), change: 'Change the draft ' + q(t) + ': ask me for my words', changeTo: 'Change the draft ' + q(t) + ' to "{to}"', drop: 'Drop the draft ' + q(t) },
+        return ilItem('', '<span class="pg-par-val">' + label + ilPillText(shown.text) + '</span>' + (d.code != null ? '<pre class="cc-il-example"><code>' + esc(String(d.code)) + '</code></pre>' : '') + ilDraftFrom(d, p, seenOut),
+          // A line to fix is never approved as it is: its first action takes the wording offered, when there is one.
+          { approve: !ilNeedsFix(d, p) ? 'Approve the draft ' + q(t) : ilDraftParts(d, p).rewrite ? 'Change the draft ' + q(t) + ' to ' + q(ilDraftParts(d, p).rewrite) : '', change: 'Change the draft ' + q(t) + ': ask me for my words', changeTo: 'Change the draft ' + q(t) + ' to "{to}"', drop: 'Drop the draft ' + q(t) },
           null, { edit: t, tips: { approve: 'Agents use it as written from the next run.', drop: 'It is deleted, and no agent ever gets it.' } });
       });
       // A line that needs a fix comes first, on its own, with no Approve all: the rest are ready, and approved together.
       // With one set apart, the rest's decision names each of them (an "all" would take the one to fix with it).
-      var needsFix = drafts.map(function (d) { var x = ilDraftParts(d, p); return !!(x.figmaOnly.length || x.rewrite); });
+      var needsFix = drafts.map(function (d) { return ilNeedsFix(d, p); });
+      var nRewrite = drafts.filter(function (d) { return !!ilDraftParts(d, p).rewrite; }).length;
       var fixItems = draftItems.filter(function (h, i) { return needsFix[i]; }), okItems = draftItems.filter(function (h, i) { return !needsFix[i]; }), nok = okItems.length;
       // A proposal's answers: its own (options) when it lists them, else yes and no; approve is the first, drop the other.
       var answers = function (x) { var o = (x.options && x.options.length) ? x.options : [{ answer: 'yes', does: x.yes || '' }, { answer: 'no', does: x.no || '' }]; return [o[0], o[1] || o[0]]; };
@@ -1875,7 +1901,7 @@
       var moveItems = moveTo ? [ilItem('', '<span class="pg-par-val">' + esc('It only lives inside it, so what it says becomes a section there, under Parts.') + '</span>',
         { approve: 'copy what this page says into Component ' + moveTo.root + '\'s page, under Parts, as ### ' + moveTo.name + ', then delete this page', change: 'ask me what to copy into Component ' + moveTo.root + '\'s page', drop: 'keep ' + moveTo.name + '\'s page as a page of its own' }, null, { tips: { drop: 'The page stays as it is.' } })] : [];
       var sections = [fixItems.length, nok, rules.length, asks.length, otherItems.length, moveItems.length].filter(Boolean).length, alone = sections === 1;
-      var html = ilGroup('fix', 'Fix first', fixItems, nd > 1 ? { none: true } : null, null, alone)
+      var html = ilGroup('fix', 'Fix first', fixItems, { labels: { approve: nRewrite === 1 ? 'Use the suggested wording' : 'Use the ' + nRewrite + ' suggested wordings' }, skip: nRewrite ? [] : ['approve'] }, null, alone)
         + ilGroup('drafts', fixItems.length ? 'Ready to approve' : 'New text for the page', okItems, fixItems.length ? {} : { approve: (nok === 1 ? 'Approve its draft' : 'Approve all ' + nok + ' drafts') + from, change: nok === 1 ? 'Change its draft: ask me for my words' : 'Change the drafts: ask me which, and for my words', drop: (nok === 1 ? 'Drop its draft' : 'Drop all ' + nok + ' drafts') + from }, null, alone)
         + ilGroup('move', 'Move this page', moveItems, null, null, alone)   // the page's own task first, before any rule it holds
         + ilGroup('rules', 'Changes to rules', rules.filter(function (x) { return !x.quiet; }).map(function (x) { return ruleItem(x); }), null, rules.filter(function (x) { return x.quiet; }).map(function (x) { return ruleItem(x, 'drop'); }), alone)
@@ -1888,9 +1914,11 @@
       // The panel's title names the page, so its task never names it again: it says only what to do (the owner's,
       // 14 November 2026), each name once.
       var onlyMove = moveTo && !nd && !open.length && !write.length && !notes.length;
-      var lead = onlyDrafts ? said('Review ' + (nd === 1 ? 'one new line' : nd + ' new lines') + (oneWhere || nd === 1 && drafts[0].where ? ' for ' + (oneWhere || drafts[0].where) : ' for this page') + '. Once approved, agents use ' + (nd === 1 ? 'it' : 'them') + '.' + (toFix ? ' ' + toFix + (toFix === 1 ? ' needs' : ' need') + ' a fix before you approve.' : ''))
+      var lead = p._part === 'fix' ? said('Fix ' + (nd === 1 ? 'one new line' : nd + ' new lines') + ' for this page. Once fixed, ' + (nd === 1 ? 'it is' : 'they are') + ' ready to approve.')
+        : onlyDrafts ? said('Review ' + (nd === 1 ? 'one new line' : nd + ' new lines') + (oneWhere || nd === 1 && drafts[0].where ? ' for ' + (oneWhere || drafts[0].where) : ' for this page') + '. Once approved, agents use ' + (nd === 1 ? 'it' : 'them') + '.' + (toFix ? ' ' + toFix + (toFix === 1 ? ' needs' : ' need') + ' a fix before you approve.' : ''))
         : onlyMove ? said('Move this page into ' + moveTo.root + '.')
-        : p._part === 'rules' ? said(quietOnly ? 'The engine can check ' + (nr === 1 ? 'one of this page\'s rules' : nr + ' of this page\'s rules') + ' for you. Turn on the ' + (nr === 1 ? 'check' : 'ones') + ' you want.' : 'Decide whether the engine checks ' + (nr === 1 ? 'this rule' : 'these ' + nr + ' rules') + '.')
+        : pageAsked ? said('Decide whether it gets a page of its own in the intent layer.')
+        : p._part === 'rules' || p._part === 'checks' ? said(quietOnly ? 'The engine can check ' + (nr === 1 ? 'one of this page\'s rules' : nr + ' of this page\'s rules') + ' for you. Turn on the ' + (nr === 1 ? 'check' : 'ones') + ' you want.' : 'Decide whether the engine checks ' + (nr === 1 ? 'this rule' : 'these ' + nr + ' rules') + '.')
         : p._part === 'asks' ? said('Decide ' + (asks.length === 1 ? 'one thing' : asks.length + ' things') + ' about this page.')
         : p._part === 'other' ? said('Make ' + (no === 1 ? 'one change' : no + ' changes') + ' to this page.')
         : task && !/pg-missing/.test(task) ? task : '';
@@ -1992,7 +2020,7 @@
     // review is "Drafts", the others their decision: Move, Fix, Add…).
     // Under Review, the topic of the review, never an answer to it (the Proposal card answers): a page of a part of a
     // component, a name not in the system, a component with no page, drafts…
-    var IL_PART_TOPIC = { move: 'Part of a component', drafts: 'Drafts', rules: 'Rule checks', asks: 'Decisions', other: 'Other changes' };
+    var IL_PART_TOPIC = { move: 'Part of a component', fix: 'Drafts to fix', drafts: 'Drafts', rules: 'Rule checks', checks: 'Optional checks', asks: 'Decisions', other: 'Other changes' };
     var IL_TOPIC = { review: 'Drafts', move: 'Part of a component', fix: 'Not in the system', link: 'Links to nothing', missing: 'No intent page', 'delete': 'Says nothing of its own', rename: 'Named differently', name: 'Named differently', write: 'Nothing for agents', improve: 'Incomplete' };
     // A page with nothing left to do reads Done here (the intent layer's own decision for it is Keep).
     var labelOf = function (k) { if (k === 'keep') return 'Done'; if (IL_TOPIC[k]) return IL_TOPIC[k]; var l = labels.filter(function (x) { return x[0] === k; })[0]; return l ? l[1] : k; };
@@ -2056,17 +2084,9 @@
     // They are independent: a line approved before the move travels with the page into its new home.
     // Which of a page's decisions a row is, under its status in the table: the owner's choice (14 November 2026), the
     // For column naming the component alone.
-    var IL_PART_WORD = { move: 'Move', drafts: 'New text', rules: 'Rule checks', asks: 'Decisions', other: 'Other changes' };
-    var ilPartsOf = function (p) {
-      if (p.tokens || p.absent || p.missingFor || p.recheckFor || p.noLayer) return [];
-      var c = ilCellsOf(p), open = ilOpen(p), write = c.write || [], notes = c.notes || [], out = [];
-      if (p.partOf && p.component && !write.some(function (x) { return x.part; })) out.push('move');
-      if ((p.drafts || []).length) out.push('drafts');
-      if (open.some(isRuleChange)) out.push('rules');
-      if (open.some(function (x) { return !isRuleChange(x); })) out.push('asks');
-      if (write.length || notes.length) out.push('other');
-      return out;
-    };
+    var IL_PART_WORD = { move: 'Move', fix: 'Text to fix', drafts: 'New text', rules: 'Rule checks', checks: 'Optional checks', asks: 'Decisions', other: 'Other changes' };
+    // Every kind of row alike (the Tokens, the system, a component with no page): none is left out of the split.
+    var ilPartsOf = function (p) { var c = ilCellsOf(p); return ilPartsIn(p, c.write, c.notes, ilOpen(p)); };
     rows = rows.reduce(function (all, p) { var ks = ilPartsOf(p); return all.concat(ks.length > 1 ? ks.map(function (k) { return Object.assign({}, p, { _part: k, _parts: ks }); }) : [p]); }, []);
     var ilLaterFailed = false;
     var ilPanel = function (i, from) {
