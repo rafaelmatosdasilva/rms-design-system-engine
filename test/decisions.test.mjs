@@ -206,8 +206,10 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
   assert.equal(of(/field-gap/).title, 'The space between a label and its field');
   // What was decided, said for a person: the check in words, and what it means from now on.
-  assert.equal(of(/field-gap/).decided, 'Nothing checks this automatically. The rule says a field never sets its gap by hand, and it is left to the people and agents who read it.');
+  assert.equal(of(/field-gap/).decided, 'Nothing checks this automatically. The rule says the gap value is never set by hand on a field, and it is left to the people and agents who read it.');
   assert.equal(of(/One field a row/).decided, 'Checked on every change from now on: At most 1 field in a row. A change that breaks it is flagged.');
+  // A part named by the check reads as where the value is not set, not as who sets it.
+  assert.equal(decisionsFrom({ answered: { 'guard:Chip:p1': { answer: 'no', proposal: 'Hold the rule “Leave the fill alone” as a check: --chip-fill-loading is never written on Background; use --chip-text-color.', at: '2026-12-07T10:00:00.000Z' } } })[0].decided, 'Nothing checks this automatically. The rule says the chip fill loading value is never set by hand on a background, which uses chip text color instead, and it is left to the people and agents who read it.');
   assert.match(of(/inline error/).decided, /The rule says a toast is never given the negative status,/);
   assert.equal(of(/Keep it tidy/).decided, 'The rule stays as it was written. The team turned down a clearer wording: “A field has one label”.');
   // "Don't:" is said with what it forbids.
