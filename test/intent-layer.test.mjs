@@ -218,6 +218,20 @@ test('pages match components by name, by identifier, then by the code file', () 
   assert.ok(![...m.values()].some((e) => e.name === 'Ghost Widget'));
 });
 
+test('a code file every component shares names none of them: each page is its own component\'s, by name', () => {
+  // A system whose components are classes in one stylesheet, each page naming that stylesheet as its code.
+  const pg = (name) => ({ layer: 'components', name, code: 'src/theme.css' });
+  const ents = [pg('Tile Main'), pg('Tile Hint')], files = { tileMain: 'src/theme.css', tileHint: 'src/theme.css', tileBar: 'src/theme.css' };
+  const m = matchComponents(['tileBar', 'tileHint', 'tileMain'], ents, files);
+  assert.deepEqual([...m].map(([n, e]) => [n, e.name]), [['tileHint', 'Tile Hint'], ['tileMain', 'Tile Main']], 'tileBar has no page, and takes no other\'s');
+  // A file one page alone names finds that page, for each component drawn from it, whatever the page is called.
+  const one = matchComponents(['tileBar', 'tileBar/Open'], [{ layer: 'components', name: 'The bar', code: 'src/Bar.vue' }], { tileBar: './src/Bar.vue', 'tileBar/Open': 'src/Bar.vue' });
+  assert.deepEqual([...one].map(([n, e]) => [n, e.name]), [['tileBar', 'The bar'], ['tileBar/Open', 'The bar']]);
+  // A page a component has by its name is never given to another by its file.
+  const taken = matchComponents(['tileMain', 'tileBar'], [{ layer: 'components', name: 'Tile Main', code: 'src/Bar.vue' }], { tileBar: 'src/Bar.vue' });
+  assert.deepEqual([...taken.keys()], ['tileMain']);
+});
+
 // ── Reading it from GitLab ────────────────────────────────────────────────────────────────────────────────────────
 test('read through the API into its snapshot; the token goes to the named host; read again only when the commit moves', async () => {
   const dir = makeFixture({});
