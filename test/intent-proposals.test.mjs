@@ -33,7 +33,8 @@ test('a proposal for each of the team\'s decisions, with what it rests on', () =
   const P = proposalsFor({ ROOT, report, snap, names: ['listMain', 'tileOne', 'tileTwo', 'tabGroup', 'listMain/Row', 'newThing'], codeFiles, facts, noPage: ['listMain/Row', 'tileTwo', 'newThing'] });
   assert.match(P.get('add:listMain/Row').proposal, /^Document it in List Main's page, as a part of listMain/);
   assert.match(P.get('add:listMain/Row').evidence.join(' '), /Only List\.vue uses it/);
-  assert.match(P.get('add:tileTwo').proposal, /^Its page is Tile One/);
+  assert.equal(P.get('add:tileTwo').proposal, 'Document it in Tile One\'s page, beside tileOne: no page of its own.', 'said as what to do, naming both');
+  assert.equal(P.get('add:tileTwo').yes, 'No page of its own: Tile One\'s page documents it, beside tileOne.');
   assert.equal(P.get('add:newThing').effect, 'write');
   assert.match(P.get('fix:Patrimony:tabGroupV2').proposal, /replaces tabGroup/);
   assert.match(P.get('fix:Patrimony:tabGroupV2').evidence[0], /Figma marks deprecated/);
@@ -165,7 +166,7 @@ test('a decision whose component changed after it was recorded is to review agai
   assert.equal(x.kind, 'recheck');
   assert.equal(x.page, 'Tile One', 'shown on the page that documents it');
   assert.equal(x.since, '2026-03-05T10:00:00Z');
-  assert.match(x.proposal, /^Does the answer yes to "Its page is Tile One: no page of its own\." still hold for tileTwo as it is now\?$/);
+  assert.match(x.proposal, /^Does the answer yes to "Document it in Tile One's page, beside tileOne: no page of its own\." still hold for tileTwo as it is now\?$/);
   assert.equal(x.evidence[0], 'tileTwo changed on 5 Mar 2026: new props `glow`, after this decision was recorded.');
   assert.deepEqual(optionsOf(x).map((o) => o.label), ['It still holds', 'Withdraw it']);
   // The decision still stands; its page is to review, with the change said.
@@ -253,4 +254,13 @@ test('a change to a rule with nothing but the engine\'s own reading behind it is
   assert.equal(withEvidence('guard:Tile:1', guard, { decisions: { 'guard:Card:2': { answer: 'yes' } } }).recommends, 'yes');
   const rewrite = withEvidence('rewrite:Tile:1', { kind: 'rewrite', subject: 'Tile', page: 'Tile', proposal: 'Rewrite it.', evidence: ['It names nothing.'] }, {});
   assert.deepEqual([rewrite.recommends, rewrite.quiet], ['no', true]);
+});
+
+test('a code file several documented components share says nothing about where another belongs', () => {
+  // A system whose components are classes in one stylesheet: every page names that file, so none is "its" page.
+  const files = { tileOne: 'src/theme.css', tileTwo: 'src/theme.css', tileHint: 'src/theme.css' };
+  const pages = { pages: [page('Tile One', 'tileOne'), page('Tile Two', 'tileTwo')] };
+  const P = proposalsFor({ ROOT, report: pages, snap: { entities: [] }, names: Object.keys(files), codeFiles: files, facts: { text: '', files: [] }, noPage: ['tileHint'] });
+  assert.equal(P.get('add:tileHint').proposal, 'Write its page.');
+  assert.equal(P.get('add:tileHint').effect, 'write');
 });

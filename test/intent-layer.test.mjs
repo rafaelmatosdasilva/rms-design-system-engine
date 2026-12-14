@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { makeFixture } from './helpers.mjs';
 import {
-  intentLayerConfig, layerOf, keyOfTitle, itemsOf, entityView, readDsds, dropBoilerplate, matchComponents,
+  intentLayerConfig, layerOf, keyOfTitle, itemsOf, entityView, readDsds, dropBoilerplate, matchComponents, pageOwners,
   syncIntentLayer, readIntentLayer, componentIntent, useReport, describeSync, short, intentWords,
   addSource, configuredSources, syncSources, systemNames, namesFrom,
 } from '../lib/intent-layer.mjs';
@@ -216,6 +216,27 @@ test('pages match components by name, by identifier, then by the code file', () 
   assert.equal(m.get('cardPlain').name, 'Card Plain Plain');
   assert.equal(m.has('iconOnly'), false);
   assert.ok(![...m.values()].some((e) => e.name === 'Ghost Widget'));
+});
+
+test('a code file every component shares names none of them: each page is its own component\'s, by name', () => {
+  // A system whose components are classes in one stylesheet, each page naming that stylesheet as its code.
+  const pg = (name) => ({ layer: 'components', name, code: 'src/theme.css' });
+  const ents = [pg('Tile Main'), pg('Tile Hint')], files = { tileMain: 'src/theme.css', tileHint: 'src/theme.css', tileBar: 'src/theme.css' };
+  const m = matchComponents(['tileBar', 'tileHint', 'tileMain'], ents, files);
+  assert.deepEqual([...m].map(([n, e]) => [n, e.name]), [['tileHint', 'Tile Hint'], ['tileMain', 'Tile Main']], 'tileBar has no page, and takes no other\'s');
+  // A file one page alone names finds that page, for each component drawn from it, whatever the page is called.
+  const one = matchComponents(['tileBar', 'tileBar/Open'], [{ layer: 'components', name: 'The bar', code: 'src/Bar.vue' }], { tileBar: './src/Bar.vue', 'tileBar/Open': 'src/Bar.vue' });
+  assert.deepEqual([...one].map(([n, e]) => [n, e.name]), [['tileBar', 'The bar'], ['tileBar/Open', 'The bar']]);
+  // Two components on one page: it is first the one it is named for, whichever order they come in.
+  const tile = { layer: 'components', name: 'Tile Main', code: 'src/Tile.vue' }, both = { tileMain: 'src/Tile.vue', tileZoom: 'src/Tile.vue' };
+  for (const order of [['tileMain', 'tileZoom'], ['tileZoom', 'tileMain']]) {
+    const shared = matchComponents(order, [tile], both);
+    assert.deepEqual([...shared.keys()].sort(), ['tileMain', 'tileZoom'], 'both read it');
+    assert.equal(pageOwners(shared).get(tile), 'tileMain', 'and it is tileMain\'s');
+  }
+  // Named for neither: the last to match it, as before.
+  const plain = { layer: 'components', name: 'Tiles', code: 'src/Tile.vue' };
+  assert.equal(pageOwners(matchComponents(['tileMain', 'tileZoom'], [plain], both)).get(plain), 'tileZoom');
 });
 
 // ── Reading it from GitLab ────────────────────────────────────────────────────────────────────────────────────────
