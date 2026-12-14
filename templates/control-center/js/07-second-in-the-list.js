@@ -1903,10 +1903,12 @@
         var to = x.kind === 'rewrite' ? x.rewrite : String(x.proposal).replace(/^[\s\S]*?as a check: /, '');
         var yes = ((x.candidates || []).filter(function (c) { return c.answer === 'yes'; })[0] || {}).evidence || [], a = answers(x);
         // A quiet one's reason is its group's note already, never said again on it.
-        var why = x.quiet ? '' : yes.map(function (e) { return e.says; }).join(' ');
+        // Only what a person weighs: what the team said before, never the file a yes is written into (the owner's, 14 December 2026).
+        var why = x.quiet ? '' : yes.map(function (e) { return e.says; }).filter(function (w) { return !/^(The edit check can hold it|A yes writes it into)/.test(w); }).join(' ');
         // Said as what a person does: an option when only the engine's reading backs it (the owner's, 12 November 2026).
-        var head = x.kind === 'rewrite' ? (x.quiet ? 'Also rewrite this rule (optional)' : 'Rewrite this rule') : (x.quiet ? 'Also check this rule (optional)' : 'Check this rule');
-        return ilItem(head, '<span class="pg-par-val">“' + esc(x.rule || '') + '”</span><span class="cc-il-text">' + esc((x.kind === 'rewrite' ? 'It would then read: ' : 'The engine would then check that ') + (x.kind === 'rewrite' ? to : to.charAt(0).toLowerCase() + to.slice(1))) + '</span>' + (why ? '<span class="cc-il-source">' + esc(why) + '</span>' : '') + ilAnsweredBy(x),
+        var head = x.kind === 'rewrite' ? (x.quiet ? 'Also rewrite this rule (optional)' : 'Rewrite this rule') : (x.quiet ? 'Also check this rule automatically? (optional)' : 'Check this rule automatically?');
+        var plainRule = String(x.rule || '').replace(/`([^`]*)`/g, '$1');
+        return ilItem(head, '<span class="pg-par-val">“' + esc(plainRule) + '”</span><span class="cc-il-text">' + esc(x.kind === 'rewrite' ? 'It would then read: ' + to : x.inWords ? 'If yes, on every change the engine checks that ' + x.inWords + '. If no, it stays written guidance and is not asked again.' : 'The engine would then check that ' + to.charAt(0).toLowerCase() + to.slice(1)) + '</span>' + (why ? '<span class="cc-il-source">' + esc(why) + '</span>' : '') + ilAnsweredBy(x),
           { approve: says(a[0], x), change: 'Change ' + q(x.proposal) + ': ask me for my words', changeTo: 'Change ' + q(x.proposal) + ' to "{to}"', drop: says(a[1], x) }, def, { edit: to, tips: { approve: a[0].does, drop: a[1].does } });
       };
       var askItem = function (x) {

@@ -141,3 +141,9 @@ test('the Decisions page holds only what a person comes for: the team’s decisi
   assert.match(tpl, /' Not checked automatically: the team chose to keep it as written guidance' \+ \(who \? ' \(' \+ who \+ '\)' : ''\) \+ '\.'/);
   assert.doesNotMatch(tpl, /data-dec-sum|data-dec-group|label: 'Not checked'/);
 });
+
+test('a rule offered as a check is asked in plain words, never with the file a yes is written into', () => {
+  const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  assert.match(tpl, /'If yes, on every change the engine checks that ' \+ x\.inWords \+ '\. If no, it stays written guidance and is not asked again\.'/);
+  assert.match(tpl, /filter\(function \(w\) \{ return !\/\^\(The edit check can hold it\|A yes writes it into\)\/\.test\(w\); \}\)/);
+});

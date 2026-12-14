@@ -127,7 +127,7 @@ test('the changes to rules are a group of their own, apart from the drafts; one 
   const g = groupsOf(html);
   assert.deepEqual(g.map((x) => x.head), ['New text for the page (1)', 'Changes to rules (2)'], 'two groups, each with its own heading and count');
   const [hold, quiet] = g[1].items;
-  assert.equal(hold.head, 'Check this rule');
+  assert.equal(hold.head, 'Check this rule automatically?');
   assert.match(hold.body, /“Only one Tile per screen\.”<\/span><span class="cc-il-text">The engine would then check that at most 1 Tile on one screen\.<\/span><span class="cc-il-source">The page marks the rule must\.<\/span><waits>Tiles team<\/waits>/);
   assert.deepEqual([hold.quiet, quiet.head, quiet.quiet], [false, 'Also rewrite this rule (optional)', true]);
   // An option is said by its own head ("(optional)") and its own button: no note over it, since nothing changes without a yes anywhere.
