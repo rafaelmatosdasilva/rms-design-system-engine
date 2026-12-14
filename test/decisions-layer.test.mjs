@@ -83,8 +83,15 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /panelCard\('Decisions', DEC_MARK\.panel\(DEC_MARK\.forToken\(r\.t\)\)\)/);
   // Only a decision about the token itself: an answer on a rule (ofRule) and a name inside quoted words never count.
   assert.match(tpl, /forToken: function \(t\)[^\n]*d\.ofRule\) return false[^\n]*replace\(\/“\[\^”\]\*\(”\|\$\)\/g, ' '\)/);
+  // An answer on a rule: its title whole in the table (never cut at its colon, where every row would read the same),
+  // and its card says what was decided, the rule and what was proposed, each on a line of its own.
+  assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
+  assert.match(tpl, /panelCard\('Decided', line\(decided\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) \+ panelCard\(guard \? \(no \? 'What the check would test' : 'What the check tests'\) : 'Sentence proposed', line\(d\.proposed\)\)/);
+  assert.match(tpl, /'No automatic check\. The engine offered to test every edit against this rule, and the team declined\./);
+  // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
+  assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
   // The mark reaches the page: the page's data keeps it.
-  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true \}/);
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind \}/);
   // There its words are plain, and one small button opens its card: never the whole text as a link.
   assert.match(tpl, /panel: function \(list\)[^\n]*<p>' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
   assert.doesNotMatch(tpl, /Why this value\?/);

@@ -31,7 +31,9 @@
   // first words (its name, before its colon), and the detail after the quote's last colon is left to the panel, which
   // says the whole decision. A short one is said as written.
   var shortOf = function (d) {
-    var t = titleOf(d); if (String(t).length <= 56) return t;
+    // An answer on a rule is titled by its outcome and its check, short already and its own (decisions.mjs): cut at
+    // its colon, every such row would read the same.
+    var t = titleOf(d); if (String(t).length <= 56 || (d.ofRule && d.rule)) return t;
     var s = String(t).replace(/[\u201c"]([^\u201d"]+)[\u201d"]/g, function (m, q) { var h = q.split(/:\s/)[0]; if (h.length > 40) h = h.split(/\s+/).slice(0, 5).join(' ') + '\u2026'; return '\u201c' + h + '\u201d'; });
     var i = s.lastIndexOf(': '), q = Math.max(s.lastIndexOf('\u201d'), s.lastIndexOf('"'));
     if (s.length > 56 && i > q && i > 20) s = s.slice(0, i);
@@ -2270,8 +2272,17 @@
       // to ask for again, and what the table does not show follows the columns.
       var dim = function (t) { return '<p class="cc-il-line"><span class="pg-dim">' + esc(t) + '</span></p>'; };
       // A title made short says the decision whole first, unless what it ruled out already says it.
-      var full = titleOf(d), said = (d.ruledOut || []).some(function (x) { return String(full).indexOf(withoutComp(x, d)) >= 0; });
-      var body = (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true })
+      var full = titleOf(d), said = (d.ruledOut || []).some(function (x) { return String(full).indexOf(String(withoutComp(x, d)).replace(/\u2026$/, '')) >= 0; });   // one cut short (…) says it too: the card never says a decision twice
+      // An answer on a rule of the intent layer says three things on three lines (the owner's, 14 December 2026): what
+      // was decided, the rule, and the check or the rewrite proposed for it. Never the proposal's one long sentence.
+      // In plain words, for someone who never saw the question (the owner's, 14 December 2026: "too technical"): what the
+      // engine offered, what the team answered and what that means from now on.
+      var no = d.reads === 'ruledOut', guard = d.ruleKind === 'guard';
+      var decided = guard
+        ? (no ? 'No automatic check. The engine offered to test every edit against this rule, and the team declined. It stays written guidance that people and agents read.' : 'Automatic check on. The engine tests every edit against this rule.')
+        : (no ? 'Kept as written. The engine offered a clearer sentence for this rule, and the team declined.' : 'To be rewritten. The clearer sentence the engine offered is drafted on the rule\'s page for the team to approve.');
+      var onRule = d.ofRule && d.rule ? panelCard('Decided', line(decided), { lead: true }) + panelCard('The rule', line(d.rule)) + panelCard(guard ? (no ? 'What the check would test' : 'What the check tests') : 'Sentence proposed', line(d.proposed)) : '';
+      var body = (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true }))
         + panelCard('Affects', '<p class="cc-il-line">' + aboutHTML(d) + '</p>')
         + panelCard('Kind', line(DEC_KIND[d.reads]))
         + panelCard('Date', d.at ? line(dayShort(d.at)) : dim('Not known'))
