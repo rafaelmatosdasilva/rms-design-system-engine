@@ -4,7 +4,7 @@
 #
 # One job, and none of the new versions' code runs in it: the lockfiles are resolved again with --ignore-scripts and
 # read by npm audit, nothing is installed. The branch is pushed and the pull request opened with UPDATE_BEHIND_TOKEN,
-# the owner's own token (update-behind.yml says what it may do), so the pull request's own runs start like any push of
+# the owner's own fine-grained token (Contents and Pull requests, read and write, on this repository alone), so the pull request's own runs start like any push of
 # theirs, and it turns on auto-merge: it merges itself once they are green, as Dependabot's do, and a red one holds it.
 # Pushed with the default GITHUB_TOKEN, those runs were held for an approval nobody gives, and the three this job then
 # started by workflow_dispatch passed and were not counted, since the branch rules count only the pull request's own:

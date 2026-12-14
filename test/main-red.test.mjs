@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ISSUE_TITLE, RED_HOURS, RED_RUNS, SUMMARY_JOB, issueBody, lines, red, stuck } from '../lib/main-red.mjs';
+import { ISSUE_TITLE, RED_HOURS, RED_RUNS, SUITES, SUMMARY_JOB, issueBody, lines, red, stuck, suitesState } from '../lib/main-red.mjs';
 
 const wf = readFileSync(new URL('../.github/workflows/main-red.yml', import.meta.url), 'utf8');
 const tests = readFileSync(new URL('../.github/workflows/tests.yml', import.meta.url), 'utf8');
+const windows = readFileSync(new URL('../.github/workflows/windows.yml', import.meta.url), 'utf8');
 
 const NOW = new Date('2026-11-24T12:00:00Z');
 // Newest first, as GitHub lists them. `ago` is hours before NOW.
@@ -107,8 +108,9 @@ test('the issue says why it is open, and that one red run would not have opened 
 });
 
 test('it is asked when the suite finishes on main, and daily, and may open an issue and nothing else', () => {
-  assert.match(wf, /workflow_run:\n {4}workflows: \[Tests\]\n {4}branches: \[main\]/);
+  assert.match(wf, /workflow_run:\n {4}workflows: \[Tests, Windows\]\n {4}branches: \[main\]/);
   assert.match(tests, /^name: Tests$/m, 'the name it waits on is the name that workflow has');
+  assert.match(windows, /^name: Windows$/m, 'and the same for Windows');
   assert.match(wf, /schedule:\n(?: *#.*\n)* *- cron: '\d+ \d+ \* \* \*'/, 'a red main stops the merges, so it asks daily too');
   assert.match(wf, /workflow_dispatch:/);
   assert.match(wf, /^permissions:\n {2}contents: read$/m, 'nothing is granted to the whole workflow');
@@ -127,4 +129,23 @@ test('the thresholds are tunable, and sit where main\'s own history put them', (
   assert.ok(red([bad(0.1), bad(0.2)], NOW, { redRuns: 2 }), 'a lower floor speaks sooner');
   assert.equal(red([bad(0.1), bad(0.2), bad(0.3)], NOW, { redRuns: 4 }), null, 'a higher one waits');
   assert.equal(ISSUE_TITLE, 'main is failing');
+});
+
+test('each of main\'s suites is asked on its own, and the issue says which one is failing', () => {
+  assert.deepEqual(SUITES.map((x) => x.workflow), ['tests.yml', 'windows.yml']);
+  const brokenOnWindows = suitesState({ Tests: [ok(0.1), ok(0.2)], Windows: [bad(0.1, ['windows 3/6']), bad(0.2, ['windows 3/6']), bad(0.3, ['windows 3/6']), ok(1)] }, NOW);
+  assert.equal(brokenOnWindows.states.find((x) => x.suite === 'Tests').state, null, 'Tests is green');
+  assert.ok(brokenOnWindows.states.find((x) => x.suite === 'Windows').state, 'a break only Windows shows is said');
+  const said = brokenOnWindows.body.join('\n');
+  assert.match(said, /main's Windows suite has failed 3 runs in a row/);
+  assert.match(said, /`windows 3\/6` in 3/);
+  assert.equal(/Tests suite/.test(said), false, 'a green suite says nothing');
+  // One flake in each suite at once is still two lone flakes, never a streak.
+  assert.deepEqual(suitesState({ Tests: [bad(0.1), ok(1)], Windows: [bad(0.1, ['windows 1/6']), ok(1)] }, NOW).body, []);
+});
+
+test('runs given as one list are Tests\' runs, as before', () => {
+  const { states } = suitesState([bad(0.1), bad(0.2), bad(0.3)], NOW);
+  assert.deepEqual(states.map((x) => x.suite), ['Tests']);
+  assert.ok(states[0].state);
 });

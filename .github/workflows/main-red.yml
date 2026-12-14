@@ -3,7 +3,8 @@
 # before anybody knew - found by somebody running the suite on their own machine for an unrelated reason
 # (lib/main-red.mjs says how it happened, and why it is nobody's mistake).
 #
-# So this asks the state, as those do: how many runs in a row has main's suite failed? It never speaks for one red
+# So this asks the state, as those do: how many runs in a row has each of main's suites failed (Tests and Windows,
+# since 13 December 2026, when branches stopped being made to catch up with main before they merge)? It never speaks for one red
 # run, because one red run here is usually a browser losing its context; it speaks once failing has carried on, and
 # it closes its own issue when a run on main goes green.
 #
@@ -13,7 +14,7 @@ name: main red
 
 on:
   workflow_run:
-    workflows: [Tests]
+    workflows: [Tests, Windows]
     branches: [main]
     types: [completed]
   schedule:
