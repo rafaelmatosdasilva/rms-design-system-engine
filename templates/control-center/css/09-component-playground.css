@@ -254,11 +254,12 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-dec-mark:hover { color: var(--cc-text); text-decoration: underline; text-underline-offset: var(--cc-underline-offset); }
 .cc-dec-mark:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-dec-mark-icon { width: var(--cc-mark); height: var(--cc-mark); flex: none; }
-.cc-dec-table { table-layout: fixed; width: 100%; min-width: 50rem; }   /* narrower, it scrolls: no word broken in two */
+.cc-dec-table { table-layout: fixed; width: 100%; min-width: 64rem; }   /* narrower, it scrolls: no word broken in two, and the Decision column never under about 19rem */
 .cc-dec-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
-.cc-dec-table col.cc-dec-col { width: 7.5rem; } .cc-dec-table col.cc-dec-kind { width: 11.5rem; }   /* Outcome: its longest words (No automatic check, We don't do this) on one line */
-.cc-dec-table td:nth-child(3) { white-space: nowrap; }
- .cc-dec-table col.cc-dec-about { width: 10.5rem; } .cc-dec-table col:last-child { width: 3rem; }   /* the Decision column takes the rest */
+/* Affects and Outcome on one line each (the owner's, 14 December 2026): a component's or a page's name whole (Dropdown
+   Bank Account Bank Account), No automatic check whole. Who decided is a name, narrower. The Decision column takes the rest. */
+.cc-dec-table col.cc-dec-affects { width: 16rem; } .cc-dec-table col.cc-dec-kind { width: 10.5rem; } .cc-dec-table col.cc-dec-col { width: 6.5rem; } .cc-dec-table col.cc-dec-about { width: 8.5rem; } .cc-dec-table col:last-child { width: 3rem; }
+.cc-dec-table td:nth-child(2), .cc-dec-table td:nth-child(3) { white-space: nowrap; }
 
 .cc-issues .cc-todo-who { display: block; color: var(--cc-text); }   /* who acts, above what to do */
 /* Who acts, in a column of its own where the table has one (Accessibility): its words stay on one line. */

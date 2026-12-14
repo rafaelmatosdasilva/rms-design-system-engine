@@ -86,19 +86,22 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // An answer on a rule: its title whole in the table (never cut at its colon, where every row would read the same),
   // and its card says what was decided, the rule and what was proposed, each on a line of its own.
   assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
-  assert.match(tpl, /panelCard\('Decided', line\(decided\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) \+ panelCard\(guard \? \(no \? 'What the check would test' : 'What the check tests'\) : 'Sentence proposed', line\(d\.proposed\)\)/);
-  assert.match(tpl, /'No automatic check\. The engine offered to test every edit against this rule, and the team declined\./);
+  assert.match(tpl, /var onRule = d\.ofRule && d\.rule \? panelCard\('What was decided', line\(d\.decided \|\| decKind\(d\)\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) : '';/);
+  assert.doesNotMatch(tpl, /panelCard\('Decided'/);
+  // What each outcome means is said once, in the page's About.
+  assert.match(tpl, /Outcome says what came of each: We do this, We don\\'t do this \(never proposed again\)/);
   assert.match(tpl, /var DEC_KIND = \{ choice: 'We do this', ruledOut: 'We don\\'t do this', exception: 'Exception', confirmed: 'Confirmed' \}/);
   // Its outcome in plain words, in the table, the card and the Outcome list alike, the column wide enough for one line.
   assert.match(tpl, /<th>Affects<\/th><th>Outcome<\/th>/);
-  assert.match(tpl, /col\.cc-dec-kind \{ width: 11\.5rem; \}/);
+  assert.match(tpl, /col\.cc-dec-kind \{ width: 10\.5rem; \}/);
+  assert.match(tpl, /col\.cc-dec-affects \{ width: 16rem; \}[^\n]*\n\.cc-dec-table td:nth-child\(2\), \.cc-dec-table td:nth-child\(3\) \{ white-space: nowrap; \}/);
   assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
-  assert.match(tpl, /panelCard\('Outcome', line\(decKind\(d\)\)\)/);
+  assert.match(tpl, /\+ panelCard\('Outcome', line\(decKind\(d\)\)\)/);
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
   assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
   // The mark reaches the page: the page's data keeps it.
-  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind \}/);
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind, decided: d\.decided \}/);
   // There its words are plain, and one small button opens its card: never the whole text as a link.
   assert.match(tpl, /panel: function \(list\)[^\n]*<p>' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
   assert.doesNotMatch(tpl, /Why this value\?/);

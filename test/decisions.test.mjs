@@ -205,12 +205,17 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
   // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
   assert.equal(of(/field-gap/).title, 'The space between a label and its field');
+  // What was decided, said for a person: the check in words, and what it means from now on.
+  assert.equal(of(/field-gap/).decided, 'Nothing checks this automatically. The rule says a field never sets its gap by hand, and it is left to the people and agents who read it.');
+  assert.equal(of(/One field a row/).decided, 'Checked on every change from now on: At most 1 field in a row. A change that breaks it is flagged.');
+  assert.match(of(/inline error/).decided, /The rule says a toast is never given the negative status,/);
+  assert.equal(of(/Keep it tidy/).decided, 'The rule stays as it was written. The team turned down a clearer wording: “A field has one label”.');
   // "Don't:" is said with what it forbids.
   assert.equal(of(/without a label/).title, 'Don\'t open it without a label');
   // A token's name inside the sentence is said as words.
   assert.equal(of(/readable width/).title, 'Treat field max width as a readable width');
   // Code is said as words: an aside in brackets goes, a camelCase name is spelled out, a file's ending is dropped.
-  assert.equal(of(/lastSavedAt/).title, 'The colour of the time, under card title in Viewer when state alert');
+  assert.equal(of(/lastSavedAt/).title, 'The colour of the time');
   assert.match(of(/lastSavedAt/).rule, /\(`lastSavedAt\.timestamp`\)/);
   // What agents are told stays the proposal's own words.
   assert.match(of(/One field a row/).what, /^Yes: Hold the rule “One field a row/);
@@ -219,7 +224,8 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   assert.equal(of(/never wraps/).title, 'Keep one label. It never wraps');
   // One rule written on two pages keeps one name, and never the page's: the table's Affects column says which.
   const twice = list.filter((d) => /inline error/.test(d.what));
-  assert.deepEqual(twice.map((d) => d.title), ['Use an inline error, not a toast', 'Use an inline error, not a toast']);
+  assert.deepEqual(twice.map((d) => d.title), ['Use an inline error', 'Use an inline error']);
   assert.deepEqual(twice.map((d) => d.page).sort(), ['Chip', 'Field']);
   for (const d of list) assert.doesNotMatch(d.title, /:|--|`/);
+  for (const d of list) assert.doesNotMatch(d.title, /…/, 'a title is never cut short');
 });

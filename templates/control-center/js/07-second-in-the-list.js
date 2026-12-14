@@ -2287,13 +2287,9 @@
       var full = titleOf(d), said = (d.ruledOut || []).some(function (x) { return String(full).indexOf(String(withoutComp(x, d)).replace(/\u2026$/, '')) >= 0; });   // one cut short (…) says it too: the card never says a decision twice
       // An answer on a rule of the intent layer says three things on three lines (the owner's, 14 December 2026): what
       // was decided, the rule, and the check or the rewrite proposed for it. Never the proposal's one long sentence.
-      // In plain words, for someone who never saw the question (the owner's, 14 December 2026: "too technical"): what the
-      // engine offered, what the team answered and what that means from now on.
-      var no = d.reads === 'ruledOut', guard = d.ruleKind === 'guard';
-      var decided = guard
-        ? (no ? 'No automatic check. The engine offered to test every edit against this rule, and the team declined. It stays written guidance that people and agents read.' : 'Automatic check on. The engine tests every edit against this rule.')
-        : (no ? 'Kept as written. The engine offered a clearer sentence for this rule, and the team declined.' : 'To be rewritten. The clearer sentence the engine offered is drafted on the rule\'s page for the team to approve.');
-      var onRule = d.ofRule && d.rule ? panelCard('Decided', line(decided), { lead: true }) + panelCard('The rule', line(d.rule)) + panelCard(guard ? (no ? 'What the check would test' : 'What the check tests') : 'Sentence proposed', line(d.proposed)) : '';
+      // An answer on a rule says first what was decided, in words a person reads without the code (decisions.mjs →
+      // ruleDecided, the owner's, 14 December 2026), then the rule whole, as the team wrote it.
+      var onRule = d.ofRule && d.rule ? panelCard('What was decided', line(d.decided || decKind(d)), { lead: true }) + panelCard('The rule', line(d.rule)) : '';
       var body = (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true }))
         + panelCard('Affects', '<p class="cc-il-line">' + aboutHTML(d) + '</p>')
         + panelCard('Outcome', line(decKind(d)))
@@ -2313,7 +2309,7 @@
     // The table, for this page and a component's Decisions area alike: each row keeps its number in the page's list
     // (data-dec-row), so it opens the same card wherever it is. No column sorts: a sort would tear a replaced decision
     // from the one it folds under, so a replaced one says what replaced it in words, never by where it sits.
-    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-dec-table"><colgroup><col class="cc-dec-what"><col class="cc-dec-about"><col class="cc-dec-kind"><col class="cc-dec-col"><col class="cc-dec-about"><col></colgroup><thead><tr><th>Decision</th><th>Affects</th><th>Outcome</th><th>Date</th><th>Decided by</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
+    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-dec-table"><colgroup><col class="cc-dec-what"><col class="cc-dec-affects"><col class="cc-dec-kind"><col class="cc-dec-col"><col class="cc-dec-about"><col></colgroup><thead><tr><th>Decision</th><th>Affects</th><th>Outcome</th><th>Date</th><th>Decided by</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-dec-row'), tr); };
     // Two lists, in the columns' order, as the Rules page has Area and Source: what it affects (a component, a page or
     // the system), named as Activity's column is, and its kind.
