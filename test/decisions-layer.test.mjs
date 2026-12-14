@@ -88,6 +88,7 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
   assert.match(tpl, /panelCard\('Decided', line\(decided\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) \+ panelCard\(guard \? \(no \? 'What the check would test' : 'What the check tests'\) : 'Sentence proposed', line\(d\.proposed\)\)/);
   assert.match(tpl, /'No automatic check\. The engine offered to test every edit against this rule, and the team declined\./);
+  assert.match(tpl, /var DEC_KIND = \{ choice: 'We do this', ruledOut: 'We don\\'t do this', exception: 'Exception', confirmed: 'Confirmed' \}/);
   // Its kind in plain words, in the table, the card and the Kind list alike.
   assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
@@ -113,7 +114,7 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   assert.match(tpl, /if \(clr\) clr\.hidden = !w;/);
   // On a phone the list the page placed under its chip stays there while it is open, whatever is typed in it.
   assert.match(tpl, /\(list\.classList\.contains\('cc-list-placed'\) \|\| row\.scrollWidth > row\.clientWidth \+ 1\)/);
-  // The keys move through what the search leaves, and All always stays.
-  assert.match(tpl, /if \(w && k > 0 && !findsIn\(o\.firstElementChild\.textContent, w\)\) o\.setAttribute\('data-find-out', ''\)/);
+  // The keys move through what the search leaves. All is no result: it goes while something is typed.
+  assert.match(tpl, /if \(w && \(k === 0 \|\| !findsIn\(o\.firstElementChild\.textContent, w\)\)\) o\.setAttribute\('data-find-out', ''\)/);
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);
 });

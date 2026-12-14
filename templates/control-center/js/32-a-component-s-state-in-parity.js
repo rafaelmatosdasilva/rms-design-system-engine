@@ -346,12 +346,13 @@
       });
       list.addEventListener('mousemove', function (e) { var o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o)); });
       btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp)$/.test(e.key)) { e.preventDefault(); mxMenu(btn, true); } });
-      // The search: a value stays when its words hold what was typed (findsIn, as every column's search), All always,
-      // and the keys start on the first value found.
+      // The search: a value stays when its words hold what was typed (findsIn, as every column's search), and the keys
+      // start on the first value found. All is no result of a search, so it goes while something is typed (the
+      // owner's, 14 December 2026) and is back with the X.
       if (find) find.addEventListener('input', function () {
         var w = find.value.trim();
-        opts.forEach(function (o, k) { if (w && k > 0 && !findsIn(o.firstElementChild.textContent, w)) o.setAttribute('data-find-out', ''); else o.removeAttribute('data-find-out'); });
-        move(w ? 0 : -1, 1);
+        opts.forEach(function (o, k) { if (w && (k === 0 || !findsIn(o.firstElementChild.textContent, w))) o.setAttribute('data-find-out', ''); else o.removeAttribute('data-find-out'); });
+        move(-1, 1);
         if (clr) clr.hidden = !w;
       });
       // Its X, as every search field's (cc-search-clear): what was typed goes, every value is back, the field keeps the focus.

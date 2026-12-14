@@ -5,7 +5,9 @@
   // The decisions the team made (DATA.decisions, decisions.mjs), shared by the Decisions page below and by every mark
   // that opens one of its cards: the Rules page, drawn first, carries its marks too.
   var DEC_PAGE = null;
-  var DEC_KIND = { choice: 'Choice', ruledOut: 'Ruled out', exception: 'Exception', confirmed: 'Confirmed' };
+  // The kinds in the words a person says them (the owner's, 14 December 2026: "Choice" and "Ruled out" told nobody
+  // what they meant). The team's own decision files keep their words (Kind: Ruled out), read as before.
+  var DEC_KIND = { choice: 'We do this', ruledOut: 'We don\'t do this', exception: 'Exception', confirmed: 'Confirmed' };
   var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
   // An answer on a rule of the intent layer says its kind in plain words (the owner's, 14 December 2026): whether the
   // engine checks the rule by itself or not, or whether it is rewritten, never "Ruled out" beside a rule that stands.

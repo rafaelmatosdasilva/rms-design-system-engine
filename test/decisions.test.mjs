@@ -182,14 +182,17 @@ test('an answer on a rule of the intent layer says so (ofRule): it quotes the ru
   assert.equal(by(/Large size/).ofRule, undefined);
 });
 
-test('an answer on a rule reads as what was decided: the rule\'s first words as the title, the rule and the proposal apart', () => {
+test('an answer on a rule is titled for a person: the rule\'s first real sentence, no heading, no code name, never what it affects', () => {
   const at = '2026-12-07T10:00:00.000Z';
   const list = decisionsFrom({ answered: {
     'guard:Chip:a1': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
-    'guard:Field:a2': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast” as a check: toast never takes status="negative".', at },
+    'guard:Field:a2': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
     'guard:Field:a3': { answer: 'yes', proposal: 'Hold the rule “One field a row” as a check: At most 1 field in a row.', at },
-    'guard:Field:a5': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--field-gap`: the space between a label and its field in every size of it” as a check: --field-gap is never written on field.', at },
-    'guard:Field:a6': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--field-line`: its border” as a check: --field-line is never written on field.', at },
+    'guard:Field:a5': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--field-gap`: the space between a label and its field; never set by hand” as a check: --field-gap is never written on field.', at },
+    'guard:Field:a6': { answer: 'no', proposal: 'Hold the rule “Do and don\'t: Don\'t: Open it without a label” as a check: field always has `label`.', at },
+    'guard:Field:a7': { answer: 'no', proposal: 'Hold the rule “Treat `--field-maxWidth` as a readable width” as a check: --field-maxWidth is never written on field.', at },
+    'guard:Field:a8': { answer: 'no', proposal: 'Hold the rule “Keep one label. It sits above” as a check: field always has `label`.', at },
+    'guard:Field:a9': { answer: 'no', proposal: 'Hold the rule “Keep one label. It never wraps” as a check: field always has `label`.', at },
     'rewrite:Field:a4': { answer: 'no', proposal: 'Rewrite the rule “Keep it tidy” as: A field has one label', at },
   } });
   const of = (re) => list.find((d) => re.test(d.what));
@@ -199,13 +202,20 @@ test('an answer on a rule reads as what was decided: the rule\'s first words as 
   assert.equal(yes.proposed, 'At most 1 field in a row');
   assert.equal(yes.ruleKind, 'guard');
   assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
-  // A heading of a word or three names no rule: the next clause goes with it, cut to a few words.
-  assert.equal(of(/field-gap/).title, 'Token descriptions: --field-gap');
-  assert.equal(of(/field-line/).title, 'Token descriptions: --field-line');
+  // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
+  assert.equal(of(/field-gap/).title, 'The space between a label and its field');
+  // "Don't:" is said with what it forbids.
+  assert.equal(of(/without a label/).title, 'Don\'t open it without a label');
+  // A token's name inside the sentence is said as words.
+  assert.equal(of(/readable width/).title, 'Treat field max width as a readable width');
   // What agents are told stays the proposal's own words.
-  assert.match(of(/beside the field/).what, /^No: Hold the rule “Use an inline error/);
-  // Two rules that open alike: two titles, told apart by the next clause or the page, so no table lists one twice.
-  const titles = list.map((d) => d.title);
-  assert.equal(new Set(titles).size, titles.length);
-  assert.match(of(/beside the field/).title, /^Use an inline error, not a toast/);
+  assert.match(of(/One field a row/).what, /^Yes: Hold the rule “One field a row/);
+  // Two rules of one page that open alike take their next sentence.
+  assert.equal(of(/sits above/).title, 'Keep one label. It sits above');
+  assert.equal(of(/never wraps/).title, 'Keep one label. It never wraps');
+  // One rule written on two pages keeps one name, and never the page's: the table's Affects column says which.
+  const twice = list.filter((d) => /inline error/.test(d.what));
+  assert.deepEqual(twice.map((d) => d.title), ['Use an inline error, not a toast', 'Use an inline error, not a toast']);
+  assert.deepEqual(twice.map((d) => d.page).sort(), ['Chip', 'Field']);
+  for (const d of list) assert.doesNotMatch(d.title, /:|--|`/);
 });
