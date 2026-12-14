@@ -139,16 +139,16 @@ if (process.argv[1] && basename(process.argv[1]) === 'shard.mjs') {
   // run <index> <total> [table.json] [--weights <file>] [--timeout <ms>]: that machine's files, run here in their order.
   const running = process.argv[2] === 'run', rest = process.argv.slice(running ? 3 : 2);
   const flag = (name) => { const i = rest.indexOf(name); return i < 0 ? null : rest.splice(i, 2)[1]; };
-  const weightsOut = flag('--weights'), timeout = flag('--timeout');
+  const weightsOut = flag('--weights'), timeout = flag('--timeout'), atOnce = flag('--concurrency');
   const [index, total] = rest.slice(0, 2).map(Number);
   const table = rest[2];
-  if (!(total >= 1 && index >= 1 && index <= total) || (table && !/^[\w.-]+\.json$/.test(table)) || (timeout && !(+timeout > 0))) {
-    console.error('Usage: node test/shard.mjs [run] <index> <total> [table.json]   (e.g. 2 6 for the second of six; the table in test/, shard-weights.json when none is named; run starts them, with --weights <file> for their seconds and --timeout <ms> a test)');
+  if (!(total >= 1 && index >= 1 && index <= total) || (table && !/^[\w.-]+\.json$/.test(table)) || (timeout && !(+timeout > 0)) || (atOnce && !(Number.isInteger(+atOnce) && +atOnce > 0))) {
+    console.error('Usage: node test/shard.mjs [run] <index> <total> [table.json]   (e.g. 2 6 for the second of six; the table in test/, shard-weights.json when none is named; run starts them, with --weights <file> for their seconds, --timeout <ms> a test and --concurrency <n> files at a time)');
     process.exit(2);
   }
   if (running) {
     const here = fileURLToPath(HERE);
-    const ok = await runFiles(shardOf(testFiles(), readWeights(table), index, total).map((f) => `${here}${f}`), { weights: weightsOut, timeout: timeout ? +timeout : undefined });
+    const ok = await runFiles(shardOf(testFiles(), readWeights(table), index, total).map((f) => `${here}${f}`), { weights: weightsOut, timeout: timeout ? +timeout : undefined, ...(atOnce ? { concurrency: +atOnce } : {}) });
     process.exit(ok ? 0 : 1);
   }
   console.log(shardOf(testFiles(), readWeights(table), index, total).map((f) => `test/${f}`).join('\n'));
