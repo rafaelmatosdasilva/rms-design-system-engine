@@ -83,7 +83,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[44 deterministic checks](audit.md#what-it-finds)
+[45 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -141,6 +141,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Reviews the screens a product builds with the system as pages, and scores each out of 10. *(Coming soon)*
 - Reads products kept in their own repositories. *(Coming soon)*
 - Plans a product's move onto the system: each value typed by hand, copied style and own version of a component, and the version it runs, answered as use the system's, ask the system, keep with a reason, or move up a version, with who acts, a size, and steps that each end on the check that says done. *(Coming soon)*
+- Measures what a product uses of the system from its running pages, at a desktop's and a phone's width, when its code is out of reach or to check what its build adds: the system's components on the page, and each value the system's or typed by hand, beside what its code read says.
 - Hands a renamed prop or value back with its way across: the old name kept as a deprecated alias, a patch for each product and the version that removes it.
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
@@ -157,6 +158,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine how is shop doing?` | The shop product's own health: nine questions (built from the system, pages in order, pages drawn whole, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence and what was not seen |
 | `/rms-design-system-engine draw shop's screens from the system` | Each of shop's built pages drawn from the system's components, each region's parts marked the system's, the product's own or a stand-in, and the screens that drifted since last time |
 | `/rms-design-system-engine make an adoption plan for shop` | What it takes to bring that product onto the system, in steps, each item with who acts, its size and its places, and the check that says each step is done |
+| `/rms-design-system-engine what does shop use of the system on its running pages?` | The system's components shop's pages show at a desktop's and a phone's width, the values that are the system's and the ones typed by hand, beside what shop's code says, and what only one side shows |
 | `/rms-design-system-engine how does our code build a component?` | Its construction rules in the code (files, props, states, class names, tokens, shadows and corners), each with how many components follow it and which do not |
 
 ## Measure Figma-code parity
