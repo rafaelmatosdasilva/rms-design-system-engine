@@ -10,8 +10,14 @@
 // weights-<n>.json, and shard-weights.yml merges them back into the table (`node test/shard.mjs merge`, below). On one
 // computer, the whole of it in one go:
 //   node --test --test-reporter=./test/shard.mjs test/*.test.mjs > test/shard-weights.json
+//
+// And it runs a machine's files itself (`node test/shard.mjs run 2 6 --weights weights-2.json`), because `node --test`
+// sorts the files it is given by name: the order a machine starts its files in is this module's only when this module
+// starts them (run(), below).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 const HERE = new URL('./', import.meta.url);
 
@@ -45,25 +51,47 @@ export function shardOf(files, weights, index, total) {
     load[k] += secs(f);
     if (k === index - 1) mine.push(f);
   }
-  // Longest first: the runner starts a machine's files in the order it is given them, three at a time on a four-core
-  // machine, so a long file started last is the whole tail. In alphabetical order the six machines of 13 December 2026
-  // took 14.5 to 20.1 minutes for 39 to 43 minutes of seconds each; longest first, the same seconds pack into 13.5 to 14.8.
+  // Longest first: three files run at a time on a four-core machine, so a long file started last is the whole tail. In
+  // alphabetical order the six machines of 13 December 2026 took 14.5 to 20.1 minutes for 39 to 43 minutes of seconds
+  // each; longest first, the same seconds pack into 13.5 to 14.8. runFiles() below starts them in this order.
   return mine.sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1));
+}
+
+// A machine's files run in the order given, as many at a time as `node --test` runs (one core left free), the TAP to
+// `out` and each file's seconds to `weights`. `node --test` itself cannot: it sorts the files it is given by name, so
+// from 13 to 14 December 2026 the longest-first order above changed nothing, and the machine whose longest file came
+// late in the alphabet (storybook-real-11, 8 minutes, started 11 minutes in) took 18 to 21 minutes in seven runs of
+// main for 40 minutes of seconds, where three at a time need 13. Resolves to whether every test passed.
+export async function runFiles(files, { weights = null, timeout = undefined, concurrency = Math.max(1, availableParallelism() - 1), out = process.stdout } = {}) {
+  const { run } = await import('node:test');
+  const { tap } = await import('node:test/reporters');
+  const { finished } = await import('node:stream/promises');
+  let passed = true;
+  const per = {};
+  const events = run({ files, concurrency, timeout });
+  events.on('test:fail', (data) => { passed = false; credit(per, 'test:fail', data); });
+  events.on('test:pass', (data) => credit(per, 'test:pass', data));
+  const text = events.compose(tap);
+  text.pipe(out, { end: false });
+  await finished(text);
+  if (weights) writeFileSync(weights, written(per));
+  return passed;
 }
 
 // As a reporter: each file's seconds, the sum of its top-level tests, as the table above reads it. A top-level test is
 // the file's where it is called: a test file whose tests are a shared module's calls describe itself, with the module's
 // body (test/storybook-real.test.mjs), or its seconds would be the module's, which is no test file and is dropped.
+const credit = (per, type, data) => {
+  if ((type === 'test:pass' || type === 'test:fail') && data.nesting === 0 && data.file) {
+    const f = basename(data.file);
+    per[f] = (per[f] ?? 0) + data.details.duration_ms / 1000;
+  }
+};
+const written = (per) => `${JSON.stringify(Object.fromEntries(Object.keys(per).sort().map((f) => [f, Math.round(per[f] * 10) / 10])), null, 2)}\n`;
 export default async function* measure(source) {
   const per = {};
-  for await (const e of source) {
-    if ((e.type === 'test:pass' || e.type === 'test:fail') && e.data.nesting === 0 && e.data.file) {
-      const f = basename(e.data.file);
-      per[f] = (per[f] ?? 0) + e.data.details.duration_ms / 1000;
-    }
-  }
-  const sorted = Object.fromEntries(Object.keys(per).sort().map((f) => [f, Math.round(per[f] * 10) / 10]));
-  yield `${JSON.stringify(sorted, null, 2)}\n`;
+  for await (const e of source) credit(per, e.type, e.data);
+  yield written(per);
 }
 
 // The table written anew from what a run measured (`node test/shard.mjs merge <table.json> <weights.json...>`): each
@@ -108,11 +136,20 @@ if (process.argv[1] && basename(process.argv[1]) === 'shard.mjs') {
     console.error(`written: now ${say(shares(measured, measured, total))}`);
     process.exit(0);
   }
-  const [index, total] = process.argv.slice(2, 4).map(Number);
-  const table = process.argv[4];
-  if (!(total >= 1 && index >= 1 && index <= total) || (table && !/^[\w.-]+\.json$/.test(table))) {
-    console.error('Usage: node test/shard.mjs <index> <total> [table.json]   (e.g. 2 6 for the second of six; the table in test/, shard-weights.json when none is named)');
+  // run <index> <total> [table.json] [--weights <file>] [--timeout <ms>]: that machine's files, run here in their order.
+  const running = process.argv[2] === 'run', rest = process.argv.slice(running ? 3 : 2);
+  const flag = (name) => { const i = rest.indexOf(name); return i < 0 ? null : rest.splice(i, 2)[1]; };
+  const weightsOut = flag('--weights'), timeout = flag('--timeout');
+  const [index, total] = rest.slice(0, 2).map(Number);
+  const table = rest[2];
+  if (!(total >= 1 && index >= 1 && index <= total) || (table && !/^[\w.-]+\.json$/.test(table)) || (timeout && !(+timeout > 0))) {
+    console.error('Usage: node test/shard.mjs [run] <index> <total> [table.json]   (e.g. 2 6 for the second of six; the table in test/, shard-weights.json when none is named; run starts them, with --weights <file> for their seconds and --timeout <ms> a test)');
     process.exit(2);
+  }
+  if (running) {
+    const here = fileURLToPath(HERE);
+    const ok = await runFiles(shardOf(testFiles(), readWeights(table), index, total).map((f) => `${here}${f}`), { weights: weightsOut, timeout: timeout ? +timeout : undefined });
+    process.exit(ok ? 0 : 1);
   }
   console.log(shardOf(testFiles(), readWeights(table), index, total).map((f) => `test/${f}`).join('\n'));
 }

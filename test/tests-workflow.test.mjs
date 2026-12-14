@@ -1,8 +1,14 @@
 // tests.yml - the suite runs once for a change, and the badge says what that run counted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tempDir } from './helpers.mjs';
 import { shardOf, testFiles, readWeights, mergeWeights, shares, uneven, DRIFT } from './shard.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const SHARD = fileURLToPath(new URL('./shard.mjs', import.meta.url));
 
 const wf = readFileSync(new URL('../.github/workflows/tests.yml', import.meta.url), 'utf8');
 
@@ -43,7 +49,7 @@ test('the run that counts the tests is the run that draws its badge', () => {
 test('the suite runs in six sixths that cover every file, and the required check passes only if all six did', () => {
   const shards = wf.match(/shard: \[([\d, ]+)\]/)?.[1].split(',').map(Number);
   assert.deepEqual(shards, [1, 2, 3, 4, 5, 6], 'one machine per sixth');
-  const runs = wf.match(/\$\(node test\/shard\.mjs \$\{\{ matrix\.shard \}\} (\d+)\)/);
+  const runs = wf.match(/node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} (\d+) /);
   assert.ok(runs, 'each sixth runs its share of the test files');
   const total = Number(runs[1]);
   assert.equal(total, shards.length, 'as many sixths as machines, so no file is left out');
@@ -64,7 +70,8 @@ test('the suite runs in six sixths that cover every file, and the required check
   assert.match(sum, /count=\$\(\{ cat count-\*\.txt 2>\/dev\/null \|\| true; \} \|/, 'no count file never fails the step');
   assert.match(wf, /count-\$\{\{ matrix\.shard \}\}\.txt/);
   // Each machine measures its files' seconds too, kept beside the count for shard-weights.yml to read back.
-  assert.match(wf, /--test-reporter=tap --test-reporter-destination=stdout --test-reporter=\.\/test\/shard\.mjs --test-reporter-destination=weights-\$\{\{ matrix\.shard \}\}\.json/, 'the TAP the steps read, and each file\'s seconds on this machine');
+  assert.match(wf, /node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} 6 --weights weights-\$\{\{ matrix\.shard \}\}\.json 2>&1 \| tee test\.log/, 'the TAP the steps read, and each file\'s seconds on this machine');
+  assert.doesNotMatch(wf, /node --test [^\n]*\$\(node test\/shard\.mjs/, 'never node --test over the split: it sorts the files by name');
   assert.match(wf, /weights-\$\{\{ matrix\.shard \}\}\.json\n {10}retention-days: 7/, 'kept, to refresh the table from');
 });
 
@@ -80,6 +87,27 @@ test("a machine's files come longest first, so the last to finish is a short one
     assert.ok(files.length > 10, `machine ${i}`);
     for (let k = 1; k < secs.length; k++) assert.ok(secs[k] <= secs[k - 1], `machine ${i}: ${files[k - 1]} (${secs[k - 1]} s) before ${files[k]} (${secs[k]} s)`);
   }
+});
+
+// node --test sorts the files it is given by name, so for a day the order above changed nothing (14 December 2026): the
+// script starts them itself. Three files that each write their name as they load, given out of alphabetical order.
+test('the files are started in the order given, their TAP and their seconds kept, a failure said', () => {
+  const dir = tempDir('shard-run-'), log = join(dir, 'order.txt'), weights = join(dir, 'weights.json');
+  const file = (n, body) => { const p = join(dir, `${n}.test.mjs`); writeFileSync(p, `import { test } from 'node:test'; import { appendFileSync } from 'node:fs'; appendFileSync(${JSON.stringify(log)}, '${n} '); test('${n}', () => { ${body} });\n`); return p; };
+  // In a process of its own, started from a file: a test runner started inside a test runs nothing (Node's guard
+  // against a suite running itself), and one started with -e hands that script to every file's process in its place.
+  const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
+  const starter = join(dir, 'start.mjs');
+  writeFileSync(starter, `import { runFiles } from ${JSON.stringify(pathToFileURL(SHARD).href)}; const [files, opts] = JSON.parse(process.argv[2]); process.exit(await runFiles(files, opts) ? 0 : 1);\n`);
+  const go = (files, opts) => spawnSync(process.execPath, [starter, JSON.stringify([files, opts])], { encoding: 'utf8', env });
+  const r = go([file('c', ''), file('a', ''), file('b', '')], { weights, concurrency: 1 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(log, 'utf8'), 'c a b ', 'as given, never by name');
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(weights, 'utf8'))), ['a.test.mjs', 'b.test.mjs', 'c.test.mjs']);
+  assert.match(r.stdout, /^ok 1 - c\n[\s\S]*^ok 3 - b\n[\s\S]*^# pass 3$/m, 'the TAP the workflow reads');
+  const bad = go([file('d', 'throw new Error("no")')], { concurrency: 1 });
+  assert.equal(bad.status, 1, 'a failing test fails the run');
+  assert.match(bad.stdout, /^not ok 1 - d$/m);
 });
 
 test('each sixth gets about a sixth of the time, and the table names the files that exist', () => {
@@ -133,12 +161,12 @@ test('Windows runs in six that cover every file, split by its own table, and mea
   const win = readFileSync(new URL('../.github/workflows/windows.yml', import.meta.url), 'utf8');
   const shards = win.match(/shard: \[([\d, ]+)\]/)?.[1].split(',').map(Number);
   assert.deepEqual(shards, [1, 2, 3, 4, 5, 6]);
-  const run = /\$\(node test\/shard\.mjs \$\{\{ matrix\.shard \}\} (\d+) ([\w.-]+\.json)\)/.exec(win);
+  const run = /node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} (\d+) ([\w.-]+\.json) /.exec(win);
   assert.ok(run, 'each machine runs its sixth, by the table it names');
   assert.equal(Number(run[1]), shards.length, 'as many sixths as machines, so no file is left out');
   const all = shards.flatMap((i) => shardOf(testFiles(), readWeights(run[2]), i, shards.length));
   assert.deepEqual([...all].sort(), testFiles(), 'each file on exactly one machine');
-  assert.match(win, /--test-reporter=tap --test-reporter-destination=stdout --test-reporter=\.\/test\/shard\.mjs --test-reporter-destination=weights-\$\{\{ matrix\.shard \}\}\.json/, 'the TAP the steps read, and each file\'s seconds on Windows');
+  assert.match(win, /node test\/shard\.mjs run \$\{\{ matrix\.shard \}\} 6 shard-weights-windows\.json --weights weights-\$\{\{ matrix\.shard \}\}\.json --timeout 900000 2>&1 \| tee test\.log/, 'the TAP the steps read, and each file\'s seconds on Windows');
   assert.match(win, /weights-\$\{\{ matrix\.shard \}\}\.json\n {10}retention-days: 7/, 'kept, to refresh the table from');
 });
 
