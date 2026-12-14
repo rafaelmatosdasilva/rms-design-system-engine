@@ -739,6 +739,22 @@
     };
     sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th><th>Components</th><th>Release</th><th>Findings</th><th>Version</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
       + '<div class="cc-card-grid cc-cgrid cc-prod-grid">' + LIST.map(cardHTML).join('') + '</div>');   // the component grid, as Components'
+    // The components people go around (gone-around.mjs), ranked under the list: a plain section under a small label,
+    // one line a component with how many products go around it, by which signs, its trend and what they change. A
+    // ranking of components, never of teams: a product is named only in a line's evidence.
+    var GA = (DATA.goneAround && DATA.goneAround.ranking || []).filter(function (r) { return r.products; });
+    if (GA.length) {
+      var SIG = { overrides: ['override', 'overrides'], detaches: ['detached instance', 'detached instances'], wrappers: ['wrapper that only changes its look', 'wrappers that only change its look'], copies: ['copy', 'copies'], own: ['component of their own', 'components of their own'] };
+      var signs = function (s) { return Object.keys(s || {}).filter(function (k) { return s[k]; }).map(function (k) { return s[k] + ' ' + SIG[k][s[k] === 1 ? 0 : 1]; }).join(', '); };
+      var trend = function (r) { return r.trend === 'new' ? 'first seen' : r.trend === 'steady' ? 'steady' : r.trend + (r.before != null ? ' from ' + r.before + ' on ' + r.since : ''); };
+      sec.insertAdjacentHTML('beforeend', '<section class="cc-about-part cc-around"><h3 class="cc-about-label">Gone around</h3>'
+        + '<p class="cc-around-lead">The components the products go around most, by how many do: the next option, slot or default to give. A ranking of components, never of teams.</p><ol class="cc-around-list">'
+        + GA.map(function (r) {
+          var what = (r.changed || []).slice(0, 4).map(function (c) { return c.what + (c.products > 1 ? ' (' + c.products + ')' : ''); }).join(', ');
+          return '<li class="cc-around-row"><span class="cc-around-name">' + (HAS_PAGE[r.component] ? '<a class="cc-uses-link" href="#' + esc(cid(r.component)) + '">' + esc(r.component) + '</a>' : esc(r.component)) + '</span>'
+            + '<span class="cc-around-facts pg-dim">' + esc(plural(r.products, 'product', 'products') + ' of ' + r.uses + ' · ' + signs(r.signals) + ' · ' + trend(r) + (what ? ' · they change ' + what : '')) + '</span></li>';
+        }).join('') + '</ol></section>');
+    }
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-prod-row'), tr); };
     sec.addEventListener('click', function (e) {
       var opener = e.target.closest('[data-prod-open]'); if (opener) { e.preventDefault(); openWindow(LIST[+opener.getAttribute('data-prod-open')]); return; }

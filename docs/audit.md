@@ -542,6 +542,8 @@ What two or more products work around is the system asking for a change (`rms-de
 - Every proposal, either way, asks the same four questions: can what it knows of one product come out of it and be passed in, is it made of the system's tokens and components alone, would a second product use it as it is, and who keeps it once it is the system's.
 - The full check says in one line, under the drift check, how many are open, and in a second line how many components serve one product. The proposals are written to `handback/proposals.md`.
 
+**The components people go around, ranked.** A component that is imported and then overridden is adopted in name only, and nothing in the adoption figure shows it. The full check joins every way of going around a component into one ranking per component: the overrides above, the detaches above, a near-copy of its styles in a product, a component a product built beside it, and a wrapper that only changes how it looks (a product's own component whose template is the system's component with a class, a style or a style block of its own, and nothing it does itself). Each component says how many of the products that use it go around it, by which of these, what they change (the properties overridden or set, what a copy differs in: Figma keeps no diff of a detach), and its trend against the run a week or more earlier, kept run by run in `gone-around-history.json`. The ranking is written to `gone-around.json` and shown under the Products page's list. It directs the system's attention to the component whose option, slot or default the products reach for most. It ranks components, never product teams: a product is named only as the place a sign was seen. `"goneAround": false` turns it off.
+
 #### System health report
 
 Ask how healthy your design system is and the engine answers from what it already found (`rms-design-system-engine --health`). Run the full check first: the report reads its results.
@@ -725,6 +727,7 @@ These run beside the gates. Most give advice and never fail a run, and each can 
 | Instructions for AI agents | Wrong names in `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, Cursor and Copilot rules | `"steering": false` |
 | Primitives written by hand | A `<span>` styled as your Text component, a flex `<div>` with the system's gap | Runs only when `primitives` is set |
 | Workarounds | A control laid over a component, a sign of a missing slot or prop | `"workarounds": false` |
+| Gone around | The components the products go around most, ranked: overrides, detaches, copies, their own in its place, wrappers that only change a look | `"goneAround": false` |
 | Tailwind | Classes that differ from Figma, and values in brackets outside the theme | `"tailwind": false` |
 | Values written by hand | Every value a token should carry, with the token to use | `"census": false` (a run fails when a file's count grows) |
 | A commit warns, a push refuses | What a commit or a push uses that has a finding | `--remove-hooks`, or `"hooks": false` |
