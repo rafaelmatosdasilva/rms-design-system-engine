@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseDecision, decisionLine, layerDecisionsOf, decisionsFrom, decisionView, ruledOutLines } from '../lib/decisions.mjs';
 import { entityView } from '../lib/doc-source-dsds.mjs';
 import { decisionPlan } from '../lib/intent-changes.mjs';
@@ -81,7 +82,9 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // A token's decisions: in its details panel, never a mark on its row of the list (the owner's, 14 December 2026).
   assert.match(tpl, /panelCard\('Decisions', DEC_MARK\.panel\(DEC_MARK\.forToken\(r\.t\)\)\)/);
   // Only a decision about the token itself: an answer on a rule (ofRule) and a name inside quoted words never count.
-  assert.match(tpl, /forToken: function \(t\)[^\n]*d\.ofRule\) return false[^\n]*replace\(\/“\[\^”\]\*”\/g, ' '\)/);
+  assert.match(tpl, /forToken: function \(t\)[^\n]*d\.ofRule\) return false[^\n]*replace\(\/“\[\^”\]\*\(”\|\$\)\/g, ' '\)/);
+  // The mark reaches the page: the page's data keeps it.
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true \}/);
   // There its words are plain, and one small button opens its card: never the whole text as a link.
   assert.match(tpl, /panel: function \(list\)[^\n]*<p>' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
   assert.doesNotMatch(tpl, /Why this value\?/);
