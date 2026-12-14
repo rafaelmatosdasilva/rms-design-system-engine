@@ -7,6 +7,8 @@
   var DEC_PAGE = null;
   // The kinds in the words a person says them (the owner's, 14 December 2026: "Choice" and "Ruled out" told nobody
   // what they meant). The team's own decision files keep their words (Kind: Ruled out), read as before.
+  // The column that says it is named Outcome (the owner's, 14 December 2026: "Kind" said nothing): what came of the
+  // decision, in a few words.
   var DEC_KIND = { choice: 'We do this', ruledOut: 'We don\'t do this', exception: 'Exception', confirmed: 'Confirmed' };
   var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
   // An answer on a rule of the intent layer says its kind in plain words (the owner's, 14 December 2026): whether the
@@ -2260,7 +2262,7 @@
       return [d.changed ? cap(d.changed) : '', d.until ? 'Look again on ' + dayShort(d.until) : '', !d.saysRuledOut && d.ruledOut && d.ruledOut.length ? 'Ruled out ' + d.ruledOut.map(function (x) { return withoutComp(x, d); }).join(' · ') : ''].filter(Boolean);
     };
     var rowHTML = function (d, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(decKind(d)) + '" data-f-affects="' + esc(aboutOf(d)) + '">'
+      return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(decKind(d)) + '" data-f-affects="' + esc(aboutOf(d)) + '" data-f-by="' + esc(d.by || 'Not known') + '">'
         + '<td><strong>' + esc(shortOf(d)) + '</strong>' + notesOf(d).map(function (n) { return '<span class="pg-par-val">' + esc(n) + '</span>'; }).join('') + '</td>'
         + '<td>' + aboutHTML(d) + '</td><td>' + esc(decKind(d)) + '</td>'
         // When, then who, each a column of its own, as Activity has them.
@@ -2294,7 +2296,7 @@
       var onRule = d.ofRule && d.rule ? panelCard('Decided', line(decided), { lead: true }) + panelCard('The rule', line(d.rule)) + panelCard(guard ? (no ? 'What the check would test' : 'What the check tests') : 'Sentence proposed', line(d.proposed)) : '';
       var body = (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true }))
         + panelCard('Affects', '<p class="cc-il-line">' + aboutHTML(d) + '</p>')
-        + panelCard('Kind', line(decKind(d)))
+        + panelCard('Outcome', line(decKind(d)))
         + panelCard('Date', d.at ? line(dayShort(d.at)) : dim('Not known'))
         + panelCard('Decided by', d.by ? line(d.by) : dim('Not known'))
         + panelCard('Made by', d.author ? line(d.author) : '')
@@ -2311,14 +2313,14 @@
     // The table, for this page and a component's Decisions area alike: each row keeps its number in the page's list
     // (data-dec-row), so it opens the same card wherever it is. No column sorts: a sort would tear a replaced decision
     // from the one it folds under, so a replaced one says what replaced it in words, never by where it sits.
-    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-dec-table"><colgroup><col class="cc-dec-what"><col class="cc-dec-about"><col class="cc-dec-col"><col class="cc-dec-col"><col class="cc-dec-about"><col></colgroup><thead><tr><th>Decision</th><th>Affects</th><th>Kind</th><th>Date</th><th>Decided by</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
+    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-dec-table"><colgroup><col class="cc-dec-what"><col class="cc-dec-about"><col class="cc-dec-kind"><col class="cc-dec-col"><col class="cc-dec-about"><col></colgroup><thead><tr><th>Decision</th><th>Affects</th><th>Outcome</th><th>Date</th><th>Decided by</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-dec-row'), tr); };
     // Two lists, in the columns' order, as the Rules page has Area and Source: what it affects (a component, a page or
     // the system), named as Activity's column is, and its kind.
     var wire = function (scope, list) {
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-dec-row]')); });   // a component's name: below
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
-      filterBar(scope, { total: list.length, said: 'decisions', cols: [{ key: 'affects', label: 'Affects', order: ['The system'], find: true }, { key: 'kind', label: 'Kind', order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Automatic check', 'No automatic check', 'Rewritten', 'Not rewritten']) }] });   // in the columns' order: the system first, then each name A to Z
+      filterBar(scope, { total: list.length, said: 'decisions', cols: [{ key: 'affects', label: 'Affects', order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Automatic check', 'No automatic check', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', find: true }] });   // in the columns' order: the system first, then each name A to Z
     };
     var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
     sec.insertAdjacentHTML('beforeend', tableHTML(rows));

@@ -256,7 +256,9 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-dec-mark-icon { width: var(--cc-mark); height: var(--cc-mark); flex: none; }
 .cc-dec-table { table-layout: fixed; width: 100%; min-width: 50rem; }   /* narrower, it scrolls: no word broken in two */
 .cc-dec-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
-.cc-dec-table col.cc-dec-col { width: 7.5rem; } .cc-dec-table col.cc-dec-about { width: 10.5rem; } .cc-dec-table col:last-child { width: 3rem; }   /* the Decision column takes the rest */
+.cc-dec-table col.cc-dec-col { width: 7.5rem; } .cc-dec-table col.cc-dec-kind { width: 11.5rem; }   /* Outcome: its longest words (No automatic check, We don't do this) on one line */
+.cc-dec-table td:nth-child(3) { white-space: nowrap; }
+ .cc-dec-table col.cc-dec-about { width: 10.5rem; } .cc-dec-table col:last-child { width: 3rem; }   /* the Decision column takes the rest */
 
 .cc-issues .cc-todo-who { display: block; color: var(--cc-text); }   /* who acts, above what to do */
 /* Who acts, in a column of its own where the table has one (Accessibility): its words stay on one line. */

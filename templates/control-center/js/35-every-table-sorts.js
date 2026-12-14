@@ -123,7 +123,7 @@
   var FIT_SPECS = [
     { sel: '.cc-cx-table', title: ['Rule'], key: ['Status'], order: ['Follow it', 'Area', 'Source', 'Owned by'] },
     { sel: '.cc-il', title: ['For'], key: ['Status'], order: ['Area', 'Last updated', 'Sources', 'File'] },
-    { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Kind', 'Decided by'] },
+    { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Outcome', 'Decided by'] },
     { sel: '.cc-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
     { sel: '.cc-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Last updated', 'Components', 'Findings'] },

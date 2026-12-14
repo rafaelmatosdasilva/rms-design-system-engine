@@ -89,10 +89,12 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /panelCard\('Decided', line\(decided\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) \+ panelCard\(guard \? \(no \? 'What the check would test' : 'What the check tests'\) : 'Sentence proposed', line\(d\.proposed\)\)/);
   assert.match(tpl, /'No automatic check\. The engine offered to test every edit against this rule, and the team declined\./);
   assert.match(tpl, /var DEC_KIND = \{ choice: 'We do this', ruledOut: 'We don\\'t do this', exception: 'Exception', confirmed: 'Confirmed' \}/);
-  // Its kind in plain words, in the table, the card and the Kind list alike.
+  // Its outcome in plain words, in the table, the card and the Outcome list alike, the column wide enough for one line.
+  assert.match(tpl, /<th>Affects<\/th><th>Outcome<\/th>/);
+  assert.match(tpl, /col\.cc-dec-kind \{ width: 11\.5rem; \}/);
   assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
-  assert.match(tpl, /panelCard\('Kind', line\(decKind\(d\)\)\)/);
+  assert.match(tpl, /panelCard\('Outcome', line\(decKind\(d\)\)\)/);
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
   assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
   // The mark reaches the page: the page's data keeps it.
@@ -107,6 +109,9 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
 test('the Decisions page finds a name in its Affects list: a search in the list itself, the shared filter bar\'s', () => {
   const tpl = templateText();
   assert.match(tpl, /\{ key: 'affects', label: 'Affects', order: \['The system'\], find: true \}/);
+  // Who decided is a filter too, with its own search, and shown only when more than one person decided.
+  assert.match(tpl, /\{ key: 'by', label: 'Decided by', find: true \}/);
+  assert.match(tpl, /data-f-by="' \+ esc\(d\.by \|\| 'Not known'\)/);
   // The field is the combobox and the values its listbox, so the list holds options only.
   assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find>[^\n]*<\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
   // Its X is the one every search field has, shown once something is typed.
