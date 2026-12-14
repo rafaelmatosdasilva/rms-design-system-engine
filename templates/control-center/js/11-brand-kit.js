@@ -2132,6 +2132,9 @@
         panelCard('Type', '<p><code>' + esc(tkDtcgType(r)) + '</code>' + (/^(string|boolean)$/.test(tkDtcgType(r)) ? ' <span class="pg-dim">· no DTCG type, exported as it is</span>' : '') + '</p>') +
         panelCard('In the code', !r.t.var ? '<p><span class="pg-missing">Not in the code</span></p>' : r.t.var !== tkExportName(r) ? '<p class="cc-tk-code-line"><code>' + esc(r.t.var) + '</code><button type="button" class="cc-btn cc-btn--s cc-tk-copy" data-copy-text="' + esc(r.t.var) + '">Copy</button></p>' : '') +
         panelCard('What it is for', r.t.description ? '<p>' + esc(r.t.description) + '</p>' : '') +
+        // What the team decided about it, here and not on its row of the list (the owner's, 14 December 2026): each
+        // decision that names it, by its title, the mark that opens its card, with why and who.
+        panelCard('Decisions', ruledCard(DEC_MARK.forToken(r.t))) +
         vals +
         depCard });
       m._from = from || null; m.hidden = false; m._open = true; panelLock();
@@ -2276,7 +2279,7 @@
           // dimmed, and the folder filter above picks a group.
           // Before its name, what kind of token it is, as Figma marks it (a colour's swatches are in its modes' columns).
           var kind = tkKind(r), mark = '<span class="cc-tk-mark" aria-hidden="true">' + (kind === 'colour' ? TK_PALETTE : TK_MARK[kind]) + '</span>';
-          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>') + '</bdi></span>' : '') + '</span></span>' + DEC_MARK.html(DEC_MARK.forToken(r.t), 'Why this value?') + '</td>' + modes.map(function (m, i) {
+          body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>') + '</bdi></span>' : '') + '</span></span>' + '</td>' + modes.map(function (m, i) {
             if (!flat) return tkCell(r, modes[i], r.labels.length === modes.length ? i : 0, span(i));
             var fc = FLAT_COLS[i], mine = tkModOf(r);
             if (!mine) return i === 0 ? tkCell(r, r.labels[0], 0, ' colspan="' + FLAT_COLS.length + '"') : '';

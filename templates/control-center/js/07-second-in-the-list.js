@@ -68,7 +68,7 @@
     // The decisions that repeat a rule's own words, or name it by its id.
     forRule: function (r) { return DEC_ALL.filter(function (d) { return decHolds(d) && ((r.says && decWords(r.says).trim().split(' ').length > 2 && decSays(d, r.says)) || (r.id && decSays(d, r.id))); }); },
     // ask: the question in place of the decision's own words, where the row already names what it is about (a rule's
-    // row, "Why this rule?", a token's, "Why this value?").
+    // row, "Why this rule?"). A token's decisions are in its details panel, never on its row of the list.
     html: function (list, ask) { return (list || []).map(function (d) { return '<button type="button" class="cc-dec-mark" data-dec-open="' + esc(decKey(d)) + '" title="' + esc(titleOf(d)) + '">' + DEC_MARK_SVG + esc(ask || decAsk(d)) + '</button>'; }).join(''); }
   };
   // A mark opens the decision's card, wherever it is (a component's page in a side panel included).

@@ -75,10 +75,12 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /forRule: function \(r\)/);
   assert.match(tpl, /data-dec-open="' \+ esc\(decKey\(d\)\)/);
   assert.match(tpl, /if \(DEC_PAGE\) DEC_PAGE\.open\(m\.getAttribute\('data-dec-open'\)\)/);
-  // Beside a prop in the Playground, in the decision's own words; on a rule's and a token's row, a question of its own.
+  // Beside a prop in the Playground, in the decision's own words; on a rule's row, a question of its own.
   assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forProp\(c\.name, p\)\)/);
   assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forRule\(r\), 'Why this rule\?'\)/);
-  assert.match(tpl, /DEC_MARK\.html\(DEC_MARK\.forToken\(r\.t\), 'Why this value\?'\)/);
+  // A token's decisions: in its details panel, never a mark on its row of the list (the owner's, 14 December 2026).
+  assert.match(tpl, /panelCard\('Decisions', ruledCard\(DEC_MARK\.forToken\(r\.t\)\)\)/);
+  assert.doesNotMatch(tpl, /Why this value\?/);
   // A replaced decision marks nothing.
   assert.match(tpl, /var decHolds = function \(d\) \{ return d\.status !== 'replaced'; \};/);
 });
