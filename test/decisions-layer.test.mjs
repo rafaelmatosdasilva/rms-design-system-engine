@@ -130,13 +130,14 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);
 });
 
-test('the Decisions page lists every decision in one table: what changed first, then each rule kept as guidance', () => {
+test('the Decisions page holds only what a person comes for: the team’s decisions and the rules now checked', () => {
   const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
-  // A rule the team chose not to check is quiet: it comes after every change, and nothing is folded or summed up.
-  assert.match(tpl, /var quiet = function \(d\) \{ return d\.ofRule && d\.reads === 'ruledOut'; \};/);
-  assert.match(tpl, /var listed = rows\.filter\(function \(d\) \{ return !quiet\(d\); \}\)/);
-  // Two counts above the table filter it to one part.
-  assert.match(tpl, /\{ key: 'change', label: 'Changes', n: /);
-  assert.match(tpl, /\{ key: 'quiet', label: 'Not checked', n: /);
-  assert.doesNotMatch(tpl, /data-dec-sum|data-dec-group/);
+  // A rule the team chose not to check is left off the page and off a component's Decisions area.
+  assert.match(tpl, /var listed = rows\.filter\(function \(d\) \{ return !quiet\(d\); \}\);/);
+  assert.match(tpl, /return decComp\(d\) === name && !\(d\.ofRule && d\.reads === 'ruledOut'\);/);
+  // With no decision of the team yet, the page says how to record one.
+  assert.match(tpl, /No decision of the team is recorded yet\.<\/strong> Tell your agent what was decided and why, or add a decision record to your docs\./);
+  // The rule's own answer is said on its Documentation page, with who and when.
+  assert.match(tpl, /' Not checked automatically: the team chose to keep it as written guidance' \+ \(who \? ' \(' \+ who \+ '\)' : ''\) \+ '\.'/);
+  assert.doesNotMatch(tpl, /data-dec-sum|data-dec-group|label: 'Not checked'/);
 });

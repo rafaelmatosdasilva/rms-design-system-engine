@@ -1683,9 +1683,10 @@
       var open = r.rules.filter(ilPromise).length;
       var head = '<p class="cc-il-line"><strong>' + esc(r.n + ' rule' + (r.n === 1 ? '' : 's') + ': ' + r.checked + ' checked, ' + r.checkable + ' checkable, ' + r.judgment + ' judgment' + (r.vague ? ' (' + r.vague + ' vague)' : '') + (open ? ', and ' + open + ' must or must-not with no check behind ' + (open === 1 ? 'it' : 'them') : '')) + '</strong></p>';
       return head + r.rules.map(function (x) {
-        var no = x.answer === 'no' ? ' Declined.' : '';
+        var who = x.answered ? [x.answered.by, x.answered.at ? dayShort(x.answered.at) : ''].filter(Boolean).join(', ') : '';
+        var no = x.answer === 'no' ? ' Not checked automatically: the team chose to keep it as written guidance' + (who ? ' (' + who + ')' : '') + '.' : x.answer === 'yes' ? ' Checked on every change' + (who ? ' (' + who + ')' : '') + '.' : '';
         var said = x.status === 'checked' ? 'Held by ' + x.check + '.'
-          : x.status === 'checkable' ? (x.proposal ? 'A check could hold it: ' + x.proposal.text + no : capital(x.check || '') + '.')
+          : x.status === 'checkable' ? (x.answer === 'no' ? no.trim() : x.proposal ? 'A check could hold it: ' + x.proposal.text + no : capital(x.check || '') + '.')
           : x.vague ? (x.rewrite ? 'Too vague to check. Proposed instead: ' + x.rewrite + no : 'Too vague to check: say the component, prop, token or count it means.')
           : 'A person judges it, or a model judging the page.';
         return '<div class="cc-il-group"><p class="cc-il-head">' + esc(IL_RULE[x.status] + (x.vague ? ' · Vague' : '') + (ilPromise(x) ? ' · ' + (x.level === 'must-not' ? 'Must not' : 'Must') + ', no check behind it' : '')) + '</p><p class="cc-il-item">' + esc(x.text) + '<span class="pg-par-val">' + esc(said) + '</span></p></div>';
@@ -2322,25 +2323,24 @@
       filterBar(scope, { total: list.length, said: 'decisions', chips: (more || {}).chips, cols: [{ key: 'affects', label: 'Affects', multi: true, order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', multi: true, order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Checked on every change', 'Not checked automatically', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', multi: true, find: true }] });   // in the columns' order: the system first, then each name A to Z
     };
     var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
-    // Every decision, one table (the owner's, 14 December 2026: a manager, a product owner and the team read it as the
-    // record of what was decided). What changed something comes first: a decision of the team, a rule now checked on
-    // every change. Then each rule the team chose to keep as written guidance only. Each part newest first. Two counts
-    // above the table, Changes and Not checked, filter it to one part, and nothing is folded or summed up.
+    // Only what a person comes here to find (the owner's, 14 December 2026): why things are the way they are. The
+    // team's own decisions, and each rule now flagged on every change, newest first. A rule the team chose not to check
+    // changes nothing a person works with: its answer stays with the rule, on its Documentation page, and in what agents
+    // read, never here.
     var quiet = function (d) { return d.ofRule && d.reads === 'ruledOut'; };
-    var stampOf = function (d) { return String(d.at || ''); };
-    var listed = rows.filter(function (d) { return !quiet(d); }).sort(function (a, b) { return stampOf(b).localeCompare(stampOf(a)); })
-      .concat(rows.filter(quiet).sort(function (a, b) { return stampOf(b).localeCompare(stampOf(a)); }));
-    var logHTML = function () { return tableHTML([]).replace('</tbody>', listed.map(function (d) { return rowHTML(d, rows.indexOf(d)).replace('data-f ', 'data-f ' + (quiet(d) ? 'data-f-quiet="1" ' : 'data-f-change="1" ')); }).join('') + '</tbody>'); };
-    sec.insertAdjacentHTML('beforeend', logHTML());
+    var listed = rows.filter(function (d) { return !quiet(d); });
+    var teamNone = !listed.some(function (d) { return !d.ofRule; });
+    if (teamNone) sec.insertAdjacentHTML('beforeend', '<p class="cc-il-line cc-dec-start"><strong>No decision of the team is recorded yet.</strong> Tell your agent what was decided and why, or add a decision record to your docs. It shows here, on the components it affects, and agents read it before they build.</p>');
+    if (listed.length) sec.insertAdjacentHTML('beforeend', tableHTML(listed));
     sec._openKey = openKey;
-    wire(sec, rows, { chips: rows.some(quiet) ? [{ key: 'change', label: 'Changes', n: rows.filter(function (d) { return !quiet(d); }).length }, { key: 'quiet', label: 'Not checked', n: rows.filter(quiet).length }] : [] });
+    if (listed.length) wire(sec, listed);
     // A component's name, in a row or a card, opens its page in the side panel. Inside that panel's own page, the link
     // simply goes to it, as it is the page shown.
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('[data-dec-comp]'); if (!a || html.classList.contains('cc-embed') || e.metaKey || e.ctrlKey) return;
       e.preventDefault(); openComponentPanel(a.getAttribute('data-dec-comp'), '#' + cid(a.getAttribute('data-dec-comp')), '', '', a);
     });
-    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return decComp(d) === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
+    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return decComp(d) === name && !(d.ofRule && d.reads === 'ruledOut'); }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
   // Accessibility: every criterion of every component in one table, as Rules and Documentation gather theirs, each row the
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in
