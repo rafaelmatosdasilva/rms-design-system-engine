@@ -412,7 +412,7 @@ export function context(events, dir, saved = null) {
 export const ENGINE_SCRIPT = /node\s+(?:"[^"\n]*audit\.mjs"|'[^'\n]*audit\.mjs'|\S*audit\.mjs\b)/;
 export const ENGINE_CALL = new RegExp(`(^|[\\s;&|(])(rms-design-system-engine\\b|${ENGINE_SCRIPT.source})`);
 
-export const ENGINE_WRITES = /^\.design-system-engine-out\/|^contracts\/|^design-system-engine-(agreed|history)\.json$|^(component-prop-result|design-system-engine-check-result)\.json$|html-structure\.snapshot\.json$|^design-intent\.json$|^llms\.txt$/;
+export const ENGINE_WRITES = /^\.design-system-engine-out\/|^contracts\/|^design-system-engine-(agreed|history|checks)\.json$|^(component-prop-result|design-system-engine-check-result)\.json$|html-structure\.snapshot\.json$|^design-intent\.json$|^llms\.txt$/;
 
 // Tool calls the agent chose that no NEXT line gave (a lower number means less left to the agent).
 // A call counts as guided only when a NEXT line printed before it named its command.

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+// A figma-cli or console bridge installed on the machine would answer from the person's real Figma: never asked here.
+const NO_FIGMA = { DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' };
 import { fileURLToPath } from 'node:url';
 import { figmaEasing, transitionsOf, codeMotion, motionFindings, motionSnapshot, MOTION_CAPTURE_JS, motionCaptureScript, prototypeTransitions } from '../lib/motion-parity.mjs';
 import { motionTokens, motionTodos } from '../lib/control-center-data.mjs';
@@ -91,7 +93,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
     writeFileSync(join(dir, 'src/styles/tokens.css'), readFileSync(join(dir, 'src/styles/tokens.css'), 'utf8') + '\n:root { --motion-quick: 150ms; --motion-ease: cubic-bezier(0.2, 0, 0, 1); }\n');
     // And how the button moves on its own: it fades in as it appears, which Figma does not animate.
     writeFileSync(join(dir, 'src/components/button.css'), readFileSync(join(dir, 'src/components/button.css'), 'utf8') + '\n.button { animation: button-in 200ms ease-out; }\n@keyframes button-in { from { opacity: 0; } to { opacity: 1; } }\n');
-    const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+    const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...NO_FIGMA, NO_COLOR: '1' } });
     const a = run('--figma-motion');
     assert.match(a.stdout, /Motion capture script → \S+\/\.design-system-engine-out\/figma-capture\/motion-capture\.js \(read-only/);
     assert.ok(existsSync(join(dir, '.design-system-engine-out/figma-capture/motion-capture.js')));
