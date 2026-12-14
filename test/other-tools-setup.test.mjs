@@ -49,3 +49,29 @@ test('the tools it names are the ones the server lists', async () => {
   const listed = lines.find((x) => x.id === 2).result.tools.map((t) => t.name).sort();
   assert.deepEqual(listed, named.slice().sort(), 'the page names exactly what the server lists');
 });
+
+// The table of what the command line and MCP reach: one row for each feature the README shows as ready (never one it
+// marks Soon), linked to its page in features.md, and MCP said to reach it exactly where the README gives it the MCP badge.
+test('the command line and MCP table matches the README\'s ready features and their MCP badges', () => {
+  const start = page.indexOf('### What the command line and MCP reach');
+  assert.ok(start > 0, 'the table has a heading of its own, so it can be linked to');
+  assert.match(page, /- \[What the command line and MCP reach\]\(#what-the-command-line-and-mcp-reach\)/, 'listed under On this page');
+  const table = page.slice(start, page.indexOf('\n### ', start + 4));
+  const rows = [...table.matchAll(/^\| \[([^\]]+)\]\(features\.md#([a-z-]+)\) \| ([^|]+) \| ([^|]+) \|$/gm)].map(([, name, anchor, cli, mcp]) => ({ name, anchor, cli: cli.trim(), mcp: mcp.trim() }));
+  const readme = readFileSync(join(ENGINE, 'README.md'), 'utf8').split('\n').filter((l) => l.startsWith('| <dl>'))
+    .map((l) => ({ anchor: l.match(/features\.md#([a-z-]+)/)?.[1], soon: /alt="Soon"/.test(l), mcp: /alt="MCP"/.test(l) }));
+  const ready = readme.filter((r) => !r.soon);
+  assert.deepEqual(rows.map((r) => r.anchor), ready.map((r) => r.anchor), 'one row for each ready feature, in the README\'s order, none marked Soon');
+  const features = readFileSync(join(ENGINE, 'docs', 'features.md'), 'utf8');
+  const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-');
+  const headings = [...features.matchAll(/^## (.+)$/gm)].map((m) => slug(m[1]));
+  const tools = ['query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary'];
+  for (const r of rows) {
+    assert.ok(headings.includes(r.anchor), `${r.name} links to a heading of features.md`);
+    assert.equal(r.cli, 'Yes', `${r.name}: the command line reaches every ready feature`);
+    const said = r.mcp !== 'No';
+    assert.equal(said, ready.find((x) => x.anchor === r.anchor).mcp, `${r.name}: MCP in the table ${said ? 'reaches it' : 'does not'}, so the README's MCP badge must agree`);
+    for (const t of r.mcp.match(/`[a-z_]+`/g) ?? []) assert.ok(tools.includes(t.slice(1, -1)), `${r.name} names ${t}, a tool the server has`);
+    if (said) assert.match(r.mcp, /`[a-z_]+`/, `${r.name} names the tool that reaches it`);
+  }
+});

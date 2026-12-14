@@ -8,6 +8,7 @@ How to install the engine, keep it up to date and run it, what it adds to Claude
 - [Run it](#run-it)
 - [Inside Claude Code](#inside-claude-code)
 - [In other AI tools](#in-other-ai-tools)
+  - [What the command line and MCP reach](#what-the-command-line-and-mcp-reach)
 - [The files it creates](#the-files-it-creates)
 - [Good to know](#good-to-know)
 - [Environment variables](#environment-variables)
@@ -407,6 +408,24 @@ Before using a component or token, run: rms-design-system-engine --query <its na
 After building a UI, check it: rms-design-system-engine --check-ui <the file>
 Never invent a component, prop or token the query does not list.
 ```
+
+### What the command line and MCP reach
+
+The command line reaches every feature. MCP answers and checks, and changes neither your code nor the Figma file: a feature that writes, builds or publishes needs a terminal.
+
+| Feature | Command line | MCP |
+|:---|:---|:---|
+| [Check your Figma library rules](features.md#check-your-figma-library-rules) | Yes | Yes, in `audit` |
+| [Lint your codebase rules](features.md#lint-your-codebase-rules) | Yes | One page at a time, with `check_ui` |
+| [Measure Figma-code parity](features.md#measure-figma-code-parity) | Yes | Yes, with `audit` and `summary` |
+| [Test accessibility](features.md#test-accessibility) | Yes | Yes, in `audit` |
+| [Write component specs](features.md#write-component-specs) | Yes | No |
+| [Maintain usage guidelines](features.md#maintain-usage-guidelines) | Yes | Checked, with `check_guidelines`; not written |
+| [Record design decisions](features.md#record-design-decisions) | Yes | Read, with `decisions`; not recorded |
+| [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
+| [Try components in a playground](features.md#try-components-in-a-playground) | Yes | No |
+
+`rules` lists, through either way, what the engine checks.
 
 ### A tool through MCP
 
