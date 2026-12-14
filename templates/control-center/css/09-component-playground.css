@@ -156,6 +156,9 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-chip--menu > .cc-dd-mark { margin-left: calc(-1 * var(--cc-space-xxs)); }
 .cc-chip-dd > .cc-select-list { right: auto; width: max-content; }
 .cc-chip-dd .cc-dd-option { display: flex; align-items: center; gap: var(--cc-space-m); }
+.cc-dd-find:not(#cc-none) { display: flex; position: sticky; top: 0; z-index: 1; margin-bottom: var(--cc-space-s); background: var(--cc-surface); }   /* a list's own search (filterBar's find), in view while its values scroll under it */
+.cc-dd-found { display: block; }
+.cc-chip-dd .cc-dd-option[data-find-out] { display: none; }   /* a value the search leaves out */
 .cc-chip { font: inherit; display: inline-flex; align-items: center; margin: 0; background: var(--cc-control-fill); color: var(--cc-text-2); cursor: pointer; }   /* a chip: a soft fill, no border */
 /* unselected, in dark mode: a step lighter so it reads on the page */
 .cc-chip > .cc-count, .cc-chip > .cc-chip-n > .cc-count, [data-cc-scheme="dark"] .cc-chip > .cc-count { background: var(--cc-bg); }   /* a chip's count on the page's own background */

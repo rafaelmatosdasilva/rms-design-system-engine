@@ -182,7 +182,7 @@ test('an answer on a rule of the intent layer says so (ofRule): it quotes the ru
   assert.equal(by(/Large size/).ofRule, undefined);
 });
 
-test('an answer on a rule reads as what was decided: its outcome and the rule\'s first words as the title, the rule and the proposal apart', () => {
+test('an answer on a rule reads as what was decided: the rule\'s first words as the title, the rule and the proposal apart', () => {
   const at = '2026-12-07T10:00:00.000Z';
   const list = decisionsFrom({ answered: {
     'guard:Chip:a1': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
@@ -194,19 +194,18 @@ test('an answer on a rule reads as what was decided: its outcome and the rule\'s
   } });
   const of = (re) => list.find((d) => re.test(d.what));
   const yes = of(/One field a row/);
-  assert.equal(yes.title, 'Checked: One field a row');
+  assert.equal(yes.title, 'One field a row');
   assert.equal(yes.rule, 'One field a row');
   assert.equal(yes.proposed, 'At most 1 field in a row');
   assert.equal(yes.ruleKind, 'guard');
-  assert.equal(yes.outcome, undefined);
-  assert.equal(of(/Keep it tidy/).title, 'Not rewritten: Keep it tidy');
+  assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
   // A heading of a word or three names no rule: the next clause goes with it, cut to a few words.
-  assert.equal(of(/field-gap/).title, 'Not checked: Token descriptions, --field-gap');
-  assert.equal(of(/field-line/).title, 'Not checked: Token descriptions, --field-line');
+  assert.equal(of(/field-gap/).title, 'Token descriptions: --field-gap');
+  assert.equal(of(/field-line/).title, 'Token descriptions: --field-line');
   // What agents are told stays the proposal's own words.
   assert.match(of(/beside the field/).what, /^No: Hold the rule “Use an inline error/);
   // Two rules that open alike: two titles, told apart by the next clause or the page, so no table lists one twice.
   const titles = list.map((d) => d.title);
   assert.equal(new Set(titles).size, titles.length);
-  assert.match(of(/beside the field/).title, /^Not checked: Use an inline error, not a toast/);
+  assert.match(of(/beside the field/).title, /^Use an inline error, not a toast/);
 });

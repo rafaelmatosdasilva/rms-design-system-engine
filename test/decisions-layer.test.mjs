@@ -88,6 +88,10 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
   assert.match(tpl, /panelCard\('Decided', line\(decided\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) \+ panelCard\(guard \? \(no \? 'What the check would test' : 'What the check tests'\) : 'Sentence proposed', line\(d\.proposed\)\)/);
   assert.match(tpl, /'No automatic check\. The engine offered to test every edit against this rule, and the team declined\./);
+  // Its kind in plain words, in the table, the card and the Kind list alike.
+  assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
+  assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
+  assert.match(tpl, /panelCard\('Kind', line\(decKind\(d\)\)\)/);
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
   assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
   // The mark reaches the page: the page's data keeps it.
@@ -97,4 +101,14 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.doesNotMatch(tpl, /Why this value\?/);
   // A replaced decision marks nothing.
   assert.match(tpl, /var decHolds = function \(d\) \{ return d\.status !== 'replaced'; \};/);
+});
+
+test('the Decisions page finds a name in its Affects list: a search in the list itself, the shared filter bar\'s', () => {
+  const tpl = templateText();
+  assert.match(tpl, /\{ key: 'affects', label: 'Affects', order: \['The system'\], find: true \}/);
+  // The field is the combobox and the values its listbox, so the list holds options only.
+  assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find><\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
+  // The keys move through what the search leaves, and All always stays.
+  assert.match(tpl, /if \(w && k > 0 && !findsIn\(o\.firstElementChild\.textContent, w\)\) o\.setAttribute\('data-find-out', ''\)/);
+  assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);
 });

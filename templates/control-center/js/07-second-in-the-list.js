@@ -7,6 +7,10 @@
   var DEC_PAGE = null;
   var DEC_KIND = { choice: 'Choice', ruledOut: 'Ruled out', exception: 'Exception', confirmed: 'Confirmed' };
   var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
+  // An answer on a rule of the intent layer says its kind in plain words (the owner's, 14 December 2026): whether the
+  // engine checks the rule by itself or not, or whether it is rewritten, never "Ruled out" beside a rule that stands.
+  var DEC_RULE_KIND = { guard: { choice: 'Automatic check', ruledOut: 'No automatic check' }, rewrite: { choice: 'Rewritten', ruledOut: 'Not rewritten' } };
+  var decKind = function (d) { return (d.ofRule && d.rule && DEC_RULE_KIND[d.ruleKind] && DEC_RULE_KIND[d.ruleKind][d.reads]) || DEC_KIND[d.reads]; };
   var decKey = function (d) { return 'dec:' + d.key; };
   // The address of a decision's card, for Activity's row and every other place that names one.
   var decHref = function (d) { return '#decisions?panel=' + encodeURIComponent(decKey(d)); };
@@ -1403,7 +1407,7 @@
         trs.forEach(function (tr) { (c.multi ? val(tr, c.key).split('|') : [val(tr, c.key)]).forEach(function (w) { if (w && !seen[w]) { seen[w] = 1; words.push(w); } }); });
         var at = function (w) { var i = (c.order || []).indexOf(w); return i < 0 ? 99 : i; };
         words.sort(function (a, b) { return at(a) - at(b) || a.localeCompare(b); });
-        return { key: c.key, label: c.label, multi: c.multi, words: words };
+        return { key: c.key, label: c.label, multi: c.multi, find: !!c.find, words: words };
       }).filter(function (c) { return c.label && c.words.length > 1; });   // a column with no name is not drawn: a chip beside it matches on it
       chips = (o.chips || []).filter(function (c) { return trs.some(function (tr) { return onChip(tr, c); }); });
     };
@@ -1420,9 +1424,13 @@
           var id = 'cc-f-' + (sec.id || 'page') + '-' + c.key;
           return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" data-fg="' + esc(c.key) + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
             '<span class="cc-chip-label">' + esc(c.label) + '</span><span class="cc-chip-word"></span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
-            '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(c.label) + '" tabindex="-1" hidden>' +
+            // find: a search over the list's own values, for a column with many (the Decisions page's Affects, the
+            // owner's, 14 December 2026). The field is the combobox and the values its listbox, so the list holds
+            // options only (mxMenu moves through the ones the search leaves).
+            (c.find ? '<span class="cc-select-list cc-dd-finds" id="' + id + '" tabindex="-1" hidden><span class="cc-search-field cc-dd-find" role="search">' + SEARCH_MARK + '<input type="search" class="cc-input" role="combobox" aria-expanded="true" aria-controls="' + id + '-list" aria-autocomplete="list" placeholder="Find in ' + esc(c.label) + '" aria-label="Find in ' + esc(c.label) + '" autocomplete="off" data-dd-find></span><span class="cc-dd-found" id="' + id + '-list" role="listbox" aria-label="' + esc(c.label) + '">'
+              : '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(c.label) + '" tabindex="-1" hidden>') +
             [''].concat(c.words).map(function (w, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" data-f="' + esc(c.key + ':' + w) + '" aria-selected="false"><span>' + esc(w || 'All') + '</span><span class="cc-count"></span></span>'; }).join('') +
-            '</span></span>';
+            (c.find ? '</span>' : '') + '</span></span>';
         }).join('') +
         chips.map(function (c) { return '<button type="button" class="cc-chip" data-chip="' + esc(c.key) + '" aria-pressed="false">' + (c.dot ? '<span class="pg-par-status pg-par--' + esc(c.dot) + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' : '') + esc(c.label) + '<span class="cc-count"></span></button>'; }).join('') +
         '<button type="button" class="cc-mx-clear" data-f-clear hidden>Clear filters</button></span></p>';
@@ -2250,9 +2258,9 @@
       return [d.changed ? cap(d.changed) : '', d.until ? 'Look again on ' + dayShort(d.until) : '', !d.saysRuledOut && d.ruledOut && d.ruledOut.length ? 'Ruled out ' + d.ruledOut.map(function (x) { return withoutComp(x, d); }).join(' · ') : ''].filter(Boolean);
     };
     var rowHTML = function (d, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(DEC_KIND[d.reads]) + '" data-f-affects="' + esc(aboutOf(d)) + '">'
+      return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(decKind(d)) + '" data-f-affects="' + esc(aboutOf(d)) + '">'
         + '<td><strong>' + esc(shortOf(d)) + '</strong>' + notesOf(d).map(function (n) { return '<span class="pg-par-val">' + esc(n) + '</span>'; }).join('') + '</td>'
-        + '<td>' + aboutHTML(d) + '</td><td>' + esc(DEC_KIND[d.reads]) + '</td>'
+        + '<td>' + aboutHTML(d) + '</td><td>' + esc(decKind(d)) + '</td>'
         // When, then who, each a column of its own, as Activity has them.
         + '<td' + (d.at ? ' data-at="' + esc(d.at) + '"' : '') + '>' + (d.at ? esc(dayShort(d.at)) : '<span class="pg-dim">Not known</span>') + '</td>'   // sorts by its date, not its words
         + '<td>' + (d.by ? esc(d.by) : '<span class="pg-dim">Not known</span>') + '</td>'
@@ -2284,7 +2292,7 @@
       var onRule = d.ofRule && d.rule ? panelCard('Decided', line(decided), { lead: true }) + panelCard('The rule', line(d.rule)) + panelCard(guard ? (no ? 'What the check would test' : 'What the check tests') : 'Sentence proposed', line(d.proposed)) : '';
       var body = (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true }))
         + panelCard('Affects', '<p class="cc-il-line">' + aboutHTML(d) + '</p>')
-        + panelCard('Kind', line(DEC_KIND[d.reads]))
+        + panelCard('Kind', line(decKind(d)))
         + panelCard('Date', d.at ? line(dayShort(d.at)) : dim('Not known'))
         + panelCard('Decided by', d.by ? line(d.by) : dim('Not known'))
         + panelCard('Made by', d.author ? line(d.author) : '')
@@ -2308,7 +2316,7 @@
     var wire = function (scope, list) {
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-dec-row]')); });   // a component's name: below
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
-      filterBar(scope, { total: list.length, said: 'decisions', cols: [{ key: 'affects', label: 'Affects', order: ['The system'] }, { key: 'kind', label: 'Kind', order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }) }] });   // in the columns' order: the system first, then each name A to Z
+      filterBar(scope, { total: list.length, said: 'decisions', cols: [{ key: 'affects', label: 'Affects', order: ['The system'], find: true }, { key: 'kind', label: 'Kind', order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Automatic check', 'No automatic check', 'Rewritten', 'Not rewritten']) }] });   // in the columns' order: the system first, then each name A to Z
     };
     var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
     sec.insertAdjacentHTML('beforeend', tableHTML(rows));
