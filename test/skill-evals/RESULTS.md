@@ -19,6 +19,59 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Rule violations | 0 | 0 |
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 89k a run against 82k, in 3.5 turns against 3.3. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-14-merge-remote-tracking-branch-origin`.
+## 2026-12: The checks record is created by --baseline, never by a question (continuous evaluation)
+
+What changed since the entry below (engine b325477d): No test file longer than a sixth of the suite: the three of fifteen minutes split where their own tests measured the time (#996); A check people have stopped trusting, found from how often it is muted; The checks record is created by --baseline, never by a question. The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `bf349bf5b2dd` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md ac20cc46` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md dc553cbc` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine da3eb19b | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.049 | 0.050 |
+| Input a run | 78k | 83k |
+| Turns a run | 3.1 | 3.4 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 83k a run against 78k, in 3.4 turns against 3.1. no task changed state, and no run moved: the same result. Records: `records/2026-12-13-the-checks-record-is-created`.
+
+## 2026-12: Merge remote-tracking branch 'origin/main' into feat/components-gone-around (continuous evaluation)
+
+What changed since the entry below (engine 6a13c079): Shard weights: as main's latest green runs measured them (#993); Two tokens kept apart on purpose are never offered as a merge again (#988). The guide changed in `cookbook/accept-debt.md`, `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `54c8130b900a` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md b2f6c7b6` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 6ffc9bbe` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine b325477d | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.050 | 0.049 |
+| Input a run | 78k | 78k |
+| Turns a run | 3.1 | 3.1 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 78k a run against 78k, in 3.1 turns against 3.1. no task changed state, and no run moved: the same result. Records: `records/2026-12-13-merge-remote-tracking-branch-origin`.
+
+## 2026-12: The components people go around, ranked across the code and the design (continuous evaluation)
+
+What changed since the entry below (engine e2cc7792): The way back for a component one product holds, and alignment measured on the drawn page (#991); Option pairs a component never takes, what its contract leaves open, and how open it is to restyling (#992); The components people go around, ranked across the code and the design. The guide changed in `reference/config.md`.
+
+Guide set measured: `1e2dd9358aaa` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md cb87b4b7` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md 52fbb216` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1d7abf4a` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 435452ba` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md e51c4068` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine 6a13c079 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.048 | 0.050 |
+| Input a run | 78k | 78k |
+| Turns a run | 3.2 | 3.1 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 78k a run against 78k, in 3.1 turns against 3.2. no task changed state, and no run moved: the same result. Records: `records/2026-12-13-the-components-people-go-around`.
 
 ## 2026-12: Two tokens kept apart on purpose are never offered as a merge again (continuous evaluation)
 

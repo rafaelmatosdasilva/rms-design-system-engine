@@ -70,6 +70,18 @@ test('the suite runs in six sixths that cover every file, and the required check
 
 // The split is even by the time each file last took, so no machine waits on the others for long. Node's own split
 // (every sixth file) gave one machine half as much again as the rest.
+// The runner starts a machine's files in the order given, three at a time on four cores: a long file started last is
+// the whole tail (14.5 to 20.1 minutes for 39 to 43 minutes of seconds each, 13 December 2026).
+test("a machine's files come longest first, so the last to finish is a short one", () => {
+  const w = readWeights();
+  for (const i of [1, 2, 3, 4, 5, 6]) {
+    // A file the table has not measured weighs the typical file (shardOf), so only measured neighbours are compared.
+    const files = shardOf(testFiles(), w, i, 6).filter((f) => typeof w[f] === 'number'), secs = files.map((f) => w[f]);
+    assert.ok(files.length > 10, `machine ${i}`);
+    for (let k = 1; k < secs.length; k++) assert.ok(secs[k] <= secs[k - 1], `machine ${i}: ${files[k - 1]} (${secs[k - 1]} s) before ${files[k]} (${secs[k]} s)`);
+  }
+});
+
 test('each sixth gets about a sixth of the time, and the table names the files that exist', () => {
   const w = readWeights(), files = testFiles(), total = files.reduce((s, f) => s + (w[f] ?? 0), 0);
   const unknown = files.filter((f) => !(f in w));

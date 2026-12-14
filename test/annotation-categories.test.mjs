@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
+// A figma-cli or console bridge installed on the machine would answer from the person's real Figma: never asked here.
+const NO_FIGMA = { DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' };
 import { fileURLToPath } from 'node:url';
 import { noteKey, captureScript, mergeCaptures, noteKind, isRequirement, requirementEntry, noteIsTodo, loadCategories, categoriesPath } from '../lib/annotation-categories.mjs';
 import { makeFixture, budget, tempDir } from './helpers.mjs';
@@ -71,7 +73,7 @@ test('the categories snapshot sits beside the component-props one, and a missing
 test('--annotation-categories: no file writes the read-only script; the files it returned become the snapshot', () => {
   const dir = makeFixture({ 'ds-config.json': { figmaFileKey: 'KEY123', paths: { compPropsSnapshot: 'props.json' } },
     'props.json': { chip: { nodeId: '1:2', annotations: [{ label: 'Role: button' }, { label: 'Why it exists' }] } } });
-  const run = (...args) => execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--annotation-categories', ...args], { cwd: dir, encoding: 'utf8', timeout: budget(60000) });
+  const run = (...args) => execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--annotation-categories', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...NO_FIGMA }, timeout: budget(60000) });
   let out = run();
   assert.match(out, /figma-capture\/annotation-categories\.js/, out);
   assert.match(out, /on the file KEY123/, out);

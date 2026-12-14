@@ -356,7 +356,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
-- Says how healthy your system is in fifteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
+- Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
 ### Each value, patch and loop check
 
@@ -542,15 +542,17 @@ What two or more products work around is the system asking for a change (`rms-de
 - Every proposal, either way, asks the same four questions: can what it knows of one product come out of it and be passed in, is it made of the system's tokens and components alone, would a second product use it as it is, and who keeps it once it is the system's.
 - The full check says in one line, under the drift check, how many are open, and in a second line how many components serve one product. The proposals are written to `handback/proposals.md`.
 
+**The components people go around, ranked.** A component that is imported and then overridden is adopted in name only, and nothing in the adoption figure shows it. The full check joins every way of going around a component into one ranking per component: the overrides above, the detaches above, a near-copy of its styles in a product, a component a product built beside it, and a wrapper that only changes how it looks (a product's own component whose template is the system's component with a class, a style or a style block of its own, and nothing it does itself). Each component says how many of the products that use it go around it, by which of these, what they change (the properties overridden or set, what a copy differs in: Figma keeps no diff of a detach), and its trend against the run a week or more earlier, kept run by run in `gone-around-history.json`. The ranking is written to `gone-around.json` and shown under the Products page's list. It directs the system's attention to the component whose option, slot or default the products reach for most. It ranks components, never product teams: a product is named only as the place a sign was seen. `"goneAround": false` turns it off.
+
 #### System health report
 
 Ask how healthy your design system is and the engine answers from what it already found (`rms-design-system-engine --health`). Run the full check first: the report reads its results.
 
-- Fourteen questions, grouped by the engine's four layers:
+- Sixteen questions, grouped by the engine's four layers:
   - **Facts**, is the picture right: is what the engine read current, do Figma and the code agree, does each part have one name, do the styles use tokens, can one colour stand in for another at the same step.
   - **Contracts**, does the code hold: the team's own rules, accessibility in every theme, tests and stories.
   - **Intent**, is it whole and explained: the parts nearly every product builds with, each component's purpose and when to use it, releases against the team's own documents.
-  - **Evaluation**, is it used: products on the system and keeping up, whether an agent can learn it, and whether what agents build with it passes.
+  - **Evaluation**, is it used: products on the system and keeping up, whether the checks are still trusted or worked around, whether an agent can learn it, whether the corrections the team makes stay fixed, and whether what agents build with it passes.
 - Each answer is good, mixed or poor, with the evidence behind it, such as "9 of 12 checks pass".
 - Each says what the engine did not see, such as a browser that is not installed.
 - A question with no evidence is left unanswered. It says why and names the command that would answer it, and never guesses.
@@ -725,6 +727,7 @@ These run beside the gates. Most give advice and never fail a run, and each can 
 | Instructions for AI agents | Wrong names in `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, Cursor and Copilot rules | `"steering": false` |
 | Primitives written by hand | A `<span>` styled as your Text component, a flex `<div>` with the system's gap | Runs only when `primitives` is set |
 | Workarounds | A control laid over a component, a sign of a missing slot or prop | `"workarounds": false` |
+| Gone around | The components the products go around most, ranked: overrides, detaches, copies, their own in its place, wrappers that only change a look | `"goneAround": false` |
 | Tailwind | Classes that differ from Figma, and values in brackets outside the theme | `"tailwind": false` |
 | Values written by hand | Every value a token should carry, with the token to use | `"census": false` (a run fails when a file's count grows) |
 | A commit warns, a push refuses | What a commit or a push uses that has a finding | `--remove-hooks`, or `"hooks": false` |
@@ -1177,6 +1180,20 @@ Three things stop a finding from failing a run: a difference kept on purpose, a 
 - **Excused values** are written `{ "file", "pattern", "reason", "owner", "since" }`. Each run lists the ones with no reason, owner or date, or with a reason that says nothing.
 - **Accepted debt** keeps `--reason` and `--owner` on each line it accepts. Each run lists the lines with neither.
 - **Adding to any of these waits for you.** The AI asks first, and it never writes a reason for you.
+
+### A check people have stopped trusting
+
+A check that raises findings nobody acts on gets muted, one finding at a time, until it says nothing and still reads as green. The full check counts, for each check, how often it is muted and by whom:
+
+- **Switched off** in `ds-config.json` (`"workarounds": false`), with who wrote it there and when, from the file's history.
+- **Accepted whole as debt** with `--baseline`, so the check no longer fails at all.
+- **Its findings accepted as debt** with `--baseline --findings`, each with who accepted it.
+- **Its differences kept on purpose** with `--keep`.
+- **Its values excused** in `ds-config.json`'s exception lists, each with its owner and since when.
+
+The checks are ranked least trusted first: a check switched off or accepted whole says nothing any more, so it comes first, then by how many mutes it carries. The ranking is written to `check-trust.json`, answers the health report's question "Are the checks still trusted, or worked around?" and is shown on the control center's Status page. A check people keep going around is one to make right, or to retire. `"checkTrust": false` turns the count off.
+
+**A new check starts as advice.** When the engine gains a check, or a project turns one on, what it finds on its first run fails nothing: it is said, marked Advice in the summary. Each of those findings binds once it is fixed, so it fails if it comes back, and a finding the check had not found on its first run fails at once. A team is never handed a wall of red it did not cause, and every place converted to the check stays converted. The checks the project runs, and what a new one still has open, are kept in `design-system-engine-checks.json`, committed. `--baseline` creates it, with every check the project has as binding; each full run after that updates it when it changes. A project without it binds every check, as before. `"advisoryFirst": false` makes every check bind at once.
 
 ### A rule that reached zero stays at zero
 

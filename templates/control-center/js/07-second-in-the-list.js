@@ -2,6 +2,23 @@
   (function () { var a = nav.querySelector('a[href="#status"]'), o = nav.querySelector('a[href="#index"]'); if (a && o) o.insertAdjacentElement('afterend', a); })();
   var td = section('status', 'Status', 'How the system is doing', '');   // no line under its title: the cards say it
   var hl = td, hlBox = document.createElement('div'); hlBox.className = 'cc-health-box'; td.appendChild(hlBox);
+  // The checks people mute rather than trust (check-trust.mjs), least trusted first: a plain section under a small
+  // label, one line a check with how it is muted, since when and by whom. Drawn only when a check is muted.
+  (function () {
+    var T = (DATA.checkTrust && DATA.checkTrust.ranking) || [];
+    if (!T.length) return;
+    var KW = { off: 'switched off', advisory: 'accepted whole as debt', suppressed: ['finding accepted as debt', 'findings accepted as debt'], kept: ['difference kept on purpose', 'differences kept on purpose'], excused: ['entry excused', 'entries excused'] };
+    var how = function (k) { return Object.keys(KW).filter(function (x) { return k && k[x]; }).map(function (x) { return typeof KW[x] === 'string' ? KW[x] : k[x] + ' ' + KW[x][k[x] === 1 ? 0 : 1]; }).join(', '); };
+    var who = function (r) { return (r.by || []).length ? 'by ' + r.by.slice(0, 3).map(function (p) { return p.name + ' (' + p.n + ')'; }).join(', ') : 'by nobody recorded'; };
+    var sec = document.createElement('section'); sec.className = 'cc-about-part cc-trust';
+    sec.innerHTML = '<h3 class="cc-about-label">Checks muted rather than trusted</h3>'
+      + '<p class="cc-trust-lead">Least trusted first. A check people keep going around is one to make right, or to retire.</p><ol class="cc-trust-list">'
+      + T.slice(0, 12).map(function (r) {
+        return '<li class="cc-trust-row"><span class="cc-trust-name">' + esc(r.check) + '</span><span class="cc-trust-facts pg-dim">'
+          + esc(how(r.kinds) + (r.since ? ' · since ' + r.since : '') + ' · ' + who(r)) + '</span></li>';
+      }).join('') + '</ol>';
+    td.appendChild(sec);
+  })();
   // The decisions the team made (DATA.decisions, decisions.mjs), shared by the Decisions page below and by every mark
   // that opens one of its cards: the Rules page, drawn first, carries its marks too.
   var DEC_PAGE = null;
@@ -593,6 +610,12 @@
     (sec.querySelector(':scope > h2') || sec).appendChild(prodActs);
     if (failedHTML) sec.insertAdjacentHTML('beforeend', failedHTML);
     navCount('products', LIST.length);
+    productsView(sec, LIST);
+  })();
+  // The Products page's view, its table and its grid with the switch between them, its chips, its panel and its Open
+  // window: one implementation, the page's and a component's Products area alike (the owner's, 13 December 2026: the
+  // area the same view as the page, in both ways of seeing it). LIST: the products shown.
+  function productsView(sec, LIST) {
     var stateOf = function (x) { return !x.uses || !x.latest ? 'unknown' : x.behind ? 'behind' : 'current'; };
     var RELEASE = { behind: ['differs', 'Behind'], current: ['match', 'Up to date'], unknown: ['figma', 'Not known'] };
     var line = function (t) { return '<p class="cc-il-line">' + t + '</p>'; };
@@ -733,6 +756,22 @@
     };
     sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th><th>Components</th><th>Release</th><th>Findings</th><th>Version</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
       + '<div class="cc-card-grid cc-cgrid cc-prod-grid">' + LIST.map(cardHTML).join('') + '</div>');   // the component grid, as Components'
+    // The components people go around (gone-around.mjs), ranked under the list: a plain section under a small label,
+    // one line a component with how many products go around it, by which signs, its trend and what they change. A
+    // ranking of components, never of teams: a product is named only in a line's evidence.
+    var GA = (DATA.goneAround && DATA.goneAround.ranking || []).filter(function (r) { return r.products; });
+    if (GA.length) {
+      var SIG = { overrides: ['override', 'overrides'], detaches: ['detached instance', 'detached instances'], wrappers: ['wrapper that only changes its look', 'wrappers that only change its look'], copies: ['copy', 'copies'], own: ['component of their own', 'components of their own'] };
+      var signs = function (s) { return Object.keys(s || {}).filter(function (k) { return s[k]; }).map(function (k) { return s[k] + ' ' + SIG[k][s[k] === 1 ? 0 : 1]; }).join(', '); };
+      var trend = function (r) { return r.trend === 'new' ? 'first seen' : r.trend === 'steady' ? 'steady' : r.trend + (r.before != null ? ' from ' + r.before + ' on ' + r.since : ''); };
+      sec.insertAdjacentHTML('beforeend', '<section class="cc-about-part cc-around"><h3 class="cc-about-label">Gone around</h3>'
+        + '<p class="cc-around-lead">The components the products go around most, by how many do: the next option, slot or default to give. A ranking of components, never of teams.</p><ol class="cc-around-list">'
+        + GA.map(function (r) {
+          var what = (r.changed || []).slice(0, 4).map(function (c) { return c.what + (c.products > 1 ? ' (' + c.products + ')' : ''); }).join(', ');
+          return '<li class="cc-around-row"><span class="cc-around-name">' + (HAS_PAGE[r.component] ? '<a class="cc-uses-link" href="#' + esc(cid(r.component)) + '">' + esc(r.component) + '</a>' : esc(r.component)) + '</span>'
+            + '<span class="cc-around-facts pg-dim">' + esc(plural(r.products, 'product', 'products') + ' of ' + r.uses + ' · ' + signs(r.signals) + ' · ' + trend(r) + (what ? ' · they change ' + what : '')) + '</span></li>';
+        }).join('') + '</ol></section>');
+    }
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-prod-row'), tr); };
     sec.addEventListener('click', function (e) {
       var opener = e.target.closest('[data-prod-open]'); if (opener) { e.preventDefault(); openWindow(LIST[+opener.getAttribute('data-prod-open')]); return; }
@@ -745,7 +784,7 @@
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, null); return i >= 0; };
-  })();
+  }
   (function () {
     navLink('prototypes');
     // The section the Figma prototypes' screen pages were built in (PROTO_HOST, 06-overview.js), put in its place here:

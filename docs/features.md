@@ -145,7 +145,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Finds the same job built differently across products, such as a create flow, and asks whether each difference is earned.
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
-- Says how healthy your system is in fifteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
+- Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
 ### What to ask
 
@@ -153,7 +153,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 |---|---|
 | `/rms-design-system-engine write the generated UI to ui.json and check it against the design system` | Each component, prop or value the generated UI uses that your system does not have |
 | `/rms-design-system-engine what do our products keep working around?` | Each override or detach that repeats in two or more products, drafted as a proposal with where it was seen and what it would reach, for a person to accept, reject or send to research |
-| `/rms-design-system-engine how healthy is our design system?` | An answer to each of fifteen questions (is the data current, do Figma and the code agree, is each component explained, do the corrections you make stay fixed, do agents build with it well and more), with its evidence, the command for any it could not answer, and what changed since the last report |
+| `/rms-design-system-engine how healthy is our design system?` | An answer to each of sixteen questions (is the data current, do Figma and the code agree, is each component explained, do the corrections you make stay fixed, do agents build with it well and more), with its evidence, the command for any it could not answer, and what changed since the last report |
 | `/rms-design-system-engine how is shop doing?` | The shop product's own health: nine questions (built from the system, pages in order, pages drawn whole, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence and what was not seen |
 | `/rms-design-system-engine draw shop's screens from the system` | Each of shop's built pages drawn from the system's components, each region's parts marked the system's, the product's own or a stand-in, and the screens that drifted since last time |
 | `/rms-design-system-engine make an adoption plan for shop` | What it takes to bring that product onto the system, in steps, each item with who acts, its size and its places, and the check that says each step is done |
@@ -351,7 +351,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - An Activity page where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
 - Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
 - A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
-- A Products page: each product that uses your system, its version and the components it uses, whether it installs the system or carries a copy of its component files. Add one with its repository's link from the page: the engine fetches its code, read-only, with your token when it is private, and keeps it up to date.
+- A Products page: each product that uses your system, its version and the components it uses, whether it installs the system or carries a copy of its component files, and under them the components the products go around most, ranked, with what they change. Add one with its repository's link from the page: the engine fetches its code, read-only, with your token when it is private, and keeps it up to date.
 - One look of its own on every system, with every component, token and preview drawn in your own font and look.
 - Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
 - Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+// A figma-cli or console bridge installed on the machine would answer from the person's real Figma: never asked here.
+const NO_FIGMA = { DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' };
 import { fileURLToPath } from 'node:url';
 import { figmaEasing, transitionsOf, codeMotion, motionFindings, motionSnapshot, MOTION_CAPTURE_JS, motionCaptureScript, prototypeTransitions } from '../lib/motion-parity.mjs';
 import { motionTokens, motionTodos } from '../lib/control-center-data.mjs';
@@ -91,7 +93,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
     writeFileSync(join(dir, 'src/styles/tokens.css'), readFileSync(join(dir, 'src/styles/tokens.css'), 'utf8') + '\n:root { --motion-quick: 150ms; --motion-ease: cubic-bezier(0.2, 0, 0, 1); }\n');
     // And how the button moves on its own: it fades in as it appears, which Figma does not animate.
     writeFileSync(join(dir, 'src/components/button.css'), readFileSync(join(dir, 'src/components/button.css'), 'utf8') + '\n.button { animation: button-in 200ms ease-out; }\n@keyframes button-in { from { opacity: 0; } to { opacity: 1; } }\n');
-    const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+    const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...NO_FIGMA, NO_COLOR: '1' } });
     const a = run('--figma-motion');
     assert.match(a.stdout, /Motion capture script → \S+\/\.design-system-engine-out\/figma-capture\/motion-capture\.js \(read-only/);
     assert.ok(existsSync(join(dir, '.design-system-engine-out/figma-capture/motion-capture.js')));
@@ -134,7 +136,7 @@ test('--figma-motion writes the capture script, keeps the answer as the snapshot
       }
       assert.ok(panels.some((r) => /^[^|]*On hover.*\|\|.*(Make it|Give it a transition of) 250ms, ease-out, as Figma has it \(its prototype, State Default to Hover\)\./.test(r)), JSON.stringify(panels));
       assert.ok(panels.some((r) => /^[^|]*OpensFades in.*\|\|.*Animate it in Figma as the code does, fades in · 200ms · ease-out, on its Motion timeline or in its prototype, or stop it in the code\./.test(r)), JSON.stringify(panels));
-      assert.match(await run2(`document.querySelector('#c-button .pg-areas [data-v="motion"]').textContent`), /^Motion, \d+ to fix$/, 'its tab says what is to do');
+      assert.match(await run2(`(() => { const t = [...document.querySelectorAll('#c-button .pg-areas [data-v]')].find((b) => b.dataset.v === 'motion' || (b.dataset.list || '').includes('"motion"')); if (!t.dataset.list) return t.textContent; t.click(); const s = document.querySelector('.cc-tab-menu [data-pick="motion"]').textContent; t.click(); return s; })()`), /^Motion, \d+ to fix$/, 'its line in Build\'s list says what is to do');
       assert.equal(await run2(`[...document.querySelectorAll('#c-button tr[data-area="Parity"]')].filter((tr) => /Motion/.test(tr.cells[1] && tr.cells[1].textContent)).length`), 0, 'motion is its own kind, not Parity');
       // Its motion tasks stay on its own Motion area; the Status page's table counts the areas it lists (no Motion column).
       // The foundations' motion page: the system's timings in one table, from the fastest, each with its variables, what

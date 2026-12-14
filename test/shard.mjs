@@ -45,10 +45,15 @@ export function shardOf(files, weights, index, total) {
     load[k] += secs(f);
     if (k === index - 1) mine.push(f);
   }
-  return mine.sort();
+  // Longest first: the runner starts a machine's files in the order it is given them, three at a time on a four-core
+  // machine, so a long file started last is the whole tail. In alphabetical order the six machines of 13 December 2026
+  // took 14.5 to 20.1 minutes for 39 to 43 minutes of seconds each; longest first, the same seconds pack into 13.5 to 14.8.
+  return mine.sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1));
 }
 
-// As a reporter: each file's seconds, the sum of its top-level tests, as the table above reads it.
+// As a reporter: each file's seconds, the sum of its top-level tests, as the table above reads it. A top-level test is
+// the file's where it is called: a test file whose tests are a shared module's calls describe itself, with the module's
+// body (test/storybook-real.test.mjs), or its seconds would be the module's, which is no test file and is dropped.
 export default async function* measure(source) {
   const per = {};
   for await (const e of source) {
