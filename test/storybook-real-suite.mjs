@@ -7,9 +7,10 @@
 // Nothing here is a stand-in for Storybook: the index, the pages and the args are what `storybook build` wrote.
 //
 // One file per Storybook major: a test file runs on one core, and the two majors together were 16 minutes, the floor of a
-// CI machine's time (13 December 2026). Each major's file calls storybookReal with its name; test/storybook-real.test.mjs
-// holds that every major in STORYBOOKS has one.
-import { test, before, describe } from 'node:test';
+// CI machine's time (13 December 2026). Each major's file is `describe('<major>', storybookReal('<major>'))`: the describe
+// call is the file's own, so the seconds the suite's reporter measures (test/shard.mjs) are the file's, not this module's.
+// test/storybook-real.test.mjs holds that every major in STORYBOOKS has one.
+import { test, before } from 'node:test';
 import { binIn, runBin } from '../lib/project-bin.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync, spawn } from 'node:child_process';
@@ -28,7 +29,7 @@ const run = (dir, script, args = []) => spawnSync(process.execPath, [join(ENGINE
 export function storybookReal(name) {
   const SB = STORYBOOKS.find((s) => s.name === name);
   assert.ok(SB, `${name} is not a Storybook major the suite knows (test/helpers.mjs STORYBOOKS)`);
-  describe(SB.name, () => {
+  return () => {
     const TOOLS = SB.tools;
     const READY = !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome' : SB.missing;
 
@@ -220,5 +221,5 @@ export function storybookReal(name) {
         close();
       } finally { writeFileSync(cfgFile, was); c?.kill(); await server?.close(); await hosted.close(); }
     });
-  });
+  };
 }
