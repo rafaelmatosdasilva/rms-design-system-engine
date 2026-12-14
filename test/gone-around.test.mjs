@@ -56,7 +56,7 @@ test('one ranking per component: the products that go around it, by which signal
   assert.deepEqual(b.products, ['admin', 'docs', 'shop']);
   assert.equal(b.uses, 4);
   assert.deepEqual(b.signals, { overrides: 3, detaches: 0, wrappers: 1, copies: 0, own: 0 });
-  assert.deepEqual(b.changed, [{ what: 'padding', products: 2 }, { what: 'border-radius', products: 1 }, { what: 'class', products: 1 }, { what: 'color', products: 1 }]);
+  assert.deepEqual(b.changed, [{ what: 'padding', products: 2, across: 2 }, { what: 'class', products: 1, across: 1 }, { what: 'color', products: 1, across: 1 }, { what: 'border-radius', products: 1, across: 2 }], 'border-radius, changed on card too, after what only button gets');
   assert.deepEqual(b.seen.map((s) => s.kind), ['override', 'override', 'override', 'wrapper']);
   const d = r[1];
   assert.deepEqual([d.products, d.uses, d.signals.copies, d.signals.own], [['admin', 'docs'], 2, 1, 1]);
@@ -94,7 +94,7 @@ test('the lines rank components, say what the products change and the trend, and
   const lines = goneAroundLines(ranking);
   assert.equal(lines.length, 4);
   assert.match(lines[0], /^3 components are gone around in the products, ranked by how many go around each \(a component to give what the products reach for, never a figure about a team\):$/);
-  assert.equal(lines[1], '   · button: 3 products of 4 go around it (3 overrides, 1 wrapper that only changes its look), first seen: they change padding (2), border-radius, class, color');
+  assert.equal(lines[1], '   · button: 3 products of 4 go around it (3 overrides, 1 wrapper that only changes its look), first seen: they change padding (2), class, color, border-radius');
   assert.equal(lines[2], '   · dialog: 2 products of 2 go around it (1 copy, 1 component of their own in its place), first seen: they change background, padding');
   assert.equal(lines[3], '   · card: 2 products of 3 go around it (1 override, 1 detached instance), first seen: they change border-radius');
   assert.deepEqual(goneAroundLines([]), []);
@@ -103,4 +103,19 @@ test('the lines rank components, say what the products change and the trend, and
   assert.ok(existsSync(join(dir, OUT_DIR, FILE)));
   assert.equal(readGoneAround(dir).ranking[0].component, 'button');
   assert.equal(readGoneAround(tempDir('gone-around-none-')), null);
+});
+
+test('what a component\'s products change, what sets it apart first: a property changed on every component goes last', () => {
+  // every product lays the same reset over every component it styles (align-items, background), and changes one thing of
+  // each component's own: that one is what the line says first, though all are changed by all three
+  const own = { button: 'cursor', card: 'box-shadow', dialog: 'max-width', toast: 'animation' };
+  const overrides = [];
+  for (const [component, prop] of Object.entries(own)) for (const product of ['admin', 'docs', 'shop']) for (const property of ['align-items', 'background', prop]) overrides.push({ component, property, value: 'x', product, file: `../${product}/a.css`, line: 1 });
+  const r = goneAround({ overrides });
+  for (const x of r) {
+    assert.equal(x.changed[0].what, own[x.component], `${x.component}: its own property first`);
+    assert.deepEqual(x.changed.slice(1).map((c) => [c.what, c.products, c.across]), [['align-items', 3, 4], ['background', 3, 4]]);
+  }
+  // alone in the ranking, nothing is common to the others: the products that change it, then the name
+  assert.deepEqual(goneAround({ overrides: overrides.filter((o) => o.component === 'toast') })[0].changed.map((c) => c.what), ['align-items', 'animation', 'background']);
 });
