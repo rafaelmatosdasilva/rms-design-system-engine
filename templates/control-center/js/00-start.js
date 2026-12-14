@@ -389,7 +389,8 @@
   function navMark(id) { return '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (NAV_MARK[id] || (/^template-/.test(id) ? NAV_MARK.templates : NAV_MARK.component)) + '</svg>'; }
   // A decision's mark, to tell approve, change and drop apart at a glance. Set here, before any page is drawn, so every
   // page has them.
-  var DECIDE_MARK = { approve: '<path d="m3 8.5 3.2 3L13 4.5"/>', change: '<path d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5V10.5Z"/><path d="m9 4 3 3"/>', drop: '<path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 9h6.6l.7-9"/>' };
+  // Drawn as the menu's marks are, a circle for yes and no (the owner's, 14 December 2026).
+  var DECIDE_MARK = { approve: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.2 1.8 1.8 3.4-3.7"/>', change: '<path d="M10.8 2.7a1.6 1.6 0 0 1 2.3 2.3L5.6 12.5l-3 .8.8-3Z"/><path d="m9.6 3.9 2.3 2.3"/>', drop: '<circle cx="8" cy="8" r="6.25"/><path d="m5.9 5.9 4.2 4.2M10.1 5.9l-4.2 4.2"/>' };
   function decideMark(k) { return DECIDE_MARK[k] ? '<svg class="cc-decide-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + DECIDE_MARK[k] + '</svg>' : ''; }
   // What every request copied from the guide starts with: the system's own command (control-center-gen.mjs → engineCommand),
   // with no agent's prefix. Every agent the engine runs in takes it as written: Claude Code's and Codex's hooks route a

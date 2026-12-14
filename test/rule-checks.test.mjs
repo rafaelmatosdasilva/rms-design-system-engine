@@ -339,3 +339,10 @@ test('a pronoun after a clause break is what that clause moves, never the compon
   // In the rule's first clause, "it" is still the page's own component.
   assert.equal(on('Never put it inside a Card.').guard?.kind, 'pairing');
 });
+
+test('a part named with one plain word (Value, Row) is that part only when the rule writes it as a name: "a value" is the word', () => {
+  const ctx = ruleContext({ components: { Tile: COMPONENTS.Tile, Value: { props: {} }, Row: { props: {} } } });
+  assert.notEqual(on('Never put a Tile inside a value.', 'Tile', ctx).guard?.kind, 'pairing');
+  assert.notEqual(on('Row: never put the Tile in it.', 'Tile', ctx).guard?.kind, 'pairing');
+  assert.equal(on('Never put a Tile inside a Value.', 'Tile', ctx).guard?.kind, 'pairing');
+});
