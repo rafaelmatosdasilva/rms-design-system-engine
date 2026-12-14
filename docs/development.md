@@ -209,17 +209,17 @@ node test/.lint-tools/node_modules/eslint/bin/eslint.js -c test/.lint-tools/esli
 
 ## When a pull request stops merging
 
-Every pull request here merges itself: it is opened, labelled, auto-merge goes on, and GitHub merges it the moment
-its checks are green. Nobody watches one afterwards — until it cannot merge, and then it looks exactly like one
-that is about to.
+A pull request a session opens waits for the owner, who reviews it and merges it; a session never turns auto-merge
+on (the owner's rule, 14 December 2026). The ones the repository's own workflows open (Dependabot, the overrides,
+the shard weights, the pictures) merge themselves the moment their checks are green. Either kind can stop being
+able to merge without anyone being told, and then it looks exactly like one that is fine.
 
-Three ways that happens, all of them silent:
+Two ways that happens, both of them silent:
 
 | What stopped it | What it looks like | The fix |
 |---|---|---|
-| It conflicts with main | Green ticks, auto-merge on | Rebase the branch onto main |
-| A required check failed | Auto-merge still on, waiting | Push the fix |
-| Auto-merge was never turned on | Nothing at all | `gh pr merge <n> --auto --squash` |
+| It conflicts with main | Green ticks | Rebase the branch onto main |
+| A required check failed | Waiting, with nothing moving | Push the fix |
 
 `.github/workflows/merge-stalled.yml` asks daily and keeps **one** issue current while any is stuck. A pull request
 younger than six hours is not stalled, it is new — saying otherwise would teach everyone to ignore the issue.

@@ -1,7 +1,7 @@
-# Every pull request here merges itself: opened, labelled, auto-merge on, and GitHub merges it the moment its checks
-# are green. Nobody watches one afterwards, which is right until it cannot merge - then it sits with a green tick and
-# auto-merge on, looking exactly like one about to land. Two have sat for days that way, and what found them both was
-# somebody wondering why a branch never landed.
+# A session's pull request waits for the owner to merge it; the ones the workflows open merge themselves once green.
+# Either can stop being able to merge with nothing saying so - it sits with a green tick, looking exactly like one
+# that is fine. Two have sat for days that way, and what found them both was somebody wondering why a branch never
+# landed.
 #
 # This asks daily, and keeps one issue current while any is stuck (lib/merge-stalled.mjs). Daily rather than weekly:
 # a pull request that cannot merge should be found the same day, since the fix is one push.
