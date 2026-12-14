@@ -804,11 +804,8 @@ test('in the browser: no script error, a control changes the real component, the
     }
     assert.equal(await run(`document.querySelector('#status [data-mx-clear-all]').hidden`), !docChip, 'Clear filters once one is chosen');
     if (docChip) await run(`document.querySelector('#status [data-mx-clear-all]').click()`);
-    // What belongs to no one component, in its own tables under the components': a token's missing description is
-    // each component's that uses it, never a row of its own; a token nothing uses is one Parity row.
-    assert.doesNotMatch(await run(`[...document.querySelectorAll('#status tr')].map((tr) => tr.textContent).join('|')`), /shared tokens .*have no description in Figma/);
-    const unused = await run(`[...document.querySelectorAll('#status .cc-mx-sys tr[data-area="Parity"]')].map((tr) => tr.textContent).join('|')`);
-    if (/Tokens, unused/.test(unused)) assert.match(unused, /used by no component, in Figma or in the code.*Delete each in Figma, or bind it/);
+    // What belongs to no one component is not drawn on Status (the owner's, 14 December 2026): only the components' table.
+    assert.equal(await run(`document.querySelectorAll('#status .cc-mx-sys, #status .cc-mx-sys-head').length`), 0, 'nothing under the components\' table');
     assert.equal(await run(`document.querySelector('nav a[href="#status"]').textContent.trim()`), 'Status', 'no number in the menu: the page counts');
     // Every table's head stays in view as its rows scroll by: the card's head under what sticks at the top of the page,
     // the table's own head row under the card's head (or under the page's bars, for a card with no head of its own).

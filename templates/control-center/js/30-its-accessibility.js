@@ -386,10 +386,10 @@
       if (!box2 && html2) { box2 = document.createElement('div'); box2.className = 'cc-sys-moved'; box2.setAttribute('data-kind', k.area); to.appendChild(box2); }
       if (box2 && box2._drawn !== html2) { box2.innerHTML = html2; box2._drawn = html2; box2.hidden = !html2; }
     });
-    var sysHTML = byKind.filter(function (k) { return !(MOVE[k.area] && document.getElementById(MOVE[k.area])); }).map(function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0], rows = g ? g.rows.filter(function (r) { return !inTable(r); }) : []; return rows.length ? issueTableHTML(rows, '', esc(k.area === 'Control center' ? 'Missing components' : k.area === 'System' ? 'Tokens' : k.area), k.area) : ''; }).filter(Boolean).join('');
+    // What has no page of its own (tokens unused, missing components, products' tasks) is no longer drawn on Status
+    // (the owner's, 14 December 2026): where it goes is still to decide.
     var html = '<div class="cc-todo-head"><p class="pg-par-sum cc-todo-sum">' + chipsRow + '</p></div>' +
-      table +
-      (sysHTML ? '<h3 class="cc-mx-sys-head">Not tied to one component</h3><div class="cc-mx-sys">' + sysHTML + '</div>' : '');
+      table;
     if (box._drawn === html) return;
     box.innerHTML = html; box._drawn = html;
     if (!box._mx) { box._mx = true; box.addEventListener('click', function (e) {

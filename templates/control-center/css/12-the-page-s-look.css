@@ -1622,11 +1622,3 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
   #cc-search:not(:focus-within) .cc-search-clear { display: none; }
   #cc-search:focus-within:not(#cc-none):not(#cc-none-2) { position: absolute; z-index: 2; top: var(--cc-space-s); left: var(--cc-space-m); right: var(--cc-space-m); width: auto; }
 }
-/* The checks muted rather than trusted, on Status (check-trust.mjs): a plain section, one line a check. */
-.cc-trust { margin-top: var(--cc-space-xl); }
-.cc-trust-lead { margin: 0; color: var(--cc-muted); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
-.cc-trust-list { list-style: none; margin: 0; padding: 0; }
-.cc-trust-row { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs) var(--cc-space-m); align-items: baseline; padding: var(--cc-space-s) 0; border-top: var(--cc-line); line-height: var(--cc-lh-read); }
-.cc-trust-row:last-child { border-bottom: var(--cc-line); }
-.cc-trust-name { font-weight: var(--cc-heading-weight); }
-.cc-trust-facts { font-size: var(--cc-s); }
