@@ -271,7 +271,11 @@
   var scaleQueued = false, queueScale = function () { if (scaleQueued) return; scaleQueued = true; requestAnimationFrame(function () { scaleQueued = false; scaleTitle(); }); };
   window.addEventListener('scroll', function () { scaleTitle(); }, { passive: true });   // in the scroll's own frame, never one behind it
   window.addEventListener('hashchange', function () { tt = null; setTimeout(queueScale, 0); });
-  var sized = null; window.addEventListener('resize', function () { clearTimeout(sized); sized = setTimeout(function () { tt = null; queueScale(); }, 150); });
+  var sized = null; window.addEventListener('resize', function () { clearTimeout(sized); sized = setTimeout(function () { sized = null; tt = null; queueScale(); }, 150); });
+  // The title fitted to the window now, for a reader that cannot wait: the engine's own check of the drawn pages
+  // (control-center-render.mjs) changes the width and reads at once, and until the wait above ends the title keeps
+  // the size and the margins of the width before (48px on a phone, on two lines, where it is 28.8px).
+  window.__ccSized = function () { clearTimeout(sized); sized = null; tt = null; scaleTitle(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tt = null; queueScale(); });
   setTimeout(queueScale, 0);
   var follow = function () {
