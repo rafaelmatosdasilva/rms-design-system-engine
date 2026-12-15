@@ -28,6 +28,9 @@ const PARTS = ['40-ask-answers.js', '41-ask-portuguese.js', '42-ask.js'];
 const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
 const A = askData();
 
+// The fixture written into the page as code: JSON, with every character that could end a script or a line escaped.
+const asCode = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 test('the build reads every section of the docs, the features page\'s parts and the setup page\'s facts', () => {
   const docs = A.docs;
   assert.ok(docs.length > 200, `the docs are read (${docs.length} sections)`);
@@ -216,7 +219,7 @@ test('in a built control center: Ask is in the search, and answers what people a
 
     // A larger system: the same page, Ask reading the Fjord fixture's data instead (it reads the data when first asked).
     await load();
-    await ev(`(() => { window.CC_DATA = ${JSON.stringify(FJORD)}; })()`);
+    await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
     await t.test('a larger system\'s data: which component for a job, its props, its tokens, its products and its history', async () => {
       const res = await ask([...fjordQuestions(FJORD), ...dataQuestions(FJORD)]);
       assert.deepEqual(held(res), []);
@@ -231,7 +234,7 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.equal(ranked.heads.length, features.size, `a row for each feature that fired, its check that fired most: ${ranked.heads.join(', ')}`);
       assert.ok(ranked.bars === features.size && ranked.counts === features.size, 'drawn with the page\'s own bars and counts');
       await load();
-      await ev(`(() => { const d = ${JSON.stringify(FJORD)}; delete d.checkFires; window.CC_DATA = d; })()`);
+      await ev(`(() => { const d = ${asCode(FJORD)}; delete d.checkFires; window.CC_DATA = d; })()`);
       const fallback = await chart();
       assert.ok(fallback.heads.length > 0 && fallback.heads.length <= 4, `the four features it counts, those that fired: ${fallback.heads.join(', ')}`);
     });
