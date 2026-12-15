@@ -26,6 +26,7 @@ What the engine does for design and product teams. Every part reads the same kno
 | Feature | What it does | Status |
 |---|---|---|
 | [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
+| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Early development |
 | [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Early development |
 
 ### Creation
@@ -358,6 +359,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - A Products page: each product that uses your system, its version and the components it uses, whether it installs the system or carries a copy of its component files, and under them the components the products go around most, ranked, with what they change. Add one with its repository's link from the page: the engine fetches its code, read-only, with your token when it is private, and keeps it up to date.
 - One look of its own on every system, with every component, token and preview drawn in your own font and look.
 - Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
+- Its search answers questions too, in plain words, from the page's own data ([still in early development](#ask-your-system-in-plain-language)).
 - Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
 - Updates on its own when the intent layer changes: a fix you copy from it into Claude Code is on the published page minutes later, and so is a change made by hand, even in another repository.
 - The copy on your computer keeps up with your git, the engine and the code. Once you have built it there, it is built again after each commit and each change you pull in, and after a Claude Code turn once the engine updated or the code it reads moved. It is the quick build, for you to look at, and is never published.
@@ -373,6 +375,20 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine publish the control center for the team` | The job that publishes it on every push |
 | `/rms-design-system-engine rebuild my control center` | Your own copy built again, only the parts the change reached |
 | `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
+
+## Ask your system in plain language
+
+**Early development** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
+
+*Today: it answers from what the control center holds and from the engine's own docs. A question neither answers, it says so rather than guess.*
+
+- Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
+- Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it, from the control center's own data.
+- How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
+- Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
+- Short answers: a title, then three sentences at most. A list of names or values is never cut, and an answer from your data says when that data was read.
+- In English and in Portuguese, as you type it.
+- Runs in the page, with no model and no account: nothing you ask leaves your computer. The questions it could not answer stay in your browser, for you to clear.
 
 ## Try components in a playground
 

@@ -5,6 +5,7 @@ How the engine publishes the living control center and the playground. What each
 **On this page**
 
 - [Publish a living control center](#publish-a-living-control-center)
+- [Ask your system in plain language](#ask-your-system-in-plain-language)
 - [Try components in a playground](#try-components-in-a-playground)
 
 ## Publish a living control center
@@ -585,6 +586,19 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - An error one of the control center's own pages reports as it opens.
 
 The last nine are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
+
+## Ask your system in plain language
+
+Early development. The control center's search answers questions as well as finding names. Type a question and its first row is Ask, with Enter beside it. Enter opens the answer in a panel beside the page, where a follow-up can be asked. A name that is not a question still opens its page.
+
+- **In the page, with nothing sent.** It runs no model, downloads nothing and calls no server. It matches the question's words against what the page already holds, so it works offline and on a page opened from disk. The questions it could not answer are kept in that browser alone (its local storage), for the person to clear.
+- **The system, from the page's own data.** Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it. What only a component's file holds (what it is for, its rules, its mistakes) is read from the page's text twin beside it ([Read by machines too](#read-by-machines-too)). A browser lets a page opened from disk read no file beside it, so there those answers say less than on the published page.
+- **The engine, from its own docs as the build read them.** Each build reads the README and every page under `docs/`, by heading, with the features page's parts, their stages and their checks, and the setup and audit pages' lists (what the engine needs, the gates it runs, the ways it reads Figma). It writes them into the page (`lib/ask-data.mjs`), so a count or a step it gives is what the docs said that day, and each answer links to the section it comes from.
+- **Questions written for each section.** `templates/control-center/ask/section-questions.json` holds, for each heading of the docs, the questions people ask of it in their own words. A heading renamed or removed leaves its questions pointing at nothing, and `node lib/ask-data.mjs` lists them. A few answers are written by hand (`templates/control-center/js/40-ask-answers.js`), each linking to the docs that say the same.
+- **The checks that fire most.** When the page's data counts how often each check fired, every feature is ranked from those counts. Otherwise the four it can count from the page are: parity, accessibility, the codebase rules and the Figma library rules. It is drawn with the page's own bars and counts.
+- **Short answers.** A title of 25 words at most, then three sentences at most, as one paragraph or as bullets. A list of names, values or counts is never cut. An answer from the system's data ends with the date that data was read.
+- **English and Portuguese.** A question in Portuguese is answered in Portuguese, its names and values as the data writes them.
+- **For any system.** Nothing in it names one system: the components, tokens and words it knows are the page's own. `test/ask.test.mjs` asks a built control center the engine's questions and questions made from the system's own data, and a larger invented system's data its own questions.
 
 ## Try components in a playground
 

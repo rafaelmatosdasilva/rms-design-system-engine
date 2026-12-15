@@ -1,0 +1,247 @@
+// Ask: the control center's search answers questions in plain words, in the page, with no model and nothing sent.
+//
+// What it knows about the engine is read from the engine's own docs on every build (lib/ask-data.mjs), and what it knows
+// about the system is the page's own data. So the docs it reads, the questions written for them and the answers written
+// by hand are held to the docs as they are; nothing in its parts reaches out of the page; and a built control center
+// answers the questions people asked of it. The engine's questions (fixtures/ask/engine-questions.mjs) and the ones made
+// from any system's data (fixtures/ask/data-questions.mjs) are asked of the harbor-ds fixture's real build; the questions
+// a larger system's data needs (fixtures/ask/fjord-questions.mjs) of the invented Fjord system (fixtures/ask/fjord.mjs).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { join, dirname, extname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { askData, askScript, askQuestions, sectionKey } from '../lib/ask-data.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
+import { machineFiles } from '../lib/control-center-machine.mjs';
+import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
+import { dataQuestions } from './fixtures/ask/data-questions.mjs';
+import { fjordQuestions } from './fixtures/ask/fjord-questions.mjs';
+import { FJORD } from './fixtures/ask/fjord.mjs';
+import { budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const JS = join(ENGINE, 'templates', 'control-center', 'js');
+const PARTS = ['40-ask-answers.js', '41-ask-portuguese.js', '42-ask.js'];
+const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
+const A = askData();
+
+// The fixture written into the page as code: JSON, with every character that could end a script or a line escaped.
+const asCode = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+test('the build reads every section of the docs, the features page\'s parts and the setup page\'s facts', () => {
+  const docs = A.docs;
+  assert.ok(docs.length > 200, `the docs are read (${docs.length} sections)`);
+  assert.equal(new Set(docs.map((s) => s.url)).size, docs.length, 'each section once, under its own address');
+  for (const s of docs) assert.match(s.url, /^https:\/\/github\.com\/[^/]+\/rms-design-system-engine\/blob\/main\/(README\.md|docs\/[\w/.-]+\.md)#[a-z0-9-]+$/, s.url);
+  // Every docs page is there, by its file.
+  const files = new Set(docs.map((s) => sectionKey(s.url).split('#')[0]));
+  for (const f of readdirSync(join(ENGINE, 'docs')).filter((x) => x.endsWith('.md'))) assert.ok(files.has(`docs/${f}`), `docs/${f} is read`);
+  // The features page's parts, by the names its table gives them, each with its stage and its checks as the page counts them.
+  const page = read('docs/features.md');
+  const rows = [...page.matchAll(/^\| \[(.+?)\]\(#.+?\) \|.*\| ([^|]+?) \|$/gm)].map((m) => [m[1], m[2]]);
+  const parts = A.help.parts.filter((p) => p.stage);
+  assert.deepEqual(parts.map((p) => [p.name, p.stage]), rows);
+  for (const p of parts.filter((x) => x.checks)) assert.ok(p.checks.n > 0 && existsSync(join(ENGINE, 'docs', p.checks.link.split('#')[0])), `${p.name}: its checks and where they are listed`);
+  // The facts: what the engine needs, and the gates as the audit page numbers them.
+  assert.ok(A.facts.required.some((x) => /^Node\.js \d+/.test(x)), 'what the engine needs');
+  assert.equal(String(A.facts.node), A.facts.required.find((x) => /^Node\.js/.test(x)).match(/\d+/)[0]);
+  const gates = read('docs/audit.md').match(/^\| \d+ \|/gm);
+  assert.equal(A.facts.gates.length, gates.length, 'every gate the audit page lists');
+  // The page reads them as one script, which no text in the docs can end early.
+  const script = askScript();
+  assert.match(script, /^window\.CC_ENGINE_DOCS=.*;\nwindow\.CC_ENGINE_HELP=.*;\nwindow\.CC_ENGINE_FACTS=.*;\n$/s);
+  assert.doesNotMatch(script, /<\/script|<!--/i);
+});
+
+// The questions written for each section are keyed by its file and heading: a heading renamed or removed leaves its
+// questions pointing at nothing, which this says rather than letting them go quietly unused.
+test('every section\'s written questions name a section that is there, and most sections have theirs', () => {
+  const keys = new Set(A.docs.map((s) => sectionKey(s.url)));
+  const stale = Object.keys(askQuestions()).filter((k) => !keys.has(k));
+  assert.deepEqual(stale, [], 'questions for sections no longer there: move them to the heading\'s new name, or remove them (node lib/ask-data.mjs lists them)');
+  const covered = A.docs.filter((s) => s.sq).length;
+  assert.ok(covered / A.docs.length > 0.8, `${covered} of ${A.docs.length} sections have their questions`);
+});
+
+// The answers written by hand link to where the docs say the same: a link to a heading that is gone sends a reader
+// nowhere.
+test('every link the written answers give lands on a heading of the docs', () => {
+  const window = {};
+  new Function('window', readFileSync(join(JS, '40-ask-answers.js'), 'utf8'))(window);
+  const urls = new Set(A.docs.map((s) => s.url));
+  const text = JSON.stringify([window.CC_ASK_ANSWERS, window.CC_ASK_COUNTED]);
+  const links = [...new Set([...text.matchAll(/https:\/\/github\.com\/[^/]+\/rms-design-system-engine\/blob\/main\/([\w/.-]*)(#[a-z0-9-]+)?/g)].map((m) => m[0]))];
+  assert.ok(links.length > 20, `the answers link to the docs (${links.length})`);
+  // A link to a heading lands on one the docs have; a link to a page or a folder, on one that is there.
+  assert.deepEqual(links.filter((u) => (u.includes('#') ? !urls.has(u) : !existsSync(join(ENGINE, u.replace(/^.*\/blob\/main\//, ''))))), []);
+});
+
+// The Portuguese answers are the English ones in the same order, one each, so an answer is never given in the wrong
+// language or for the wrong question.
+test('the Portuguese answers line up with the English ones', () => {
+  const window = {};
+  for (const f of ['40-ask-answers.js', '41-ask-portuguese.js']) new Function('window', readFileSync(join(JS, f), 'utf8'))(window);
+  assert.ok(window.CC_ASK_ANSWERS.length > 50, 'the written answers');
+  assert.equal(window.CC_ASK_PT.answers.length, window.CC_ASK_ANSWERS.length);
+  for (const [i, pt] of window.CC_ASK_PT.answers.entries()) assert.ok(pt && pt.a, `answer ${i} (${window.CC_ASK_ANSWERS[i].q[0]}) has its Portuguese`);
+});
+
+test('Ask is part of the template, its data filled in by the build', () => {
+  const tpl = templateText();
+  assert.match(tpl, /\/\*\{\{ASK_DATA\}\}\*\//, 'where the build writes what Ask knows of the engine');
+  for (const f of PARTS) assert.ok(tpl.includes(readFileSync(join(JS, f), 'utf8').trim().split('\n')[0]), `${f} is joined`);
+  assert.ok(tpl.indexOf('/*{{ASK_DATA}}*/') < tpl.indexOf('window.CC_ASK_ANSWERS'), 'its data before the script that reads it');
+});
+
+// Nothing leaves the page: no model, no server, no microphone. The one thing Ask reads is the page's own text twin
+// beside it (c/<component>.md, control-center-machine.mjs).
+test('nothing Ask does reaches out of the page', () => {
+  const text = PARTS.map((f) => readFileSync(join(JS, f), 'utf8')).join('\n');
+  assert.deepEqual([...text.matchAll(/\bfetch\(([^)]*)\)/g)].map((m) => m[1]).filter((x) => !/^'c\/' \+/.test(x)), [], 'only the page\'s own files');
+  assert.doesNotMatch(text, /XMLHttpRequest|sendBeacon|WebSocket|EventSource|getUserMedia|SpeechRecognition|navigator\.mediaDevices|import\(/);
+});
+
+// ---------- in a built control center ----------
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.json': 'application/json' };
+function serve(dir) {
+  const srv = createServer((req, res) => {
+    const p = join(dir, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    const f = existsSync(p) && statSync(p).isDirectory() ? join(p, 'index.html') : p;
+    if (!f.startsWith(dir) || !existsSync(f)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' });
+    res.end(readFileSync(f));
+  });
+  return new Promise((done) => srv.listen(0, '127.0.0.1', () => done(srv)));
+}
+
+// What an answer must say, matched in the page: its first line, all of it, and the component it names first.
+const asJSON = (bank) => bank.map(([q, e]) => [q, Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v instanceof RegExp ? { re: v.source, fl: v.flags } : v]))]);
+const RUN = `(async (bank) => {
+  await CC_ASK._ready();
+  const R = (x) => new RegExp(x.re, x.fl), out = [];
+  for (const [q, e] of bank) {
+    CC_ASK._reset();
+    const d = document.createElement('div');
+    try { d.innerHTML = CC_ASK._answer(q); } catch (err) { out.push({ q, ok: false, got: 'threw ' + err.message }); continue; }
+    const lead = (d.querySelector('.cc-ask-lead') || {}).textContent || '';
+    const first = d.querySelector('.cc-ask-lead [data-ask-go]') || d.querySelector('.cc-ask-from [data-ask-go]');
+    const comp = first ? first.getAttribute('data-ask-go') : (d.querySelector('.cc-ask-from[data-comp]') || { getAttribute: () => '' }).getAttribute('data-comp');
+    const ok = (!e.comp || e.comp.includes(comp)) && (!e.lead || R(e.lead).test(lead)) && (!e.has || R(e.has).test(d.textContent)) && (!e.not || !R(e.not).test(d.textContent));
+    out.push({ q, ok, got: (comp ? '[' + comp + '] ' : '') + lead.slice(0, 160), words: lead.trim().split(/\\s+/).length });
+  }
+  return out;
+})`;
+
+test('in a built control center: Ask is in the search, and answers what people ask', { timeout: budget(400000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const dir = tempDir('cc-ask-');
+  cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const site = join(dir, '.design-system-engine-out', 'control-center');
+  // Fjord's text twin beside harbor's, for the answers that read a component's own file.
+  for (const [rel, text] of machineFiles(FJORD)) if (rel !== 'llms.txt') writeFileSync(join(site, rel), text);
+  // Ask reads c/<name>.md, which a page opened from disk cannot fetch: served, as a team's published page is.
+  const srv = await serve(site);
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const url = `http://127.0.0.1:${srv.address().port}/`;
+    let sessionId;
+    const ev = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+    const load = async () => {
+      ({ sessionId } = await openPage(send, url));
+      assert.ok(await waitForTrue(send, sessionId, 'document.documentElement.classList.contains("cc-ready") && !!window.CC_ASK', { attempts: 600, tolerateErrors: true }), 'the page and Ask are ready');
+    };
+    const ask = async (bank) => {
+      const res = await ev(`${RUN}(${JSON.stringify(asJSON(bank))})`);
+      assert.ok(Array.isArray(res), 'the questions were asked');
+      return res;
+    };
+    const held = (res) => res.filter((x) => !x.ok).map((x) => `${x.q} → ${x.got}`);
+    await load();
+
+    await t.test('a question typed in the search: Ask comes first, Enter opens its answer', async () => {
+      const typed = await ev(`(async () => {
+        const q = document.querySelector('#cc-search input'); q.focus(); q.value = 'How many components do we have?'; q.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 50));
+        const first = document.querySelector('#cc-results > *');
+        return { cls: first && first.className, text: first && first.textContent, chosen: first && first.getAttribute('aria-selected') };
+      })()`);
+      assert.equal(typed.cls, 'cc-ask-row', 'the first row');
+      assert.match(typed.text, /^Ask Design system.*Enter ↵$/, 'says whom it asks, and that Enter asks');
+      assert.equal(typed.chosen, 'true', 'and is the one Enter picks');
+      await ev(`document.querySelector('#cc-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
+      assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-lead')`, { attempts: 100 }), 'the panel opens with its answer');
+      const panel = await ev(`(() => { const p = document.querySelector('.cc-ask.is-open'); return { title: p.querySelector('#cc-ask-title').textContent, lead: p.querySelector('.cc-ask-a .cc-ask-lead').textContent, when: (p.querySelector('.cc-ask-a .cc-ask-when') || {}).textContent || '', note: p.querySelector('.cc-ask-note').textContent }; })()`);
+      assert.match(panel.title, /^Ask Design system Beta$/);
+      assert.match(panel.lead, /\b3 components\b/, 'the answer, from the page\'s own data');
+      assert.match(panel.when, /^Latest check: /, 'a data answer says when the data was read');
+      assert.match(panel.note, /Nothing you ask leaves your computer/);
+      assert.equal(await ev(`!!document.querySelector('.cc-ask [class*="mic"], .cc-ask [aria-label*="icrophone"]')`), false, 'no microphone');
+    });
+
+    // The dim line under a data answer is still read: 4.5:1 against the panel, in both of the page's schemes.
+    await t.test('the "Latest check" line passes contrast in light and in dark', async () => {
+      for (const scheme of ['light', 'dark']) {
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
+        await ev(`document.documentElement.setAttribute('data-cc-scheme', '${scheme}')`);
+        const ratio = await ev(`(() => {
+          const el = document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-when');
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const rgb = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3]]; };
+          let bg = el, b; while (bg && (b = rgb(getComputedStyle(bg).backgroundColor))[3] === 0) bg = bg.parentElement;
+          const lum = (c) => { const [r, g, bl] = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+          const f = lum(rgb(getComputedStyle(el).color)), k = lum(b);
+          return (Math.max(f, k) + 0.05) / (Math.min(f, k) + 0.05);
+        })()`);
+        assert.ok(ratio >= 4.5, `${scheme}: ${ratio.toFixed(2)}:1`);
+      }
+    });
+
+    await t.test('the engine\'s own questions, answered the same for any system', async () => {
+      const res = await ask(engineQuestions(A));
+      assert.deepEqual(held(res), []);
+      // Every answer's title stays short: 25 words at most.
+      assert.deepEqual(res.filter((x) => x.words > 25).map((x) => `${x.q} (${x.words} words)`), []);
+    });
+
+    await t.test('questions made from the system\'s own data', async () => {
+      assert.deepEqual(held(await ask(dataQuestions(await ev('window.CC_DATA')))), []);
+    });
+
+    // A larger system: the same page, Ask reading the Fjord fixture's data instead (it reads the data when first asked).
+    await load();
+    await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
+    await t.test('a larger system\'s data: which component for a job, its props, its tokens, its products and its history', async () => {
+      const res = await ask([...fjordQuestions(FJORD), ...dataQuestions(FJORD)]);
+      assert.deepEqual(held(res), []);
+      assert.deepEqual(res.filter((x) => x.words > 25).map((x) => `${x.q} (${x.words} words)`), []);
+    });
+
+    // With the checks' counts in the data, every feature that fired is ranked; without them, the four it can count itself.
+    await t.test('the checks that fire most: every feature from the counts the data gives, else the four Ask counts itself', async () => {
+      const chart = async () => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('Which checks fire the most?'); return { heads: [...d.querySelectorAll('.cc-ask-chart > li strong')].map((h) => h.textContent), bars: d.querySelectorAll('.cc-health-bar').length, counts: d.querySelectorAll('.cc-count').length }; })()`);
+      const ranked = await chart();
+      const features = new Set(FJORD.checkFires.map((x) => x.feature));
+      assert.equal(ranked.heads.length, features.size, `a row for each feature that fired, its check that fired most: ${ranked.heads.join(', ')}`);
+      assert.ok(ranked.bars === features.size && ranked.counts === features.size, 'drawn with the page\'s own bars and counts');
+      await load();
+      await ev(`(() => { const d = ${asCode(FJORD)}; delete d.checkFires; window.CC_DATA = d; })()`);
+      const fallback = await chart();
+      assert.ok(fallback.heads.length > 0 && fallback.heads.length <= 4, `the four features it counts, those that fired: ${fallback.heads.join(', ')}`);
+    });
+    assert.deepEqual(errors, [], 'no error on the page');
+    close();
+  } finally {
+    c.kill();
+    srv.close();
+  }
+});
