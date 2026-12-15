@@ -8,7 +8,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tempDir } from '../helpers.mjs';
-import { editFindings, themeSizes } from '../../lib/edit-check.mjs';
+import { editFindings, themeSizes, editKind } from '../../lib/edit-check.mjs';
 import { themeValues } from '../../lib/tailwind-check.mjs';
 import { primitiveTable } from '../../lib/primitives.mjs';
 import { steeringTruth } from '../../lib/steering-check.mjs';
@@ -19,7 +19,7 @@ import { withGuard, guardsOf } from '../../lib/lessons.mjs';
 import { ruleContext, pageRules, ruleProposals } from '../../lib/rule-checks.mjs';
 import { additionsOf, valueChangesOf, refusal, readHeld } from '../../lib/sign-off.mjs';
 import { judge } from '../../lib/guard.mjs';
-import { checkUi } from '../../lib/ui-catalog.mjs';
+import { checkUi, UI_SAID } from '../../lib/ui-catalog.mjs';
 import { useForRules } from '../../lib/use-for.mjs';
 
 const F = 'prototype-with-your-real-components';
@@ -31,19 +31,8 @@ const base = { truth, tokenByValue: new Map() };
 const edit = (lines, more = {}, opts = {}) => editFindings(lines, lines.join('\n'), { ...base, ...more }, opts);
 const editAt = (full, at, more = {}, opts = {}) => { const l = full.split('\n'); return editFindings(at.map((i) => l[i]), full, { ...base, ...more }, opts); };
 
-// What the edit check says with no kind of its own, as labels.
-const SAID = [
-  ['size-by-hand', /^[\w-]+: [\d.]+(px|rem)? is (written by hand|not a [\w ]+ of the design system)/],
-  ['colour-by-hand', /is written by hand; use var\(--/],
-  ['colour-not-in-system', /is not a design-system colour/],
-  ['undeclared-variable', /is not a declared CSS variable/],
-  ['prop-name', /is not the prop's name as the code writes it/],
-  ['prop-value', /is not a value this prop takes/],
-  ['tailwind-arbitrary', /is outside the theme/],
-  ['figma-new-token', /is a new token Figma has no variable for/],
-  ['primitive-by-hand', /styled by hand is the system's/],
-];
-const said = (found) => found.map((f) => f.kind ?? SAID.find(([, re]) => re.test(f.text))?.[0] ?? f.text);
+// What the edit check says with no kind of its own, as the labels the module gives it (edit-check.mjs).
+const said = (found) => found.map((f) => editKind(f) ?? f.text);
 const chipCatalog = { components: { chip: { props: { Size: { type: 'enum', values: ['M', 'L'], codeName: 'size' } } } } };
 const colours = { truth: steeringTruth({ catalog: chipCatalog, cssVars: ['--text-primary'] }), tokenByValue: new Map([['#1b2433', ['--text-primary']]]) };
 const sizes = themeSizes(':root {\n  --space-2: 8px;\n  --space-3: 12px;\n}');
@@ -116,26 +105,7 @@ const catalog = { components: {
   Chip: { props: {} },
   OldBadge: { props: {}, status: 'deprecated', useInstead: ['Chip'] },
 } };
-const UI_LABELS = [
-  ['no-root-id', /no component has the id "root"/],
-  ['duplicate-id', /is used more than once/],
-  ['missing-root', /^the root .* is not a component in the output/],
-  ['empty-part', /has no "component"/],
-  ['unknown-component', /is not in the catalog/],
-  ['retired', /^\S+ is \S+: use (?!it for)/],
-  ['prop-misplaced', /goes beside "component", not inside "props"/],
-  ['unknown-prop', /has no prop "/],
-  ['bad-option', /is not one of/],
-  ['not-boolean', /must be true or false/],
-  ['missing-child', /^child .* does not exist/],
-  ['two-parents', /has two parents/],
-  ['never-combine', /must never contain/],
-  ['never-nested', /the design system never puts/],
-  ['cycle', /is inside itself/],
-  ['detached', /is not attached to the tree/],
-  ['card-unread', /was used without its card being read/],
-];
-const ui = (tree, opts) => checkUi(tree, catalog, opts).findings.map((f) => UI_LABELS.find(([, re]) => re.test(f.message))?.[0] ?? f.message);
+const ui = (tree, opts) => checkUi(tree, catalog, opts).findings.map((f) => UI_SAID.find(([, re]) => re.test(f.message))?.[0] ?? f.message);
 const page = (...children) => ({ component: 'Page', children });
 
 // A theme with breakpoints and a variable the edit can close a loop on.

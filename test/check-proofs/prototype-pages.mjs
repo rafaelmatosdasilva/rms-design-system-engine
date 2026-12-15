@@ -9,9 +9,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { habitFindings, fromComposition } from '../../lib/page-quality.mjs';
 import { visualFindings } from '../../lib/prototype-visual.mjs';
-import { compareWithScreen, interactionLines, FIT_EXPRESSION, INTERACT_EXPRESSION } from '../../lib/prototype-render.mjs';
+import { compareWithScreen, interactionLines, interactionKind, fitFindings, FIT_EXPRESSION, INTERACT_EXPRESSION } from '../../lib/prototype-render.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../../lib/cdp.mjs';
-import { pageFacts, deriveConventions, consistencyFindings } from '../../lib/product-conventions.mjs';
+import { pageFacts, deriveConventions, consistencyFindings, CONVENTION_SAID, conventionKind } from '../../lib/product-conventions.mjs';
 import { flowFindings } from '../../lib/prototype-flows.mjs';
 import { statesOwed, stateFindings } from '../../lib/prototype-states.mjs';
 import { owedStates, fromPageTree } from '../../lib/page-quality.mjs';
@@ -37,19 +37,10 @@ const page = ({ padding = 'padding/m', heading = 'm', body = 's', section = 'm',
     ...(end ? [] : [{ component: 'Text', props: { as: 'p', text: 'Last', style: body } }]),
   ],
 });
-const WHAT = [
-  ['page-layout', /^(page padding|space between sections|screen width|page alignment)$/],
-  ['heading-style', /^page heading style$/],
-  ['text-style', /^(body text style|section heading style)$/],
-  ['action-placement', /^(where the actions sit|how the actions line up)$/],
-  ['page-frame', /^the page's frame$/],
-  ['action-words', /^the words for /],
-  ['action-component', /^the component for /],
-  ['need-answer', /^the answer to /],
-];
+const WHAT = CONVENTION_SAID;
 const conventions = (here) => {
   const conv = deriveConventions({ account: { ...pageFacts(page(), { actionNames: A }), made: 1 }, billing: { ...pageFacts(page(), { actionNames: A }), made: 2 } });
-  return consistencyFindings({ ...pageFacts(here, { actionNames: A }), made: 3 }, conv).map((d) => WHAT.find(([, re]) => re.test(d.what))?.[0] ?? d.what);
+  return consistencyFindings({ ...pageFacts(here, { actionNames: A }), made: 3 }, conv).map((d) => conventionKind(d) ?? d.what);
 };
 const planted = {
   'page-layout': { padding: 'padding/s' },
@@ -173,11 +164,10 @@ async function inChrome(html, expression) {
   } finally { b.kill(); }
 }
 const fitPage = (inner) => `<!doctype html><html><body style="margin:0"><script>window.__ptShow = () => {}</script><div id="pt-canvas"><div data-pt-path="0">${inner}</div></div></body></html>`;
-const fit = (inner, { phone = false } = {}) => inChrome(fitPage(inner), FIT_EXPRESSION('default', false, phone));
-const LINES = [['opens-nothing', /does not open /], ['focus-outside', /opens without the focus inside/], ['no-escape', /does not close with Escape/], ['focus-not-back', /does not give the focus back/],
-  ['field-no-typing', /takes no typing/], ['toggle-stuck', /does not turn on and off/], ['shows-nothing', /does not show and hide/], ['acts-nothing', /changes nothing on the page/]];
+// Read as a run reads it: what the page measured, gathered by fitFindings.
+const fit = async (inner, { phone = false } = {}) => fitFindings([{ state: 'default', width: 'Desktop', longer: false, issues: await inChrome(fitPage(inner), FIT_EXPRESSION('default', false, phone)) }]);
 const tried = async (inner, script = '') => interactionLines(await inChrome(`<!doctype html><html><body><div id="pt-canvas">${inner}</div><script>${script}</script></body></html>`, INTERACT_EXPRESSION()))
-  .map((l) => LINES.find(([, re]) => re.test(l))?.[0] ?? l);
+  .map((l) => interactionKind(l) ?? l);
 // An opener and its overlay, each part of how it should behave switched on or off.
 const opener = ({ opens = true, focus = true, escape = true, back = true } = {}) => tried('<button data-pt-opens="menu" onclick="openMenu()">Menu</button>', `
   function openMenu() { ${opens ? `const l = document.createElement('div'); l.setAttribute('data-pt-layer', 'menu'); l.innerHTML = '<div data-pt-overlay="menu"><button>Close</button></div>'; document.body.appendChild(l); ${focus ? "l.querySelector('button').focus();" : ''}` : ''} }

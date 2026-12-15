@@ -9,6 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { FEATURE_CHECKS, USES, NO_CHECKS, NOT_FAULTS, checkId } from '../lib/feature-checks.mjs';
 import { PARTS } from '../lib/check-counts.mjs';
+import { JUDGED, firedThisRun } from '../lib/check-fires.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const PROOFS = join(ENGINE, 'test', 'check-proofs');
@@ -70,6 +71,24 @@ test('every proof is for a check that is registered', () => {
   for (const [id, p] of Object.entries(proofs)) assert.ok(ids.has(id), `${p.file} proves ${id}, which is not in FEATURE_CHECKS`);
 });
 
+// Every check counts itself where it runs (lib/check-fires.mjs), so a team can see which fire most on its own system. A
+// module counts its findings with noteFired; the rules the construction grammar judges are counted by its judge, so
+// such a module is one the grammar reads its rules from. A module that does neither fails here, so no check can be
+// registered without being counted.
+const source = (m) => readFileSync(join(ENGINE, 'lib', m), 'utf8');
+const judgedBy = ['construction-grammar.mjs', 'token-layers.mjs'].map(source).join('\n');
+test('every module with a check counts what it finds', () => {
+  for (const m of new Set(checks.map((c) => c.module))) {
+    if (JUDGED.has(m)) {
+      assert.ok(m === 'construction-grammar.mjs' || judgedBy.includes(`from './${m}'`), `${m} is judged by the construction grammar, which reads its rules`);
+      assert.ok(!source(m).includes('noteFired('), `${m}: its rules are counted by judge, never twice`);
+    } else {
+      assert.match(source(m), /noteFired\(/, `${m}: count what it finds with noteFired (lib/check-fires.mjs), or have the construction grammar judge its rules`);
+    }
+  }
+  assert.match(source('construction-grammar.mjs'), /noteRule\(/, 'judge counts each rule it judges');
+});
+
 for (const c of checks) {
   test(`${c.feature}: ${c.says} (${c.id}) finds its planted fault and passes a clean case`, async () => {
     const p = proofs[c.id];
@@ -78,6 +97,12 @@ for (const c of checks) {
     assert.equal(typeof p.clean, 'function', `${c.id}: clean is a function`);
     const planted = kindsOf(await p.planted());
     assert.ok(planted.includes(c.kind), `${c.id} finds its planted fault (found: ${planted.join(', ') || 'nothing'})`);
+    // The planted fault is counted under its own id by the module that found it (a judged module's proof reads its
+    // rules before the grammar judges them, so only the grammar's own are counted here). Counted over the whole file: a
+    // proof that runs its module once for several checks (a drawn page) counts them all on that one run.
+    if (!JUDGED.has(c.module) || c.module === 'construction-grammar.mjs') {
+      assert.ok(firedThisRun()[c.id] >= 1, `${c.id} counts its planted fault where it is found (lib/check-fires.mjs noteFired)`);
+    }
     const clean = kindsOf(await p.clean());
     assert.ok(!clean.includes(c.kind), `${c.id} passes the clean case (found: ${clean.join(', ')})`);
   });
