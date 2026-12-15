@@ -26,7 +26,7 @@ test('each request on the features page reaches a command of its own, never the 
 
 test('the other pages link to the features page instead of listing requests', () => {
   const bad = [];
-  // The README's one example request is its Get started line; the technical documentation names none.
+  // The README's one example request is its Install the engine line; the technical documentation names none.
   for (const f of OTHERS.filter((x) => x !== 'README.md')) for (const m of read(f).matchAll(/`\/rms-design-system-engine [a-z][^`]*`/g)) bad.push(`${f}: ${m[0]}`);
   if (!read('README.md').includes('docs/features.md')) bad.push('README.md: no link to the features page');
   if (!read('docs/README.md').includes('](features.md')) bad.push('docs/README.md: no link to the features page');
