@@ -10,6 +10,9 @@ import { withGuard, withoutGuard } from '../lib/lessons.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { tempDir } from './helpers.mjs';
 
+// A build on a person's computer: on CI the engine never writes its own files (writes.mjs), so nothing turns on there.
+delete process.env.CI;
+
 const must = { kind: 'guard', level: 'must', page: 'Tile', rule: 'Do not put a `Card` inside a `Tile`.', guard: { kind: 'pairing', parent: 'Tile', child: 'Card' }, proposal: 'Hold the rule as a check: Tile never contains Card.', inWords: 'a card is never put inside a tile', effect: 'guard' };
 const should = { ...must, level: 'should', rule: 'A Tile rarely holds a Badge.', guard: { kind: 'pairing', parent: 'Tile', child: 'Badge' } };
 
