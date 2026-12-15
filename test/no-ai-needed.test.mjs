@@ -1,7 +1,8 @@
 // The README's "No AI needed": checks, answers and the visual control center run from the engine's own command with
 // no agent and no model. Each agent the engine knows is put on the PATH as a stand-in that leaves a mark when it is
 // called, every model key is taken away, and the engine is run on a fictional system (Harbor) the way a person types
-// it: a check, a question, then the control center. Each must work, and no stand-in may have been called.
+// it: a check, a question, then the control center. Each must work, and no stand-in may have been called. On Windows
+// the stand-ins are .cmd files, the name the engine looks for there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, writeFileSync, chmodSync, existsSync, readdirSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { tempDir, budget } from './helpers.mjs';
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const AGENTS = ['claude', 'codex', 'cursor-agent', 'cursor'];
 
-test('no AI needed: a check, an answer and the control center run with no agent and no model key', { timeout: budget(600000), skip: process.platform === 'win32' && 'the stand-in agents are shell scripts' }, () => {
+test('no AI needed: a check, an answer and the control center run with no agent and no model key', { timeout: budget(600000) }, () => {
   const root = tempDir('no-ai-');
   const ds = join(root, 'ds');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), ds, { recursive: true, filter: (p) => !/expected-report/.test(p) });
@@ -24,12 +25,15 @@ test('no AI needed: a check, an answer and the control center run with no agent 
   const marks = join(root, 'called');
   mkdirSync(bin);
   mkdirSync(marks);
+  const win = process.platform === 'win32';
   for (const a of AGENTS) {
-    const f = join(bin, a);
-    writeFileSync(f, `#!/bin/sh\necho "$@" > "${join(marks, a)}"\nexit 1\n`);
-    chmodSync(f, 0o755);
+    const f = join(bin, win ? `${a}.cmd` : a);
+    writeFileSync(f, win ? `@echo %* > "${join(marks, a)}"\r\n@exit /b 1\r\n` : `#!/bin/sh\necho "$@" > "${join(marks, a)}"\nexit 1\n`);
+    if (!win) chmodSync(f, 0o755);
   }
-  const env = { ...process.env, NO_COLOR: '1', CI: '1', PATH: [bin, process.env.PATH].join(delimiter) };
+  // Windows names the variable Path: the stand-ins go first on whichever name the system uses, and only once.
+  const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+  const env = { ...process.env, NO_COLOR: '1', CI: '1', [pathKey]: [bin, process.env[pathKey]].join(delimiter) };
   for (const k of Object.keys(env)) if (/^(ANTHROPIC|OPENAI|CLAUDE|CODEX|CURSOR)_|^DESIGN_SYSTEM_ENGINE_AGENT$/.test(k)) delete env[k];
   const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: ds, encoding: 'utf8', input: '', env, timeout: budget(300000) });
 
