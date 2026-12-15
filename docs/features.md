@@ -84,7 +84,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[45 deterministic checks](audit.md#what-it-finds)
+[47 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -188,6 +188,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Looks at a system as it is, untidy or never set up, and says where Figma, the code and the docs already disagree, with nothing written in your project.
 - Runs 25 checks, called gates, each listed in the [technical documentation](audit.md#the-gates).
 - Compares how components move and what they draw beyond their colours, such as shadows and blurs.
+- Holds each component to its own last build on your main branch, as pictures in every mode and state: a pull request says which changed and by how much, and fails past your threshold once you make it binding. A browser update is told apart from a change in a component.
 - Checks each product page against its Figma screen: which components, their order, spacing and alignment. *(Coming soon)*
 
 ### What to ask

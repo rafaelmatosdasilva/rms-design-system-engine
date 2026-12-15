@@ -1135,6 +1135,20 @@ A collection whose values change with a mode (a sizing collection per breakpoint
   - The full list of options is in [`reference/config.md`](../reference/config.md).
 - **What this audit covered.** So you can see nothing slipped through.
 
+### Each component against its own last build
+
+A change to a shared token can move a component in a dark or a high-contrast mode, and nobody looks there. The visual compare holds the code to Figma, in one mode and the default state. This holds the code to itself, everywhere it is drawn:
+
+- **Pictures of every mode and state.** With `codeReading.pictures: true`, the capture pictures each component in every mode and every state it already puts on (hover, focus, pressed, disabled, selected, a class or an attribute), beside the snapshot in `.design-system-engine-out/pictures`.
+- **What drew them, kept with them.** The browser and its version, the fonts the page loaded, the pixel ratio and the system.
+- **The base branch keeps its pictures.** After the audit there, `rms-design-system-engine --pictures --record`. The pipeline keeps `.design-system-engine-out/pictures-last-build` in its cache, as it keeps the accessibility result.
+- **Each pull request says what changed.** After the audit, `rms-design-system-engine --pictures` names each component that draws differently, in which mode and state, and by how much: past 0.2% of a picture's pixels (`codeReading.picturesThreshold`), or its size. Where it changed is marked in `.design-system-engine-out/pictures-diff`, and the component's Activity in the control center shows the last build's picture, this one's and the marked one.
+- **Binding when the team says.** Advice until `codePicturesStrict: true`, then a component that changed with nobody's sign-off fails the step. A change meant is signed off: `--sign-off "new pictures of <component>" --by "<who>"`, given after the base kept its pictures.
+- **A browser update is not a change.** When another browser, system, pixel ratio or set of fonts drew the pictures, none is held against the change, and the step says to keep them as the new references.
+- **Pictured elsewhere is not compared.** A component pictured on another page, or found another way (an instance, a copy, a bare element), is named and left out, so a move is never read as a change.
+
+Exit 0: nothing held, or no base kept yet. Exit 1: a change past the threshold, while binding. Exit 2: this run has no pictures.
+
 ### Brands change values, not structure
 
 For a system with brands, each component is read in every brand as the browser draws it: the elements it draws, how each is laid out and which show. A brand should change only values, such as colours, fonts, corners and sizes. When a rule for one brand hides a part, adds one or lays one out another way, the audit names the component, the brand and what changed, against the first brand. A fix made for one brand then cannot quietly break another. Advice, never a failure: whoever keeps the brand decides.
@@ -1327,12 +1341,13 @@ Not every finding is right. A check that raises things it should not is the quie
 
 Every check is tried against a fault on purpose: each one passes a clean project and names the mistake in a broken one. That proves a check *works*. It does not tell you what it **is** — and the same finding is advice on one project and a refused merge on the next.
 
-Thirteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
+Fourteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
 
 **Advice until you ask for more.** Off unless you turn them on. The finding prints as `ℹ️` and the run still passes, so an agent may ignore it. Set the key to `true` to make it stop the merge:
 
 | Setting | What it decides |
 |---|---|
+| `codePicturesStrict` | a component that draws differently from its last build, with nobody's sign-off |
 | `coverageStrict` | a component no check models at all |
 | `deadCssStrict` | CSS no rule uses any more |
 | `fillCoverageStrict` | a background nothing asserts, so a missing fill would ship unseen |

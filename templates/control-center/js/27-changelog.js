@@ -13,9 +13,33 @@
   // 07-second-in-the-list.js), drawn once its page is (33). Nothing under it: the table already says the latest change,
   // so a Now card under it said nothing more (the owner's, 1 December 2026). With nothing known to have changed it,
   // the area and its tab are left out: the page shows what it knows.
+  // How it draws now against the last build on the base branch (code-pictures.mjs): each picture, in a mode or a state,
+  // that changed past the team's threshold, the last build's beside this one's and where it changed. Above the table,
+  // as the newest change there is.
+  function picturesChanged(c) {
+    var p = c.pictureChanges; if (!p || !(p.list || []).length) return null;
+    var pct = function (s) { var v = s * 100; return (v >= 100 ? '100' : v < 1 ? v.toFixed(1) : String(Math.round(v))) + '%'; };
+    var cap = function (s) { return String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1); };
+    var where = function (x) { return (x.state === '(default)' ? '' : x.state + ', ') + x.mode; };
+    var from = [p.against.branch, p.against.commit, p.against.at ? dayShort(p.against.at) : ''].filter(Boolean).join(', ');
+    var lead = p.drawer && p.drawer.length
+      ? 'Drawn by something other than the last build\'s pictures (' + p.drawer.join(', ') + '), so none of these is held against a change. A build on the base branch keeps them as the new references.'
+      : (p.count === 1 ? 'One picture' : p.count + ' pictures') + ' of ' + c.name + ' changed since the last build on the base branch' + (from ? ' (' + from + ')' : '') + ', past ' + pct(p.threshold) + ' of ' + (p.count === 1 ? 'its' : 'their') + ' pixels.';
+    var div = document.createElement('div');
+    div.className = 'pg-shots';
+    div.innerHTML = '<h3>Drawn since the last build</h3><p class="pg-shots-lead">' + esc(lead) + '</p>' + p.list.map(function (x) {
+      var said = cap(where(x)) + ': ' + (x.size ? 'its size ' + x.size.was.map(Math.round).join('×') + ' → ' + x.size.now.map(Math.round).join('×') : pct(x.share) + ' of its pixels');
+      var stage = function (label, src) { return src ? '<div class="pg-example"><div class="pg-ctl-label">' + label + '</div><div class="pg-example-stage"><img loading="lazy" alt="' + esc(c.name + ', ' + where(x) + ': ' + label.toLowerCase()) + '" src="' + src + '"></div></div>' : ''; };
+      return '<div class="pg-shots-one"><p class="pg-example-caption">' + esc(said) + '</p><div class="pg-shots-row">' + stage('Last build', x.was) + stage('Now', x.now) + stage('Where it changed', x.diff) + '</div></div>';
+    }).join('') + (p.count > p.list.length ? '<p class="pg-shots-lead">' + (p.count - p.list.length) + ' more in the build\'s pictures-diff folder.</p>' : '');
+    return div;
+  }
   function fillHistoryArea(sec, c) {
     var area = sec.querySelector('.pg-area[data-area="log"]'), box = area && area.querySelector('.pg-doc'); if (!box) return;
-    if (!historyTable(box, c.name, box.firstChild)) {
+    var shots = picturesChanged(c);
+    var had = historyTable(box, c.name, box.firstChild);
+    if (shots) box.insertBefore(shots, box.firstChild);
+    if (!had && !shots) {
       tabItemRemove(sec.querySelector('.pg-areas'), 'log');   // out of Activity's list, or its tab, as nothing else is left there
       area.parentNode.removeChild(area);
     }

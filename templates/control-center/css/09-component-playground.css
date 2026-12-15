@@ -1222,6 +1222,13 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .pg-example-stage { display: flex; align-items: center; justify-content: center; padding: var(--cc-space-l); border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-stage, var(--cc-bg)); overflow: auto; }
 .pg-example-stage > img { max-width: 100%; height: auto; }
 .pg-example > .pg-example-caption { margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }
+/* A component's pictures that changed since the last build, in its Activity: the last build's, this one's, where. */
+.pg-shots { display: flex; flex-direction: column; gap: var(--cc-space-m); margin-bottom: calc(var(--cc-space-l) + var(--cc-space-s)); }
+.pg-shots > h3 { margin: 0; color: var(--cc-text); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
+.pg-shots-lead { margin: 0; color: var(--cc-muted); }
+.pg-shots-one { display: flex; flex-direction: column; gap: var(--cc-space-xs); }
+.pg-shots-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cc-space-m); }
+.pg-shots-one > .pg-example-caption { margin: 0; color: var(--cc-text); }
 .cc-topbar, .cc-nav-close, .cc-scrim, #cc-menu { display: none; }
 .cc-sidebar-header { position: sticky; top: 0; z-index: 3; background: var(--cc-bg-2); }   /* the system's name stays at the menu's top as it scrolls */
 /* A tablet or a small laptop, as a phone: a bar at the top with the menu button; the sidebar is a panel that slides in
@@ -1286,7 +1293,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   .pg-ctl { min-width: 0; } .pg-ctl > :not(.pg-ctl-label) { max-width: 100%; overflow-x: auto; }   /* a control with many options scrolls sideways on a narrow screen */
   .pg-ctl > :not(.pg-ctl-label):not(input, textarea, select) { box-sizing: content-box; max-width: 100%; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* with room for the focus ring of what it holds, which the scroll would cut; a field draws its own ring outside itself and keeps its padding */
   .pg-updated > div { grid-template-columns: 1fr; gap: 0; }   /* the documentation in one column: each name above its text */
-  .pg-examples { grid-template-columns: 1fr; }   /* Parity and Do and Don't in one column on a phone */
+  .pg-examples, .pg-shots-row { grid-template-columns: 1fr; }   /* Parity and Do and Don't in one column on a phone */
 }
 
 /* The checks that wait on a fresh read of Figma, above the Rules table (capture-waits.mjs). */

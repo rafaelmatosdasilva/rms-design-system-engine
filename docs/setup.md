@@ -263,6 +263,7 @@ rms-design-system-engine --only accessibility   # only the accessibility check
 rms-design-system-engine --only parity          # every check against Figma, without accessibility
 rms-design-system-engine --only 3               # one gate by number, or by name: --only "token values", --only states,props
 rms-design-system-engine --a11y-no-worse        # after the audit on a merge request: fails on an accessibility blocker the base branch did not have
+rms-design-system-engine --pictures             # after the audit on a merge request: which components draw differently from the base branch's last build
 rms-design-system-engine --contract-changes     # on a merge request: what it changes in each component's contract, failing on a breaking change nobody accounted for
 rms-design-system-engine --code-connect-draft   # a draft Code Connect file for each component that has none, in .design-system-engine-out/code-connect-drafts
 ```

@@ -1885,6 +1885,21 @@ on components and products' pages (never prototypes); a blocker the base already
 (each one fixed since is named), or no base kept yet; exit 1: a new blocker, each one named; exit 2: this run measured
 nothing, so nothing can be compared. It only reports: the pipeline decides what a failing exit stops.
 
+#### Each component against its last build (`--pictures`)
+
+With `codeReading.pictures: true` in `ds-config.json`, the capture pictures each component in every mode and every state
+it puts on, in `.design-system-engine-out/pictures`, with what drew them (the browser and its version, the fonts loaded,
+the pixel ratio, the system). `rms-design-system-engine --pictures --record`, after the audit on the base branch, keeps
+them in `.design-system-engine-out/pictures-last-build`, which the pipeline carries to each pull request.
+`rms-design-system-engine --pictures`, after the audit on a pull request, names each component that draws differently,
+in which mode and state, by the share of its pixels that changed (past `codeReading.picturesThreshold`, 0.002 by default)
+or by its size, marked in `.design-system-engine-out/pictures-diff`; the full audit says the same, and the control
+center shows it in the component's Activity. Pictures another browser, system, pixel ratio or set of fonts drew are
+never held against the change: it says to keep them as the new references. A component pictured on another page, or
+found another way, is named and not compared. Exit 0: nothing held, or no base kept yet; exit 1: with
+`codePicturesStrict: true`, a component changed with no sign-off given after the base was kept (`--sign-off "new
+pictures of <component>" --by "<who>"`); exit 2: this run has no pictures.
+
 #### Prototypes
 
 `rms-design-system-engine --prototype --catalog` prints everything a prototype may use, in this order: what it was read
