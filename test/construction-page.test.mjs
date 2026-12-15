@@ -91,6 +91,14 @@ test('in the code: values written by hand, broken aliases, the gates that lint t
   assert.deepEqual(codeRules(), [], 'nothing read: nothing said');
 });
 
+test('in the code: behaviour a component writes by hand that an installed library gives, a decision for both', () => {
+  const behaviour = [{ kind: 'own-outside-click', component: 'menuButton', file: 'src/MenuButton.vue', line: 7, says: 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or say why this one is its own' }];
+  const r = byId(codeRules({ behaviour }), 'code-behaviour-installed');
+  assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'both', 'decide', 'interactions']);
+  assert.deepEqual(r.toFix.map((t) => [t.component, t.where]), [['menuButton', 'src/MenuButton.vue:7']]);
+  assert.ok(!byId(codeRules({ behaviour: [] }), 'code-behaviour-installed'), 'nothing found: nothing said');
+});
+
 test('in the code: the team\'s own token files against the W3C token format, each break with its line and section', () => {
   const tokenFiles = { files: ['src/acme.tokens.json'], findings: [{ kind: 'token-file-shape', level: 'error', file: 'src/acme.tokens.json', line: 4, token: 'color.brand.$value', section: 'DTCG 2025.10 Color module 4.1', says: 'a colour is an object of its colour space and components' }] };
   const r = byId(codeRules({ tokenFiles }), 'code-token-format');

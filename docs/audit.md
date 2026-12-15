@@ -334,6 +334,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
+- Finds a component that writes its own focus trap, outside-click dismissal, placement beside its control or arrow keys where a library your project already installs gives it, with the name to use and the lines to drop.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
@@ -360,9 +361,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
-### Each value, patch, loop and token file check
+### Each value, patch, loop, token file and behaviour check
 
-Four of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop, and your own token files against the token format.
+Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop, your own token files against the token format, and behaviour an installed library gives.
 
 - A patch handed back that does not apply to the code as it is now, held back with why.
 - A patch handed back that applies but leaves what it was for in place, held back with why.
@@ -384,6 +385,10 @@ Four of the lines above are many checks, each tested on its own with a mistake p
 - A token in a token file with no type, a type the format lacks, or a type lost along its references.
 - A token in a token file whose value has another shape than its type, such as a colour written as text.
 - A token in a token file marked deprecated with nothing named to use instead.
+- A component that keeps the focus inside itself on Tab by hand where a library the project installs gives it.
+- A component that closes itself on a click outside by hand where a library the project installs gives it.
+- A component that places a panel beside its control by hand where a library the project installs gives it.
+- A component that moves the focus with the arrow keys by hand where a library the project installs gives it.
 
 ### How your system builds a component in the code
 
@@ -823,6 +828,17 @@ A component built from scratch copies none of your system's styles, so nothing t
 - **Each finding says what it read**, so nobody has to trust a guess: "`<div>` builds a table by hand (read from `role="table"`), and the system's DataTable is for that".
 - **Only raw HTML.** A component's tag is the system already, and your system's own component files are never flagged.
 - **Where you see it.** The edit check, on the lines an edit adds, and every check that runs it (the git hooks, `--edit-check`, a prototype's check).
+
+#### Behaviour an installed library already gives
+
+Keyboard and focus code written by hand is where accessibility faults come from, and the tested version is often already in your project. The engine reads each component's own code for four behaviours and the libraries your `package.json` lists:
+
+- **What it reads.** Tab kept inside a panel, a listener on the document that closes the component on a click outside, a panel placed from its control's box, and arrow keys moving the focus through a list.
+- **Only what you have.** A library counts only when your `package.json` lists it and its installed copy exports the name that gives the behaviour. The engine never proposes adding a library.
+- **Only for its framework.** A Vue library for a Vue component, an Angular one for Angular, a library with no framework for any: Vue, React, Angular, Lit and plain custom elements are read alike.
+- **Each finding** names the library, the name to use, and the lines the component would drop: "menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it".
+- **A component that already imports** a library that gives the behaviour says nothing.
+- **Advice, never a failure.** A component may have its reason. It shows in every full check (`🧰`), as a decision on the control center's Rules page, and in the edit check on the lines an edit adds, where a push never refuses it.
 
 #### Primitives written by hand
 

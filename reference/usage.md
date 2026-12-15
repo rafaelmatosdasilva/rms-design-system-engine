@@ -2510,6 +2510,18 @@ with fewer errors lowers it; a run where a file has more errors than the baselin
 count only falls. Every full audit prints the totals and the file with the most (`🧮`, advisory); `"census": false` in
 `ds-config.json` leaves that line out.
 
+#### Behaviour an installed library gives (`🧰`)
+
+Every full audit reads each component's own code (Vue, React, Angular, Lit and plain custom elements alike) for four
+behaviours written by hand: Tab kept inside a panel, a listener on the document that closes the component on a click
+outside, a panel placed from its control's box, and arrow keys moving the focus through a list (`own-behaviour.mjs`).
+Where a library the project's `package.json` lists, and whose installed copy exports the name, gives the same, it says
+which library, the name to use and the lines the component would drop (`🧰`, advisory). Only a library the project has
+is ever named, only for a component of a framework it serves, and a component that already imports one says nothing.
+The edit check says the same on the lines an edit adds (kind `own-behaviour`), Angular, Lit and custom element scripts
+included, and a push never refuses it. The control center's Rules page lists each as a decision.
+`"ownBehaviour": false` in `ds-config.json` leaves it out.
+
 #### Token files against the token format (`--token-files`)
 
 `rms-design-system-engine --token-files` holds the team's own token files to the W3C token format, DTCG 2025.10

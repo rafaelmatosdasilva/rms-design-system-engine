@@ -336,6 +336,7 @@ After the AI edits a style, markup or component file, the hook reads only what t
 - An import from the library your system replaced, or from inside the system's package (`imports` in `ds-config.json`), with the import to write.
 - A component put inside another the way your system never does, with where it goes instead.
 - A class rule that nearly copies one of your components.
+- A focus trap, a dismissal on a click outside, a panel placed beside its control or arrow keys written by hand where a library your project already installs gives it, in a component's script too (Angular, Lit, a custom element). Advice: a push never refuses it.
 - What a [lesson](creation.md#lessons-a-correction-becomes-a-guard) became a check for: a prop combination or a value a person corrected before.
 - What a rule of your intent layer became a check for, once you said yes: also a prop or slot a component always has, and at most so many of a component on one screen.
 - An option your team [ruled out](documentation.md#ruled-out-and-back-again), written back: a value added to its component's own file, or a token declared again, with the decision, when and who. The AI asks you before writing it.
