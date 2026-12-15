@@ -11,9 +11,13 @@ on:
 
 # A pull request's run is cancelled when a newer commit of it starts one: only the newest commit can merge, and the old
 # run held machines the newer one, and every other pull request, then waited for (GitHub runs twenty jobs at a time).
-# A run of main, or one started by hand, is its own group, so nothing ever cancels it.
+# Main's runs after a merge are one group that is never cancelled once running: the one running finishes, and of the
+# merges that arrive meanwhile only the newest waits its turn (GitHub keeps one waiting run a group, and cancels the
+# one before it). Main is still tested as it stands after every burst of merges; a merge another followed within
+# minutes no longer runs the whole suite for itself (main's runs were a third of all machine time, 13 to 15 December
+# 2026, while pull requests waited half an hour for machines). A run started by hand is its own group.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.ref_name || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
