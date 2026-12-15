@@ -197,9 +197,11 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 .cc-search-clear { position: absolute; right: var(--cc-space-xs); top: 50%; transform: translateY(-50%); box-sizing: border-box; width: calc(var(--cc-control-h) - var(--cc-space-s)); height: calc(var(--cc-control-h) - var(--cc-space-s)); min-height: 0; padding: 0; }   /* a button of the page's, 32px square in the 40px field */
 .cc-search-clear[hidden] { display: none; }
 .cc-results { padding-bottom: 0; }
-/* The search's flyout: under the field, over the page, what to look in, then what matches. */
+/* The search's flyout: under the field, over the page, what to look in, then what matches. On the field's right edge,
+   opening leftwards: the field sits at the bar's right end, so a flyout wider than it, held by its left edge, ran off the
+   window and was cut (15 December 2026). */
 #cc-search { position: relative; }
-.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
+.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); right: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
 .cc-search-flyout[hidden] { display: none; }
 .cc-searching .cc-main *:not(#cc-search *) { animation-play-state: paused !important; }
 .cc-searching .cc-main > *:not(.cc-controlbar) { pointer-events: none; }   /* the page under the search holds still and does not react */
