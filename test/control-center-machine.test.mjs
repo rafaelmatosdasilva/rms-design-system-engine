@@ -195,3 +195,13 @@ test("a component is written in its own framework's syntax, never with the frame
   assert.match(lit, /## Write it like this\n\n```\n<acme-switch><\/acme-switch>\n```/);
   assert.doesNotMatch(lit, /^html$/m);
 });
+
+test('what a component expects is said in its own words, each with its WCAG reference, never as an object', () => {
+  const c = { name: 'chip', a11y: { role: 'button', expects: [{ says: 'a name a screen reader reads', wcag: '4.1.2' }, { says: 'a visible focus' }, 'words kept from an older page'] },
+    uses: [{ name: 'icon' }], intentLayer: { whenToUse: [{ text: 'For a filter.' }] } };
+  const text = componentPage(c, { components: [c] });
+  assert.doesNotMatch(text, /\[object Object\]/);
+  assert.match(text, /It expects:\n- a name a screen reader reads \(WCAG 4\.1\.2\)\n- a visible focus\n- words kept from an older page/);
+  assert.match(text, /## What it is used in\n\n- icon/);
+  assert.match(text, /## When to use it\n\n- For a filter\./);
+});
