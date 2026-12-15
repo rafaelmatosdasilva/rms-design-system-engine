@@ -236,7 +236,11 @@
     var aT = card('Accessibility', scSplit, ['Met', 'Review', 'Issues']);
     aT.untested = countOf(accP, 'Untested');
     var dT = card('Documentation', rowsSplit(docOwn), ['Done', 'Review', 'Missing']);
+    // What the Documentation card counts, for Ask to answer "how much documentation is left" with the card's own numbers
+    // (42-ask.js): each piece to write or to review, with its component (15 December 2026).
+    window.CC_DOC_TODO = { components: mx.length, complete: 0, rows: docOwn.filter(function (r) { return r.st === 'todo' || r.st === 'check'; }).map(function (r) { return { c: String(r.key || '').split('\u0000')[0], kind: r.kind, st: r.st }; }), all: docOwn.length };
     [[pT, parP], [iT, codeP], [aT, accP], [dT, docP]].forEach(function (x) { x[0].total = mx.length; x[0].doneN = countOf(x[1], x[0].pctWord); });
+    window.CC_DOC_TODO.complete = dT.doneN;
     // What each card counts, said simply: one or two fixed sentences a person reads at a glance (25 words at most, nothing
     // made from data: test/control-center-template.test.mjs holds them to it).
     pT.how = 'How closely the code matches Figma, in every property, token and value. The line under it counts what matches in full.';
