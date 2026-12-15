@@ -219,3 +219,56 @@ test('a file the request asks to have written is written first, by the agent, an
   assert.deepEqual(handed, ['write the filter chip as JSON in ui/filter.json and check it']);
   assert.deepEqual(ran, [['--check-ui', 'ui/filter.json', true]], 'the check runs once the file is there');
 });
+
+test('with no agent, a request for code or for words says the writing is left, and what the engine drafts itself', async () => {
+  const { NO_AGENT, NO_AGENT_WORDS, WRITES_WORDS } = await import('../lib/terminal-session.mjs');
+  // The step the router gives runs, and its NEXT line is a person's call, not code to write: the request still asked for it.
+  const session = async ({ text, recipe, agent = false }) => {
+    const said = [], handed = [];
+    const steps = await runSession({ text, state: {}, route: () => ({ recipe, run: ['rms-design-system-engine --component chip'], notes: [] }),
+      ask: async () => '', run: async () => ({ code: 1, out: 'NEXT: tell the person what failed; change the code only when they ask' }),
+      print: (l) => said.push(l),
+      agent: agent && { name: 'Codex', hand: async (t) => { handed.push(t); return { code: 0 }; } } });
+    return { said, steps, handed };
+  };
+  const build = await session({ text: 'build a card component', recipe: 'build-from-figma' });
+  assert.ok(build.said.includes(`\n${NO_AGENT}`), build.said.join('\n'));
+  assert.equal(build.steps.at(-1).kind, 'write');
+  const words = await session({ text: 'write the usage guidelines for the chip', recipe: 'audit-component' });
+  assert.ok(words.said.includes(`\n${NO_AGENT_WORDS}`), words.said.join('\n'));
+  assert.match(NO_AGENT_WORDS, /--pages-to-write/);
+  assert.match(NO_AGENT_WORDS, /--prop-descriptions/);
+  // With an agent set up with the engine, the words are its to write: the request is the yes.
+  const handed = await session({ text: 'write the usage guidelines for the chip', recipe: 'audit-component', agent: true });
+  assert.deepEqual(handed.handed, ['write the usage guidelines for the chip']);
+  // A check is not a request for words.
+  const check = await session({ text: 'check the chip', recipe: 'audit-component' });
+  assert.ok(!check.said.some((l) => l.includes(NO_AGENT) || l.includes(NO_AGENT_WORDS)), check.said.join('\n'));
+  for (const t of ['draft the guidelines for the chip', 'document the chip', 'add descriptions to the chip props']) assert.ok(WRITES_WORDS.test(t), t);
+  for (const t of ['rate our guidelines for agents', 'write the generated UI to ui.json and check it against the design system', 'check the chip']) assert.ok(!WRITES_WORDS.test(t), t);
+});
+
+test('the Figma refresh names the ways a terminal has, never an agent\'s chat', async () => {
+  const { terminalSay } = await import('../lib/terminal-session.mjs');
+  const { SAY } = await import('../lib/route.mjs');
+  const said = plainWords(terminalSay(SAY.noRefresh('2026-01-01')));
+  assert.match(said, /captured 2026-01-01/);
+  assert.match(said, /figma-cli/);
+  assert.match(said, /FIGMA_TOKEN in \.env/);
+  assert.doesNotMatch(said, /Claude Code|in the chat/);
+  assert.equal(terminalSay('Checked.'), 'Checked.', 'any other line is said as it is');
+});
+
+test('a patch already shown and asked about is not asked about again, and an aside for the agent is never said', async () => {
+  const handback = '.design-system-engine-out/handback/code-changes.diff';
+  const next = `NEXT: show the user ${handback}; apply it only when they ask (git apply ${handback}; a request to fix it is that ask: do not ask again), then run rms-design-system-engine --component chip.`;
+  const words = plainWords(next.replace(/^NEXT:\s*/, ''));
+  assert.doesNotMatch(words, /only when they ask|do not ask again|a request to fix it/);
+  assert.match(words, /then run rms-design-system-engine --component chip/);
+  const said = [];
+  await runSession({ text: 'check the chip', state: {}, route: () => ({ recipe: 'audit-component', run: ['rms-design-system-engine --component chip'], notes: [] }),
+    ask: async () => 'no', run: async () => ({ code: 1, out: `   ↳ code changes proposed (1): ${handback}  (review, then git apply it; 0 more by hand)\n${next}` }),
+    print: (l) => said.push(l), patch: { read: () => '--- a/x.css\n+++ b/x.css\n-a\n+b\n', apply: () => ({ ok: true }) } });
+  assert.ok(said.some((l) => l === 'Nothing was changed in your code.'), said.join('\n'));
+  assert.ok(!said.some((l) => /Your call/.test(l)), said.join('\n'));
+});
