@@ -1,25 +1,7 @@
   // ── Health: the dashboard ────────────────────────────────────────────────────────────────────────────────────────
-  // Every row of each area, as each component's own areas show it; what is not compared or not needed is left out. Each
-  // component counts the same in an area, and the area's score is their average, the system's the areas' scores
-  // weighted (controlCenter.health.weights in ds-config.json changes the weights). Accessibility waits, as on the Status page,
-  // until every component is tried in this browser, and the system's number with it, so no number moves in front of the
-  // reader.
-  var HEALTH_AREAS = [['Parity', 35], ['Accessibility', 30], ['Documentation', 20], ['Motion', 15]].map(function (a) {
-    var w = DATA.healthWeights && DATA.healthWeights[a[0]]; return [a[0], typeof w === 'number' && w >= 0 ? w : a[1]];
-  });
+  // The states a row can be in that count as an answer (done, kept on purpose, to check, to fix): what the Status page's
+  // rows and cards read. A check that did not run is said apart.
   var HEALTH_PART = { done: 1, kept: 1, check: 0.5, todo: 0 };
-  // Parity and accessibility count the component: whole when nothing in it is left, half when only checks are left
-  // (nothing is known to be wrong, someone has to look), nothing while one thing is to fix. Counted by row, the hundreds
-  // of values that match and criteria that pass would hide the few that do not. Documentation and motion count each
-  // item (done whole, to check half, to fix nothing): each is written or built by someone, none passes by itself.
-  var HEALTH_WHOLE = { Parity: true, Accessibility: true };
-  function healthStanding(rows, area) {
-    if (!rows.length) return null;
-    if (HEALTH_WHOLE[area]) return rows.some(function (r) { return r.st === 'todo'; }) ? 0 : rows.some(function (r) { return r.st === 'check'; }) ? 0.5 : 1;
-    return rows.reduce(function (s, r) { return s + HEALTH_PART[r.st]; }, 0) / rows.length;
-  }
-  // What an agent needs to pick a component right: what it is, when to use it and when not, its role.
-  var READY_KINDS = ['What it is', 'When to use', 'When not to use', 'Role'];
   // Every row a check owes the component, those that did not run included (not compared, not reached, Figma not read).
   function healthAllRows(c, withA11y) {
     var rows = [];

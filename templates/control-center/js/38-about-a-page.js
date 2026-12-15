@@ -44,6 +44,9 @@
   var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], components: ['figma', 'code'], iconography: ['figma', 'code'] };
   // The same words for Ask (42-ask.js), so a question about a page is answered with what its Info says.
   window.CC.about = { text: ABOUT, learn: LEARN, docs: DOCS, reads: Object.assign({ documentation: ['intent', 'figma', 'contracts'] }, READS) };
+  // A page whose cards show numbers links to how each one is counted (docs/collaboration.md, the owner's, 15 December
+  // 2026: a team should be able to check a figure and know what it leaves out).
+  var COUNTED = { status: 'status-cards', rules: 'rules-cards', documentation: 'documentation-cards', accessibility: 'accessibility-cards', components: 'numbers-on-other-pages', products: 'numbers-on-other-pages', requests: 'numbers-on-other-pages' };
   var MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.9" r="0.4" fill="currentColor"/></svg>';
   // One way to say a date in the panel, the page's Updated and a component's alike.
   var built = (function () { var d = new Date(document.lastModified); return isNaN(d) ? '' : CC.whenShort(d); })();
@@ -144,7 +147,7 @@
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)
       (built && !isComp && !sec.querySelector('.cc-page-none, .cc-soon-page') ? part('Updated', '<p class="cc-about-text">' + esc(built) + '</p>') : '') +
-      (learn ? part('Learn more', '<div class="cc-about-links">' + btn('How it works', DOCS + learn) + '</div>') : '') + '</div>';
+      (learn || (!isComp && COUNTED[id]) ? part('Learn more', '<div class="cc-about-links">' + (learn ? btn('How it works', DOCS + learn) : '') + (!isComp && COUNTED[id] ? btn('How the numbers are counted', DOCS + 'collaboration.md#' + COUNTED[id]) : '') + '</div>') : '') + '</div>';
     // Its breadcrumb says where you are (the page's area, or the page a side panel was opened from, then this page), and
     // its title is Info, so the page's name is never said twice (the owner's, 1 December 2026).
     var where = badge ? (badge.getAttribute('data-trail') || badge.textContent.trim()) : '';
