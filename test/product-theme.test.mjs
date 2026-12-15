@@ -103,6 +103,17 @@ test('the files the copy of the system\'s components came with are not the produ
   assert.deepEqual(themeOf(f.sys, f.cfg, f.dir, f.copies['acme-app']).ahead.names, ['--acme-button-pad'], 'and is, when the file is not one of the copy');
 });
 
+test('a release read from an earlier copy of the system\'s tags never says the product is current', () => {
+  const f = fixture({ systemTheme: SYSTEM, productCss: { 'src/t.css': root(['--acme-color-text']) } });
+  const copy = { ...f.copies['acme-app'], release: { from: 'tags', tag: 'v2.12.00', differ: 3, behind: false, newest: 'v2.12.00', remote: true, stale: true } };
+  const [e] = productList(f.sys, f.cfg, { copies: { 'acme-app': copy } });
+  assert.equal(e.latestStale, true);
+  assert.equal(e.behind, null, 'not known whether it is behind: a newer release may be out');
+  const [g] = productList(f.sys, f.cfg, { copies: { 'acme-app': { ...copy, release: { ...copy.release, stale: undefined } } } });
+  assert.equal(g.behind, false);
+  assert.equal('latestStale' in g, false);
+});
+
 test('the Products data carries it, so a Products-only refresh fills it, and a product with none carries none', () => {
   const f = fixture({ systemTheme: SYSTEM, productCss: { 'src/t.css': root(['--acme-color-text']) } });
   const [e] = productList(f.sys, f.cfg, { copies: f.copies });
