@@ -21,6 +21,7 @@ body:
         - Maintain usage guidelines
         - Record design decisions
         - Publish a living control center
+        - Ask your system in plain language
         - Try components in a playground
         - Design themes over your system
         - Turn Figma into code
