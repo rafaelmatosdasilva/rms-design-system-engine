@@ -225,15 +225,15 @@ test('in a built control center: Ask is in the search, and answers what people a
 
     // With the checks' counts in the data, every feature that fired is ranked; without them, the four it can count itself.
     await t.test('the checks that fire most: every feature from the counts the data gives, else the four Ask counts itself', async () => {
-      const chart = async () => ev(`(() => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('Which checks fire the most?'); return { heads: [...d.querySelectorAll('h4')].map((h) => h.textContent), bars: d.querySelectorAll('.cc-health-bar').length, counts: d.querySelectorAll('.cc-count').length }; })()`);
+      const chart = async () => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('Which checks fire the most?'); return { heads: [...d.querySelectorAll('.cc-ask-chart > li strong')].map((h) => h.textContent), bars: d.querySelectorAll('.cc-health-bar').length, counts: d.querySelectorAll('.cc-count').length }; })()`);
       const ranked = await chart();
       const features = new Set(FJORD.checkFires.map((x) => x.feature));
-      assert.equal(ranked.heads.length, features.size, `a group per feature that fired: ${ranked.heads.join(', ')}`);
-      assert.ok(ranked.bars >= FJORD.checkFires.length && ranked.counts >= FJORD.checkFires.length, 'drawn with the page\'s own bars and counts');
+      assert.equal(ranked.heads.length, features.size, `a row for each feature that fired, its check that fired most: ${ranked.heads.join(', ')}`);
+      assert.ok(ranked.bars === features.size && ranked.counts === features.size, 'drawn with the page\'s own bars and counts');
       await load();
       await ev(`(() => { const d = ${JSON.stringify(FJORD)}; delete d.checkFires; window.CC_DATA = d; })()`);
       const fallback = await chart();
-      assert.ok(fallback.heads.length <= 4, `at most the four features it counts: ${fallback.heads.join(', ')}`);
+      assert.ok(fallback.heads.length > 0 && fallback.heads.length <= 4, `the four features it counts, those that fired: ${fallback.heads.join(', ')}`);
     });
     assert.deepEqual(errors, [], 'no error on the page');
     close();
