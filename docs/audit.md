@@ -1220,6 +1220,18 @@ The checks are ranked least trusted first: a check switched off or accepted whol
 
 **A new check starts as advice.** When the engine gains a check, or a project turns one on, what it finds on its first run fails nothing: it is said, marked Advice in the summary. Each of those findings binds once it is fixed, so it fails if it comes back, and a finding the check had not found on its first run fails at once. A team is never handed a wall of red it did not cause, and every place converted to the check stays converted. The checks the project runs, and what a new one still has open, are kept in `design-system-engine-checks.json`, committed. `--baseline` creates it, with every check the project has as binding; each full run after that updates it when it changes. A project without it binds every check, as before. `"advisoryFirst": false` makes every check bind at once.
 
+### Which checks fire on your system
+
+Every check is proved on a mistake planted on purpose, but that says nothing about which ones your team actually meets. So each check counts what it finds, every time it runs, wherever it runs: the audit, the hook on an edit, a tool an agent calls. A check added to the engine later is counted the moment it is registered, with nothing to set up.
+
+- **Where.** `.design-system-engine-out/check-fires.json`, one line per check, written once as each run ends.
+- **What each line holds.** The part the check belongs to and what it finds, in the same words as `node lib/feature-checks.mjs`; how many times it found something in the last run that ran it, and when; how many runs ran it and everything it found across them; and the last 20 runs, each with its count.
+- **Zero counts too.** A check that ran and found nothing is kept with 0, so the file answers which checks fire on every run, which fire now and then, and which have never fired on your system.
+- **Every feature.** The checks each feature registers, the construction grammar's rules, each parity gate (its finding lines, 0 when it passes) and each kind of accessibility issue, from the browser and from the code.
+- **Nothing leaves your computer.** No number is sent anywhere. The file holds only the engine's own names for its checks and the counts, never a name or a value from your project.
+- **In the control center.** The same list, most found first, is part of the data the control center is built with.
+- **Turning it off.** `DESIGN_SYSTEM_ENGINE_NO_FIRES=1`. A folder the engine has never written to is left as it was.
+
 ### A rule that reached zero stays at zero
 
 A code or Figma rule most components follow is a warning until your team decides it. Once every component follows it, it is **held**: the next break fails `--construction-check`, as a rule your team decided does. The date it was first followed by all is kept in `contracts/construction.json`, so commit it. Where that file is not on disk (a pipeline that builds the contracts fresh), the check reads the version your repository last committed, and says when it found neither, so a run that holds nothing is seen to. A rule your team answered no to is never held.

@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { parseCodeConnect, codeConnectFindings } from '../../lib/codeconnect-check.mjs';
 import { statusFindings } from '../../lib/decision-status.mjs';
 import { recordFindings } from '../../lib/decision-records.mjs';
-import { checkControlCenterPage, pageFindings } from '../../lib/control-center-check.mjs';
+import { checkControlCenterPage, pageFindings, pageCheckKind } from '../../lib/control-center-check.mjs';
 import { tempDir } from '../helpers.mjs';
 
 // ── Code Connect: one Button mapped against its contract ──────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ function records(editInPlace) {
 
 // ── Control center: its page and the files it links ───────────────────────────────────────────────────────────────
 const page = (css = '', body = '<main><h1>Acme</h1></main>', extra = '') => `<html lang="en"><head><style data-system>.x{color:#f00}</style><style>${css}${extra}</style></head><body>${body}</body></html>`;
-const guide = (f) => (f.warning ? null : f.property === 'file' ? 'missing-file' : f.property === 'accessibility' ? 'page-accessibility' : 'off-system');
+const guide = pageCheckKind;
 const sg = (html) => checkControlCenterPage(html, { missing: [] }).map(guide).filter(Boolean);
 function linked(present) {
   const dir = tempDir('proof-guide-');
