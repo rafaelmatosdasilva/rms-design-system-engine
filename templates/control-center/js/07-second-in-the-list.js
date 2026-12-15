@@ -1781,7 +1781,7 @@
     // one line of why in plain words, what it would say when there is text to approve, then Yes, No and Edit. How and
     // where to do it are the agent's, in the decision the buttons copy, never on the card.
     var WTD_SPLIT = '<!--cc-wtd-->';
-    var plainText = function (h) { return String(h || '').replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
+    var plainText = function (h) { return String(h || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
     var wtdBody = function (o) {
       var part = function (label, html) { return '<span class="wtd-part">' + (label ? '<span class="wtd-label">' + esc(label) + '</span>' : '') + '<span class="wtd-text">' + html + '</span></span>'; };
       return '<span class="wtd-head">' + ilPillText(o.q) + '</span>' + (o.why ? part('', ilPillText(o.why)) : '') + (o.say ? part(o.sayLabel || 'It would say', ilPillText(o.say)) : '') + (o.codes || '') + (o.extra || '');
