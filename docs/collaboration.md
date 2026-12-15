@@ -515,6 +515,57 @@ One row for each component, with one word per state. The cards above the table a
 - **Filters.** One chip per column, named only until a state is chosen, so nothing looks applied. Each opens a list of All and the column's states, with how many rows each would show. Chips combine (Code: Built and Documentation: Missing is what is built and undocumented), each list counting beside the others' choices. Choosing a state sorts by its column; Clear filters drops them all.
 - **The address.** It keeps the view, the filters and the open panel with its tab (`#status/parity?code=Missing&doc=Missing&open=c-chip/accessibility`), so a link opens the page as it was. `#health` and `#tasks` open the Status page too.
 
+### How each number is counted
+
+Every number on the control center is worked out the same way each time it is built. This is how, card by card, so a team can check a figure and know what it leaves out.
+
+#### Two kinds of card
+
+- **The Status page's cards** count the work. The big number is what is done, divided by everything counted, always rounded down: 99.9% shows as 99%, so 100% only ever means all done. What is left is split between waiting on a person (yellow) and to fix (red), by how many of each. A share above zero that rounds to nothing shows as <1%.
+- **Their footer counts components.** "N of M complete" is how many rows of the Status table are done in full for that card, out of every row. The big number and the footer can look far apart: 48% of the checks can match while no single component matches in every check (0 of 270 complete).
+- **The cards on the Rules, Documentation and Accessibility pages** count one thing each. The big number is done divided by everything, rounded down. The words beside it are counts, not shares (7 review · 40 missing), and the footer is the same count as the big number.
+- **A difference kept on purpose counts as done**, until its review date passes.
+
+#### Status cards
+
+| Card | What it counts | Done | Waiting on a person | To fix |
+|---|---|---|---|---|
+| Parity | Each property, token and value compared, in components both Figma and the code have | Match: the same on both sides, or a difference kept on purpose | Unsure: a kept difference past its review date, a pairing of a Figma property with a code prop to confirm, an effect only the code has | Differs: another value, name, default or content type, a property only one side has, a Figma property the code does not build, a motion difference |
+| Code | The rows themselves, one per component | Built: the code has a file for it, or only the code has it | Unsure: a file the engine suggests, still to confirm | Missing: no file in the code, or only a CSS class |
+| Documentation | What people write for each component: what it is, when to use it and not, mistakes, limits, do and don't, its role, an example, its tokens' and props' descriptions | Done: written | Review: written but too thin, a drafted example to approve, two sources that disagree | Missing: not written anywhere the engine reads |
+| Accessibility | WCAG 2.2 criteria at A and AA, over the whole system | Met: no component fails it | Review: none fails it, a check by hand is left | Issues: a component fails it |
+
+- **Parity leaves out** a component only one side has, and a pair the token check could not compare. It is read from Figma's properties, the code's components, the build's token check and the last audit's differences.
+- **Documentation leaves out** what the engine writes itself (that a page exists, and its properties), and a component only the code has. It is read from Figma's descriptions, the code's comments, the contracts and the intent layer, pulled again at each build.
+- **Accessibility is not an average of the components.** One failure anywhere means the criterion is not met, as an audit reads WCAG. Criteria that do not apply to a component (left to the page, media only, controls it does not have) and AAA advice are left out. A component not tried yet shows as Untested and is not counted.
+- **In the table**, Parity says Match when every check matches, Partial when some do, Unsure when only decisions are open, and Differs when nothing matches and something is to fix. A family takes its worst part's state.
+
+#### Rules cards
+
+- **Each card counts rules**, one for the rules read from Figma and one for the code's. A Figma rule is only judged once at least three components have what it is about.
+- **Done** when nothing breaks the rule.
+- **To fix** when something breaks it and 80% or more follow it, the team said it is the rule, or everything followed it before and something now breaks it.
+- **To decide** when fewer than 80% follow it and the team has not said whether it is the rule. A rule the team said no to is left out.
+- **Follow it**, on each row, is how many of the items the rule was read on follow it, out of all of them, rounded to the nearest whole number.
+
+#### Documentation cards
+
+- **Each card counts pages**: each page of the intent layer, a row for each component with no page, the tokens and the system. A page counts on each source it is written in, so one page can count on Intent layer and on Figma.
+- **Done** when nothing is open in that source, **Review** when something waits on a person, **Missing** when something is still to write.
+- **These differ from the Status card** because the unit differs: pages in each source here, what each component's documentation holds there. The intent layer can be 97% done while few components are complete.
+
+#### Accessibility cards
+
+- **Level A** counts the level A criteria. **Level AA** counts A and AA together, as WCAG conformance does, so it is the same number as the Status page's Accessibility card.
+- Each criterion's state is the one the whole system gives it, as on the Status card. A criterion counts once its result is known.
+
+#### Numbers on other pages
+
+- **Components**, its Status column: Ready to fix when anything in Parity, Accessibility or Documentation is to fix, Needs a decision when something waits on a person, Done otherwise. The number in brackets is everything open.
+- **Products**: a release is Behind, Up to date or Not known (no release, or the system's newest is not known or was read earlier). Findings counts what stands in that product's files.
+- **Requests**: Asked by counts the prototypes that asked for it.
+- **Usage, Decisions and Tokens** list what there is. They have no score.
+
 ### What the page is checked for
 
 Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
