@@ -390,7 +390,7 @@
   // A decision's mark, to tell approve, change and drop apart at a glance. Set here, before any page is drawn, so every
   // page has them.
   // Drawn as the menu's marks are, a circle for yes and no (the owner's, 14 December 2026).
-  var DECIDE_MARK = { approve: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.2 1.8 1.8 3.4-3.7"/>', change: '<path d="M10.8 2.7a1.6 1.6 0 0 1 2.3 2.3L5.6 12.5l-3 .8.8-3Z"/><path d="m9.6 3.9 2.3 2.3"/>', drop: '<circle cx="8" cy="8" r="6.25"/><path d="m5.9 5.9 4.2 4.2M10.1 5.9l-4.2 4.2"/>' };
+  var DECIDE_MARK = { approve: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.2 1.8 1.8 3.4-3.7"/>', change: '<path d="M10.8 2.7a1.6 1.6 0 0 1 2.3 2.3L5.6 12.5l-3 .8.8-3Z"/><path d="m9.6 3.9 2.3 2.3"/>', drop: '<circle cx="8" cy="8" r="6.25"/><path d="m5.9 5.9 4.2 4.2M10.1 5.9l-4.2 4.2"/>', off: '<circle cx="8" cy="8" r="6.25"/><path d="M4.2 11.8 11.8 4.2"/>' };   // off: Turn off, a check the engine turned on by itself
   function decideMark(k) { return DECIDE_MARK[k] ? '<svg class="cc-decide-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + DECIDE_MARK[k] + '</svg>' : ''; }
   // What every request copied from the guide starts with: the system's own command (control-center-gen.mjs → engineCommand),
   // with no agent's prefix. Every agent the engine runs in takes it as written: Claude Code's and Codex's hooks route a

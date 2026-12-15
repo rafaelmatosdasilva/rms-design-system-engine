@@ -346,3 +346,11 @@ test('a part named with one plain word (Value, Row) is that part only when the r
   assert.notEqual(on('Row: never put the Tile in it.', 'Tile', ctx).guard?.kind, 'pairing');
   assert.equal(on('Never put a Tile inside a Value.', 'Tile', ctx).guard?.kind, 'pairing');
 });
+
+test('a "no" in an aside, or a value only in the condition, is never read as what a rule forbids', () => {
+  const ctx = ruleContext({ components: { Header: { props: {} }, TourCard: { props: {} }, Tab: { props: { state: { options: ['default', 'selected'], optionsFrom: 'Figma' } } } } });
+  const tour = classifyRule('Closing a tour shows a closing `TourCard` (no stepper, no illustration) anchored to the `Header` help control.', { component: 'Header', entity: { name: 'Tour' } }, ctx);
+  assert.notEqual(tour.status, 'checkable', 'nothing is forbidden');
+  const tab = classifyRule('Do not emit a navigation click when the item is already selected.', { component: 'Tab', entity: { name: 'Tab' } }, ctx);
+  assert.ok(!(tab.guard?.kind === 'props' && Object.values(tab.guard.props ?? {}).includes('selected')), 'the click is forbidden, not the selected state');
+});
