@@ -91,6 +91,15 @@ test('in the code: values written by hand, broken aliases, the gates that lint t
   assert.deepEqual(codeRules(), [], 'nothing read: nothing said');
 });
 
+test('in the code: the team\'s own token files against the W3C token format, each break with its line and section', () => {
+  const tokenFiles = { files: ['src/acme.tokens.json'], findings: [{ kind: 'token-file-shape', level: 'error', file: 'src/acme.tokens.json', line: 4, token: 'color.brand.$value', section: 'DTCG 2025.10 Color module 4.1', says: 'a colour is an object of its colour space and components' }] };
+  const r = byId(codeRules({ tokenFiles }), 'code-token-format');
+  assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'code', 'fix', 'variables']);
+  assert.deepEqual(r.toFix, [{ component: null, where: 'src/acme.tokens.json:4', value: 'color.brand.$value a colour is an object of its colour space and components (DTCG 2025.10 Color module 4.1)' }]);
+  assert.equal(byId(codeRules({ tokenFiles: { files: ['a.tokens'], findings: [] } }), 'code-token-format').status, 'rule', 'files that follow the format: a rule kept');
+  assert.ok(!byId(codeRules({ tokenFiles: { files: [], findings: [] } }), 'code-token-format'), 'no token file: nothing said');
+});
+
 test('both sides in one view, the grammar\'s first; nothing on either side, no page', () => {
   const grammar = [{ id: 'auto-layout', area: 'layout', says: 'Every component lays out with auto layout', status: 'fix', follows: 3, of: 4, toFix: [{ component: 'x', value: 'y' }] }, { id: 'case', area: 'naming', says: 'c', status: 'decide', follows: 1, of: 2, toFix: [] }];
   const v = constructionView({ grammar, code: codeRules({ todos: [{ kind: 'Font written by hand', who: 'code', say: 's', todo: 't' }] }), listed: true });

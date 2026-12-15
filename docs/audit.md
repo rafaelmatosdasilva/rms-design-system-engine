@@ -322,6 +322,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
 - Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
+- Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
 - Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
@@ -359,9 +360,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
-### Each value, patch and loop check
+### Each value, patch, loop and token file check
 
-Three of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, and the CSS variables that loop.
+Four of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop, and your own token files against the token format.
 
 - A patch handed back that does not apply to the code as it is now, held back with why.
 - A patch handed back that applies but leaves what it was for in place, held back with why.
@@ -376,6 +377,13 @@ Three of the lines above are many checks, each tested on its own with a mistake 
 - A media query width that is none of the theme's breakpoints, with the nearest one.
 - A CSS variable that comes back to itself through var(), said in the census of the file it starts in.
 - A loop of CSS variables across the theme and a mode laid over it, with each file and line.
+- A token file that names a token or group with a character the token format keeps for references.
+- A token file that uses a property the token format reserves for something else, such as an unknown $ name.
+- A token file where one path is a token and a group at once, or a name is written twice.
+- A token file whose reference points at no token, or whose references go round in a loop.
+- A token in a token file with no type, a type the format lacks, or a type lost along its references.
+- A token in a token file whose value has another shape than its type, such as a colour written as text.
+- A token in a token file marked deprecated with nothing named to use instead.
 
 ### How your system builds a component in the code
 
@@ -724,6 +732,17 @@ A mode written as a class (`:root.theme-dark`) is read as that mode, as one writ
 #### Brands that pin what they inherit
 
 For a system with brands (Figma's extended collections), System health lists each value a brand sets exactly as it inherits it from the brand it extends. It changes nothing today, and pins the value: the brand no longer follows when its parent changes it. Keep each the brand must hold and remove the rest. A brand may set any variable, a component's own and ones nothing reads yet included; that is never listed. Advice, never a failure.
+
+#### Your token files against the token format
+
+The engine writes its own tokens in the finished W3C token format, DTCG 2025.10. A token file your team wrote, or had another tool write, is held to the same format, so one tool cannot read a value that another reads differently.
+
+- **Which files.** Every `.tokens` and `.tokens.json` file of your code, and each JSON file in a `tokens` folder that holds `$value`. Name them yourself with `paths.tokenFiles`. The engine's own output is never read.
+- **Read together.** A reference may point into another file, and the same path written as a token in one file and a group in another is a clash.
+- **What it finds.** A name the format keeps for references, a reserved property used for something else, one path that is a token and a group at once, a name written twice, a reference to nothing or in a loop, a token with no type or one lost along its references, a value whose shape does not fit its type, and a deprecated token with nothing named to use instead.
+- **Each finding** has its file, its line and the section of the specification it breaks, such as 8.2 for a dimension or the Color module's 4.1 for a colour.
+- **Only the finished version.** A colour written as text, the draft's shape, is a finding like any other. A draft's rules are never measured.
+- **Where it shows.** Every full check gives the totals as advice, `--token-files` lists each line, and the control center's Rules page lists each break for a developer. It fails no run.
 
 ### How far a change to the tokens reaches
 
