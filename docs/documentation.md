@@ -261,7 +261,7 @@ Every file it writes passes DSDS's own schema for the version it is written in, 
 - **An id** is in the form DSDS allows. A Figma name with a space keeps its words, joined by a dash (`Show icon` becomes `Show-icon`).
 - **The engine's own fields** sit under one namespaced key in `$extensions`.
 
-**Written in your version.** Your intent layer is read in the DSDS version its files declare, never asked to move. The view is written in that version too when the engine has been tried against it: 0.23.1 (the version it is pinned to), 0.23.0 and 0.22.0. A version before 0.23.1 has no `uuid` field, so the uuid is kept under the engine's key there. Any other version gets 0.23.1, and the run says so in one line, since tools made for it may not read the view.
+**Written in your version.** Your intent layer is read in the DSDS version its files declare, never asked to move. The view is written in that version too when the engine has been tried against it: 0.25.0 (the version it is pinned to), 0.24.0, 0.23.1, 0.23.0 and 0.22.0. A version before 0.23.1 has no `uuid` field, so the uuid is kept under the engine's key there. Any other version gets 0.25.0, and the run says so in one line, since tools made for it may not read the view.
 
 **A new DSDS release is tried before the engine moves to it.** DSDS is before 1.0, so a minor release may break. Once a week a job looks for a new release, tests the engine against it and opens a pull request. Until a person merges it, nothing changes. See [Keeping up with DSDS](development.md#keeping-up-with-dsds).
 
