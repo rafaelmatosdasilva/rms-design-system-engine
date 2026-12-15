@@ -1326,8 +1326,6 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
    3 December 2026) */
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):not(#cc-none-2) { background: none; border-color: transparent; box-shadow: none; }
 #cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none):hover { background: var(--cc-nav-hover); }
-/* Drawn bare, it cannot sit on the panel's edge as a solid one does (a lone X on the line, the owner's, 14 December 2026): inside, top right. */
-#cc-about-panel .cc-btn.cc-comp-panel-close:not(#cc-none) { left: auto; right: var(--cc-space-m); top: var(--cc-space-m); transform: none; }
 #cc-about-panel .cc-comp-panel-close svg:not(#cc-none):not(#cc-none-2), .cc-about-dock .cc-about-close svg:not(#cc-none):not(#cc-none-2) { width: 20px; height: 20px; }
 .cc-main .cc-about-btn:not(#cc-none):not(#cc-none-2) { transition: opacity var(--cc-overlay-out), visibility 0s linear 0s, width var(--cc-overlay-out), min-width var(--cc-overlay-out), padding var(--cc-overlay-out), margin var(--cc-overlay-out), border-width var(--cc-overlay-out); }
 .cc-main .cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2) { width: 0; min-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin-left: calc(-1 * var(--cc-actions-gap, var(--cc-space-s))); opacity: 0; overflow: hidden; pointer-events: none; transition: opacity var(--cc-overlay-in), width var(--cc-overlay-in), min-width var(--cc-overlay-in), padding var(--cc-overlay-in), margin var(--cc-overlay-in), border-width var(--cc-overlay-in); }   /* folds away as its panel slides in, at the panel's pace, so the button beside it glides into its place (the owner's, 6 December 2026) */
