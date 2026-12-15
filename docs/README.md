@@ -65,5 +65,6 @@ Each sign the code gives counts. A strong sign pairs on its own. A weak one need
 - **Only in Figma.** No sign at all. The files nearest its name are named, among those no other component has.
 - **Never taken twice on a weak sign.** A file a name gives to one component is not offered to another on its tokens alone, unless the two differ only by a state word.
 - **One file, two styles.** When Figma has bannerTopPrimary and bannerTopSecondary and the code has `banners/Top.vue` with a prop that chooses the style (`useSecondaryStyle`), both are paired with it.
+- **The system's own file before a product's copy.** A product read beside the system, or fetched into the engine's folder, often holds a copy of the library. Its file never ties with the system's own: the system's is the component, the product's uses it. A component only a product holds still pairs with the product's file.
 - **`componentFiles` always wins.** It pins a pair by hand in `ds-config.json`.
 - **Its class.** With no `componentSelectors` or contract selector, a component's class is the one its paired file writes for its name, else the class of that file's first element. A file named after the component keeps the convention's class (`.chip` for `Chip.jsx`).
