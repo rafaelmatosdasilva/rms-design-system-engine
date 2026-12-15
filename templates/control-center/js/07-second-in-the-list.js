@@ -16,6 +16,8 @@
   var DEC_RULE_KIND = { guard: { choice: 'Checked on every change', ruledOut: 'Not checked automatically' }, rewrite: { choice: 'Rewritten', ruledOut: 'Not rewritten' } };
   var decKind = function (d) { return (d.ofRule && d.rule && DEC_RULE_KIND[d.ruleKind] && DEC_RULE_KIND[d.ruleKind][d.reads]) || DEC_KIND[d.reads]; };
   var decKey = function (d) { return 'dec:' + d.key; };
+  // The areas a decision answers to, in the page's order (decisions.mjs → AREAS).
+  var DEC_AREAS = ['Rules', 'Documentation', 'Accessibility', 'Components', 'Prototypes', 'Requests', 'Team records'];
   // The address of a decision's card, for Activity's row and every other place that names one.
   var decHref = function (d) { return '#decisions?panel=' + encodeURIComponent(decKey(d)); };
   var DEC_ALL = (DATA.decisions || []).filter(function (d) { return d.reads && DEC_KIND[d.reads] && d.key; });
@@ -27,14 +29,18 @@
   var reEsc = function (t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   var cap = function (t) { var w = String(t || '').split(/[\s:]/)[0]; return NAMES[w] ? String(t) : capital(t); };
   // A decision's words without the component it is about, at their start or their end ("… in switch").
+  // An answer on a rule whose check names the part it is about keeps its subject: the title is what holds, subject
+  // first ("tile always has its label set", the owner's, 15 December 2026), and Affects says the same part.
   var withoutComp = function (t, d) {
+    if (d && d.ofRule && d.part) return cap(String(t || '').trim());
     var c = decComp(d); t = String(t || '');
     if (c) t = t.replace(new RegExp('^' + reEsc(c) + '(?:\\s*:\\s*|\\s+)', 'i'), '').replace(new RegExp('\\s+(?:to|for|in|on|of)\\s+(?:the\\s+)?' + reEsc(c) + '\\.?$', 'i'), '');
     return cap(t.trim());
   };
   // A decision a person declined is a Ruled out one, and its kind already says so: the old "Declined:" its title once
   // carried is left off, so the page uses one word for it (the owner's, 1 December 2026).
-  var titleOf = function (d) { return String(withoutComp(d.title || d.what, d) || '').replace(/^Declined:\s*/i, function () { return ''; }).replace(/^./, function (c) { return c.toUpperCase(); }); };
+  // A title that opens on a name of the system, or on a code name its check uses, keeps that name as it is written.
+  var titleOf = function (d) { var t = String(withoutComp(d.title || d.what, d) || '').replace(/^Declined:\s*/i, function () { return ''; }), w = t.split(/\s/)[0]; return NAMES[w] || (d.part && (w === d.part.name || w === d.part.component)) ? t : t.replace(/^./, function (c) { return c.toUpperCase(); }); };
   // A decision's name, short enough to read as a title (the owner's, 1 December 2026): a quoted rule is named by its
   // first words (its name, before its colon), and the detail after the quote's last colon is left to the panel, which
   // says the whole decision. A short one is said as written.
@@ -52,7 +58,8 @@
   // name only counts as a whole word of the decision's own words (its title, what it said, what it ruled out), and a
   // replaced decision marks nothing: only what holds now is said where people look.
   var decWords = function (t) { return ' ' + String(t || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' '; };
-  var decText = function (d) { return d._words || (d._words = decWords([d.title, d.what].concat(d.ruledOut || []).join(' '))); };
+  // A check answered on several pages is one decision (also): it repeats every rule it came from, so each rule's row is marked.
+  var decText = function (d) { return d._words || (d._words = decWords([d.title, d.what].concat(d.ruledOut || [], (d.also || []).map(function (x) { return x.what; })).join(' '))); };
   var decSays = function (d, name) { var w = decWords(name); return w.trim().length > 1 && decText(d).indexOf(w) >= 0; };
   // An option's word too common to point at one (an on/off value) never counts on its own.
   var DEC_PLAIN = { 'true': 1, 'false': 1, on: 1, off: 1, yes: 1, no: 1, none: 1, 'default': 1 };
@@ -1417,8 +1424,8 @@
         trs.forEach(function (tr) { (c.multi ? val(tr, c.key).split('|') : [val(tr, c.key)]).forEach(function (w) { if (w && !seen[w]) { seen[w] = 1; words.push(w); } }); });
         var at = function (w) { var i = (c.order || []).indexOf(w); return i < 0 ? 99 : i; };
         words.sort(function (a, b) { return at(a) - at(b) || a.localeCompare(b); });
-        return { key: c.key, label: c.label, multi: c.multi, find: !!c.find, words: words };
-      }).filter(function (c) { return c.label && c.words.length > 1; });   // a column with no name is not drawn: a chip beside it matches on it
+        return { key: c.key, label: c.label, multi: c.multi, find: !!c.find, always: !!c.always, words: words };
+      }).filter(function (c) { return c.label && (c.words.length > 1 || (c.always && c.words.length)); });   // always: a page's own way in, shown even while every row says the same   // a column with no name is not drawn: a chip beside it matches on it
       chips = (o.chips || []).filter(function (c) { return trs.some(function (tr) { return onChip(tr, c); }); });
     };
     read();
@@ -2292,7 +2299,10 @@
         return '<path d="M' + x + ' ' + y + ' C' + x + ' ' + m + ' ' + x0 + ' ' + m + ' ' + x0 + ' ' + y0 + '"/>';
       }).join('');
     }
-    if (!DEC_ALL.length) {
+    // The page's one empty state: nothing decided, or only rule checks the team chose not to hold, which are never listed
+    // here (quiet, below). A page that lists any decision says nothing more (the owner's, 15 December 2026: an answer on
+    // a rule check is the team's decision too).
+    if (!DEC_ALL.some(function (d) { return !(d.ofRule && d.reads === 'ruledOut'); })) {
       sec.insertAdjacentHTML('beforeend', '<div class="cc-page-none cc-dec-none cc-empty" role="note">' + decFlow() + emptyHTML('', 'No decisions yet', 'Every choice your team makes on these pages shows up here, with who decided and why.') + '</div>');
       var flow = sec.querySelector('.cc-dec-flow');
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { decLines(flow); }).observe(flow); else decLines(flow);
@@ -2310,7 +2320,41 @@
     var aboutOf = function (d) { return decComp(d) || d.page || d.component || 'The system'; };
     // A component it is about opens its own page in the side panel, as the Status page's rows do, so a person sees which
     // component it is before reading on.
-    var aboutHTML = function (d) { var c = decComp(d); return c ? '<a class="cc-uses-link" href="#' + esc(cid(c)) + '" data-dec-comp="' + esc(c) + '" title="' + esc('Open ' + c) + '">' + esc(c) + '</a>' : esc(aboutOf(d)); };
+    var compLink = function (c) { return '<a class="cc-uses-link" href="#' + esc(cid(c)) + '" data-dec-comp="' + esc(c) + '" title="' + esc('Open ' + c) + '">' + esc(c) + '</a>'; };
+    var aboutHTML = function (d) { var c = decComp(d); return c ? compLink(c) : esc(aboutOf(d)); };
+    // The exact part a check on a rule is about (decisions.mjs → checkPart), so the card ties the decision to what it
+    // affects: a prop, a token, or a component put inside another. A component of the system opens its page.
+    // A name a check uses, linked to where the system's own data has it (decisions.mjs → namePlaces): its component's
+    // page, else its page of the documentation; one with neither is said plainly, saying where it is, if anywhere.
+    var docLink = function (n, file) { return '<a class="cc-uses-link" href="#documentation?panel=' + esc(encodeURIComponent('doc:' + file)) + '" title="' + esc('Open its documentation') + '">' + esc(n) + '</a>'; };
+    var nameHTML = function (n, d) {
+      var at = (d && d.part && d.part.places && d.part.places[n]) || {}, head = String(n).split('/')[0];
+      if (NAMES[n]) return compLink(n);
+      if (at.component && NAMES[at.component]) return compLink(at.component);
+      if (at.page && at.file) return docLink(n, at.file);
+      if (head !== n && NAMES[head]) return compLink(head);
+      var where = at.none ? 'Nothing in the system has this name' : at.component ? 'In the Figma library, with no page here' : at.tokens ? 'Only its tokens are in the system' : '';
+      return '<span' + (where ? ' title="' + esc(where) + '"' : '') + '>' + esc(n) + '</span>';
+    };
+    // What a decision affects, in the table and its filter alike: the components its check names, else what it is about.
+    var affectsOf = function (d) { var p = d.part; return p ? (p.type === 'component' ? [p.name, p.component] : [p.component]) : [aboutOf(d)]; };
+    // Linked and plain names side by side, on one text baseline (the owner's, 15 December 2026): a linked one is the
+    // shared table button, taller than a plain word, so the row lines up their words, not their boxes.
+    // In the table, each name a decision affects: a link pill where the system has a page for it (a link is always one,
+    // the owner's, 15 December 2026), else its plain words, all on one text baseline. No "and" between them: pills stand
+    // apart by themselves.
+    var affectsWords = function (d) { return affectsOf(d).map(function (n) { return n + '      '; }).join(''); };   // a pill's padding and arrow count as a few more characters
+    var affectsCellHTML = function (d) { return '<span class="cc-dec-names">' + affectsOf(d).map(function (n) { return nameHTML(n, d); }).join('') + '</span>'; };
+    var partHTML = function (d) {
+      var p = d.part; if (!p) return '';
+      if (p.type === 'component') return nameHTML(p.name, d) + ' and ' + nameHTML(p.component, d);
+      return nameHTML(p.component, d) + ' \u2192 its <code>' + esc(p.name) + '</code> ' + (p.type === 'token' ? 'token' : 'prop') + (p.value != null ? ', never <code>' + esc(p.value) + '</code>' : '');
+    };
+    // Affects in the card: the components the check touches, and the part of them, on one line (the owner's, 15
+    // December 2026: the page the rule is written on, above it, read as something it affected). That page is said
+    // under the rule instead (ruleOnHTML).
+    var affectsHTML = function (d) { var part = partHTML(d); return '<p class="cc-il-line">' + (part || aboutHTML(d)) + '</p>'; };
+    var ruleOnHTML = function (d) { var c = decComp(d); return d.part && d.page && (d.page !== c || (d.also || []).length) ? '<p class="cc-il-line"><span class="pg-dim">' + esc('Written on the ' + d.page + ' page') + '</span></p>' : ''; };
     // The quiet line under a title: only what the title does not already say. Replaced by the decision above it, its
     // component changed since, the day an exception is looked at again, or what was ruled out where the title does not
     // say it.
@@ -2319,12 +2363,13 @@
       return [d.changed ? cap(d.changed) : '', d.until ? 'Look again on ' + dayShort(d.until) : '', !d.saysRuledOut && d.ruledOut && d.ruledOut.length ? 'Ruled out ' + d.ruledOut.map(function (x) { return withoutComp(x, d); }).join(' · ') : ''].filter(Boolean);
     };
     var rowHTML = function (d, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(decKind(d)) + '" data-f-affects="' + esc(aboutOf(d)) + '" data-f-by="' + esc(d.by || 'Not known') + '">'
+      return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(decKind(d)) + '" data-f-affects="' + esc(affectsOf(d).join('|')) + '" data-f-area="' + esc(d.area || 'Team records') + '" data-f-by="' + esc(d.by || 'Not known') + '">'
         + '<td><strong>' + esc(shortOf(d)) + '</strong>' + notesOf(d).map(function (n) { return '<span class="pg-par-val">' + esc(n) + '</span>'; }).join('') + '</td>'
-        + '<td>' + aboutHTML(d) + '</td><td>' + esc(decKind(d)) + '</td>'
-        // When, then who, each a column of its own, as Activity has them.
-        + '<td' + (d.at ? ' data-at="' + esc(d.at) + '"' : '') + '>' + (d.at ? esc(dayShort(d.at)) : '<span class="pg-dim">Not known</span>') + '</td>'   // sorts by its date, not its words
+        + '<td>' + esc(d.area || 'Team records') + '</td>'   // where its question came from (the owner's, 15 December 2026)
+        + '<td>' + affectsCellHTML(d) + '</td>' + (showKind ? '<td>' + esc(decKind(d)) + '</td>' : '')
+        // Who, then when, the date the last column (the owner's, 15 December 2026).
         + '<td>' + (d.by ? esc(d.by) : '<span class="pg-dim">Not known</span>') + '</td>'
+        + '<td' + (d.at ? ' data-at="' + esc(d.at) + '"' : '') + '>' + (d.at ? esc(dayShort(d.at)) : '<span class="pg-dim">Not known</span>') + '</td>'   // sorts by its date, not its words
         + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
@@ -2346,10 +2391,18 @@
       // was decided, the rule, and the check or the rewrite proposed for it. Never the proposal's one long sentence.
       // An answer on a rule says first what was decided, in words a person reads without the code (decisions.mjs →
       // ruleDecided, the owner's, 14 December 2026), then the rule whole, as the team wrote it.
-      var onRule = d.ofRule && d.rule ? panelCard('What was decided', line(d.decided || decKind(d)), { lead: true }) + panelCard('The rule', line(d.rule)) : '';
+      // What it affects sits right under what was decided (the owner's, 15 December 2026: the part it touches was read
+      // only after the rule), and the rule follows them.
+      // A check whose names the system has nowhere can never flag anything: said with what was decided.
+      var nothing = (d.namesNothing || []).length ? line('This check names ' + d.namesNothing.join(' and ') + ', which nothing in the system has, so it can never flag anything.') : '';
+      // The same check from more than one rule: every rule, each with the page it is written on and, when it is not who
+      // decided first, who answered it and when.
+      var alsoHTML = (d.also || []).map(function (x) { var who = [x.by && x.by !== d.by ? x.by : '', x.at ? dayShort(x.at) : ''].filter(Boolean).join(', '); return line(x.rule || x.what) + '<p class="cc-il-line"><span class="pg-dim">' + esc((x.page ? 'Written on the ' + x.page + ' page' : 'Answered') + (who ? ', answered by ' + who : '')) + '</span></p>'; }).join('');
+      var onRule = d.ofRule && d.rule ? panelCard('What was decided', line(d.decided || decKind(d)) + nothing, { lead: true }) + panelCard('Affects', affectsHTML(d)) + panelCard((d.also || []).length ? 'The rules' : 'The rule', line(d.rule) + ruleOnHTML(d) + alsoHTML) : '';
       var body = (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true }))
-        + panelCard('Affects', '<p class="cc-il-line">' + aboutHTML(d) + '</p>')
+        + (onRule ? '' : panelCard('Affects', affectsHTML(d)))
         + panelCard('Outcome', line(decKind(d)))
+        + (d.area ? panelCard('Area', line(d.area)) : '')
         + panelCard('Date', d.at ? line(dayShort(d.at)) : dim('Not known'))
         + panelCard('Decided by', d.by ? line(d.by) : dim('Not known'))
         + panelCard('Made by', d.author ? line(d.author) : '')
@@ -2369,14 +2422,17 @@
     // Affects and Outcome stay on one line, so each column is as wide as its longest words (in ch, so a table in a closed
     // area is sized too), never under the width the stylesheet gives it: a long name never runs into the next column.
     var fitCol = function (cls, words) { var n = Math.max.apply(null, [0].concat(words.map(function (t) { return String(t || '').length; }))); return '<col class="' + cls + '"' + (n ? ' style="width: max(var(--cc-dec-' + cls.slice(7) + '-w), calc(' + n + 'ch + var(--cc-space-m) * 2))"' : '') + '>'; };
-    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-dec-table"><colgroup><col class="cc-dec-what">' + fitCol('cc-dec-affects', list.map(aboutOf)) + fitCol('cc-dec-kind', list.map(decKind)) + '<col class="cc-dec-col"><col class="cc-dec-about"><col></colgroup><thead><tr><th>Decision</th><th>Affects</th><th>Outcome</th><th>Date</th><th>Decided by</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
+    // The Outcome column only where it tells rows apart (the owner's, 15 December 2026: every row said "Checked on
+    // every change"): one outcome for every row listed is said by none of them, and each card still says its own.
+    var showKind = true;
+    var tableHTML = function (list) { showKind = list.some(function (d) { return decKind(d) !== decKind(list[0]); }); return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-dec-table"><colgroup><col class="cc-dec-what">' + fitCol('cc-dec-area', list.map(function (d) { return d.area || 'Team records'; })) + fitCol('cc-dec-affects', list.map(affectsWords)) + (showKind ? fitCol('cc-dec-kind', list.map(decKind)) : '') + '<col class="cc-dec-about"><col class="cc-dec-col"><col></colgroup><thead><tr><th>Decision</th><th>Area</th><th>Affects</th>' + (showKind ? '<th>Outcome</th>' : '') + '<th>Decided by</th><th>Date</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (d) { return rowHTML(d, rows.indexOf(d)); }).join('') + '</tbody></table></div></div>'; };
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-dec-row'), tr); };
     // Two lists, in the columns' order, as the Rules page has Area and Source: what it affects (a component, a page or
     // the system), named as Activity's column is, and its kind.
     var wire = function (scope, list, more) {
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-dec-row]')); });   // a component's name: below
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
-      filterBar(scope, { total: list.length, said: 'decisions', chips: (more || {}).chips, cols: [{ key: 'affects', label: 'Affects', multi: true, order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', multi: true, order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Checked on every change', 'Not checked automatically', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', multi: true, find: true }] });   // in the columns' order: the system first, then each name A to Z
+      filterBar(scope, { total: list.length, said: 'decisions', chips: (more || {}).chips, cols: [{ key: 'area', label: 'Area', multi: true, order: DEC_AREAS, always: true }, { key: 'affects', label: 'Affects', multi: true, order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', multi: true, order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Checked on every change', 'Not checked automatically', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', multi: true, find: true }] });   // in the columns' order: the system first, then each name A to Z
     };
     var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
     // Only what a person comes here to find (the owner's, 14 December 2026): why things are the way they are. The
@@ -2385,18 +2441,16 @@
     // read, never here.
     var quiet = function (d) { return d.ofRule && d.reads === 'ruledOut'; };
     var listed = rows.filter(function (d) { return !quiet(d); });
-    var teamNone = !listed.some(function (d) { return !d.ofRule; });
-    if (teamNone) sec.insertAdjacentHTML('beforeend', '<p class="cc-il-line cc-dec-start"><strong>No decision of the team is recorded yet.</strong> Tell your agent what was decided and why, or add a decision record to your docs. It shows here, on the components it affects, and agents read it before they build.</p>');
-    if (listed.length) sec.insertAdjacentHTML('beforeend', tableHTML(listed));
+    sec.insertAdjacentHTML('beforeend', tableHTML(listed));
     sec._openKey = openKey;
-    if (listed.length) wire(sec, listed);
+    wire(sec, listed);
     // A component's name, in a row or a card, opens its page in the side panel. Inside that panel's own page, the link
     // simply goes to it, as it is the page shown.
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('[data-dec-comp]'); if (!a || html.classList.contains('cc-embed') || e.metaKey || e.ctrlKey) return;
       e.preventDefault(); openComponentPanel(a.getAttribute('data-dec-comp'), '#' + cid(a.getAttribute('data-dec-comp')), '', '', a);
     });
-    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return decComp(d) === name && !(d.ofRule && d.reads === 'ruledOut'); }); }, tableHTML: tableHTML, wire: wire, open: openKey };
+    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return (decComp(d) === name || affectsOf(d).indexOf(name) >= 0) && !(d.ofRule && d.reads === 'ruledOut'); }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
   // Accessibility: every criterion of every component in one table, as Rules and Documentation gather theirs, each row the
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in

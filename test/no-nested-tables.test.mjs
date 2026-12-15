@@ -51,7 +51,10 @@ test('in Chrome: a token\'s panel and an issue\'s panel hold labelled values and
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tk-panel .cc-tk-detail .pg-inspect-head')`, { attempts: 100 }), true, 'the token\'s panel opens');
     const tk = await run(`(() => { const d = document.querySelector('#cc-tk-panel .cc-tk-detail'); return { tables: d.querySelectorAll('table').length, labels: [...d.querySelectorAll('.pg-inspect-head')].map((x) => x.textContent).slice(0, 3), modes: d.querySelectorAll('.cc-tk-vals').length }; })()`);
     assert.equal(tk.tables, 0, 'no table in a token\'s panel');
-    assert.deepEqual(tk.labels, ['Type', 'In the code', 'Values']);   // each part a card under its own name, as a row's panel is
+    assert.equal(tk.labels[0], 'Type'); assert.ok(tk.labels.includes('Values'));   // each part a card under its own name, as a row's panel is
+    // A token the code has is titled by the code's own name, so no card says it again (the owner's, 15 December 2026).
+    const named = await run(`(() => { const d = document.querySelector('#cc-tk-panel .cc-tk-detail'), row = document.querySelector('#tokens [data-detail]').closest('tr'); return { title: d.querySelector('.cc-panel-head h2').textContent, row: row.querySelector('.cc-tk-export').textContent }; })()`);
+    assert.equal(named.title, named.row, 'the panel names it as its row does');
     assert.ok(tk.modes >= 1, 'a card for each mode, as the table has a column for each');
     // Every issue table on a component's page: each row's panel holds no table.
     await run(`location.hash = '#c-button'`);

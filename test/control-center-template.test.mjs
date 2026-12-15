@@ -727,6 +727,9 @@ test('in the browser: no script error, a control changes the real component, the
     // A link in a table to another page of the guide is a link pill, its words then its arrow (a template rule); one out of
     // the guide stays an underlined link.
     assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
+    // And everywhere else on the page too (the owner's, 15 December 2026): a link to a component, a token or a page of
+    // the guide is a link pill in a panel, a card's words or a line of text; only the page's own way around is not.
+    assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) a[href^="#"], .cc-section:not([hidden]) button.cc-token-link')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .cc-showroom, .cc-thumb, nav, .cc-nav, [role="tab"], [role="tablist"], .cc-crumb-link, .cc-cgrid-item, .cc-skip, h1, h2, h3, pre, .cc-card') && !a.classList.contains('cc-card') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link to a page of the guide is a link pill, wherever it stands');
     // What it is, when to use it, Do and don't, its role, an example and its stage (a task when the team has set none):
     // what is still to write, and how, in the row's panel.
     // Each asked as a question for who decides, with why: how to write it goes to the agent with the answer.
@@ -2268,6 +2271,7 @@ test('a smaller screen: its rules only ever under a max-width, the menu a panel 
   const pg = part('css/09-component-playground.css');
   const at = (q) => pg.slice(pg.indexOf(q), pg.indexOf('\n}', pg.indexOf(q)));
   assert.match(at('@media (max-width: 1100px) {\n  .cc-layout'), /\.cc-sidebar \{ position: fixed;[^}]*transform: translateX\(-100%\)/, 'the menu a panel up to 1100px');
+  assert.match(pg, /\.cc-panel-head > h2 \{[^}]*overflow-wrap: anywhere;/, 'a panel\'s title breaks inside a long name with no hyphen (a token\'s, a component\'s) rather than run past the panel');
   assert.match(pg, /\n\/\* A table its box is too narrow for, on any screen[^\n]*\n[^\n]*\n\s*table\.cc-fit \{ table-layout: auto/, 'a fitted table as wide as its box, on any screen');
   assert.doesNotMatch(at('@media (max-width: 1100px) {\n  .cc-layout'), /table\.cc-fit \{/, 'never only below 1100px: a laptop beside the menu is narrow too');
   assert.match(at('@media (max-width: 1100px) {\n  .cc-layout'), /#cc-menu \{ display: inline-flex;[^}]*order: -1/, 'the menu first in the page\'s top bar');
@@ -2275,6 +2279,9 @@ test('a smaller screen: its rules only ever under a max-width, the menu a panel 
   assert.match(part('css/00-start.css'), /--cc-size-step: 1;/, 'a laptop and a desktop at the template\'s own sizes');
   const js = part('js/35-every-table-sorts.js');
   assert.match(js, /matchMedia\('\(max-width: 1100px\)'\)/, 'every table fitted on a smaller screen');
+  assert.match(js, /var FIT_OWN = '\.cc-row-open, \[data-token\]';/, 'a token\'s row opens its token\'s panel, never a second one over it');
+  assert.equal((js.match(/tr\.matches\(FIT_OWN\)/g) || []).length, 2, 'by click and by Enter alike');
+  assert.match(js, /function fitName\(c\) \{[^\n]*createTextNode\(' '\)/, 'a cell\'s parts never run into one word in its panel\'s title');
   assert.match(js, /if \(wide\) \{ unfit\(t\); if \(!fitSpills\(t\)\) \{/, 'on a wide one, only a table whose cells spill over: one that fits keeps its look');
   for (const sel of ['.cc-cx-table', '.cc-il', '.cc-dec-table', '.cc-proto-table', '.cc-req-table', '.cc-matrix', '.cc-a11y-table', '.cc-log', '.cc-issues']) assert.ok(js.includes(`sel: '${sel}'`), `${sel} says its important columns`);
 });

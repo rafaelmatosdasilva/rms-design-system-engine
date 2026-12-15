@@ -259,8 +259,8 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 /* Affects and Outcome on one line each (the owner's, 14 December 2026): a component's or a page's name whole (Dropdown
    Bank Account Bank Account), No automatic check whole. Who decided is a name, narrower. The Decision column takes the rest. Each of the two is widened to its longest words
    where the system's names are longer (tableHTML's fitCol). */
-.cc-dec-table { --cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10.5rem; } .cc-dec-table col.cc-dec-affects { width: var(--cc-dec-affects-w); } .cc-dec-table col.cc-dec-kind { width: var(--cc-dec-kind-w); } .cc-dec-table col.cc-dec-col { width: 6.5rem; } .cc-dec-table col.cc-dec-about { width: 8.5rem; } .cc-dec-table col:last-child { width: 3rem; }
-.cc-dec-table td:nth-child(2), .cc-dec-table td:nth-child(3) { white-space: nowrap; }
+.cc-dec-table { --cc-dec-area-w: 9rem; --cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10.5rem; } .cc-dec-table col.cc-dec-area { width: var(--cc-dec-area-w); } .cc-dec-table col.cc-dec-affects { width: var(--cc-dec-affects-w); } .cc-dec-table col.cc-dec-kind { width: var(--cc-dec-kind-w); } .cc-dec-table col.cc-dec-col { width: 6.5rem; } .cc-dec-table col.cc-dec-about { width: 8.5rem; } .cc-dec-table col:last-child { width: 3rem; }
+.cc-dec-table td:nth-child(2), .cc-dec-table td:nth-child(3), .cc-dec-table td:nth-child(4) { white-space: nowrap; }
 
 .cc-issues .cc-todo-who { display: block; color: var(--cc-text); }   /* who acts, above what to do */
 /* Who acts, in a column of its own where the table has one (Accessibility): its words stay on one line. */
@@ -893,7 +893,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-panel-head::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--cc-card-gap)); right: calc(-1 * var(--cc-card-gap)); background: var(--cc-bg); z-index: -1; pointer-events: none; }
 .cc-panel-head::after, .cc-panel-head.cc-sticky-edge::after { content: ''; position: absolute; left: calc(-1 * var(--cc-card-gap)); right: calc(-1 * var(--cc-card-gap)); bottom: 0; height: var(--cc-line-width, 1px); background: var(--cc-line-colour); opacity: 0; transition: opacity var(--cc-fast); pointer-events: none; }
 .cc-panel-head.cc-sticky-edge::after { opacity: 1; }
-.cc-panel-head > h2 { margin: 0; font-weight: var(--cc-heading-weight); color: var(--cc-text); }   /* every panel's title as a page's own title (the first panel's): one size, one line height */
+.cc-panel-head > h2 { margin: 0; font-weight: var(--cc-heading-weight); color: var(--cc-text); overflow-wrap: anywhere; }   /* every panel's title as a page's own title (the first panel's): one size, one line height */
 .cc-panel-head > .cc-section-badge, .cc-panel-head > .cc-panel-sub { margin: 0; }
 .cc-panel-head > h2 .cc-tip { font-size: var(--cc-m); font-weight: var(--cc-text-weight); line-height: var(--cc-lh); vertical-align: middle; }   /* the row's tip after its title, at the table's size */
 .cc-panel-sub { color: var(--cc-muted); font-size: var(--cc-s); overflow-wrap: anywhere; }
@@ -1252,6 +1252,11 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 table.cc-fit { table-layout: auto !important; min-width: 0 !important; width: 100% !important; }
 table.cc-fit > colgroup > col { width: auto !important; }
 table.cc-fit .cc-fit-title { min-width: min(9rem, 40vw); }
+/* The components a decision affects, linked or plain, on one text baseline. */
+.cc-dec-names { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--cc-space-xs); row-gap: var(--cc-space-xxs); }
+/* A decision's title keeps room to be read on a smaller screen: the other columns give way first, Area before any
+   (the owner's, 15 December 2026). */
+table.cc-dec-table.cc-fit:not(.cc-fit-tight) .cc-fit-title { min-width: min(16rem, 45vw); }
 table.cc-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word; }   /* what a cell says wraps before the table outgrows its box */
 
 table.cc-fit-tight .cc-fit-title { min-width: 0; }
