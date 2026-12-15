@@ -199,7 +199,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 .cc-results { padding-bottom: 0; }
 /* The search's flyout: under the field, over the page, what to look in, then what matches. */
 #cc-search { position: relative; }
-.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); right: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
+.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
 .cc-search-flyout[hidden] { display: none; }
 .cc-searching .cc-main *:not(#cc-search *) { animation-play-state: paused !important; }
 .cc-searching .cc-main > *:not(.cc-controlbar) { pointer-events: none; }   /* the page under the search holds still and does not react */
