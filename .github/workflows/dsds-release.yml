@@ -67,7 +67,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.check.outputs.latest }}
-        run: node lib/dsds-release.mjs update "$LATEST"
+        # The DSDS tests check the view in every version the engine writes, so those come first: update fetches only the new one.
+        run: |
+          node lib/dsds-release.mjs fetch
+          node lib/dsds-release.mjs update "$LATEST"
       - name: The DSDS tests, against the new release
         id: tests
         if: steps.check.outputs.newer == 'true' && steps.open.outputs.open != 'true'
