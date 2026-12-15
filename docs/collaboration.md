@@ -328,10 +328,12 @@ Each rule on a page is said as what holds it. The page's Documentation panel and
 - **Each rule is about its own component.** A page that documents two components often writes each name as a heading among its rules. That line is not a rule, and the rules under it are about that component. A count of something inside it ("a maximum of 2 visible buttons" under a footer bar) is not a count of the bar on a screen, so it gets no guard.
 - **A guard never contradicts the component.** A value its code takes is never forbidden outright, nor a setting the page's own lines use. Such a rule means something else, and stays one a person judges.
 - **Agents are held to them.** Each rule in a contract carries its status. Checked and checkable rules are hard constraints.
-- **Each says how it is verified, in DSDS's words.** Every rule in a contract and in the DSDS view carries `checkedBy`:
-  `automated` when a check holds it (with `checks` pointing at that check), `assisted` for a judgment rule once a model
-  has judged your screens (`--judge-pages`), since a person still makes the call, and `manual` otherwise. What never
-  goes together is a `combo` in the view, which DSDS gives no `checkedBy`, so its note names the check that holds it.
+- **Each says how it is verified, in DSDS's words.** Every rule in a contract and in the DSDS view says how it is held:
+  by a check (pointing at that check), by a model that judged your screens (`--judge-pages`) with a person still making
+  the call, or by a person. From DSDS 0.25.0 each of its `checks` carries that as its `kind`: `programmatic` for the
+  engine's own check, `generative` for the model with a `manual` check beside it for the person, and `manual` alone.
+  Before 0.25.0 the rule says it once, as `checkedBy`. What never goes together is a `combo` in the view, which DSDS
+  gives no checks, so its note names the check that holds it.
 - **Each rule kept as a decision.** A rule without the decision behind it is argued again by every agent. So each
   says how strongly it binds (its level), the wrong move it exists to stop (its example, which for a must-not shows
   what not to do, or words such as "instead of" or "never"), and the decision that settled it (a link to a decision

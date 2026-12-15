@@ -43,7 +43,7 @@ test('a contract as a DSDS component entry: the engine\'s facts, and links for w
   assert.match(e.metadata.origin.note, /^Written by rms-design-system-engine, from Figma and the code\. Its guidelines From the contract are the team's own, from contract\.authored\.json\.$/);
   assert.deepEqual(e.uses, [{ to: 'icon-base' }]);
   assert.deepEqual(e.alternatives, [{ to: 'link-inline' }], 'what to use instead; the replacement is written once, on the status');
-  assert.deepEqual(e.sourceFiles, [{ platform: 'vue', file: 'src/components/ButtonPrimary.vue' }]);
+  assert.deepEqual(e.source, [{ platform: 'vue', href: 'src/components/ButtonPrimary.vue' }], 'its code file, as source since DSDS 0.25.0');
   assert.deepEqual(e.specs, [{ href: '../ButtonPrimary.contract.json', role: 'DS Contracts' }]);
   assert.deepEqual(e.refs.map((r) => r.rel), ['design', 'relates-to'], 'rels DSDS names');
   assert.equal(e.refs[0].href, 'https://www.figma.com/design/KEY?node-id=12-34');
@@ -140,8 +140,11 @@ test('a name DSDS would refuse as an id is written in the form it allows, its wo
 test('the contract\'s own guidance says how each rule is held: never together is the edit check\'s, when not to use it a person\'s', async () => {
   const { dsdsEntry } = await import('../lib/contract-dsds.mjs');
   const items = dsdsEntry({ name: 'card', whenNotToUse: 'For a table row.', relationships: { neverCombineWith: ['modal'] }, kept: [{ what: 'radius', truth: 'code', reason: 'the product asked' }] }).sections[0].items;
-  assert.deepEqual(items.map((i) => [i.level, i.checkedBy, i.checks?.[0]?.role ?? null]), [['should-not', 'manual', null], ['must-not', 'programmatic', 'lint'], ['should', 'programmatic', 'test']]);
-  for (const i of items) if (i.checkedBy === 'programmatic') assert.ok(i.checks?.[0]?.href, 'DSDS-03: a rule code holds points at its check');
+  assert.deepEqual(items.map((i) => [i.level, i.checkedBy, i.checks.map((c) => `${c.kind}:${c.role ?? ''}`).join()]), [['should-not', undefined, 'manual:'], ['must-not', undefined, 'programmatic:lint'], ['should', undefined, 'programmatic:test']], 'each check says how it works, and no rule has checkedBy since DSDS 0.25.0');
+  for (const i of items) for (const c of i.checks) if (c.kind === 'programmatic') assert.ok(c.href, 'DSDS-03: a rule code holds points at its check');
+  // The same rules in 0.24.0, which said it once a rule.
+  const v24 = dsdsEntry({ name: 'card', whenNotToUse: 'For a table row.', relationships: { neverCombineWith: ['modal'] } }, { version: '0.24.0' }).sections[0].items;
+  assert.deepEqual(v24.map((i) => i.checkedBy), ['manual', 'programmatic']);
   // The same rule in a version from before 0.24.0, which named it "automated".
   const old = dsdsEntry({ name: 'card', relationships: { neverCombineWith: ['modal'] } }, { version: '0.23.0' }).sections[0].items;
   assert.equal(old[0].checkedBy, 'automated');
@@ -201,7 +204,7 @@ test('shared rules: how the system builds a component, each rule written once at
   const items = index.doc.shared[0].sections[0].items;
   assert.deepEqual(items.map((i) => [i.id, i.level]), [['component-name-case', 'must'], ['no-hidden-layers', 'should']], 'a rule held is a must, one to fix a should, one to decide left out');
   assert.equal(items[0].statement, 'A component is named in camelCase.');
-  assert.equal(items[0].checkedBy, 'programmatic', 'held by the engine\'s own code: programmatic since DSDS 0.24.0');
+  assert.equal(items[0].checks[0].kind, 'programmatic', 'held by the engine\'s own code: a programmatic check since DSDS 0.25.0');
   assert.match(items[0].checks[0].href, /docs\/audit\.md#a-rule-that-reached-zero-stays-at-zero$/);
   assert.match(items[1].checks[0].note, /3 of 4 components follow it/);
   assert.equal(index.doc.shared[1].sections[0].items[0].statement, 'Stories set only values a prop takes.', 'one full stop');
@@ -315,4 +318,21 @@ test('a value whose word changed between DSDS versions is written in the word of
   assert.deepEqual(inVersionWords(doc, '0.24.0'), { shared: [{ sections: [{ items: [{ checkedBy: 'programmatic' }, { checkedBy: 'manual' }] }] }], note: 'automated' },
     'only the field, never the same word anywhere else');
   assert.deepEqual(inVersionWords(doc, '0.23.1'), doc, 'before 0.24.0 the old word is the right one');
+});
+
+test('from DSDS 0.25.0 a rule says how it is held on each check, and a component names its code as source', async () => {
+  const { inVersionWords } = await import('../lib/contract-dsds.mjs');
+  const doc = { entries: [{ sourceFiles: [{ platform: 'vue', file: 'src/A.vue' }], sections: [{ items: [
+    { checkedBy: 'automated', checks: [{ href: 'https://example.com/lint', role: 'lint' }] },
+    { checkedBy: 'assisted', checks: [{ href: 'https://example.com/judge', role: 'agent eval' }] },
+    { checkedBy: 'manual' },
+  ] }] }] };
+  const out = inVersionWords(doc, '0.25.0');
+  assert.deepEqual(out.entries[0].source, [{ platform: 'vue', href: 'src/A.vue' }]);
+  assert.equal(out.entries[0].sourceFiles, undefined);
+  const [code, model, person] = out.entries[0].sections[0].items;
+  assert.deepEqual(code, { checks: [{ kind: 'programmatic', href: 'https://example.com/lint', role: 'lint' }] });
+  assert.deepEqual(model.checks.map((c) => c.kind), ['generative', 'manual'], 'a model judges and a person decides: two checks, each saying how it works');
+  assert.deepEqual(person, { checks: [{ kind: 'manual' }] });
+  assert.deepEqual(inVersionWords(doc, '0.24.0').entries[0].sourceFiles, doc.entries[0].sourceFiles, 'before 0.25.0 nothing moves');
 });
