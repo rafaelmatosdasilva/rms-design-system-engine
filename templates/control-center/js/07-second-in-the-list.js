@@ -1734,15 +1734,22 @@
       return IL_AREA[p.layer] || (p.layer ? capital(p.layer) : '');
     };
     // Where a page's text comes from, as words: the Sources column joins them, and the Source filter offers them.
+    // The sources its component's documentation is written in, each piece done there (docIssueRows, 08-each-kind-once.js).
+    var docDoneWords = function (p) { var c0 = docComp(p), w0 = []; if (!c0) return w0; try { docIssueRows(c0).forEach(function (r) { if (r.st === 'done') docSrcNames(r.src || []).forEach(function (x) { if (x && w0.indexOf(x) < 0) w0.push(x); }); }); } catch (e) { /* none */ } return w0; };
     var ilSourceWords = function (p) {
       if (p.tokens) return NO_LAYER ? ['Figma'] : ['Figma', 'Intent layer'];   // a system with no intent layer has no token page there either: never 1 of 1 done
       if (p.absent) return ['Intent layer'];
-      if (p.noLayer) { var c0 = docComp(p), w0 = []; try { docIssueRows(c0).forEach(function (r) { if (r.st === 'done') docSrcNames(r.src || []).forEach(function (x) { if (x && w0.indexOf(x) < 0) w0.push(x); }); }); } catch (e) { /* none */ } return w0; }
+      if (p.noLayer) return docDoneWords(p);
       var r = p.reads || {}, out = [];
       // A page the layer holds is the layer's, even while all it has is drafts to review: counted on the Intent layer
       // card as a page to review, never left out of it (a layer of drafts read 1 of 1 done, 8 December 2026).
       if (!p.missingFor && (p.file || IL_READ.some(function (k) { return (r[k[0]] || []).length; }))) out.push('Intent layer');
       ilOthersOf(p).forEach(function (o) { var w = /^Figma/.test(o.source) ? 'Figma' : o.source; if (out.indexOf(w) < 0) out.push(w); });
+      // What its component's documentation already has written in the contract or the code (its guidance in
+      // contract.authored.json, a role the contract gives, a comment above a prop) is a source of the page as well: a
+      // layer beside a contract once showed no Contract card while every component had its guidance there (15 December
+      // 2026). The intent layer stays the page's own to say, from what the page holds.
+      docDoneWords(p).forEach(function (w) { if (w !== 'Intent layer' && out.indexOf(w) < 0) out.push(w); });
       return out;
     };
     var ilSources = function (p) { var w = ilSourceWords(p); return w.length ? esc(w.join(' · ')) : '<span class="pg-missing">None</span>'; };

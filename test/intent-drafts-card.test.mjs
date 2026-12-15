@@ -267,10 +267,31 @@ test('the drafts alone: one sentence says what and where, each draft a bullet, n
 });
 
 test('a page the layer holds counts on the Intent layer card while all it has is drafts, never left out as if the layer were done', () => {
-  const src = /var ilSourceWords = function \(p\) \{[\s\S]*?\n    \};/.exec(tpl)?.[0] ?? '';
-  const ilSourceWords = new Function('NO_LAYER', 'IL_READ', 'ilOthersOf', 'docComp', 'docIssueRows', 'docSrcNames', `${src}; return ilSourceWords;`)(false, [['purpose', 'Intent']], () => [], () => null, () => [], () => []);
+  const ilSourceWords = loadSourceWords(() => [], () => null, () => []);
   assert.deepEqual(ilSourceWords({ file: 'intent/components/button.md', reads: {} }), ['Intent layer'], 'drafts only: still the layer\'s page');
   assert.deepEqual(ilSourceWords({ missingFor: 'button', reads: {} }), [], 'a page not written yet is not the layer\'s');
+});
+
+// ilSourceWords with the page's own docDoneWords before it, and the real docSrcNames (22-one-table-for-every-issue.js).
+const loadSourceWords = (ilOthersOf, docComp, docIssueRows) => {
+  const src = /var docDoneWords = function \(p\) \{[^\n]*\};\n    var ilSourceWords = function \(p\) \{[\s\S]*?\n    \};/.exec(tpl)?.[0] ?? '';
+  const names = /function srcNames\(src\) \{[\s\S]*?\n  \}/.exec(tpl)[0] + '\n' + /var DOC_SOURCES = [^\n]*/.exec(tpl)[0] + '\n' + /function docSrcNames\(src\) \{[\s\S]*?\n  \}/.exec(tpl)[0];
+  return new Function('NO_LAYER', 'IL_READ', 'ilOthersOf', 'docComp', 'docIssueRows', `${names}\n${src}; return ilSourceWords;`)(false, [['purpose', 'Intent']], ilOthersOf, docComp, docIssueRows);
+};
+
+test('a page counts the contract and the code where its component\'s documentation is written there, each with a card of its own', () => {
+  const button = { name: 'button' };
+  const rows = [
+    { kind: 'When to use', st: 'done', src: ['contract.authored.json'] },
+    { kind: 'Props', st: 'done', src: ['the code (a comment above the prop)'] },
+    { kind: 'Role', st: 'done', src: ['its page in the intent layer'] },
+    { kind: 'Limitations', st: 'todo', src: ['Figma'] },
+    { kind: 'Example', st: 'done', src: ['Button.vue'] },
+  ];
+  const ilSourceWords = loadSourceWords((p) => p.others ?? [], (p) => (p.component || p.missingFor) === 'button' ? button : null, (c) => (c === button ? rows : []));
+  assert.deepEqual(ilSourceWords({ component: 'button', file: 'intent/components/button.md', reads: { purpose: ['A button.'] }, others: [{ source: 'Figma annotation', lines: ['Role: button'] }] }), ['Intent layer', 'Figma', 'Contract', 'Code'], 'the layer, Figma, then the contract and the code its guidance comes from');
+  assert.deepEqual(ilSourceWords({ missingFor: 'button', reads: {} }), ['Contract', 'Code'], 'a component with no page yet: its contract and code still document it, and the intent layer never comes from them');
+  assert.deepEqual(ilSourceWords({ component: 'tile', file: 'intent/components/tile.md', reads: {} }), ['Intent layer'], 'nothing written elsewhere: the layer alone');
 });
 
 // One set of actions a panel: every decision a row could hold at once is a row of its own, and each row's panel asks

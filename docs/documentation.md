@@ -527,6 +527,8 @@ The intent layer says why each component exists, when to use it and when not, an
 
 Above the Documentation page's filters, a card for each source its pages come from, in the order of the Source filter: the intent layer, Figma, the contract, the code. A source no page comes from has no card, and no link at the page's top either.
 
+A page comes from the contract or the code when its component's documentation has something written there: its guidance in `contract.authored.json`, a role its contract gives, a comment above a prop. A page has an intent-layer source only from what the page itself holds.
+
 - **The share done, big,** and under it one bold bar of the pages that source documents, each state in its colour: done, to review, missing.
 - **What is left, in words.** Under the bar, a line for each state with anything left (5 review, 12 missing), and at the card's foot how many are done (20 of 37 done).
 - **How it is counted, in its tip.** The mark at the card's top right says it in a few words: the pages documented in that source with nothing left to write there, out of all of them, rounded down.
