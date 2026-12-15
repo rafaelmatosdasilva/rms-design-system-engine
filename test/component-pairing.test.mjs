@@ -88,6 +88,23 @@ test('a generic file name stands for its folder, and two agreeing signs pair it'
   assert.equal(tag.how, 'not found; nearest: src/components/TagList.vue');
 });
 
+test('a product\'s copy of the library never ties with the system\'s own file: fetched into the engine\'s folder or read beside it', () => {
+  const dir = makeFixture({
+    'ds-config.json': {},
+    ...snap(['headerShelf'], {}, { 'headerShelf/background/color': '#ffffff' }),
+    'src/components/headers/Shelf.vue': vue('header-shelf', '.header-shelf { background: var(--headerShelf-background-color); }'),
+    '.design-system-engine-out/products/acme-shop/src/components/headers/Shelf.vue': vue('header-shelf', '.header-shelf { background: var(--headerShelf-background-color); }'),
+    '../acme-site/src/components/headers/Shelf.vue': vue('header-shelf', '.header-shelf { background: var(--headerShelf-background-color); }'),
+  });
+  const copies = ['.design-system-engine-out/products/acme-shop/src/components/headers/Shelf.vue', '../acme-site/src/components/headers/Shelf.vue'].map((f) => join(dir, f));
+  const p = createPairing({ ROOT: dir, cfg: {}, files: [join(dir, 'src/components/headers/Shelf.vue'), ...copies] });
+  const h = p.pairOf('headerShelf');
+  assert.equal(h.status, 'paired', 'the same file in a product is that product using it, never a second candidate');
+  assert.equal(rel(dir, h.file), 'src/components/headers/Shelf.vue');
+  // A product's file alone still pairs: a component only a product holds is still found.
+  assert.equal(createPairing({ ROOT: dir, cfg: {}, files: copies.slice(0, 1) }).pairOf('headerShelf').status, 'paired');
+});
+
 test('folder/Primary.vue is <folder>Primary when Figma has it, and componentFiles always wins', () => {
   const dir = makeFixture({
     'ds-config.json': {},
