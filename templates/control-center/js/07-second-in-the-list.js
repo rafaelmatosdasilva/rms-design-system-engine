@@ -13,7 +13,7 @@
   var DEC_KIND_ORDER = ['choice', 'ruledOut', 'exception', 'confirmed'];
   // An answer on a rule of the intent layer says its kind in plain words (the owner's, 14 December 2026): whether the
   // engine checks the rule by itself or not, or whether it is rewritten, never "Ruled out" beside a rule that stands.
-  var DEC_RULE_KIND = { guard: { choice: 'Automatic check', ruledOut: 'No automatic check' }, rewrite: { choice: 'Rewritten', ruledOut: 'Not rewritten' } };
+  var DEC_RULE_KIND = { guard: { choice: 'Checked on every change', ruledOut: 'Not checked automatically' }, rewrite: { choice: 'Rewritten', ruledOut: 'Not rewritten' } };
   var decKind = function (d) { return (d.ofRule && d.rule && DEC_RULE_KIND[d.ruleKind] && DEC_RULE_KIND[d.ruleKind][d.reads]) || DEC_KIND[d.reads]; };
   var decKey = function (d) { return 'dec:' + d.key; };
   // The address of a decision's card, for Activity's row and every other place that names one.
@@ -239,33 +239,37 @@
       var u = byComponent(r) ? plural2(n) : (n === 1 ? 'place' : 'places');
       // What to do comes first, says only what to do, and holds the decision: one task, one decision, for every
       // component the rule changes. Why says how much of the system already follows it.
-      var lead = '', why = '';
+      var lead = '', why = '', see = '';
+      // One card a decision or task (the owner's, 14 December 2026): its question or task as the heading, one line
+      // under it, the buttons after, See in Figma under the card.
+      var wtd = function (head, text) { return '<div class="cc-wtd"><span class="wtd-head">' + head + '</span>' + (text ? '<span class="wtd-part"><span class="wtd-text">' + text + '</span></span>' : '') + '</div>'; };
       // How many follow it is its own card, Follow it, as the table's column is. Why keeps the rest.
       if (r.status === 'rule') why = '';
       else if (r.ways) {
         var best = r.ways[0], other = r.ways[1];
-        lead = sentence('Choose one way to build every component. The others then change to match.')
+        lead = wtd('Which way should every component be built?', esc('The others then change to match.'))
           + decideRow(r.ways.map(function (w, k) { return copyBtn(k ? 'change' : 'approve', (k ? '' : 'Suggested: ') + WAY_HEAD[w.way], 'The system\'s construction rule: "' + w.says + '". Run ' + cmd + ' --construction ' + r.id + ' ' + w.way + '.'); }).join(''));
         why = '<p>' + esc(best.follows + ' of ' + r.of + ' components ' + lower(best.says) + '.') + '</p><p class="pg-par-val">' + esc(other.follows + ' ' + lower(other.says) + '.') + '</p>';
       }
       else if (r.status === 'decide') {
         // A Figma rule to decide: See in Figma too, to check there before deciding. Deciding writes nothing in Figma.
-        lead = sentence('Decide whether this is a rule of the system. If it is, the ' + n + ' ' + u + ' that don\'t follow it change.')
-          + (r.side === 'code' ? '' : seeInFigma(r))
-          + decideRow(copyBtn('approve', 'Make it the rule', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'Not a rule', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
+        lead = wtd('Is this a rule of the system?', esc('If it is, the ' + n + ' ' + u + ' that don\'t follow it change.'))
+          + decideRow(copyBtn('approve', 'Yes, make it the rule', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
+        see = r.side === 'code' ? '' : seeInFigma(r);
         why = (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
       }
       else {
         // Every change the same action (its names aside): that action is the task, else the count of what changes.
         var mains = {}; r.toFix.forEach(function (t) { mains[actionOf((t.fix && t.fix.say) || t.value).main] = 1; });
         var one = Object.keys(mains).length === 1 ? Object.keys(mains)[0] : '';
-        lead = sentence(r.kind === 'break' && r.todo ? r.todo : one ? one.replace(/\.?$/, '.') : 'Change the ' + n + ' ' + u + ' that don\'t follow it, as listed below.')
-          + noteOf(sharedIf && sharedOr ? 'Only ' + sharedIf.replace(/^if /, 'where ') + '. Otherwise ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : sharedOr ? 'If that does not fit, ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : '')
+        var orLine = sharedIf && sharedOr ? 'Only ' + sharedIf.replace(/^if /, 'where ') + '. Otherwise ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : sharedOr ? 'If that does not fit, ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : '';
+        lead = wtd(pillNamesIn(r.kind === 'break' && r.todo ? r.todo : one ? one.replace(/\.?$/, '.') : 'Change the ' + n + ' ' + u + ' that don\'t follow it, as listed below.', allNames), orLine ? pillNamesIn(orLine, allNames) : '')
           // Nothing is written in Figma (the owner's, 16 November 2026): a Figma task has no button to apply it, only See
           // in Figma, as a designer's task on the Issues page has (22-one-table-for-every-issue.js): the component's node
           // when it is one, else the file, each component's own link listed below. A person makes the change there. The
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
-          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r))) : seeInFigma(r));
+          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r))) : '');
+        see = r.side === 'code' ? '' : seeInFigma(r);
       }
       // The draft: every component or place the task changes, as labelled values (kvOne): the components on the
       // left, what they take on the right, one change a line. Components that take the same changes share one entry, so
@@ -313,7 +317,7 @@
       var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
       // A rule's longer description, when its short name in the table leaves something to say (the owner's, 1 December
       // 2026): the table keeps the plain name, the panel says the rest.
-      var body = card('What to do', lead) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
+      var body = card('What to do', lead, see ? { see: see } : null) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)
@@ -763,7 +767,7 @@
     });
     sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-prod-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
     var nOf = function (st) { return LIST.filter(function (x) { return stateOf(x) === st; }).length; };
-    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current'), dot: 'match' }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, null); return i >= 0; };
@@ -967,7 +971,7 @@
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-req-row]')); });
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-req-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
       var nOf = function (st) { return list.filter(function (x) { return x.status === st; }).length; };
-      pageBar(scope, { said: 'requests', chips: [{ key: 'new', label: 'New', n: nOf('new'), dot: 'figma' }, { key: 'look again', label: 'Look again', n: nOf('look again'), dot: 'differs' }, { key: 'decided', label: 'Decided', n: nOf('decided'), dot: 'match' }, { key: 'built', label: 'Built', n: nOf('built'), dot: 'match' }, { key: 'closed', label: 'Closed', n: nOf('closed') + nOf('merged'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+      pageBar(scope, { said: 'requests', chips: [{ key: 'new', label: 'New', n: nOf('new'), dot: 'figma' }, { key: 'look again', label: 'Look again', n: nOf('look again'), dot: 'differs' }, { key: 'decided', label: 'Decided', n: nOf('decided') }, { key: 'built', label: 'Built', n: nOf('built') }, { key: 'closed', label: 'Closed', n: nOf('closed') + nOf('merged'), dot: 'figma' }].filter(function (c) { return c.n; }) });
     };
     var openKey = function (key) { var i = REQ.findIndex(function (x) { return reqKey(x) === key; }); if (i >= 0) reqPanel(i, null); return i >= 0; };
     sec.insertAdjacentHTML('beforeend', tableHTML(REQ));
@@ -1683,9 +1687,10 @@
       var open = r.rules.filter(ilPromise).length;
       var head = '<p class="cc-il-line"><strong>' + esc(r.n + ' rule' + (r.n === 1 ? '' : 's') + ': ' + r.checked + ' checked, ' + r.checkable + ' checkable, ' + r.judgment + ' judgment' + (r.vague ? ' (' + r.vague + ' vague)' : '') + (open ? ', and ' + open + ' must or must-not with no check behind ' + (open === 1 ? 'it' : 'them') : '')) + '</strong></p>';
       return head + r.rules.map(function (x) {
-        var no = x.answer === 'no' ? ' Declined.' : '';
+        var who = x.answered ? [x.answered.by, x.answered.at ? dayShort(x.answered.at) : ''].filter(Boolean).join(', ') : '';
+        var no = x.answer === 'no' ? ' Not checked automatically: the team chose to keep it as written guidance' + (who ? ' (' + who + ')' : '') + '.' : x.answer === 'yes' ? ' Checked on every change' + (who ? ' (' + who + ')' : '') + '.' : '';
         var said = x.status === 'checked' ? 'Held by ' + x.check + '.'
-          : x.status === 'checkable' ? (x.proposal ? 'A check could hold it: ' + x.proposal.text + no : capital(x.check || '') + '.')
+          : x.status === 'checkable' ? (x.answer === 'no' ? no.trim() : x.proposal ? 'A check could hold it: ' + x.proposal.text + no : capital(x.check || '') + '.')
           : x.vague ? (x.rewrite ? 'Too vague to check. Proposed instead: ' + x.rewrite + no : 'Too vague to check: say the component, prop, token or count it means.')
           : 'A person judges it, or a model judging the page.';
         return '<div class="cc-il-group"><p class="cc-il-head">' + esc(IL_RULE[x.status] + (x.vague ? ' · Vague' : '') + (ilPromise(x) ? ' · ' + (x.level === 'must-not' ? 'Must not' : 'Must') + ', no check behind it' : '')) + '</p><p class="cc-il-item">' + esc(x.text) + '<span class="pg-par-val">' + esc(said) + '</span></p></div>';
@@ -1772,10 +1777,34 @@
     var ilDraftsToFix = function (drafts, p) { return drafts.filter(function (d) { return ilNeedsFix(d, p); }).length; };
     // One item: what it is and its body, with the words each answer adds to its group's decision (steps: approve,
     // change, drop). Its callers' other words (changeTo, opt) are not used: the panel edits nothing in place.
+    // One decision a card, for the person who decides (the owner's, 14 December 2026): its question as the heading,
+    // one line of why in plain words, what it would say when there is text to approve, then Yes, No and Edit. How and
+    // where to do it are the agent's, in the decision the buttons copy, never on the card.
+    var WTD_SPLIT = '<!--cc-wtd-->';
+    var plainText = function (h) { return String(h || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
+    var wtdBody = function (o) {
+      var part = function (label, html) { return '<span class="wtd-part">' + (label ? '<span class="wtd-label">' + esc(label) + '</span>' : '') + '<span class="wtd-text">' + html + '</span></span>'; };
+      return '<span class="wtd-head">' + ilPillText(o.q) + '</span>' + (o.why ? part('', ilPillText(o.why)) : '') + (o.say ? part(o.sayLabel || 'It would say', ilPillText(o.say)) : '') + (o.codes || '') + (o.extra || '');
+    };
+    // What the page measures, in words a person reads (suggestedStage, 32-a-component-s-state-in-parity.js).
+    var STAGE_WORDS = { 'Parity Partial': 'it differs from Figma in places', 'Parity Differs': 'it differs from Figma', 'Parity Review': 'its match with Figma is not checked yet', 'Accessibility Issues': 'it has accessibility issues', 'Accessibility Review': 'its accessibility is not checked yet', 'Documentation Missing': 'it has no documentation', 'Documentation Review': 'its documentation needs a look' };
+    var stageWhy = function (t) { var m = /\(([^)]*)\)\.?\s*$/.exec(plainText(t)); if (!m) return plainText(t); var w = m[1].split(' · ').map(function (x) { return STAGE_WORDS[x] || x; }); return capital(w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]) + '.'; };
+    // A thing still to write, asked as a question.
+    var WTD_ASK = { 'Part or component': 'Is it a part of another component?', 'What it is': 'Say what it is?', 'What each prop is for': 'Describe what each property is for?', 'Role': 'Add its role to its page?', 'Properties': 'Publish its properties to the shared docs?', 'Names that do not exist': 'Rename what the system does not have?', 'Slots': 'Describe its slots?', 'Events': 'Describe its events?', 'Example': 'Add an example?', 'When to use': 'Say when to use it?', 'When not to use': 'Say when not to use it?', 'Common mistakes': 'List its common mistakes?', 'Limitations': 'Say what it cannot do?', 'Do and don\'t': 'Add its do\'s and don\'ts?' };
+    // Why each thing to write matters, said once for every component: what an agent cannot do without it.
+    var WTD_WHY = { 'What it is': 'An agent reads this first to pick the right component.', 'Properties': 'The shared docs still list its old properties, so an agent sets ones that are gone.', 'What each prop is for': 'Without it an agent guesses what each property does.', 'Names that do not exist': 'An agent would look for something the system does not have.', 'Part or component': 'Until someone says, it is documented as a component of its own.', 'Do and don\'t': 'An agent repeats the mistakes nobody wrote down.', 'Role': 'Screen readers and agents need to know what it is.', 'When to use': 'An agent picks it for the wrong job.', 'When not to use': 'An agent picks it for the wrong job.', 'Common mistakes': 'An agent repeats the mistakes nobody wrote down.', 'Limitations': 'An agent asks it for what it cannot do.', 'Example': 'An agent copies an example before it reads a rule.', 'Slots': 'Without it an agent guesses what goes inside.', 'Events': 'Without it an agent guesses what it reports back.' };
+    var wtdWrite = function (x) {
+      var r = x.raw || {}, what = String(x.what);
+      if (x.q) return { q: x.q, why: x.why, say: x.say, codes: x.codes };
+      if (/^Stage$/.test(what)) { var to = /\((\w+)\)\.?\s*$/.exec(plainText(r.how || r.todo)), keep = /^Keep (\w+)/.exec(plainText(r.how || r.todo)); return { q: keep && to ? 'Change its stage from ' + keep[1] + '?' : 'Mark this component as ' + capital(to ? to[1] : 'beta') + '?', why: stageWhy(r.why) }; }
+      var why = plainText(r.why) || WTD_WHY[what] || '';
+      return { q: WTD_ASK[what] || 'Write its “' + what + '”?', why: why };
+    };
     var ilItem = function (head, body, steps) {
       var said = function (k) { return steps[k] ? ' data-il-' + k + '="' + esc(steps[k]) + '"' : ''; };
       // Every item a bullet, the list read at a glance (the owner's, 12 November 2026); its head, when the card has not
       // said it already, its first words.
+      if (head && head.q) return '<li class="cc-il-line cc-il-change cc-il-item cc-wtd" data-il-item' + said('approve') + said('change') + said('drop') + '>' + wtdBody(head) + '</li>';
       return '<li class="cc-il-line cc-il-change cc-il-item" data-il-item' + said('approve') + said('change') + said('drop') + '>' + (head ? '<strong>' + esc(head) + '</strong>' : '') + body + '</li>';
     };
     // A group: its heading and count, its items, those the engine has no ground for (quiet: shown like the rest, under a
@@ -1790,7 +1819,7 @@
       var said = function (k) { return all[k] ? ' data-il-all-' + k + '="' + esc(all[k]) + '"' : ''; };
       // labels: a group's own word for an action (a line to fix is not approved: its suggested wording is used).
       // skip: an action none of its items can take.
-      var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + IL_DO.filter(function (d) { return (all.skip || []).indexOf(d[0]) < 0; }).map(function (d) {
+      var acts = items.length && !all.none ? '<div class="cc-il-group-actions" role="group" aria-label="' + esc(head) + '">' + (all.yesNo ? [IL_DO[0], IL_DO[2], IL_DO[1]] : IL_DO).filter(function (d) { return (all.skip || []).indexOf(d[0]) < 0; }).map(function (d) {
         return sysButton('button', (all.labels || {})[d[0]] || (items.length === 1 || d[0] === 'change' ? d[2] : d[1] + ' ' + items.length), ' data-il-all="' + key + '" data-il-do="' + d[0] + '" title="' + esc('Sends the decision to your agent') + '"', 'cc-il-act cc-btn--l cc-btn--' + d[0], null, decideMark(d[0]));
       }).join('') + '<span class="cc-decide-said"></span></div>' : '';
       return '<div class="cc-il-group-decide" data-il-group="' + key + '"' + said('approve') + said('change') + said('drop') + '>' + (bare ? '' : '<div class="cc-il-group-head"><strong>' + esc(head + ' (' + n + ')') + '</strong></div>') + (intro || '') + (items.length ? '<ul class="cc-il-points' + (bare && items.length === 1 && !quiet.length ? ' cc-il-points--one' : '') + '">' + items.join('') + '</ul>' : '') + acts
@@ -1902,24 +1931,45 @@
         var to = x.kind === 'rewrite' ? x.rewrite : String(x.proposal).replace(/^[\s\S]*?as a check: /, '');
         var yes = ((x.candidates || []).filter(function (c) { return c.answer === 'yes'; })[0] || {}).evidence || [], a = answers(x);
         // A quiet one's reason is its group's note already, never said again on it.
-        var why = x.quiet ? '' : yes.map(function (e) { return e.says; }).join(' ');
+        // Only what a person weighs: what the team said before, never the file a yes is written into (the owner's, 14 December 2026).
+        var why = x.quiet ? '' : yes.map(function (e) { return e.says; }).filter(function (w) { return !/^(The edit check can hold it|A yes writes it into)/.test(w); }).join(' ');
         // Said as what a person does: an option when only the engine's reading backs it (the owner's, 12 November 2026).
-        var head = x.kind === 'rewrite' ? (x.quiet ? 'Also rewrite this rule (optional)' : 'Rewrite this rule') : (x.quiet ? 'Also check this rule (optional)' : 'Check this rule');
-        return ilItem(head, '<span class="pg-par-val">“' + esc(x.rule || '') + '”</span><span class="cc-il-text">' + esc((x.kind === 'rewrite' ? 'It would then read: ' : 'The engine would then check that ') + (x.kind === 'rewrite' ? to : to.charAt(0).toLowerCase() + to.slice(1))) + '</span>' + (why ? '<span class="cc-il-source">' + esc(why) + '</span>' : '') + ilAnsweredBy(x),
+        var head = x.kind === 'rewrite' ? (x.quiet ? 'Also rewrite this rule (optional)' : 'Rewrite this rule') : (x.quiet ? 'Also check this rule automatically? (optional)' : 'Check this rule automatically?');
+        var plainRule = String(x.rule || '').replace(/`([^`]*)`/g, '$1');
+        var said = x.kind === 'rewrite' ? ['It would then read: ' + to] : x.inWords ? ['If yes, on every change the engine checks that ' + x.inWords + '.', 'If no, it stays written guidance and is not asked again.'] : ['The engine would then check that ' + to.charAt(0).toLowerCase() + to.slice(1)];
+        if (!x.quiet) return ilItem(x.kind === 'rewrite' ? { q: 'Rewrite this rule?', say: to, extra: '<span class="wtd-part"><span class="wtd-label">The rule now</span><span class="wtd-text">' + esc(plainRule) + '</span></span>' + ilAnsweredBy(x) }
+          : { q: x.inWords ? 'Check on every change that ' + x.inWords + '?' : 'Check this rule on every change?', why: 'Anyone who breaks it is told, in design and in code.', say: plainRule, sayLabel: 'The rule', extra: ilAnsweredBy(x) }, '',
+          { approve: says(a[0], x), change: 'Change ' + q(x.proposal) + ': ask me for my words', changeTo: 'Change ' + q(x.proposal) + ' to "{to}"', drop: says(a[1], x) }, def, { edit: to, tips: { approve: a[0].does, drop: a[1].does } });
+        return ilItem(head, '<span class="pg-par-val">“' + esc(plainRule) + '”</span>' + said.map(function (w) { return '<span class="cc-il-text">' + esc(w) + '</span>'; }).join('') + (why ? '<span class="cc-il-source">' + esc(why) + '</span>' : '') + ilAnsweredBy(x),
           { approve: says(a[0], x), change: 'Change ' + q(x.proposal) + ': ask me for my words', changeTo: 'Change ' + q(x.proposal) + ' to "{to}"', drop: says(a[1], x) }, def, { edit: to, tips: { approve: a[0].does, drop: a[1].does } });
       };
       var askItem = function (x) {
         var a = answers(x), head = ({ add: 'A page to write', fix: 'A name to keep', move: 'A part\'s page', review: 'A page to review again', recheck: 'A decision to review again' })[x.kind] || 'A decision';
+        var askQ = (x.kind === 'fix' ? x.subject + ': ' : '') + x.proposal;
+        if (/\?\s*$/.test(askQ)) return ilItem({ q: askQ, why: x.split ? 'The evidence is split: a person decides.' : '', extra: ilAnsweredBy(x) }, '',
+          { approve: says(a[0], x), change: 'Change ' + q(x.proposal) + ': ask me for my words', changeTo: 'Change ' + q(x.proposal) + ' to "{to}"', drop: says(a[1], x) }, null, { edit: x.proposal, tips: { approve: a[0].does, drop: a[1].does } });
         return ilItem(head, '<span class="pg-par-val">' + esc((x.kind === 'fix' ? x.subject + ': ' : '') + x.proposal) + '</span>' + (x.split ? '<span class="cc-il-source">The evidence is split: a person decides.</span>' : '') + ilAnsweredBy(x),
           { approve: says(a[0], x), change: 'Change ' + q(x.proposal) + ': ask me for my words', changeTo: 'Change ' + q(x.proposal) + ' to "{to}"', drop: says(a[1], x) }, null, { edit: x.proposal, tips: { approve: a[0].does, drop: a[1].does } });
       };
-      var otherItems = toWrite.map(function (x) { return ilItem((x.check ? 'To check · ' : 'To draft · ') + x.what, x.html, { approve: 'write ' + q(x.what) + (noFile(x.where) ? ' ' + noFile(x.where) : '') + ' as drafts I review', change: 'for ' + q(x.what) + ', ask me what to write', changeTo: 'for ' + q(x.what) + ', write "{to}" as a draft I review' }, null, { edit: '', tips: { approve: 'Your agent drafts it for you to review.', drop: 'It stays to write.' } }); })
-        .concat(parts.map(function (x) { return ilItem(x.what, x.html, { approve: 'copy what this page says into Component ' + x.part.root + '\'s page, under Parts, as ### ' + x.part.name + ', then delete this page', change: 'ask me what to copy into Component ' + x.part.root + '\'s page' }, null, { tips: { drop: 'The page stays as it is.' } }); }))
-        .concat(off.map(function (x) { return ilItem('Remove · ' + capital(x.from || 'a note'), noteBody(x, x.why || x.remove.replace(/^yes[:,]?\s*/i, '') || 'Nothing in it reaches an agent.'), { approve: 'remove ' + q(noteOf(x)) + ' where it lives', change: 'for ' + q(noteOf(x)) + ', ask me what to change', changeTo: 'change ' + q(noteOf(x)) + ' to "{to}" where it lives' }, null, { edit: noteOf(x), tips: { drop: 'The note stays as it is.' } }); }))
-        .concat(fix.map(function (x) { return ilItem('Change · ' + capital(x.from || 'a note'), noteBody(x, [x.why, x.fix].filter(Boolean).join(' ')), { approve: 'for ' + q(noteOf(x)) + ', ' + (x.fix ? x.fix.charAt(0).toLowerCase() + x.fix.slice(1).replace(/\.$/, '') : 'say what an agent should take from it'), change: 'for ' + q(noteOf(x)) + ', ask me what to change', changeTo: 'change ' + q(noteOf(x)) + ' to "{to}" where it lives' }, null, { edit: noteOf(x), tips: { drop: 'The note stays as it is.' } }); }));
+      var stageTo = function (x) { var m = /\((\w+)\)\.?\s*$/.exec(plainText((x.raw || {}).how || (x.raw || {}).todo)); return m ? m[1] : null; };
+      var otherItems = toWrite.map(function (x) { if (/^Stage$/.test(x.what) && stageTo(x)) return ilItem(wtdWrite(x), '', { approve: 'set its stage to ' + stageTo(x), drop: 'leave its stage as it is for now', change: 'ask me which stage it is' });
+        return ilItem(wtdWrite(x), x.html, { drop: 'leave ' + q(x.what) + ' as it is for now', approve: 'write ' + q(x.what) + (noFile(x.where) ? ' ' + noFile(x.where) : '') + ' as drafts I review', change: 'for ' + q(x.what) + ', ask me what to write', changeTo: 'for ' + q(x.what) + ', write "{to}" as a draft I review' }, null, { edit: '', tips: { approve: 'Your agent drafts it for you to review.', drop: 'It stays to write.' } }); })
+        .concat(parts.map(function (x) { return ilItem({ q: 'Move this page into ' + x.part.root + '’s page?', why: 'It only lives inside it, so what it says moves into that page, and this page goes.' }, x.html, { drop: 'keep ' + x.part.name + '\'s page as a page of its own', approve: 'copy what this page says into Component ' + x.part.root + '\'s page, under Parts, as ### ' + x.part.name + ', then delete this page', change: 'ask me what to copy into Component ' + x.part.root + '\'s page' }, null, { tips: { drop: 'The page stays as it is.' } }); }))
+        .concat(off.map(function (x) { return ilItem({ q: 'Remove this note from ' + (x.from || 'the page') + '?', why: x.why || x.remove.replace(/^yes[:,]?\s*/i, '') || 'Nothing in it reaches an agent.', say: noteOf(x), sayLabel: 'The note' }, '', { drop: 'keep ' + q(noteOf(x)) + ' as it is', approve: 'remove ' + q(noteOf(x)) + ' where it lives', change: 'for ' + q(noteOf(x)) + ', ask me what to change', changeTo: 'change ' + q(noteOf(x)) + ' to "{to}" where it lives' }, null, { edit: noteOf(x), tips: { drop: 'The note stays as it is.' } }); }))
+        .concat(fix.map(function (x) { return ilItem({ q: 'Change this note in ' + (x.from || 'the page') + '?', why: [x.why, x.fix].filter(Boolean).join(' '), say: noteOf(x), sayLabel: 'The note' }, '', { drop: 'keep ' + q(noteOf(x)) + ' as it is', approve: 'for ' + q(noteOf(x)) + ', ' + (x.fix ? x.fix.charAt(0).toLowerCase() + x.fix.slice(1).replace(/\.$/, '') : 'say what an agent should take from it'), change: 'for ' + q(noteOf(x)) + ', ask me what to change', changeTo: 'change ' + q(noteOf(x)) + ' to "{to}" where it lives' }, null, { edit: noteOf(x), tips: { drop: 'The note stays as it is.' } }); }));
       // Sections: one alone has no heading (the card's sentence says what it is), several each keep theirs.
-      var moveItems = moveTo ? [ilItem('', '<span class="pg-par-val">' + esc('It only lives inside it, so what it says becomes a section there, under Parts.') + '</span>',
+      var moveItems = moveTo ? [ilItem({ q: 'Move this page into ' + moveTo.root + '’s page?', why: 'It only lives inside it, so what it says moves into that page, and this page goes.' }, '',
         { approve: 'copy what this page says into Component ' + moveTo.root + '\'s page, under Parts, as ### ' + moveTo.name + ', then delete this page', change: 'ask me what to copy into Component ' + moveTo.root + '\'s page', drop: 'keep ' + moveTo.name + '\'s page as a page of its own' }, null, { tips: { drop: 'The page stays as it is.' } })] : [];
+      // One decision a card (the owner's, 14 December 2026), each answered Yes, No or Edit: every decision here but a set
+      // of new lines to review together, a line to fix first, and the checks only offered.
+      if (!fixItems.length && nd <= 1 && !rules.some(function (x) { return x.quiet; })) {
+        var YNE = { yesNo: true, labels: { approve: 'Yes', change: 'Edit', drop: 'No' } };   // the answers in the order a person gives them
+        var box = function (h) { return '<div class="cc-il-draft" data-il-review data-il-on="' + esc(on) + '"><div class="cc-il-draft-text">' + h + '</div></div>'; };
+        var lineQ = drafts.map(function (d) { var t = String(d.text), shown = ilDraftShown(t); return ilItem({ q: 'Add this line to “' + (shown.where || d.where) + '”?', say: shown.text, extra: ilDraftFrom(d, p, {}) }, '',
+          { approve: 'Approve the draft ' + q(t), change: 'Change the draft ' + q(t) + ': ask me for my words', changeTo: 'Change the draft ' + q(t) + ' to "{to}"', drop: 'Drop the draft ' + q(t) }); });
+        var one = [].concat(lineQ.map(function (h) { return ['drafts', h]; }), moveItems.map(function (h) { return ['move', h]; }), rules.map(function (x) { return ['rules', ruleItem(x)]; }), asks.map(function (x) { return ['asks', askItem(x)]; }), otherItems.map(function (h) { return ['other', h]; }));
+        if (one.length) return one.map(function (k) { return box(ilGroup(k[0], '', [k[1]], YNE, null, true)); }).join(WTD_SPLIT);
+      }
       var sections = [fixItems.length, nok, rules.length, asks.length, otherItems.length, moveItems.length].filter(Boolean).length, alone = sections === 1;
       var html = ilGroup('fix', 'Fix first', fixItems, { labels: { approve: nRewrite === 1 ? 'Use the suggested wording' : 'Use the ' + nRewrite + ' suggested wordings' }, skip: nRewrite ? [] : ['approve'] }, null, alone)
         + ilGroup('drafts', fixItems.length ? 'Ready to approve' : 'New text for the page', okItems, fixItems.length ? {} : { approve: (nok === 1 ? 'Approve its draft' : 'Approve all ' + nok + ' drafts') + from, change: nok === 1 ? 'Change its draft: ask me for my words' : 'Change the drafts: ask me which, and for my words', drop: (nok === 1 ? 'Drop its draft' : 'Drop all ' + nok + ' drafts') + from }, null, alone)
@@ -1981,7 +2031,7 @@
       // A part's documentation goes in its root's page under its name, opening with what this page says it is.
       if (x.part) { var says = (p.drafts || []).filter(function (d) { return /purpose|intent/i.test(d.where); }).map(function (d) { return d.text; })[0] || ((p.reads || {}).purpose || [])[0];
         return { what: 'Add to ' + x.part.root + '\'s page', part: x.part, html: '<span class="cc-il-text"><strong>' + esc(x.part.name) + '</strong>: ' + esc(says || 'everything this page says.') + '</span>' }; }
-      return { what: x.kind, check: x.st === 'check', where: wherePlain(p, x), html: ''
+      return { what: x.kind, raw: x, check: x.st === 'check', where: wherePlain(p, x), html: ''
       // The points to cover as a list, then how to write it.
       + ((x.notes || []).length ? '<span class="cc-il-label">Points to cover</span><ul class="cc-il-points">' + x.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '')
       + ((x.how || x.todo) ? ((x.notes || []).length ? '<span class="cc-il-label">How to write it</span>' : '') + '<span class="cc-il-text">' + esc(x.how || x.todo) + '</span>' : '')
@@ -2074,13 +2124,13 @@
     var ilCellsOf = function (p) {
       if (p.tokens) { var tm = p.tokens.missing, tn = p.tokens.total;
         return { decision: decisionCell('keep', p), file: '<span class="pg-missing">—</span>', forWhat: '<a class="cc-uses-link" href="#tokens">Tokens</a>', updated: docAt(p), reads: '',
-          write: tm.length ? [{ what: 'Their descriptions (' + tm.length + ')', html: '<span class="cc-il-text">One sentence on what each token is for, so an agent picks the right one. A line that only repeats the token\'s name, its modes or what it points to does not count. Write it in Figma, in each variable\'s Description' + (tm.some(function (m) { return /^text style /.test(m); }) ? ' or a text style\'s own Description' : '') + ', or in the intent layer, on the token\'s own entry or on a page that names it, like Colors.</span>' + namesShown(tm)}] : [],
+          write: tm.length ? [{ what: 'Their descriptions (' + tm.length + ')', q: 'Describe the ' + (tm.length === 1 ? 'token that has' : tm.length + ' tokens that have') + ' no description?', why: 'An agent picks the right token from its description.', codes: namesShown(tm), html: '<span class="cc-il-text">One sentence on what each token is for, so an agent picks the right one. A line that only repeats the token\'s name, its modes or what it points to does not count. Write it in Figma, in each variable\'s Description' + (tm.some(function (m) { return /^text style /.test(m); }) ? ' or a text style\'s own Description' : '') + ', or in the intent layer, on the token\'s own entry or on a page that names it, like Colors.</span>' + namesShown(tm)}] : [],
           todo: tm.length ? '<p class="cc-il-line"><strong>' + esc('Say what each of the ' + tm.length + (tm.length === 1 ? ' token with no description is for.' : ' tokens with no description is for.')) + '</strong></p>' : '',
           why: '<p class="cc-il-line">' + esc((tn - tm.length) + ' of ' + tn + ' tokens the components use say what they are for, in Figma or in the intent layer.' + (tm.length ? ' An agent asking which token to use for something finds nothing on the others yet.' : '')) + '</p>', gets: '' }; }
       if (p.absent) { var ab = p.absent, asked = ab.kinds.filter(function (k) { return !k.said; }).map(function (k) { return k.kind; });
         var held = (p.drafts || []).length;
         return { decision: decisionCell(held ? 'review' : 'write', p), file: ab.entry ? (ab.entryUrl ? '<a class="cc-uses-link" href="' + esc(ab.entryUrl) + '" target="_blank" rel="noopener">' + esc(ab.entry) + '</a>' : esc(ab.entry)) : '<span class="pg-missing">—</span>', forWhat: 'The system', updated: docAt(p), reads: '', remove: '',
-          write: held ? [] : [{ what: 'What to do when no component fits', html: '<span class="cc-il-label">What to write</span><span class="cc-il-text">One rule for every case, like "Use only the components in this system. If none fits, say so and ask before building one."</span><span class="cc-il-label">Where</span><span class="cc-il-text">On the system\'s page in the intent layer' + (ab.entry ? ', ' + esc(ab.entry) : '') + '.</span>' + (asked.length ? '<span class="cc-il-label">What agents ask for that the system does not have</span>' + namePills(asked) : '') }],
+          write: held ? [] : [{ what: 'What to do when no component fits', q: 'Add a rule for what agents do when no component fits?', say: 'Use only the components in this system. If none fits, say so and ask before building one.', codes: asked.length ? '<span class="wtd-part"><span class="wtd-label">Agents asked for</span><span class="wtd-text">' + namePills(asked) + '</span></span>' : '', html: '<span class="cc-il-label">What to write</span><span class="cc-il-text">One rule for every case, like "Use only the components in this system. If none fits, say so and ask before building one."</span><span class="cc-il-label">Where</span><span class="cc-il-text">On the system\'s page in the intent layer' + (ab.entry ? ', ' + esc(ab.entry) : '') + '.</span>' + (asked.length ? '<span class="cc-il-label">What agents ask for that the system does not have</span>' + namePills(asked) : '') }],
           todo: held ? '<p class="cc-il-line"><strong>Review the drafts on the System page.</strong></p>' : '<p class="cc-il-line"><strong>Add one rule to the system\'s page that says what agents do when no component fits.</strong></p>',
           why: '<p class="cc-il-line">' + esc((held ? 'Agents won\'t use the drafts until you decide. ' : 'Today an agent asked for a component the system does not have builds one of its own. ') + ab.answered + ' of ' + ab.asked + ' components agents often ask for, and the system does not have, are answered. None of the intent layer\'s pages, and no agent file of this project, says what to do when none fits.') + '</p>', gets: '' }; }
       if (p.missingFor) return { decision: decisionCell('missing', p), write: docWriteOf(p), notes: notesOff(p).concat(sbFixes(p)), file: '<span class="pg-missing">—</span>', forWhat: '<a class="cc-uses-link" href="#' + esc(cid(p.missingFor)) + '">' + esc(p.missingFor) + '</a>',
@@ -2125,7 +2175,7 @@
       // Every panel's one order (panelCard, 00-start.js): what to do, where its new lines come from right under it (the
       // owner's, 14 November 2026), then the table's columns, each a card by its name (the owner's, 29 November 2026),
       // then the rest.
-      var under = underOf(p), body = card('What to do', todo || task) + card('What was found', under ? '<p class="cc-il-line">' + esc(under) + '</p>' : '') + card('Where the new lines come from', ilDraftSources(p)) + card('For', c.forWhat) + card('Area', '<p class="cc-il-line">' + esc(ilArea(p)) + '</p>') + card('Sources', '<p class="cc-il-line">' + ilSources(p) + '</p>') + card('Status', '<p>' + c.decision + '</p>') + card('Proposal', ilProposal(p)) + card('File', c.file) + card('What the agents read', c.reads) + card('Rules', ilRules(p)) + card('Why', c.why) + card('Where it goes', c.gets) + card('Last updated', c.updated ? '<p>' + c.updated + '</p>' : '');
+      var under = underOf(p), body = (todo ? todo.split(WTD_SPLIT).map(function (t) { return card('What to do', t); }).join('') : card('What to do', task)) + card('What was found', under ? '<p class="cc-il-line">' + esc(under) + '</p>' : '') + card('Where the new lines come from', ilDraftSources(p)) + card('For', c.forWhat) + card('Area', '<p class="cc-il-line">' + esc(ilArea(p)) + '</p>') + card('Sources', '<p class="cc-il-line">' + ilSources(p) + '</p>') + card('Status', '<p>' + c.decision + '</p>') + card('Proposal', ilProposal(p)) + card('File', c.file) + card('What the agents read', c.reads) + card('Rules', ilRules(p)) + card('Why', c.why) + card('Where it goes', c.gets) + card('Last updated', c.updated ? '<p>' + c.updated + '</p>' : '');
       // A group's Approve all, Change or Drop all copies its decision on what it proposes (not what it has no ground for), said
       // beside them once copied.
       var detail = m.querySelector('.cc-row-detail');
@@ -2316,22 +2366,30 @@
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-dec-row'), tr); };
     // Two lists, in the columns' order, as the Rules page has Area and Source: what it affects (a component, a page or
     // the system), named as Activity's column is, and its kind.
-    var wire = function (scope, list) {
+    var wire = function (scope, list, more) {
       scope.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-dec-row]')); });   // a component's name: below
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-dec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
-      filterBar(scope, { total: list.length, said: 'decisions', cols: [{ key: 'affects', label: 'Affects', order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Automatic check', 'No automatic check', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', find: true }] });   // in the columns' order: the system first, then each name A to Z
+      filterBar(scope, { total: list.length, said: 'decisions', chips: (more || {}).chips, cols: [{ key: 'affects', label: 'Affects', multi: true, order: ['The system'], find: true }, { key: 'kind', label: 'Outcome', multi: true, order: DEC_KIND_ORDER.map(function (k) { return DEC_KIND[k]; }).concat(['Checked on every change', 'Not checked automatically', 'Rewritten', 'Not rewritten']) }, { key: 'by', label: 'Decided by', multi: true, find: true }] });   // in the columns' order: the system first, then each name A to Z
     };
     var openKey = function (key) { var i = rows.findIndex(function (d) { return decKey(d) === key; }); if (i >= 0) panel(i, null); return i >= 0; };
-    sec.insertAdjacentHTML('beforeend', tableHTML(rows));
+    // Only what a person comes here to find (the owner's, 14 December 2026): why things are the way they are. The
+    // team's own decisions, and each rule now flagged on every change, newest first. A rule the team chose not to check
+    // changes nothing a person works with: its answer stays with the rule, on its Documentation page, and in what agents
+    // read, never here.
+    var quiet = function (d) { return d.ofRule && d.reads === 'ruledOut'; };
+    var listed = rows.filter(function (d) { return !quiet(d); });
+    var teamNone = !listed.some(function (d) { return !d.ofRule; });
+    if (teamNone) sec.insertAdjacentHTML('beforeend', '<p class="cc-il-line cc-dec-start"><strong>No decision of the team is recorded yet.</strong> Tell your agent what was decided and why, or add a decision record to your docs. It shows here, on the components it affects, and agents read it before they build.</p>');
+    if (listed.length) sec.insertAdjacentHTML('beforeend', tableHTML(listed));
     sec._openKey = openKey;
-    wire(sec, rows);
+    if (listed.length) wire(sec, listed);
     // A component's name, in a row or a card, opens its page in the side panel. Inside that panel's own page, the link
     // simply goes to it, as it is the page shown.
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('[data-dec-comp]'); if (!a || html.classList.contains('cc-embed') || e.metaKey || e.ctrlKey) return;
       e.preventDefault(); openComponentPanel(a.getAttribute('data-dec-comp'), '#' + cid(a.getAttribute('data-dec-comp')), '', '', a);
     });
-    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return decComp(d) === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
+    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return decComp(d) === name && !(d.ofRule && d.reads === 'ruledOut'); }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
   // Accessibility: every criterion of every component in one table, as Rules and Documentation gather theirs, each row the
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in

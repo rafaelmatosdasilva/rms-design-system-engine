@@ -33,12 +33,14 @@ const ENGINE = 'rms-design-system-engine-acme';
 const unq = (s) => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 // Each group as the page draws it: its key, heading, its words for each action (all), the labels of its actions (under
 // its items), and items, each with its heading, its body, whether the engine has no ground for it, and the words each answer adds.
-const groupsOf = (html) => [...html.matchAll(/<div class="cc-il-group-decide" data-il-group="(\w+)"((?: data-il-all-\w+="[^"]*")*)>(?:<div class="cc-il-group-head"><strong>([^<]+)<\/strong><\/div>)?([\s\S]*?)(?=<div class="cc-il-group-decide"|<\/div><\/div>$)/g)].map((m) => ({
+// One decision a card (the owner's, 14 December 2026): each card is its own group.
+const groupsOf = (html) => String(html).split('<!--cc-wtd-->').flatMap((one) => groupsIn(one));
+const groupsIn = (html) => [...html.matchAll(/<div class="cc-il-group-decide" data-il-group="(\w+)"((?: data-il-all-\w+="[^"]*")*)>(?:<div class="cc-il-group-head"><strong>([^<]+)<\/strong><\/div>)?([\s\S]*?)(?=<div class="cc-il-group-decide"|<\/div><\/div>$)/g)].map((m) => ({
   key: m[1], head: m[3] ?? null, all: Object.fromEntries([...m[2].matchAll(/data-il-all-(\w+)="([^"]*)"/g)].map((a) => [a[1], unq(a[2])])),
   actions: [...m[4].matchAll(/<button data-il-all="\w+" data-il-do="(\w+)"[^>]*>([^<]+)<\/button>/g)].map((x) => `${x[1]}:${x[2]}`),
   actionsLast: /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said"><\/span><\/div><\/div>$/.test(m[4]) || /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said"><\/span><\/div>$/.test(m[4]),
-  items: [...[...m[4].matchAll(/<li class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/li>/g)], ...m[4].matchAll(/<div class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)><strong>([^<]+)<\/strong>([\s\S]*?)<\/div>(?=<div class="cc-il-line|<div class="cc-il-quiet"|<div class="cc-il-group-actions"|<\/div>|$)/g)].sort((a, b) => a.index - b.index).map((i) => ({
-    head: i[2] ? unq(i[2]) : ((/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="cc-il-quiet"'),
+  items: [...[...m[4].matchAll(/<li class="cc-il-line cc-il-change cc-il-item(?: cc-wtd)?" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/li>/g)], ...m[4].matchAll(/<div class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)><strong>([^<]+)<\/strong>([\s\S]*?)<\/div>(?=<div class="cc-il-line|<div class="cc-il-quiet"|<div class="cc-il-group-actions"|<\/div>|$)/g)].sort((a, b) => a.index - b.index).map((i) => ({
+    head: i[2] ? unq(i[2]) : /^<span class="wtd-head">/.test(i[3]) ? unq(/^<span class="wtd-head">([\s\S]*?)<\/span>/.exec(i[3])[1].replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim()) : ((/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="cc-il-quiet"'),
     steps: Object.fromEntries([...i[1].matchAll(/data-il-(\w+)="([^"]*)"/g)].map((x) => [x[1], unq(x[2])])),
   })),
 }));
@@ -48,7 +50,7 @@ const decision = (html, gi, k = 'approve') => { const g = groupsOf(html)[gi]; re
 const approved = (html, gi) => decision(html, gi, 'approve');
 
 test('the drafts are in the What to do card under New text for the page, each once, with the group\'s three actions under them', () => {
-  assert.match(tpl, /card\('What to do', todo \|\| task\)/);
+  assert.match(tpl, /todo \? todo\.split\(WTD_SPLIT\)\.map\(function \(t\) \{ return card\('What to do', t\); \}\)\.join\(''\) : card\('What to do', task\)/, 'a card for each decision');
   assert.doesNotMatch(tpl, /card\('(Drafts to review|Still to write|To remove)'/, 'no second card for any change');
   const html = loadChanges()({ name: 'tileBar', file: 'specs/tile-bar.dsds.json', drafts: [
     { where: 'Limitations', text: 'Does not show loading by itself.' },
@@ -78,9 +80,11 @@ test('each of the group\'s actions copies its decision on every draft the group 
   assert.equal(decision(html, 0, 'change'), 'rms-design-system-engine-acme on Component tileBar, Change the drafts: ask me which, and for my words.');
   assert.equal(decision(html, 0, 'drop'), 'rms-design-system-engine-acme on Component tileBar, Drop all 3 drafts.');
   const one = loadChanges()({ name: 'error', file: 'e.json', drafts: [{ where: 'Limitations', text: 'Use an inline error.' }] });
-  assert.deepEqual(groupsOf(one)[0].actions, ['approve:Approve', 'change:Change', 'drop:Drop'], 'one draft: no count');
-  assert.equal(approved(one, 0), 'rms-design-system-engine-acme on Component error, Approve its draft.');
-  assert.equal(decision(one, 0, 'change'), 'rms-design-system-engine-acme on Component error, Change its draft: ask me for my words.');
+  // One line: its own card, asked as a question, answered Yes, No or Edit (the owner's, 14 December 2026).
+  assert.deepEqual(groupsOf(one)[0].actions, ['approve:Yes', 'drop:No', 'change:Edit'], 'one draft: a question');
+  assert.equal(groupsOf(one)[0].items[0].head, 'Add this line to “Limitations”?');
+  assert.equal(approved(one, 0), 'rms-design-system-engine-acme on Component error, Approve the draft "Use an inline error.".');
+  assert.equal(decision(one, 0, 'change'), 'rms-design-system-engine-acme on Component error, Change the draft "Use an inline error.": ask me for my words.');
   assert.ok(!/\.json|\.md|--/.test(approved(html, 0)), 'no file, no flag');
 });
 
@@ -96,7 +100,7 @@ test('each draft shows where it comes from: the code\'s prop, a name only Figma 
   // Where its words come from is a card of its own under What to do, never a grey note on the line (the owner's, 14 November 2026).
   assert.doesNotMatch(html, /cc-il-source/);
   assert.match(loadReview().ilDraftSources(page), /<p class="cc-il-line"><strong>When to use:<\/strong> The code: <code class="cc-name">state<\/code>, a prop of DraftSaver\.vue, takes <code class="cc-name">idle<\/code>, <code class="cc-name">busy<\/code>, <code class="cc-name">done<\/code>\. Says again: “Show progress with <code class="cc-name">state<\/code>\.” \(The intent layer · When to use\)\.<\/p>/);
-  assert.match(tpl, /card\('What to do', todo \|\| task\) \+ card\('What was found', under \? '<p class="cc-il-line">' \+ esc\(under\) \+ '<\/p>' : ''\) \+ card\('Where the new lines come from', ilDraftSources\(p\)\)/);
+  assert.match(tpl, /card\('What to do', task\)\) \+ card\('What was found', under \? '<p class="cc-il-line">' \+ esc\(under\) \+ '<\/p>' : ''\) \+ card\('Where the new lines come from', ilDraftSources\(p\)\)/);
   // A problem is a box of its own: what is wrong, then what to do about it.
   assert.match(b.body, /<div class="cc-il-fix"><strong>This names something the code doesn't have\.<\/strong> <code class="cc-name">showClock<\/code> is a property of the Figma component, not a prop of DraftSaver\.vue\.<span class="cc-il-fix-use">Change the draft to say what the code does, or name it as Figma's\.<\/span><\/div>/);
   assert.doesNotMatch(c.body, /cc-il-source/, 'a draft found nowhere says nothing more: the card calls it a draft');
@@ -127,8 +131,9 @@ test('the changes to rules are a group of their own, apart from the drafts; one 
   const g = groupsOf(html);
   assert.deepEqual(g.map((x) => x.head), ['New text for the page (1)', 'Changes to rules (2)'], 'two groups, each with its own heading and count');
   const [hold, quiet] = g[1].items;
-  assert.equal(hold.head, 'Check this rule');
-  assert.match(hold.body, /“Only one Tile per screen\.”<\/span><span class="cc-il-text">The engine would then check that at most 1 Tile on one screen\.<\/span><span class="cc-il-source">The page marks the rule must\.<\/span><waits>Tiles team<\/waits>/);
+  // Asked as a question, the rule itself what it would check (the owner's, 14 December 2026).
+  assert.equal(hold.head, 'Check this rule on every change?');
+  assert.match(hold.body, /<span class="wtd-label">The rule<\/span><span class="wtd-text">Only one Tile per screen\.<\/span><\/span><waits>Tiles team<\/waits>/);
   assert.deepEqual([hold.quiet, quiet.head, quiet.quiet], [false, 'Also rewrite this rule (optional)', true]);
   // An option is said by its own head ("(optional)") and its own button: no note over it, since nothing changes without a yes anywhere.
   assert.match(html, /<div class="cc-il-quiet"><ul class="cc-il-points">/, 'nothing folded away');
@@ -155,11 +160,13 @@ test('every other proposal is approved with its group, in its own words, with no
   const fix = { kind: 'fix', subject: 'searchRow', proposal: 'Keep it: it names a part in the code.', yes: 'The sentence stays as it is.', no: 'The sentence is written again.', split: true };
   const html = loadChanges()({ recheckFor: 'newThing' }, [], [], '', [recheck, fix]);
   const g = groupsOf(html);
-  assert.deepEqual(g.map((x) => x.head), [null], 'one section alone: the card\'s sentence is its heading');
-  const [a, b] = g[0].items;
-  assert.equal(a.head, 'A decision to review again');
+  // Each its own card (the owner's, 14 December 2026): a question is its heading, a statement keeps its own words.
+  assert.equal(g.length, 2, 'a card each');
+  const [a, b] = [g[0].items[0], g[1].items[0]];
+  assert.equal(a.head, 'Does the answer no to "Write its page." still hold for newThing as it is now?');
   assert.match(b.body, /searchRow: Keep it: it names a part in the code\.<\/span><span class="cc-il-source">The evidence is split: a person decides\.<\/span>/);
-  assert.equal(approved(html, 0), 'rms-design-system-engine-acme on Component newThing, Yes to "Does the answer no to "Write its page." still hold for newThing as it is now?", then Yes to "Keep it: it names a part in the code.".');
+  assert.equal(approved(html, 0), 'rms-design-system-engine-acme on Component newThing, Yes to "Does the answer no to "Write its page." still hold for newThing as it is now?".');
+  assert.equal(approved(html, 1), 'rms-design-system-engine-acme on Component newThing, Yes to "Keep it: it names a part in the code.".');
   assert.doesNotMatch(html, /If yes|If no|data-copy="/, 'no block and no Copy per answer');
   assert.doesNotMatch(tpl, /var ilIfNot = |var ilAnswer = /, 'the answers with a Copy each are gone');
 });
@@ -170,16 +177,16 @@ test('every other change a page asks for is in What to do too, under Other chang
     [{ what: 'Save flow pattern available here: a link', from: 'Figma annotation', why: 'The agent cannot open a link.', fix: 'Write in words what to take from it.', remove: 'No: keep the link and add the words.' },
      { what: 'A copy of its description', from: 'Code note', why: 'Figma says it already.', remove: 'Yes: the description already carries it.' }]);
   const g = groupsOf(html);
-  assert.deepEqual(g.map((x) => x.head), ['New text for the page (1)', 'Other changes (3)']);
-  assert.deepEqual(g[1].items.map((x) => x.head), ['To draft · When to use it, not a sibling', 'Remove · Code note', 'Change · Figma annotation'], 'each change under what it is, in one place');
-  assert.match(html, /Remove · Code note<\/strong><span class="pg-par-val">“A copy of its description”<\/span><span class="cc-il-text">Figma says it already\.<\/span><\/li>/, 'a note and why, in one place');
-  assert.match(html, /“Save flow pattern available here: a link”<\/span><span class="cc-il-text">The agent cannot open a link\. Write in words what to take from it\.</);
-  assert.doesNotMatch(html, /Why remove it|What to change|>Where</, 'no labels, no file to find');
-  assert.deepEqual(groupsOf(html)[1].actions, ['approve:Approve all 3', 'change:Change', 'drop:Drop all 3']);
-  assert.equal(decision(html, 1, 'drop'), 'rms-design-system-engine-acme on Component tileBar, Write nothing new and leave its notes as they are.');
-  assert.equal(approved(html, 1), 'rms-design-system-engine-acme on Component tileBar, Write "When to use it, not a sibling" under ## When to use as drafts I review, then remove "A copy of its description" where it lives, then for "Save flow pattern available here: a link", write in words what to take from it.');
-  // The page's task first, in plain words.
-  assert.match(loadChanges()({ name: 'a', file: 'a.json', drafts: [{ where: 'Purpose', text: 'X.' }] }, [], [], '<p class="cc-il-line">Its task.</p>'), /^<p class="cc-il-line"><strong>Review one new line for Purpose\. Once approved, agents use it\.<\/strong><\/p><div class="cc-il-draft"/);
+  // Each change its own card, asked as a question (the owner's, 14 December 2026).
+  assert.deepEqual(g.map((x) => x.items[0].head), ['Add this line to “Limitations”?', 'Write its “When to use it, not a sibling”?', 'Remove this note from Code note?', 'Change this note in Figma annotation?']);
+  assert.match(html, /Remove this note from Code note\?<\/span><span class="wtd-part"><span class="wtd-text">Figma says it already\.<\/span><\/span><span class="wtd-part"><span class="wtd-label">The note<\/span><span class="wtd-text">A copy of its description<\/span><\/span><\/li>/, 'a note and why, in one place');
+  assert.match(html, /The agent cannot open a link\. Write in words what to take from it\./);
+  assert.doesNotMatch(html, /Why remove it|What to change|>Where</, 'no file to find');
+  g.forEach((x) => assert.deepEqual(x.actions, ['approve:Yes', 'drop:No', 'change:Edit']));
+  assert.equal(decision(html, 2, 'drop'), 'rms-design-system-engine-acme on Component tileBar, Keep "A copy of its description" as it is.');
+  assert.equal(approved(html, 1), 'rms-design-system-engine-acme on Component tileBar, Write "When to use it, not a sibling" under ## When to use as drafts I review.');
+  // One line alone: the card is its question, nothing before it.
+  assert.match(loadChanges()({ name: 'a', file: 'a.json', drafts: [{ where: 'Purpose', text: 'X.' }] }, [], [], '<p class="cc-il-line">Its task.</p>'), /^<div class="cc-il-draft"[^>]*><div class="cc-il-draft-text"><div class="cc-il-group-decide" data-il-group="drafts">/);
   // Nothing to change: no card.
   assert.equal(loadChanges()({ name: 'chip', file: 'c.json' }, [], []), '');
 });
@@ -195,7 +202,7 @@ test('a part\'s page: what moves to its root\'s page is shown as it will read th
   const part = { name: 'tileListRow', root: 'tileList', file: 'specs/tile-list.md' };
   const html = loadChanges()({ name: 'tileListRow', file: 'specs/tile-list-row.md', drafts: [{ where: 'Purpose', text: 'One row of a tile list.' }] },
     [{ what: 'Add to tileList\'s page', part, html: '<span class="cc-il-text"><strong>tileListRow</strong>: One row of a tile list.</span>' }], []);
-  assert.deepEqual(groupsOf(html).map((g) => g.items.map((x) => x.head)), [['Purpose'], ['Add to tileList\'s page']]);
+  assert.deepEqual(groupsOf(html).map((g) => g.items.map((x) => x.head)), [['Add this line to “Purpose”?'], ['Move this page into tileList’s page?']]);
   assert.doesNotMatch(html.replace(/ data-il-\w+="[^"]*"/g, ''), /Write it in|under Parts/, 'nothing for the person to do by hand, no file to find: the decision copied says it');
   assert.equal(approved(html, 1), 'rms-design-system-engine-acme on Component tileListRow, Copy what this page says into Component tileList\'s page, under Parts, as ### tileListRow, then delete this page.');
   assert.match(tpl, /if \(x\.part\) \{ var says = /, 'it opens with what this page says it is');
@@ -210,8 +217,8 @@ test('a decision copied names the task that wrote the drafts, and the page by it
   const at = { task: 'What to do when no component fits', at: '2026-10-28' };
   const sys = loadChanges()({ action: 'review', absent: {}, system: true, drafts: [{ where: 'What to do when no component fits', text: 'Use only the system\'s components.', ...at }, { where: 'What to do when no component fits', text: 'Ask before building one.', ...at }] }, [], []);
   assert.equal(approved(sys, 0), 'rms-design-system-engine-acme on the System page, Approve all 2 drafts from the task "What to do when no component fits" (28 Oct).');
-  assert.equal(approved(loadChanges()({ name: 'Checkout', layer: 'templates', file: 't.json', drafts: [{ where: 'Rules', text: 'One primary action.' }] }, [], []), 0), 'rms-design-system-engine-acme on Template Checkout, Approve its draft.');
-  assert.equal(approved(loadChanges()({ name: 'Legend', about: { partOf: 'Pie chart' }, file: 'l.json', drafts: [{ where: 'Purpose', text: 'Names each slice.' }] }, [], []), 0), 'rms-design-system-engine-acme on Legend, part of Component Pie chart, Approve its draft.');
+  assert.equal(approved(loadChanges()({ name: 'Checkout', layer: 'templates', file: 't.json', drafts: [{ where: 'Rules', text: 'One primary action.' }] }, [], []), 0), 'rms-design-system-engine-acme on Template Checkout, Approve the draft "One primary action.".');
+  assert.equal(approved(loadChanges()({ name: 'Legend', about: { partOf: 'Pie chart' }, file: 'l.json', drafts: [{ where: 'Purpose', text: 'Names each slice.' }] }, [], []), 0), 'rms-design-system-engine-acme on Legend, part of Component Pie chart, Approve the draft "Names each slice.".');
   // Drafts from two tasks: none is named, so the decision is for all of them.
   assert.equal(approved(loadChanges()({ name: 'x', file: 'x.json', drafts: [{ where: 'Rules', text: 'A.', task: 'One' }, { where: 'Rules', text: 'B.', task: 'Two' }] }, [], []), 0), 'rms-design-system-engine-acme on Component x, Approve all 2 drafts.');
   // Nothing drafted yet on the System page: what to write, as the request it becomes.
@@ -285,8 +292,11 @@ test('no panel ever holds two sets of actions, whatever its page asks for', () =
     const parts = ilPartsIn(p, w, n, open);
     for (const row of parts.length > 1 ? parts.map((k) => ({ ...p, _part: k, _parts: parts })) : [p]) {
       const html = ilChanges(row, w, n, '', open); panels += 1;
-      assert.ok(setsIn(html) <= 1, `${row._part ?? 'the page'} of ${JSON.stringify(parts)}: ${setsIn(html)} sets of actions`);
-      assert.ok(groupsOf(html).length <= 1, `${row._part ?? 'the page'}: one group a panel`);
+      // One decision a card (the owner's, 14 December 2026): never two sets of actions in one card.
+      for (const card of String(html).split('<!--cc-wtd-->')) {
+        assert.ok(setsIn(card) <= 1, `${row._part ?? 'the page'} of ${JSON.stringify(parts)}: ${setsIn(card)} sets of actions`);
+        assert.ok(groupsOf(card).length <= 1, `${row._part ?? 'the page'}: one group a card`);
+      }
     }
   }
   assert.ok(panels > 300, 'every mix was drawn');
@@ -305,7 +315,7 @@ test('lines to fix are a row apart from those ready, and its first action takes 
   assert.deepEqual(groupsOf(fix)[0].actions, ['approve:Use the suggested wording', 'change:Change', 'drop:Drop all 2'], 'one wording is offered, and said as one');
   assert.equal(approved(fix, 0), 'rms-design-system-engine-acme on Component tile, Change the draft "Shows `showClock`." to "Shows Figma\'s `showClock`.".', 'the line with no wording offered is left for Change');
   assert.deepEqual(groupsOf(ok)[0].items.length, 1);
-  assert.equal(approved(ok, 0), 'rms-design-system-engine-acme on Component tile, Approve its draft.');
+  assert.equal(approved(ok, 0), 'rms-design-system-engine-acme on Component tile, Approve the draft "Groups content.".');
   // Nothing offered for any line: there is nothing to take, so no first action.
   assert.deepEqual(groupsOf(ilChanges({ ...p, drafts: [b] }, [], [], '', []))[0].actions, ['change:Change', 'drop:Drop']);
 });
@@ -315,7 +325,7 @@ test('the rule checks only offered are a row apart from those a person decides',
   const guard = { kind: 'guard', key: 'guard:Tile:1', rule: 'Only one Tile per screen.', proposal: 'Hold the rule as a check: At most 1 Tile.', candidates: [{ answer: 'yes', evidence: [] }] }, offered = { ...guard, key: 'guard:Tile:2', proposal: 'Hold the other rule as a check: No Tile in a Tile.', quiet: true };
   const p = { name: 'Tile', component: 'tile', file: 't.json' };
   assert.deepEqual(ilPartsIn(p, [], [], [guard, offered]), ['rules', 'checks']);
-  assert.deepEqual(groupsOf(ilChanges({ ...p, _part: 'rules' }, [], [], '', [guard, offered]))[0].actions, ['approve:Approve', 'change:Change', 'drop:Drop']);
+  assert.deepEqual(groupsOf(ilChanges({ ...p, _part: 'rules' }, [], [], '', [guard, offered]))[0].actions, ['approve:Yes', 'drop:No', 'change:Edit'], 'a rule to decide is a question');
   const checks = ilChanges({ ...p, _part: 'checks' }, [], [], '', [guard, offered]);
   assert.deepEqual(groupsOf(checks)[0].actions, ['approve:Turn it on']);
   assert.match(checks, /The engine can check one of this page's rules for you\. Turn on the check you want\./);
@@ -328,13 +338,12 @@ test('a component with no page is asked first whether it gets one, alone: what i
   const p = { action: 'missing', missingFor: 'tileHint' }, task = '<p class="cc-il-line"><strong>Write its page in the intent layer, titled as Figma names it.</strong></p>';
   assert.deepEqual(ilPartsIn(p, write, [], [add]), ['asks']);
   const asked = ilChanges(p, write, [], task, [add]);
-  assert.match(asked, /Decide whether it gets a page of its own in the intent layer\./);
+  assert.match(asked, /Its page is Tile: no page of its own\./, 'asked alone, its own card');
   assert.doesNotMatch(asked, /Write its page in the intent layer|Other changes|Read the drafted example/, 'nothing of a page not decided yet');
   assert.equal(setsIn(asked), 1);
   assert.equal(approved(asked, 0), 'rms-design-system-engine-acme on Component tileHint, Yes to "Its page is Tile: no page of its own.".');
-  // Answered, or never asked: what is to write shows, under the page's own task.
+  // Answered, or never asked: each thing to write is its own card, asked as a question.
   const open = ilChanges(p, write, [], task, []);
-  assert.match(open, /Write its page in the intent layer/);
-  assert.deepEqual(groupsOf(open)[0].items.map((x) => x.head), ['To check · Example', 'To draft · Properties']);
-  assert.equal(setsIn(open), 1);
+  assert.deepEqual(groupsOf(open).map((g) => g.items[0].head), ['Add an example?', 'Publish its properties to the shared docs?']);
+  open.split('<!--cc-wtd-->').forEach((card) => assert.equal(setsIn(card), 1));
 });

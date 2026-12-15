@@ -108,7 +108,8 @@ test('with no intent layer, a component\'s Do and don\'t and its properties in t
       const done = {}, reads = card('What the agents read');
       let src = '';
       if (reads) for (const n of reads.querySelector('.cc-row-detail-body').children) { if (n.matches('p.cc-il-line')) src = n.querySelector('strong').textContent; else if (n.matches('.cc-il-group')) done[n.querySelector('.cc-il-head').textContent] = src; }
-      const todo = card('What to do') ? card('What to do').textContent : '';
+      // One decision a card (the owner's, 14 December 2026): every What to do card, together.
+      const todo = [...m.querySelectorAll('.pg-inspect')].filter((x) => x.querySelector('.pg-inspect-head').textContent === 'What to do').map((x) => x.textContent).join(' ');
       m.querySelector('[data-panel-close]').click();
       return JSON.stringify({ done, todo });
     })()`);
@@ -120,7 +121,7 @@ test('with no intent layer, a component\'s Do and don\'t and its properties in t
     await run(`location.hash = '#c-badge'`);
     assert.ok(await waitForTrue(send, sessionId, '!!document.querySelector("#c-badge .pg-knowledge tbody tr")', { attempts: 400, tolerateErrors: true }));
     const badge = JSON.parse(await read('c-badge'));
-    assert.ok(!('Do and don\'t' in badge.done) && /Do and don't/.test(badge.todo), 'nothing written for badge: still to write');
+    assert.ok(!('Do and don\'t' in badge.done) && /do's and don'ts/.test(badge.todo), 'nothing written for badge: still to write');
     assert.equal(badge.done.Role, 'Code', 'its root a plain span: no role, read from the code');
   } finally { close(); c.kill(); }
   const tpl = templateText();

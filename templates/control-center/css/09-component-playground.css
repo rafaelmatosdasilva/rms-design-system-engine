@@ -1024,9 +1024,32 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 /* a slight grey under it, the template's own second ground (a card head's), so the task stands apart from the cards after it */   /* the last thing in it (its buttons) ends on the card's own padding, never on a margin of its own: the same space all round */   /* the same space all round: the sides' on top and at the bottom */
 .pg-inspect.cc-lead-card > .cc-row-detail-body { font-size: var(--cc-m); line-height: var(--cc-lh-read); }   /* one structure in every What to do: its sentence, its bullets, a quieter note, names in pills */
 .pg-inspect.cc-lead-card > .cc-row-detail-body > .cc-il-line:first-child, .pg-inspect.cc-lead-card > .cc-row-detail-body > p:first-child, .pg-inspect.cc-lead-card > .cc-row-detail-body > .cc-il-line:first-child :is(.cc-il-text, strong) { font-size: var(--cc-xl); line-height: var(--cc-lh-read); font-weight: var(--cc-heading-weight); color: var(--cc-text); }   /* its sentence, the task itself, one step up the template's scale */
-.pg-inspect.cc-lead-card .cc-il-points :is(.pg-par-val, .cc-il-text, .cc-il-label) { display: block; font-size: inherit; line-height: inherit; font-weight: var(--cc-text-weight); color: var(--cc-text); margin: 0; }   /* a bullet: one size, one weight, one colour */
+.pg-inspect.cc-lead-card .cc-il-points :is(.pg-par-val, .cc-il-text) { display: block; font-size: inherit; line-height: inherit; font-weight: var(--cc-text-weight); color: var(--cc-text); margin: 0; }   /* a bullet: one size, one weight, one colour */
+/* A label inside a bullet (What to write, Where) is a small caption over its text, with room above it, so each part reads apart (the owner's, 14 December 2026). */
+.pg-inspect.cc-lead-card .cc-il-points .cc-il-label { display: block; margin: var(--cc-space-m) 0 var(--cc-space-xxs); font-family: var(--cc-font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); color: var(--cc-label-colour); }
+.pg-inspect.cc-lead-card .cc-il-points .cc-il-label:first-child { margin-top: 0; }
+/* An item in What to do reads in steps (the owner's, 14 December 2026: all one size, nothing stood out): its question
+   or head first, in the heading weight, then the team's own words set apart, then what each answer does, then where
+   the engine's reason comes from, quieter. The same in every panel that has a What to do. */
+.pg-inspect.cc-lead-card .cc-il-item > strong { display: block; font-weight: var(--cc-heading-weight); color: var(--cc-text); margin-bottom: var(--cc-space-xs); }
+.pg-inspect.cc-lead-card .cc-il-item > .pg-par-val { margin-bottom: var(--cc-space-m); padding-left: var(--cc-space-s); border-left: 2px solid var(--cc-border); }
+.pg-inspect.cc-lead-card .cc-il-item > .cc-il-text + .cc-il-text { margin-top: var(--cc-space-xs); }
+.pg-inspect.cc-lead-card .cc-il-item > .cc-il-source { display: block; margin-top: var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-muted); }
+.pg-inspect.cc-lead-card .cc-il-points > .cc-il-item + .cc-il-item { margin-top: var(--cc-space-m); }
+.pg-inspect.cc-lead-card .cc-il-points .cc-il-label + .cc-name-pills, .pg-inspect.cc-lead-card .cc-il-points .cc-il-label + * { margin-top: 0; }
 .pg-inspect.cc-lead-card .cc-il-points .cc-il-item > strong:first-child { display: block; font-size: inherit; line-height: inherit; font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: 0; }   /* its head bold, the size of its words */
 .pg-inspect.cc-lead-card :is(.cc-il-source) { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); }   /* the one quieter style: a note on a bullet or over a list */
+.pg-inspect.cc-lead-card .cc-wtd + .cc-il-group-actions, .pg-inspect.cc-lead-card .cc-wtd + .cc-see { margin-top: var(--cc-space-m); }
+.pg-inspect.cc-lead-card .cc-wtd + .cc-wtd { margin-top: var(--cc-space-l); }   /* two tasks in one card (one in the code, one in Figma): each its own heading */
+.wtd-where { margin-top: calc(var(--cc-space-s) * -1); margin-bottom: var(--cc-space-l); }   /* See in Figma or See in code, under What to do, never in it */
+.wtd-where .cc-see { margin: 0; }
+.pg-inspect.cc-lead-card .cc-il-points > li.cc-wtd { display: block; list-style: none; margin: 0; color: var(--cc-text); }   /* one decision a card (the owner's, 14 December 2026): its question, why, what it would say */
+.pg-inspect.cc-lead-card .cc-wtd > .wtd-head { display: block; font-size: var(--cc-xl); line-height: var(--cc-lh-read); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.pg-inspect.cc-lead-card .cc-wtd > .wtd-part { display: block; margin-top: var(--cc-space-m); }
+.pg-inspect.cc-lead-card .cc-wtd .wtd-label { display: block; margin: 0 0 var(--cc-space-xxs); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--cc-card-label-colour, var(--cc-muted)); }
+.pg-inspect.cc-lead-card .cc-wtd .wtd-text { display: block; color: var(--cc-text); font-weight: var(--cc-text-weight); }
+.pg-inspect.cc-lead-card .cc-wtd .cc-il-source, .pg-inspect.cc-lead-card .cc-wtd .cc-il-fix { display: block; margin-top: var(--cc-space-m); }
+.pg-inspect.cc-lead-card .cc-wtd + * , .pg-inspect.cc-lead-card .cc-il-points:has(> .cc-wtd) + .cc-il-group-actions { margin-top: var(--cc-space-m); }
 .pg-inspect.cc-lead-card .cc-il-group-head > strong { font-size: var(--cc-m); font-weight: var(--cc-heading-weight); color: var(--cc-text); }   /* a section's heading, where a card has several */
 .cc-row-detail-body { padding: var(--cc-space-s) var(--cc-cell-x); overflow-wrap: anywhere; font-size: var(--cc-m); line-height: var(--cc-lh-read); }
 /* One style in every panel: running text muted; what names something (a title, a label, a table's heading, a link, a

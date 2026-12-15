@@ -204,7 +204,16 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   assert.equal(yes.ruleKind, 'guard');
   assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
   // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
-  assert.equal(of(/field-gap/).title, 'The space between a label and its field');
+  assert.equal(of(/field-gap/).title, 'Gap');
+  // A short title: a token's rule by its token, a known check by what it is about, in a few plain words.
+  const t = (proposal, page = 'Chip') => decisionsFrom({ answered: { [`guard:${page}:t`]: { answer: 'no', proposal, at: '2026-12-07T10:00:00.000Z' } } })[0].title;
+  assert.equal(t('Hold the rule “Token descriptions: `--advanced-chip-border-hover-color`: the colour of the border while hovered” as a check: chip never takes state="selected".'), 'Border hover color');
+  // The page's own words at the token's start go: a chip-group token on Chip Group says its own part.
+  assert.equal(t('Hold the rule “Token descriptions: `--chip-group-border-color`: the line around” as a check: chip never takes state="selected".', 'Chip Group General'), 'Border color');
+  assert.equal(t('Hold the rule “Keep it calm” as a check: chip never takes state="selected".'), 'Never selected state');
+  assert.equal(t('Hold the rule “Keep it calm” as a check: chip never contains toolbar.'), 'No toolbar inside');
+  assert.equal(t('Hold the rule “Keep it calm” as a check: chip always has `label`.'), 'Always has a label');
+  assert.equal(t('Hold the rule “Keep it calm” as a check: At most 1 chip on one screen.'), 'At most one chip per screen');
   // What was decided, said for a person: the check in words, and what it means from now on.
   assert.equal(of(/field-gap/).decided, 'Nothing checks this automatically. The rule says the gap value is never set by hand on a field, and it is left to the people and agents who read it.');
   assert.equal(of(/One field a row/).decided, 'Checked on every change from now on: At most 1 field in a row. A change that breaks it is flagged.');
@@ -215,18 +224,18 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   // "Don't:" is said with what it forbids.
   assert.equal(of(/without a label/).title, 'Don\'t open it without a label');
   // A token's name inside the sentence is said as words.
-  assert.equal(of(/readable width/).title, 'Treat field max width as a readable width');
+  assert.equal(of(/readable width/).title, 'Max width not set by hand');
   // Code is said as words: an aside in brackets goes, a camelCase name is spelled out, a file's ending is dropped.
   assert.equal(of(/lastSavedAt/).title, 'The colour of the time');
   assert.match(of(/lastSavedAt/).rule, /\(`lastSavedAt\.timestamp`\)/);
   // What agents are told stays the proposal's own words.
   assert.match(of(/One field a row/).what, /^Yes: Hold the rule “One field a row/);
   // Two rules of one page that open alike take their next sentence.
-  assert.equal(of(/sits above/).title, 'Keep one label. It sits above');
-  assert.equal(of(/never wraps/).title, 'Keep one label. It never wraps');
+  assert.equal(of(/sits above/).title, 'Keep one label, sits above');
+  assert.equal(of(/never wraps/).title, 'Keep one label, never wraps');
   // One rule written on two pages keeps one name, and never the page's: the table's Affects column says which.
   const twice = list.filter((d) => /inline error/.test(d.what));
-  assert.deepEqual(twice.map((d) => d.title), ['Use an inline error', 'Use an inline error']);
+  assert.deepEqual(twice.map((d) => d.title), ['Never negative status', 'Never negative status']);
   assert.deepEqual(twice.map((d) => d.page).sort(), ['Chip', 'Field']);
   for (const d of list) assert.doesNotMatch(d.title, /:|--|`/);
   for (const d of list) assert.doesNotMatch(d.title, /…/, 'a title is never cut short');

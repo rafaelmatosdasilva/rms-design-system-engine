@@ -389,7 +389,8 @@
   function navMark(id) { return '<svg class="cc-nav-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (NAV_MARK[id] || (/^template-/.test(id) ? NAV_MARK.templates : NAV_MARK.component)) + '</svg>'; }
   // A decision's mark, to tell approve, change and drop apart at a glance. Set here, before any page is drawn, so every
   // page has them.
-  var DECIDE_MARK = { approve: '<path d="m3 8.5 3.2 3L13 4.5"/>', change: '<path d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5V10.5Z"/><path d="m9 4 3 3"/>', drop: '<path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 9h6.6l.7-9"/>' };
+  // Drawn as the menu's marks are, a circle for yes and no (the owner's, 14 December 2026).
+  var DECIDE_MARK = { approve: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.2 1.8 1.8 3.4-3.7"/>', change: '<path d="M10.8 2.7a1.6 1.6 0 0 1 2.3 2.3L5.6 12.5l-3 .8.8-3Z"/><path d="m9.6 3.9 2.3 2.3"/>', drop: '<circle cx="8" cy="8" r="6.25"/><path d="m5.9 5.9 4.2 4.2M10.1 5.9l-4.2 4.2"/>' };
   function decideMark(k) { return DECIDE_MARK[k] ? '<svg class="cc-decide-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + DECIDE_MARK[k] + '</svg>' : ''; }
   // What every request copied from the guide starts with: the system's own command (control-center-gen.mjs → engineCommand),
   // with no agent's prefix. Every agent the engine runs in takes it as written: Claude Code's and Codex's hooks route a
@@ -617,8 +618,29 @@
     if (!html) return '';
     // A card with nothing to say (a dash, or no words at all) is left out, never shown empty (the owner's, 1 December 2026).
     if (!opts.see && /^\s*(—|-|–)?\s*$/.test(String(html).replace(/<[^>]*>/g, ''))) return '';
-    return '<div class="pg-inspect cc-token-card' + (head === 'What to do' || opts.lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + (head && head.html ? head.html : esc(head)) + '</div>' +
-      (opts.bare ? html + (opts.see || '') : '<div class="cc-row-detail-body">' + html + (opts.see || '') + '</div>') + '</div>';
+    // What to do holds only what to do and its buttons: its See in Figma or See in code sit under the card, never in it
+    // (the owner's, 14 December 2026).
+    var lead = head === 'What to do' || opts.lead, below = lead && opts.see ? '<div class="wtd-where">' + opts.see + '</div>' : '';
+    return '<div class="pg-inspect cc-token-card' + (lead ? ' cc-lead-card' : '') + '"><div class="pg-inspect-head">' + (head && head.html ? head.html : esc(head)) + '</div>' +
+      (opts.bare ? html + (below ? '' : opts.see || '') : '<div class="cc-row-detail-body">' + (head === 'What to do' ? wtdFrom(html) : html) + (below ? '' : opts.see || '') + '</div>') + '</div>' + below;
+  }
+  // One decision or task a card, for the person who reads it (the owner's, 14 December 2026): its first sentence is the
+  // heading, what follows it one line under it, the buttons after. A card already in that shape (cc-wtd) is left as it is.
+  function wtdFrom(html) {
+    var h = String(html || '');
+    if (/class="[^"]*\bcc-wtd\b/.test(h) || /cc-il-group|cc-il-draft|cc-il-points|cc-il-label|cc-cx-ways/.test(h)) return h;
+    var m = /^\s*(?:<p class="cc-il-line">|<div class="cc-il-line">)?(?:<span class="cc-il-text">)?([\s\S]*?)(?:<\/span>)?(?:<\/p>|<\/div>)?(\s*<(?:div class="cc-il-group-actions"|p class="cc-see")[\s\S]*)?$/.exec(h);
+    if (!m) return h;
+    // Several tasks, each a block of its own (one in the code, one in Figma): each its own heading.
+    var blocks = /^\s*<div>[\s\S]*<\/div>\s*$/.test(m[1]) ? Array.from(m[1].matchAll(/<div>([\s\S]*?)<\/div>/g), function (b) { return b[1]; }) : [m[1]];
+    if (blocks.some(function (t) { return /<(p|div|ul|li)\b/.test(t); })) return h;
+    var one = function (t) {
+      var cut = -1, re = /[.!?](?=\s+[A-Z<“"])/g, x;
+      while ((x = re.exec(t))) { var pre = t.slice(0, x.index + 1); if ((pre.match(/<[a-z]/g) || []).length === (pre.match(/<\//g) || []).length) { cut = x.index + 1; break; } }
+      var first = cut < 0 ? t : t.slice(0, cut), rest = cut < 0 ? '' : t.slice(cut).trim();
+      return '<div class="cc-wtd"><span class="wtd-head">' + first.trim() + '</span>' + (rest ? '<span class="wtd-part"><span class="wtd-text">' + rest + '</span></span>' : '') + '</div>';
+    };
+    return blocks.map(one).join('') + (m[2] || '');
   }
   // The components a token is used by, as the Status table shows them: whether Figma has each (Found) and the code (Built), and an
   // arrow to its page (one only in Figma has none to open).

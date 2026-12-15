@@ -729,8 +729,9 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`[...document.querySelectorAll('.cc-section:not([hidden]) table a[href^="#"]')].filter((a) => !a.closest('thead, .cc-tip, .pg-preview, .pg-frame, .pg-variants, .pg-anat-wrap, .cc-showroom, .cc-thumb') && !(a.classList.contains('cc-btn--s') && a.querySelector('svg'))).length`), 0, 'every link in a table is a link pill');
     // What it is, when to use it, Do and don't, its role, an example and its stage (a task when the team has set none):
     // what is still to write, and how, in the row's panel.
-    assert.match(docPanel, /What to do[\s\S]*Stage/);
-    assert.match(docPanel, /(Points to cover|How to write it)/);
+    // Each asked as a question for who decides, with why: how to write it goes to the agent with the answer.
+    assert.match(docPanel, /What to do[\s\S]*Mark this component as \w+\?/);
+    assert.match(docPanel, /Say when to use it\?An agent picks it for the wrong job\./);
     assert.match(await run(areaSays('#c-chip', 'docs')), /^Documentation, (Review|Missing)$/, 'its tab says its Status state, as Parity and Accessibility do');
     assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-knowledge').textContent`), /Not written yet|You in Figma/, 'what is written and what to do: in the panel only');
     // The menu: three lines named Menu, first in the page's top bar on a smaller screen, and a worded Close menu; on a

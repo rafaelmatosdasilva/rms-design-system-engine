@@ -214,7 +214,7 @@ test('on the Construction page each row is a rule, a decision included: never a 
   const page = tpl.slice(tpl.indexOf('var RULE_AREA = {'), tpl.indexOf('if (DATA.construction)') + 16000);
   assert.doesNotMatch(page, /shared, or made for each component\?/);
   // The two ways a family is built are said as what most of it does, with the other beside it: the panel suggests one.
-  assert.match(page, /Choose one way to build every component\. The others then change to match\./);
+  assert.match(page, /wtd\('Which way should every component be built\?', esc\('The others then change to match\.'\)\)/);
   assert.match(page, /copyBtn\(k \? 'change' : 'approve', \(k \? '' : 'Suggested: '\) \+ WAY_HEAD\[w\.way\]/);
   // Five areas, each holding more than a row or two, and none of them a side: Code and Products are gone, a Figma
   // variable and a style are both Tokens, and the rest of how a component is built inside is Structure.

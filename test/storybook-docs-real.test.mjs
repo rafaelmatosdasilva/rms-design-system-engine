@@ -104,11 +104,12 @@ for (const SB of STORYBOOKS) describe(SB.name, () => {
       assert.ok(await waitForTrue(send, sessionId, `!!${row}`, { attempts: 200, intervalMs: 50 }), 'its row');
       await ev(`${row}.click()`);
       const panel = `([...document.querySelectorAll('aside, [class*="panel"]')].filter((x) => x.offsetParent && /What to do/i.test(x.innerText)).pop() || { innerText: '' }).innerText`;
-      assert.ok(await waitForTrue(send, sessionId, `/Change · Its Storybook/i.test(${panel})`, { attempts: 200, intervalMs: 50 }), (await ev(panel)).slice(0, 3000));
+      assert.ok(await waitForTrue(send, sessionId, `/Change this note in its Storybook\?/i.test(${panel})`, { attempts: 200, intervalMs: 50 }), (await ev(panel)).slice(0, 3000));
       const said = await ev(panel);
       assert.match(said, /Label, a different default\. Storybook says Go, and the code says Continue/);
       assert.match(said, /Decide which side is right, then change the story in stories\/Button\.stories\.js, or the component, so the two say the same\./, 'with Figma in it, a person decides');
-      assert.doesNotMatch(said, /To draft · Its Storybook/i, 'a disagreement is never a draft');   // labels are drawn in capitals, which innerText keeps
+      assert.doesNotMatch(said, /To draft · Its Storybook/i, 'a disagreement is never a draft');
+      assert.match(said, /THE NOTE\s+Label, a different default/i, 'the note as it is, never as what it would say');   // labels are drawn in capitals, which innerText keeps
       close();
     } finally { c.kill(); await server.close(); }
   });

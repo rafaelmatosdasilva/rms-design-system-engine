@@ -98,7 +98,7 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // and each widens to its longest words, so a long name never runs under the next column
   assert.match(tpl, /fitCol\('cc-dec-affects', list\.map\(aboutOf\)\) \+ fitCol\('cc-dec-kind', list\.map\(decKind\)\)/);
   assert.match(tpl, /calc\(' \+ n \+ 'ch \+ var\(--cc-space-m\) \* 2\)/);
-  assert.match(tpl, /guard: \{ choice: 'Automatic check', ruledOut: 'No automatic check' \}/);
+  assert.match(tpl, /guard: \{ choice: 'Checked on every change', ruledOut: 'Not checked automatically' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
   assert.match(tpl, /\+ panelCard\('Outcome', line\(decKind\(d\)\)\)/);
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
@@ -114,9 +114,9 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
 
 test('the Decisions page finds a name in its Affects list: a search in the list itself, the shared filter bar\'s', () => {
   const tpl = templateText();
-  assert.match(tpl, /\{ key: 'affects', label: 'Affects', order: \['The system'\], find: true \}/);
+  assert.match(tpl, /\{ key: 'affects', label: 'Affects', multi: true, order: \['The system'\], find: true \}/);
   // Who decided is a filter too, with its own search, and shown only when more than one person decided.
-  assert.match(tpl, /\{ key: 'by', label: 'Decided by', find: true \}/);
+  assert.match(tpl, /\{ key: 'by', label: 'Decided by', multi: true, find: true \}/);
   assert.match(tpl, /data-f-by="' \+ esc\(d\.by \|\| 'Not known'\)/);
   // The field is the combobox and the values its listbox, so the list holds options only.
   assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find>[^\n]*<\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
@@ -128,4 +128,22 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   // The keys move through what the search leaves. All is no result: it goes while something is typed.
   assert.match(tpl, /if \(w && \(k === 0 \|\| !findsIn\(o\.firstElementChild\.textContent, w\)\)\) o\.setAttribute\('data-find-out', ''\)/);
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);
+});
+
+test('the Decisions page holds only what a person comes for: the team’s decisions and the rules now checked', () => {
+  const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  // A rule the team chose not to check is left off the page and off a component's Decisions area.
+  assert.match(tpl, /var listed = rows\.filter\(function \(d\) \{ return !quiet\(d\); \}\);/);
+  assert.match(tpl, /return decComp\(d\) === name && !\(d\.ofRule && d\.reads === 'ruledOut'\);/);
+  // With no decision of the team yet, the page says how to record one.
+  assert.match(tpl, /No decision of the team is recorded yet\.<\/strong> Tell your agent what was decided and why, or add a decision record to your docs\./);
+  // The rule's own answer is said on its Documentation page, with who and when.
+  assert.match(tpl, /' Not checked automatically: the team chose to keep it as written guidance' \+ \(who \? ' \(' \+ who \+ '\)' : ''\) \+ '\.'/);
+  assert.doesNotMatch(tpl, /data-dec-sum|data-dec-group|label: 'Not checked'/);
+});
+
+test('a rule offered as a check is asked in plain words, never with the file a yes is written into', () => {
+  const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  assert.match(tpl, /\['If yes, on every change the engine checks that ' \+ x\.inWords \+ '\.', 'If no, it stays written guidance and is not asked again\.'\]/);
+  assert.match(tpl, /filter\(function \(w\) \{ return !\/\^\(The edit check can hold it\|A yes writes it into\)\/\.test\(w\); \}\)/);
 });
