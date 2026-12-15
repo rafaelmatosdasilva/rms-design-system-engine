@@ -12,6 +12,18 @@ const SHARD = fileURLToPath(new URL('./shard.mjs', import.meta.url));
 
 const wf = readFileSync(new URL('../.github/workflows/tests.yml', import.meta.url), 'utf8');
 
+// Twenty jobs run at a time for the whole account, and a pull request starts about twenty-two. After every merge main
+// ran the whole suite on both systems, a third of all machine time (13 to 15 December 2026), also for a merge another
+// followed within minutes. Main's runs are one group: the one running is never cancelled, so main always gets a
+// result, and of the merges that arrive meanwhile only the newest waits.
+test('of the merges that arrive while main is being tested, only the newest runs next', () => {
+  for (const f of ['tests.yml', 'windows.yml']) {
+    const y = readFileSync(new URL(`../.github/workflows/${f}`, import.meta.url), 'utf8');
+    assert.match(y, /\n {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.number \|\| github\.event_name == 'push' && github\.ref_name \|\| github\.sha \}\}\n/, `${f}: a pull request by its number, main's merges together, a run by hand on its own`);
+    assert.match(y, /\n {2}push:\n {4}branches: \[main\]\n/, `${f}: the only pushes that start it are main's`);
+  }
+});
+
 test('a change runs the suite once, and main runs it for itself', () => {
   // `push:` on every branch beside `pull_request:` ran the whole suite twice for the same commit, and the merge
   // waited for both: two runs of about fifteen minutes each. Every other workflow here already limits its push.
