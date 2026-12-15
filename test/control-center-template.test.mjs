@@ -102,6 +102,12 @@ test('a prop both sides agree on is a control with Figma\'s label and the code\'
   assert.equal(v.notAgreed.line, 'Left off this page until Figma and the code agree: 2 values where Figma and the code differ and 1 component the code does not have yet (field). Each one is on the Status page, with who does it and what to do.');
 });
 
+test('the values left off are said by kind: a token counted in each mode it differs in, apart from a component\'s', () => {
+  const rows = [row('button', 'Disabled', 'disabled', 'match')];
+  const v = agreedView({ propsSnap: { button: propsSnap.button }, rows, agreedRecord: { facts: { 'button/height': { figma: '32px', code: '36px' } } }, check: { passVars: [], fail: [{ token: 'a' }, { token: 'b' }], aliasFail: [] } });
+  assert.match(v.notAgreed.line, /: 1 component value and 2 token values \(each mode counted\) where Figma and the code differ/);
+});
+
 test('a recorded value that moved on one side is not agreed; nothing left says so', () => {
   const rows = [row('button', 'Disabled', 'disabled', 'match')];
   const moved = agreedView({ propsSnap: { button: propsSnap.button }, rows, agreedRecord: { facts: { 'button/height': { figma: '32px', code: '36px' } } } });

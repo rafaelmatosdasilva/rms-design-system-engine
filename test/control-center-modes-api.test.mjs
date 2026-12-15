@@ -51,6 +51,9 @@ defineProps({ label: String, icon: String, buttonSize: { type: String, default: 
   assert.equal(api.props.params.type, 'object');
   assert.deepEqual([...extractTypes('x: Stringy, y: Boolean')], [['y', 'boolean']]);
   assert.deepEqual(extractDocumented('@size {String} can be [s, m(default), l]').get('size'), { type: 'string', options: ['s', 'm', 'l'], default: 'm' });
+  assert.deepEqual(extractDocumented('@status {String} Toast type (info, success, negative, alert)').get('status'), { type: 'string', description: 'Toast type', options: ['info', 'success', 'negative', 'alert'] }, 'words listed in parentheses are its values');
+  assert.deepEqual(extractDocumented('@gap {String} the space (optional)').get('gap'), { type: 'string', description: 'the space (optional)' }, 'one word in parentheses is an aside');
+  assert.deepEqual(extractDocumented('@range {Number} the bounds (min, max)').get('range'), { type: 'number', description: 'the bounds (min, max)' }, 'only a prop that takes words reads them as values');
 });
 
 test('each prop only the code\'s API takes is a Playground control and a case drawn, named as Figma names it when Figma has it', () => {

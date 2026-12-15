@@ -628,14 +628,14 @@
   // window: one implementation, the page's and a component's Products area alike (the owner's, 13 December 2026: the
   // area the same view as the page, in both ways of seeing it). LIST: the products shown.
   function productsView(sec, LIST) {
-    var stateOf = function (x) { return !x.uses || !x.latest ? 'unknown' : x.behind ? 'behind' : 'current'; };
+    var stateOf = function (x) { return !x.uses || !x.latest || x.latestStale ? 'unknown' : x.behind ? 'behind' : 'current'; };
     var RELEASE = { behind: ['differs', 'Behind'], current: ['match', 'Up to date'], unknown: ['figma', 'Not known'] };
     var line = function (t) { return '<p class="cc-il-line">' + t + '</p>'; };
     var used = function (x) { return x.components.filter(function (c) { return !c.figmaOnly; }); };
     var releaseHTML = function (x) { var st = stateOf(x); return parDot(RELEASE[st][0], RELEASE[st][1]); };
     var dotOnly = function (x) { var r = RELEASE[stateOf(x)]; return '<span class="pg-par-status pg-par--' + r[0] + '" title="' + esc(r[1]) + '"><span class="pg-par-sign" aria-hidden="true"></span><span class="cc-hidden-text">' + esc(r[1]) + '</span></span>'; };
     // The release it builds with, and the newest beside it when it is behind.
-    var versionHTML = function (x) { return x.uses ? esc(x.uses + (x.behind ? ' (newest ' + x.latest + ')' : '')) : '<span class="pg-dim">Not known</span>'; };
+    var versionHTML = function (x) { return x.uses ? esc(x.uses + (x.latestStale ? ' (from an earlier read of the releases: a newer one may be out)' : x.behind ? ' (newest ' + x.latest + ')' : '')) : '<span class="pg-dim">Not known</span>'; };
     // Open it, as an icon beside the arrow, on a row and on a card alike (the owner's, 9 December 2026).
     // The open icon and the arrow, one set for a row and a card alike: the row's own actions, lit as a row's are.
     var actsHTML = function (x, i) { return '<span class="cc-cell-acts">' + previewHTML(x, i) + '<span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></span>'; };
