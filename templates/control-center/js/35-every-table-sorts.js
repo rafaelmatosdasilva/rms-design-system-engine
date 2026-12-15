@@ -12,7 +12,9 @@
   var SORT_COLL = typeof Intl !== 'undefined' && Intl.Collator ? new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }) : null;
   function sortHeadRow(t) { return t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1] : null; }
   function sortWidth(t) { var r = sortHeadRow(t), n = 0; if (r) Array.prototype.forEach.call(r.cells, function (c) { n += c.colSpan || 1; }); return n; }
-  function sortCellAt(tr, col) { var at = 0; for (var i = 0; i < tr.cells.length; i++) { var c = tr.cells[i], span = c.colSpan || 1; if (col < at + span) return c; at += span; } return null; }
+  // A row under cells it shares with the row above (rowspan: History's rows of one moment) names its cells' columns
+  // (data-cols on the row, data-col on each cell): counted by place, its first cell would read as the table's first column.
+  function sortCellAt(tr, col) { if (tr.hasAttribute('data-cols')) { for (var j = 0; j < tr.cells.length; j++) if (+tr.cells[j].getAttribute('data-col') === col) return tr.cells[j]; return null; } var at = 0; for (var i = 0; i < tr.cells.length; i++) { var c = tr.cells[i], span = c.colSpan || 1; if (col < at + span) return c; at += span; } return null; }
   function sortColOf(th) { var at = 0, r = th.parentNode; for (var i = 0; i < r.cells.length; i++) { if (r.cells[i] === th) return at; at += r.cells[i].colSpan || 1; } return -1; }
   function sortValueOf(td) {
     if (!td) return '';

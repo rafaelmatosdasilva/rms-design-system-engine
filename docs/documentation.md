@@ -898,7 +898,12 @@ The control center shows them in **Activity** (its address is `#history`): one t
   - **Somebody else brought it in:** *Done by* the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
   - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Done by the schedule*.
   - **An account:** a host's merge button, an app or an access token's bot is said as *a pipeline*, never as if it were a person.
-  - **A read of Figma:** the designers who saved Figma versions since the read before come first, then whoever ran the read. Figma keeps each version with its author, so this needs `FIGMA_TOKEN`; a read through the session's Figma tool names nobody rather than guessing.
+  - **A read of Figma:** each component's row names the designers who changed that component in Figma, never whoever ran the read or rebuilt the control center. A read only brings the change in.
+    - Figma keeps a version at every save, each with its author, but never says which component a save changed. The engine compares the component across the versions saved since the read before and credits the people whose versions changed it.
+    - When one person saved every version, they are named without any extra read.
+    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), everyone who saved the file in that window is named instead.
+    - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
+    - When a read brings in changes by different people, each component's row shows its own people.
   - **A name only**, never an address: the guide is shared with the whole team.
 
 The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
