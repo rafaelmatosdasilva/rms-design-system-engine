@@ -3,11 +3,11 @@
 // and evaluates end to end.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { budget, tempDir, standIn } from './helpers.mjs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles, evaluateLarge, SLICE_CHARS } from '../lib/cdp.mjs';
+import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles, evaluateLarge, SLICE_CHARS, stillRunning, forceEnd } from '../lib/cdp.mjs';
 
 const none = () => null;
 
@@ -213,4 +213,23 @@ test('a slice never ends between the two halves of a character, and a page that 
   for (const slice of [2, 3, 4]) assert.equal(await evaluateLarge(page(text), 's', JSON.stringify(text), { slice }), text, `slice ${slice}`);
   await assert.rejects(() => evaluateLarge(page('x'.repeat(10), { failAt: 3 }), 's', JSON.stringify('x'.repeat(10)), { slice: 3 }), /no answer/);
   assert.ok(SLICE_CHARS * 6 < 4 * 1024 * 1024, 'a slice stays under the limit even with every character escaped');
+});
+
+// Windows gives an ended process's id to the next process that starts. Chrome that had already ended was force-ended
+// again by its old id, which by then was another test's check: three accessibility tests failed at once on CI with
+// nothing printed (13 and 14 December 2026). Firefox was already ended only while running; Chrome now is too.
+test('on Windows a browser is force-ended by its id only while it is still running', () => {
+  const calls = [], run = (cmd, args) => { calls.push([cmd, ...args]); };
+  const running = { pid: 4321, exitCode: null, signalCode: null };
+  assert.equal(stillRunning(running), true);
+  assert.equal(forceEnd(running, { platform: 'win32', run }), true);
+  assert.deepEqual(calls, [['taskkill', '/pid', '4321', '/F']]);
+  for (const ended of [{ pid: 4321, exitCode: 0, signalCode: null }, { pid: 4321, exitCode: null, signalCode: 'SIGTERM' }, { pid: undefined, exitCode: null, signalCode: null }, null]) {
+    assert.equal(stillRunning(ended), false);
+    assert.equal(forceEnd(ended, { platform: 'win32', run }), false);
+  }
+  assert.equal(forceEnd(running, { platform: 'linux', run }), false, 'a signal ends it elsewhere');
+  assert.equal(calls.length, 1, 'an id no longer the browser\'s is never ended');
+  // Both browsers go through it: no taskkill of their own.
+  for (const f of ['cdp.mjs', 'bidi.mjs']) assert.equal(readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8').split("'taskkill'").length - 1, f === 'cdp.mjs' ? 1 : 0, f);
 });
