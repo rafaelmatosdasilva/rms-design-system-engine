@@ -1228,8 +1228,9 @@ Every check is proved on a mistake planted on purpose, but that says nothing abo
 - **What each line holds.** The part the check belongs to and what it finds, in the same words as `node lib/feature-checks.mjs`; how many times it found something in the last run that ran it, and when; how many runs ran it and everything it found across them; and the last 20 runs, each with its count.
 - **Zero counts too.** A check that ran and found nothing is kept with 0, so the file answers which checks fire on every run, which fire now and then, and which have never fired on your system.
 - **Every feature.** The checks each feature registers, the construction grammar's rules, each parity gate (its finding lines, 0 when it passes) and each kind of accessibility issue, from the browser and from the code.
-- **Nothing leaves your computer.** No number is sent anywhere. The file holds only the engine's own names for its checks and the counts, never a name or a value from your project.
+- **Nothing is sent to anyone.** The engine sends no number anywhere. The file holds only the engine's own names for its checks and the counts, never a name or a value from your project.
 - **In the control center.** The same list, most found first, is part of the data the control center is built with.
+- **Beside the published page.** When your team publishes its control center, the publishing job's copy step (`control-center-files.mjs`) puts the file next to the page, as `data/check-fires.json`. A job that starts from a fresh checkout can fetch it back into `.design-system-engine-out/` before it builds, so a page built without running the audit still carries the counts.
 - **Turning it off.** `DESIGN_SYSTEM_ENGINE_NO_FIRES=1`. A folder the engine has never written to is left as it was.
 
 ### A rule that reached zero stays at zero
