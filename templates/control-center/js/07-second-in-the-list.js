@@ -72,7 +72,9 @@
   var DEC_MARK_SVG = navMark('decisions').replace('class="cc-nav-mark"', 'class="cc-dec-mark-icon"');
   var DEC_MARK = {
     // The decisions about a component that name one of its props, by its label or its code name, or one of its options.
-    forProp: function (comp, p) { return DEC_ALL.filter(function (d) { return decHolds(d) && decComp(d) === comp && ([p.label, p.prop].some(function (n) { return n && decSays(d, n); }) || (p.options || []).some(function (o) { var l = String(o.label || ''); return l.length > 2 && !DEC_PLAIN[l.toLowerCase()] && decSays(d, l); })); }); },
+    // Never an answer on a rule (ofRule), as for a token: it is about the component whose page the rule is on, and only
+    // quotes what the rule names, so it would mark every prop the rule happens to say.
+    forProp: function (comp, p) { return DEC_ALL.filter(function (d) { return decHolds(d) && !d.ofRule && decComp(d) === comp && ([p.label, p.prop].some(function (n) { return n && decSays(d, n); }) || (p.options || []).some(function (o) { var l = String(o.label || ''); return l.length > 2 && !DEC_PLAIN[l.toLowerCase()] && decSays(d, l); })); }); },
     // The decisions that name a token by its name in the code or in Figma: a name of one word is too common to count.
     // Only a decision about the token itself (the owner's, 14 December 2026): never an answer on a rule (ofRule), which
     // only quotes what the rule names, and never a name that stands only inside words the decision quotes (“…”, a quote cut short included).

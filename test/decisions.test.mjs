@@ -2,7 +2,7 @@
 // written by the engine, so every test is about reading and about what an agent is told before it proposes again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decisionsFrom, decisionView, ruledOutLines, decisionsMarkdown, writtenDecisions, gatherDecisions, KINDS } from '../lib/decisions.mjs';
+import { decisionsFrom, decisionView, ruledOutLines, decisionsMarkdown, writtenDecisions, gatherDecisions, KINDS, pageOf, pageSaid, layerPagesOf } from '../lib/decisions.mjs';
 import { makeFixture } from './helpers.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -182,8 +182,9 @@ test('an answer on a rule of the intent layer says so (ofRule): it quotes the ru
   assert.equal(by(/Large size/).ofRule, undefined);
 });
 
-test('an answer on a rule is titled for a person: the rule\'s first real sentence, no heading, no code name, never what it affects', () => {
+test('an answer on a rule is titled for a person: the rule\'s first real sentence, no heading, no code name, never what it affects, and what became of it in a field of its own', () => {
   const at = '2026-12-07T10:00:00.000Z';
+  const N = ' token';
   const list = decisionsFrom({ answered: {
     'guard:Chip:a1': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
     'guard:Field:a2': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
@@ -199,17 +200,20 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   const of = (re) => list.find((d) => re.test(d.what));
   const yes = of(/One field a row/);
   assert.equal(yes.title, 'One field a row');
+  assert.equal(yes.outcome, 'Checked on every change');
   assert.equal(yes.rule, 'One field a row');
   assert.equal(yes.proposed, 'At most 1 field in a row');
   assert.equal(yes.ruleKind, 'guard');
   assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
+  assert.equal(of(/Keep it tidy/).outcome, 'Not rewritten');
   // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
-  assert.equal(of(/field-gap/).title, 'Gap');
+  assert.equal(of(/field-gap/).title, 'Gap token', 'a rule that describes one token says so');
+  assert.equal(of(/field-gap/).outcome, 'Not checked automatically');
   // A short title: a token's rule by its token, a known check by what it is about, in a few plain words.
   const t = (proposal, page = 'Chip') => decisionsFrom({ answered: { [`guard:${page}:t`]: { answer: 'no', proposal, at: '2026-12-07T10:00:00.000Z' } } })[0].title;
-  assert.equal(t('Hold the rule “Token descriptions: `--advanced-chip-border-hover-color`: the colour of the border while hovered” as a check: chip never takes state="selected".'), 'Border hover color');
+  assert.equal(t('Hold the rule “Token descriptions: `--advanced-chip-border-hover-color`: the colour of the border while hovered” as a check: chip never takes state="selected".'), `Border hover color${N}`);
   // The page's own words at the token's start go: a chip-group token on Chip Group says its own part.
-  assert.equal(t('Hold the rule “Token descriptions: `--chip-group-border-color`: the line around” as a check: chip never takes state="selected".', 'Chip Group General'), 'Border color');
+  assert.equal(t('Hold the rule “Token descriptions: `--chip-group-border-color`: the line around” as a check: chip never takes state="selected".', 'Chip Group General'), `Border color${N}`);
   assert.equal(t('Hold the rule “Keep it calm” as a check: chip never takes state="selected".'), 'Never selected state');
   assert.equal(t('Hold the rule “Keep it calm” as a check: chip never contains toolbar.'), 'No toolbar inside');
   assert.equal(t('Hold the rule “Keep it calm” as a check: chip always has `label`.'), 'Always has a label');
@@ -239,4 +243,76 @@ test('an answer on a rule is titled for a person: the rule\'s first real sentenc
   assert.deepEqual(twice.map((d) => d.page).sort(), ['Chip', 'Field']);
   for (const d of list) assert.doesNotMatch(d.title, /:|--|`/);
   for (const d of list) assert.doesNotMatch(d.title, /…/, 'a title is never cut short');
+});
+
+test('an answer on a page of the layer is about the component that page documents, else what the page is', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+  const pages = { 'Stamp Round': { component: 'stampRound', about: 'Components' }, 'Empty States': { component: null, about: 'Patterns' } };
+  const list = decisionsFrom({ pages, answered: {
+    'guard:Stamp Round:a1': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--advanced-stampRound-edge-press-color`: the edge while pressed” as a check: --advanced-stampRound-edge-press-color is never written on stampRound.', at },
+    'rewrite:Empty States:a2': { answer: 'yes', proposal: 'Rewrite the rule “Say why it is empty” as: An empty list says why, and what to do next', at },
+    'fix:Stamp Round:stampRim': { answer: 'yes', proposal: 'Keep it: it names src/stamp/Rim.vue, a part in the code.', at },
+    'review:Stamp Round': { answer: 'yes', proposal: 'It still holds', at },
+    'guard:Nowhere:a3': { answer: 'no', proposal: 'Hold the rule “Keep it calm” as a check: chip always has `label`.', at },
+  } });
+  const of = (re) => list.find((d) => re.test(d.what));
+  // Never "System" for a rule written on one component's page: its Affects column and its component's Decisions area name it.
+  assert.equal(of(/edge-press/).component, 'stampRound');
+  assert.equal(of(/Rim\.vue/).component, 'stampRound');
+  assert.equal(of(/page confirmed/).component, 'stampRound');
+  // A page that documents no component says what it is.
+  assert.equal(of(/empty list/).component, null);
+  assert.equal(of(/empty list/).about, 'Patterns');
+  // A page the layer no longer has keeps its name and no subject the engine cannot tell.
+  assert.equal(of(/Keep it calm/).component, null);
+  assert.equal(of(/Keep it calm/).page, 'Nowhere');
+  assert.equal(of(/Keep it calm/).about, undefined);
+  // What became of the rule is a field of its own, for every reader of the data: the title alone lost the no.
+  assert.equal(of(/edge-press/).title, 'Edge press color token');
+  assert.equal(of(/edge-press/).outcome, 'Not checked automatically');
+  assert.equal(of(/empty list/).title, 'Say why it is empty');
+  assert.equal(of(/empty list/).outcome, 'Rewritten');
+  // A kept name says which one: "Keep it" said nothing of what was kept.
+  assert.equal(of(/Rim\.vue/).title, 'Keep stampRim: it names src/stamp/Rim.vue, a part in the code.');
+});
+
+test('a page\'s name says a last word twice once, and a name with a colon of its own is read whole', () => {
+  assert.equal(pageSaid('Select Plain Plain'), 'Select Plain');
+  assert.equal(pageSaid('Field Search search'), 'Field Search');
+  assert.equal(pageSaid('Tab Tab'), 'Tab Tab', 'a name of two words is the team\'s own');
+  assert.equal(pageSaid('Stamp Round'), 'Stamp Round');
+  assert.equal(pageOf('fix:Product Page: Garden:tabRowOld'), 'Product Page: Garden');
+  assert.equal(pageOf('guard:Product Page: Garden:1a2b3c4d'), 'Product Page: Garden');
+  assert.equal(pageOf('recheck:fix:Product Page: Garden:tabRowOld'), 'Product Page: Garden');
+  assert.equal(pageOf('move:Product Page: Garden'), 'Product Page: Garden');
+  const at = '2026-12-07T10:00:00.000Z';
+  const pages = { 'Select Plain Plain': { component: 'selectPlain', about: 'Components' } };
+  const list = decisionsFrom({ pages, answered: {
+    'guard:Select Plain Plain:a1': { answer: 'yes', proposal: 'Hold the rule “Keep it calm” as a check: selectPlain always has `label`.', at },
+    'review:Select Plain Plain': { answer: 'no', proposal: 'Edit it', at },
+  } });
+  assert.deepEqual(list.map((d) => d.page), ['Select Plain', 'Select Plain'], 'said once, and still matched to its component');
+  assert.deepEqual(list.map((d) => d.component), ['selectPlain', 'selectPlain']);
+  assert.match(list.find((d) => /edited/.test(d.what)).title, /^Select Plain's page/);
+});
+
+test('the layer\'s pages, each with the component it documents and what it is about', () => {
+  const snap = { entities: [
+    { name: 'Stamp Round', layer: 'components', kind: 'component' },
+    { name: 'Empty States', layer: 'patterns', kind: 'pattern' },
+    { name: 'stamp-edge', layer: 'foundations', kind: 'token' },
+  ] };
+  assert.deepEqual(layerPagesOf(snap, (e) => (e.name === 'Stamp Round' ? 'stampRound' : null)), {
+    'Stamp Round': { component: 'stampRound', about: 'Components' },
+    'Empty States': { component: null, about: 'Patterns' },
+  });
+});
+
+test('a rule answer\'s outcome is said in the Decisions page\'s own words', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  const m = /var DEC_RULE_KIND = (\{[^\n]*\});/.exec(src);
+  const page = Function(`return ${m[1]}`)();
+  const { RULE_OUTCOME } = await import('../lib/decisions.mjs');
+  assert.deepEqual([RULE_OUTCOME.guard.yes, RULE_OUTCOME.guard.no, RULE_OUTCOME.rewrite.yes, RULE_OUTCOME.rewrite.no], [page.guard.choice, page.guard.ruledOut, page.rewrite.choice, page.rewrite.ruledOut]);
 });
