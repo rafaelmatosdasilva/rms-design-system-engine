@@ -276,6 +276,10 @@ the shadcn CLI. A tool no run has proven yet is pinned `'none'` and stays behind
 left to prove. Moving one is a run on the new version, then the line: Figma Console MCP 2 came out in November 2026
 and nothing said so, because only the standards were asked about.
 
+A version a real run tried and could not prove is held back: its entry names it with why (`held` in
+`lib/pinned-standards.mjs`). It is not counted as behind, so the issue does not stay open for it, and the run lists
+it apart. The pin is behind again as soon as its source has anything newer, and that version is tried then.
+
 Every integration the README shows (`lib/integrations.mjs`) is watched one way, written in `WATCHED_BY`: a pin on this
 list, a `test/.<x>-tools` folder Dependabot moves (with its majors asked by `lib/test-tool-majors.mjs`), or why nothing
 has a version to ask. An integration added with none fails `test/pinned-standards.test.mjs`.
