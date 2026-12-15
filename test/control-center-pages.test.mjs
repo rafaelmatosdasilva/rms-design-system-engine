@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { cpSync, symlinkSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { checkPages, pageFaultLines } from '../lib/control-center-render.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkPages, pageFaultLines, SIZED } from '../lib/control-center-render.mjs';
 import { faultLine } from '../lib/render-faults.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -48,6 +48,32 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.match(said[0], /^✅ The control center's own 1 of \d+ pages, drawn at/);
   assert.match(said[1], /^ {3}Not read in the 0 minutes this step has: \d+ of the page's own \([^)]*\) and \d+ component pages?\. The next build starts with them\. Every component page has been read since 2026-01-01\.$/);
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(memory, 'utf8')).read).sort(), [...comps].sort(), 'what was read is kept for the next build');
+  // The page fits its title 150ms after the last resize. The check changes the width and reads at once, so it asks the
+  // page to fit it now (SIZED): read sooner, the title stood at the size the width before left it, a desktop's on a
+  // phone, on two lines, which twice failed CI as words drawn over the card under them (13 and 15 December 2026).
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue } = await import('../lib/cdp.mjs');
+  const browser = await launchChrome(findChrome({ playwright: true }), { tmpPrefix: 'cc-sized-' });
+  try {
+    const cdp = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(cdp.send, 'about:blank');
+    const ev = async (expression) => (await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId))?.result?.value;
+    const width = (px) => cdp.send('Emulation.setDeviceMetricsOverride', { width: px, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+    const font = "parseFloat(document.querySelector('#documentation > h2').style.fontSize) || 0";
+    await width(1280);
+    await cdp.send('Page.navigate', { url: pathToFileURL(page).href }, sessionId);
+    assert.ok(await waitForTrue(cdp.send, sessionId, "document.readyState === 'complete'", { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the page loaded');
+    await ev("location.hash = '#documentation'");
+    assert.ok(await waitForTrue(cdp.send, sessionId, `(${font}) > 0`, { attempts: 200, intervalMs: 50, tolerateErrors: true }), 'the title was fitted at a desktop\'s width');
+    const wide = await ev(font);
+    await width(375);
+    await ev('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    await ev(SIZED);
+    const narrow = await ev(font);
+    assert.ok(narrow < wide, `fitted to the phone when asked: ${narrow}px, where a desktop's is ${wide}px`);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(await ev(font), narrow, 'the size the page itself settles on once its own wait has ended');
+    cdp.close();
+  } finally { browser.kill(); }
 });
 
 // A large library's names: tokens and a component named in one long word, aliases that point at them, a text style drawn
