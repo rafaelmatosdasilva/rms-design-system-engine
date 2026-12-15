@@ -838,7 +838,8 @@ Keyboard and focus code written by hand is where accessibility faults come from,
 - **Only for its framework.** A Vue library for a Vue component, an Angular one for Angular, a library with no framework for any: Vue, React, Angular, Lit and plain custom elements are read alike.
 - **Each finding** names the library, the name to use, and the lines the component would drop: "menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it".
 - **A component that already imports** a library that gives the behaviour says nothing.
-- **Advice, never a failure.** A component may have its reason. It shows in every full check (`🧰`), as a change to make on the control center's Rules page, and in the edit check on the lines an edit adds, where a push never refuses it.
+- **Advice, never a failure.** It shows in every full check (`🧰`), on the control center's Rules page as a change to make, and in the edit check on the lines an edit adds, where a push never refuses it.
+- **Or keep its own.** A component may have its reason: Keep its own code on the Rules page, or `--keep --component <name> --match "<what it does>" --reason "<why>"`, keeps it on purpose with the reason in the person's own words, and the advice leaves it out from then on (`✋`).
 
 #### Primitives written by hand
 

@@ -1,9 +1,9 @@
 // Each component's code held to its own last build, in every mode and state (code-pictures.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from './helpers.mjs';
 import { decodePng, encodePng, diffPixels, writePictures, recordPictures, comparePictures, verdict, drawerChanges, acceptedBy, readPictures, PICTURES, RECORD, DIFF, DEFAULT_STATE } from '../lib/code-pictures.mjs';
 
 // A picture of w×h in one colour, with an optional square of another at (x, y).
@@ -40,7 +40,7 @@ test('the pixels that changed are counted past a small tolerance, and marked', (
 });
 
 function project() {
-  const dir = mkdtempSync(join(tmpdir(), 'code-pictures-'));
+  const dir = tempDir('code-pictures-');
   return { dir, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 const comps = (button, menu) => ({

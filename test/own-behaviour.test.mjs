@@ -107,7 +107,7 @@ test('each framework is read alike, a library only for the framework it serves, 
     ['select', 'own-anchor-position', '@floating-ui/dom', 'computePosition'],
   ], 'React\'s outside click has no React library here, and listbox already imports @floating-ui/dom');
   const one = found[0];
-  assert.equal(one.says, 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or say why this one is its own');
+  assert.equal(one.says, 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or keep its own and say why');
   assert.ok(found.every((f) => BEHAVIOUR_KINDS.includes(f.kind) && !f.says.includes(';')));
   assert.deepEqual(behaviourFindings(components, []), [], 'no library installed: nothing is ever proposed');
   const lines = behaviourLines(found, { top: 2 });

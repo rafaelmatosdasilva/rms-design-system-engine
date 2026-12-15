@@ -179,6 +179,12 @@
     // The one change for every component a rule has to fix, as it is copied for the person's agent: renames the engine writes,
     // names for unnamed layers Claude proposes as one list, layout and bindings Claude walks through; the code's change
     // handed back as a patch, never written over the code people wrote.
+    // A change the team does not make: each component keeps its own, on purpose and with the reason the person gives in
+    // their own words (--keep), and the advice leaves it out from then on. Never a reason written for them.
+    var keepAll = function (r) {
+      return 'Keep ' + r.keep.map(function (k) { return k.component; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
+        + r.keep.map(function (k) { return cmd + ' --keep --component ' + k.component + (k.match ? ' --match "' + k.match + '"' : '') + ' --reason "<my words>"'; }).join(' and ') + '.';
+    };
     var applyAll = function (r) {
       var cs = comps(r), n = cs.length, f = (r.toFix[0] || {}).fix || {};
       var lead = 'Make every ' + (byComponent(r) ? 'component' : 'place') + ' follow the system\'s construction rule "' + r.says + '" (' + n + ' ' + unit(r, n) + ' to change: ' + cs.join(', ') + '). ';
@@ -277,7 +283,7 @@
           // in Figma, as a designer's task on the Issues page has (22-one-table-for-every-issue.js): the component's node
           // when it is one, else the file, each component's own link listed below. A person makes the change there. The
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
-          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r))) : '');
+          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : '')) : '');
         see = r.side === 'code' ? '' : seeInFigma(r);
       }
       // The draft: every component or place the task changes, as labelled values (kvOne): the components on the
@@ -321,12 +327,14 @@
       // A token order rule's detail, under what to do (token-grammar.mjs, places): each part where most names put it,
       // with one of the system's own names that does. Labelled values, as the draft is.
       var placesCard = (r.places || []).length ? card('Where most names put it', kvOne(r.places.map(function (p) { return [p.what, esc(p.at) + (p.example ? '<span class="pg-par-val">Like ' + namePill(p.example) + '</span>' : '')]; }), 'cc-cx-kv')) : '';
+      // A task said whole in What to do (one component: which, where and what to use, construction-page.mjs saidWhole)
+      // lists nothing under it, which would only say it again.
       // Each column of the table a card of its own, by its name (the owner's rule, 29 November 2026): Area, Source,
       // Follow it, Owned by and Status, the rule itself being the title.
       var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
       // A rule's longer description, when its short name in the table leaves something to say (the owner's, 1 December
       // 2026): the table keeps the plain name, the panel says the rest.
-      var body = card('What to do', lead, see ? { see: see } : null) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
+      var body = card('What to do', lead, see ? { see: see } : null) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' || r.saidWhole ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)

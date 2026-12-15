@@ -37,9 +37,10 @@
   function fillHistoryArea(sec, c) {
     var area = sec.querySelector('.pg-area[data-area="log"]'), box = area && area.querySelector('.pg-doc'); if (!box) return;
     var shots = picturesChanged(c);
-    var had = historyTable(box, c.name, box.firstChild);
     if (shots) box.insertBefore(shots, box.firstChild);
-    if (!had && !shots) {
+    // What it draws differently since the last build keeps the area when no change of its own is listed.
+    if (!historyTable(box, c.name, box.firstChild)) {
+      if (shots) return;
       tabItemRemove(sec.querySelector('.pg-areas'), 'log');   // out of Activity's list, or its tab, as nothing else is left there
       area.parentNode.removeChild(area);
     }

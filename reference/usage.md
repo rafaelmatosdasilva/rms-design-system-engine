@@ -2534,7 +2534,9 @@ Where a library the project's `package.json` lists, and whose installed copy exp
 which library, the name to use and the lines the component would drop (`🧰`, advisory). Only a library the project has
 is ever named, only for a component of a framework it serves, and a component that already imports one says nothing.
 The edit check says the same on the lines an edit adds (kind `own-behaviour`), Angular, Lit and custom element scripts
-included, and a push never refuses it. The control center's Rules page lists each as a change to make.
+included, and a push never refuses it. The control center's Rules page lists each as a change to make, beside Keep its
+own code: `--keep --component <name> --match "<what it does>" --reason "<why>"` keeps a component's own on purpose,
+with the person's reason, and the advice leaves it out from then on (`✋` and the reason in the full check).
 `"ownBehaviour": false` in `ds-config.json` leaves it out.
 
 #### Token files against the token format (`--token-files`)

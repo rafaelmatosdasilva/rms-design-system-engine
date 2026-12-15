@@ -92,10 +92,14 @@ test('in the code: values written by hand, broken aliases, the gates that lint t
 });
 
 test('in the code: behaviour a component writes by hand that an installed library gives, a change for the code', () => {
-  const behaviour = [{ kind: 'own-outside-click', component: 'menuButton', file: 'src/MenuButton.vue', line: 7, says: 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or say why this one is its own' }];
+  const behaviour = [{ kind: 'own-outside-click', component: 'menuButton', file: 'src/MenuButton.vue', line: 7, lines: [5, 7], library: '@vueuse/core', name: 'onClickOutside', keepMatch: 'closes itself on a click outside', says: 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or keep its own and say why' }];
   const r = byId(codeRules({ behaviour }), 'code-behaviour-installed');
   assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'code', 'fix', 'interactions']);
   assert.deepEqual(r.toFix.map((t) => [t.component, t.where]), [['menuButton', 'src/MenuButton.vue:7']]);
+  assert.equal(r.todo, 'In `menuButton`, use `onClickOutside` from `@vueuse/core` and drop lines 5 to 7 of `src/MenuButton.vue`, where it closes itself on a click outside by hand.', 'one component: the whole task in one sentence');
+  assert.equal(r.saidWhole, true, 'and no list under it saying it again');
+  assert.match(r.says, /^The code /, 'named as the code\'s rule');
+  assert.deepEqual(r.keep, [{ component: 'menuButton', match: 'closes itself on a click outside' }], 'Keep its own finds it by its words');
   assert.ok(!byId(codeRules({ behaviour: [] }), 'code-behaviour-installed'), 'nothing found: nothing said');
 });
 
@@ -130,7 +134,7 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.match(page, /data-f data-f-area="' \+ esc\(AREA\[r\.area\] \|\| capital\(r\.area\)\)/, 'every row says its values to the filter');
   // What to do comes first, and right under it what it changes, then the facts (the owner's, 16 November 2026).
   // Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
-  assert.match(page, /var body = card\('What to do', lead, see \? \{ see: see \} : null\) \+ \(r\.detail \? card\('Description', '<p>' \+ esc\(r\.detail\) \+ '<\/p>'\) : ''\) \+ placesCard \+ \(r\.status === 'rule' \? '' : card\(\(byComponent\(r\) \? 'Components it changes \(' : 'Places it changes \('\) \+ n \+ '\)', list\)\)\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, then every component it changes, then each column of the table');
+  assert.match(page, /var body = card\('What to do', lead, see \? \{ see: see \} : null\) \+ \(r\.detail \? card\('Description', '<p>' \+ esc\(r\.detail\) \+ '<\/p>'\) : ''\) \+ placesCard \+ \(r\.status === 'rule' \|\| r\.saidWhole \? '' : card\(\(byComponent\(r\) \? 'Components it changes \(' : 'Places it changes \('\) \+ n \+ '\)', list\)\)\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, then every component it changes, then each column of the table');
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
   const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /const constructionShow = controlCenterOf\(cfg\)\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');
