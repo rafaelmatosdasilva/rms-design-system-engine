@@ -14,7 +14,7 @@ const found = (rules) => rules.filter((r) => r.items.some((i) => !i.fits)).map((
 
 // Tokens: Primitives hold values, Semantic points at them, Component points at Semantic.
 const tok = (collection, name, to) => ({ name, collection, kind: 'COLOR', values: { Light: '#000' }, ...(to ? { aliases: { Light: to } } : {}) });
-const system = ({ skip = false, up = false, loop = false, misnamed = false, across = false } = {}) => ({
+const system = ({ skip = false, up = false, loop = false, misnamed = false, across = false, borrowed = false } = {}) => ({
   collections: [{ name: 'Primitives', modes: ['Light'] }, { name: 'Semantic', modes: ['Light'] }, { name: 'Component', modes: ['Light'] }],
   tokens: [
     tok('Primitives', 'primitives/blue/500'), tok('Primitives', 'primitives/blue/700'), tok('Primitives', 'primitives/gray/100'), tok('Primitives', 'primitives/gray/900'),
@@ -26,6 +26,8 @@ const system = ({ skip = false, up = false, loop = false, misnamed = false, acro
     tok('Component', 'buttonPrimary/bg', 'semantic/action/default'), tok('Component', 'buttonPrimary/bg-hover', 'semantic/action/hover'),
     tok('Component', 'cardTile/bg', 'semantic/surface'), tok('Component', 'chipFilter/text', skip ? 'primitives/gray/900' : 'semantic/text'),
     ...(across ? [tok('Component', 'chipFilter/bg', 'cardTile/bg')] : []),
+    // A label that reads the text colour in Light and borrows the surface's in Dark.
+    { ...tok('Component', 'chipFilter/label'), aliases: { Light: 'semantic/text', Dark: borrowed ? 'semantic/surface' : 'semantic/text' } },
   ],
 });
 const tokens = (faults) => found(tokenRules(system(faults), { components: ['buttonPrimary', 'cardTile', 'chipFilter'] }));
@@ -77,6 +79,10 @@ export const proofs = {
   },
   'token-layers.mjs:token-alias-chains': {
     planted: () => tokens({ loop: true }),
+    clean: () => tokens(),
+  },
+  'token-layers.mjs:token-role': {
+    planted: () => tokens({ borrowed: true }),
     clean: () => tokens(),
   },
   'token-layers.mjs:token-name-collection': {
