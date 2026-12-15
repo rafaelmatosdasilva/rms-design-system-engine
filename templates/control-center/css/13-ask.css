@@ -41,7 +41,7 @@
 .cc-ask-a > * + * { margin-top: var(--cc-space-m); }
 .cc-ask-a > p.cc-ask-lead { color: var(--cc-text); font-size: var(--cc-xl); line-height: var(--cc-lh-tight); }   /* a title: the heading weight (10-the-page-s-type.css) */
 .cc-ask-a > p.cc-ask-key { line-height: var(--cc-lh-read); }
-.cc-ask-a > ul + p { margin-top: var(--cc-space-l); }   /* a line after a list stands apart from it */
+.cc-ask-a > ul + p:not(.pg-preview *, .pg-frame *) { margin-top: var(--cc-space-l); }   /* a line after a list stands apart from it */
 .cc-ask-a > .cc-about-label { margin-top: var(--cc-space-l); }
 .cc-ask-a ul { list-style: none; padding: 0; }
 .cc-ask-a ul > li { position: relative; padding-left: var(--cc-space-l); }
@@ -78,7 +78,6 @@
 .cc-ask-a > .cc-ask-from:empty { display: none; }
 .cc-ask-follow { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
 .cc-ask-handoff { margin-top: var(--cc-space-s); }
-.cc-ask-handoff p { margin: 0 0 var(--cc-space-s); }
 /* When the data an answer comes from was checked: a quiet footnote, dimmer than the muted text and still 4.5:1 or more
    on the panel in both themes (in light the muted text is already the dimmest that passes) */
 .cc-ask-a > p.cc-ask-when { margin-top: var(--cc-space-m); font-size: var(--cc-xs); color: color-mix(in srgb, var(--cc-muted) 80%, var(--cc-bg)); }
