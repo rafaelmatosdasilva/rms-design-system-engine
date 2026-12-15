@@ -1793,20 +1793,9 @@ test('a page title is the template\'s size, whatever heading the system has', as
 
 test('Status: four cards at the top (Parity, Implementation, Accessibility, Documentation), each a count of components with its next step, the tasks under them, second in the side panel; #health and #tasks open it', { timeout: budget(300000) }, async (t) => {
   const tpl = templateText();
-  // An item done counts whole, one to check half, one to fix nothing; the weights are the team's when it gives them.
+  // What counts as an answer in a row: done and kept whole, to check, to fix. No weighted score is drawn anywhere.
   assert.match(tpl, /var HEALTH_PART = \{ done: 1, kept: 1, check: 0\.5, todo: 0 \};/);
-  // Parity and accessibility count the component, so the many values that match never hide the one that does not:
-  // whole with nothing left, half with only checks left, nothing while one thing is to fix.
-  assert.match(tpl, /var HEALTH_WHOLE = \{ Parity: true, Accessibility: true \};/);
-  const standing = new Function(`var HEALTH_PART = { done: 1, check: 0.5, todo: 0 }, HEALTH_WHOLE = { Parity: true, Accessibility: true }; ${tpl.match(/function healthStanding\(rows, area\) \{[\s\S]*?\n  \}/)[0]}; return healthStanding;`)();
-  const rows = (done, check, todo) => [...Array(done).fill({ st: 'done' }), ...Array(check).fill({ st: 'check' }), ...Array(todo).fill({ st: 'todo' })];
-  assert.equal(standing(rows(300, 0, 1), 'Parity'), 0, 'one value to fix among 300 that match');
-  assert.equal(standing(rows(30, 4, 0), 'Accessibility'), 0.5, 'only checks left');
-  assert.equal(standing(rows(30, 0, 0), 'Parity'), 1);
-  assert.equal(standing(rows(2, 0, 5), 'Documentation'), 2 / 7, 'documentation counts each item');
-  assert.equal(standing([], 'Motion'), null, 'nothing to measure');
-  assert.match(tpl, /var w = DATA\.healthWeights && DATA\.healthWeights\[a\[0\]\]; return \[a\[0\], typeof w === 'number' && w >= 0 \? w : a\[1\]\];/);
-  assert.match(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /view\.healthWeights = controlCenterOf\(cfg\)\.health\.weights;/);
+  assert.doesNotMatch(tpl, /HEALTH_AREAS|healthStanding|healthWeights/);
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
