@@ -1,0 +1,6439 @@
+{
+ "README.md#stop-managing-your-design-system-across-disconnected-tools-and-workflows": {
+  "q": [
+   "What is this tool for?",
+   "Why use this instead of separate audit tools?",
+   "Can it bring all my design system checks into one place?",
+   "What problem does the design system engine solve?"
+  ],
+  "syn": [
+   "overview",
+   "purpose",
+   "one place",
+   "single source of truth",
+   "all-in-one",
+   "design system health"
+  ]
+ },
+ "README.md#features": {
+  "q": [
+   "What can this tool do?",
+   "Does it check accessibility?",
+   "Can it turn my Figma designs into code?",
+   "Can it generate components from a prompt?",
+   "Does it compare Figma with the code?",
+   "Is there a playground to try components?"
+  ],
+  "syn": [
+   "features",
+   "capabilities",
+   "what it does",
+   "functions",
+   "tools",
+   "list of features"
+  ]
+ },
+ "README.md#get-started": {
+  "q": [
+   "How do I install it?",
+   "What do I need before installing?",
+   "Which Node version is required?",
+   "Can I try it without changing my project?",
+   "How do I set up my project after installing?",
+   "Do I need Chrome?"
+  ],
+  "syn": [
+   "install",
+   "setup",
+   "getting started",
+   "requirements",
+   "prerequisites",
+   "quick start",
+   "onboarding"
+  ]
+ },
+ "README.md#who-its-for": {
+  "q": [
+   "Who is this tool for?",
+   "Can a solo designer use it?",
+   "Is it useful for code-first teams without Figma?",
+   "Do I need a whole team to use it?",
+   "Is it for designers or developers?"
+  ],
+  "syn": [
+   "audience",
+   "users",
+   "who should use it",
+   "solo designer",
+   "freelancer",
+   "teams",
+   "use cases"
+  ]
+ },
+ "README.md#security-and-enterprise": {
+  "q": [
+   "Does it send my data to a server?",
+   "Is there any telemetry or tracking?",
+   "Is it GDPR or SOC 2 compliant?",
+   "Does it need an account?",
+   "Does it change my code without asking?",
+   "Does it have npm dependencies?"
+  ],
+  "syn": [
+   "security",
+   "privacy",
+   "compliance",
+   "enterprise",
+   "telemetry",
+   "data protection",
+   "firewall",
+   "SBOM"
+  ]
+ },
+ "docs/README.md#how-it-works": {
+  "q": [
+   "How does it work?",
+   "Does it just compare screenshots of Figma?",
+   "Which frameworks does it support?",
+   "Does AI guess the results?",
+   "What happens when I ask it to check a component?",
+   "How does it stop AI tools from inventing components?"
+  ],
+  "syn": [
+   "how it works",
+   "architecture",
+   "process",
+   "pipeline",
+   "workflow",
+   "frameworks",
+   "React Vue Svelte Angular"
+  ]
+ },
+ "docs/README.md#which-code-file-is-each-figma-component": {
+  "q": [
+   "How does it know which code file matches a Figma component?",
+   "Can I manually link a Figma component to a file?",
+   "What happens when it can't find the code for a component?",
+   "Why does it say a match is only proposed?",
+   "Can one code file match two Figma components?"
+  ],
+  "syn": [
+   "pairing",
+   "mapping",
+   "matching",
+   "linking",
+   "component to file",
+   "componentFiles",
+   "pin"
+  ]
+ },
+ "docs/audit.md#check-your-figma-library-rules": {
+  "q": [
+   "Can I turn off the Figma file checks?",
+   "Do the Figma library checks fail a run?",
+   "Who are the Figma file checks for?"
+  ],
+  "syn": [
+   "Figma hygiene",
+   "library check",
+   "Figma audit",
+   "disable",
+   "turn off",
+   "lint Figma"
+  ]
+ },
+ "docs/audit.md#the-figma-file-itself": {
+  "q": [
+   "Does it find hardcoded colors in Figma not using variables?",
+   "Can it find detached instances?",
+   "How do I know if my Figma file is reliable enough to compare with code?",
+   "Does it flag components without descriptions?",
+   "Are hidden layers counted in the check?",
+   "What percentage of values need tokens?"
+  ],
+  "syn": [
+   "Figma hygiene",
+   "detached",
+   "unbound values",
+   "missing tokens",
+   "auto layout",
+   "reliability",
+   "file quality"
+  ]
+ },
+ "docs/audit.md#what-the-library-is-checked-for": {
+  "q": [
+   "What does it check in my Figma library?",
+   "Does it find layers still named Frame 12?",
+   "Can it detect inconsistent property naming in Figma?",
+   "Does it check variable scopes?",
+   "Does it flag missing variants?",
+   "How many checks does it run on Figma?"
+  ],
+  "syn": [
+   "checklist",
+   "Figma rules",
+   "naming",
+   "variants",
+   "variable scopes",
+   "lint rules",
+   "library checks"
+  ]
+ },
+ "docs/audit.md#how-your-system-builds-a-component-in-figma": {
+  "q": [
+   "Can it rename my unnamed Figma layers?",
+   "How does it decide what counts as a rule?",
+   "Does it check that disabled states use the right token?",
+   "Can it detect tokens skipping the semantic layer?",
+   "Does it flag inconsistent token names?",
+   "Does it find components redrawn instead of using instances?"
+  ],
+  "syn": [
+   "conventions",
+   "construction",
+   "layer naming",
+   "token layers",
+   "primitive semantic",
+   "alias",
+   "rules"
+  ]
+ },
+ "docs/audit.md#components-of-one-type-built-the-same-way": {
+  "q": [
+   "Does it check that all buttons are built the same way?",
+   "Can it find a button missing a hover or pressed state?",
+   "Does it find duplicate components that do the same thing?",
+   "Does it flag unused components in Figma?",
+   "Will it delete or merge components for me?",
+   "Does it check icon sizes next to labels?"
+  ],
+  "syn": [
+   "consistency",
+   "family",
+   "variants",
+   "duplicates",
+   "unused components",
+   "inconsistent",
+   "same type"
+  ]
+ },
+ "docs/audit.md#one-rules-page-for-figma-and-the-code": {
+  "q": [
+   "Where do I see all the rules for Figma and code?",
+   "Can I run the rules check on every pull request?",
+   "Can I filter rules by status or owner?",
+   "Does it change Figma for me?",
+   "How do I hide the Rules page from the menu?",
+   "Why are some checks waiting on Figma?"
+  ],
+  "syn": [
+   "Rules page",
+   "control center",
+   "dashboard",
+   "GitHub Action",
+   "CI",
+   "filters",
+   "construction"
+  ]
+ },
+ "docs/audit.md#taking-a-change-in-figma-back": {
+  "q": [
+   "Can I undo a change it made in Figma?",
+   "Does it edit Figma without asking?",
+   "What happens if an undo only partly works?",
+   "Do I see what will be reverted before it runs?"
+  ],
+  "syn": [
+   "undo",
+   "revert",
+   "rollback",
+   "roll back",
+   "Figma edits",
+   "restore"
+  ]
+ },
+ "docs/audit.md#lint-your-codebase-rules": {
+  "q": [
+   "What does the code lint check?",
+   "Where do code findings show up?",
+   "Are code and Figma rules shown together?"
+  ],
+  "syn": [
+   "lint",
+   "code check",
+   "codebase",
+   "linter",
+   "code rules"
+  ]
+ },
+ "docs/audit.md#what-it-finds": {
+  "q": [
+   "What does it find in my code?",
+   "Does it find hardcoded colors in CSS?",
+   "Can it detect unused CSS classes?",
+   "Does it support Tailwind?",
+   "Does it block commits with hardcoded values?",
+   "Can it tell when a product copied a system component?"
+  ],
+  "syn": [
+   "code findings",
+   "lint",
+   "hardcoded values",
+   "magic numbers",
+   "unused CSS",
+   "drift",
+   "checks"
+  ]
+ },
+ "docs/audit.md#each-value-patch-and-loop-check": {
+  "q": [
+   "Which hardcoded values does it check for?",
+   "Does it check z-index and shadows?",
+   "What happens when a suggested patch doesn't apply?",
+   "Can it detect CSS variables that reference themselves?",
+   "Does it check media query breakpoints?"
+  ],
+  "syn": [
+   "hardcoded",
+   "raw values",
+   "patch",
+   "circular var",
+   "loop",
+   "breakpoints",
+   "magic numbers"
+  ]
+ },
+ "docs/audit.md#how-your-system-builds-a-component-in-the-code": {
+  "q": [
+   "Does it read my ESLint and Stylelint config?",
+   "Can it find Storybook stories using props that no longer exist?",
+   "Does it check prop naming conventions?",
+   "Will it fail CI on undecided rules?",
+   "Does it install linters for me?",
+   "Does it support the new Storybook CSF factory format?"
+  ],
+  "syn": [
+   "code conventions",
+   "props naming",
+   "Storybook",
+   "ESLint",
+   "stylelint",
+   "CI",
+   "construction-check",
+   "anatomy"
+  ]
+ },
+ "docs/audit.md#one-prop-vocabulary-across-the-system": {
+  "q": [
+   "Does it flag components using different prop names for the same thing?",
+   "Can it make size values consistent across components?",
+   "What happens when AI guesses the wrong prop name?",
+   "Does it check label vs text props?"
+  ],
+  "syn": [
+   "prop names",
+   "naming consistency",
+   "vocabulary",
+   "API consistency",
+   "aliases",
+   "same name"
+  ]
+ },
+ "docs/audit.md#states-use-the-systems-state-tokens": {
+  "q": [
+   "Does it check hover and pressed colors use state tokens?",
+   "Does it flag a hover with no dark mode value?",
+   "Does it check :hover and :disabled styles in CSS?",
+   "Does it check AI edits for state tokens?"
+  ],
+  "syn": [
+   "state tokens",
+   "hover",
+   "pressed",
+   "disabled",
+   "focus",
+   "interaction states",
+   "dark mode"
+  ]
+ },
+ "docs/audit.md#classes-nothing-styles-and-styles-nothing-uses": {
+  "q": [
+   "Can it find unused CSS?",
+   "Does it find classes in HTML with no styles?",
+   "Will it delete dead CSS for me?",
+   "Does it count dynamic class names as unused?"
+  ],
+  "syn": [
+   "dead CSS",
+   "unused styles",
+   "orphan classes",
+   "cleanup",
+   "unused classes",
+   "dead code"
+  ]
+ },
+ "docs/audit.md#a-score-for-your-codes-health": {
+  "q": [
+   "Is there a health score for my code?",
+   "How is the code health score calculated?",
+   "Can I see the score trend over time?",
+   "Do undecided rules count toward the score?"
+  ],
+  "syn": [
+   "score",
+   "health score",
+   "metric",
+   "percentage",
+   "trend",
+   "KPI"
+  ]
+ },
+ "docs/audit.md#in-your-tokens-and-themes": {
+  "q": [
+   "Can I turn off the system health advice?",
+   "Do token and theme checks fail the build?",
+   "How do I disable mode combination checks?"
+  ],
+  "syn": [
+   "tokens",
+   "themes",
+   "advice",
+   "settings",
+   "disable",
+   "systemHealth"
+  ]
+ },
+ "docs/audit.md#system-health": {
+  "q": [
+   "Can it find colors that look almost the same?",
+   "How do I stop it suggesting to merge two tokens?",
+   "Does it check which common components my system is missing?",
+   "Can it tell when a product stopped upgrading?",
+   "Does it check our changelog and release rules?",
+   "Does it flag tokens named after colors like blue-500?"
+  ],
+  "syn": [
+   "system health",
+   "token merge",
+   "duplicate colors",
+   "missing components",
+   "governance",
+   "drift",
+   "outdated"
+  ]
+ },
+ "docs/audit.md#proposals-from-how-the-system-is-used": {
+  "q": [
+   "Can it suggest changes when teams keep overriding a component?",
+   "Which components do products work around most?",
+   "How do I accept or reject a proposal?",
+   "Does it track detached instances in product screens?",
+   "What happens to a component only one product uses?"
+  ],
+  "syn": [
+   "proposals",
+   "overrides",
+   "workarounds",
+   "detaches",
+   "contribution",
+   "adoption",
+   "feature requests"
+  ]
+ },
+ "docs/audit.md#system-health-report": {
+  "q": [
+   "How healthy is my design system?",
+   "How do I get a health report?",
+   "What questions does the health report answer?",
+   "Does the report compare with last time?",
+   "Where is the health report saved?"
+  ],
+  "syn": [
+   "health report",
+   "assessment",
+   "maturity",
+   "scorecard",
+   "audit report",
+   "review"
+  ]
+ },
+ "docs/audit.md#a-products-own-health-report": {
+  "q": [
+   "Can I get a health report for one product?",
+   "Does it measure page load speed?",
+   "Does it check which external hosts a product calls?",
+   "Does it change the product code?",
+   "Can I skip opening the browser?"
+  ],
+  "syn": [
+   "product report",
+   "app health",
+   "performance",
+   "load time",
+   "third-party requests",
+   "product audit"
+  ]
+ },
+ "docs/audit.md#what-only-a-drawn-page-shows": {
+  "q": [
+   "Can it find focus rings that get clipped?",
+   "Does it check pages in dark mode and on mobile?",
+   "Can it detect scroll traps?",
+   "Does it check alignment to the layout grid?",
+   "Can it detect a fallback font being used?",
+   "Do these visual checks fail the page?"
+  ],
+  "syn": [
+   "visual QA",
+   "rendering",
+   "browser check",
+   "layout bugs",
+   "overflow",
+   "polish",
+   "responsive"
+  ]
+ },
+ "docs/audit.md#a-products-screens-drawn-from-the-system": {
+  "q": [
+   "Can it show which parts of a product screen use the design system?",
+   "Can I see product screens in Storybook?",
+   "Does it write into my Storybook?",
+   "Can it tell which screens drifted from the system?",
+   "Which frameworks are supported for screen stories?"
+  ],
+  "syn": [
+   "product screens",
+   "coverage map",
+   "drift",
+   "Storybook",
+   "workshop",
+   "redraw"
+  ]
+ },
+ "docs/audit.md#dates-numbers-and-money": {
+  "q": [
+   "Does it check date and currency formatting?",
+   "Can it flag hardcoded locales in code?",
+   "What if my system has no format tokens?",
+   "Does it check every market has a format value?"
+  ],
+  "syn": [
+   "localization",
+   "i18n",
+   "locale",
+   "currency",
+   "date format",
+   "number format",
+   "markets"
+  ]
+ },
+ "docs/audit.md#a-products-way-onto-the-system": {
+  "q": [
+   "How do I migrate a product to the design system?",
+   "Can it make an adoption plan?",
+   "Does it estimate the effort for each change?",
+   "Does it change the product's code?",
+   "Where is the adoption plan saved?"
+  ],
+  "syn": [
+   "adoption plan",
+   "migration",
+   "roadmap",
+   "onboarding a product",
+   "effort",
+   "T-shirt size"
+  ]
+ },
+ "docs/audit.md#what-a-running-product-uses": {
+  "q": [
+   "Can it check a live website without the code?",
+   "How much of a product's page uses the design system?",
+   "Does it change anything on the live site?",
+   "What screen widths does it check?",
+   "What if the page redirects to a sign-in?"
+  ],
+  "syn": [
+   "live site",
+   "production",
+   "running app",
+   "adoption",
+   "coverage",
+   "URL scan"
+  ]
+ },
+ "docs/audit.md#browser-support": {
+  "q": [
+   "Does it check browser compatibility?",
+   "Where does it read our supported browsers from?",
+   "Does it work with 'last 2 versions' in browserslist?",
+   "Does it flag outdated CSS prefixes?",
+   "Does it work offline?"
+  ],
+  "syn": [
+   "browser support",
+   "compatibility",
+   "browserslist",
+   "Baseline",
+   "caniuse",
+   "polyfill",
+   "legacy"
+  ]
+ },
+ "docs/audit.md#a-token-in-the-right-layer": {
+  "q": [
+   "Does it find tokens in a mode collection that never change by mode?",
+   "Where should a token live?",
+   "Is this a failure or advice?"
+  ],
+  "syn": [
+   "token layer",
+   "collections",
+   "modes",
+   "token architecture",
+   "structure",
+   "placement"
+  ]
+ },
+ "docs/audit.md#a-colour-scale-step-means-the-same-in-every-colour": {
+  "q": [
+   "Can I swap one color for another at the same step?",
+   "Why does yellow 600 fail contrast when blue 600 passes?",
+   "Does it check color scale consistency?",
+   "Does it work with a single grey scale?",
+   "Is a split step something to fix?"
+  ],
+  "syn": [
+   "color scale",
+   "palette",
+   "steps",
+   "contrast",
+   "lightness",
+   "OKLCH",
+   "ramp"
+  ]
+ },
+ "docs/audit.md#mode-combinations": {
+  "q": [
+   "Does it test dark mode on mobile together?",
+   "How many mode combinations can it check?",
+   "Where do mode combination issues show up?",
+   "Does it check contrast in each combination?"
+  ],
+  "syn": [
+   "mode combinations",
+   "dark mode",
+   "theme combos",
+   "breakpoints",
+   "light dark",
+   "mobile"
+  ]
+ },
+ "docs/audit.md#who-owns-what": {
+  "q": [
+   "How do I say which team owns a component?",
+   "Can I assign token folders to different teams?",
+   "Who gets the task when something needs fixing?",
+   "Can the owner be a different person from the team name?",
+   "Can I use a wildcard to assign several components to one team?",
+   "Who approves a proposal or a change waiting for sign-off?"
+  ],
+  "syn": [
+   "owner",
+   "team",
+   "responsible",
+   "assignee",
+   "maintainer",
+   "approver",
+   "who decides"
+  ]
+ },
+ "docs/audit.md#brands-figma-against-the-code": {
+  "q": [
+   "Does it check that each brand in Figma matches its stylesheet?",
+   "What if a brand exists in Figma but has no CSS file?",
+   "How do I find brand colors that differ between Figma and code?",
+   "Does upper or lower case hex make a difference?",
+   "Will a brand mismatch fail my build?",
+   "Does it read dark mode written as a class or a media query?"
+  ],
+  "syn": [
+   "brand",
+   "theme",
+   "white label",
+   "mismatch",
+   "out of sync",
+   "stylesheet",
+   "extended collection"
+  ]
+ },
+ "docs/audit.md#brands-that-pin-what-they-inherit": {
+  "q": [
+   "Why does my brand not update when the parent theme changes?",
+   "How do I find brand values that just repeat the parent's value?",
+   "Is a brand overriding a value with the same value a problem?",
+   "Will redundant brand overrides fail a check?",
+   "Which brand overrides can I safely remove?"
+  ],
+  "syn": [
+   "override",
+   "inherit",
+   "redundant",
+   "pinned value",
+   "brand",
+   "parent theme",
+   "duplicate"
+  ]
+ },
+ "docs/audit.md#how-far-a-change-to-the-tokens-reaches": {
+  "q": [
+   "How do I see how many themes a token change affects?",
+   "Is this token change risky before I merge it?",
+   "Does renaming a token need a version bump?",
+   "Can it write the token impact into my pull request?",
+   "Does it use AI to judge the size of a change?",
+   "Will a big token change fail the run?"
+  ],
+  "syn": [
+   "impact",
+   "blast radius",
+   "reach",
+   "breaking change",
+   "token change",
+   "ripple effect",
+   "risk"
+  ]
+ },
+ "docs/audit.md#in-your-apps-code": {
+  "q": [
+   "What checks run on my product's code besides the main gates?",
+   "How do I turn off the Tailwind check?",
+   "Can I disable the git hooks?",
+   "Do these code checks fail the build?",
+   "Does it check my AGENTS.md or CLAUDE.md files?",
+   "Which components do product teams work around the most?"
+  ],
+  "syn": [
+   "lint",
+   "code checks",
+   "advisory",
+   "warnings",
+   "turn off",
+   "disable",
+   "app code"
+  ]
+ },
+ "docs/audit.md#near-copies-of-a-component": {
+  "q": [
+   "What happens when a product rebuilds one of our components by hand?",
+   "Does it catch a class styled almost like a system component?",
+   "Should I add a new option or a new component when a team copies one?",
+   "How do I find duplicate components in product code?"
+  ],
+  "syn": [
+   "copy",
+   "duplicate",
+   "clone",
+   "lookalike",
+   "reimplementation",
+   "hand-built",
+   "fork"
+  ]
+ },
+ "docs/audit.md#local-or-shared": {
+  "q": [
+   "How do I know if a change affects other products?",
+   "Who needs to approve a change to a shared component?",
+   "How is the risk of a change decided?",
+   "What makes a change high risk?",
+   "Where do I see whether a task is local or shared?",
+   "Is a component that only exists in Figma counted as shared?"
+  ],
+  "syn": [
+   "local",
+   "shared",
+   "global",
+   "product-specific",
+   "cross-team",
+   "risk",
+   "impact",
+   "blast radius"
+  ]
+ },
+ "docs/audit.md#instructions-for-ai-agents": {
+  "q": [
+   "Does it check that my AGENTS.md uses real component names?",
+   "Why does Claude or Cursor keep building the wrong component?",
+   "Can it catch wrong prop casing in my AI rules files?",
+   "Which AI instruction files does it read?",
+   "Is it enough to list what not to use in CLAUDE.md?"
+  ],
+  "syn": [
+   "AGENTS.md",
+   "CLAUDE.md",
+   "cursor rules",
+   "copilot instructions",
+   "prompt files",
+   "AI rules",
+   "steering"
+  ]
+ },
+ "docs/audit.md#components-built-from-scratch": {
+  "q": [
+   "Can it detect a table built from divs instead of our DataTable?",
+   "How does it find hand-made tabs, dialogs or switches?",
+   "Does it flag custom components when the system has none for it?",
+   "Why was my markup flagged as a hand-built component?",
+   "Does it flag files inside the design system itself?",
+   "Where do I see hand-built component warnings?"
+  ],
+  "syn": [
+   "from scratch",
+   "hand-built",
+   "custom markup",
+   "aria role",
+   "reimplementation",
+   "raw HTML",
+   "DIY component"
+  ]
+ },
+ "docs/audit.md#primitives-written-by-hand": {
+  "q": [
+   "Can it tell when someone styles a div instead of using our Text component?",
+   "How do I tell the engine which styles mean which component?",
+   "Does it catch a flex div that should be our Stack?",
+   "Why don't token checks catch these?",
+   "Do AI code generators get told about primitives?"
+  ],
+  "syn": [
+   "primitives",
+   "Text",
+   "Stack",
+   "layout component",
+   "hand-written",
+   "div soup",
+   "building blocks"
+  ]
+ },
+ "docs/audit.md#the-names-your-agents-actually-invent": {
+  "q": [
+   "Does it remember component names AI agents made up?",
+   "How do I stop agents guessing the wrong prop names?",
+   "Where are invented names stored?",
+   "Do invented names show up in llms.txt?",
+   "Why are some invented names not added to the catalog?",
+   "Will the next agent see the correct name?"
+  ],
+  "syn": [
+   "invented names",
+   "hallucinated",
+   "made-up",
+   "wrong names",
+   "aliases",
+   "typos",
+   "catalog",
+   "llms.txt"
+  ]
+ },
+ "docs/audit.md#workarounds-around-a-component": {
+  "q": [
+   "What happens when a screen puts its own button over a component?",
+   "How do I find missing props or slots in our components?",
+   "When does a workaround count as a real gap?",
+   "Do prototypes count toward workaround detection?",
+   "Where is the list of missing component APIs saved?"
+  ],
+  "syn": [
+   "workaround",
+   "hack",
+   "missing prop",
+   "missing slot",
+   "gap",
+   "overlay",
+   "feature request"
+  ]
+ },
+ "docs/audit.md#tailwind": {
+  "q": [
+   "Does it compare my Tailwind classes with Figma?",
+   "Does it check hover and disabled Tailwind classes?",
+   "Does it support Tailwind v3 config files?",
+   "What happens with arbitrary values like bg-[#b42318]?",
+   "Does it check dark mode Tailwind classes?",
+   "Does it check each cva variant separately?"
+  ],
+  "syn": [
+   "Tailwind",
+   "utility classes",
+   "cva",
+   "arbitrary values",
+   "@theme",
+   "tailwind.config",
+   "classes"
+  ]
+ },
+ "docs/audit.md#shadcnui": {
+  "q": [
+   "Does it work with shadcn/ui?",
+   "How does it find my shadcn components?",
+   "Does it read cva variants as props?",
+   "Does it support Radix and Base UI states like checked or open?",
+   "Can it read a shadcn registry?",
+   "Will shadcn components render on the control center page?"
+  ],
+  "syn": [
+   "shadcn",
+   "Radix",
+   "Base UI",
+   "cva",
+   "components.json",
+   "registry",
+   "data-slot"
+  ]
+ },
+ "docs/audit.md#lit-angular-svelte-and-web-components": {
+  "q": [
+   "Does it support Angular components?",
+   "Can it read Lit or plain Web Components?",
+   "Does it work with Svelte 5?",
+   "How does it find props, events and slots in a class component?",
+   "Can it render Angular components in a real browser?",
+   "Can I stop Lit or Svelte components from being drawn on the control center?"
+  ],
+  "syn": [
+   "Angular",
+   "Lit",
+   "Svelte",
+   "Web Components",
+   "custom elements",
+   "framework support",
+   "shadow DOM"
+  ]
+ },
+ "docs/audit.md#values-written-by-hand": {
+  "q": [
+   "How do I find hardcoded colors and spacing values?",
+   "Can it suggest the right token for a hardcoded value?",
+   "Can it fix hardcoded values automatically?",
+   "Does it find unbound values in Figma too?",
+   "Why did my build fail for hardcoded values?",
+   "Does it check media query widths against breakpoints?"
+  ],
+  "syn": [
+   "hardcoded",
+   "magic numbers",
+   "hand-written values",
+   "census",
+   "raw values",
+   "token usage",
+   "unbound"
+  ]
+ },
+ "docs/audit.md#a-commit-warns-a-push-refuses": {
+  "q": [
+   "Why was my git push blocked?",
+   "Does a commit get blocked by design system issues?",
+   "Does the pre-push hook check the whole codebase or just my change?",
+   "Will it overwrite my existing git hooks?",
+   "How do I turn off the git hooks?",
+   "Why does a push wait for the accessibility check to run again?"
+  ],
+  "syn": [
+   "git hooks",
+   "pre-commit",
+   "pre-push",
+   "blocked push",
+   "commit warning",
+   "guardrail"
+  ]
+ },
+ "docs/audit.md#a-copy-of-the-system-inside-a-product": {
+  "q": [
+   "What if a product team copied our components into their repo?",
+   "How do I check a vendored copy against the release it came from?",
+   "Can it update a copied component to its release?",
+   "What happens to fixes made inside the copy?",
+   "How do I check every copy at once?"
+  ],
+  "syn": [
+   "vendored",
+   "copy",
+   "fork",
+   "pinned release",
+   "out of date",
+   "patch",
+   "local copy"
+  ]
+ },
+ "docs/audit.md#measure-figma-code-parity": {
+  "q": [
+   "Does Figma match the code?",
+   "How does it compare design and code?",
+   "Is it a picture comparison?",
+   "How many checks does it run?"
+  ],
+  "syn": [
+   "parity",
+   "match",
+   "drift",
+   "out of sync",
+   "design vs code",
+   "consistency",
+   "gates"
+  ]
+ },
+ "docs/audit.md#the-gates": {
+  "q": [
+   "What checks does the audit run?",
+   "How many gates are there?",
+   "Does it check icons, shadows and motion?",
+   "Does it check that docs are accurate?",
+   "Can I see which components were actually checked?"
+  ],
+  "syn": [
+   "gates",
+   "checks",
+   "tests",
+   "rules",
+   "audit list",
+   "validation"
+  ]
+ },
+ "docs/audit.md#what-it-compares": {
+  "q": [
+   "What exactly is compared between Figma and code?",
+   "Does it compare slots?",
+   "How does it match a Figma layer to an HTML element?",
+   "Why did my parity score drop after updating?",
+   "Does it handle rotated icons?",
+   "Does a font named differently in Figma and CSS count as a mismatch?"
+  ],
+  "syn": [
+   "compare",
+   "parity",
+   "anatomy",
+   "parts",
+   "slots",
+   "font names",
+   "match"
+  ]
+ },
+ "docs/audit.md#how-the-codes-css-is-read": {
+  "q": [
+   "Does it follow @import in my CSS?",
+   "Does Tailwind @theme count as tokens?",
+   "Can token names start with a number?",
+   "Does a Tailwind shorthand like p-(--spacing-xl) count as using a variable?"
+  ],
+  "syn": [
+   "CSS parsing",
+   "@import",
+   "@theme",
+   "variables",
+   "custom properties",
+   "reader"
+  ]
+ },
+ "docs/audit.md#data-and-tokens": {
+  "q": [
+   "Does it compare text styles field by field?",
+   "How are Figma names with spaces turned into CSS variables?",
+   "Does it check tokens in every mode and breakpoint?",
+   "What if dark mode is never implemented in code?",
+   "Does #0037FA count as the same as #0037fa?",
+   "What happens to a text style field nothing maps?"
+  ],
+  "syn": [
+   "tokens",
+   "text styles",
+   "typography",
+   "modes",
+   "breakpoints",
+   "naming",
+   "variables"
+  ]
+ },
+ "docs/audit.md#components": {
+  "q": [
+   "Are private Figma components starting with a dot or underscore checked?",
+   "Does an emoji or note in a component name break matching?",
+   "Does Size vs size count as a different prop?",
+   "Does it flag a border in code that Figma doesn't have?",
+   "Can one component's CSS break another's hover state?",
+   "How do I allow a product to keep its own version of a component?"
+  ],
+  "syn": [
+   "components",
+   "props",
+   "variants",
+   "states",
+   "private components",
+   "naming",
+   "case sensitive"
+  ]
+ },
+ "docs/audit.md#motion-and-effects": {
+  "q": [
+   "Does it check animation durations and easing?",
+   "Can it check a multi-step animation like a modal opening?",
+   "Does it check reduced motion?",
+   "How do I say which size of change a motion token is for?",
+   "How does it decide if a component is small or large?",
+   "Are shadows compared with Figma?"
+  ],
+  "syn": [
+   "motion",
+   "animation",
+   "transitions",
+   "easing",
+   "reduced motion",
+   "duration",
+   "shadows"
+  ]
+ },
+ "docs/audit.md#in-the-browser": {
+  "q": [
+   "Does it measure components in a real browser?",
+   "Can it use my Storybook stories?",
+   "Does it render with my app's providers like theme or router?",
+   "Does it work with Next.js or Create React App?",
+   "Does it check Firefox and Safari too?",
+   "What happens if rendering components breaks?"
+  ],
+  "syn": [
+   "browser",
+   "rendered",
+   "Storybook",
+   "Playwright",
+   "Safari",
+   "Firefox",
+   "Next.js",
+   "providers"
+  ]
+ },
+ "docs/audit.md#brands-change-values-not-structure": {
+  "q": [
+   "Can a brand hide or add parts of a component?",
+   "How do I catch a brand that changes a component's layout?",
+   "Will a brand structure change fail the audit?",
+   "Can a fix for one brand break another?"
+  ],
+  "syn": [
+   "brand",
+   "theme",
+   "layout",
+   "structure",
+   "white label",
+   "variant"
+  ]
+ },
+ "docs/audit.md#every-difference-in-one-list": {
+  "q": [
+   "Where can I see all differences between Figma and code?",
+   "Does it mark which differences are new?",
+   "Does it explain why each difference exists?",
+   "How do I know which checks did not run?",
+   "How many components pass or drift?"
+  ],
+  "syn": [
+   "differences",
+   "report",
+   "list",
+   "drift",
+   "findings",
+   "summary",
+   "mismatches"
+  ]
+ },
+ "docs/audit.md#the-same-findings-where-you-already-review-code": {
+  "q": [
+   "Can findings show up in my GitHub pull request?",
+   "Does it support GitLab code quality reports?",
+   "Can a branch rule wait on the design system check?",
+   "What happens to findings that have no file or line?",
+   "Are findings errors or warnings?"
+  ],
+  "syn": [
+   "pull request",
+   "merge request",
+   "SARIF",
+   "code scanning",
+   "GitLab",
+   "CI",
+   "annotations"
+  ]
+ },
+ "docs/audit.md#the-runs-result-in-your-teams-chat": {
+  "q": [
+   "Can it post results to Slack or Teams?",
+   "How do I set up chat notifications for nightly runs?",
+   "Where do I put the webhook URL?",
+   "Does the message say what changed since the last run?",
+   "What if my chat app needs a different message field?"
+  ],
+  "syn": [
+   "Slack",
+   "Teams",
+   "chat",
+   "notification",
+   "webhook",
+   "alert",
+   "message"
+  ]
+ },
+ "docs/audit.md#which-one-is-right": {
+  "q": [
+   "When Figma and code disagree, which one wins?",
+   "Can I say the code is the source of truth?",
+   "What does split mean for source of truth?",
+   "What does it assume before we choose?",
+   "Can documentation be the source of truth?",
+   "Does accessibility override the source of truth?"
+  ],
+  "syn": [
+   "source of truth",
+   "truth",
+   "who's right",
+   "conflict",
+   "Figma vs code",
+   "authority",
+   "winner"
+  ]
+ },
+ "docs/audit.md#differences-you-keep-on-purpose": {
+  "q": [
+   "How do I keep a difference between Figma and code on purpose?",
+   "Why was my reason for keeping a difference rejected?",
+   "Does a kept difference still fail checks?",
+   "Can I set a review date on a kept difference?",
+   "What is the difference between keeping and debt?",
+   "How do I undo a kept difference?"
+  ],
+  "syn": [
+   "intentional",
+   "exception",
+   "keep",
+   "ignore",
+   "allowlist",
+   "waiver",
+   "known difference"
+  ]
+ },
+ "docs/audit.md#every-exception-says-why-and-whose": {
+  "q": [
+   "What ways are there to stop a finding from failing?",
+   "Do exceptions need an owner and a reason?",
+   "Can AI add an exception for me?",
+   "How do I write an excused hardcoded value?",
+   "Does it list exceptions with no reason?"
+  ],
+  "syn": [
+   "exception",
+   "waiver",
+   "debt",
+   "baseline",
+   "owner",
+   "reason",
+   "excused"
+  ]
+ },
+ "docs/audit.md#a-check-people-have-stopped-trusting": {
+  "q": [
+   "How do I see which checks people keep muting?",
+   "Which checks are switched off or ignored most?",
+   "Will a new check suddenly fail my build?",
+   "How do I make every new check fail right away?",
+   "Can I turn off the trust ranking?"
+  ],
+  "syn": [
+   "trust",
+   "muted",
+   "ignored",
+   "switched off",
+   "advisory",
+   "noisy check",
+   "alert fatigue"
+  ]
+ },
+ "docs/audit.md#a-rule-that-reached-zero-stays-at-zero": {
+  "q": [
+   "What happens once every component follows a rule?",
+   "Why does a rule that was a warning now fail?",
+   "Where is the date a rule reached zero stored?",
+   "Do I need to commit construction.json?"
+  ],
+  "syn": [
+   "ratchet",
+   "held rule",
+   "zero",
+   "regression",
+   "lock in",
+   "enforce"
+  ]
+ },
+ "docs/audit.md#a-deprecation-has-one-release-of-grace": {
+  "q": [
+   "How long do teams have to stop using a deprecated component?",
+   "When does using a deprecated token fail the build?",
+   "How do I mark a token as deprecated with a date?",
+   "What if a deprecation has no date?"
+  ],
+  "syn": [
+   "deprecated",
+   "sunset",
+   "grace period",
+   "removal",
+   "legacy",
+   "@since"
+  ]
+ },
+ "docs/audit.md#which-layer-each-finding-belongs-to": {
+  "q": [
+   "What is the difference between rules, guidance and taste?",
+   "Which findings need a human to judge?",
+   "Does AI decide any of the findings?"
+  ],
+  "syn": [
+   "rules",
+   "guidance",
+   "taste",
+   "human review",
+   "deterministic",
+   "judgement"
+  ]
+ },
+ "docs/audit.md#error-or-gap": {
+  "q": [
+   "How do I know if the system has a token for this or not?",
+   "Does a missing token count against my page?",
+   "Will a push be blocked for a gap in the system?",
+   "Where are edit check findings saved?",
+   "What does unsure mean on a finding?",
+   "Do prototype findings go into findings.json?"
+  ],
+  "syn": [
+   "gap",
+   "error",
+   "missing token",
+   "request",
+   "unsure",
+   "system lacks",
+   "findings"
+  ]
+ },
+ "docs/audit.md#nothing-passes-by-accident": {
+  "q": [
+   "Can a check pass when it had nothing to check?",
+   "How do I know the checks actually work?",
+   "Does running twice give the same output?",
+   "Are patches tested before they're offered?",
+   "Does it accept rgb() or seconds the same as hex and ms?"
+  ],
+  "syn": [
+   "false pass",
+   "reliability",
+   "tested",
+   "deterministic",
+   "not run",
+   "trust"
+  ]
+ },
+ "docs/audit.md#when-a-check-is-wrong": {
+  "q": [
+   "How do I report a false positive?",
+   "Does marking a finding wrong hide it?",
+   "What happens when a check is marked wrong more than once?",
+   "How do I undo marking a finding wrong?",
+   "Is marking wrong the same as keeping a difference?"
+  ],
+  "syn": [
+   "false positive",
+   "wrong",
+   "bug in check",
+   "incorrect finding",
+   "dispute",
+   "noise"
+  ]
+ },
+ "docs/audit.md#what-a-check-actually-is": {
+  "q": [
+   "Which checks are only advice unless I turn them on?",
+   "How do I make an advisory check block the merge?",
+   "Which checks block the merge by default?",
+   "Can I turn off every check in config?",
+   "Why does the same finding fail on one project and not another?"
+  ],
+  "syn": [
+   "strict",
+   "advisory",
+   "blocking",
+   "config",
+   "settings",
+   "warning vs error"
+  ]
+ },
+ "docs/audit.md#the-rails-an-agent-meets-while-it-works": {
+  "q": [
+   "What stops an AI agent from making a bad edit?",
+   "Which checks run while Claude edits a file?",
+   "Does the guard block the edit or just warn?",
+   "What happens when an agent changes a shared token?",
+   "How do I turn off the edit check?"
+  ],
+  "syn": [
+   "guardrails",
+   "rails",
+   "guard",
+   "edit check",
+   "AI agent",
+   "hooks",
+   "safety net"
+  ]
+ },
+ "docs/collaboration.md#publish-a-living-control-center": {
+  "q": [
+   "How do I share the control center with my team?",
+   "Can it publish to GitHub Pages or GitLab Pages?",
+   "Does the control center update automatically?",
+   "Can I open the control center from my computer without a server?",
+   "Why won't my token publish to the store?",
+   "Can I use my own template for the control center?"
+  ],
+  "syn": [
+   "control center",
+   "style guide",
+   "docs site",
+   "publish",
+   "GitHub Pages",
+   "GitLab Pages",
+   "living documentation",
+   "hosting"
+  ]
+ },
+ "docs/collaboration.md#rebuilt-when-you-ask": {
+  "q": [
+   "How do I rebuild the guide without a CI pipeline?",
+   "Does --auto run on a schedule?",
+   "Can it trigger my CI after publishing?",
+   "Where do I put the CI trigger credential?",
+   "What happens if a step fails during a round?",
+   "How do I check if the published control center is out of date?",
+   "How long does the CI notify wait before giving up?",
+   "What if the CI does not answer after a publish?",
+   "Post-publish CI notify timeout"
+  ],
+  "syn": [
+   "auto build",
+   "rebuild",
+   "no CI",
+   "manual run",
+   "trigger",
+   "webhook",
+   "cron",
+   "refresh",
+   "notify",
+   "timeout",
+   "ci hook",
+   "waits",
+   "gives up"
+  ]
+ },
+ "docs/collaboration.md#see-a-change-in-seconds": {
+  "q": [
+   "How do I preview the control center quickly?",
+   "How fast is a quick build compared to a full build?",
+   "Can it rebuild on every save?",
+   "Does it rebuild after I commit or pull?",
+   "Can I publish a quick build?",
+   "Does it rebuild my pages when the engine updates?"
+  ],
+  "syn": [
+   "quick build",
+   "preview",
+   "watch mode",
+   "hot reload",
+   "fast",
+   "live update",
+   "local"
+  ]
+ },
+ "docs/collaboration.md#whats-in-it": {
+  "q": [
+   "What pages does the design system dashboard have?",
+   "Where does the logo at the top of the menu come from?",
+   "Can I send several findings to my agent as one fix request?",
+   "Can I sort the tables by clicking a column?",
+   "Does every detail panel have its own shareable link?",
+   "Why doesn't the menu show a version number?"
+  ],
+  "syn": [
+   "control center",
+   "dashboard",
+   "site",
+   "portal",
+   "overview",
+   "batch fix",
+   "menu",
+   "sidebar"
+  ]
+ },
+ "docs/collaboration.md#status": {
+  "q": [
+   "Where do I see how far along the design system is?",
+   "What do the four cards at the top of the status page mean?",
+   "How do I know how a number on the dashboard was counted?",
+   "Who is supposed to fix each item on the to-do list?",
+   "How do I mark something I checked by hand as done?",
+   "What happens if the accessibility test runs out of time during the build?"
+  ],
+  "syn": [
+   "status",
+   "health",
+   "progress",
+   "to-do list",
+   "tasks",
+   "backlog",
+   "who acts",
+   "owner"
+  ]
+ },
+ "docs/collaboration.md#requests": {
+  "q": [
+   "Where can I see what teams are asking the design system for?",
+   "What happens when ten prototypes need the same missing component?",
+   "How do we decide to accept or reject a component request?",
+   "Can it open GitHub or GitLab issues for requests automatically?",
+   "Can I send requests to Jira or my own tracker?",
+   "Does a request close by itself once the component is built?"
+  ],
+  "syn": [
+   "request",
+   "ask",
+   "feature request",
+   "gap",
+   "missing component",
+   "ticket",
+   "issue",
+   "backlog"
+  ]
+ },
+ "docs/collaboration.md#prototypes": {
+  "q": [
+   "Where can I see all the prototypes the team has made?",
+   "Where should I keep prototype files for each product?",
+   "Are prototypes checked against the design system on every build?",
+   "How do I share prototypes with the rest of the team?",
+   "Can I see who asked for a prototype and what prompt they used?",
+   "What is the difference between Figma, prompt and page prototypes?"
+  ],
+  "syn": [
+   "prototype",
+   "mockup",
+   "concept",
+   "screen",
+   "showroom",
+   "prompt",
+   "handoff"
+  ]
+ },
+ "docs/collaboration.md#products": {
+  "q": [
+   "How do I see which products use the design system?",
+   "How do I know if a product is on an old version of the system?",
+   "Can it detect a product that copied the component files instead of installing them?",
+   "How do I tell if a product's tokens are out of date with the system?",
+   "How do I refresh just the products page without a full rebuild?",
+   "Does it work with private GitHub or GitLab repos?"
+  ],
+  "syn": [
+   "products",
+   "apps",
+   "consumers",
+   "adoption",
+   "behind",
+   "outdated",
+   "drift",
+   "version"
+  ]
+ },
+ "docs/collaboration.md#its-own-page": {
+  "q": [
+   "How does the preview find a product's page to show?",
+   "Can I preview a Figma plugin inside the dashboard?",
+   "Is the product preview sandboxed from the dashboard?",
+   "Does the preview show the product's source code?"
+  ],
+  "syn": [
+   "preview",
+   "live page",
+   "demo",
+   "open it",
+   "sandbox",
+   "web build"
+  ]
+ },
+ "docs/collaboration.md#its-picture": {
+  "q": [
+   "Where does a product's thumbnail come from?",
+   "How do I give a product a link to its hosted prototype?",
+   "What happens when the product page doesn't load for the picture?",
+   "Why is my product card missing a thumbnail?",
+   "Are the product screenshots saved in my repository?"
+  ],
+  "syn": [
+   "thumbnail",
+   "screenshots",
+   "picture",
+   "preview image",
+   "cover",
+   "hosted page",
+   "url"
+  ]
+ },
+ "docs/collaboration.md#each-components-page": {
+  "q": [
+   "What is on a component's page in the dashboard?",
+   "Can I copy how to import a component?",
+   "What do the colored dots on the component tabs mean?",
+   "How do I share a link to a specific variant of a component?",
+   "What happens to a component that exists only in code and not in Figma?",
+   "How is a component marked beta or stable?"
+  ],
+  "syn": [
+   "component page",
+   "detail page",
+   "tabs",
+   "beta",
+   "stable",
+   "deprecated",
+   "stage",
+   "API"
+  ]
+ },
+ "docs/collaboration.md#templates": {
+  "q": [
+   "How do I add page templates to the dashboard?",
+   "Does it check whether the code uses all the components in a Figma page frame?",
+   "What happens if the code places components in a different order than Figma?",
+   "Where does the template picture come from?"
+  ],
+  "syn": [
+   "template",
+   "page layout",
+   "page frame",
+   "screen template",
+   "layout"
+  ]
+ },
+ "docs/collaboration.md#the-intent-layer": {
+  "q": [
+   "Where can my component guidelines live, Notion, Confluence or Markdown?",
+   "Does the dashboard update when I change the documentation?",
+   "How are written usage rules turned into automatic checks?",
+   "What happens to a vague guideline like use it appropriately?",
+   "How do I read a private docs repository?",
+   "Can guidelines be written in Portuguese?"
+  ],
+  "syn": [
+   "intent layer",
+   "guidelines",
+   "usage docs",
+   "documentation",
+   "rules",
+   "guard",
+   "lint",
+   "enforcement"
+  ]
+ },
+ "docs/collaboration.md#the-questions-your-documentation-leaves-open": {
+  "q": [
+   "How do I find gaps in my component docs, like where focus goes when a dialog closes?",
+   "What does an agent do when the docs don't answer a question?",
+   "How do I record an answer to an open question?",
+   "Can I write do and don't rules without a documentation site?",
+   "Does a component need a role if it's just a div?"
+  ],
+  "syn": [
+   "open questions",
+   "gaps",
+   "unanswered",
+   "undocumented",
+   "edge cases",
+   "do and don't"
+  ]
+ },
+ "docs/collaboration.md#guidance-for-agents": {
+  "q": [
+   "How good are my component docs for AI agents?",
+   "What should each component's documentation include?",
+   "Does it flag token or prop names in the docs that don't exist?",
+   "Can it test my guidelines by asking a model questions?",
+   "Does it ask what a component does when its content doesn't fit?"
+  ],
+  "syn": [
+   "guidance",
+   "docs quality",
+   "rating",
+   "score",
+   "agent readiness",
+   "LLM",
+   "AI"
+  ]
+ },
+ "docs/collaboration.md#foundations": {
+  "q": [
+   "Where can I see all the tokens with light and dark values side by side?",
+   "Can I export tokens as DTCG, Tokens Studio or WordPress theme.json?",
+   "How do I see what a token change will affect?",
+   "Can I try a new token value and preview the components?",
+   "Does the tokens page work without Figma variables?",
+   "How do I export icons as SVG?"
+  ],
+  "syn": [
+   "foundations",
+   "tokens",
+   "variables",
+   "brand kit",
+   "dependency map",
+   "export",
+   "typography",
+   "icons"
+  ]
+ },
+ "docs/collaboration.md#one-look-around-your-system": {
+  "q": [
+   "Does the dashboard use my brand's colors and fonts?",
+   "What fonts does the dashboard use?",
+   "What do the green, yellow and red status colors mean?",
+   "Why does the build fail if the page uses a color outside its own styles?"
+  ],
+  "syn": [
+   "look",
+   "styles",
+   "branding",
+   "theme",
+   "fonts",
+   "status colors",
+   "chrome"
+  ]
+ },
+ "docs/collaboration.md#the-page-is-checked-too": {
+  "q": [
+   "Is the dashboard page itself tested before publishing?",
+   "What happens if a file the page links to is missing?",
+   "How big can the dashboard get before it warns?",
+   "Does it compare screenshots of the dashboard between builds?",
+   "Will a visual change in the dashboard fail the build?"
+  ],
+  "syn": [
+   "visual regression",
+   "picture diff",
+   "broken link",
+   "page size",
+   "self-check",
+   "QA"
+  ]
+ },
+ "docs/collaboration.md#modes": {
+  "q": [
+   "Can I switch between light and dark mode on the dashboard?",
+   "Does the dashboard follow my device's dark mode setting?",
+   "What happens with a mode that the code has no CSS for?"
+  ],
+  "syn": [
+   "modes",
+   "dark mode",
+   "light mode",
+   "theme switch",
+   "breakpoints",
+   "color scheme"
+  ]
+ },
+ "docs/collaboration.md#requests-for-your-agent": {
+  "q": [
+   "What happens when I click a button that asks my agent to do something?",
+   "Does it send the request to Claude Code automatically?",
+   "Can I use Cursor or Codex instead of Claude Code?",
+   "How do I change where the requests are sent?",
+   "Can the team set a default agent for everyone?"
+  ],
+  "syn": [
+   "agent",
+   "Claude Code",
+   "send to",
+   "copy prompt",
+   "request",
+   "assistant",
+   "terminal"
+  ]
+ },
+ "docs/collaboration.md#the-keyboard": {
+  "q": [
+   "Can I use the dashboard with only a keyboard?",
+   "What is the keyboard shortcut for search?",
+   "Where does focus go when I close a side panel?",
+   "Does the back button return me to where I was scrolled?"
+  ],
+  "syn": [
+   "keyboard",
+   "shortcuts",
+   "focus",
+   "Cmd K",
+   "screen reader",
+   "navigation"
+  ]
+ },
+ "docs/collaboration.md#it-works-on-a-phone-and-a-tablet": {
+  "q": [
+   "Does the dashboard work on a phone?",
+   "How do tables look on a small screen?",
+   "What text sizes does the dashboard use?",
+   "Do I have to scroll sideways on mobile?"
+  ],
+  "syn": [
+   "mobile",
+   "responsive",
+   "phone",
+   "tablet",
+   "small screen",
+   "reflow",
+   "320px"
+  ]
+ },
+ "docs/collaboration.md#install-it-as-an-app": {
+  "q": [
+   "Can I install the dashboard as a desktop app?",
+   "How do I set a custom app icon?",
+   "Does the installed app update itself when a new build is published?",
+   "Why can't I install it from a local file?",
+   "What happens to a tab left open on an old build?"
+  ],
+  "syn": [
+   "install",
+   "PWA",
+   "desktop app",
+   "app icon",
+   "auto-update",
+   "Chrome",
+   "dock"
+  ]
+ },
+ "docs/collaboration.md#read-by-machines-too": {
+  "q": [
+   "Is there a text version of the dashboard that AI agents can read?",
+   "Where is the llms.txt file?",
+   "What does each component's markdown file include?",
+   "Is the llms.txt written by hand?",
+   "How is it different from the contracts llms.txt?"
+  ],
+  "syn": [
+   "llms.txt",
+   "machine readable",
+   "markdown",
+   "AI readable",
+   "text twin",
+   "agent docs"
+  ]
+ },
+ "docs/collaboration.md#the-status-table": {
+  "q": [
+   "What do Match, Partial, Differs and Unsure mean in the status table?",
+   "How is the percentage on each status card calculated?",
+   "How is the accessibility score counted?",
+   "Why don't sub-parts like chartBars/bar get their own row?",
+   "Can I filter for components that are built but undocumented?",
+   "Does the link keep my filters?"
+  ],
+  "syn": [
+   "status table",
+   "states",
+   "match",
+   "parity",
+   "progress",
+   "percent",
+   "filters"
+  ]
+ },
+ "docs/collaboration.md#what-the-page-is-checked-for": {
+  "q": [
+   "What problems does it look for on the dashboard pages?",
+   "Does it check for clipped focus rings or overlapping text?",
+   "Does it check the dashboard at phone, tablet and desktop widths?",
+   "Does the page check need Chrome?",
+   "How do I turn off the browser checks of the dashboard?"
+  ],
+  "syn": [
+   "checks",
+   "QA",
+   "layout bugs",
+   "clipping",
+   "overlap",
+   "fallback font",
+   "errors"
+  ]
+ },
+ "docs/collaboration.md#try-components-in-a-playground": {
+  "q": [
+   "Can I try out components live with their props?",
+   "Can the playground use my Storybook?",
+   "How do I inspect a component's padding and tokens?",
+   "Can I compare the component with the Figma design side by side?",
+   "How do I resize a component to test breakpoints?",
+   "Does the playground run my component's animations?"
+  ],
+  "syn": [
+   "playground",
+   "sandbox",
+   "live preview",
+   "Storybook",
+   "inspect",
+   "props",
+   "knobs",
+   "controls"
+  ]
+ },
+ "docs/collaboration.md#what-the-playground-is-checked-for": {
+  "q": [
+   "Does it catch playground options that change nothing?",
+   "What happens if a listed token doesn't actually affect the drawing?",
+   "Are the playground checks run in Chrome?",
+   "How do I turn the playground checks off?"
+  ],
+  "syn": [
+   "playground checks",
+   "dead option",
+   "no-op",
+   "token check",
+   "controls",
+   "QA"
+  ]
+ },
+ "docs/creation.md#design-themes-over-your-system": {
+  "q": [
+   "Is there a theme editor in the dashboard?",
+   "Do I need to install anything for the theme editor?",
+   "Why can't I see the New theme button?"
+  ],
+  "syn": [
+   "theme editor",
+   "theming",
+   "rebrand",
+   "white label",
+   "coming soon"
+  ]
+ },
+ "docs/creation.md#where-it-opens": {
+  "q": [
+   "How do I create a new theme?",
+   "Where is the button to make a theme if my system has none?",
+   "How do I edit or delete a theme I made?"
+  ],
+  "syn": [
+   "new theme",
+   "create theme",
+   "theme menu",
+   "edit theme",
+   "delete theme"
+  ]
+ },
+ "docs/creation.md#the-four-starts": {
+  "q": [
+   "What are the ways to start a new theme?",
+   "Can I make a theme from a Figma file?",
+   "Can I upload a JSON or CSS token file to make a theme?",
+   "Can I make a theme from reference images?"
+  ],
+  "syn": [
+   "start",
+   "from scratch",
+   "import",
+   "upload tokens",
+   "references",
+   "moodboard"
+  ]
+ },
+ "docs/creation.md#what-the-form-sets": {
+  "q": [
+   "What can I change in the theme editor?",
+   "Can I change the font and primary color of a theme?",
+   "How do I change roundness and spacing across all components?",
+   "Can I turn all shadows off?",
+   "How do I undo or reset theme changes?",
+   "Can I use a Google Font that isn't installed?"
+  ],
+  "syn": [
+   "theme settings",
+   "colors",
+   "font",
+   "radius",
+   "corners",
+   "spacing",
+   "shadows",
+   "reset"
+  ]
+ },
+ "docs/creation.md#the-preview": {
+  "q": [
+   "What does the theme preview show?",
+   "Does the preview use real components or drawings?",
+   "Why is there no specimen screen in my theme preview?",
+   "Can I see the theme preview full screen?",
+   "How do I zoom and pan in the preview?"
+  ],
+  "syn": [
+   "preview",
+   "specimen",
+   "sample screen",
+   "full screen",
+   "zoom",
+   "pan"
+  ]
+ },
+ "docs/creation.md#light-and-dark": {
+  "q": [
+   "How does a theme get its dark mode colors?",
+   "Does the theme editor check color contrast?",
+   "Can I set the dark value of a color by hand?",
+   "What happens if a generated color fails contrast?"
+  ],
+  "syn": [
+   "dark mode",
+   "light mode",
+   "contrast",
+   "WCAG AA",
+   "color ramp",
+   "palette"
+  ]
+ },
+ "docs/creation.md#one-components-tokens": {
+  "q": [
+   "Can I change the tokens of just one component in a theme?",
+   "How do I pick a nested part like a button inside a card?",
+   "Can I detach a token from the one it's linked to?",
+   "Can I pick from the system's existing colors?",
+   "Why does my color change not show up?",
+   "Does changing a text style update every text using it?"
+  ],
+  "syn": [
+   "component tokens",
+   "override",
+   "alias",
+   "linked token",
+   "detach",
+   "inspect",
+   "select layer"
+  ]
+ },
+ "docs/creation.md#where-a-theme-is-kept": {
+  "q": [
+   "Where are my themes saved?",
+   "Can the team share themes?",
+   "Can I share a link that opens with a theme applied?",
+   "Why does saving a theme download a file in Safari or Firefox?"
+  ],
+  "syn": [
+   "save",
+   "storage",
+   "themes folder",
+   "theme file",
+   "share",
+   "team store"
+  ]
+ },
+ "docs/creation.md#what-it-never-does": {
+  "q": [
+   "Does making a theme change my code?",
+   "Are themes saved in my repository?",
+   "Does turning Figma into code write files into my project?",
+   "Does it make up values when turning code into Figma?",
+   "Will it write to Figma or my code without asking?",
+   "Does it guess what my docs don't say when building a library?",
+   "Is generated code checked against the spec?",
+   "Does it choose the framework or folder for my components?"
+  ],
+  "syn": [
+   "safety",
+   "patch",
+   "approval",
+   "no guessing",
+   "read only",
+   "limits",
+   "sign off"
+  ]
+ },
+ "docs/creation.md#what-it-writes-for-agents": {
+  "q": [
+   "What does llms.txt tell AI agents about my design system?",
+   "What happens when an agent asks for a green color?",
+   "Why are props listed with the code's names instead of Figma's?",
+   "Does it notice when an agent didn't read a component's docs?",
+   "Which source wins when two sources disagree?",
+   "Are Figma variable descriptions passed to agents?"
+  ],
+  "syn": [
+   "llms.txt",
+   "agent instructions",
+   "catalog",
+   "query",
+   "AI",
+   "prompt context",
+   "priority"
+  ]
+ },
+ "docs/creation.md#a-catalog-for-a2ui-agents": {
+  "q": [
+   "How do I give an A2UI agent a list of our components?",
+   "Which A2UI versions does it support?",
+   "Where is the A2UI catalog file written?",
+   "What happens to a component name with a space in it?",
+   "Can it check A2UI messages from an agent?",
+   "Do I have to keep the A2UI component list up to date by hand?"
+  ],
+  "syn": [
+   "A2UI",
+   "generative UI",
+   "agent UI",
+   "component registry",
+   "allowed components",
+   "catalog",
+   "protocol version"
+  ]
+ },
+ "docs/creation.md#in-your-systems-own-framework": {
+  "q": [
+   "Does prototyping work with React, Angular or Lit?",
+   "Can I build prototypes in Vue?",
+   "What file type does the agent write for an Angular prototype?",
+   "Does it check controls inside shadow DOM?",
+   "Is a prototype rendered with my own framework build?"
+  ],
+  "syn": [
+   "framework",
+   "Vue",
+   "React",
+   "Angular",
+   "Lit",
+   "web components",
+   "shadow DOM",
+   "custom element"
+  ]
+ },
+ "docs/creation.md#in-a-product-beside-your-system": {
+  "q": [
+   "Can I prototype in a product repo that imports the design system package?",
+   "How does it tell a prototype apart from a product?",
+   "Do I need to set anything up in the product folder?",
+   "Does the product get the same hooks as the design system?",
+   "Are prototype component usages counted with shipped product usage?",
+   "What happens if I import a component name the package does not have?"
+  ],
+  "syn": [
+   "product repo",
+   "consuming app",
+   "sibling folder",
+   "package import",
+   "prototype repo",
+   "pluginDirs",
+   "hooks"
+  ]
+ },
+ "docs/creation.md#it-clicks-the-page-not-only-draws-it": {
+  "q": [
+   "Does it test that buttons and menus actually work?",
+   "How does it catch a control that does nothing when clicked?",
+   "Does it check that dialogs trap focus and close with Escape?",
+   "What happens when a button handler throws an error?",
+   "Does it handle router navigation between prototype pages?",
+   "Can it tell a dead button from one that needs missing data?"
+  ],
+  "syn": [
+   "click test",
+   "interaction check",
+   "dead button",
+   "inert control",
+   "broken interaction",
+   "focus",
+   "Escape key",
+   "router"
+  ]
+ },
+ "docs/creation.md#the-codes-own-width-beside-the-designs": {
+  "q": [
+   "Does it compare the component width in Figma with the width in code?",
+   "Why were my button labels cut off in the prototype?",
+   "What happens when Figma and code disagree on a min or max width?",
+   "Is a width mismatch reported as a design system gap?",
+   "How sure is it about a width it reads?"
+  ],
+  "syn": [
+   "width",
+   "min width",
+   "max width",
+   "sizing",
+   "truncated label",
+   "mismatch",
+   "layout constraint"
+  ]
+ },
+ "docs/creation.md#several-directions-not-the-first-one-that-fits": {
+  "q": [
+   "Can it suggest several layout options for a page?",
+   "How many directions does it offer for a request?",
+   "Why does it only give one option for my system?",
+   "Will it suggest a drawer or dialog as a page layout?",
+   "Where do the page layout options come from?"
+  ],
+  "syn": [
+   "options",
+   "alternatives",
+   "directions",
+   "page layout",
+   "shell",
+   "template",
+   "variations"
+  ]
+ },
+ "docs/creation.md#documentation-that-is-there-and-says-nothing": {
+  "q": [
+   "Does it flag component descriptions that just repeat the name?",
+   "How does it decide a description is useless?",
+   "Why are only a couple of components flagged?",
+   "Does it check descriptions on a small library?",
+   "Does an empty description get flagged twice?"
+  ],
+  "syn": [
+   "weak description",
+   "useless docs",
+   "boilerplate",
+   "empty documentation",
+   "vague description",
+   "low-quality docs"
+  ]
+ },
+ "docs/creation.md#a-request-in-your-teams-own-language": {
+  "q": [
+   "Can I ask for a prototype in a different language than our docs?",
+   "Why did my request match no components?",
+   "How does it detect that a request is in another language?",
+   "Does it support Japanese or Greek requests?",
+   "Will the agent reply in my language?",
+   "What does the reworded flag do?"
+  ],
+  "syn": [
+   "language",
+   "translation",
+   "multilingual",
+   "localized request",
+   "non-English",
+   "rewording",
+   "no match"
+  ]
+ },
+ "docs/creation.md#the-words-you-write-are-the-words-it-draws": {
+  "q": [
+   "Why did every button in my prototype show placeholder text?",
+   "Does it match code prop names to Figma property names?",
+   "What happens if I write label in lowercase instead of Label?",
+   "Why did the button text get dropped?"
+  ],
+  "syn": [
+   "prop names",
+   "property names",
+   "placeholder text",
+   "case mismatch",
+   "labels",
+   "text not showing"
+  ]
+ },
+ "docs/creation.md#the-page-itself-not-just-a-report-about-it": {
+  "q": [
+   "Can I see a picture of the prototype it checked?",
+   "Does it keep the rendered page after measuring it?",
+   "How are missing components shown in the picture?",
+   "When is the picture taken?",
+   "Does it change my code to draw the missing parts?"
+  ],
+  "syn": [
+   "screen picture",
+   "picture",
+   "rendered page",
+   "preview image",
+   "missing placeholder",
+   "data-missing"
+  ]
+ },
+ "docs/creation.md#in-firefox-and-webkit-too": {
+  "q": [
+   "Does it test prototypes in Firefox and Safari?",
+   "How do I choose which browsers it checks?",
+   "Can I turn off cross-browser checks?",
+   "Why does a label fit in Chrome but wrap in Safari?",
+   "Where are the screenshots for each browser saved?"
+  ],
+  "syn": [
+   "cross-browser",
+   "Firefox",
+   "WebKit",
+   "Safari",
+   "Playwright",
+   "browser testing"
+  ]
+ },
+ "docs/creation.md#each-width-really-drawn": {
+  "q": [
+   "Does it test responsive breakpoints at real window sizes?",
+   "Why do media queries work in the check?",
+   "How does it find breakpoints that change nothing?",
+   "Does it handle container queries?",
+   "Does the Showroom render each screen at its real width?"
+  ],
+  "syn": [
+   "responsive",
+   "breakpoints",
+   "media queries",
+   "viewport width",
+   "screen size",
+   "container query"
+  ]
+ },
+ "docs/creation.md#a-check-that-did-not-run-says-so": {
+  "q": [
+   "How do I know if a check was skipped or passed?",
+   "Why is a section missing from the report?",
+   "What does the report say when the browser was not run?",
+   "Does a page with nothing to click count as a pass?",
+   "What happens when there is no designed screen to compare?"
+  ],
+  "syn": [
+   "skipped",
+   "not run",
+   "missing section",
+   "silent pass",
+   "reason",
+   "check status"
+  ]
+ },
+ "docs/creation.md#the-flow-is-told-to-you-not-asked-for": {
+  "q": [
+   "Does it tell me when a page is not linked to the rest of the flow?",
+   "What happens when a page links to one that does not exist?",
+   "How do I see the whole user journey?",
+   "Why does a single page say nothing about the flow?"
+  ],
+  "syn": [
+   "flow",
+   "user journey",
+   "navigation",
+   "dead end",
+   "stranded page",
+   "broken link"
+  ]
+ },
+ "docs/creation.md#a-prototype-is-the-journey-not-a-screen": {
+  "q": [
+   "Does it flag prototype pages that are not connected?",
+   "Is a folder of unlinked pages a failure?",
+   "Why does it not warn about a single page?",
+   "Where does it show pages that are reached but lead nowhere?"
+  ],
+  "syn": [
+   "journey",
+   "flow",
+   "orphan page",
+   "unlinked screens",
+   "connected pages",
+   "user test"
+  ]
+ },
+ "docs/creation.md#a-pages-own-navigation": {
+  "q": [
+   "Does it check that tabs actually switch panels?",
+   "What counts as in-page navigation?",
+   "Does it check which tab shows which panel?",
+   "Why did my tab strip with one panel get flagged?",
+   "Is a single option counted as navigation?"
+  ],
+  "syn": [
+   "tabs",
+   "in-page navigation",
+   "accordion",
+   "stepper",
+   "segmented control",
+   "pagination",
+   "panels"
+  ]
+ },
+ "docs/creation.md#a-page-made-elsewhere-rebuilt-from-the-system": {
+  "q": [
+   "Can I convert an AI-generated page to use our components?",
+   "How do I rebuild an existing HTML page with the design system?",
+   "Does it keep links, forms and event handlers when rebuilding?",
+   "What happens to parts the system has no component for?",
+   "Does it change the original page?",
+   "Does it show how many hardcoded styles were removed?"
+  ],
+  "syn": [
+   "rebuild",
+   "convert",
+   "migrate page",
+   "from-page",
+   "refactor",
+   "replace custom styles",
+   "wiring"
+  ]
+ },
+ "docs/creation.md#a-prototype-as-text": {
+  "q": [
+   "Can I export a prototype as text for a ticket or code review?",
+   "How do I paste a prototype layout into a pull request?",
+   "Does the text version show problems found?",
+   "Is the text drawing made from the checked components?"
+  ],
+  "syn": [
+   "text export",
+   "ASCII",
+   "plain text",
+   "wireframe",
+   "code review",
+   "ticket"
+  ]
+ },
+ "docs/creation.md#a-grade-proposed-for-each-problem-for-the-reviewer-to-confirm": {
+  "q": [
+   "How are UX issues rated by severity?",
+   "What is the difference between Blocker, Major and Minor?",
+   "How do I confirm or change a severity?",
+   "Can an AI agent set the severity?",
+   "Where are the grades stored?",
+   "Does a grade stay when the problem is found again?"
+  ],
+  "syn": [
+   "severity",
+   "grade",
+   "priority",
+   "blocker",
+   "major",
+   "minor",
+   "UX issue rating"
+  ]
+ },
+ "docs/creation.md#what-a-prototype-only-pretends": {
+  "q": [
+   "Does it warn about fake data in a prototype?",
+   "Why is a Saved message flagged?",
+   "Does it flag made-up numbers, quotes or logos?",
+   "Are fake data warnings errors?",
+   "What if the request gave the figures?"
+  ],
+  "syn": [
+   "fake data",
+   "mock data",
+   "placeholder content",
+   "dummy data",
+   "made-up numbers",
+   "fake success"
+  ]
+ },
+ "docs/creation.md#what-a-prototype-still-owes-a-developer": {
+  "q": [
+   "What does a developer still need to do to ship a prototype?",
+   "Does it list missing routes or translations for handoff?",
+   "Does it write the product code for me?",
+   "Why does it not mention translations for my page?",
+   "Does it apply best practices my project doesn't use?"
+  ],
+  "syn": [
+   "handoff",
+   "developer tasks",
+   "production ready",
+   "routes",
+   "translations",
+   "i18n",
+   "to-do list"
+  ]
+ },
+ "docs/creation.md#handed-over-at-a-fixed-point": {
+  "q": [
+   "How do I lock a prototype to a design system version?",
+   "What is the pin file for?",
+   "What happens when a new design system release comes out mid-project?",
+   "How do I check a prototype at a git tag for handoff?",
+   "What goes in the handoff notes file?",
+   "Can I see what a new release would break in my prototypes?"
+  ],
+  "syn": [
+   "pin",
+   "version lock",
+   "handoff",
+   "release",
+   "tag",
+   "snapshot",
+   "upgrade",
+   "handoff notes"
+  ]
+ },
+ "docs/creation.md#the-shapes-a-flow-comes-in": {
+  "q": [
+   "Does it check that a one-time code screen has a resend option?",
+   "What does a sign-in step need to include?",
+   "How does it know a page is a success page?",
+   "Does it add the missing step for me?",
+   "Does a delete confirmation need a cancel option?"
+  ],
+  "syn": [
+   "flow patterns",
+   "sign in",
+   "OTP",
+   "one-time code",
+   "success page",
+   "destructive action",
+   "escape route"
+  ]
+ },
+ "docs/creation.md#a-judgement-made-again-and-again-is-a-rule-you-never-wrote-down": {
+  "q": [
+   "Can repeated AI review findings become a design guideline?",
+   "How many times does a problem need to repeat before a rule is proposed?",
+   "Is a multi-page flow counted once or per page?",
+   "What happens if we reject a proposed rule?",
+   "Are prototype and screen findings counted together?"
+  ],
+  "syn": [
+   "recurring finding",
+   "pattern",
+   "guideline",
+   "proposed rule",
+   "unwritten rule",
+   "repeat issue"
+  ]
+ },
+ "docs/creation.md#which-shell-your-request-starts-from": {
+  "q": [
+   "How does it pick the page layout for my request?",
+   "Can an AI choose the best template for a page?",
+   "Why are the layout options in alphabetical order?",
+   "Can it say none of our templates fit?",
+   "Does choosing a shell with a model cost tokens?",
+   "Will it invent a template we don't have?"
+  ],
+  "syn": [
+   "shell",
+   "page template",
+   "layout",
+   "ranking",
+   "judge-shell",
+   "best fit"
+  ]
+ },
+ "docs/creation.md#did-what-you-asked-for-come-out-whole": {
+  "q": [
+   "How do I check that a prototype actually does what I asked?",
+   "Can an AI review whether the flow is complete?",
+   "Does it flag things the agent added that nobody asked for?",
+   "What decisions does the model judge?",
+   "Why does the judge refuse to run without a request?",
+   "Does judging cost model tokens every time?",
+   "Is the AI judgement a pass or fail?"
+  ],
+  "syn": [
+   "judge",
+   "AI review",
+   "completeness",
+   "does what was asked",
+   "extra stuff",
+   "scope creep",
+   "model review"
+  ]
+ },
+ "docs/creation.md#a-behaviour-has-to-rest-on-a-rule": {
+  "q": [
+   "Does it flag sorting or filtering that our docs don't describe?",
+   "Why did nested row selection get flagged?",
+   "What behaviours does it look for?",
+   "When is a behaviour considered documented?",
+   "Does it say anything when no documentation is loaded?"
+  ],
+  "syn": [
+   "behaviour",
+   "interaction pattern",
+   "sorting",
+   "filtering",
+   "selection",
+   "expand collapse",
+   "undocumented"
+  ]
+ },
+ "docs/creation.md#what-a-templates-body-holds": {
+  "q": [
+   "Does it check what goes inside a template?",
+   "Why was using radio buttons in a filter panel flagged?",
+   "Is putting the wrong control in a template an error?",
+   "What happens when docs don't say what a template contains?"
+  ],
+  "syn": [
+   "template content",
+   "body",
+   "slot content",
+   "filters panel",
+   "undecided choice",
+   "warning"
+  ]
+ },
+ "docs/creation.md#a-pointer-nobody-can-follow-is-not-documentation": {
+  "q": [
+   "Does a See the spec link count as documentation?",
+   "What happens when a doc only points to a spec that doesn't exist?",
+   "How thin can documentation be and still count?"
+  ],
+  "syn": [
+   "broken reference",
+   "dead link",
+   "pointer",
+   "missing spec",
+   "undocumented",
+   "stub docs"
+  ]
+ },
+ "docs/creation.md#a-part-you-build-by-hand-again-and-again": {
+  "q": [
+   "How do I know which missing component we keep building by hand?",
+   "Does it group the same need written in different words?",
+   "How many prototypes before a gap counts as repeated?",
+   "Does it create the missing component for me?",
+   "Where can I read repeated gaps without running anything?"
+  ],
+  "syn": [
+   "repeated gap",
+   "missing component",
+   "recurring need",
+   "custom part",
+   "gaps.json",
+   "component request"
+  ]
+ },
+ "docs/creation.md#a-gap-reaches-the-team-by-itself": {
+  "q": [
+   "How do missing components get reported to the design team?",
+   "Where does a gap for an existing component go?",
+   "Is anything sent to the team automatically?",
+   "What does each gap note include?"
+  ],
+  "syn": [
+   "gap",
+   "missing component",
+   "request",
+   "draft",
+   "report to team",
+   "feedback"
+  ]
+ },
+ "docs/creation.md#a-preview-to-review-it-in": {
+  "q": [
+   "How do I preview a prototype in the browser?",
+   "Is the preview the same page the check measured?",
+   "Are missing components highlighted in the preview?",
+   "How do I stop the preview server?"
+  ],
+  "syn": [
+   "preview",
+   "local server",
+   "viewer",
+   "review",
+   "dev server",
+   "outline gaps"
+  ]
+ },
+ "docs/creation.md#icons-are-held-to-the-ones-your-code-has": {
+  "q": [
+   "Why does an icon show blank in my prototype?",
+   "Does it check that icons exist in code and not just Figma?",
+   "Does icon-chevron-down match chevron-down?",
+   "What about icons chosen at runtime?",
+   "Does it suggest the closest icon name?"
+  ],
+  "syn": [
+   "icons",
+   "missing icon",
+   "blank icon",
+   "icon name",
+   "symbol",
+   "Figma-only icon"
+  ]
+ },
+ "docs/creation.md#lessons-a-correction-becomes-a-guard": {
+  "q": [
+   "How do I stop the AI making the same mistake twice?",
+   "How do I record a correction as a lesson?",
+   "Can I say a component must never go inside a Card?",
+   "What happens when I say no to a proposed rule?",
+   "Does it notice lines I changed by hand after the AI?",
+   "How do I see if a guard actually stopped a mistake?"
+  ],
+  "syn": [
+   "lesson",
+   "correction",
+   "guard",
+   "rule",
+   "feedback",
+   "neverCombineWith",
+   "onlyInside",
+   "useFor"
+  ]
+ },
+ "docs/creation.md#a-second-reader-for-an-agents-change-when-you-ask": {
+  "q": [
+   "Can a second AI review an agent's code change?",
+   "How do I review a diff against the original request?",
+   "Does the AI review block the pull request?",
+   "Can I post the review to a pull request?",
+   "Does it check how many brands or themes a token change affects?",
+   "Does it cost tokens every time?"
+  ],
+  "syn": [
+   "code review",
+   "AI review",
+   "diff review",
+   "judge-change",
+   "second opinion",
+   "pull request"
+  ]
+ },
+ "docs/creation.md#a-model-judges-each-screen-when-you-ask": {
+  "q": [
+   "Can an AI review screens for the right component and visual hierarchy?",
+   "What does the model judge on each screen?",
+   "How much does screen judging cost?",
+   "Can I use a different model command?",
+   "Does it re-run on screens that didn't change?",
+   "Can a screen judgement fail the build?"
+  ],
+  "syn": [
+   "AI review",
+   "visual review",
+   "screen judgement",
+   "hierarchy",
+   "primary action",
+   "judge-pages",
+   "LLM"
+  ]
+ },
+ "docs/creation.md#does-your-guidance-help-your-ai-tools": {
+  "q": [
+   "How do I test if our AGENTS.md actually helps AI generate better UI?",
+   "Can I compare AI output with and without our guidance?",
+   "Does the eval check that the agent finds the right component?",
+   "Does it type-check generated TSX?",
+   "Can evals fail CI?"
+  ],
+  "syn": [
+   "eval",
+   "benchmark",
+   "AI guidance",
+   "instructions",
+   "AGENTS.md",
+   "llms.txt",
+   "A/B test"
+  ]
+ },
+ "docs/creation.md#is-your-guidance-ready-for-agents": {
+  "q": [
+   "How do I rate our component docs for AI agents?",
+   "What makes a component's guidance ready or thin?",
+   "Does it find outdated names in our guidelines?",
+   "Can it test whether a model can read prop options from our docs?",
+   "Where do I see the guidance rating?"
+  ],
+  "syn": [
+   "guidance rating",
+   "docs quality",
+   "AI readiness",
+   "guidelines",
+   "stale names",
+   "documentation score"
+  ]
+ },
+ "docs/creation.md#what-a-prototype-is-checked-for": {
+  "q": [
+   "What does the prototype check look for?",
+   "Does it catch hardcoded colors and spacing?",
+   "Can an agent sign off its own token change?",
+   "Does it check accessibility like missing alt text?",
+   "Does it flag more than one primary button on a page?",
+   "What edits does the guard block or ask about?"
+  ],
+  "syn": [
+   "checks",
+   "rules",
+   "lint",
+   "validation",
+   "guard",
+   "hardcoded values",
+   "sign-off",
+   "list of checks"
+  ]
+ },
+ "docs/creation.md#what-it-does-with-no-code-yet": {
+  "q": [
+   "What if our design system exists only in Figma?",
+   "In what order should I build components from Figma?",
+   "Can it write starter component files from Figma?",
+   "Is a component not built yet a failure?"
+  ],
+  "syn": [
+   "Figma to code",
+   "no code yet",
+   "build order",
+   "build sheet",
+   "starter files",
+   "scaffold"
+  ]
+ },
+ "docs/creation.md#what-a-starting-file-holds": {
+  "q": [
+   "What does a generated starter component file contain?",
+   "Can it generate Angular or Lit components?",
+   "Does it support shadcn/ui projects?",
+   "What does it leave for me to fill in?",
+   "Are the files named like my existing components?"
+  ],
+  "syn": [
+   "starter file",
+   "scaffold",
+   "boilerplate",
+   "generated component",
+   "Angular",
+   "Lit",
+   "shadcn",
+   "web component"
+  ]
+ },
+ "docs/creation.md#what-it-reads": {
+  "q": [
+   "How does it turn a code component into a Figma component?",
+   "Do props become variants in Figma?",
+   "Are styles bound to Figma variables?",
+   "What does it read when building from documentation?",
+   "Does building from docs use AI credits?",
+   "Where does the Figma description come from?"
+  ],
+  "syn": [
+   "code to Figma",
+   "variants",
+   "props",
+   "layers",
+   "variables",
+   "DSDS",
+   "tokens",
+   "contract"
+  ]
+ },
+ "docs/creation.md#a-template-or-a-pattern-too": {
+  "q": [
+   "Can I turn a code page or template into a Figma frame?",
+   "Does it use component instances in the Figma frame?",
+   "Is the page made into a Figma component?",
+   "What happens if Figma doesn't have a component the page uses?"
+  ],
+  "syn": [
+   "page to Figma",
+   "template",
+   "pattern",
+   "frame",
+   "instances",
+   "spec-from-code"
+  ]
+ },
+ "docs/creation.md#what-it-builds-in-figma": {
+  "q": [
+   "Can it build Figma variables, text styles and components from our docs?",
+   "What happens if I run the Figma build again?",
+   "Can I undo what it wrote to Figma?",
+   "Does it run without my approval?"
+  ],
+  "syn": [
+   "Figma build",
+   "plugin script",
+   "variables",
+   "text styles",
+   "variants",
+   "modes",
+   "themes"
+  ]
+ },
+ "docs/creation.md#what-it-writes-in-code": {
+  "q": [
+   "What code does it write from our documentation?",
+   "Does it overwrite components that already exist?",
+   "How do I apply the generated code?",
+   "Does it write tokens as CSS variables?"
+  ],
+  "syn": [
+   "generated code",
+   "patch",
+   "git apply",
+   "CSS custom properties",
+   "tokens",
+   "components"
+  ]
+ },
+ "docs/creation.md#what-it-is-checked-for": {
+  "q": [
+   "How is code generated from docs checked?",
+   "Does it flag a documented property with no prop in code?",
+   "What if a layer in the docs is missing from the code?"
+  ],
+  "syn": [
+   "validation",
+   "check",
+   "missing prop",
+   "missing layer",
+   "docs vs code",
+   "consistency"
+  ]
+ },
+ "docs/creation.md#not-only-components": {
+  "q": [
+   "Can it generate a page or flow in Figma, not just a component?",
+   "Can I make a new component based on an existing one?",
+   "Can it create a new variable in Figma from a prompt?",
+   "What kinds of things can it generate?"
+  ],
+  "syn": [
+   "generate",
+   "prompt",
+   "template",
+   "pattern",
+   "flow",
+   "variable",
+   "foundation"
+  ]
+ },
+ "docs/creation.md#your-rules-for-each-kind": {
+  "q": [
+   "Does generated Figma output follow how our templates are built?",
+   "What happens when a layer overflows a fixed-size box?",
+   "Will it ask before making a duplicate component?",
+   "Does it ask what a bigger size should change?"
+  ],
+  "syn": [
+   "rules",
+   "conventions",
+   "overflow",
+   "fixed size",
+   "duplicate",
+   "questions"
+  ]
+ },
+ "docs/creation.md#measured-every-time": {
+  "q": [
+   "How is the Figma generator tested for quality?",
+   "Does it give a single score?",
+   "Can I run the generator tests on our own library?",
+   "Does a person check the results in Figma?"
+  ],
+  "syn": [
+   "benchmark",
+   "eval",
+   "quality",
+   "regression test",
+   "metrics",
+   "accuracy"
+  ]
+ },
+ "docs/creation.md#what-it-follows": {
+  "q": [
+   "Does generated code follow our naming and file conventions?",
+   "Which frameworks can it generate components for?",
+   "Does it use our tokens instead of raw values?",
+   "How does it decide which framework we use?"
+  ],
+  "syn": [
+   "code generation",
+   "conventions",
+   "framework",
+   "naming",
+   "tokens",
+   "text styles"
+  ]
+ },
+ "docs/development.md#where-things-are": {
+  "q": [
+   "Where is the engine's source code?",
+   "What files are at the repo root and why?",
+   "Where are the tests and docs?",
+   "Which file runs the Claude Code hooks?"
+  ],
+  "syn": [
+   "folder structure",
+   "repo layout",
+   "source",
+   "lib",
+   "modules",
+   "files"
+  ]
+ },
+ "docs/development.md#run-the-tests": {
+  "q": [
+   "How do I run the engine's tests?",
+   "Which tests do I need for my change?",
+   "How long does the full test suite take?",
+   "Why are the Windows checks required to merge?",
+   "How are tests split across CI machines?",
+   "How do I see which tests were skipped and why?"
+  ],
+  "syn": [
+   "tests",
+   "test suite",
+   "CI",
+   "sharding",
+   "Windows",
+   "skipped tests",
+   "pull request checks"
+  ]
+ },
+ "docs/development.md#what-a-change-needs": {
+  "q": [
+   "What do I need before my pull request can be merged?",
+   "Do I have to add a test for a new check?",
+   "Can I add an npm dependency to the engine?",
+   "Why do browser tests skip instead of failing?",
+   "Do I need to rerun the skill evaluation when I change the guide?",
+   "Can I push straight to main?"
+  ],
+  "syn": [
+   "contributing",
+   "PR requirements",
+   "merge rules",
+   "tests",
+   "dependencies",
+   "privacy check",
+   "skill eval"
+  ]
+ },
+ "docs/development.md#the-readmes-two-live-badges": {
+  "q": [
+   "Why does the README badge show a broken image?",
+   "Where do the tests and Scorecard badges come from?",
+   "How often is the Scorecard badge updated?",
+   "What happens if the badge stops updating?",
+   "Does the tests badge show the number of failures?"
+  ],
+  "syn": [
+   "badge",
+   "shield",
+   "status icon",
+   "README image",
+   "broken image",
+   "stale badge"
+  ]
+ },
+ "docs/development.md#the-public-example-and-whether-it-is-still-being-rebuilt": {
+  "q": [
+   "Is the demo in the README up to date with the latest code?",
+   "How do I know if the example site stopped rebuilding?",
+   "How far behind main is the published demo?",
+   "When does a lag in the example count as a problem?",
+   "Can I check the example's freshness from the terminal?"
+  ],
+  "syn": [
+   "demo",
+   "public example",
+   "stale",
+   "out of date",
+   "rebuild",
+   "freshness",
+   "build stamp"
+  ]
+ },
+ "docs/development.md#when-main-itself-goes-red": {
+  "q": [
+   "How many failed runs before an issue is opened?",
+   "Why doesn't a single flaky failure open an issue?",
+   "Does a pull request have to be up to date with main before merging?",
+   "How are GitHub Actions and test tool versions kept updated?",
+   "Why are major versions of frameworks left out of Dependabot updates?",
+   "How are security advisories fixed when Dependabot can't?"
+  ],
+  "syn": [
+   "red build",
+   "broken main",
+   "failing CI",
+   "flaky tests",
+   "Dependabot",
+   "version bumps",
+   "npm overrides"
+  ]
+ },
+ "docs/development.md#when-someone-is-waiting-on-an-answer": {
+  "q": [
+   "How does the maintainer find out someone is waiting for a reply?",
+   "Who gets notified when a person comments on an issue?",
+   "How often is the waiting list checked?",
+   "Can outside contributors open pull requests?",
+   "What removes an item from the waiting list?"
+  ],
+  "syn": [
+   "unanswered",
+   "waiting for reply",
+   "notification",
+   "community question",
+   "issue comment",
+   "follow up"
+  ]
+ },
+ "docs/development.md#when-a-job-never-got-a-machine": {
+  "q": [
+   "Why is the run red when all tests passed?",
+   "Are failed CI jobs rerun automatically?",
+   "What happens when a job loses its network connection during setup?",
+   "Does a real test failure get retried?",
+   "How many times is a job rerun?"
+  ],
+  "syn": [
+   "runner",
+   "machine",
+   "cancelled job",
+   "retry",
+   "rerun",
+   "network failure",
+   "infrastructure flake"
+  ]
+ },
+ "docs/development.md#coding-standards": {
+  "q": [
+   "What linting rules does the code follow?",
+   "Is an empty catch block allowed?",
+   "How do I disable a lint rule on a line?",
+   "Does the engine need a build step?",
+   "What should code comments say?"
+  ],
+  "syn": [
+   "lint",
+   "ESLint",
+   "code style",
+   "conventions",
+   "style guide",
+   "code rules"
+  ]
+ },
+ "docs/development.md#when-a-pull-request-stops-merging": {
+  "q": [
+   "Why is my pull request not merging?",
+   "Do pull requests merge automatically?",
+   "How do I know if a PR is stuck?",
+   "When is a pull request considered stalled?"
+  ],
+  "syn": [
+   "stuck PR",
+   "stalled",
+   "auto-merge",
+   "blocked merge",
+   "failing check",
+   "waiting"
+  ]
+ },
+ "docs/development.md#keeping-up-with-dsds": {
+  "q": [
+   "How does the engine stay up to date with new DSDS versions?",
+   "Does the DSDS version update automatically?",
+   "How often does it check for a new DSDS release?",
+   "Which older DSDS versions are supported?",
+   "How do I run the DSDS tests on my computer?",
+   "Why aren't DSDS files committed to the repo?"
+  ],
+  "syn": [
+   "DSDS",
+   "spec version",
+   "schema",
+   "upgrade",
+   "release watch",
+   "pin",
+   "version bump"
+  ]
+ },
+ "docs/development.md#every-other-standard-the-engine-pins": {
+  "q": [
+   "How does the engine know when a standard or tool it uses is outdated?",
+   "Which tool versions are pinned?",
+   "Does updating a pinned version happen automatically?",
+   "How is axe-core updated?",
+   "How are the README screenshots of the control center kept current?",
+   "What do I do when I add a new pinned version?"
+  ],
+  "syn": [
+   "pinned version",
+   "outdated",
+   "stale dependency",
+   "upgrade",
+   "axe-core",
+   "Playwright",
+   "screenshots"
+  ]
+ },
+ "docs/development.md#release-labels": {
+  "q": [
+   "Which label should my pull request have?",
+   "How is the version number decided?",
+   "How often is a new version released?",
+   "What counts as a major release?",
+   "What happens if a pull request has no release label?"
+  ],
+  "syn": [
+   "semver",
+   "version",
+   "release label",
+   "patch",
+   "minor",
+   "major",
+   "changelog"
+  ]
+ },
+ "docs/development.md#what-a-release-asks-of-you": {
+  "q": [
+   "Do I need to do anything after an update?",
+   "When do I need to refresh Figma after a release?",
+   "Do I have to run setup again after upgrading?",
+   "How do I know if I need to rebuild the control center?",
+   "What does the after label on a pull request mean?"
+  ],
+  "syn": [
+   "upgrade steps",
+   "release notes",
+   "after update",
+   "action required",
+   "migration",
+   "what to do next"
+  ]
+ },
+ "docs/documentation.md#write-component-specs": {
+  "q": [
+   "Does it write component specs automatically?",
+   "What does a component contract include?",
+   "Which file do AI tools read for component docs?"
+  ],
+  "syn": [
+   "component spec",
+   "contract",
+   "documentation",
+   "props",
+   "llms.txt",
+   "API docs"
+  ]
+ },
+ "docs/documentation.md#what-a-contract-says-it-is-for": {
+  "q": [
+   "Where does a component's description come from?",
+   "Can I write my own component description?",
+   "What happens if a component has no description?",
+   "How are prop descriptions picked between code and Figma?",
+   "Does it use code comments as documentation?"
+  ],
+  "syn": [
+   "description",
+   "purpose",
+   "summary",
+   "doc comment",
+   "JSDoc",
+   "prop docs"
+  ]
+ },
+ "docs/documentation.md#what-your-storybook-already-says": {
+  "q": [
+   "Can it read docs from Storybook?",
+   "Does it use Storybook argTypes for prop descriptions?",
+   "What happens when Storybook and the code disagree?",
+   "Can I turn off reading Storybook?",
+   "Does a deprecated tag in Storybook mark the component deprecated?"
+  ],
+  "syn": [
+   "Storybook",
+   "stories",
+   "argTypes",
+   "mismatch",
+   "out of sync",
+   "docs"
+  ]
+ },
+ "docs/documentation.md#props-that-say-nothing-and-drafts-to-approve": {
+  "q": [
+   "How do I find props with no description?",
+   "Can it write prop descriptions for me?",
+   "Are drafted prop descriptions applied automatically?",
+   "Where are the suggested prop descriptions saved?",
+   "Which command lists undocumented props?"
+  ],
+  "syn": [
+   "undocumented props",
+   "missing descriptions",
+   "draft",
+   "suggestion",
+   "patch",
+   "approve"
+  ]
+ },
+ "docs/documentation.md#its-element-said-once": {
+  "q": [
+   "Which HTML element does a component render?",
+   "Where does the element in the contract come from?",
+   "Can I set the component's role myself?"
+  ],
+  "syn": [
+   "HTML element",
+   "tag",
+   "root element",
+   "role",
+   "semantics"
+  ]
+ },
+ "docs/documentation.md#where-it-lives": {
+  "q": [
+   "Which products use a component?",
+   "How are product names decided?",
+   "What if a product isn't listed in the config?"
+  ],
+  "syn": [
+   "products",
+   "apps",
+   "usage",
+   "where used",
+   "consumers",
+   "packages"
+  ]
+ },
+ "docs/documentation.md#contracts-of-components-that-are-gone": {
+  "q": [
+   "What happens to the spec of a deleted component?",
+   "Does it remove old contracts after a rename?",
+   "Will it delete contracts I wrote by hand?",
+   "Does running only some components remove the others?"
+  ],
+  "syn": [
+   "deleted component",
+   "removed",
+   "stale contract",
+   "cleanup",
+   "renamed",
+   "orphan"
+  ]
+ },
+ "docs/documentation.md#colour-pairs-not-a-shortlist": {
+  "q": [
+   "Which background is a text colour meant to be used on?",
+   "How does it know which text colour goes with which surface?",
+   "What happens when a colour is put on the wrong background?",
+   "Does it flag token names that promise contrast the values don't give?"
+  ],
+  "syn": [
+   "colour pairing",
+   "foreground background",
+   "text on surface",
+   "contrast",
+   "color combination",
+   "on-color"
+  ]
+ },
+ "docs/documentation.md#what-a-screen-reader-is-given": {
+  "q": [
+   "How do I know what a screen reader announces for a component?",
+   "Does the spec include keyboard support?",
+   "Where does the accessibility info come from?",
+   "What happens when Figma and the browser disagree on a role?",
+   "Can it get accessibility facts without a browser?",
+   "Does it list states like disabled or expanded?"
+  ],
+  "syn": [
+   "accessibility",
+   "a11y",
+   "screen reader",
+   "ARIA",
+   "role",
+   "accessible name",
+   "keyboard",
+   "focus"
+  ]
+ },
+ "docs/documentation.md#pairs-the-engine-suggests-for-you-to-confirm": {
+  "q": [
+   "How do I connect a Figma property to a code prop with a different name?",
+   "Does it match Figma properties to code props automatically?",
+   "What happens when I say no to a suggested pair?",
+   "Which command lists suggested prop pairs?"
+  ],
+  "syn": [
+   "mapping",
+   "link",
+   "pair",
+   "Figma property",
+   "code prop",
+   "binding",
+   "match"
+  ]
+ },
+ "docs/documentation.md#the-tokens-in-dtcgs-official-version": {
+  "q": [
+   "Which design token format does it use?",
+   "Are tokens exported in the W3C format?",
+   "What happens with two tokens that share a name?",
+   "Which formats can I export tokens to from the control center?",
+   "Do aliases stay as references?",
+   "Can I export tokens for WordPress?"
+  ],
+  "syn": [
+   "DTCG",
+   "W3C tokens",
+   "design tokens",
+   "tokens.json",
+   "export",
+   "variables",
+   "format"
+  ]
+ },
+ "docs/documentation.md#the-tokens-straight-from-figma-with-no-project": {
+  "q": [
+   "How do I export Figma variables to CSS?",
+   "Can I get tokens from Figma without setting up a project?",
+   "Which token formats can it export?",
+   "Does it support dark mode in the CSS output?",
+   "Will exporting overwrite my files?",
+   "How are tokens named in the exported files?"
+  ],
+  "syn": [
+   "export tokens",
+   "Figma variables",
+   "CSS variables",
+   "SCSS",
+   "Style Dictionary",
+   "Tokens Studio",
+   "theme.json"
+  ]
+ },
+ "docs/documentation.md#the-whole-system-in-a-wordpress-theme": {
+  "q": [
+   "Can I use my design system in a WordPress theme?",
+   "How do Figma components become WordPress block styles?",
+   "How is dark mode handled in WordPress?",
+   "Will it change my theme files without asking?",
+   "What happens to components WordPress has no block for?",
+   "How do I apply the theme patch?"
+  ],
+  "syn": [
+   "WordPress",
+   "theme.json",
+   "block theme",
+   "style variation",
+   "presets",
+   "Site Editor",
+   "patch"
+  ]
+ },
+ "docs/documentation.md#the-whole-system-in-dsds-too": {
+  "q": [
+   "Can it export my design system in DSDS format?",
+   "What files does the DSDS export contain?",
+   "Which DSDS versions are supported?",
+   "Does a component keep its ID after it's renamed?",
+   "Is the DSDS output validated?"
+  ],
+  "syn": [
+   "DSDS",
+   "design system spec",
+   "schema",
+   "export",
+   "uuid",
+   "standard format"
+  ]
+ },
+ "docs/documentation.md#the-contracts-in-the-open-component-specs-format": {
+  "q": [
+   "Can it write specs in the open component specs format?",
+   "What does each component spec include?",
+   "Does it map Figma layers to CSS classes?",
+   "What happens when a saved spec no longer matches the component?",
+   "Does it guess anything it doesn't know?"
+  ],
+  "syn": [
+   "open component specs",
+   "spec",
+   "anatomy",
+   "schema",
+   "component definition"
+  ]
+ },
+ "docs/documentation.md#sent-to-github-or-gitlab": {
+  "q": [
+   "How do I publish contracts to a GitHub or GitLab repo?",
+   "Which branch do contracts get pushed to?",
+   "What happens with a protected branch?",
+   "Can I get one contract per component instead of per file?"
+  ],
+  "syn": [
+   "publish",
+   "push",
+   "repository",
+   "GitLab",
+   "GitHub",
+   "store",
+   "merge request"
+  ]
+ },
+ "docs/documentation.md#code-connect-drafts": {
+  "q": [
+   "Can it create Code Connect files for me?",
+   "Does it read my existing Code Connect files?",
+   "Where are the Code Connect drafts saved?",
+   "Are drafts published to Figma automatically?",
+   "Which Code Connect form does it use?",
+   "How are slots handled in Code Connect?"
+  ],
+  "syn": [
+   "Code Connect",
+   "figma.connect",
+   "mapping",
+   "draft",
+   "Dev Mode",
+   "code snippet"
+  ]
+ },
+ "docs/documentation.md#variable-names-in-dev-mode": {
+  "q": [
+   "Can developers see the CSS variable name in Figma Dev Mode?",
+   "Does it write code names onto Figma variables?",
+   "Can I undo the code names it adds to Figma?"
+  ],
+  "syn": [
+   "Dev Mode",
+   "code syntax",
+   "CSS variable",
+   "variable name",
+   "inspect",
+   "handoff"
+  ]
+ },
+ "docs/documentation.md#contract-changes-on-a-merge-request": {
+  "q": [
+   "Can it show component API changes on a pull request?",
+   "What counts as a breaking change?",
+   "How do I sign off a breaking change?",
+   "Can I make the check fail only on breaking changes?",
+   "How are renamed props handled?",
+   "Does it change my code?"
+  ],
+  "syn": [
+   "breaking change",
+   "API diff",
+   "pull request",
+   "merge request",
+   "sign off",
+   "rename",
+   "deprecation"
+  ]
+ },
+ "docs/documentation.md#set-it-up-in-ci": {
+  "q": [
+   "How do I add the contract check to my CI pipeline?",
+   "Is there a GitLab CI example?",
+   "How do I set it up with GitHub Actions?",
+   "What happens before the base branch has a saved build?",
+   "How do I post the report as a PR comment?"
+  ],
+  "syn": [
+   "CI",
+   "pipeline",
+   "GitHub Actions",
+   "GitLab CI",
+   "workflow",
+   "automation"
+  ]
+ },
+ "docs/documentation.md#what-a-figma-branch-would-change-before-it-merges": {
+  "q": [
+   "Can I see what a Figma branch will change in code before merging it?",
+   "How do I check a Figma branch against the code?",
+   "Does it block the Figma branch from merging?",
+   "Does it post comments in Figma?",
+   "Where is the Figma branch report saved?"
+  ],
+  "syn": [
+   "Figma branch",
+   "branch review",
+   "impact",
+   "diff",
+   "before merge",
+   "preview changes"
+  ]
+ },
+ "docs/documentation.md#which-option-changes-which-part": {
+  "q": [
+   "How do I see which variant option changes which layer?",
+   "Can it find a variant that lost its variable binding?",
+   "Does it compare variants in Figma with the code?",
+   "Does it flag options that no variant draws?"
+  ],
+  "syn": [
+   "variants",
+   "option",
+   "layer",
+   "binding",
+   "detached variable",
+   "variant grid"
+  ]
+ },
+ "docs/documentation.md#contracts-for-patterns-and-flows": {
+  "q": [
+   "Can patterns and flows have specs too?",
+   "Where do pattern contracts come from?",
+   "Should I edit the pattern JSON file directly?",
+   "What happens to a pattern I delete from the docs?"
+  ],
+  "syn": [
+   "patterns",
+   "flows",
+   "templates",
+   "usage rules",
+   "pattern spec",
+   "composition"
+  ]
+ },
+ "docs/documentation.md#contract-changes-in-activity": {
+  "q": [
+   "Where can I see what changed in component contracts?",
+   "Who is shown as the author of a contract change?",
+   "Does rebuilding without changes add history entries?",
+   "Does it show if a change breaks a product?"
+  ],
+  "syn": [
+   "activity",
+   "history",
+   "changelog",
+   "log",
+   "audit trail",
+   "author"
+  ]
+ },
+ "docs/documentation.md#options-a-component-never-takes-together": {
+  "q": [
+   "How do I stop props being combined that don't work together?",
+   "How does it know two options can't be used together?",
+   "Can I list invalid prop combinations myself?",
+   "Does the Playground block impossible combinations?",
+   "Why does an AI agent combine options that don't exist in Figma?"
+  ],
+  "syn": [
+   "invalid combination",
+   "incompatible props",
+   "never together",
+   "constraints",
+   "exclusive options",
+   "variant rules"
+  ]
+ },
+ "docs/documentation.md#what-a-contract-leaves-open": {
+  "q": [
+   "How do I know if a component spec is complete?",
+   "What gaps in a spec does it find?",
+   "Does it flag props with no default?",
+   "What should an AI agent do when the spec says nothing?",
+   "Will it ask me questions about the gaps?"
+  ],
+  "syn": [
+   "gaps",
+   "ambiguity",
+   "incomplete spec",
+   "undefined",
+   "missing default",
+   "left open"
+  ]
+ },
+ "docs/documentation.md#how-open-a-component-is-to-restyling": {
+  "q": [
+   "How do I find components that accept any class or style?",
+   "Why is passing className a problem?",
+   "When does it warn about a component being too open?",
+   "Can I keep a free prop with a reason?",
+   "Does it track restyling openness over time?"
+  ],
+  "syn": [
+   "className",
+   "style override",
+   "escape hatch",
+   "customization",
+   "restyle",
+   "free props",
+   "rest props"
+  ]
+ },
+ "docs/documentation.md#what-the-specs-are-checked-for": {
+  "q": [
+   "What does it check in component specs?",
+   "Does it catch a Code Connect mapping to a missing Figma property?",
+   "Does it check exported token files?",
+   "Does it find Storybook defaults that differ from the code?",
+   "Does it flag specs for components that no longer exist?"
+  ],
+  "syn": [
+   "checks",
+   "validation",
+   "findings",
+   "errors",
+   "mismatch",
+   "rules"
+  ]
+ },
+ "docs/documentation.md#maintain-usage-guidelines": {
+  "q": [
+   "Where does the usage guidance for components come from?",
+   "Does it write when to use a component?",
+   "Who approves the guidelines it drafts?"
+  ],
+  "syn": [
+   "guidelines",
+   "usage docs",
+   "intent layer",
+   "do and don't",
+   "rationale",
+   "documentation"
+  ]
+ },
+ "docs/documentation.md#how-far-along-each-source-is": {
+  "q": [
+   "How much of the documentation is done?",
+   "How is documentation progress counted per source?",
+   "What do the cards on the Documentation page show?",
+   "Why is there no card for a source?"
+  ],
+  "syn": [
+   "progress",
+   "completion",
+   "coverage",
+   "percent done",
+   "status",
+   "docs health"
+  ]
+ },
+ "docs/documentation.md#what-the-engine-is-sure-of-it-writes": {
+  "q": [
+   "What does it write into the docs without asking?",
+   "Will it overwrite text my team wrote?",
+   "How is the component's role written?",
+   "Can I stop it drafting a certain section?",
+   "What's the difference between a final line and a draft?"
+  ],
+  "syn": [
+   "auto-write",
+   "draft",
+   "final",
+   "overwrite",
+   "authored",
+   "noDrafts"
+  ]
+ },
+ "docs/documentation.md#an-example-on-every-page": {
+  "q": [
+   "Can it add a code example to each component page?",
+   "Where does the usage example come from?",
+   "Does the example include our product's real data?",
+   "What if no product uses the component?",
+   "Is the example added automatically or as a draft?"
+  ],
+  "syn": [
+   "code example",
+   "snippet",
+   "usage example",
+   "sample",
+   "demo code",
+   "Storybook story"
+  ]
+ },
+ "docs/documentation.md#deciding-a-pages-changes": {
+  "q": [
+   "How do I approve or reject suggested docs changes?",
+   "Can I approve all drafts at once?",
+   "What does each row on the Documentation page mean?",
+   "What happens when a draft names a prop the code doesn't have?",
+   "Does it draft more than one line per section?"
+  ],
+  "syn": [
+   "review",
+   "approve",
+   "reject",
+   "drop",
+   "drafts",
+   "suggestions",
+   "decisions"
+  ]
+ },
+ "docs/documentation.md#pages-to-write-most-used-first": {
+  "q": [
+   "Which components are missing documentation?",
+   "How do I see which undocumented components to write docs for first?",
+   "Does it start doc pages for me automatically?",
+   "How many doc pages does it start on its own?",
+   "Can I filter the documentation page by status or owner?",
+   "Where does the drafted purpose of a component come from?"
+  ],
+  "syn": [
+   "missing docs",
+   "undocumented",
+   "priority",
+   "most used",
+   "draft page",
+   "to-do",
+   "backlog"
+  ]
+ },
+ "docs/documentation.md#parts-are-not-components": {
+  "q": [
+   "Does a dropdown row need its own documentation page?",
+   "How does it tell a sub-component from a real component?",
+   "Why don't table cells show up in the component list?",
+   "What happens when it isn't sure something is a sub-part?",
+   "Where do I document a sub-component?"
+  ],
+  "syn": [
+   "sub-component",
+   "child component",
+   "piece",
+   "nested",
+   "part",
+   "building block"
+  ]
+ },
+ "docs/documentation.md#the-copy-held-to-your-content-guidance": {
+  "q": [
+   "Can it check our UI text against our writing guidelines?",
+   "Does it flag 'log in' when we say to use 'sign in'?",
+   "How do I make it enforce sentence case on headings?",
+   "Will it catch error messages that blame the user?",
+   "What happens if we have no content guidelines written?",
+   "Does it check button labels start with a verb?"
+  ],
+  "syn": [
+   "copy",
+   "microcopy",
+   "UX writing",
+   "tone of voice",
+   "wording",
+   "content style guide",
+   "terminology"
+  ]
+ },
+ "docs/documentation.md#the-states-each-component-owes": {
+  "q": [
+   "How do I say a component must have a loading and error state?",
+   "Does it check that Figma and code both have the disabled state?",
+   "What happens when the code is missing a state Figma has?",
+   "Can I list required states in prose instead of front matter?",
+   "How does it find a state in the code if the name is different?"
+  ],
+  "syn": [
+   "required states",
+   "loading",
+   "error state",
+   "disabled",
+   "read-only",
+   "variants",
+   "missing state"
+  ]
+ },
+ "docs/documentation.md#pages-to-review-again": {
+  "q": [
+   "How do I know when a doc page is out of date?",
+   "What happens to the docs when a component's props change?",
+   "Does it read Figma comments?",
+   "Can it tell who changed something in Figma and when?",
+   "Does it check code examples in the docs still work?",
+   "How do I mark a stale doc page as still correct?"
+  ],
+  "syn": [
+   "stale",
+   "outdated",
+   "out of date",
+   "needs review",
+   "changed",
+   "drift",
+   "version history"
+  ]
+ },
+ "docs/documentation.md#evidence-first": {
+  "q": [
+   "Why does it suggest one answer over another?",
+   "What evidence does it show for a proposal?",
+   "What happens when the evidence is split?",
+   "Will it propose a rule change with nothing to back it up?"
+  ],
+  "syn": [
+   "evidence",
+   "reasoning",
+   "justification",
+   "proof",
+   "confidence",
+   "recommendation"
+  ]
+ },
+ "docs/documentation.md#who-decides": {
+  "q": [
+   "How do I set who owns each component?",
+   "Can I see what is waiting on my team?",
+   "What happens if someone other than the owner answers?",
+   "Does it block a decision made by a non-owner?"
+  ],
+  "syn": [
+   "owner",
+   "approver",
+   "assignee",
+   "responsible",
+   "waiting on",
+   "who decides"
+  ]
+ },
+ "docs/documentation.md#your-rules-read-against-each-other": {
+  "q": [
+   "Can it find guidelines that contradict each other?",
+   "Does it spot the same rule written twice?",
+   "Why would an agent ignore one of our rules?",
+   "Will it rewrite our conflicting guidelines?",
+   "How do I find rules that nothing can check?"
+  ],
+  "syn": [
+   "conflict",
+   "contradiction",
+   "duplicate rule",
+   "inconsistent",
+   "overlap",
+   "AGENTS.md"
+  ]
+ },
+ "docs/documentation.md#two-questions-agents-ask-your-intent-layer": {
+  "q": [
+   "How does an AI agent know which token to use?",
+   "What should agents do when no component fits?",
+   "Why did the AI build its own toast component?",
+   "Does a token description that repeats its name count?"
+  ],
+  "syn": [
+   "token purpose",
+   "missing component",
+   "fallback",
+   "AI agent",
+   "guidance",
+   "description"
+  ]
+ },
+ "docs/documentation.md#mistakes-that-look-right": {
+  "q": [
+   "How do I document common mistakes for a component?",
+   "Can it suggest mistakes our docs should warn about?",
+   "Does it write the do's and don'ts for us?",
+   "Do agents see the common mistakes we write?"
+  ],
+  "syn": [
+   "common mistakes",
+   "don'ts",
+   "anti-patterns",
+   "pitfalls",
+   "misuse",
+   "gotchas"
+  ]
+ },
+ "docs/documentation.md#what-a-destructive-action-owes": {
+  "q": [
+   "Should delete ask for confirmation or offer undo?",
+   "How do I tell the AI that deleting a project is permanent?",
+   "Does it check our delete buttons have a confirm dialog?",
+   "Does it flag a dialog opened on top of another dialog?",
+   "Where do I write which actions can be undone?"
+  ],
+  "syn": [
+   "destructive",
+   "delete",
+   "undo",
+   "confirmation",
+   "irreversible",
+   "permanent",
+   "danger button"
+  ]
+ },
+ "docs/documentation.md#purposes-written-into-figma": {
+  "q": [
+   "Can it write component descriptions into Figma?",
+   "Will it overwrite a designer's description in Figma?",
+   "Can I undo the descriptions it wrote to Figma?",
+   "Does it push draft text to Figma?"
+  ],
+  "syn": [
+   "Figma description",
+   "purpose",
+   "sync to Figma",
+   "annotations",
+   "write back"
+  ]
+ },
+ "docs/documentation.md#lists-your-intent-layer-copies": {
+  "q": [
+   "Why is my prop table in the docs flagged?",
+   "Should I copy the token list into our guidelines?",
+   "What should I link to instead of a copied list?",
+   "Is a table explaining what each token is for okay?"
+  ],
+  "syn": [
+   "copied list",
+   "duplicate",
+   "stale table",
+   "prop table",
+   "catalog",
+   "single source of truth"
+  ]
+ },
+ "docs/documentation.md#who-each-section-is-for": {
+  "q": [
+   "Can I write a doc section only for AI agents?",
+   "Do agents also read sections meant for people?",
+   "How do I hide machine-only notes from the control center?"
+  ],
+  "syn": [
+   "audience",
+   "agents only",
+   "people only",
+   "visibility",
+   "for",
+   "DSDS"
+  ]
+ },
+ "docs/documentation.md#links-inside-your-pages": {
+  "q": [
+   "Does it find broken links in our docs?",
+   "What happens to links when a page is renamed?",
+   "Does it check links to Figma frames still exist?",
+   "Does it check external web links?",
+   "Why were some Figma links not checked?"
+  ],
+  "syn": [
+   "broken link",
+   "dead link",
+   "404",
+   "anchor",
+   "Figma node",
+   "cross-reference"
+  ]
+ },
+ "docs/documentation.md#where-each-page-came-from": {
+  "q": [
+   "Does it treat AI-written docs differently from human ones?",
+   "How do I record that I reviewed a generated page?",
+   "Can agents tell if a doc page was never reviewed?"
+  ],
+  "syn": [
+   "origin",
+   "AI-generated",
+   "reviewed",
+   "provenance",
+   "human-written",
+   "approval"
+  ]
+ },
+ "docs/documentation.md#what-the-guidelines-are-checked-for": {
+  "q": [
+   "What does it check in our usage guidelines?",
+   "Does it flag vague rules nobody can check?",
+   "Can it tell when two components' docs sound the same?",
+   "Does it check doc examples for accessibility?",
+   "Does it flag props with no description?",
+   "Does it check date formats in the code against our writing rules?"
+  ],
+  "syn": [
+   "checks",
+   "doc lint",
+   "validation",
+   "findings",
+   "guidelines audit",
+   "quality"
+  ]
+ },
+ "docs/documentation.md#record-design-decisions": {
+  "q": [
+   "Where are design decisions kept?",
+   "Can agents see our past design decisions?",
+   "Does it track options we ruled out?"
+  ],
+  "syn": [
+   "decision log",
+   "ADR",
+   "rationale",
+   "ruled out",
+   "exception",
+   "history"
+  ]
+ },
+ "docs/documentation.md#what-it-checks": {
+  "q": [
+   "Does it warn when something we ruled out comes back?",
+   "What happens if someone edits an accepted ADR?",
+   "Can it find decision records that supersede each other in a loop?",
+   "Does it flag a deprecated component with no replacement?",
+   "Does it catch a component still built on a deprecated one?"
+  ],
+  "syn": [
+   "ADR checks",
+   "superseded",
+   "deprecated",
+   "retired",
+   "regression",
+   "decision record"
+  ]
+ },
+ "docs/documentation.md#what-the-team-already-decided": {
+  "q": [
+   "Where can I see all decisions the team made?",
+   "Does it read our existing ADR folder?",
+   "Can I edit an accepted decision record?",
+   "Does it write a decision record when I answer in the control center?",
+   "How do I filter decisions by who decided?",
+   "Does the Activity page show who made each commit?"
+  ],
+  "syn": [
+   "DECISIONS.md",
+   "ADR",
+   "MADR",
+   "decision log",
+   "activity",
+   "history",
+   "audit trail",
+   "changelog"
+  ]
+ },
+ "docs/documentation.md#ruled-out-and-back-again": {
+  "q": [
+   "What happens if someone re-adds a size we decided against?",
+   "Does the AI warn me before writing a ruled-out value?",
+   "Will it remove the option automatically?",
+   "What about decisions on components that no longer exist?"
+  ],
+  "syn": [
+   "ruled out",
+   "rejected",
+   "reintroduced",
+   "regression",
+   "came back",
+   "forbidden option"
+  ]
+ },
+ "docs/documentation.md#who-decided": {
+  "q": [
+   "How do I record that the team decided something in a meeting?",
+   "Who is named on a decision if I don't say?",
+   "Can I credit someone else for a decision?",
+   "Who does it name for an old ADR with no author?"
+  ],
+  "syn": [
+   "decided by",
+   "author",
+   "attribution",
+   "credit",
+   "--by",
+   "owner"
+  ]
+ },
+ "docs/documentation.md#the-reason-before-the-value-moves": {
+  "q": [
+   "Can it stop an AI from changing a token we tuned on purpose?",
+   "Why did the agent ask before changing a color value?",
+   "Does renaming a token trigger the warning?",
+   "Does a commit message like 'fix styles' count as a reason?",
+   "What happens if the hook can't read a source?"
+  ],
+  "syn": [
+   "token value",
+   "guard",
+   "hook",
+   "reason",
+   "why",
+   "protect",
+   "contrast fix"
+  ]
+ },
+ "docs/documentation.md#the-reasons-left-in-the-history": {
+  "q": [
+   "Can it find design reasons buried in commit messages?",
+   "Does it read Figma comments and pull requests for decisions?",
+   "How do I turn a commit message into a decision?",
+   "Do I need gh or a Figma token for this?"
+  ],
+  "syn": [
+   "commit history",
+   "git log",
+   "pull request",
+   "rationale",
+   "archaeology",
+   "Figma comments"
+  ]
+ },
+ "docs/features.md#audit": {
+  "q": [
+   "What audits can it run?",
+   "Is the Figma vs code comparison ready to use?",
+   "Can it test accessibility?"
+  ],
+  "syn": [
+   "audit",
+   "lint",
+   "parity",
+   "accessibility",
+   "checks",
+   "features"
+  ]
+ },
+ "docs/features.md#documentation": {
+  "q": [
+   "What documentation features does it have?",
+   "Is decision recording ready to use?",
+   "Can it write component specs?"
+  ],
+  "syn": [
+   "specs",
+   "guidelines",
+   "decisions",
+   "documentation",
+   "contracts",
+   "features"
+  ]
+ },
+ "docs/features.md#collaboration": {
+  "q": [
+   "What collaboration features are there?",
+   "Is the component playground ready?",
+   "What does the control center show?"
+  ],
+  "syn": [
+   "control center",
+   "playground",
+   "dashboard",
+   "sharing",
+   "team",
+   "storybook"
+  ]
+ },
+ "docs/features.md#creation": {
+  "q": [
+   "Can it turn Figma designs into code?",
+   "Can it generate components from a prompt?",
+   "Is theme creation available yet?",
+   "Can it create Figma components from code?"
+  ],
+  "syn": [
+   "generate",
+   "create",
+   "build",
+   "code to Figma",
+   "Figma to code",
+   "coming soon",
+   "roadmap"
+  ]
+ },
+ "docs/features.md#set-up": {
+  "q": [
+   "How do I set the engine up on my project?",
+   "How do I check the install is working?",
+   "Can it use guidelines from Notion?",
+   "How do I refresh the Figma data?",
+   "Can I scan a Figma branch instead of main?",
+   "What if a component name matches several components?"
+  ],
+  "syn": [
+   "setup",
+   "install",
+   "onboarding",
+   "configure",
+   "getting started",
+   "Figma branch"
+  ]
+ },
+ "docs/features.md#check-your-figma-library-rules": {
+  "q": [
+   "Can it find detached instances in our Figma library?",
+   "Does it flag hard-coded colors with no variable in Figma?",
+   "Will it rename Figma layers for me?",
+   "How many checks does the Figma library audit run?",
+   "Does it change our Figma file without asking?",
+   "Can it check every button sets its states the same way?"
+  ],
+  "syn": [
+   "Figma lint",
+   "detached",
+   "auto layout",
+   "naming",
+   "library hygiene",
+   "construction"
+  ]
+ },
+ "docs/features.md#what-to-ask": {
+  "q": [
+   "What can I ask it to do in Claude Code?",
+   "How do I undo the last change it made in Figma?",
+   "How do I check a single component?",
+   "How do I accept a difference as known debt?",
+   "Can I check the system without changing any files?",
+   "How do I check accessibility of a component?",
+   "How do I export Figma tokens as SCSS or for WordPress?",
+   "How do I record a design decision?",
+   "How do I publish the control center for the team?",
+   "How do I ask how healthy our design system is?"
+  ],
+  "syn": [
+   "commands",
+   "prompts",
+   "examples",
+   "how to ask",
+   "requests",
+   "cheat sheet",
+   "usage"
+  ]
+ },
+ "docs/features.md#lint-your-codebase-rules": {
+  "q": [
+   "Does it flag tokens named by color like blue-500?",
+   "Can it find hard-coded colors and suggest the right token?",
+   "Will it block a push for design system issues?",
+   "Does it work with Angular, Lit and Web Components?",
+   "Can it find unused CSS classes?",
+   "Does it check Tailwind classes against Figma?"
+  ],
+  "syn": [
+   "code lint",
+   "hard-coded values",
+   "token naming",
+   "tech debt",
+   "magic numbers",
+   "CSS",
+   "adoption"
+  ]
+ },
+ "docs/features.md#measure-figma-code-parity": {
+  "q": [
+   "Does the code match Figma?",
+   "Does it compare dark mode too?",
+   "Does it use screenshots to compare?",
+   "Who fixes a difference, design or dev?",
+   "Which is right when Figma and code disagree?",
+   "Do I need to map Figma components to code files?"
+  ],
+  "syn": [
+   "parity",
+   "match",
+   "drift",
+   "out of sync",
+   "mismatch",
+   "visual QA",
+   "source of truth"
+  ]
+ },
+ "docs/features.md#test-accessibility": {
+  "q": [
+   "Does it test WCAG compliance?",
+   "Can it prove our product is WCAG compliant?",
+   "Does it suggest a passing color for contrast failures?",
+   "Can it test with VoiceOver or NVDA?",
+   "Does it test in Safari and Firefox?",
+   "Will it type passwords when walking a flow?"
+  ],
+  "syn": [
+   "a11y",
+   "WCAG",
+   "contrast",
+   "keyboard",
+   "screen reader",
+   "focus",
+   "touch target"
+  ]
+ },
+ "docs/features.md#write-component-specs": {
+  "q": [
+   "Can it write a spec for each component?",
+   "Can I export Figma tokens to CSS or Style Dictionary?",
+   "Does it make a WordPress theme.json?",
+   "Can it draft Code Connect files?",
+   "Does it show breaking changes on a pull request?",
+   "Are specs updated automatically?"
+  ],
+  "syn": [
+   "spec",
+   "contract",
+   "API",
+   "llms.txt",
+   "token export",
+   "Code Connect",
+   "DSDS"
+  ]
+ },
+ "docs/features.md#maintain-usage-guidelines": {
+  "q": [
+   "Can it read our docs from Notion or Confluence?",
+   "Will it overwrite what our team wrote?",
+   "Does it write fixes back to Notion?",
+   "Can it rate how ready our docs are for AI?",
+   "Does it draft code examples for doc pages?",
+   "Does it read docs in Portuguese?"
+  ],
+  "syn": [
+   "usage guidelines",
+   "docs",
+   "intent layer",
+   "when to use",
+   "documentation",
+   "MDX",
+   "AI-ready"
+  ]
+ },
+ "docs/features.md#record-design-decisions": {
+  "q": [
+   "What kinds of decisions can I record?",
+   "Is decision recording ready?",
+   "Do agents read our decisions before building?",
+   "Can it stop an agent changing a value we had a reason for?",
+   "Are decision records ever edited?"
+  ],
+  "syn": [
+   "decisions",
+   "ADR",
+   "rationale",
+   "ruled out",
+   "exception",
+   "why"
+  ]
+ },
+ "docs/features.md#publish-a-living-control-center": {
+  "q": [
+   "Can I publish a design system site to GitHub Pages?",
+   "Does the control center show which products use each component?",
+   "Does it update when docs change?",
+   "Does it work on a phone?",
+   "Can AI agents read the control center?",
+   "Is the local copy rebuilt after each commit?"
+  ],
+  "syn": [
+   "control center",
+   "docs site",
+   "dashboard",
+   "storybook",
+   "status page",
+   "living styleguide"
+  ]
+ },
+ "docs/features.md#try-components-in-a-playground": {
+  "q": [
+   "Can I try component props live without code?",
+   "Does the playground support React and Vue?",
+   "What happens if a component can't be built?",
+   "Can I share a link to a specific variant?",
+   "Can I inspect padding and tokens in the playground?"
+  ],
+  "syn": [
+   "playground",
+   "sandbox",
+   "live preview",
+   "controls",
+   "storybook",
+   "knobs"
+  ]
+ },
+ "docs/features.md#design-themes-over-your-system": {
+  "q": [
+   "Can I create a new brand theme without code?",
+   "Does it generate dark mode from light?",
+   "Does a new theme keep text readable?",
+   "Can I start a theme from a Figma file?",
+   "Where is a new theme saved?"
+  ],
+  "syn": [
+   "theme",
+   "rebrand",
+   "white label",
+   "dark mode",
+   "theming",
+   "brand"
+  ]
+ },
+ "docs/features.md#turn-figma-into-code": {
+  "q": [
+   "Can it build code from a Figma-only design system?",
+   "What happens if there is no code yet?",
+   "Does it check the generated components?"
+  ],
+  "syn": [
+   "design to code",
+   "code generation",
+   "handoff",
+   "Figma to code",
+   "scaffold"
+  ]
+ },
+ "docs/features.md#turn-code-into-figma": {
+  "q": [
+   "Can it draw code-only components in Figma?",
+   "Does it write to Figma without asking?",
+   "Will it invent values when creating Figma components?",
+   "Can it create templates in Figma from code?"
+  ],
+  "syn": [
+   "code to Figma",
+   "reverse sync",
+   "Figma component",
+   "variables",
+   "only in code"
+  ]
+ },
+ "docs/features.md#build-from-your-documentation": {
+  "q": [
+   "Can it build our Figma library from written docs?",
+   "Does building from docs use AI credits?",
+   "Is the output the same every time?",
+   "What happens when the docs are unclear?",
+   "Does a second run rebuild everything?"
+  ],
+  "syn": [
+   "build from docs",
+   "generate library",
+   "deterministic",
+   "variables",
+   "rebuild",
+   "spec-driven"
+  ]
+ },
+ "docs/features.md#generate-in-figma-from-a-prompt": {
+  "q": [
+   "Can I describe a new component and have it built in Figma?",
+   "How do I add a new size to an existing component in Figma with AI?",
+   "Does the AI make up colours or spacing when it builds in Figma?",
+   "What happens when the AI can't understand part of my request?",
+   "Will it change my Figma file without asking me first?",
+   "Can it build a page or a flow in Figma from one I already have?"
+  ],
+  "syn": [
+   "generate",
+   "create",
+   "draw",
+   "build in Figma",
+   "prompt",
+   "new variant",
+   "AI design"
+  ]
+ },
+ "docs/features.md#generate-in-code-from-a-prompt": {
+  "q": [
+   "Can it write a new component in code from a description?",
+   "Does the generated code follow how our existing components are written?",
+   "Can I build the same component in Figma and code at once?",
+   "Are the Figma and code versions checked against each other?",
+   "Does it write code before anyone approves it?"
+  ],
+  "syn": [
+   "generate code",
+   "codegen",
+   "scaffold",
+   "write component",
+   "prompt",
+   "build"
+  ]
+ },
+ "docs/features.md#prototype-with-your-real-components": {
+  "q": [
+   "How do I stop AI from inventing components that aren't in our design system?",
+   "Can I build clickable prototypes using our real coded components?",
+   "Does it check empty, error and loading states on every screen size?",
+   "Why does my prototype say it is not ready?",
+   "How do I skip the empty state check for a page that never has an empty list?",
+   "Can it turn a page made by another AI tool into one using our components?"
+  ],
+  "syn": [
+   "prototype",
+   "mockup",
+   "clickable screens",
+   "AI agent",
+   "invented components",
+   "hallucination",
+   "guardrails",
+   "states"
+  ]
+ },
+ "docs/features.md#works-with-your-tools": {
+  "q": [
+   "Which browsers does it run checks in?",
+   "Does it work with Storybook?",
+   "Can it read code from GitHub or GitLab without cloning?",
+   "Does it work with a Figma branch?",
+   "How does it handle very large Figma files?",
+   "Can prototyping tools without a terminal use it through MCP?"
+  ],
+  "syn": [
+   "integrations",
+   "tools",
+   "Storybook",
+   "browsers",
+   "MCP",
+   "GitHub",
+   "GitLab",
+   "compatibility"
+  ]
+ },
+ "docs/features.md#what-you-can-count-on": {
+  "q": [
+   "Will it ever change code my team wrote?",
+   "Does it edit my Figma file without permission?",
+   "What does it show when a check couldn't run?",
+   "How do I know the checks actually catch mistakes?",
+   "Can we keep a known difference without it failing every time?"
+  ],
+  "syn": [
+   "guarantees",
+   "trust",
+   "reliability",
+   "safety",
+   "read-only",
+   "promises"
+  ]
+ },
+ "docs/governance.md#how-the-project-is-run": {
+  "q": [
+   "Who maintains the design system engine?",
+   "Can I contribute a pull request?",
+   "How do I propose a change or feature?",
+   "What checks must pass before a change is merged?",
+   "Does the engine use npm dependencies?"
+  ],
+  "syn": [
+   "governance",
+   "maintainer",
+   "contributing",
+   "pull request",
+   "merge rules",
+   "project management"
+  ]
+ },
+ "docs/governance.md#roles-and-responsibilities": {
+  "q": [
+   "Who is responsible for releases and security reports?",
+   "What roles are there in the project?",
+   "Is there a reviewer besides the maintainer?",
+   "What is expected of contributors?"
+  ],
+  "syn": [
+   "roles",
+   "maintainer",
+   "contributor",
+   "reviewer",
+   "ownership",
+   "who does what"
+  ]
+ },
+ "docs/governance.md#how-issues-are-handled": {
+  "q": [
+   "How long does it take to get a reply on an issue?",
+   "What do the issue labels mean?",
+   "What happens if I don't reply to a needs info request?",
+   "How is issue priority decided?",
+   "Why was my pull request closed automatically?",
+   "How do I know if my question is still waiting for an answer?"
+  ],
+  "syn": [
+   "issues",
+   "bug reports",
+   "triage",
+   "labels",
+   "priority",
+   "support",
+   "response time"
+  ]
+ },
+ "docs/governance.md#continuity": {
+  "q": [
+   "What happens to the project if the maintainer disappears?",
+   "Are there stored publishing tokens that could be lost?",
+   "Can anyone fork and continue the engine?",
+   "How do I verify a release is genuine?",
+   "Who has admin access to the repository and npm package?"
+  ],
+  "syn": [
+   "continuity",
+   "bus factor",
+   "succession",
+   "open source",
+   "MIT license",
+   "long-term support"
+  ]
+ },
+ "docs/governance.md#what-the-project-needs-next": {
+  "q": [
+   "What does the project need next?",
+   "Is the project looking for a second maintainer?",
+   "Where can I see what features are coming next?"
+  ],
+  "syn": [
+   "roadmap",
+   "next steps",
+   "plans",
+   "future",
+   "coming soon"
+  ]
+ },
+ "docs/governance.md#changing-this-document": {
+  "q": [
+   "How are changes to governance made?",
+   "Are governance changes announced?",
+   "Can the project rules change without notice?"
+  ],
+  "syn": [
+   "governance changes",
+   "policy update",
+   "rules change",
+   "announcement",
+   "release notes"
+  ]
+ },
+ "docs/security.md#at-a-glance": {
+  "q": [
+   "Does the engine collect telemetry or analytics?",
+   "Does it need a server or an account?",
+   "Is it safe to approve this tool for my team?",
+   "Where are my tokens stored?",
+   "Does it send any data to the author?",
+   "How do I stop the install from being counted?"
+  ],
+  "syn": [
+   "security",
+   "privacy",
+   "telemetry",
+   "tracking",
+   "data collection",
+   "security review",
+   "summary"
+  ]
+ },
+ "docs/security.md#what-runs-where": {
+  "q": [
+   "Where does the engine run?",
+   "Does it send my code to the author?",
+   "Does it use my company's single sign-on and permissions?",
+   "Which steps use an AI model?",
+   "Are the checks done by an AI or measured?",
+   "What does it need installed besides Node?"
+  ],
+  "syn": [
+   "runs locally",
+   "on-premise",
+   "CI runner",
+   "AI model",
+   "Anthropic",
+   "SSO",
+   "data flow"
+  ]
+ },
+ "docs/security.md#what-goes-over-the-network": {
+  "q": [
+   "What network requests does the engine make?",
+   "Does it talk to any servers besides Figma and my code host?",
+   "How do I turn off the daily self-update?",
+   "Why does it contact Google Fonts?",
+   "Does the usage log get sent anywhere?"
+  ],
+  "syn": [
+   "network",
+   "outbound traffic",
+   "connections",
+   "external calls",
+   "hosts",
+   "internet access"
+  ]
+ },
+ "docs/security.md#the-figma-webhook-listener": {
+  "q": [
+   "Is the Figma webhook listener secure?",
+   "Does the webhook need a password or secret?",
+   "What happens when lots of Figma events arrive at once?",
+   "Is the webhook exposed to the internet by default?",
+   "How large a request will the webhook accept?"
+  ],
+  "syn": [
+   "webhook",
+   "listener",
+   "Figma events",
+   "passcode",
+   "secret",
+   "rate limit",
+   "auto-run"
+  ]
+ },
+ "docs/security.md#tokens": {
+  "q": [
+   "Where do I put my Figma or GitLab token?",
+   "Are my API tokens ever printed or shared?",
+   "What permissions does the GitLab token need?",
+   "Do I need a token at all?",
+   "Is the .env file committed to git?"
+  ],
+  "syn": [
+   "API token",
+   "access token",
+   "credentials",
+   "secrets",
+   ".env",
+   "personal access token",
+   "keys"
+  ]
+ },
+ "docs/security.md#what-it-may-change": {
+  "q": [
+   "Can the engine edit my product code?",
+   "Can it write to Figma or our issue tracker?",
+   "What can it change when running on CI?",
+   "Does the AI need permission to commit or push?",
+   "Can the AI make a failing check pass by itself?"
+  ],
+  "syn": [
+   "permissions",
+   "write access",
+   "changes",
+   "edits",
+   "read-only",
+   "modify"
+  ]
+ },
+ "docs/security.md#what-it-keeps-on-disk": {
+  "q": [
+   "What files does the engine save on my computer?",
+   "Where is the output folder?",
+   "Does it store anything outside my project?",
+   "How do I completely remove everything it created?",
+   "Do the run notes contain my component names?",
+   "How do I turn off run notes?"
+  ],
+  "syn": [
+   "local files",
+   "storage",
+   "cache",
+   "output folder",
+   "logs",
+   "disk",
+   "cleanup"
+  ]
+ },
+ "docs/security.md#allow-it-through-a-firewall": {
+  "q": [
+   "Which hosts do I need to allow through our firewall?",
+   "Can it run on a locked-down network?",
+   "What domains does it need for fonts and axe-core?",
+   "What is the minimum set of hosts it needs?"
+  ],
+  "syn": [
+   "firewall",
+   "allowlist",
+   "whitelist",
+   "proxy",
+   "domains",
+   "network rules",
+   "IT approval"
+  ]
+ },
+ "docs/security.md#counting-installs": {
+  "q": [
+   "Does the installer track me?",
+   "How are installs counted?",
+   "What does the install download send about me?",
+   "How do I opt out of the install count?",
+   "Are CI installs counted?",
+   "Why not just use GitHub clone counts?"
+  ],
+  "syn": [
+   "install count",
+   "download counter",
+   "tracking",
+   "analytics",
+   "opt out",
+   "metrics"
+  ]
+ },
+ "docs/security.md#compliance": {
+  "q": [
+   "Is it GDPR compliant?",
+   "Does it have SOC 2 or ISO 27001 certification?",
+   "Can it be used with health data under HIPAA?",
+   "Does it process personal data?",
+   "Who covers the data sent to the AI model?"
+  ],
+  "syn": [
+   "compliance",
+   "GDPR",
+   "SOC 2",
+   "ISO 27001",
+   "HIPAA",
+   "regulation",
+   "certification",
+   "personal data"
+  ]
+ },
+ "docs/security.md#install-without-piping-into-a-shell": {
+  "q": [
+   "How do I install without piping a script into bash?",
+   "Can I read the install script before running it?",
+   "How do I install by cloning the repository?"
+  ],
+  "syn": [
+   "install",
+   "curl pipe bash",
+   "manual install",
+   "clone",
+   "setup script",
+   "safe install"
+  ]
+ },
+ "docs/security.md#what-it-protects": {
+  "q": [
+   "What does the engine protect?",
+   "Is my product code ever written by the engine?",
+   "Is the Figma file written on CI?",
+   "How do I know the published package wasn't tampered with?"
+  ],
+  "syn": [
+   "protection",
+   "assets",
+   "integrity",
+   "credentials",
+   "threat model",
+   "security"
+  ]
+ },
+ "docs/security.md#trust-boundaries": {
+  "q": [
+   "Does it run commands from my project files?",
+   "Is anything uploaded when it renders components in the browser?",
+   "How are tokens protected when calling Figma or GitLab?",
+   "How are releases published to npm safely?",
+   "How is the AI agent kept from committing on its own?"
+  ],
+  "syn": [
+   "trust boundary",
+   "threat model",
+   "untrusted input",
+   "isolation",
+   "attack surface",
+   "security design"
+  ]
+ },
+ "docs/security.md#secure-design-principles": {
+  "q": [
+   "What security principles is the engine built on?",
+   "Does it use least privilege?",
+   "What happens on CI when a setting is ask?",
+   "Why does it have no npm dependencies?",
+   "What must pass before code merges to main?"
+  ],
+  "syn": [
+   "security principles",
+   "least privilege",
+   "fail-safe",
+   "defaults",
+   "secure by design",
+   "open design"
+  ]
+ },
+ "docs/security.md#common-weaknesses-countered": {
+  "q": [
+   "How does it prevent command injection?",
+   "Is the control center safe from cross-site scripting?",
+   "How does it protect against supply chain attacks?",
+   "How can I verify a release wasn't tampered with?",
+   "Does it guard against prototype pollution?",
+   "Can tokens leak into logs?"
+  ],
+  "syn": [
+   "CWE",
+   "vulnerabilities",
+   "XSS",
+   "injection",
+   "supply chain",
+   "attacks",
+   "security weaknesses"
+  ]
+ },
+ "docs/security.md#how-this-is-checked": {
+  "q": [
+   "How many tests does the engine have?",
+   "Is the code scanned for security issues?",
+   "How are dependency security advisories handled?",
+   "Does it have an OpenSSF Best Practices badge?",
+   "How often are security checks run?"
+  ],
+  "syn": [
+   "testing",
+   "CodeQL",
+   "Dependabot",
+   "OpenSSF Scorecard",
+   "security scanning",
+   "advisories",
+   "CI"
+  ]
+ },
+ "docs/security.md#known-limits": {
+  "q": [
+   "What are the known security limits?",
+   "Are changes reviewed by a second person?",
+   "Does it run my project's code?",
+   "Is it safe to run on a project I don't trust?",
+   "Does what the agent reads go to Anthropic?"
+  ],
+  "syn": [
+   "limitations",
+   "risks",
+   "caveats",
+   "known issues",
+   "weaknesses"
+  ]
+ },
+ "docs/setup.md#what-the-engine-needs-on-your-machine": {
+  "q": [
+   "What do I need installed to run the engine?",
+   "Which Node.js version is required?",
+   "Do I need Chrome installed?",
+   "What happens if Firefox isn't installed?",
+   "Why does it say I have no TypeScript after installing it?",
+   "Is Playwright required?"
+  ],
+  "syn": [
+   "requirements",
+   "prerequisites",
+   "dependencies",
+   "Node",
+   "Chrome",
+   "TypeScript",
+   "system requirements"
+  ]
+ },
+ "docs/setup.md#playwright-when-it-is-here": {
+  "q": [
+   "Does the engine use Playwright if I have it?",
+   "Can I run Safari checks on Linux or Windows?",
+   "Where does it look for Playwright?",
+   "Why does Playwright say it does not support firefox on my Mac?",
+   "How do I stop it from using Playwright?",
+   "Do checks give different results with Playwright?"
+  ],
+  "syn": [
+   "Playwright",
+   "WebKit",
+   "browser driver",
+   "headless",
+   "Safari",
+   "Firefox"
+  ]
+ },
+ "docs/setup.md#on-windows": {
+  "q": [
+   "How do I install it on Windows?",
+   "Do I need admin rights to install on Windows?",
+   "Does it work with Edge instead of Chrome?",
+   "Can I use it in WSL or Git Bash?",
+   "Is Windows tested as well as Mac and Linux?"
+  ],
+  "syn": [
+   "Windows",
+   "PowerShell",
+   "install",
+   "WSL",
+   "Git Bash",
+   "Edge",
+   "PC"
+  ]
+ },
+ "docs/setup.md#a-companys-own-setup": {
+  "q": [
+   "How does my team install everything with one command?",
+   "Where does the company install keep my GitLab token?",
+   "Which folder does the company setup create?",
+   "Does the installer open Claude Code in the right folder?"
+  ],
+  "syn": [
+   "company setup",
+   "team install",
+   "profile",
+   "onboarding",
+   "one-line install"
+  ]
+ },
+ "docs/setup.md#staying-up-to-date": {
+  "q": [
+   "Does the engine update itself?",
+   "How do I turn off automatic updates?",
+   "How do I update manually?",
+   "How do I check if my install is out of date?",
+   "How often are new versions released?",
+   "How do I check my install is working?"
+  ],
+  "syn": [
+   "update",
+   "upgrade",
+   "auto-update",
+   "latest version",
+   "release",
+   "doctor"
+  ]
+ },
+ "docs/setup.md#set-up-a-project": {
+  "q": [
+   "How do I set up the engine in a new project?",
+   "Can I set it up without the hooks?",
+   "How do I add or remove the hooks later?",
+   "What do I see at the end of setup?",
+   "Where are all the config settings explained?"
+  ],
+  "syn": [
+   "setup",
+   "init",
+   "configure",
+   "onboarding",
+   "first run",
+   "ds-config",
+   "getting started"
+  ]
+ },
+ "docs/setup.md#working-alone": {
+  "q": [
+   "Can I use it as a solo designer?",
+   "Does it add git hooks if I work alone?",
+   "Does it build the control center automatically?",
+   "Does the installer install a browser?",
+   "How often does it update when working alone?"
+  ],
+  "syn": [
+   "solo",
+   "single user",
+   "freelancer",
+   "individual",
+   "one person",
+   "no team"
+  ]
+ },
+ "docs/setup.md#which-layers-keep-an-agent-inside-your-system": {
+  "q": [
+   "How do I keep an AI agent from going outside our design system?",
+   "How do I see which guardrails are switched on in my project?",
+   "What are the layers that control an agent?",
+   "Does the harness check change anything?",
+   "Do I need a second model to review changes?"
+  ],
+  "syn": [
+   "guardrails",
+   "agent harness",
+   "layers",
+   "AI control",
+   "safety net",
+   "enforcement"
+  ]
+ },
+ "docs/setup.md#a-shadcnui-project": {
+  "q": [
+   "Does it work with shadcn/ui?",
+   "Where does it find shadcn tokens?",
+   "Does it support a shadcn registry?",
+   "Why didn't setup pick up my Tailwind stylesheet as tokens?"
+  ],
+  "syn": [
+   "shadcn",
+   "Tailwind",
+   "components.json",
+   "registry",
+   "CSS variables",
+   "tokens"
+  ]
+ },
+ "docs/setup.md#tokens-your-product-loads-at-runtime": {
+  "q": [
+   "Our token CSS is fetched at runtime, can the engine still read it?",
+   "Where are the downloaded token stylesheets saved?",
+   "What happens if the token file goes missing?",
+   "Why did a run stop saying a token file is missing?",
+   "How do I refresh the hosted token values?"
+  ],
+  "syn": [
+   "runtime tokens",
+   "hosted CSS",
+   "remote stylesheet",
+   "themes",
+   "modes",
+   "token file"
+  ]
+ },
+ "docs/setup.md#a-figma-branch": {
+  "q": [
+   "Can I point the engine at a Figma branch?",
+   "How do I change which Figma file a project uses?",
+   "Do Figma branches need a paid plan?",
+   "Can I use a duplicate file instead of a branch?"
+  ],
+  "syn": [
+   "Figma branch",
+   "file key",
+   "duplicate",
+   "switch file",
+   "Figma URL"
+  ]
+ },
+ "docs/setup.md#one-figma-file-for-the-system": {
+  "q": [
+   "Why does it warn that my project names more than one Figma file?",
+   "Where does it look for Figma file links?",
+   "Does a Figma branch count as a different file?",
+   "How do I fix a mismatched Figma file warning?"
+  ],
+  "syn": [
+   "Figma file",
+   "source of truth",
+   "conflict",
+   "mismatch",
+   "multiple files",
+   "file key"
+  ]
+ },
+ "docs/setup.md#code-on-gitlab": {
+  "q": [
+   "Can it read code straight from GitLab without cloning?",
+   "How do I check a private GitLab project?",
+   "Do I need a GitLab token?",
+   "Can the shared snapshot store live on GitHub?",
+   "What happens when GitLab is down?",
+   "How can I tell whose run made a commit to the shared store?"
+  ],
+  "syn": [
+   "GitLab",
+   "GitHub",
+   "remote repo",
+   "mirror",
+   "no clone",
+   "self-hosted",
+   "snapshots store"
+  ]
+ },
+ "docs/setup.md#ask-in-claude-code": {
+  "q": [
+   "How do I ask the engine something in Claude Code?",
+   "Does it matter how I spell a component name?",
+   "What happens when my words match several components?",
+   "Why does the browser check say my packages are missing?",
+   "Do I see accessibility findings from other components when checking one?"
+  ],
+  "syn": [
+   "plain language",
+   "natural language",
+   "ask",
+   "component name",
+   "Claude Code",
+   "requests"
+  ]
+ },
+ "docs/setup.md#from-the-terminal": {
+  "q": [
+   "Can I use it from the terminal without an AI agent?",
+   "How do I list all the rules and checks?",
+   "How do I check just one component from the command line?",
+   "How do I run only the accessibility check?",
+   "How do I accept a known difference as debt?",
+   "Does it apply fixes automatically from the terminal?"
+  ],
+  "syn": [
+   "CLI",
+   "command line",
+   "terminal",
+   "scripts",
+   "CI",
+   "flags",
+   "options"
+  ]
+ },
+ "docs/setup.md#figma-quota": {
+  "q": [
+   "Will it use up my Figma API limit?",
+   "Does it refresh when the Figma file hasn't changed?",
+   "What happens when Figma rate limits the refresh?",
+   "How do I force a Figma refresh?"
+  ],
+  "syn": [
+   "quota",
+   "rate limit",
+   "API calls",
+   "Figma limits",
+   "throttling",
+   "refresh"
+  ]
+ },
+ "docs/setup.md#inside-claude-code": {
+  "q": [
+   "Does it work as well on a small model?",
+   "Who makes the decisions, the AI or the engine?",
+   "Is the behaviour the same across models?"
+  ],
+  "syn": [
+   "Claude Code",
+   "model size",
+   "deterministic",
+   "consistent",
+   "AI model"
+  ]
+ },
+ "docs/setup.md#every-request-is-routed": {
+  "q": [
+   "How does Claude know which command to run for my request?",
+   "Are the hooks committed to the repo?",
+   "Can the AI change values in Figma?",
+   "Does it ever fake a Figma refresh?"
+  ],
+  "syn": [
+   "routing",
+   "hooks",
+   "recipes",
+   "commands",
+   "dispatch"
+  ]
+ },
+ "docs/setup.md#the-hooks-keep-the-rules": {
+  "q": [
+   "Can the AI edit Figma snapshots by hand?",
+   "Does the AI ask before committing or pushing?",
+   "Can the AI accept a difference as debt on its own?",
+   "What happens when an agent changes a shared token's value?",
+   "Who can give a prototype a grade?",
+   "Why was my token change held for sign-off?"
+  ],
+  "syn": [
+   "hooks",
+   "guardrails",
+   "rules",
+   "enforcement",
+   "permissions",
+   "AI limits"
+  ]
+ },
+ "docs/setup.md#a-second-reviewer": {
+  "q": [
+   "Can the AI approve its own change to the design system?",
+   "How do I sign off a held change?",
+   "Can another agent review a change instead of a person?",
+   "Which changes always need a person to approve?",
+   "How do I choose who can approve each kind of change?",
+   "Where can I see who made and approved each change?"
+  ],
+  "syn": [
+   "review",
+   "approval",
+   "sign-off",
+   "four eyes",
+   "approver",
+   "CODEOWNERS",
+   "second opinion"
+  ]
+ },
+ "docs/setup.md#every-ui-edit-is-checked-as-it-is-made": {
+  "q": [
+   "Does it catch hardcoded colours the AI writes?",
+   "What does it check after each AI code edit?",
+   "Does it flag eslint-disable comments?",
+   "What happens when the AI keeps failing the same check?",
+   "How do I turn off the edit check?",
+   "How much does each AI UI change cost in rounds and tokens?"
+  ],
+  "syn": [
+   "edit check",
+   "lint",
+   "hardcoded values",
+   "magic numbers",
+   "live check",
+   "AI code review",
+   "cost"
+  ]
+ },
+ "docs/setup.md#a-short-guide-recipes-on-demand": {
+  "q": [
+   "Why does the AI only read a short guide?",
+   "How do I switch back to the old one-file guide?",
+   "How do I see which recipes ran?",
+   "Is the short guide cheaper to run?"
+  ],
+  "syn": [
+   "guide",
+   "recipes",
+   "instructions",
+   "skill",
+   "cost",
+   "prompt size"
+  ]
+ },
+ "docs/setup.md#in-other-ai-tools": {
+  "q": [
+   "Can I use it with tools other than Claude Code?",
+   "What do I get in Cursor or Codex?",
+   "How well does it work in Codex?",
+   "Is it tested with other AI tools?"
+  ],
+  "syn": [
+   "other tools",
+   "Cursor",
+   "Codex",
+   "Copilot",
+   "compatibility",
+   "AI assistants"
+  ]
+ },
+ "docs/setup.md#in-cursor-and-codex": {
+  "q": [
+   "How do I set it up in Cursor?",
+   "How do I set it up in Codex?",
+   "Why aren't my hooks running in Codex?",
+   "Why can't it open Chrome inside Codex's sandbox?",
+   "Does it check shell edits like sed?",
+   "How is Cursor different from Claude Code?"
+  ],
+  "syn": [
+   "Cursor",
+   "Codex",
+   "hooks",
+   "AGENTS.md",
+   "trust",
+   "sandbox",
+   "setup"
+  ]
+ },
+ "docs/setup.md#another-tool-with-a-terminal": {
+  "q": [
+   "Can I use it with Windsurf or Gemini CLI?",
+   "What should I add to Copilot instructions?",
+   "How do I make an agent check components before guessing?"
+  ],
+  "syn": [
+   "Windsurf",
+   "Gemini",
+   "Copilot",
+   "VS Code agent",
+   "instructions",
+   "other agents"
+  ]
+ },
+ "docs/setup.md#what-the-command-line-and-mcp-reach": {
+  "q": [
+   "What can MCP do compared with the command line?",
+   "Can MCP change my code or Figma file?",
+   "Can I write component specs through MCP?",
+   "Does MCP commit documentation fixes?"
+  ],
+  "syn": [
+   "MCP",
+   "CLI",
+   "features",
+   "comparison",
+   "capabilities",
+   "limits"
+  ]
+ },
+ "docs/setup.md#a-tool-through-mcp": {
+  "q": [
+   "How do I connect the engine through MCP?",
+   "What tools does the MCP server offer?",
+   "How do I add it to Claude Desktop or VS Code?",
+   "How do I check the MCP connection works?",
+   "Why does the MCP audit refuse to run?"
+  ],
+  "syn": [
+   "MCP",
+   "server",
+   "Claude Desktop",
+   "connector",
+   "integration",
+   "config"
+  ]
+ },
+ "docs/setup.md#the-files-it-creates": {
+  "q": [
+   "Should I commit the files the engine creates?",
+   "How does my whole team check against the same design?",
+   "Do generated files go in git?"
+  ],
+  "syn": [
+   "generated files",
+   "commit",
+   "version control",
+   "shared files",
+   "team"
+  ]
+ },
+ "docs/setup.md#what-setup-writes": {
+  "q": [
+   "What does setup write to the config?",
+   "Why are some config values empty after setup?",
+   "How does it figure out how CSS names Figma tokens?",
+   "Why didn't setup find my products?"
+  ],
+  "syn": [
+   "setup",
+   "ds-config",
+   "config",
+   "token naming",
+   "products",
+   "first capture"
+  ]
+ },
+ "docs/setup.md#how-figmas-values-are-kept": {
+  "q": [
+   "How are Figma variable aliases handled?",
+   "What happens to a token pointing at a deleted variable?",
+   "How are durations read from Figma?",
+   "Which mode does a text style take its value from?",
+   "Are font weights saved with px units?"
+  ],
+  "syn": [
+   "Figma values",
+   "variables",
+   "aliases",
+   "modes",
+   "text styles",
+   "capture",
+   "resolution"
+  ]
+ },
+ "docs/setup.md#large-figma-files": {
+  "q": [
+   "How does it read a very large Figma file?",
+   "How many calls does a big file take?",
+   "Can I choose which Figma pages are read?",
+   "What happens when figma-cli times out?",
+   "Can it read Figma through Figma Console MCP?",
+   "Does it re-read every component on refresh?"
+  ],
+  "syn": [
+   "large files",
+   "chunks",
+   "Figma capture",
+   "timeout",
+   "figma-cli",
+   "Console MCP",
+   "performance"
+  ]
+ },
+ "docs/setup.md#every-output-says-what-it-was-built-from": {
+  "q": [
+   "How do I know which version of Figma and the code a report came from?",
+   "Does the output record the git commit it was built from?",
+   "What happens if I run it on an older branch than the last run?",
+   "Can an older run overwrite a newer report?",
+   "How do I force it to replace the existing output?"
+  ],
+  "syn": [
+   "provenance",
+   "source version",
+   "commit",
+   "stale",
+   "outdated",
+   "overwrite",
+   "force"
+  ]
+ },
+ "docs/setup.md#where-the-engine-may-write-and-where-it-must-never": {
+  "q": [
+   "Will it ever change my product's code?",
+   "Can it edit the Figma file directly?",
+   "How do I stop it from writing to Figma?",
+   "Does it ask before changing files?",
+   "What can it write when it runs in CI?",
+   "How do I see or change the write permissions?"
+  ],
+  "syn": [
+   "permissions",
+   "write access",
+   "allowed",
+   "read-only",
+   "approval",
+   "edit",
+   "modify",
+   "safety"
+  ]
+ },
+ "docs/setup.md#good-to-know": {
+  "q": [
+   "Does it change anything in Figma?",
+   "How does it connect to Figma?",
+   "Do I need a Figma API key?",
+   "Can I choose between figma-cli and the Figma MCP?",
+   "What happens if the Figma connection I picked doesn't respond?",
+   "Which TypeScript does it use to read my components?"
+  ],
+  "syn": [
+   "Figma connection",
+   "figma-cli",
+   "MCP",
+   "Desktop Bridge",
+   "API token",
+   "read Figma",
+   "TypeScript"
+  ]
+ },
+ "docs/setup.md#environment-variables": {
+  "q": [
+   "Where do I put my Figma token?",
+   "How do I turn off automatic updates?",
+   "How do I connect a private GitLab project?",
+   "Can I stop it from sending install counts?",
+   "How do I force a refresh from Figma?",
+   "Which environment variables does it support?"
+  ],
+  "syn": [
+   "env vars",
+   "settings",
+   "tokens",
+   ".env",
+   "config",
+   "auto-update",
+   "telemetry",
+   "options"
+  ]
+ },
+ "docs/setup.md#a-first-look-with-nothing-written": {
+  "q": [
+   "Can I try it without changing anything in my project?",
+   "How do I get a quick look at my design system before setting it up?",
+   "Does the first look ask me questions?",
+   "Where does it keep the copy of my project?",
+   "How do I know none of my files were changed?",
+   "Can the trial run compare Figma too?"
+  ],
+  "syn": [
+   "trial",
+   "preview",
+   "dry run",
+   "try out",
+   "evaluate",
+   "no changes",
+   "sandbox",
+   "first look"
+  ]
+ },
+ "docs/setup.md#looking-without-leaving-anything-behind": {
+  "q": [
+   "How do I run it without writing any files to my project?",
+   "Is there a read-only mode?",
+   "Does read-only mode also stop it deleting files?",
+   "Why is read-only a flag and not a config setting?",
+   "Do caches still work in read-only mode?"
+  ],
+  "syn": [
+   "read-only",
+   "dry run",
+   "no writes",
+   "safe mode",
+   "nothing changed",
+   "evaluate",
+   "preview"
+  ]
+ },
+ "docs/setup.md#when-a-host-refuses": {
+  "q": [
+   "Why am I getting a 403 from Notion?",
+   "What does a 401 versus a 404 mean when connecting?",
+   "Which permissions does my Figma token need?",
+   "Why can't it read my Notion page?",
+   "Where do I create a GitLab or GitHub access token?",
+   "Will it print my token in the logs?"
+  ],
+  "syn": [
+   "access denied",
+   "permission error",
+   "401",
+   "403",
+   "404",
+   "unauthorized",
+   "token scope",
+   "not found"
+  ]
+ },
+ "docs/studies/README.md#the-data-behind-them": {
+  "q": [
+   "Where can I see the raw data behind the studies?",
+   "Are the study results based on real runs?",
+   "Can I trace a number back to the runs it came from?"
+  ],
+  "syn": [
+   "results log",
+   "evidence",
+   "records",
+   "data",
+   "findings",
+   "measurements"
+  ]
+ },
+ "docs/studies/README.md#adding-a-study": {
+  "q": [
+   "How do I add a new study?",
+   "What format should a study page follow?",
+   "Where do study pages go?"
+  ],
+  "syn": [
+   "new study",
+   "research",
+   "write-up",
+   "template",
+   "benchmark",
+   "experiment"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#how-it-was-measured": {
+  "q": [
+   "How was the with and without skill comparison done?",
+   "Which models were tested?",
+   "How were the builds scored?",
+   "What design system was used for testing?",
+   "How many runs per task were done?"
+  ],
+  "syn": [
+   "methodology",
+   "benchmark",
+   "evaluation",
+   "test setup",
+   "comparison",
+   "scoring",
+   "Tidepool"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#1-building-components-and-screens-from-figma": {
+  "q": [
+   "Does the skill make Claude build components from Figma more accurately?",
+   "Why does Claude get dark mode wrong without the skill?",
+   "What happens when a designer changes colors in Figma after the component is built?",
+   "How many builds passed with and without the skill?",
+   "Does it check keyboard accessibility of built components?"
+  ],
+  "syn": [
+   "build from Figma",
+   "design to code",
+   "accuracy",
+   "dark mode",
+   "results",
+   "pass rate",
+   "components"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#2-prototyping-with-the-design-system": {
+  "q": [
+   "Does Claude invent components when prototyping without the skill?",
+   "What does it do when the design system is missing a component?",
+   "Does the prototype include empty and error states?",
+   "Can prototypes follow our written guidelines from Notion or GitLab?",
+   "How often did prototypes pass with the skill?"
+  ],
+  "syn": [
+   "prototype",
+   "mockup",
+   "screen",
+   "made-up components",
+   "gaps",
+   "missing pieces",
+   "guidelines",
+   "consistency"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#3-the-skills-own-efficiency": {
+  "q": [
+   "How much does a request cost with the skill?",
+   "Has the skill gotten cheaper over time?",
+   "What counts as a rule violation?",
+   "How are new versions of the skill approved?"
+  ],
+  "syn": [
+   "efficiency",
+   "cost",
+   "price per request",
+   "rule violations",
+   "versions",
+   "improvement"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#what-this-means-for-a-team": {
+  "q": [
+   "Why should my team use the skill?",
+   "Can a cheaper model do the job with the skill?",
+   "Is it safe to give to anyone on the team?",
+   "Does it use our documentation and Figma annotations?",
+   "Does it keep pages of one product consistent?"
+  ],
+  "syn": [
+   "benefits",
+   "value",
+   "why use it",
+   "team impact",
+   "cheaper model",
+   "safety",
+   "consistency"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#what-it-costs": {
+  "q": [
+   "Does the skill cost more to build from Figma?",
+   "How much does each passing build cost?",
+   "What is the cheapest model setup?",
+   "Is prototyping more expensive with the skill?",
+   "Why does building cost more with the skill?"
+  ],
+  "syn": [
+   "cost",
+   "price",
+   "spend",
+   "tokens",
+   "dollars",
+   "budget",
+   "cheapest"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#limits": {
+  "q": [
+   "What are the limits of the study?",
+   "Does every run pass with the skill?",
+   "Is the study tested on a real design system?",
+   "When is Opus alone good enough?"
+  ],
+  "syn": [
+   "limitations",
+   "caveats",
+   "weaknesses",
+   "failures",
+   "small sample",
+   "fictional system"
+  ]
+ },
+ "docs/studies/with-and-without-the-skill.md#reproduce": {
+  "q": [
+   "How do I rerun the study myself?",
+   "Which command runs a measurement?",
+   "How do I print the results tables?"
+  ],
+  "syn": [
+   "reproduce",
+   "rerun",
+   "replicate",
+   "run evals",
+   "summarize",
+   "benchmark script"
+  ]
+ },
+ "docs/test-accessibility.md#test-accessibility": {
+  "q": [
+   "Which WCAG level does it check?",
+   "Does it use axe-core?",
+   "Does it test hover and focus states?",
+   "Does it tell me how to fix each accessibility problem?"
+  ],
+  "syn": [
+   "accessibility",
+   "a11y",
+   "WCAG",
+   "axe",
+   "audit",
+   "compliance"
+  ]
+ },
+ "docs/test-accessibility.md#where-it-runs": {
+  "q": [
+   "Can it run accessibility checks on my Storybook stories?",
+   "Does it run my Storybook play functions?",
+   "Can it test components without a dev server?",
+   "Does it work with Lit, Angular or Web Components?",
+   "Why did my React component not render in the check?",
+   "Does it test inside shadow DOM?"
+  ],
+  "syn": [
+   "Storybook",
+   "stories",
+   "where it runs",
+   "render",
+   "shadow DOM",
+   "React",
+   "Vue",
+   "Web Components"
+  ]
+ },
+ "docs/test-accessibility.md#your-teams-own-accessibility-lint": {
+  "q": [
+   "Does it run our eslint-plugin-jsx-a11y rules?",
+   "Can it lint Angular templates for accessibility?",
+   "Will it install an accessibility lint plugin for us?",
+   "What if our ESLint config names a plugin that isn't installed?"
+  ],
+  "syn": [
+   "ESLint",
+   "lint",
+   "jsx-a11y",
+   "static analysis",
+   "linter",
+   "plugin"
+  ]
+ },
+ "docs/test-accessibility.md#what-it-tries": {
+  "q": [
+   "Does it test keyboard navigation?",
+   "Does it check what a screen reader announces?",
+   "Does it test touch target size on mobile?",
+   "Does it check dark mode contrast?",
+   "Can it open modals and menus to test them?",
+   "Does it find duplicate ids?"
+  ],
+  "syn": [
+   "keyboard",
+   "screen reader",
+   "tab order",
+   "focus trap",
+   "contrast",
+   "touch target",
+   "color blindness",
+   "what it tests"
+  ]
+ },
+ "docs/test-accessibility.md#each-check-it-runs": {
+  "q": [
+   "What accessibility issues can it find?",
+   "Does it detect keyboard traps?",
+   "Does it check that Escape closes a dialog?",
+   "Does it flag removed focus outlines?",
+   "Does it check reduced motion?",
+   "Is there a full list of accessibility checks?"
+  ],
+  "syn": [
+   "checks",
+   "rules",
+   "list of issues",
+   "findings",
+   "focus",
+   "contrast",
+   "keyboard trap",
+   "tabindex"
+  ]
+ },
+ "docs/test-accessibility.md#what-you-get": {
+  "q": [
+   "What does the accessibility report include?",
+   "What does the verdict line mean?",
+   "How do I skip axe or the state checks?"
+  ],
+  "syn": [
+   "report",
+   "results",
+   "verdict",
+   "output",
+   "summary",
+   "blockers"
+  ]
+ },
+ "docs/test-accessibility.md#the-accessibility-page": {
+  "q": [
+   "Where do I see accessibility results in the control center?",
+   "How is the accessibility percentage calculated?",
+   "Why does 100% only show when everything passes?",
+   "Can I filter accessibility issues by who needs to fix them?",
+   "Why are criteria counted instead of components?",
+   "Does the page show AAA or high contrast results?"
+  ],
+  "syn": [
+   "accessibility page",
+   "dashboard",
+   "score",
+   "percentage",
+   "conformance",
+   "filters",
+   "level A",
+   "level AA"
+  ]
+ },
+ "docs/test-accessibility.md#two-parts": {
+  "q": [
+   "Can it check accessibility without a browser?",
+   "What does the code-only check find?",
+   "What extra does the browser check find?",
+   "How do I turn off the static accessibility check?"
+  ],
+  "syn": [
+   "static check",
+   "code scan",
+   "browser check",
+   "runtime",
+   "a11yStatic",
+   "two parts"
+  ]
+ },
+ "docs/test-accessibility.md#contrast": {
+  "q": [
+   "How does it measure contrast on text over images?",
+   "Does it check contrast in every brand and mode?",
+   "Does it suggest a color that passes contrast?",
+   "Does it fix contrast in my code automatically?",
+   "Does it handle light-dark() themes?",
+   "How is contrast measured over gradients or opacity?"
+  ],
+  "syn": [
+   "contrast",
+   "color ratio",
+   "4.5:1",
+   "legibility",
+   "readability",
+   "color tokens",
+   "dark mode",
+   "brands"
+  ]
+ },
+ "docs/test-accessibility.md#target-size": {
+  "q": [
+   "How does it measure tap target size?",
+   "Does it check targets on small screens?",
+   "Does it catch controls that shrink on mobile?"
+  ],
+  "syn": [
+   "target size",
+   "tap target",
+   "touch area",
+   "hit area",
+   "320px",
+   "mobile"
+  ]
+ },
+ "docs/test-accessibility.md#focus": {
+  "q": [
+   "Will it flag outline: none if focus-visible adds it back?",
+   "When is a removed focus outline OK?",
+   "Does a more specific focus rule count as restoring focus?"
+  ],
+  "syn": [
+   "focus outline",
+   "focus ring",
+   "focus-visible",
+   "outline none",
+   "focus style"
+  ]
+ },
+ "docs/test-accessibility.md#a-controls-parts": {
+  "q": [
+   "Does it check that labels are tied to their fields?",
+   "Does it check error messages use aria-describedby?",
+   "How does it know which Figma layer is the label or error?",
+   "Why is a label across a shadow root only an advisory?",
+   "Does it check stepper plus and minus buttons have names?"
+  ],
+  "syn": [
+   "label",
+   "field",
+   "error message",
+   "hint",
+   "aria-describedby",
+   "form parts",
+   "wiring"
+  ]
+ },
+ "docs/test-accessibility.md#products-pages": {
+  "q": [
+   "Does it check our product pages, not just components?",
+   "Does it check heading order and landmarks on full pages?",
+   "How do I leave product pages out of the accessibility check?",
+   "Where are product page findings shown?"
+  ],
+  "syn": [
+   "product pages",
+   "full page",
+   "landmarks",
+   "heading order",
+   "screens",
+   "apps"
+  ]
+ },
+ "docs/test-accessibility.md#pages-and-flows": {
+  "q": [
+   "Does it check page titles and language?",
+   "Can it check that navigation is consistent across pages?",
+   "How do I define a multi-step flow like checkout?",
+   "Will it fill in forms and submit them?",
+   "Will it type into password or card fields?",
+   "Does it check orientation lock?"
+  ],
+  "syn": [
+   "flows",
+   "page-level",
+   "checkout",
+   "navigation consistency",
+   "redundant entry",
+   "page title",
+   "orientation",
+   "multiple ways"
+  ]
+ },
+ "docs/test-accessibility.md#beyond-a-and-aa": {
+  "q": [
+   "Does it test Windows high contrast mode?",
+   "Does it check reduced motion?",
+   "Does it test zoom to 400% or screen magnifiers?",
+   "Why are high contrast issues not reported as WCAG failures?",
+   "Do these extra checks affect the AA score?"
+  ],
+  "syn": [
+   "forced colors",
+   "high contrast",
+   "reduced motion",
+   "zoom",
+   "magnifier",
+   "AAA",
+   "advisory",
+   "beyond WCAG"
+  ]
+ },
+ "docs/test-accessibility.md#video-and-sound": {
+  "q": [
+   "Does it check videos for captions?",
+   "Does it flag audio that autoplays?",
+   "Which components get the media checks?"
+  ],
+  "syn": [
+   "video",
+   "audio",
+   "captions",
+   "media",
+   "autoplay",
+   "transcript"
+  ]
+ },
+ "docs/test-accessibility.md#judgement-calls-pre-sorted": {
+  "q": [
+   "Can AI check whether headings and labels make sense?",
+   "Does it judge if error messages explain how to fix them?",
+   "Will the AI rewrite our labels?",
+   "Does the AI judgement pass or fail criteria?",
+   "Does it cost tokens every time?"
+  ],
+  "syn": [
+   "AI review",
+   "judge",
+   "wording",
+   "labels",
+   "headings",
+   "link text",
+   "error messages",
+   "LLM"
+  ]
+ },
+ "docs/test-accessibility.md#what-a-screen-reader-actually-says": {
+  "q": [
+   "Can it test with a real screen reader like VoiceOver or NVDA?",
+   "How do I hear what VoiceOver says for one component?",
+   "Why won't VoiceOver start for the test?",
+   "Does a screen reader test pass or fail a criterion?",
+   "Where are the screen reader results saved?"
+  ],
+  "syn": [
+   "screen reader",
+   "VoiceOver",
+   "NVDA",
+   "Guidepup",
+   "announcement",
+   "assistive tech",
+   "hear"
+  ]
+ },
+ "docs/test-accessibility.md#which-browser-answered-it": {
+  "q": [
+   "Does it test in Firefox and Safari too?",
+   "How do I turn on WebKit testing?",
+   "Why does Safari Tab only reach text fields?",
+   "Which checks are the same in every browser?",
+   "Does it show which browser version failed?",
+   "Will it close the Safari windows it opened?"
+  ],
+  "syn": [
+   "cross-browser",
+   "Firefox",
+   "Safari",
+   "WebKit",
+   "Chrome",
+   "Playwright",
+   "browser differences"
+  ]
+ },
+ "docs/test-accessibility.md#a-second-rule-engine": {
+  "q": [
+   "Can I use IBM Equal Access Checker as well?",
+   "How do I turn on the IBM checker?",
+   "What does a confirmed finding mean?",
+   "Can IBM-only findings fail the run?"
+  ],
+  "syn": [
+   "IBM",
+   "Equal Access",
+   "second checker",
+   "rule engine",
+   "confirmed",
+   "cross-check"
+  ]
+ },
+ "docs/test-accessibility.md#checked-against-the-w3cs-own-cases": {
+  "q": [
+   "How do I know the accessibility checks are correct?",
+   "Is it tested against W3C ACT rules?",
+   "How do I run the ACT test cases myself?",
+   "What happens when a check disagrees with a W3C case?"
+  ],
+  "syn": [
+   "ACT rules",
+   "W3C",
+   "test cases",
+   "validation",
+   "accuracy",
+   "conformance testing"
+  ]
+ },
+ "docs/test-accessibility.md#how-sure-each-finding-is": {
+  "q": [
+   "What's the difference between a blocker, warning and advisory?",
+   "Can an advisory fail a strict run?",
+   "How reliable is each finding?"
+  ],
+  "syn": [
+   "severity",
+   "blocker",
+   "warning",
+   "advisory",
+   "confidence",
+   "strict mode"
+  ]
+ },
+ "docs/test-accessibility.md#who-acts-on-each-finding": {
+  "q": [
+   "Who fixes each accessibility issue, design or development?",
+   "Can I filter accessibility tasks by role?",
+   "What happens when an issue needs both a designer and a developer?",
+   "Does the a11y JSON say who owns each finding?"
+  ],
+  "syn": [
+   "owner",
+   "assignee",
+   "who fixes",
+   "designer",
+   "developer",
+   "content writer",
+   "tasks",
+   "responsibility"
+  ]
+ },
+ "docs/test-accessibility.md#what-a-person-checks-by-hand": {
+  "q": [
+   "How do I mark a manual accessibility check as done?",
+   "Which criteria need a person to check?",
+   "Why does it ask which screen reader I used?",
+   "Does a manual check expire when the component changes?",
+   "How does it show results that rest on someone's word?"
+  ],
+  "syn": [
+   "manual check",
+   "by hand",
+   "human review",
+   "sign off",
+   "QA",
+   "verified",
+   "expire"
+  ]
+ },
+ "docs/test-accessibility.md#only-what-changed-is-tried-again": {
+  "q": [
+   "Why is the accessibility check so fast the second time?",
+   "Does changing one token retest every component?",
+   "How do I force it to retest everything?",
+   "Does it run checks in parallel?",
+   "What happens when the run hits its time limit?",
+   "Why was a page tested again?"
+  ],
+  "syn": [
+   "cache",
+   "incremental",
+   "reuse",
+   "speed",
+   "only changes",
+   "parallel",
+   "timeout",
+   "fresh"
+  ]
+ },
+ "docs/test-accessibility.md#accessibility-never-gets-worse": {
+  "q": [
+   "Can a pull request fail if it adds an accessibility problem?",
+   "Do warnings fail the merge request?",
+   "Are existing accessibility issues counted as new?",
+   "What exit codes does the no-worse check use?",
+   "Does it change my code?"
+  ],
+  "syn": [
+   "regression",
+   "no worse",
+   "gate",
+   "PR check",
+   "merge request",
+   "baseline",
+   "new blockers"
+  ]
+ },
+ "docs/test-accessibility.md#set-it-up-in-ci": {
+  "q": [
+   "How do I set up the accessibility regression check in GitLab CI?",
+   "How do I set it up in GitHub Actions?",
+   "How does the merge request get the main branch result?",
+   "What happens on the first run with nothing to compare?"
+  ],
+  "syn": [
+   "CI",
+   "pipeline",
+   "GitHub Actions",
+   "GitLab CI",
+   "setup",
+   "workflow",
+   "artifact",
+   "cache"
+  ]
+ },
+ "docs/test-accessibility.md#what-the-figma-file-is-missing": {
+  "q": [
+   "Can it check accessibility in Figma before any code exists?",
+   "Does it find components missing a focus state in Figma?",
+   "How does it decide which Figma components are controls?",
+   "Can it put accessibility to-dos into the Figma file?",
+   "Does it check contrast on our Figma screens?",
+   "Does it flag text that is too small in Figma?"
+  ],
+  "syn": [
+   "Figma accessibility",
+   "design a11y",
+   "focus state",
+   "annotations",
+   "contrast",
+   "target size",
+   "to do",
+   "design debt"
+  ]
+ },
+ "docs/test-accessibility.md#what-it-cannot-tell-you": {
+  "q": [
+   "Can it prove our product meets WCAG?",
+   "What can't automated accessibility checks find?",
+   "Where do I see what needs manual checking?"
+  ],
+  "syn": [
+   "limitations",
+   "manual testing",
+   "conformance",
+   "can't detect",
+   "human judgement",
+   "caveats"
+  ]
+ },
+ "README.md#explore": {
+  "q": [
+   "Where are the docs?",
+   "Where can I read more about the engine?",
+   "Where is the contributing guide?",
+   "What license is the engine under?"
+  ],
+  "syn": [
+   "docs",
+   "license",
+   "contributing"
+  ]
+ },
+ "docs/creation.md#turn-figma-into-code": {
+  "q": [
+   "Can it turn my Figma into code?",
+   "How do I build code from a Figma-only system?",
+   "Can it write components from Figma?"
+  ],
+  "syn": [
+   "figma to code",
+   "generate code",
+   "write code"
+  ]
+ },
+ "docs/creation.md#turn-code-into-figma": {
+  "q": [
+   "Can it make Figma from my code?",
+   "Can it draw my code components in Figma?",
+   "How do I get a code-only component into Figma?"
+  ],
+  "syn": [
+   "code to figma",
+   "draw in figma",
+   "make figma"
+  ]
+ },
+ "docs/creation.md#build-from-your-documentation": {
+  "q": [
+   "Can it build my library from the docs?",
+   "Can it build components from written documentation?",
+   "Can it build Figma and code from my docs?"
+  ],
+  "syn": [
+   "build from docs",
+   "from documentation"
+  ]
+ },
+ "docs/creation.md#generate-in-figma-from-a-prompt": {
+  "q": [
+   "Can I describe a component and have it drawn in Figma?",
+   "Can it generate in Figma from a prompt?",
+   "Can it draw a pattern in Figma for me?"
+  ],
+  "syn": [
+   "prompt",
+   "generate",
+   "draw"
+  ]
+ },
+ "docs/creation.md#generate-in-code-from-a-prompt": {
+  "q": [
+   "Can I describe a component and get the code?",
+   "Can it generate code from a prompt?",
+   "Can it write a new component in code for me?"
+  ],
+  "syn": [
+   "prompt",
+   "generate code"
+  ]
+ },
+ "docs/security.md#security-and-data": {
+  "q": [
+   "Is the engine secure?",
+   "What does a security review need to know?",
+   "Where is the security information?"
+  ],
+  "syn": [
+   "security",
+   "safe",
+   "data"
+  ]
+ },
+ "docs/security.md#assurance-case": {
+  "q": [
+   "Why can the engine be trusted with our code?",
+   "What does the engine protect?",
+   "What are its security boundaries?",
+   "How is it protected against common weaknesses?"
+  ],
+  "syn": [
+   "trust",
+   "assurance",
+   "boundaries",
+   "protect"
+  ]
+ },
+ "docs/studies/README.md#the-studies": {
+  "q": [
+   "What studies were done?",
+   "Is there evidence the engine helps?",
+   "Was it tested with and without the skill?",
+   "How was the engine measured?"
+  ],
+  "syn": [
+   "studies",
+   "evidence",
+   "research"
+  ]
+ }
+}

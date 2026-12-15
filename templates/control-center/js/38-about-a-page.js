@@ -39,6 +39,11 @@
     status: 'audit.md', rules: 'audit.md', documentation: 'documentation.md', decisions: 'documentation.md',
     accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md'
   };
+  // Which of the team's files each page reads: its Figma file and its code (Documentation reads its own sources, said
+  // on the page).
+  var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], components: ['figma', 'code'], iconography: ['figma', 'code'] };
+  // The same words for Ask (42-ask.js), so a question about a page is answered with what its Info says.
+  window.CC.about = { text: ABOUT, learn: LEARN, docs: DOCS, reads: Object.assign({ documentation: ['intent', 'figma', 'contracts'] }, READS) };
   var MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.9" r="0.4" fill="currentColor"/></svg>';
   // One way to say a date in the panel, the page's Updated and a component's alike.
   var built = (function () { var d = new Date(document.lastModified); return isNaN(d) ? '' : CC.whenShort(d); })();
@@ -112,7 +117,6 @@
     if (id === 'documentation' && il && window.CC.sysButton && !links.some(function (x) { return x.indexOf(il) >= 0; })) links.unshift(window.CC.sysButton('a', 'Intent layer', ' href="' + esc(il) + '" target="_blank" rel="noopener"'));
     // A page with no links of its own still says which of the team's files it reads, from the system's own links: its
     // Figma file and its code (the owner's, 1 December 2026: where do the icons come from?).
-    var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], components: ['figma', 'code'], iconography: ['figma', 'code'] };
     if (!links.length && READS[id]) {
       var SYS = (D.links || []), M = window.CC.marks || {};
       READS[id].forEach(function (k) {

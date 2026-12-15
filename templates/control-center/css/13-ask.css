@@ -1,0 +1,103 @@
+/* ── Ask (42-ask.js): the control center's own side panel (cc-comp-panel, cc-panel-head, cc-row-detail-body), with its own
+   buttons, fields, name chips, counters, bars and labels. Only what the page has no class for is here. ─────────────── */
+
+/* The panel: its title on top, the conversation, the question box held at the bottom, its line the panel's full width */
+.cc-ask-shell { display: flex; flex-direction: column; padding-bottom: 0; }
+.cc-ask-shell > .cc-panel-head { flex: 0 0 auto; }
+.cc-ask-shell > .cc-panel-head .cc-status { vertical-align: middle; margin-left: var(--cc-space-xs); }
+.cc-ask-log { flex: 1 1 auto; gap: var(--cc-space-l); padding: var(--cc-space-l) 0 var(--cc-space-xl); }
+.cc-ask-foot { position: sticky; bottom: 0; z-index: 7; background: var(--cc-bg); margin-inline: calc(-1 * var(--cc-page-x)); padding: var(--cc-space-m) var(--cc-page-x) var(--cc-space-l); border-top: var(--cc-line); }
+.cc-ask-form { display: flex; gap: var(--cc-space-s); }
+.cc-ask-form .cc-input { flex: 1 1 auto; }
+.cc-ask-form .cc-input[aria-invalid="true"], .cc-ask-form .cc-input[aria-invalid="true"]:focus { border-color: var(--cc-danger); }   /* as the page's own fields show it */
+.cc-ask-send { width: var(--cc-control-h); padding: 0; justify-content: center; }   /* square, the plane alone */
+.cc-ask-note { margin: var(--cc-space-s) 0 0; font-size: var(--cc-xs); color: var(--cc-muted); }
+/* The note and the field's error share one line: one shows at a time, and the line keeps its height */
+.cc-ask-line { display: grid; margin-top: var(--cc-space-s); }
+.cc-ask-line > * { grid-area: 1 / 1; align-self: center; margin: 0; }
+.cc-ask-line > .cc-ask-err { font-size: var(--cc-xs); color: var(--cc-danger); }
+
+/* Before anything is asked: a few questions to try, and those Ask could not answer, kept in this browser */
+.cc-ask-empty > p { margin: 0 0 var(--cc-space-m); color: var(--cc-text-2); }
+.cc-ask-try { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-s); }
+.cc-ask-try .cc-btn--s { text-align: left; white-space: normal; }
+.cc-ask-missed { margin-top: var(--cc-space-xl); padding-top: var(--cc-space-l); border-top: var(--cc-line); }
+.cc-ask-missed .cc-ask-note { margin: var(--cc-space-xs) 0 var(--cc-space-m); }
+.cc-ask-missed-list { list-style: none; padding: 0; margin: 0 0 var(--cc-space-m); display: grid; gap: var(--cc-space-s); }
+.cc-ask-missed-list .cc-ask-note { margin: 0; display: inline; }
+
+/* Your question: set apart from the answers, the page's text colour as its fill and its words in the page's background
+   (the filled button's pair), the page's own corner with the top right square and a pointed tail there */
+.cc-ask-q { position: relative; align-self: flex-end; max-width: 85%; margin: 0 var(--cc-space-s) 0 0; padding: var(--cc-space-m) var(--cc-space-l); border-radius: var(--cc-radius) 0 var(--cc-radius) var(--cc-radius);
+  background: var(--cc-text); color: var(--cc-bg); font-size: var(--cc-s); line-height: var(--cc-lh); }
+.cc-ask-q::after { content: ""; position: absolute; top: 0; right: calc(-1 * var(--cc-space-s)); width: var(--cc-space-s); height: 14px; background: var(--cc-text); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.cc-ask-log > .cc-ask-q + .cc-ask-a { margin-top: var(--cc-space-xl); }
+.cc-ask-log > .cc-ask-a + .cc-ask-q { margin-top: var(--cc-space-xxl); }   /* a new question stands apart from the answer before it */
+
+/* The answer: its title a step up from the page's large text (the owner's, 15 December 2026), then a few lines at the
+   page's reading line height, one left edge */
+.cc-ask-a.cc-row-detail-body { padding: 0; color: var(--cc-text-2); }
+.cc-ask-a > * { margin: 0; }
+.cc-ask-a > * + * { margin-top: var(--cc-space-m); }
+.cc-ask-a > p.cc-ask-lead { color: var(--cc-text); font-size: var(--cc-xl); line-height: var(--cc-lh-tight); }   /* a title: the heading weight (10-the-page-s-type.css) */
+.cc-ask-a > p.cc-ask-key { line-height: var(--cc-lh-read); }
+.cc-ask-a > ul + p { margin-top: var(--cc-space-l); }   /* a line after a list stands apart from it */
+.cc-ask-a > .cc-about-label { margin-top: var(--cc-space-l); }
+.cc-ask-a ul { list-style: none; padding: 0; }
+.cc-ask-a ul > li { position: relative; padding-left: var(--cc-space-l); }
+.cc-ask-a ul > li + li { margin-top: var(--cc-space-xs); }
+.cc-ask-a ul > li::before { content: ""; position: absolute; left: var(--cc-space-xxs); top: calc(var(--cc-lh-read) * 0.5em - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--cc-muted); }
+.cc-ask-a ul.cc-ask-asks > li { padding-left: 0; }
+.cc-ask-a ul.cc-ask-asks > li::before { content: none; }
+.cc-ask-a .cc-name { white-space: nowrap; }
+.cc-ask-pills { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
+.cc-ask-sub { font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-ask-swatch { display: inline-block; width: 12px; height: 12px; border-radius: var(--cc-radius-s); border: var(--cc-line); vertical-align: -1px; margin-right: var(--cc-space-xxs); }
+/* Labelled values */
+.cc-ask-kv { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: var(--cc-space-s) var(--cc-space-l); align-items: baseline; }
+.cc-ask-kv dt { color: var(--cc-muted); min-width: 0; overflow-wrap: anywhere; }
+.cc-ask-kv dd { margin: 0; min-width: 0; }
+/* Code, and a request for your agent */
+.cc-ask-code, .cc-ask-cmd { margin: 0; padding: var(--cc-space-s) var(--cc-space-m); border-radius: var(--cc-radius); background: color-mix(in srgb, var(--cc-text) 7%, transparent); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh); color: var(--cc-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cc-ask-cmd { display: flex; align-items: flex-start; gap: var(--cc-space-m); white-space: normal; }
+.cc-ask-cmd code { flex: 1 1 auto; font: inherit; color: inherit; }
+.cc-ask-asks li > span { display: block; margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
+/* A request shown as an example, in plain words, set apart from the answer: nothing to copy */
+.cc-ask-a .cc-ask-example { margin: var(--cc-space-m) 0 0; padding-left: var(--cc-space-m); border-left: 2px solid var(--cc-border); color: var(--cc-text-2); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
+.cc-ask-a .cc-ask-example q { color: var(--cc-text); font-style: normal; }
+/* A ranking drawn as the page's own bars (cc-health-bar), each row's name over its number in the page's counter
+   (cc-count), its length against the top row: the words keep every number */
+.cc-ask-a ul.cc-ask-chart { display: grid; gap: var(--cc-space-m); }
+.cc-ask-a ul.cc-ask-chart > li { display: grid; gap: calc(var(--cc-space-xs) + 2px); margin: 0; padding-left: 0; }
+.cc-ask-a ul.cc-ask-chart > li::before { content: none; }
+.cc-ask-chart-t { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--cc-space-s); }
+.cc-ask-chart-t > .cc-count { flex: none; white-space: nowrap; font-size: var(--cc-xs); font-variant-numeric: tabular-nums; }
+.cc-ask-chart .cc-ask-bar { height: calc(var(--cc-space-xs) * 1.5); background: var(--cc-a3); }   /* the unfilled part runs the full width */
+/* Under an answer: the engine's docs, as the page's own source button; with no answer, a request to give your agent */
+.cc-ask-a > .cc-about-links { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
+.cc-ask-a > .cc-ask-from:empty { display: none; }
+.cc-ask-follow { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
+.cc-ask-handoff { margin-top: var(--cc-space-s); }
+.cc-ask-handoff p { margin: 0 0 var(--cc-space-s); }
+/* When the data an answer comes from was checked: a quiet footnote, dimmer than the muted text and still 4.5:1 or more
+   on the panel in both themes (in light the muted text is already the dimmest that passes) */
+.cc-ask-a > p.cc-ask-when { margin-top: var(--cc-space-m); font-size: var(--cc-xs); color: color-mix(in srgb, var(--cc-muted) 80%, var(--cc-bg)); }
+[data-cc-scheme="light"] .cc-ask-a > p.cc-ask-when { color: var(--cc-muted); }
+
+/* Looking it up */
+.cc-ask-dots { display: inline-flex; gap: var(--cc-space-xxs); padding: var(--cc-space-xs) 0; }
+.cc-ask-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--cc-muted); animation: cc-ask-dot 1s infinite ease-in-out; }
+.cc-ask-dots i:nth-child(2) { animation-delay: .15s; }
+.cc-ask-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes cc-ask-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cc-ask-dots i { animation: none; opacity: .6; } }
+
+/* In the search: the Ask row is a result like the others, lit as a result under the pointer is when chosen, and says
+   Enter asks it (the menu's own list marks it when chosen, as any result). */
+.cc-search-flyout .cc-results > a.cc-ask-row { display: flex; align-items: center; gap: var(--cc-space-m); }
+.cc-search-flyout .cc-results > a.cc-ask-row > .cc-result { flex: 1 1 auto; min-width: 0; }
+.cc-search-flyout .cc-ask-row .cc-result-kind { white-space: normal; }
+.cc-ask-row-q { display: inline-flex; align-items: center; gap: var(--cc-space-s); }
+.cc-ask-enter { flex: 0 0 auto; font: inherit; font-size: var(--cc-xs); color: var(--cc-text-2); padding: var(--cc-space-xxs) var(--cc-space-xs); border: var(--cc-line); border-radius: var(--cc-radius-s); background: var(--cc-control-fill); visibility: hidden; }
+.cc-ask-row[aria-selected="true"] .cc-ask-enter { visibility: visible; }
+.cc-search-flyout .cc-ask-nomatch { margin: 0; padding: var(--cc-space-s) var(--cc-space-m); color: var(--cc-muted); font-size: var(--cc-xs); }

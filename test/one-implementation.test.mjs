@@ -22,8 +22,9 @@ test('a date is said only by the shared helpers (when, whenShort, dayShort)', ()
 });
 
 test('"N more" is only the shared pills chevron', () => {
-  // Words in a sentence, not a list of names: a card's one-line summary of its props, and the words a screen reader says.
-  const PROSE = [/ps\.slice\(0, 3\)\.join/, /spokenOrder\.slice\(0, 8\)/];
+  // Words in a sentence, not a list of names: a card's one-line summary of its props, the words a screen reader says, and
+  // the sentences and requests a long Ask answer leaves to its page (42-ask.js: a list of names there is never cut).
+  const PROSE = [/ps\.slice\(0, 3\)\.join/, /spokenOrder\.slice\(0, 8\)/, /\(li\.length - max\)/, /\(p\.asks\.length - 4\)/];
   const found = lines().filter((l) => /' more'|more<\/|and ' \+ \(/.test(l.text) && !/function pillsMore/.test(l.text) && !PROSE.some((p) => p.test(l.text)));
   assert.deepEqual(found.map((l) => `${l.f}:${l.n}`), [], 'show a list of names with namePills, its "N more" with pillsMore (00-start.js)');
 });
