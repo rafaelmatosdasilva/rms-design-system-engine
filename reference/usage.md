@@ -1452,7 +1452,10 @@ Figma keeps a version of the file at every save, autosaves included, each with i
 changed. With `FIGMA_TOKEN` set (the environment or `.env`), the engine reads them (`figma-versions.mjs`):
 
 - **At each read of Figma.** The authors of the versions saved since the read before are kept with the read (the props
-  snapshot's `_editors`) and named on its row on Activity, beside whoever ran it. The first read has none to compare.
+  snapshot's `_editors`). For each component the read changes, the versions are compared at the component itself
+  (`componentAuthors`, at most 80 reads a run, `FIGMA_AUTHOR_READS`), and its row on Activity names only the people
+  whose versions changed it, never whoever ran the read. One person saving every version needs no read; versions that
+  cannot be told apart name everyone who saved them. The first read has none to compare.
 - **`--figma-history <component…> [--from <version id | YYYY-MM-DD>] [--to <version id>]`.** What changed in each
   component between two versions (its properties, variants, layers, description and the values bound to variables),
   the file's pages added, removed or renamed, and how many versions were saved between and by whom. With no `--from`, since the last read; `--to` is the file as

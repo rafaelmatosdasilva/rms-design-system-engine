@@ -1165,7 +1165,7 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-log-release:hover .cc-status { background: color-mix(in srgb, var(--cc-muted) 24%, transparent); }
 /* every cell from its top: a row's date, its source, what it did and who line up */
 .pg-par-table.cc-log tr.cc-log-more > td:first-child { padding-left: var(--cc-space-m); }   /* a row under a shared date starts with What and ends with Affects: their own columns' padding, not the table's first and last */
-.pg-par-table.cc-log tr.cc-log-more > td:last-child { padding-right: var(--cc-space-m); }
+.pg-par-table.cc-log tr.cc-log-more > td:last-child:not(.cc-log-who) { padding-right: var(--cc-space-m); }   /* its own Done by, when its people differ from the row above's, ends the table as every row's does */
 .pg-par-table.cc-log td > .cc-log-stick { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--cc-log-head-h, 0px)); }   /* a date, type and person shared by rows of one moment stay in view under the head while those rows scroll */
 .pg-par-table.cc-log :is(th, td):nth-child(1) { width: 9.5em; min-width: 0; white-space: nowrap; }   /* its day and time on one line, its release under them */
 .pg-par-table.cc-log :is(th, td):nth-child(2) { width: 9em; min-width: 0; white-space: nowrap; }   /* its source on one line: Intent layer, Decisions */

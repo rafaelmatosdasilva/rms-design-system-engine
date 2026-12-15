@@ -1038,7 +1038,7 @@
     COMPONENTS.forEach(function (c) { (c.figmaLog || []).forEach(function (r) {
       var k = r.sha || r.subject, x = FIGMA[k];
       if (!x) { x = FIGMA[k] = { r: r, comps: [] }; figmaReads.push(x); }
-      x.comps.push({ name: c.name, changed: r.changed || [] });
+      x.comps.push({ name: c.name, changed: r.changed || [], editors: r.editors || [] });
     }); });
     order.forEach(function (g) { g.commits = g.commits.filter(function (x) { return !FIGMA[x.r.sha || x.r.subject]; }); });
     // A read of Figma is a release of the design: a card of its own, beside the code's releases, newest first by date.
@@ -1159,14 +1159,15 @@
       add(r.date, 'code', 'Code', ticketLine(r) + line(commitLine(noWho(r))), [r.by], affects || quiet('No component'), ticketsOf(r).map(function (t) { return t.ticket; }), null, releaseOf(g, r), comps);
     }); });
     // Figma: what each read changed in each component, a row each; the components read for the first time, one row.
-    // Who did it: the designers who saved the versions since the read before (figma-versions.mjs), then whoever ran the read.
-    var figmaBys = function (r) { return (r.editors || []).concat(r.by && (r.editors || []).indexOf(r.by) < 0 ? [r.by] : []); };
+    // Who did it: the people who changed that component in Figma (figma-versions.mjs, componentAuthors), never whoever
+    // ran the read or rebuilt the page: a read only brings the change in. A read that could not tell names nobody.
+    var figmaBys = function (c) { return (c.editors || []).filter(function (b, i, a) { return b && a.indexOf(b) === i; }); };
     order.forEach(function (g) {
       if (!g.read) return;
       var x = g.read, saved = line(quiet('Saved in ') + shaLink(x.r.url, x.r.short || ''));
-      x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed), figmaBys(x.r), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name]); });
+      x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed), figmaBys(c), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name]); });
       var first = x.comps.filter(isFirst).map(function (c) { return c.name; }).sort();
-      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time'), figmaBys(x.r), pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first);
+      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time'), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first);
     });
     // The comments left on a component in Figma (figma-comments.mjs): a thread a row, what it says, its replies, and
     // whether it is resolved; who wrote it and who answered. No link to the file: only a Figma task carries one.
@@ -1306,14 +1307,20 @@
       return LOG_SORT[name] ? '<th scope="col" data-sort="' + esc(name) + '" aria-sort="' + (name === 'Date' ? 'descending' : 'none') + '"><button type="button" class="cc-mx-sort">' + esc(name) + MX_TRI + '</button></th>'
         : '<th scope="col">' + esc(name) + '</th>';
     }).join('');
+    var sameWho = {};
+    ROWS.forEach(function (x) { if (!x.group) return; var who = (x.bys || []).join('\n'); if (!(x.group in sameWho)) sameWho[x.group] = who; else if (sameWho[x.group] !== who) sameWho[x.group] = false; });
+    Object.keys(sameWho).forEach(function (k) { if (sameWho[k] !== false) sameWho[k] = true; });
     box.innerHTML = '<p class="pg-par-sum cc-log-only-bar" hidden></p><div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-log"><thead><tr>' + logHead + '</tr></thead><tbody>' +
       ROWS.map(function (x, i) {
         // Rows of one moment, side by side: their Date, Type and Done by once, across them all (staying in view as they scroll).
+        // Done by is said once only when every row of the moment has the same people: a read of Figma that brought in
+        // changes by several designers says each component's own on its row.
         var n = 1; if (x.group && (i === 0 || ROWS[i - 1].group !== x.group)) while (ROWS[i + n] && ROWS[i + n].group === x.group) n++;
         var lead = !x.group || i === 0 || ROWS[i - 1].group !== x.group, span = n > 1 ? ' rowspan="' + n + '"' : '';
+        var col = function (k) { return lead ? '' : ' data-col="' + k + '"'; };   // a row under shared cells names its columns
         var shared = function (cell) { return cell.replace(/^<td class="([^"]+)">([\s\S]*)<\/td>$/, '<td class="$1"' + span + '><div class="cc-log-stick">$2</div></td>'); };
-        return '<tr data-chip="' + x.chip + '"' + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '" tabindex="0"' : '') + (lead ? (x.key ? ' class="cc-row-open"' : '') : ' class="cc-log-more' + (x.key ? ' cc-row-open' : '') + '"') + '>' +
-          (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + esc(sourceOf(x)) + '</td>') : '') + '<td class="cc-log-what">' + (kindOf(x) ? line(quiet(esc(kindOf(x)))) : '') + x.what + '</td><td>' + x.affects + '</td>' + (lead ? shared(whoCell(x.bys)) : '') + '</tr>';
+        return '<tr data-chip="' + x.chip + '"' + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '" tabindex="0"' : '') + (lead ? (x.key ? ' class="cc-row-open"' : '') : ' class="cc-log-more' + (x.key ? ' cc-row-open' : '') + '" data-cols') + '>' +
+          (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + esc(sourceOf(x)) + '</td>') : '') + '<td class="cc-log-what"' + col(2) + '>' + (kindOf(x) ? line(quiet(esc(kindOf(x)))) : '') + x.what + '</td><td' + col(3) + '>' + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
     // The table itself, held now: everything below works from this table.
     var logHeadEl = box.querySelector('table.cc-log > thead'), logTable = logHeadEl.parentNode;
