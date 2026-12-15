@@ -61,11 +61,11 @@ test('in the browser: no stage in a component\'s header, and the stage the page 
     // It is in the Documentation page's own row for badge, which its Documentation area shows: its panel says it.
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#c-badge .pg-area[data-area="docs"] tbody tr[data-il-row]')`, { attempts: 300 }), true, 'the area has its row');
     await run(`document.querySelector('#c-badge .pg-area[data-area="docs"] tbody tr[data-il-row]').cells[0].click()`);
-    assert.equal(await waitForTrue(send, sessionId, `/Stage/.test(document.querySelector('#cc-il-panel .cc-row-detail')?.textContent || '')`, { attempts: 100 }), true, 'the stage is a task');
+    // Asked as a question for who decides, its reason what the page measures, in words: no file to write it in.
+    assert.equal(await waitForTrue(send, sessionId, `/Mark this component as (Beta|Stable)\\?/.test(document.querySelector('#cc-il-panel .cc-row-detail')?.textContent || '')`, { attempts: 100 }), true, 'the stage is a task');
     const opened = `document.body.innerText.replace(/\\s+/g, ' ')`;
-    assert.equal(await waitForTrue(send, sessionId, `/No stage yet/.test(${opened})`, { attempts: 100 }), true, 'its words');
-    // What to do first, then why: what the page measures (a list joined by · ).
-    assert.match(await run(opened), /Set its status in contract\.authored\.json \((beta|stable)\)\..*?No stage yet: what the page measures makes it (Beta|Stable) \(.+?\)\./);
+    assert.match(await run(opened), /Mark this component as (Beta|Stable)\? [A-Z][^?]*\./, 'what to do first, then why');
+    assert.doesNotMatch(await run(`[...document.querySelectorAll('#cc-il-panel .cc-wtd')].map((c) => c.textContent).join(' ')`), /contract\.authored\.json/, 'never the file it is written to');
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

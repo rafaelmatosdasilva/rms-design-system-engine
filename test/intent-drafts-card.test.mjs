@@ -179,7 +179,7 @@ test('every other change a page asks for is in What to do too, under Other chang
   const g = groupsOf(html);
   // Each change its own card, asked as a question (the owner's, 14 December 2026).
   assert.deepEqual(g.map((x) => x.items[0].head), ['Add this line to “Limitations”?', 'Write its “When to use it, not a sibling”?', 'Remove this note from Code note?', 'Change this note in Figma annotation?']);
-  assert.match(html, /Remove this note from Code note\?<\/span><span class="wtd-part"><span class="wtd-text">Figma says it already\.<\/span><\/span><span class="wtd-part"><span class="wtd-label">It would say<\/span><span class="wtd-text">A copy of its description<\/span><\/span><\/li>/, 'a note and why, in one place');
+  assert.match(html, /Remove this note from Code note\?<\/span><span class="wtd-part"><span class="wtd-text">Figma says it already\.<\/span><\/span><span class="wtd-part"><span class="wtd-label">The note<\/span><span class="wtd-text">A copy of its description<\/span><\/span><\/li>/, 'a note and why, in one place');
   assert.match(html, /The agent cannot open a link\. Write in words what to take from it\./);
   assert.doesNotMatch(html, /Why remove it|What to change|>Where</, 'no file to find');
   g.forEach((x) => assert.deepEqual(x.actions, ['approve:Yes', 'drop:No', 'change:Edit']));
