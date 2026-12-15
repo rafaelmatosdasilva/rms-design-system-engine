@@ -131,15 +131,20 @@
       if (INDEX) return INDEX;
       INDEX = [];
       var add = function (kind, label, href, find, more) { INDEX.push({ kind: kind, label: label, href: href, find: find || null, hay: [label].concat(more || []).join(' ').toLowerCase() }); };   /* only components and tokens, each by its own name and values */
+      var owned = {};   // tokens already listed under their component, not listed twice
+      // The Tokens page's own name for each variable: a component's token list may shorten it (…/icon for …/icon/color).
+      var fullName = {}; (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { if (t.var && t.figma) fullName[t.var] = t.figma; });
       COMPONENTS.forEach(function (c) {
         if (cssOnly(c)) return;   // not a component of the code yet: no page to find
         add('Component', c.name, '#' + cid(c.name), null, [c.cls]);   /* by its name and class: not its props, slots or words */
-        ((c.ownTokens && c.ownTokens.colors) || []).concat((c.ownTokens && c.ownTokens.sizes) || []).forEach(function (t) { add('Token in ' + c.name, t.figma, '#' + cid(c.name), t.figma, [t.var, t.value]); });
+        // A component's own token opens on the Tokens page, chosen, like any other token: found as a token, it is the token
+        // that is shown, not the component (the owner's, 15 December 2026). Its component stays in the label.
+        ((c.ownTokens && c.ownTokens.colors) || []).concat((c.ownTokens && c.ownTokens.sizes) || []).forEach(function (t) { var name = (t.var && fullName[t.var]) || t.figma; if (!name || owned[name]) return; owned[name] = 1; add('Token in ' + c.name, name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.value, t.figma]); });
       });
       // Every token the Tokens page lists, by its name and its variable; found, it opens there chosen (on the map when the
       // map is the view open), its row in view and its details open (the owner's, 6 December 2026).
       var KIND = { colour: 'Colour', color: 'Colour', spacing: 'Spacing', radius: 'Radius', sizing: 'Size', typography: 'Type', number: 'Number', string: 'Text', boolean: 'Switch' };
-      (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.figma, window.CC_TK && t.var ? CC_TK.name(t.var) : '']); });   // by its code name or its Figma name alike (the owner's, 6 December 2026)
+      (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name || owned[name]) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.figma, window.CC_TK && t.var ? CC_TK.name(t.var) : '']); });   // by its code name or its Figma name alike (the owner's, 6 December 2026)
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
       (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); });
