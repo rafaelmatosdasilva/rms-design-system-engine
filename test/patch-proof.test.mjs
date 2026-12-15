@@ -3,10 +3,10 @@
 // does not apply, or applies and leaves its finding in place, is not offered, and the run says why.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { filesOf, provePatch, offered } from '../lib/patch-proof.mjs';
-import { codePatch, codePatchProof } from '../lib/handback.mjs';
+import { codePatch, codePatchProof, writeHandback, handbackScope } from '../lib/handback.mjs';
 import { tempDir } from './helpers.mjs';
 
 const project = () => {
@@ -81,4 +81,16 @@ test('a patch that applies and fixes its own finding, but breaks another check o
   assert.equal(offered(dir, byHand, { what: 'the patch' }).offer, true);
   // And a clean patch still is, with the settings.
   assert.equal(offered(dir, DIFF, { cfg }).offer, true);
+});
+
+test('a run scoped to some components hands back only theirs', () => {
+  assert.equal(handbackScope({}), null, 'not scoped: every component');
+  assert.deepEqual([...handbackScope({ DESIGN_SYSTEM_ENGINE_HANDBACK_SCOPE: 'iconButton,Chip' })], ['iconbutton', 'chip']);
+  const items = [{ d: { component: 'chip', field: 'height', figma: '32px', code: '36px' }, moved: 'code-moved' }];
+  const dir = tempDir('handback-scope-');
+  const other = writeHandback(dir, 'out', { codeDiffs: [], figmaItems: items, linkFor: () => null, scope: new Set(['button']) });
+  assert.equal(other.figma, null, 'the chip was not asked about in a run of the button');
+  assert.equal(existsSync(join(dir, 'out', 'handback', 'figma-changes.md')), false);
+  const own = writeHandback(dir, 'out', { codeDiffs: [], figmaItems: items, linkFor: () => null, scope: new Set(['chip']) });
+  assert.match(readFileSync(join(dir, own.figma), 'utf8'), /## chip/);
 });
