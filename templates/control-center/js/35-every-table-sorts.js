@@ -125,7 +125,7 @@
   var FIT_SPECS = [
     { sel: '.cc-cx-table', title: ['Rule'], key: ['Status'], order: ['Follow it', 'Area', 'Source', 'Owned by'] },
     { sel: '.cc-il', title: ['For'], key: ['Status'], order: ['Area', 'Last updated', 'Sources', 'File'] },
-    { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Outcome', 'Decided by'] },
+    { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Outcome', 'Decided by', 'Area'] },
     { sel: '.cc-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
     { sel: '.cc-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Last updated', 'Components', 'Findings'] },
@@ -142,7 +142,9 @@
   var FIT_MQ = typeof matchMedia === 'function' ? matchMedia('(max-width: 1100px)') : null;
   var FIT_GO = 'cc-row-go cc-mx-open-cell';
   var fitOn = function () { return !!(FIT_MQ && FIT_MQ.matches); };
-  function fitName(c) { var copy = c.cloneNode(true); Array.prototype.forEach.call(copy.querySelectorAll('.cc-tip, [role="tooltip"], .cc-hidden-text, svg'), function (n) { n.remove(); }); return copy.textContent.replace(/\s+/g, ' ').trim(); }
+  // A cell's words, each of its parts apart: a name and the line under it (a token's code name, then Figma's) never run
+  // into one word.
+  function fitName(c) { var copy = c.cloneNode(true); Array.prototype.forEach.call(copy.querySelectorAll('.cc-tip, [role="tooltip"], .cc-hidden-text, svg'), function (n) { n.remove(); }); Array.prototype.forEach.call(copy.querySelectorAll('*'), function (n) { n.appendChild(document.createTextNode(' ')); }); return copy.textContent.replace(/\s+/g, ' ').trim(); }
   function fitIsGo(c) { return FIT_GO.split(' ').some(function (k) { return c.classList.contains(k); }) || !fitName(c); }
   // The columns of a table, most important first: [{ i, name, keep }] (keep: never dropped).
   function fitRanks(t) {
@@ -262,16 +264,18 @@
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen && !t._fitFonts) { t._fitW = null; fitTable(t); } }); });   // words a little wider once the system's fonts are in
   if (FIT_MQ) { var fitAll = function () { Array.prototype.forEach.call(document.querySelectorAll('table'), function (t) { if (t._fitSeen) { t._fitW = null; fitTable(t); } }); }; if (FIT_MQ.addEventListener) FIT_MQ.addEventListener('change', fitAll); else if (FIT_MQ.addListener) FIT_MQ.addListener(fitAll); }
-  // A row of a table with columns dropped opens what it holds in full: its own panel when it has one, the link its
-  // dropped arrow held, else a panel of every column and its value.
+  // A row of a table with columns dropped opens what it holds in full: its own panel when it has one (a row that opens
+  // one, a token's row its token's), the link its dropped arrow held, else a panel of every column and its value. A row
+  // with its own panel never opens a second one over it.
+  var FIT_OWN = '.cc-row-open, [data-token]';
   document.addEventListener('click', function (e) {
-    var tr = e.target.closest && e.target.closest('table.cc-fit-cut > tbody > tr'); if (!tr || tr.classList.contains('cc-row-open') || tr.cells.length < 2) return;
+    var tr = e.target.closest && e.target.closest('table.cc-fit-cut > tbody > tr'); if (!tr || tr.matches(FIT_OWN) || tr.cells.length < 2) return;
     if (e.target.closest('a, button, input, select, textarea, summary, label, [contenteditable]') || String(window.getSelection && window.getSelection()).length) return;
     var go = fitGoOf(tr); if (go) { go.click(); return; }
     fitPanel(tr);
   });
   document.addEventListener('keydown', function (e) {
-    var tr = e.target.closest && e.target.closest('table.cc-fit-cut > tbody > tr'); if (!tr || e.target !== tr || e.key !== 'Enter' || tr.classList.contains('cc-row-open')) return;
+    var tr = e.target.closest && e.target.closest('table.cc-fit-cut > tbody > tr'); if (!tr || e.target !== tr || e.key !== 'Enter' || tr.matches(FIT_OWN)) return;
     e.preventDefault(); var go = fitGoOf(tr); if (go) go.click(); else fitPanel(tr);
   });
   // The link or button a row's arrow column holds (its Open), never one of a dropped column's values.

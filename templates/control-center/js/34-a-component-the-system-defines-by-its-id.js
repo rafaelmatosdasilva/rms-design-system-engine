@@ -637,15 +637,18 @@
     });
     document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('pg-panel-grip') && e.target.closest('.pg-preview-card')) say(e.target); });
   })();
-  // Every link inside a table to another page of the guide (a component's, a token's) is a link pill: its words, then the
-  // arrow, the one style for moving around the guide in a table (a template rule); several in a cell sit side by side,
-  // no comma between them. A link out of the guide (a commit, the intent layer's page on GitLab) stays an underlined
-  // link. Tables the system draws itself (a preview, a Showroom screen) are its own and left as they are.
-  var PILL_SKIP = '.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-showroom, thead, .cc-tip';
+  // Every link to another page of the guide (a component's, a token's, a page of the documentation) is a link pill: its
+  // words, then the arrow, the one style for moving around the guide, wherever it stands: a table, a details panel, a
+  // card's words, a line of text (a template rule; everywhere since the owner's, 15 December 2026). A token's name that
+  // opens its panel in place (cc-token-link) is one too, but in a block of code, which is said as it is written. Several
+  // sit side by side, no comma between them. A link out of the guide (a commit, the intent layer's page on GitLab) stays
+  // an underlined link. The page's own way around is no link pill: the menu, its tabs, a trail, a whole card, the skip
+  // link, a heading. What the system draws itself (a preview, a Showroom screen) is its own and left as it is.
+  var PILL_SKIP = '.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-showroom, thead, .cc-tip, nav, .cc-nav, [role="tab"], [role="tablist"], .cc-crumb-link, .cc-cgrid-item, .cc-skip, h1, h2, h3, pre';
   function pillLinks(root) {
     // Where a Changelog row's commits changed things besides a component (cc-where-pill) is a pill too, in or out of the
     // guide, so the cell reads as one row of pills.
-    Array.prototype.forEach.call((root || document).querySelectorAll('table a[href^="#"]:not(.cc-btn--s):not(.cc-card), table a.cc-where-pill:not(.cc-btn--s)'), function (a) {
+    Array.prototype.forEach.call((root || document).querySelectorAll('a[href^="#"]:not(.cc-btn):not(.cc-card), table a.cc-where-pill:not(.cc-btn--s), button.cc-token-link:not(.cc-btn)'), function (a) {
       if (a.closest(PILL_SKIP) || a.closest('.cc-btn--s')) return;
       a.classList.add('cc-btn', 'cc-btn--s', 'cc-btn--table');
       if (!a.title) a.title = a.textContent.trim();   // its whole name on hover, when the pill cuts it short

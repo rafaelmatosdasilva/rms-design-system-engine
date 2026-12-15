@@ -280,7 +280,7 @@ Also on each component.
 
 - **API.** The props, events and slots your code declares, required ones marked. A plain HTML and CSS system has no API to read, so it is left out.
 - **Code.** Its head stays in view as you scroll, with Copy code as a plain underlined button. Exactly what the Playground shows, as a product writes it (`<Chip size="l" />`), or the HTML with only the classes your CSS styles.
-- **A token's panel.** Click any token to see its value in each mode, the components that use it, and a button to copy it.
+- **A token's panel.** Click any token to see its value in each mode, the components that use it, and a button to copy it. A token your code has is named everywhere by the code's own name (`--base-radius-shelfItem`), with its Figma path under it; only a token the code lacks is named as the export would write it.
 - **Not agreed yet.** A prop only one side has, a different default or a token that differs is left out and counted at the top, so you decide each one first.
 - **Only in the code.** A component only your code has keeps its own page and its place in the menu, marked Only in the code, with its file and its props. Its Status row says Figma is Missing, with what to do in an i: add it to Figma, or remove it from the code. Its Parity is N/A, so its page has no Parity area. `controlCenter.showCodeOnly: false` leaves these off the pages, a task each.
 - **Coverage.** How much of its file your tests cover, beside its Code Connect.
@@ -508,6 +508,7 @@ One row for each component, with one word per state. The cards above the table a
   - **Documentation** counts what people write. Its page existing and its properties, which the engine writes itself, are not counted.
   - **Accessibility** counts WCAG 2.2 AA criteria over the whole system, those of level A included. A criterion is met when nothing fails it, to review when only a check by hand is left, and failing when anything fails it. It is not an average of the components. It is the same number as the Level AA card on the [Accessibility page](test-accessibility.md#the-accessibility-page), levels A and AA together, and its tip gives the sum.
 - **Parts.** A Figma name with a slash (`chartBars/bar`) is a part, not a row: its parent's row counts what it has left, and the parent's details list it under Parts. A part of a part counts in the row of the component at the top, never in a row of its own.
+- **Every link is a pill.** A link to a component, a token or a page of the control center is a pill, its name then an arrow, wherever it stands: a table, a details panel, a card's words, a line of text. A link out of the control center (a commit, a page on GitLab) stays underlined, and the menu, tabs and trail are the page's own way around.
 - **Opening a component.** A row, or its arrow, opens the component's page in a panel from the right, with its tabs. A Parity, Accessibility or Documentation cell with something left opens that area, filtered to what is to fix or decide.
 - **N/A and Untested.** N/A has no dot and no arrow, since there is nothing to open. N/A and Untested carry an i that says why. A component only one side has says what to do in an i on the side that lacks it.
 - **Sorting.** Every column sorts both ways, Parity first.

@@ -3,6 +3,7 @@
 // below is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { exportFindings } from '../lib/export-check.mjs';
 import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
 
 const DICT = {
@@ -278,6 +279,23 @@ test('CSS: :root holds the first mode, each other mode a block of what differs, 
   assert.match(r.css, /--brand-blue: #0000ff;/);
   assert.equal(modeSelector(null, 'High Contrast'), '[data-mode="high-contrast"]');
   assert.equal(cssName(['lineHeight', 'Body XL']), 'line-height-body-xl');
+});
+
+test('a token the code already has keeps the code\'s own name; one the code reaches through another token\'s variable is named from its path', () => {
+  const vars = [
+    { figma: 'brand/hue', var: '--brand-hue', values: ['#2b5cff'], type: 'colour' },
+    { figma: 'tile/shelfItem/background', var: '--tile-shelfItem-background', values: ['#ffffff'], aliases: ['brand/hue'], type: 'colour' },
+    { figma: 'login/backdrop', var: '--brand-hue', values: ['#2b5cff'], aliases: ['brand/hue'], type: 'colour' },
+    { figma: 'tile/shelfItem/radius', values: ['8px'], type: 'radius' },
+  ];
+  const { tokens } = fromVariables(vars), css = cssVariables(tokens), scss = scssVariables(tokens);
+  assert.match(css.css, /--tile-shelfItem-background: var\(--brand-hue\);/, 'the code\'s own name, never tile-shelf-item-background, and its alias by the name it points at');
+  assert.doesNotMatch(css.css, /--tile-shelf-item-background:/);
+  assert.match(css.css, /--login-backdrop: var\(--brand-hue\);/, 'another token\'s variable is no name of its own');
+  assert.match(css.css, /--tile-shelf-item-radius: 8px;/, 'not in the code: its path in kebab case');
+  assert.equal(css.dropped.length, 0);
+  assert.match(scss.scss, /\$tile-shelfItem-background: \$brand-hue;/, 'SCSS the same names');
+  assert.deepEqual(exportFindings(tokens, [{ format: 'css', file: 'tokens.css', text: css.css }, { format: 'scss', file: '_tokens.scss', text: scss.scss }]), [], 'the export check reads the same names back');
 });
 
 test('SCSS: a variable after the ones it refers to, a font stack still bare in the CSS, and every mode in a map', () => {

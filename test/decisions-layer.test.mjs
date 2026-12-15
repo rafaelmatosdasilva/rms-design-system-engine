@@ -82,21 +82,43 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // A token's decisions: in its details panel, never a mark on its row of the list (the owner's, 14 December 2026).
   assert.match(tpl, /panelCard\('Decisions', DEC_MARK\.panel\(DEC_MARK\.forToken\(r\.t\)\)\)/);
   // Only a decision about the token itself: an answer on a rule (ofRule) and a name inside quoted words never count.
+  // Nor beside a prop: an answer on a rule is about its page's component, and only quotes the props the rule names.
+  assert.match(tpl, /forProp: function \(comp, p\) \{ return DEC_ALL\.filter\(function \(d\) \{ return decHolds\(d\) && !d\.ofRule && /);
   assert.match(tpl, /forToken: function \(t\)[^\n]*d\.ofRule\) return false[^\n]*replace\(\/“\[\^”\]\*\(”\|\$\)\/g, ' '\)/);
   // An answer on a rule: its title whole in the table (never cut at its colon, where every row would read the same),
   // and its card says what was decided, the rule and what was proposed, each on a line of its own.
   assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
-  assert.match(tpl, /var onRule = d\.ofRule && d\.rule \? panelCard\('What was decided', line\(d\.decided \|\| decKind\(d\)\), \{ lead: true \}\) \+ panelCard\('The rule', line\(d\.rule\)\) : '';/);
+  // What was decided, then what it affects, then the rule: the decision and what it touches read together.
+  assert.match(tpl, /var onRule = d\.ofRule && d\.rule \? panelCard\('What was decided', line\(d\.decided \|\| decKind\(d\)\) \+ nothing, \{ lead: true \}\) \+ panelCard\('Affects', affectsHTML\(d\)\) \+ panelCard\(\(d\.also \|\| \[\]\)\.length \? 'The rules' : 'The rule', line\(d\.rule\) \+ ruleOnHTML\(d\) \+ alsoHTML\) : '';/);
+  // Affects names the components a check uses, each linked where the system has a page for it, on one text baseline.
+  assert.match(tpl, /var affectsOf = function \(d\) \{ var p = d\.part; return p \? \(p\.type === 'component' \? \[p\.name, p\.component\] : \[p\.component\]\) : \[aboutOf\(d\)\]; \};/);
+  assert.match(tpl, /if \(at\.page && at\.file\) return docLink\(n, at\.file\);/);
+  // In the table, each name a link pill where the system has a page for it, else plain words, on one text baseline.
+  assert.match(tpl, /var affectsCellHTML = function \(d\) \{ return '<span class="cc-dec-names">' \+ affectsOf\(d\)\.map\(function \(n\) \{ return nameHTML\(n, d\); \}\)\.join\(''\) \+ '<\/span>'; \};/);
+  assert.match(readFileSync(new URL('../templates/control-center/css/09-component-playground.css', import.meta.url), 'utf8'), /\.cc-dec-names \{ display: inline-flex; flex-wrap: wrap; align-items: baseline;/);
+  // The Outcome column only where rows differ.
+  assert.match(tpl, /showKind = list\.some\(function \(d\) \{ return decKind\(d\) !== decKind\(list\[0\]\); \}\);/);
   assert.doesNotMatch(tpl, /panelCard\('Decided'/);
   // What each outcome means is said once, in the page's About.
   assert.match(tpl, /Outcome says what came of each: We do this, We don\\'t do this \(never proposed again\)/);
   assert.match(tpl, /var DEC_KIND = \{ choice: 'We do this', ruledOut: 'We don\\'t do this', exception: 'Exception', confirmed: 'Confirmed' \}/);
   // Its outcome in plain words, in the table, the card and the Outcome list alike, the column wide enough for one line.
-  assert.match(tpl, /<th>Affects<\/th><th>Outcome<\/th>/);
-  assert.match(tpl, /--cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10\.5rem;/);   // the least each is
-  assert.match(tpl, /\.cc-dec-table td:nth-child\(2\), \.cc-dec-table td:nth-child\(3\) \{ white-space: nowrap; \}/);
+  assert.match(tpl, /<th>Decision<\/th><th>Area<\/th><th>Affects<\/th>' \+ \(showKind \? '<th>Outcome<\/th>' : ''\)/);
+  // the date is the last column, after who decided (the owner's, 15 December 2026)
+  assert.match(tpl, /<th>Decided by<\/th><th>Date<\/th><th class="cc-row-go">/);
+  assert.match(tpl, /'<col class="cc-dec-about"><col class="cc-dec-col"><col><\/colgroup>/);
+  // Area: a column, and a filter shown even while every row says the same (the owner's, 15 December 2026)
+  assert.match(tpl, /\+ '<td>' \+ esc\(d\.area \|\| 'Team records'\) \+ '<\/td>'/);
+  assert.match(tpl, /\{ key: 'area', label: 'Area', multi: true, order: DEC_AREAS, always: true \}/);
+  assert.match(tpl, /c\.words\.length > 1 \|\| \(c\.always && c\.words\.length\)/);
+  assert.match(tpl, /\{ sel: '\.cc-dec-table', title: \['Decision'\], key: \['Date'\], order: \['Affects', 'Outcome', 'Decided by', 'Area'\] \}/);
+  // on a smaller screen the title keeps room to be read, and the other columns give way, Area first
+  assert.match(readFileSync(new URL('../templates/control-center/css/09-component-playground.css', import.meta.url), 'utf8'), /table\.cc-dec-table\.cc-fit:not\(\.cc-fit-tight\) \.cc-fit-title \{ min-width: min\(16rem, 45vw\); \}/);
+  assert.match(tpl, /--cc-dec-area-w: 9rem; --cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10\.5rem;/);   // the least each is
+  assert.match(tpl, /\.cc-dec-table td:nth-child\(2\), \.cc-dec-table td:nth-child\(3\), \.cc-dec-table td:nth-child\(4\) \{ white-space: nowrap; \}/);
   // and each widens to its longest words, so a long name never runs under the next column
-  assert.match(tpl, /fitCol\('cc-dec-affects', list\.map\(aboutOf\)\) \+ fitCol\('cc-dec-kind', list\.map\(decKind\)\)/);
+  assert.match(tpl, /<col class="cc-dec-what">' \+ fitCol\('cc-dec-area', list\.map\(function \(d\) \{ return d\.area \|\| 'Team records'; \}\)\) \+ fitCol\('cc-dec-affects'/);
+  assert.match(tpl, /fitCol\('cc-dec-affects', list\.map\(affectsWords\)\) \+ \(showKind \? fitCol\('cc-dec-kind', list\.map\(decKind\)\) : ''\)/);
   assert.match(tpl, /calc\(' \+ n \+ 'ch \+ var\(--cc-space-m\) \* 2\)/);
   assert.match(tpl, /guard: \{ choice: 'Checked on every change', ruledOut: 'Not checked automatically' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
@@ -104,7 +126,7 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
   assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
   // The mark reaches the page: the page's data keeps it.
-  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind, decided: d\.decided \}/);
+  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /d\.ofRule \? \{ ofRule: true, \.\.\.\(d\.rule \? \{ rule: d\.rule, proposed: d\.proposed, ruleKind: d\.ruleKind, decided: d\.decided, outcome: d\.outcome, \.\.\.\(d\.part \? \{ part: d\.part \} : \{\}\), \.\.\.\(d\.namesNothing \? \{ namesNothing: d\.namesNothing \} : \{\}\), \.\.\.\(d\.also \? \{ also: d\.also \} : \{\}\) \}/);
   // There its words are plain, and one small button opens its card: never the whole text as a link.
   assert.match(tpl, /panel: function \(list\)[^\n]*<p class="cc-dec-said-line">' \+ esc\(titleOf\(d\)\) \+ '<\/p>'[^\n]*class="cc-btn cc-btn--s" data-dec-open=/);
   assert.doesNotMatch(tpl, /Why this value\?/);
@@ -134,9 +156,11 @@ test('the Decisions page holds only what a person comes for: the team’s decisi
   const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
   // A rule the team chose not to check is left off the page and off a component's Decisions area.
   assert.match(tpl, /var listed = rows\.filter\(function \(d\) \{ return !quiet\(d\); \}\);/);
-  assert.match(tpl, /return decComp\(d\) === name && !\(d\.ofRule && d\.reads === 'ruledOut'\);/);
-  // With no decision of the team yet, the page says how to record one.
-  assert.match(tpl, /No decision of the team is recorded yet\.<\/strong> Tell your agent what was decided and why, or add a decision record to your docs\./);
+  assert.match(tpl, /return \(decComp\(d\) === name \|\| affectsOf\(d\)\.indexOf\(name\) >= 0\) && !\(d\.ofRule && d\.reads === 'ruledOut'\);/);
+  // One empty state, the page's own: nothing listed (nothing decided, or only checks the team chose not to hold). A page
+  // listing any decision carries no other note: an answer on a rule check is the team's decision too.
+  assert.match(tpl, /if \(!DEC_ALL\.some\(function \(d\) \{ return !\(d\.ofRule && d\.reads === 'ruledOut'\); \}\)\) \{/);
+  assert.doesNotMatch(tpl, /No decision of the team is recorded yet/);
   // The rule's own answer is said on its Documentation page, with who and when.
   assert.match(tpl, /' Not checked automatically: the team chose to keep it as written guidance' \+ \(who \? ' \(' \+ who \+ '\)' : ''\) \+ '\.'/);
   assert.doesNotMatch(tpl, /data-dec-sum|data-dec-group|label: 'Not checked'/);

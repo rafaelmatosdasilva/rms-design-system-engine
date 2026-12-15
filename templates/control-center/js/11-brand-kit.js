@@ -2116,7 +2116,7 @@
       var R = tkMapHost && tkMapHost.reach ? tkMapHost.reach(r.t.figma) : null, mapGo = tkMapHost && tkMapHost.draw ? (pointsAt.length || aliasedBy.length || !tkMapHost.linked || tkMapHost.linked(r.t.figma || r.t.var) ? '<p class="cc-tk-deps-go"><button type="button" class="cc-btn cc-btn--s" data-tk-map="' + esc(r.t.figma) + '"><svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + VIEW_MARK.map + '</svg>Open in the map</button></p>' : '') : '';   // no button when the map would show it alone
       var aliasesAll = R ? R.aliases : aliasedBy, compsAll = R ? R.components : comps;
       // Every token named as the table names it, the exported name, never Figma's path beside it (the owner's, 6 December 2026).
-      var codeOf = function (f) { return tkExportName({ t: { figma: f, var: f } }); };
+      var codeOf = function (f) { return tkExportOfPath(f); };
       var depCard = panelCard('Points at', pointsAt.length ? namePills(pointsAt, 'data-alias', codeOf) : '<p><span class="pg-dim">Nothing</span></p>')
         + panelCard({ html: 'Alias tokens ' + countHTML(aliasesAll.length) }, aliasesAll.length ? namePills(aliasesAll, 'data-alias', codeOf) : '<p><span class="pg-dim">None</span></p>')
         + panelCard({ html: 'Affected components ' + countHTML(compsAll.length) }, compsAll.length ? usersTable(compsAll) : '<p><span class="pg-dim">None</span></p>', { bare: true })   // None, as the other cards say it (the owner's, 6 December 2026)
@@ -2249,9 +2249,15 @@
     var tkModOf = function (r) { return r.labels.length > 1 ? tkSlug(r.coll) || 'mode' : ''; };
     // A path (an alias's, base/radius/cardTile) named as the export names it: --base-radius-card-tile. A system with
     // only code keeps the name as it is.
-    var tkExportOfPath = function (p) { if (!(DATA.allVars || []).length) return String(p); return '--' + String(p).split('/').map(function (x) { return String(x).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); };
+    // A token the code has goes by the code's own name (--base-radius-shelfItem when the code writes it so), never a
+    // name the export would make that the code does not use (the owner's, 15 December 2026).
+    var tkExportOfPath = function (p) { if (!(DATA.allVars || []).length) return String(p); var own = tkAll().find(function (x) { return x.t.figma === p; }); if (own && tkOwnVar(own)) return own.t.var; return '--' + String(p).split('/').map(function (x) { return String(x).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); };
+    // A token's own variable in the code: one that says its Figma path in the code's own case and joins, never another
+    // token's the code uses for it (--base-accentHue-color for base/login/background/color).
+    var tkWords = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+    var tkOwnVar = function (r) { return /^--/.test(r.t.var || '') && tkWords(r.t.var) === tkWords(r.t.figma); };
     var tkExportName = function (r) {
-      if (!TK_HAS_FIGMA) return r.t.var || r.t.figma;
+      if (!TK_HAS_FIGMA || tkOwnVar(r)) return r.t.var || r.t.figma;
       return '--' + String(r.t.figma).split('/').map(function (p) { return String(p).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-');
     };
     var tkTablesHTML = function (shown, total, flat) {

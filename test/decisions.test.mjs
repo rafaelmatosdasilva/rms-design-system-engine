@@ -2,9 +2,9 @@
 // written by the engine, so every test is about reading and about what an agent is told before it proposes again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decisionsFrom, decisionView, ruledOutLines, decisionsMarkdown, writtenDecisions, gatherDecisions, KINDS } from '../lib/decisions.mjs';
+import { decisionsFrom, decisionView, ruledOutLines, decisionsMarkdown, writtenDecisions, gatherDecisions, KINDS, pageOf, pageSaid, layerPagesOf, namePlaces, saysOtherAnswer, AREAS } from '../lib/decisions.mjs';
 import { makeFixture } from './helpers.mjs';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const sources = () => ({
@@ -182,61 +182,210 @@ test('an answer on a rule of the intent layer says so (ofRule): it quotes the ru
   assert.equal(by(/Large size/).ofRule, undefined);
 });
 
-test('an answer on a rule is titled for a person: the rule\'s first real sentence, no heading, no code name, never what it affects', () => {
+test('an answer on a rule says what holds, subject first, the part it affects, and what a yes flags', () => {
   const at = '2026-12-07T10:00:00.000Z';
   const list = decisionsFrom({ answered: {
     'guard:Chip:a1': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
     'guard:Field:a2': { answer: 'no', proposal: 'Hold the rule “Use an inline error, not a toast. It keeps the message beside the field” as a check: toast never takes status="negative".', at },
     'guard:Field:a3': { answer: 'yes', proposal: 'Hold the rule “One field a row” as a check: At most 1 field in a row.', at },
     'guard:Field:a5': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--field-gap`: the space between a label and its field; never set by hand” as a check: --field-gap is never written on field.', at },
-    'guard:Field:a6': { answer: 'no', proposal: 'Hold the rule “Do and don\'t: Don\'t: Open it without a label” as a check: field always has `label`.', at },
-    'guard:Field:a7': { answer: 'no', proposal: 'Hold the rule “Treat `--field-maxWidth` as a readable width” as a check: --field-maxWidth is never written on field.', at },
-    'guard:Field:a8': { answer: 'no', proposal: 'Hold the rule “Keep one label. It sits above” as a check: field always has `label`.', at },
-    'guard:Field:a9': { answer: 'no', proposal: 'Hold the rule “Keep one label. It never wraps” as a check: field always has `label`.', at },
-    'guard:Field:b1': { answer: 'no', proposal: 'Hold the rule “The colour of the time (`lastSavedAt.timestamp`), under `cardTitle` in Viewer.vue when `state="alert"`” as a check: field always has `label`.', at },
+    'guard:Field:a6': { answer: 'yes', proposal: 'Hold the rule “Do and don\'t: Don\'t: Open it without a label” as a check: field always has `label`.', at },
+    'guard:Field:a8': { answer: 'no', proposal: 'Hold the rule “Keep one label. It sits above” as a check: Labels stay short and plain.', at },
+    'guard:Field:a9': { answer: 'no', proposal: 'Hold the rule “Keep one label. It never wraps” as a check: Labels stay short and plain.', at },
+    'guard:Field:b1': { answer: 'no', proposal: 'Hold the rule “The colour of the time (`lastSavedAt.timestamp`), under `cardTitle` in Viewer.vue when `state="alert"`” as a check: Times read in the alert colour.', at },
+    'guard:Panel:c1': { answer: 'yes', proposal: 'Hold the rule “No toolbar in a panel” as a check: panel never contains toolbar.', at },
     'rewrite:Field:a4': { answer: 'no', proposal: 'Rewrite the rule “Keep it tidy” as: A field has one label', at },
   } });
   const of = (re) => list.find((d) => re.test(d.what));
-  const yes = of(/One field a row/);
-  assert.equal(yes.title, 'One field a row');
-  assert.equal(yes.rule, 'One field a row');
-  assert.equal(yes.proposed, 'At most 1 field in a row');
-  assert.equal(yes.ruleKind, 'guard');
+  // A known check is said as what holds, by the names the system gives its components, so the row says what it is about.
+  assert.equal(of(/as a check: field always/).title, 'field always has its label set');
+  assert.equal(of(/field-gap/).title, 'field never sets its gap token by hand');
+  assert.equal(of(/panel never contains/).title, 'toolbar is never put inside panel');
+  assert.equal(of(/One field a row/).title, 'One field a row', 'a check it cannot say keeps the rule\'s first words');
   assert.equal(of(/Keep it tidy/).title, 'Keep it tidy');
-  // A heading and a bare code name before the sentence are left out, and it stops at its first semicolon.
-  assert.equal(of(/field-gap/).title, 'Gap');
-  // A short title: a token's rule by its token, a known check by what it is about, in a few plain words.
-  const t = (proposal, page = 'Chip') => decisionsFrom({ answered: { [`guard:${page}:t`]: { answer: 'no', proposal, at: '2026-12-07T10:00:00.000Z' } } })[0].title;
-  assert.equal(t('Hold the rule “Token descriptions: `--advanced-chip-border-hover-color`: the colour of the border while hovered” as a check: chip never takes state="selected".'), 'Border hover color');
-  // The page's own words at the token's start go: a chip-group token on Chip Group says its own part.
-  assert.equal(t('Hold the rule “Token descriptions: `--chip-group-border-color`: the line around” as a check: chip never takes state="selected".', 'Chip Group General'), 'Border color');
-  assert.equal(t('Hold the rule “Keep it calm” as a check: chip never takes state="selected".'), 'Never selected state');
-  assert.equal(t('Hold the rule “Keep it calm” as a check: chip never contains toolbar.'), 'No toolbar inside');
-  assert.equal(t('Hold the rule “Keep it calm” as a check: chip always has `label`.'), 'Always has a label');
-  assert.equal(t('Hold the rule “Keep it calm” as a check: At most 1 chip on one screen.'), 'At most one chip per screen');
-  // What was decided, said for a person: the check in words, and what it means from now on.
-  assert.equal(of(/field-gap/).decided, 'Nothing checks this automatically. The rule says the gap value is never set by hand on a field, and it is left to the people and agents who read it.');
+  // The exact part it affects, for the card's Affects.
+  assert.deepEqual(of(/as a check: field always/).part, { component: 'field', type: 'prop', name: 'label' });
+  assert.deepEqual(of(/field-gap/).part, { component: 'field', type: 'token', name: '--field-gap' });
+  assert.deepEqual(of(/panel never contains/).part, { component: 'panel', type: 'component', name: 'toolbar' });
+  assert.deepEqual(list.find((d) => /inline error/.test(d.what)).part, { component: 'toast', type: 'prop', name: 'status', value: 'negative' });
+  // What was decided: what a yes flags in practice, or that nothing checks it.
+  assert.equal(of(/as a check: field always/).decided, 'The engine checks this on every change: any code or prototype that uses field without its label is flagged.');
+  assert.equal(of(/panel never contains/).decided, 'The engine checks this on every change: any code or prototype that puts toolbar inside panel is flagged.');
+  assert.equal(of(/field-gap/).decided, 'Nobody checks this automatically: the rule is left to the people and agents who follow it.');
   assert.equal(of(/One field a row/).decided, 'Checked on every change from now on: At most 1 field in a row. A change that breaks it is flagged.');
-  // A part named by the check reads as where the value is not set, not as who sets it.
-  assert.equal(decisionsFrom({ answered: { 'guard:Chip:p1': { answer: 'no', proposal: 'Hold the rule “Leave the fill alone” as a check: --chip-fill-loading is never written on Background; use --chip-text-color.', at: '2026-12-07T10:00:00.000Z' } } })[0].decided, 'Nothing checks this automatically. The rule says the chip fill loading value is never set by hand on a background, which uses chip text color instead, and it is left to the people and agents who read it.');
-  assert.match(of(/inline error/).decided, /The rule says a toast is never given the negative status,/);
   assert.equal(of(/Keep it tidy/).decided, 'The rule stays as it was written. The team turned down a clearer wording: “A field has one label”.');
-  // "Don't:" is said with what it forbids.
-  assert.equal(of(/without a label/).title, 'Don\'t open it without a label');
-  // A token's name inside the sentence is said as words.
-  assert.equal(of(/readable width/).title, 'Max width not set by hand');
-  // Code is said as words: an aside in brackets goes, a camelCase name is spelled out, a file's ending is dropped.
+  // The outcome is a field of its own, in the Outcome column's words.
+  assert.equal(of(/as a check: field always/).outcome, 'Checked on every change');
+  assert.equal(of(/field-gap/).outcome, 'Not checked automatically');
+  assert.equal(of(/Keep it tidy/).outcome, 'Not rewritten');
+  // A rule the engine cannot say as a check keeps its first words, code said as words, and two alike are told apart.
   assert.equal(of(/lastSavedAt/).title, 'The colour of the time');
-  assert.match(of(/lastSavedAt/).rule, /\(`lastSavedAt\.timestamp`\)/);
+  // Two rules turned into the same check and answered alike are one decision, so they need no telling apart.
+  assert.equal(of(/sits above/).title, 'Keep one label');
+  assert.deepEqual(of(/sits above/).also.map((x) => x.rule), ['Keep one label. It never wraps']);
+  assert.equal(of(/never wraps/), undefined);
+  // The same check answered the same way on two pages is one decision, with the other rule it came from.
+  const twice = list.filter((d) => /inline error/.test(d.what));
+  assert.equal(twice.length, 1);
+  assert.equal(twice[0].title, 'toast is never given the negative status');
+  assert.deepEqual([twice[0].page, ...twice[0].also.map((x) => x.page)].sort(), ['Chip', 'Field']);
   // What agents are told stays the proposal's own words.
   assert.match(of(/One field a row/).what, /^Yes: Hold the rule “One field a row/);
-  // Two rules of one page that open alike take their next sentence.
-  assert.equal(of(/sits above/).title, 'Keep one label, sits above');
-  assert.equal(of(/never wraps/).title, 'Keep one label, never wraps');
-  // One rule written on two pages keeps one name, and never the page's: the table's Affects column says which.
-  const twice = list.filter((d) => /inline error/.test(d.what));
-  assert.deepEqual(twice.map((d) => d.title), ['Never negative status', 'Never negative status']);
-  assert.deepEqual(twice.map((d) => d.page).sort(), ['Chip', 'Field']);
   for (const d of list) assert.doesNotMatch(d.title, /:|--|`/);
   for (const d of list) assert.doesNotMatch(d.title, /…/, 'a title is never cut short');
+});
+
+test('a name a check uses is found where the system\'s own data has it, and one it has nowhere is said', () => {
+  const place = namePlaces({
+    components: ['tileCard', 'toolbar'],
+    entities: [
+      { name: 'Drawer Template', kind: 'template', file: 'specs/drawer.json' },
+      { name: 'Stamp Main', kind: 'component', file: 'specs/stamp-main.json', code: 'src/stamps/Main.vue' },
+      { name: 'Steps General', kind: 'component', file: 'specs/steps.json', code: 'src/steps/General.vue' },
+    ],
+    codeFiles: { steps: 'src/steps/General.vue' },
+    tokens: ['--advanced-tileShell-fill-color'],
+  });
+  assert.deepEqual(place('tileCard'), { component: 'tileCard' });
+  assert.deepEqual(place('Drawer'), { page: 'Drawer Template', file: 'specs/drawer.json' }, 'a page by its name without its kind');
+  assert.deepEqual(place('stampMain'), { page: 'Stamp Main', file: 'specs/stamp-main.json' });
+  assert.deepEqual(place('steps'), { page: 'Steps General', file: 'specs/steps.json' }, 'by the code file the project names it with');
+  assert.deepEqual(place('tileShell'), { tokens: true });
+  assert.deepEqual(place('toolbar/Search'), { component: 'toolbar' }, 'a part, by its component');
+  assert.deepEqual(place('Widget'), { none: true });
+  const at = '2026-12-07T10:00:00.000Z';
+  const [d] = decisionsFrom({ place, answered: { 'guard:Tile:x': { answer: 'yes', proposal: 'Hold the rule “Keep it calm” as a check: Widget never contains tileCard.', at } } });
+  assert.deepEqual(d.part.places, { tileCard: { component: 'tileCard' }, Widget: { none: true } });
+  assert.deepEqual(d.namesNothing, ['Widget'], 'a check naming nothing in the system can never flag anything');
+});
+
+test('an answer on a page of the layer is about the component that page documents, else what the page is', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+  const pages = { 'Stamp Round': { component: 'stampRound', about: 'Components' }, 'Empty States': { component: null, about: 'Patterns' } };
+  const list = decisionsFrom({ pages, answered: {
+    'guard:Stamp Round:a1': { answer: 'no', proposal: 'Hold the rule “Token descriptions: `--advanced-stampRound-edge-press-color`: the edge while pressed” as a check: --advanced-stampRound-edge-press-color is never written on stampRound.', at },
+    'rewrite:Empty States:a2': { answer: 'yes', proposal: 'Rewrite the rule “Say why it is empty” as: An empty list says why, and what to do next', at },
+    'fix:Stamp Round:stampRim': { answer: 'yes', proposal: 'Keep it: it names src/stamp/Rim.vue, a part in the code.', at },
+    'review:Stamp Round': { answer: 'yes', proposal: 'It still holds', at },
+    'guard:Nowhere:a3': { answer: 'no', proposal: 'Hold the rule “Keep it calm” as a check: chip always has `label`.', at },
+  } });
+  const of = (re) => list.find((d) => re.test(d.what));
+  // Never "System" for a rule written on one component's page: its Affects column and its component's Decisions area name it.
+  assert.equal(of(/edge-press/).component, 'stampRound');
+  assert.equal(of(/Rim\.vue/).component, 'stampRound');
+  assert.equal(of(/page confirmed/).component, 'stampRound');
+  // A page that documents no component says what it is.
+  assert.equal(of(/empty list/).component, null);
+  assert.equal(of(/empty list/).about, 'Patterns');
+  // A page the layer no longer has keeps its name and no subject the engine cannot tell.
+  assert.equal(of(/Keep it calm/).component, null);
+  assert.equal(of(/Keep it calm/).page, 'Nowhere');
+  assert.equal(of(/Keep it calm/).about, undefined);
+  // What became of the rule is a field of its own, for every reader of the data: the title alone lost the no.
+  assert.equal(of(/edge-press/).title, 'stampRound never sets its edge press color token by hand');
+  assert.equal(of(/edge-press/).outcome, 'Not checked automatically');
+  assert.equal(of(/empty list/).title, 'Say why it is empty');
+  assert.equal(of(/empty list/).outcome, 'Rewritten');
+  // A kept name says which one: "Keep it" said nothing of what was kept.
+  assert.equal(of(/Rim\.vue/).title, 'Keep stampRim: it names src/stamp/Rim.vue, a part in the code.');
+});
+
+test('a page\'s name says a last word twice once, and a name with a colon of its own is read whole', () => {
+  assert.equal(pageSaid('Select Plain Plain'), 'Select Plain');
+  assert.equal(pageSaid('Field Search search'), 'Field Search');
+  assert.equal(pageSaid('Tab Tab'), 'Tab Tab', 'a name of two words is the team\'s own');
+  assert.equal(pageSaid('Stamp Round'), 'Stamp Round');
+  assert.equal(pageOf('fix:Product Page: Garden:tabRowOld'), 'Product Page: Garden');
+  assert.equal(pageOf('guard:Product Page: Garden:1a2b3c4d'), 'Product Page: Garden');
+  assert.equal(pageOf('recheck:fix:Product Page: Garden:tabRowOld'), 'Product Page: Garden');
+  assert.equal(pageOf('move:Product Page: Garden'), 'Product Page: Garden');
+  const at = '2026-12-07T10:00:00.000Z';
+  const pages = { 'Select Plain Plain': { component: 'selectPlain', about: 'Components' } };
+  const list = decisionsFrom({ pages, answered: {
+    'guard:Select Plain Plain:a1': { answer: 'yes', proposal: 'Hold the rule “Keep it calm” as a check: selectPlain always has `label`.', at },
+    'review:Select Plain Plain': { answer: 'no', proposal: 'Edit it', at },
+  } });
+  assert.deepEqual(list.map((d) => d.page), ['Select Plain', 'Select Plain'], 'said once, and still matched to its component');
+  assert.deepEqual(list.map((d) => d.component), ['selectPlain', 'selectPlain']);
+  assert.match(list.find((d) => /edited/.test(d.what)).title, /^Select Plain's page/);
+});
+
+test('the layer\'s pages, each with the component it documents and what it is about', () => {
+  const snap = { entities: [
+    { name: 'Stamp Round', layer: 'components', kind: 'component' },
+    { name: 'Empty States', layer: 'patterns', kind: 'pattern' },
+    { name: 'stamp-edge', layer: 'foundations', kind: 'token' },
+  ] };
+  assert.deepEqual(layerPagesOf(snap, (e) => (e.name === 'Stamp Round' ? 'stampRound' : null)), {
+    'Stamp Round': { component: 'stampRound', about: 'Components' },
+    'Empty States': { component: null, about: 'Patterns' },
+  });
+});
+
+test('a rule answer\'s outcome is said in the Decisions page\'s own words', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  const m = /var DEC_RULE_KIND = (\{[^\n]*\});/.exec(src);
+  const page = Function(`return ${m[1]}`)();
+  const { RULE_OUTCOME } = await import('../lib/decisions.mjs');
+  assert.deepEqual([RULE_OUTCOME.guard.yes, RULE_OUTCOME.guard.no, RULE_OUTCOME.rewrite.yes, RULE_OUTCOME.rewrite.no], [page.guard.choice, page.guard.ruledOut, page.rewrite.choice, page.rewrite.ruledOut]);
+});
+
+test('words kept with an answer that are only the other answer are never shown, and the answer command refuses them', () => {
+  assert.equal(saysOtherAnswer('Yes, as proposed', 'no'), true);
+  assert.equal(saysOtherAnswer('No.', 'yes'), true);
+  assert.equal(saysOtherAnswer('Yes, as proposed', 'yes'), false);
+  assert.equal(saysOtherAnswer('Yes to the page; then, told it was renamed: no to both', 'no'), false, 'more than a bare yes is the person\'s own words');
+  const at = '2026-12-07T10:00:00.000Z';
+  const [d] = decisionsFrom({ answered: { 'guard:Tile:x': { answer: 'no', said: 'Yes, as proposed', proposal: 'Hold the rule “Keep it calm” as a check: tile always has `label`.', at } } });
+  assert.equal(d.reads, 'ruledOut');
+  assert.equal(d.said, null);
+  const audit = readFileSync(new URL('../lib/audit.mjs', import.meta.url), 'utf8');
+  assert.match(audit, /\.saysOtherAnswer\(_argValue\('--said'\), ans\)\) \{ console\.log\(/);
+});
+
+test('one check answered the same way on several pages is one decision; answered otherwise, each stays its own', () => {
+  const p = (rule) => `Hold the rule “${rule}” as a check: tile never contains toolbar.`;
+  const list = decisionsFrom({ answered: {
+    'guard:Tile:a': { answer: 'yes', proposal: p('No toolbar in a tile'), by: 'sam', at: '2026-12-07T10:00:00.000Z' },
+    'guard:Panels:b': { answer: 'yes', proposal: p('Panels keep tiles plain'), by: 'kim', at: '2026-12-09T10:00:00.000Z' },
+    'guard:Grid:c': { answer: 'no', proposal: p('Grids decide their own tiles'), by: 'kim', at: '2026-12-10T10:00:00.000Z' },
+  } });
+  const yes = list.filter((d) => d.reads === 'choice');
+  assert.equal(yes.length, 1, 'the same check and the same answer: one decision');
+  assert.equal(yes[0].by, 'sam', 'the first answer leads');
+  assert.equal(yes[0].rule, 'No toolbar in a tile');
+  assert.deepEqual(yes[0].also, [{ rule: 'Panels keep tiles plain', page: 'Panels', by: 'kim', at: '2026-12-09T10:00:00.000Z', what: `Yes: ${p('Panels keep tiles plain')}` }]);
+  assert.equal(list.filter((d) => d.reads === 'ruledOut').length, 1, 'answered no: its own decision');
+  // Agents are told every rule it came from.
+  assert.match(decisionsMarkdown(decisionView(list)), /Also answered on the Panels page: Yes: Hold the rule “Panels keep tiles plain”/);
+});
+
+test('each decision says the area its question came from, so every one about an area can be found', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+  const list = decisionsFrom({
+    answered: {
+      'guard:Tile:a': { answer: 'yes', proposal: 'Hold the rule “Keep it calm” as a check: tile never contains toolbar.', at },
+      'add:tile': { answer: 'yes', proposal: 'Write its page.', at },
+      'review:Tile Card': { answer: 'yes', proposal: 'Does its page still hold?', at },
+      'recheck:guard:Tile:a': { answer: 'yes', proposal: 'Does it still hold?', at },
+      'tile:purpose': { answer: 'yes', proposal: 'Tiles show one thing.', at },
+    },
+    checked: [{ component: 'tile', sc: '1.4.3', at }, { component: 'tile', at }],
+    gaps: [{ need: 'a date range', searched: 'picker', why: 'none fits', at }],
+    written: [{ what: 'We ship weekly', at }],
+  });
+  const area = (re) => list.find((d) => re.test(`${d.title} ${d.what}`))?.area;
+  assert.equal(area(/never contains toolbar/), 'Rules');
+  assert.equal(area(/Write its page/), 'Documentation');
+  assert.equal(area(/page still holds|page confirmed/), 'Documentation');
+  assert.equal(area(/Tiles show one thing/), 'Components');
+  assert.equal(area(/Meets 1\.4\.3/), 'Accessibility');
+  assert.equal(area(/Matches its design/), 'Components');
+  assert.equal(area(/date range/), 'Prototypes');
+  assert.equal(area(/ship weekly/), 'Team records');
+  for (const d of list) assert.ok(AREAS.includes(d.area), d.title);
+  // The page's own list of areas is the engine's.
+  const tpl = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  assert.match(tpl, new RegExp(`var DEC_AREAS = ${JSON.stringify(AREAS).replace(/"/g, "'").replace(/[[\]]/g, '\\$&').replace(/,/g, ', ')};`));
 });
