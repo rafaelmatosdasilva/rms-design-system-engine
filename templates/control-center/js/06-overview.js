@@ -27,6 +27,7 @@
   // code's own components, each one that is not a part of a bigger one; one the code has only as a CSS class is not
   // a component of the code yet, and is on Status alone, where its Code cell says what to do about it.
   var SHOWN = COMPONENTS.filter(function (c) { return !cssOnly(c) && !partOfAnother(c); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  window.CC_SHOWN_COMPONENTS = SHOWN.map(function (c) { return c.name; });   // the ones the menu counts, for Ask to count the same (42-ask.js)
   // How ready it is, as a small label: only what the team said, never a guess.
   function statusPill(st) { return st ? '<span class="cc-status cc-status--' + esc(st.kind) + '">' + esc(st.status) + '</span>' : ''; }
   // What a component's header and its card say at a glance, from what the page already holds: the release its last
