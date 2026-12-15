@@ -225,6 +225,8 @@ rms-design-system-engine "check the button"
 rms-design-system-engine "what does the badge do"
 ```
 
+With no agent, nothing spends AI tokens: every check, every answer and the control center are the engine's own code. What needs an agent is said when you ask for it: applying a fix for you beyond the patch the engine offers, or generating something new (code, designs in Figma, guidelines). Figma is read through a tool the engine runs itself, figma-cli with Figma Desktop open or Figma Console MCP, both free. A `FIGMA_TOKEN` in `.env` reads the components and pictures the Figma API gives, never the variables.
+
 To see what the engine holds a design system to, without asking in words, list its rules and checks:
 
 ```bash
