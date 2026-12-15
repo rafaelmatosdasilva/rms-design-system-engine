@@ -139,3 +139,18 @@ test('a tool no real run has proven yet is behind while its source has any relea
   const none = await newestOf({ ...entry, ask: { kind: 'npm', name: 'x' } }, { fetchImpl: answering({ 'registry.npmjs.org': {} }) });
   assert.equal(none.behind, false, 'a source with no release has nothing to prove against');
 });
+
+test('a version tried and held back is not behind, says why, and the pin is behind again once a newer one is out', async () => {
+  const entry = { id: 'x', what: 'a bridge', file: 'lib/x.mjs', pinned: '2.5.1', ask: { kind: 'npm', name: 'x' }, held: { version: '2.5.2', why: 'its reads dropped' } };
+  const held = await newestOf(entry, { fetchImpl: answering({ 'registry.npmjs.org': { version: '2.5.2' } }) });
+  assert.equal(held.behind, false);
+  assert.match(held.why, /`2\.5\.2` held back: its reads dropped/);
+  const lines = staleLines([{ ...entry, ...held }]);
+  assert.ok(lines.some((l) => /1 held back until a newer version is out/.test(l)) && lines.some((l) => l.includes('**x**') && l.includes('its reads dropped')));
+  assert.ok(!lines.some((l) => /is behind/.test(l)) && !lines.some((l) => /up to date/.test(l)));
+  const next = await newestOf(entry, { fetchImpl: answering({ 'registry.npmjs.org': { version: '2.5.3' } }) });
+  assert.equal(next.behind, true);
+  assert.equal(next.why, null);
+  const tags = await newestOf({ ...entry, ask: { kind: 'github-tags', repo: 'acme/x' } }, { fetchImpl: answering({ 'api.github.com': [{ name: 'v2.5.2' }] }) });
+  assert.equal(tags.behind, false);
+});
