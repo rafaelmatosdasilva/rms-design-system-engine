@@ -126,7 +126,7 @@ test('an answer cut or edited, a page of checksums out of order, or Figma change
 test('--figma-effects writes each next script until all are read, then keeps the snapshot; the next capture reads only what changed', async () => {
   const dir = tempDir('cli-effects-');
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ paths: { snapshotVars: 'src/figma-vars.snapshot.json' } }));
-  const cli = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const cli = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', DESIGN_SYSTEM_ENGINE_FIGMA_CONSOLE: 'none' } });
   const cap = join(dir, '.design-system-engine-out', 'figma-capture');
   const figma = fakeFigma();
   const all = async () => {
