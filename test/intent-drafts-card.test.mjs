@@ -40,7 +40,7 @@ const groupsIn = (html) => [...html.matchAll(/<div class="cc-il-group-decide" da
   actions: [...m[4].matchAll(/<button data-il-all="\w+" data-il-do="(\w+)"[^>]*>([^<]+)<\/button>/g)].map((x) => `${x[1]}:${x[2]}`),
   actionsLast: /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said"><\/span><\/div><\/div>$/.test(m[4]) || /<div class="cc-il-group-actions"[^>]*>(?:<button[^>]*>[^<]+<\/button>)+<span class="cc-decide-said"><\/span><\/div>$/.test(m[4]),
   items: [...[...m[4].matchAll(/<li class="cc-il-line cc-il-change cc-il-item(?: cc-wtd)?" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/li>/g)], ...m[4].matchAll(/<div class="cc-il-line cc-il-change cc-il-item" data-il-item((?: data-il-(?:approve|change|drop)="[^"]*")*)><strong>([^<]+)<\/strong>([\s\S]*?)<\/div>(?=<div class="cc-il-line|<div class="cc-il-quiet"|<div class="cc-il-group-actions"|<\/div>|$)/g)].sort((a, b) => a.index - b.index).map((i) => ({
-    head: i[2] ? unq(i[2]) : /^<span class="wtd-head">/.test(i[3]) ? unq(/^<span class="wtd-head">([\s\S]*?)<\/span>/.exec(i[3])[1].replace(/<[^>]*>/g, '').replace(/[<>]/g, '')) : ((/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="cc-il-quiet"'),
+    head: i[2] ? unq(i[2]) : /^<span class="wtd-head">/.test(i[3]) ? unq(/^<span class="wtd-head">([\s\S]*?)<\/span>/.exec(i[3])[1].replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim()) : ((/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3]) || [])[1] ? unq(/<strong class="cc-il-say">([^<]+):<\/strong>/.exec(i[3])[1]) : null), body: i[3], quiet: m[4].slice(0, i.index).includes('<div class="cc-il-quiet"'),
     steps: Object.fromEntries([...i[1].matchAll(/data-il-(\w+)="([^"]*)"/g)].map((x) => [x[1], unq(x[2])])),
   })),
 }));
@@ -179,7 +179,7 @@ test('every other change a page asks for is in What to do too, under Other chang
   const g = groupsOf(html);
   // Each change its own card, asked as a question (the owner's, 14 December 2026).
   assert.deepEqual(g.map((x) => x.items[0].head), ['Add this line to “Limitations”?', 'Write its “When to use it, not a sibling”?', 'Remove this note from Code note?', 'Change this note in Figma annotation?']);
-  assert.match(html, /Remove this note from Code note\?<\/span><span class="wtd-part"><span class="wtd-text">Figma says it already\.<\/span><\/span><span class="wtd-part"><span class="wtd-label">It would say<\/span><span class="wtd-text">A copy of its description<\/span><\/span><\/li>/, 'a note and why, in one place');
+  assert.match(html, /Remove this note from Code note\?<\/span><span class="wtd-part"><span class="wtd-text">Figma says it already\.<\/span><\/span><span class="wtd-part"><span class="wtd-label">The note<\/span><span class="wtd-text">A copy of its description<\/span><\/span><\/li>/, 'a note and why, in one place');
   assert.match(html, /The agent cannot open a link\. Write in words what to take from it\./);
   assert.doesNotMatch(html, /Why remove it|What to change|>Where</, 'no file to find');
   g.forEach((x) => assert.deepEqual(x.actions, ['approve:Yes', 'drop:No', 'change:Edit']));
