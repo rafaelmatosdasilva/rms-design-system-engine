@@ -1893,8 +1893,7 @@ the pixel ratio, the system). `rms-design-system-engine --pictures --record`, af
 them in `.design-system-engine-out/pictures-last-build`, which the pipeline carries to each pull request.
 `rms-design-system-engine --pictures`, after the audit on a pull request, names each component that draws differently,
 in which mode and state, by the share of its pixels that changed (past `codeReading.picturesThreshold`, 0.002 by default)
-or by its size, marked in `.design-system-engine-out/pictures-diff`; the full audit says the same, and the control
-center shows it in the component's Activity. Pictures another browser, system, pixel ratio or set of fonts drew are
+or by its size, marked in `.design-system-engine-out/pictures-diff`, and the full audit says the same. Pictures another browser, system, pixel ratio or set of fonts drew are
 never held against the change: it says to keep them as the new references. A component pictured on another page, or
 found another way, is named and not compared. Exit 0: nothing held, or no base kept yet; exit 1: with
 `codePicturesStrict: true`, a component changed with no sign-off given after the base was kept (`--sign-off "new
