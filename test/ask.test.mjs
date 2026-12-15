@@ -238,6 +238,34 @@ test('in a built control center: Ask is in the search, and answers what people a
       const fallback = await chart();
       assert.ok(fallback.heads.length > 0 && fallback.heads.length <= 4, `the four features it counts, those that fired: ${fallback.heads.join(', ')}`);
     });
+
+    // The answers the owner checked by hand on 15 December 2026, held: the most complex component counted from what it
+    // has (never "0 props"), a number asked for given exactly ("three" never read as "there"), the components counted as
+    // the menu counts them (a part is its component's), and a follow-up that keeps the subject of the question before it.
+    await t.test('the most complex, a number asked for, the menu\'s count and a follow-up', async () => {
+      await load();   // this system's page again: a test before may have put another system's data in it
+      const got = await ev(`(async () => {
+        await CC_ASK._ready(); CC_ASK._reset();
+        const a = (q) => { const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return d; };
+        const cx = a('What is the most complex component in the system?');
+        const three = a('Three most used tokens');
+        const many = a('How many components does the system have?');
+        a('How many deterministic checks does the engine have?'); const follow = a('Which ones are used the most?');
+        return {
+          cx: (cx.querySelector('.cc-ask-lead') || {}).textContent || '',
+          threeRows: three.querySelectorAll('.cc-ask-chart > li').length, threeRead: (three.querySelector('.cc-ask-read') || {}).textContent || '',
+          many: (many.querySelector('.cc-ask-lead') || {}).textContent || '', shown: (window.CC_SHOWN_COMPONENTS || []).length,
+          follow: follow.textContent,
+        };
+      })()`);
+      assert.match(got.cx, /is the most complex component: |^None stands out/, `the most complex component is named, from what the data holds: ${got.cx}`);
+      assert.doesNotMatch(got.cx, /\b0 (props|components|tokens)\b/, 'only what it has is counted out');
+      assert.ok(got.threeRows === 3 || got.threeRows === 0, `three rows when three are asked for (${got.threeRows})`);
+      assert.doesNotMatch(got.threeRead, /there/, '"three" is a number, never a typo');
+      assert.ok(got.shown > 0 && got.many.includes(' ' + got.shown + ' components'), `the menu's count: ${got.many} (${got.shown})`);
+      assert.match(got.follow, /from your last question/, 'the follow-up keeps the checks as its subject');
+      assert.doesNotMatch(got.follow, /most used component/, 'never the components instead');
+    });
     assert.deepEqual(errors, [], 'no error on the page');
     close();
   } finally {

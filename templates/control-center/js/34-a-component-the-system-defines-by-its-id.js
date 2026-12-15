@@ -134,12 +134,16 @@
       var owned = {};   // tokens already listed under their component, not listed twice
       // The Tokens page's own name for each variable: a component's token list may shorten it (…/icon for …/icon/color).
       var fullName = {}; (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { if (t.var && t.figma) fullName[t.var] = t.figma; });
+      // Who holds each token: one the components share (button/min-height, held by every button) is named for none of them.
+      var ownTk = function (c) { return ((c.ownTokens && c.ownTokens.colors) || []).concat((c.ownTokens && c.ownTokens.sizes) || []); };
+      var holders = {}; COMPONENTS.forEach(function (c) { if (cssOnly(c)) return; ownTk(c).forEach(function (t) { var name = (t.var && fullName[t.var]) || t.figma; if (name) (holders[name] = holders[name] || []).indexOf(c.name) < 0 && holders[name].push(c.name); }); });
+      var heldBy = function (name, c) { var h = holders[name] || [c.name]; return h.length > 1 ? 'Token shared by ' + h.length + ' components' : 'Token in ' + c.name; };
       COMPONENTS.forEach(function (c) {
         if (cssOnly(c)) return;   // not a component of the code yet: no page to find
         add('Component', c.name, '#' + cid(c.name), null, [c.cls]);   /* by its name and class: not its props, slots or words */
         // A component's own token opens on the Tokens page, chosen, like any other token: found as a token, it is the token
         // that is shown, not the component (the owner's, 15 December 2026). Its component stays in the label.
-        ((c.ownTokens && c.ownTokens.colors) || []).concat((c.ownTokens && c.ownTokens.sizes) || []).forEach(function (t) { var name = (t.var && fullName[t.var]) || t.figma; if (!name || owned[name]) return; owned[name] = 1; add('Token in ' + c.name, name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.value, t.figma]); });
+        ownTk(c).forEach(function (t) { var name = (t.var && fullName[t.var]) || t.figma; if (!name || owned[name]) return; owned[name] = 1; add(heldBy(name, c), name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.value, t.figma]); });
       });
       // Every token the Tokens page lists, by its name and its variable; found, it opens there chosen (on the map when the
       // map is the view open), its row in view and its details open (the owner's, 6 December 2026).
@@ -181,7 +185,10 @@
       hits.forEach(function (r) { var k = kindOf(r); per[k] = (per[k] || 0) + 1; });
       kindChips.forEach(function (b) { var had = b.querySelector('.cc-count'); if (had) had.remove(); b.insertAdjacentHTML('beforeend', countHTML(per[b.dataset.v] || 0)); });
       found = hits.filter(function (r) { return scope === 'all' || kindOf(r) === scope; })
-        .sort(function (a, b) { var p = function (r) { var l = r.label.toLowerCase(); return l === words.join(' ') ? 0 : l.indexOf(words[0]) === 0 ? 1 : l.indexOf(words[0]) >= 0 ? 2 : 3; }; return p(a) - p(b); }).slice(0, 60);
+        // The closest names first; at the same closeness the components before the tokens, so a component is never
+        // lost among another's tokens, then as the system lists them.
+        .map(function (r, i) { var l = r.label.toLowerCase(); return { r: r, i: i, p: l === words.join(' ') ? 0 : l.indexOf(words[0]) === 0 ? 1 : l.indexOf(words[0]) >= 0 ? 2 : 3, t: kindOf(r) === 'components' ? 0 : 1 }; })
+        .sort(function (a, b) { return a.p - b.p || a.t - b.t || a.i - b.i; }).map(function (x) { return x.r; }).slice(0, 60);
       results.innerHTML = found.length ? found.map(function (r, n) { return '<a href="' + esc(r.href) + '" data-n="' + n + '"><span class="cc-result"><span>' + esc(r.label) + '</span><span class="cc-result-kind">' + esc(r.kind) + '</span></span></a>'; }).join('')
         : '<div class="cc-empty" role="status">' + emptyHTML('search', 'Nothing matches ' + q.value.trim(), 'Check the spelling, or try part of the name.') + '</div>';
     };
