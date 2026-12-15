@@ -91,10 +91,10 @@ test('in the code: values written by hand, broken aliases, the gates that lint t
   assert.deepEqual(codeRules(), [], 'nothing read: nothing said');
 });
 
-test('in the code: behaviour a component writes by hand that an installed library gives, a decision for both', () => {
+test('in the code: behaviour a component writes by hand that an installed library gives, a change for the code', () => {
   const behaviour = [{ kind: 'own-outside-click', component: 'menuButton', file: 'src/MenuButton.vue', line: 7, says: 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or say why this one is its own' }];
   const r = byId(codeRules({ behaviour }), 'code-behaviour-installed');
-  assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'both', 'decide', 'interactions']);
+  assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'code', 'fix', 'interactions']);
   assert.deepEqual(r.toFix.map((t) => [t.component, t.where]), [['menuButton', 'src/MenuButton.vue:7']]);
   assert.ok(!byId(codeRules({ behaviour: [] }), 'code-behaviour-installed'), 'nothing found: nothing said');
 });
