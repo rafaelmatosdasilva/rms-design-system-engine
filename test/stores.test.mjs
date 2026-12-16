@@ -1060,3 +1060,12 @@ test('a page built from fewer decisions than the published one is not sent over 
   assert.deepEqual(JSON.parse(sent.get('built-from.json').toString('utf8')).decisions, decisionKeys(full));
   assert.equal((await pushStore(old, cfg, 'controlCenter', files(), 'Control center', { env, http: g.http, published, force: true })).ok, true, '--force sends it');
 });
+
+test('an authored contract under another name (contracts.authored) is a decisions file too', () => {
+  const ROOT = project();
+  mkdirSync(join(ROOT, 'design'), { recursive: true });
+  writeFileSync(join(ROOT, 'design/acme.authored.json'), '{"construction":{"r1":true}}');
+  const cfg = { ...cfgWith({ decisions: { read: LINK } }), contracts: { authored: 'design/acme.authored.json' } };
+  assert.ok(localFiles(ROOT, cfg, 'decisions').has('design/acme.authored.json'));
+  assert.ok(!localFiles(ROOT, cfgWith({ decisions: { read: LINK } }), 'decisions').has('design/acme.authored.json'), 'only the name the setup gives');
+});
