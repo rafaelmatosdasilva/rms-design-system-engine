@@ -138,6 +138,19 @@
   // which is filled by fetching each component's own page, so a guard built on it answers "no" for any component whose
   // page has not been read yet - and a question about that component was then answered about the whole system
   // (the owner's, 15 December 2026).
+  // The token a question names, found by matching its words against the system's own token names rather than by the
+  // shape of what was typed: people write bc-space-s as often as --bc-space-s or space/s (the owner's, 15 December 2026).
+  function tokenNamed(q) {
+    var norm = function (x) { return String(x || '').toLowerCase().replace(/^--/, '').replace(/[^a-z0-9]/g, ''); };
+    var hay = norm(q), best = null, bestLen = 0;
+    (D.allVars || []).forEach(function (v) {
+      [v.var, v.figma].forEach(function (nm) {
+        if (!nm) return; var n = norm(nm);
+        if (n.length >= 5 && n.length > bestLen && hay.indexOf(n) >= 0) { best = v; bestLen = n.length; }
+      });
+    });
+    return best;
+  }
   function namesAComponent(q) {
     var hay = ' ' + String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
     return (D.components || []).some(function (c) {
@@ -423,7 +436,14 @@
         q0 = findComponents(phrases(reply)).length ? (cl === 'job' ? 'when should i use ' : 'how do i use ') + reply : 'which component should i use to ' + reply.replace(/^(to|for)\s+/i, '');
       }
     }
-    var ft = fixTypos(q0), rw = readWords(ft.q), q = rw.q.replace(/\bprimary colou?r\b/i, 'primary brand colour').replace(/\b(times? out|timed out|timeouts?)\b/ig, 'expired'), note = '';
+    var ft = fixTypos(q0), rw = readWords(ft.q), q = rw.q.replace(/\bprimary colou?r\b/i, 'primary brand colour').replace(/\b(times? out|timed out|timeouts?)\b/ig, 'expired')
+      // The same question in fewer words. Each of these was refused while its longer form was answered, so the words
+      // a person actually types are read as the words the answers are written for (the owner's, 15 December 2026).
+      .replace(/^\s*(what'?s|whats) new\s*\??\s*$/i, 'what changed recently')
+      .replace(/^\s*(how adopted is|what is the adoption of|what'?s the adoption of)\b.*/i, 'which products use the system')
+      .replace(/^\s*adoption\s*\??\s*$/i, 'which products use the system')
+      .replace(/^\s*accessibility summary\s*\??\s*$/i, 'how accessible is the system')
+      .replace(/^\s*(tokens|products|decisions|prototypes|requests|icons)\s*\??\s*$/i, 'what is on the $1 page'), note = '';
     if (ft.fixed.length) note += '<p class="cc-ask-sub cc-ask-read">Read ' + ft.fixed.map(function (w) { return '“' + esc(w[0]) + '” as “' + esc(w[1]) + '”'; }).join(', ') + '.</p>';
     if (rw.used.length) note += '<p class="cc-ask-sub cc-ask-read">Read ' + rw.used.map(function (w) { return '“' + esc(w[0]) + '” as ' + pill(w[1]); }).join(', ') + ', from the team’s word list.</p>';
     var lqa = q.toLowerCase();
@@ -470,6 +490,94 @@
     // one of their words: the parity part's docs call its checks gates, and "how many deterministic gates" was
     // answered with that part's 25 rather than the engine's own count (the owner's, 15 December 2026).
     if (/\bhow many\b.*\b(checks?|rules?|tests?|gates?|guard ?rails?|safe ?guards?)\b|\b(checks?|rules?|gates?|guard ?rails?|safe ?guards?) count\b|\bnumber of (checks|rules|tests|gates|guard ?rails|safe ?guards)\b|\bdeterministic\b|\bcount of (checks|gates|guard ?rails|safe ?guards)\b/.test(lqa) && !/\b(fail|failing|failed|pass|passing|open|broken)\b/.test(lqa)) { var ca = checksAnswer(lqa); if (ca) return note + ca; }
+    // What this page holds, and what it can be asked. Each of these was refused by a page whose whole purpose is to
+    // answer them (the owner's, 15 December 2026).
+    if (/^\s*(what|which) (pages?|sections?|tabs?|views?) (are there|does (this|it) have|exist)\b|\bwhat pages\b|\blist the pages\b/.test(lqa)) {
+      var ps2 = PAGES.filter(function (x) { return x && x.name; });
+      if (ps2.length) return note + '<p class="cc-ask-lead">This control center has ' + ps2.length + ' pages.</p>' +
+        '<div class="cc-ask-pills cc-ask-key">' + ps2.map(function (x) { return pill(x.name); }).join('') + '</div>';
+    }
+    if (/^\s*(what do you know|what can i ask|what can you (do|answer)|what are you for)\s*\??\s*$/.test(lqa)) {
+      return note + '<p class="cc-ask-lead">Everything this page holds about ' + esc(SYS) + ': its components, their props, variants and tokens, what matches Figma, what the last accessibility check found, what is documented, and the decisions your team recorded.</p>' +
+        '<p class="cc-ask-key cc-ask-sub">It answers from this page alone. Nothing is sent anywhere, and no model is asked.</p>';
+    }
+    // Asked as a share rather than a count. The same figures the Status page shows, said as a percentage, because a
+    // team reporting upwards asks for it that way and each of these was refused (the owner's, 15 December 2026).
+    if (/\b(percent\w*|per cent|proportion|fraction|share|how complete)\b/.test(lqa)) {
+      var allC2 = shownComponents(), tot2 = allC2.length, of = function (n, d) { return d ? Math.round(n * 100 / d) + '%' : '—'; };
+      var byName2 = {}; (D.components || []).forEach(function (c) { byName2[c.name] = c; });
+      var pct = null, say = '';
+      if (/\bdocument\w*/.test(lqa)) {
+        var dn = allC2.filter(function (n) { var c = byName2[n]; return c && (c.guidance || (c.description && String(c.description).trim())); }).length;
+        pct = of(dn, tot2); say = dn + ' of ' + tot2 + ' components have written guidance';
+      } else if (/\bno props\b|\bwithout props\b/.test(lqa)) {
+        var np2 = allC2.filter(function (n) { var c = byName2[n] || {}; return !(((c.props && c.props.length ? c.props : (c.api && c.api.props)) || c.controls || []).length); }).length;
+        pct = of(np2, tot2); say = np2 + ' of ' + tot2 + ' components take no props';
+      } else if (/\balias\w*/.test(lqa)) {
+        var vs2 = D.allVars || [], av = vs2.filter(function (v) { return (v.aliases || []).filter(Boolean).length; }).length;
+        pct = of(av, vs2.length); say = av + ' of ' + vs2.length + ' tokens point at another token';
+      } else if (/\bbuilt\b|\bcomplete\b|\bdone\b/.test(lqa)) {
+        var nb = (D.notAgreed || []).length + (D.figmaComponents || []).filter(function (f) { return allC2.indexOf(f.name || f) < 0; }).length;
+        pct = of(tot2, tot2 + nb); say = tot2 + ' of ' + (tot2 + nb) + ' components Figma defines are built';
+      } else if (/\btokens?\b/.test(lqa) && /\bused\b/.test(lqa)) {
+        var ut = (D.usedTokens || []).length, at = (D.allVars || []).length;
+        pct = of(ut, at); say = ut + ' of ' + at + ' tokens are used in the code';
+      }
+      if (pct) return note + '<p class="cc-ask-lead">' + esc(pct) + ' — ' + esc(say) + '.</p>' +
+        '<p class="cc-ask-key cc-ask-sub">Counted from the same data the Status page shows.</p>';
+    }
+    // Which components a check actually found something on, and which have no variants: both are in the data, and both
+    // were being handed a docs section on how to build a component.
+    if (/\bcomponents?\b/.test(lqa) && /\b(fail|failing|have|with)\b/.test(lqa) && /\bcontrast\b|\baccessib\w*|\ba11y\b/.test(lqa)) {
+      var failing = (D.components || []).filter(function (c) { return (c.a11yFindings || []).length; });
+      if (!failing.length) return note + '<p class="cc-ask-lead">No component here has an accessibility issue from its last check.</p>';
+      return note + '<p class="cc-ask-lead">' + failing.length + (failing.length === 1 ? ' component has' : ' components have') + ' an accessibility issue.</p>' +
+        '<div class="cc-ask-pills cc-ask-key">' + failing.map(function (c) { return pillLink(c.name); }).join('') + '</div>';
+    }
+    if (/\bcomponents?\b/.test(lqa) && /\bno variants?\b|\bwithout variants?\b|\bhave no (options|states)\b/.test(lqa)) {
+      var noVar = shownComponents().filter(function (n) { var c = (D.components || []).filter(function (x) { return x.name === n; })[0] || {}; return !((c.controls || []).length); });
+      if (!noVar.length) return note + '<p class="cc-ask-lead">Every component here has at least one variant.</p>';
+      return note + '<p class="cc-ask-lead">' + noVar.length + (noVar.length === 1 ? ' component has' : ' components have') + ' no variants.</p>' +
+        '<div class="cc-ask-pills cc-ask-key">' + noVar.map(pillLink).join('') + '</div>';
+    }
+    // A token named by any of its spellings, asked what it points to, whether anything uses it, or what a change to it
+    // would reach. The alias answer above only fires for a full Figma path, so "what does bc-space-s point to" was
+    // refused outright (the owner's, 15 December 2026).
+    if (/\bpoints? to\b|\balias\w*|\brefer\w*|\bbased on\b|\bused anywhere\b|\bis it used\b|\bbreaks? if\b|\bdepends? on\b|\baffects?\b|\bimpact\b|\brename\b/.test(lqa)) {
+      var tkQ = tokenNamed(lqa);
+      if (tkQ) {
+        var tkName2 = tkQ.var ? '--' + String(tkQ.var).replace(/^--/, '') : tkQ.figma;
+        // What it points to.
+        if (/\bpoints? to\b|\balias\w*|\brefer\w*|\bbased on\b/.test(lqa)) {
+          var al = (tkQ.aliases || []).filter(function (x, n, arr) { return x && arr.indexOf(x) === n; });
+          if (al.length) return note + '<p class="cc-ask-lead">' + pill(tkName2) + ' points to ' + al.map(pill).join(' and ') + '.</p>' +
+            ((tkQ.modes || []).length > 1 && al.length === 1 ? '<p class="cc-ask-key">The same in every mode.</p>' : '');
+          return note + '<p class="cc-ask-lead">' + pill(tkName2) + ' points to nothing else: it holds its own value.</p>' +
+            '<dl class="cc-ask-kv cc-ask-key">' + (tkQ.modes || ['Value']).map(function (m, n) { return '<dt>' + esc(m) + '</dt><dd><span class="cc-ask-fact">' + esc((tkQ.values || [])[n] == null ? '—' : tkQ.values[n]) + '</span></dd>'; }).join('') + '</dl>';
+        }
+        // Whether anything uses it, and what a change would reach: the components whose own token list holds it.
+        var norm2 = function (x) { return String(x || '').toLowerCase().replace(/^--/, '').replace(/[^a-z0-9]/g, ''); };
+        var tgt = norm2(tkQ.var || tkQ.figma);
+        var readers2 = (D.components || []).filter(function (c) {
+          var ts = (c.allTokens || c.tokens || []).concat(((c.ownTokens || {}).colors || []), ((c.ownTokens || {}).sizes || []));
+          return ts.some(function (t) { return norm2(t && (t.var || t.figma || t)) === tgt; });
+        }).map(function (c) { return c.name; });
+        var alsoUsed = (D.usedTokens || []).some(function (u) { return norm2(u) === tgt; });
+        if (!readers2.length) return note + '<p class="cc-ask-lead">' + pill(tkName2) + (alsoUsed ? ' is used in the code, and no component here records reading it.' : ' is not recorded as used by any component.') + '</p>';
+        return note + '<p class="cc-ask-lead">' + pill(tkName2) + ' is read by ' + readers2.length + (readers2.length === 1 ? ' component' : ' components') + ', so a change to it reaches ' + (readers2.length === 1 ? 'that one' : 'all of them') + '.</p>' +
+          '<div class="cc-ask-pills cc-ask-key">' + readers2.map(pillLink).join('') + '</div>';
+      }
+    }
+    // What replaces a component: only a retired one has a replacement, and saying so beats its written guidance.
+    if (/\bwhat replaces\b|\breplacement for\b|\bwhat (do|should) i use instead of\b|\bsuperseded by\b/.test(lqa)) {
+      var repC = findComponents(phrases(q))[0], repRaw = repC && compByName(repC.name);
+      if (repRaw) {
+        var sup = repRaw.supersededBy || (repRaw.status && /deprecat|retired|superseded/i.test(String(repRaw.status)) ? null : undefined);
+        if (sup) return note + '<p class="cc-ask-lead">' + pillLink(repC.name) + ' is replaced by ' + pillLink(sup) + '.</p>';
+        if (sup === null) return note + '<p class="cc-ask-lead">' + pillLink(repC.name) + ' is retired, and no replacement is recorded for it.</p>';
+        return note + '<p class="cc-ask-lead">' + pillLink(repC.name) + ' is not retired, so nothing replaces it.</p>';
+      }
+    }
     var xa = extraAnswer(lqa, q); if (xa) return note + xa;
     var ct = countAnswer(lqa); if (ct) return note + ct;
     var df = dataFactAnswer(lqa, q); if (df) return note + df;
@@ -873,13 +981,7 @@
       // The token is found by matching the question's words against the system's own token names, never by the shape
       // of what was typed: people write bc-space-s as often as --bc-space-s or space/s (the owner's, 15 December 2026).
       var norm = function (x) { return String(x || '').toLowerCase().replace(/^--/, '').replace(/[^a-z0-9]/g, ''); };
-      var hay = norm(lq), want = null, target = null;
-      (D.allVars || []).forEach(function (v) {
-        [v.var, v.figma].forEach(function (nm) {
-          if (!nm) return; var n = norm(nm);
-          if (n.length >= 5 && hay.indexOf(n) >= 0 && (!target || n.length > target.length)) { target = n; want = nm; }
-        });
-      });
+      var tkHit = tokenNamed(lq), want = tkHit && (tkHit.var || tkHit.figma), target = norm(want);
       if (target) {
         var readers = (D.components || []).filter(function (c) {
           var ts = (c.allTokens || c.tokens || []).concat(((c.ownTokens || {}).colors || []), ((c.ownTokens || {}).sizes || []));
@@ -2124,7 +2226,10 @@
         sents.push({ t: t, n: n + (bi === 0 && pi === 0 ? 0.3 : 0), bi: bi, pi: pi, req: isReq, row: b.k === 'row' });
       });
     });
-    var prose = sents.filter(function (x) { return !x.req && x.t.length > 12; }).sort(function (a, b) { return b.n - a.n || a.bi - b.bi; });
+    // A table row is a cell pair, not a sentence: as a lead it reads as a fragment ("Shadows match: When your design
+    // defines them"), so prose of a comparable score comes first (the owner's, 15 December 2026).
+    var rank = function (x) { return x.n - (x.row ? 0.75 : 0); };
+    var prose = sents.filter(function (x) { return !x.req && x.t.length > 12; }).sort(function (a, b) { return rank(b) - rank(a) || a.bi - b.bi; });
     var lead = prose[0] && prose[0].n > 0.3 ? prose[0] : sents.filter(function (x) { return !x.req; })[0] || prose[0];
     if (!lead) return '';
     var clip = function (t) { t = String(t); return t.length > 260 ? t.slice(0, 257).replace(/\s+\S*$/, '') + '…' : t; };

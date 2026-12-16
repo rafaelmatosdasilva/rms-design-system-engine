@@ -392,5 +392,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-14-a-value-assigned-once` | The 25 guide tasks on Haiku (engine b1cb1e0b) | "A value assigned once" |
 | `2026-12-15-a-figma-change-on-history` | The 25 guide tasks on Haiku (engine 8cad6ae0) | "Figma authors per component" |
 | `2026-12-15-the-timing-mark-of-the` | The 25 guide tasks on Haiku (engine 0958ae13) | "The weighted health score removed" |
+| `2026-12-16-ask-answers-from-the-data` | The 25 guide tasks on Haiku (engine 4d394669) | "Ask answers from the data, in one vocabulary, and never in half a language" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
