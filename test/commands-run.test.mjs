@@ -38,7 +38,7 @@ const COMMANDS = [
   // The command with no flag at all: the whole audit, which is what most people run and what every other command
   // hangs off. It was not here when a name that is not in scope printed itself as a note instead of a list.
   '',
-  '--version', '--census', '--doctor', '--harness', '--generations', '--status', '--summary', '--trend', '--writes', '--findings', '--hygiene',
+  '--version', '--census', '--token-files', '--doctor', '--harness', '--generations', '--status', '--summary', '--trend', '--writes', '--findings', '--hygiene',
   '--duplication', '--agent-rules', '--annotation-categories', '--check-intent', '--code-drift',
   '--contract-completeness', '--exemption-debt', '--guidance-rating', '--guide-status', '--readmes', '--route',
   '--stores', '--control-center-check', '--tailwind', '--unchecked', '--prune', '--figma-edits', '--figma-edits spec-pages', '--figma-undo', '--query chip',
@@ -48,7 +48,7 @@ const COMMANDS = [
   // reached every flag of --prototype and never the page, which is how it crashed on every project for a week.
   '--check-ui apps/demo/src/App.vue', '--prototype apps/demo/src/App.vue --no-browser',
   '--prototype --catalog', '--prototype --rules', '--prototype --coverage', '--prototype --loop',
-  '--prototype --consistency', '--prototype --flow', '--baseline', '--checked', '--ci-changed', '--a11y-no-worse', '--contract-changes', '--figma-branch', '--code-connect-draft', '--code-connect',
+  '--prototype --consistency', '--prototype --flow', '--baseline', '--checked', '--ci-changed', '--a11y-no-worse', '--pictures', '--contract-changes', '--figma-branch', '--code-connect-draft', '--code-connect',
   '--contracts-out', '--docs', '--extract', '--intent', '--profile-export', '--rename-sweep', '--review-drafts',
   '--showroom-compare', '--update', '--check-update', '--from-figma-cli', '--figma-screens', '--figma-effects',
   '--figma-motion', '--figma-examples', '--figma-brands', '--brands-css', '--refresh-snapshots', '--lessons',

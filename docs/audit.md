@@ -322,6 +322,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
 - Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
+- Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
 - Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
@@ -333,6 +334,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
+- Finds a component that writes its own focus trap, outside-click dismissal, placement beside its control or arrow keys where a library your project already installs gives it, with the name to use and the lines to drop.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
@@ -359,9 +361,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
-### Each value, patch and loop check
+### Each value, patch, loop, token file and behaviour check
 
-Three of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, and the CSS variables that loop.
+Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop, your own token files against the token format, and behaviour an installed library gives.
 
 - A patch handed back that does not apply to the code as it is now, held back with why.
 - A patch handed back that applies but leaves what it was for in place, held back with why.
@@ -376,6 +378,17 @@ Three of the lines above are many checks, each tested on its own with a mistake 
 - A media query width that is none of the theme's breakpoints, with the nearest one.
 - A CSS variable that comes back to itself through var(), said in the census of the file it starts in.
 - A loop of CSS variables across the theme and a mode laid over it, with each file and line.
+- A token file that names a token or group with a character the token format keeps for references.
+- A token file that uses a property the token format reserves for something else, such as an unknown $ name.
+- A token file where one path is a token and a group at once, or a name is written twice.
+- A token file whose reference points at no token, or whose references go round in a loop.
+- A token in a token file with no type, a type the format lacks, or a type lost along its references.
+- A token in a token file whose value has another shape than its type, such as a colour written as text.
+- A token in a token file marked deprecated with nothing named to use instead.
+- A component that keeps the focus inside itself on Tab by hand where a library the project installs gives it.
+- A component that closes itself on a click outside by hand where a library the project installs gives it.
+- A component that places a panel beside its control by hand where a library the project installs gives it.
+- A component that moves the focus with the arrow keys by hand where a library the project installs gives it.
 
 ### How your system builds a component in the code
 
@@ -725,6 +738,17 @@ A mode written as a class (`:root.theme-dark`) is read as that mode, as one writ
 
 For a system with brands (Figma's extended collections), System health lists each value a brand sets exactly as it inherits it from the brand it extends. It changes nothing today, and pins the value: the brand no longer follows when its parent changes it. Keep each the brand must hold and remove the rest. A brand may set any variable, a component's own and ones nothing reads yet included; that is never listed. Advice, never a failure.
 
+#### Your token files against the token format
+
+The engine writes its own tokens in the finished W3C token format, DTCG 2025.10. A token file your team wrote, or had another tool write, is held to the same format, so one tool cannot read a value that another reads differently.
+
+- **Which files.** Every `.tokens` and `.tokens.json` file of your code, and each JSON file in a `tokens` folder that holds `$value`. Name them yourself with `paths.tokenFiles`. The engine's own output is never read.
+- **Read together.** A reference may point into another file, and the same path written as a token in one file and a group in another is a clash.
+- **What it finds.** A name the format keeps for references, a reserved property used for something else, one path that is a token and a group at once, a name written twice, a reference to nothing or in a loop, a token with no type or one lost along its references, a value whose shape does not fit its type, and a deprecated token with nothing named to use instead.
+- **Each finding** has its file, its line and the section of the specification it breaks, such as 8.2 for a dimension or the Color module's 4.1 for a colour.
+- **Only the finished version.** A colour written as text, the draft's shape, is a finding like any other. A draft's rules are never measured.
+- **Where it shows.** Every full check gives the totals as advice, `--token-files` lists each line, and the control center's Rules page lists each break for a developer. It fails no run.
+
 ### How far a change to the tokens reaches
 
 The same edit is cheap in one place and costly in another, and this says which before it merges.
@@ -804,6 +828,18 @@ A component built from scratch copies none of your system's styles, so nothing t
 - **Each finding says what it read**, so nobody has to trust a guess: "`<div>` builds a table by hand (read from `role="table"`), and the system's DataTable is for that".
 - **Only raw HTML.** A component's tag is the system already, and your system's own component files are never flagged.
 - **Where you see it.** The edit check, on the lines an edit adds, and every check that runs it (the git hooks, `--edit-check`, a prototype's check).
+
+#### Behaviour an installed library already gives
+
+Keyboard and focus code written by hand is where accessibility faults come from, and the tested version is often already in your project. The engine reads each component's own code for four behaviours and the libraries your `package.json` lists:
+
+- **What it reads.** Tab kept inside a panel, a listener on the document that closes the component on a click outside, a panel placed from its control's box, and arrow keys moving the focus through a list.
+- **Only what you have.** A library counts only when your `package.json` lists it and its installed copy exports the name that gives the behaviour. The engine never proposes adding a library.
+- **Only for its framework.** A Vue library for a Vue component, an Angular one for Angular, a library with no framework for any: Vue, React, Angular, Lit and plain custom elements are read alike.
+- **Each finding** names the library, the name to use, and the lines the component would drop: "menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it".
+- **A component that already imports** a library that gives the behaviour says nothing.
+- **Advice, never a failure.** It shows in every full check (`🧰`), on the control center's Rules page as a change to make, and in the edit check on the lines an edit adds, where a push never refuses it.
+- **Or keep its own.** A component may have its reason: Keep its own code on the Rules page, or `--keep --component <name> --match "<what it does>" --reason "<why>"`, keeps it on purpose with the reason in the person's own words, and the advice leaves it out from then on (`✋`).
 
 #### Primitives written by hand
 
@@ -1100,6 +1136,20 @@ A collection whose values change with a mode (a sizing collection per breakpoint
   - The full list of options is in [`reference/config.md`](../reference/config.md).
 - **What this audit covered.** So you can see nothing slipped through.
 
+### Each component against its own last build
+
+A change to a shared token can move a component in a dark or a high-contrast mode, and nobody looks there. The visual compare holds the code to Figma, in one mode and the default state. This holds the code to itself, everywhere it is drawn:
+
+- **Pictures of every mode and state.** With `codeReading.pictures: true`, the capture pictures each component in every mode and every state it already puts on (hover, focus, pressed, disabled, selected, a class or an attribute), beside the snapshot in `.design-system-engine-out/pictures`.
+- **What drew them, kept with them.** The browser and its version, the fonts the page loaded, the pixel ratio and the system.
+- **The base branch keeps its pictures.** After the audit there, `rms-design-system-engine --pictures --record`. The pipeline keeps `.design-system-engine-out/pictures-last-build` in its cache, as it keeps the accessibility result.
+- **Each pull request says what changed.** After the audit, `rms-design-system-engine --pictures` names each component that draws differently, in which mode and state, and by how much: past 0.2% of a picture's pixels (`codeReading.picturesThreshold`), or its size. Where it changed is marked in `.design-system-engine-out/pictures-diff`.
+- **Binding when the team says.** Advice until `codePicturesStrict: true`, then a component that changed with nobody's sign-off fails the step. A change meant is signed off: `--sign-off "new pictures of <component>" --by "<who>"`, given after the base kept its pictures.
+- **A browser update is not a change.** When another browser, system, pixel ratio or set of fonts drew the pictures, none is held against the change, and the step says to keep them as the new references.
+- **Pictured elsewhere is not compared.** A component pictured on another page, or found another way (an instance, a copy, a bare element), is named and left out, so a move is never read as a change.
+
+Exit 0: nothing held, or no base kept yet. Exit 1: a change past the threshold, while binding. Exit 2: this run has no pictures.
+
 ### Brands change values, not structure
 
 For a system with brands, each component is read in every brand as the browser draws it: the elements it draws, how each is laid out and which show. A brand should change only values, such as colours, fonts, corners and sizes. When a rule for one brand hides a part, adds one or lays one out another way, the audit names the component, the brand and what changed, against the first brand. A fix made for one brand then cannot quietly break another. Advice, never a failure: whoever keeps the brand decides.
@@ -1293,12 +1343,13 @@ Not every finding is right. A check that raises things it should not is the quie
 
 Every check is tried against a fault on purpose: each one passes a clean project and names the mistake in a broken one. That proves a check *works*. It does not tell you what it **is** — and the same finding is advice on one project and a refused merge on the next.
 
-Thirteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
+Fourteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
 
 **Advice until you ask for more.** Off unless you turn them on. The finding prints as `ℹ️` and the run still passes, so an agent may ignore it. Set the key to `true` to make it stop the merge:
 
 | Setting | What it decides |
 |---|---|
+| `codePicturesStrict` | a component that draws differently from its last build, with nobody's sign-off |
 | `coverageStrict` | a component no check models at all |
 | `deadCssStrict` | CSS no rule uses any more |
 | `fillCoverageStrict` | a background nothing asserts, so a missing fill would ship unseen |

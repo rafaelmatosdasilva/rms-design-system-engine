@@ -23,6 +23,8 @@ import { checkUi, UI_SAID } from '../../lib/ui-catalog.mjs';
 import { useForRules } from '../../lib/use-for.mjs';
 
 const F = 'prototype-with-your-real-components';
+// A library the project installs that places a panel beside its control (own-behaviour.mjs).
+const FLOATING = [{ pkg: '@floating-ui/dom', entry: '', name: 'computePosition', kind: 'own-anchor-position', frameworks: null }];
 const G = 'maintain-usage-guidelines';
 
 // ── edit-check.mjs ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -143,6 +145,10 @@ export const proofs = {
   'edit-check.mjs:scratch': {
     planted: () => editAt('<div role="table" class="balances">\n  <span>12</span>\n</div>', [0], { truth: scratchTruth }),
     clean: () => editAt('<DataTable class="balances">\n  <span>12</span>\n</DataTable>', [0], { truth: scratchTruth }),
+  },
+  'edit-check.mjs:own-behaviour': {
+    planted: () => editAt(`<script setup>\nfunction place() {\n  const rect = anchor.getBoundingClientRect();\n  panel.style.top = rect.bottom + 'px';\n}\n</script>`, [2, 3], { libraries: () => FLOATING }, { file: 'src/Tip.vue' }),
+    clean: () => editAt(`<script setup>\nimport { computePosition } from '@floating-ui/dom';\nfunction place() {\n  computePosition(anchor, panel);\n}\n</script>`, [1, 3], { libraries: () => FLOATING }, { file: 'src/Tip.vue' }),
   },
   'edit-check.mjs:copy': {
     planted: () => edit(['.promoButton { display: inline-flex; padding: 4px 12px; border-radius: 6px; background: var(--accent); color: var(--button-text); font: inherit; }'], { copies }, { sheet: true }),
