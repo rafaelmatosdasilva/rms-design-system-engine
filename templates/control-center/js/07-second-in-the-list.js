@@ -1372,7 +1372,7 @@
         var lead = !x.group || i === 0 || ROWS[i - 1].group !== x.group, span = n > 1 ? ' rowspan="' + n + '"' : '';
         var col = function (k) { return lead ? '' : ' data-col="' + k + '"'; };   // a row under shared cells names its columns
         var shared = function (cell) { return cell.replace(/^<td class="([^"]+)">([\s\S]*)<\/td>$/, '<td class="$1"' + span + '><div class="cc-log-stick">$2</div></td>'); };
-        return '<tr data-chip="' + x.chip + '"' + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '" tabindex="0"' : '') + (lead ? (x.key ? ' class="cc-row-open"' : '') : ' class="cc-log-more' + (x.key ? ' cc-row-open' : '') + '" data-cols') + '>' +
+        return '<tr data-chip="' + x.chip + '"' + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '" tabindex="0"' : '') + (lead ? (x.key ? ' class="cc-row-open"' : '') : ' class="cc-log-more' + (x.key ? ' cc-row-open' : '') + '" data-cols') + '>' +
           (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + esc(sourceOf(x)) + '</td>') : '') + '<td class="cc-log-what"' + col(2) + '>' + (kindOf(x) ? line(quiet(esc(kindOf(x)))) : '') + x.what + '</td><td' + col(3) + '>' + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
     // The table itself, held now: everything below works from this table.
@@ -1425,6 +1425,62 @@
     };
     logPage(true);
     box.addEventListener('cc-sorted', function () { logPage(false); });
+    // Affects: only the changes to one component, a list with a search of its own as the Decisions page's Affects (the
+    // owner's, 16 December 2026). A moment's rows go together: shown when any of them touches it, so the cells they
+    // share keep their rows. It works with Source and a ticket: what each leaves, both leave.
+    var affNames = []; ROWS.forEach(function (x) { (x.names || []).forEach(function (n) { if (affNames.indexOf(n) < 0) affNames.push(n); }); });
+    affNames.sort(function (a, b) { return a.localeCompare(b); });
+    var logAff = '', logSrc = 'all';
+    if (affNames.length > 1) {
+      var affBar = wn.querySelector('.cc-todo-head');
+      var hadBar = !!affBar;
+      if (!affBar) { affBar = document.createElement('div'); affBar.className = 'cc-todo-head'; affBar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show"><button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>'; var wh = wn.querySelector(':scope > h2'); if (wh) wh.insertAdjacentElement('afterend', affBar); else wn.prepend(affBar); }
+      var affId = 'cc-f-' + (wn.id || 'history') + '-affects';
+      var affDD = document.createElement('span'); affDD.className = 'cc-chip-dd';
+      affDD.innerHTML = '<button type="button" class="cc-chip cc-chip--menu" data-aff-menu aria-haspopup="listbox" aria-expanded="false" aria-controls="' + affId + '" aria-pressed="false"><span class="cc-chip-label">Affects</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
+        '<span class="cc-select-list cc-dd-finds" id="' + affId + '" tabindex="-1" hidden><span class="cc-search-field cc-dd-find" role="search">' + SEARCH_MARK + '<input type="search" class="cc-input" role="combobox" aria-expanded="true" aria-controls="' + affId + '-list" aria-autocomplete="list" placeholder="Find in Affects" aria-label="Find in Affects" autocomplete="off" data-dd-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + CLEAR_MARK + '</button></span><span class="cc-dd-found" id="' + affId + '-list" role="listbox" aria-label="Affects">' +
+        [''].concat(affNames).map(function (n, i) { return '<span class="cc-dd-option" role="option" id="' + affId + '-' + i + '" data-aff-pick="' + esc(n) + '" aria-selected="' + (i ? 'false' : 'true') + '"><span>' + esc(n || 'All') + '</span><span class="cc-count"></span></span>'; }).join('') + '</span></span>';
+      var affChips = affBar.querySelector('.cc-chips'), affClear = affBar.querySelector('[data-pb-clear]');
+      affChips.insertBefore(affDD, affClear);
+      var affMenu = affDD.querySelector('[data-aff-menu]');
+      var rowsOf = function () {   // the moments: a lead row and the rows under it
+        var out = [], cur = null;
+        Array.prototype.forEach.call(logTable.tBodies[0].children, function (tr) { if (cur && tr.classList.contains('cc-log-more')) cur.push(tr); else { cur = [tr]; out.push(cur); } });
+        return out;
+      };
+      var srcOk = function (tr) { return logSrc === 'all' || tr.getAttribute('data-chip') === logSrc || (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + logSrc + ' ') >= 0; };
+      var affOk = function (tr, n) { return !n || (tr.getAttribute('data-aff') || '').indexOf('|' + n + '|') >= 0; };
+      var applyAff = function () {
+        rowsOf().forEach(function (b) {
+          var keep = b.some(function (tr) { return affOk(tr, logAff); });
+          b.forEach(function (tr) { tr.hidden = !(keep && srcOk(tr)); tr.removeAttribute('data-later'); });
+        });
+        tableNone(logTable, 'changes');
+        // Each name's count is the changes it would show with Source as it is.
+        Array.prototype.forEach.call(affDD.querySelectorAll('[data-aff-pick]'), function (op) {
+          var n = op.getAttribute('data-aff-pick');
+          var c = rowsOf().filter(function (b) { return b.some(function (tr) { return affOk(tr, n); }) && b.some(srcOk); }).length;
+          op.querySelector('.cc-count').outerHTML = countHTML(c);
+          op.setAttribute('aria-selected', n === logAff ? 'true' : 'false');
+          op.hidden = !!n && !c && n !== logAff;
+        });
+        affMenu.querySelector('.cc-chip-word').textContent = logAff || 'All';
+        affMenu.setAttribute('aria-pressed', logAff ? 'true' : 'false');
+        affMenu.querySelector('.cc-chip-n').innerHTML = logAff ? countHTML(rowsOf().filter(function (b) { return !b[0].hidden; }).length) : '';
+        affClear.hidden = !logAff && logSrc === 'all';
+        logShown = ROWS_SHOWN; logPage(true);
+      };
+      affDD.addEventListener('click', function (e) {
+        var m = e.target.closest('[data-aff-menu]'); if (m) { e.stopPropagation(); mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
+        var op = e.target.closest('[data-aff-pick]'); if (!op) return;
+        e.stopPropagation(); mxMenu(affMenu, false, true);
+        logAff = op.getAttribute('data-aff-pick'); onlyBar.hidden = true; onlyBar.innerHTML = '';
+        applyAff();
+      });
+      affClear.addEventListener('click', function () { logAff = ''; if (!hadBar) { logSrc = 'all'; applyAff(); } });
+      wn.addEventListener('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logAff || logSrc === 'all') applyAff(); });
+      applyAff();
+    }
     box.addEventListener('click', function (e) {
       if (e.target.closest('[data-log-rest]')) { logShown = Infinity; logPage(false); return; }
       var th = e.target.closest('th[data-sort]'); if (th) { logSort(th.getAttribute('data-sort')); return; }

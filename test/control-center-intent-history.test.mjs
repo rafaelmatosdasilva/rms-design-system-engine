@@ -142,3 +142,49 @@ test('the code on History: a row each commit, the issues it names, how many comm
     close();
   } finally { c.kill(); }
 });
+
+// History filtered to one component: Affects lists the components its rows touch, with a search, and works with Source
+// (the owner's, 16 December 2026).
+test('History filters by what a change affects', { timeout: budget(300000) }, async (t) => {
+  const dir = tempDir('cc-history-affects-');
+  cpSync(HARBOR, dir, { recursive: true });
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'Ada', GIT_COMMITTER_NAME: 'Ada', GIT_AUTHOR_EMAIL: 'a@example.test', GIT_COMMITTER_EMAIL: 'a@example.test' } });
+  git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-qm', 'The system as it was', '--date', '2026-10-01T09:00:00Z');
+  const touch = (f, m, d) => { writeFileSync(join(dir, f), readFileSync(join(dir, f), 'utf8') + '\n<!-- ' + m + ' -->\n'); git('add', '-A'); git('commit', '-qm', m, '--date', d); };
+  touch('components/HbButton.vue', 'The button, tighter', '2026-10-15T10:00:00Z');
+  touch('components/HbBadge.vue', 'The badge, rounder', '2026-10-16T10:00:00Z');
+  touch('components/HbButton.vue', 'The button, again', '2026-10-17T10:00:00Z');
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `file://${page}#history`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history [data-aff-menu]')`, { attempts: 200 }), true, 'History has an Affects filter');
+    const subjects = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.querySelector('.cc-log-what').innerText.replace(/\\s+/g, ' ').trim())`);
+    const names = await run(`[...document.querySelectorAll('#history [data-aff-pick]')].map((o) => o.getAttribute('data-aff-pick')).filter(Boolean)`);
+    assert.ok(names.length >= 2, 'the components the rows touch: ' + names);
+    const badge = names.find((n) => /badge/i.test(n)), button = names.find((n) => /button/i.test(n) && !/icon/i.test(n));
+    assert.ok(badge && button, names.join(', '));
+    await run(`document.querySelector('#history [data-aff-menu]').click()`);
+    assert.equal(await run(`!!document.querySelector('#history .cc-dd-finds [data-dd-find]')`), true, 'a search of its own');
+    await run(`document.querySelector('#history [data-aff-pick="${badge}"]').click()`);
+    const onlyBadge = await subjects();
+    assert.ok(onlyBadge.some((s) => /badge, rounder/.test(s)), onlyBadge.join(' | '));
+    assert.ok(!onlyBadge.some((s) => /button/.test(s)), 'the button\'s changes are left out: ' + onlyBadge.join(' | '));
+    assert.equal(await run(`document.querySelector('#history [data-aff-menu] .cc-chip-word').textContent`), badge);
+    await run(`document.querySelector('#history [data-pb-clear]').click()`);
+    const all = await subjects();
+    assert.ok(all.some((s) => /button, again/.test(s)) && all.some((s) => /badge, rounder/.test(s)), 'Clear filters shows every change again: ' + all.join(' | '));
+    assert.equal(await run(`document.querySelector('#history [data-aff-menu] .cc-chip-word').textContent`), 'All');
+    assert.deepEqual(errors, []);
+    close();
+  } finally { c.kill(); }
+});
