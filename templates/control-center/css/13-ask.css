@@ -32,14 +32,14 @@
   background: var(--cc-text); color: var(--cc-bg); font-size: var(--cc-s); line-height: var(--cc-lh); }
 .cc-ask-q::after { content: ""; position: absolute; top: 0; right: calc(-1 * var(--cc-space-s)); width: var(--cc-space-s); height: 14px; background: var(--cc-text); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .cc-ask-log > .cc-ask-q + .cc-ask-a { margin-top: var(--cc-space-xl); }
-.cc-ask-log > .cc-ask-a + .cc-ask-q { margin-top: var(--cc-space-xxl); }   /* a new question stands apart from the answer before it */
+.cc-ask-log > .cc-ask-a + .cc-ask-q { margin-top: calc(var(--cc-space-xxl) * 2 + var(--cc-space-l)); }   /* a new question stands apart from the answer before it: 80px above it, past the log's gap (the owner's, 15 December 2026: 40px, then 40px more) */
 
 /* The answer: its title a step up from the page's large text (the owner's, 15 December 2026), then a few lines at the
    page's reading line height, one left edge */
 .cc-ask-a.cc-row-detail-body { padding: 0; color: var(--cc-text-2); }
 .cc-ask-a > * { margin: 0; }
 .cc-ask-a > * + * { margin-top: var(--cc-space-m); }
-.cc-ask-a > p.cc-ask-lead { color: var(--cc-text); font-size: var(--cc-xl); line-height: var(--cc-lh-tight); }   /* a title: the heading weight (10-the-page-s-type.css) */
+.cc-ask-a > p.cc-ask-lead { color: var(--cc-text); font-size: var(--cc-xl); line-height: var(--cc-lh-title); }   /* a title: the heading weight (10-the-page-s-type.css), its lines a little closer than tight (the owner's, 15 December 2026) */
 .cc-ask-a > p.cc-ask-key { line-height: var(--cc-lh-read); }
 .cc-ask-a > ul + p:not(.pg-preview *, .pg-frame *) { margin-top: var(--cc-space-l); }   /* a line after a list stands apart from it */
 .cc-ask-a > .cc-about-label { margin-top: var(--cc-space-l); }
@@ -67,12 +67,12 @@
 .cc-ask-a .cc-ask-example q { color: var(--cc-text); font-style: normal; }
 /* A ranking drawn as the page's own bars (cc-health-bar), each row's name over its number in the page's counter
    (cc-count), its length against the top row: the words keep every number */
-.cc-ask-a ul.cc-ask-chart { display: grid; gap: var(--cc-space-m); }
+.cc-ask-a ul.cc-ask-chart { display: grid; gap: calc(var(--cc-space-m) + var(--cc-space-s)); }   /* 20px between its rows: 8px more (the owner's, 15 December 2026) */
 .cc-ask-a ul.cc-ask-chart > li { display: grid; gap: calc(var(--cc-space-xs) + 2px); margin: 0; padding-left: 0; }
 .cc-ask-a ul.cc-ask-chart > li::before { content: none; }
 .cc-ask-chart-t { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--cc-space-s); }
 .cc-ask-chart-t > .cc-count { flex: none; white-space: nowrap; font-size: var(--cc-xs); font-variant-numeric: tabular-nums; }
-.cc-ask-chart .cc-ask-bar { height: calc(var(--cc-space-xs) * 1.5); background: var(--cc-a3); }   /* the unfilled part runs the full width */
+.cc-ask-chart .cc-ask-bar.cc-ask-bar:not(:empty) { height: calc(var(--cc-space-xs) * 1.5); background: var(--cc-a3); }   /* the unfilled part runs the full width: one piece, so its track stays (the Health page's bars, filled by their pieces, drop theirs; 15 December 2026) */
 /* Under an answer: the engine's docs, as the page's own source button; with no answer, a request to give your agent */
 .cc-ask-a > .cc-about-links { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
 .cc-ask-a > .cc-ask-from:empty { display: none; }

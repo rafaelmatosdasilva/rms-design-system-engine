@@ -75,7 +75,7 @@
 .cc-dialog-title.is-danger { color: var(--cc-danger); }
 .cc-dialog-text { margin: 0 0 var(--cc-space-xl); font-size: var(--cc-m); line-height: var(--cc-lh); color: var(--cc-text-2); }
 .cc-dialog-acts { display: flex; justify-content: flex-end; gap: var(--cc-space-s); }
-.cc-decide-said:has(.cc-agent-now) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-top: var(--cc-space-xs); padding-top: var(--cc-space-m); border-top: var(--cc-line); }   /* a line apart from the buttons above it (the owner's, 8 December 2026) */
+.cc-decide-said:has(.cc-agent-now) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-top: var(--cc-space-m); padding-top: var(--cc-space-m); border-top: var(--cc-line); }   /* a line apart from the buttons above it (the owner's, 8 December 2026), as far from them as from the agent's line under it (the owner's, 15 December 2026) */
 .cc-agent-now { display: inline-flex; align-items: center; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); opacity: 0.8; }   /* the agent requests go to, under their buttons: the page's label face, quieter (the owner's, 8 December 2026) */
 .cc-agent-menu { right: auto; width: max-content; min-width: 14rem; }   /* "Send to", under the button clicked (27-changelog.js → chooseAgent) */
 .cc-agent-menu-head { padding: var(--cc-space-xs) var(--cc-space-m) var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); text-transform: uppercase; letter-spacing: 0.05em; }

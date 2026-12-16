@@ -304,6 +304,7 @@
     [/^(\d+) of (\d+) /, '$1 de $2 '], [/^How (.+) builds a component in Figma, read from its own library\.$/, 'Como $1 constrói um componente no Figma, lido da sua própria biblioteca.'],
     [/^How (.+) builds a component in code, read from its own library\.$/, 'Como $1 constrói um componente em código, lido da sua própria biblioteca.'],
     ['The mistakes ', 'Os erros que '], [' warns about for ', ' aponta em '],
+    [/^(.+)’s typeface is (.+)\.$/, 'O tipo de letra de $1 é $2.'], [/ made the last change, on (.+)\.$/, ' fez a última alteração, a $1.'],
     [/^Yes\. /, 'Sim. '], [/^No\. /, 'Não. '], [/^Read “/, 'Li “'], [/ has (\d+) brands: /, ' tem $1 marcas: '], [/ has (\d+) breakpoints: /, ' tem $1 breakpoints: '],
     [/, (\d+) agree, (\d+) differ, (\d+) not built, (\d+) not compared\./, ', $1 coincidem, $2 diferem, $3 por construir, $4 por comparar.'],
     [/, the main ([\w-]+)\. Others: /, ', o principal dos “$1”. Outros: '], [/, the main ([\w-]+)\.$/, ', o principal dos “$1”.'],
