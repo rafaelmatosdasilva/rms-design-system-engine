@@ -51,7 +51,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 |---|---|
 | `/rms-design-system-engine set up this project` | Asks where your code and Figma are, then sets the project up |
 | `/rms-design-system-engine check the install` | Each problem with the install, and its fix |
-| `/rms-design-system-engine use these guidelines <link>` | Your written guidelines from Notion or GitLab, read on every run |
+| `/rms-design-system-engine use these guidelines <link>` | Your written guidelines from Notion or GitLab, read on every run. A Figma library's link reads its guideline files |
 | `/rms-design-system-engine use this intent layer <link or folder>` | Your intent layer (DSDS or Markdown pages on GitLab, GitHub or in a folder of your project, or pages in Notion or Confluence) read into each component's documentation, its contract and `llms.txt`, and a page that says what agents use from it |
 | `/rms-design-system-engine refresh the Figma data` | Figma read again, the best way available |
 | `/rms-design-system-engine take the hosted token stylesheets again` | The stylesheets your product loads its token values from, downloaded again into one local file, every mode of them, with the address kept so a later run does it by itself |
@@ -284,11 +284,11 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
 
-[37 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
+[38 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
 
-*Today: it reads DSDS or Markdown and MDX pages from GitLab, GitHub (Enterprise too) or a folder in your project, and pages kept in Notion or Confluence. Its own fixes go back where the layer lives, in its own format: a commit or a merge request on GitLab, a commit or a pull request on GitHub, or the pages in your folder rewritten for you to commit. Notion and Confluence are only read: each fix is listed for a person to make there. The engine writes only what it is sure of. Everything else is a draft for a person to approve.*
+*Today: it reads DSDS or Markdown and MDX pages from GitLab, GitHub (Enterprise too) or a folder in your project, pages kept in Notion or Confluence, and the guideline files a Figma library keeps. Its own fixes go back where the layer lives, in its own format: a commit or a merge request on GitLab, a commit or a pull request on GitHub, or the pages in your folder rewritten for you to commit. Notion, Confluence and Figma are only read: each fix is listed for a person to make there. The engine writes only what it is sure of. Everything else is a draft for a person to approve.*
 
-- Reads your documentation where it already lives: a docs folder, a documentation site's pages, the `.mdx` beside each component, or a Notion or Confluence page and the pages under it. A component's usage, accessibility and style tabs become one page, and Do and Don't examples become when to use it and when not.
+- Reads your documentation where it already lives: a docs folder, a documentation site's pages, the `.mdx` beside each component, a Notion or Confluence page and the pages under it, or the guideline files of your Figma library. A component's usage, accessibility and style tabs become one page, and Do and Don't examples become when to use it and when not.
 - Reads what your engineers wrote in the code too: a component's own comment and the doc comments above its props, used where your pages and Figma say nothing.
 - Shows why each component exists, when to use it and when not, beside Figma and the code.
 - Writes what it is sure of, such as the element a component renders, and drafts the rest, such as an example, for a person to approve.
@@ -299,7 +299,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Does the same for the team's answers: a decision whose component changed since is marked to review again, confirmed or withdrawn by a person.
 - Shows each proposal with every answer it could take and the evidence for each: where it comes from (Figma, the code, the products, your pages, past decisions) and how strong it is.
 - Names who decides each thing that waits on a person, from the owners you set, and counts what waits on each.
-- Reads your guidelines against each other: rules that contradict, rules written twice and rules nothing can check.
+- Reads your guidelines against each other: rules that contradict, rules written twice and rules nothing can check. Where two sources document the same component (your repository's pages and your Figma library's guideline files), it says where one tells the opposite of the other.
 - Says what holds each rule on a page: a check that already enforces it, a guard the edit check could hold it with (written once you say yes), or a person's judgment. A rule too vague to check gets a rewrite a reviewer can check, drafted for your review. Read in English and Portuguese.
 - Lets you decide each change to a page on its own: new text for the page, changes to rules and the other proposals, each in its own group. Each group has three actions under it, Approve all, Change and Drop all, each copying its decision for Claude Code, and each section gets one draft at most.
 - Shows each draft beside where it comes from: the code's prop, the line it says again, or a name only Figma has, flagged so it is not taken for a prop.
@@ -318,6 +318,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 |---|---|
 | `/rms-design-system-engine the row is a part of the tile list, it is never used on its own` | Recorded on the tile list's page in the intent layer: the row shown and documented inside it, and agents told to place the list |
 | `/rms-design-system-engine which mistakes should our docs warn agents about?` | For each component, the mistakes its kind is known for that its page does not say, and each one it says without why it fails or what to use instead |
+| `/rms-design-system-engine read the guidelines in our Figma library` | Each of the library's guideline files read as a page of your intent layer, matched to its component, with the files whose changes are not published yet |
 | `/rms-design-system-engine rate our guidelines for agents` | How much an agent can take from your guidance: ready, partial or thin, for each component, with what to add |
 | `/rms-design-system-engine rate our guidelines and test extraction with a model` | The same, plus a test where a model answers questions from your guidance alone (uses your model tokens) |
 
