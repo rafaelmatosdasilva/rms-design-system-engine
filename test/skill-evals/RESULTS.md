@@ -20,6 +20,26 @@ Guide files measured: `cookbook/ask-the-system.md c6db276e`
 
 **Reading.** Haiku: every task passes and no rule is broken; runs read 145k a run against 136k, in 6.0 turns against 5.9. no task changed state, and no run moved: the same result. Records: `records/2026-12-16-ask-the-engine-what-it`.
 
+## 2026-12: Ask answers from the data, in one vocabulary, and never in half a language (continuous evaluation)
+
+What changed since the entry below (engine 0958ae13): Ask answers from the data, in one vocabulary, and never in half a language.
+
+Guide set measured: `2edf731eb6ac` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md e614b632` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md e7fc3875` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md f2acd294` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md c302bc64` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 8d0be822` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 02e5c68c` `rms-design-system-engine.md fd538d26`
+
+**The agent changed.** These runs went through the Agent SDK where the runs before went through the command line, so their versions (2.1.346, 2.1.301) are not one numbering and neither is a step from the other, and the agent's command line bundles other skills than in the runs before (2.1.346 → 2.1.301; removed eval-builder, schedule): a change in the results may come from them, not from the guide.
+
+| Haiku, engine 4d394669 | Entry below | This version |
+|---|---|---|
+| The 25 guide tasks (`new-ui-saved` at 10 runs) | 82/82 | 82/82 |
+| Mean cost a run | 0.049 | 0.033 |
+| Input a run | 79k | 74k |
+| Turns a run | 3.1 | 4.0 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 74k a run against 79k, in 4.0 turns against 3.1. no task changed state, and no run moved: the same result. Records: `records/2026-12-16-ask-answers-from-the-data`.
+
 ## 2026-12: Token files held to the W3C format, behaviour an installed library gives, each component against its last build (continuous evaluation)
 
 What changed since the entry below (engine 0958ae13): --token-files, the 🧰 advice with --keep, and --pictures. The guide changed in `cookbook/ci-and-hooks.md`, `reference/config.md`, `reference/usage.md`.
