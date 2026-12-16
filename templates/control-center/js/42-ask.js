@@ -529,6 +529,8 @@
   }
   function answerCore(q0) {
     q0 = String(q0).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // A slip of one letter in the words of a ranking still asks for it: "what is the mos used button" (16 December 2026).
+    q0 = q0.replace(/\b(mos|mots|mosst|msot|moust)\b/gi, 'most').replace(/\b(usde|uesd|use d|usd)\b/gi, 'used');
     if (ctx.clarify) {
       var cl = ctx.clarify; ctx.clarify = null;
       var reply = q0.trim().replace(/[?.!]+$/, '');
@@ -1199,6 +1201,19 @@
       var names = (D.components || []).map(function (c) { return c.name; });
       if (MOST.test(lq) && !LEAST.test(lq)) {
         var top = Object.keys(by).filter(function (n) { return names.indexOf(n) >= 0; }).sort(function (a, b) { return by[b] - by[a]; });
+        // "The most used button": ranked among the components whose name says that kind, when two or more do.
+        var kind = null;
+        lq.replace(/[a-z]{3,}/g, function (w) { var k = w.replace(/s$/, ''); if (!kind && !/^(most|used|use|what|which|the|our|component|thing|one)$/.test(k) && names.filter(function (n) { return n.toLowerCase().indexOf(k) >= 0; }).length >= 2) kind = k; });
+        var ofKind = kind ? top.filter(function (n) { return n.toLowerCase().indexOf(kind) >= 0; }) : [];
+        if (kind && !ofKind.length) {
+          var kinds = names.filter(function (n) { return n.toLowerCase().indexOf(kind) >= 0; });
+          return '<p class="cc-ask-lead">' + T('No ' + kind + ' here is used by another component, and no product is connected, so there is nothing to rank among the ' + kinds.length + ' ' + kind + 's.', 'Nenhum ' + kind + ' aqui é usado por outro componente, e nenhum produto está ligado, por isso não há nada para ordenar.') + '</p>'
+            + '<div class="cc-ask-pills cc-ask-key">' + kinds.slice(0, 8).map(function (n) { return pillLink(n); }).join('') + '</div>';
+        }
+        if (ofKind.length) {
+          return '<p class="cc-ask-lead">' + T(code(ofKind[0]) + ' is the most used ' + kind + ': ' + by[ofKind[0]] + ' other component' + (by[ofKind[0]] === 1 ? ' is' : 's are') + ' built with it.', code(ofKind[0]) + ' é o ' + kind + ' mais usado: ' + by[ofKind[0]] + ' outros componentes são feitos com ele.') + '</p>'
+            + (ofKind.length > 1 ? chartUl(ofKind.slice(0, 6).map(function (n) { return { h: code(n), n: by[n] }; })) : '');
+        }
         // Nothing to rank is an answer, not a gap: returning nothing here let a docs section about building a new
         // component answer "what is our most used component" (the owner's, 15 December 2026).
         if (!top.length) return '<p class="cc-ask-lead">' + T('No component here is used by another, and no product is connected, so there is nothing to rank.', 'Nenhum componente aqui é usado por outro, e nenhum produto está ligado, por isso não há nada para ordenar.') + '</p>' +
@@ -2871,7 +2886,14 @@
   }
   function backTo() {
     var sec = document.querySelector('.cc-section:not([hidden])'), t = sec && sec.querySelector(':scope > h2, :scope .pg-head h1, :scope .pg-head h2, :scope > h1');
-    var to = t ? t.textContent.trim() : 'Back', b = root.querySelector('.cc-panel-back-to');
+    // The heading's own words only: what sits in it (tabs, buttons, a menu, a count) is not its name, and a name past
+    // 40 characters is not one either (16 December 2026: the Tokens page's export tabs read as one long name).
+    var to = 'Back';
+    if (t) {
+      var w = Array.prototype.map.call(t.childNodes, function (n) { return n.nodeType === 3 ? n.textContent : n.nodeType === 1 && /^(SPAN|CODE|EM|STRONG|B|I)$/.test(n.tagName) && !n.querySelector('button, a, [role]') && !/count|badge|acts|menu/.test(n.className || '') ? n.textContent : ''; }).join('').replace(/\s+/g, ' ').trim();
+      if (w && w.length <= 40) to = w;
+    }
+    var b = root.querySelector('.cc-panel-back-to');
     if (b) { b.textContent = to; b.parentNode.setAttribute('aria-label', to === 'Back' ? 'Back' : 'Back to ' + to); }
   }
   function open() {
