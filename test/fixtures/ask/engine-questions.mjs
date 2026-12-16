@@ -193,5 +193,21 @@ export function engineQuestions(A) {
     // asking about its own components was being handed the engine's workflows, badges and OpenSSF score.
     ["What tokens does a component read?", { not: /badges\.yml|OpenSSF|scorecard\.yml/ }],
     ["How complex is our system?", { not: /badges\.yml|OpenSSF|scorecard\.yml/ }],
+    // Whether the engine looks at something at all, asked in a short line or at the end of a long comment: a yes, a
+    // partly or a plain no from the audit page's What is measured, and where it stops, never the nearest page or the
+    // system's status. Written in our own words after the questions people asked (16 December 2026).
+    ["I let agents build screens with a few systems, and most of their stray values came from the docs' own examples, copied as written. Is the quality of a system's examples part of its health, or outside what you'd measure?", { lead: /^Partly/, has: /Values written by hand in documentation examples/ }],
+    ["The rule that a kept difference needs a reason, an owner and a date, and that by design is refused, is the bit I'd take. Do teams push back on writing those reasons, or does it settle after the first few?", { lead: /^Partly/, has: /Whether writing reasons gets easier/ }],
+    ["One line a month would do: how many screens use the system, how many components pass an accessibility check, how many decisions are still open.", { lead: /^Partly/, has: /monthly line/ }],
+    ["Which outcome do you start with, adherence or the quality of the generated pages?", { has: /Screens an agent builds[\s\S]*Quality of the pages|Quality of the pages[\s\S]*Screens an agent builds/ }],
+    ["We need fewer audits and more systems with hooks and guardrails that maintain and check themselves", { lead: /^Yes: checks while an agent edits/ }],
+    ["How do the checks handle rules that live nowhere in Figma or code, like when to use what?", { lead: /^Yes: rules on when to use/ }],
+    ["I'd want time to close the loop: how quickly a finding becomes a fix, then shows up in the docs and the decisions.", { lead: /^No, not measured: time to close/ }],
+    ["A score helps only if it names the exact drift, a token mismatch or a missing state. Which check would a team trust first?", { has: /stopped trusting/ }],
+    ["Do you check stories?", { lead: /^Partly/ }],
+    ["Does it check llms.txt?", { lead: /^Yes: whether an agent can learn/ }],
+    ["Does it measure performance of components?", { lead: /^No, not measured: component performance/ }],
+    // A question the table does not name keeps its own answer.
+    ["Does it check accessibility?", { lead: /^Against WCAG 2\.2/ }],
   ];
 }

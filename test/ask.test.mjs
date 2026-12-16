@@ -13,7 +13,7 @@ import { join, dirname, extname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { askData, askScript, askQuestions, sectionKey, MAINTAINER_DOCS } from '../lib/ask-data.mjs';
+import { askData, askScript, askQuestions, sectionKey, MAINTAINER_DOCS, REACH_WORDS, REACH_HEADING } from '../lib/ask-data.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { machineFiles } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
@@ -55,8 +55,27 @@ test('the build reads every section of the docs, the features page\'s parts and 
   assert.equal(A.facts.gates.length, gates.length, 'every gate the audit page lists');
   // The page reads them as one script, which no text in the docs can end early.
   const script = askScript();
-  assert.match(script, /^window\.CC_ENGINE_DOCS=.*;\nwindow\.CC_ENGINE_HELP=.*;\nwindow\.CC_ENGINE_FACTS=.*;\n$/s);
+  assert.match(script, /^window\.CC_ENGINE_DOCS=.*;\nwindow\.CC_ENGINE_HELP=.*;\nwindow\.CC_ENGINE_FACTS=.*;\nwindow\.CC_ENGINE_REACH=.*;\n$/s);
   assert.doesNotMatch(script, /<\/script|<!--/i);
+});
+
+// What is measured, and where it stops: every row of the audit page's table is read, says yes, partly or no, and has
+// the words people ask about it in; and every entry of those words names a row that is there, so a row renamed on the
+// page never leaves its words answering nothing.
+test('the measured-or-not table is read whole, and each row has the words it is asked in', () => {
+  const page = read('docs/audit.md'), at = page.indexOf(`\n## ${REACH_HEADING}\n`);
+  assert.ok(at > 0, `docs/audit.md has ${REACH_HEADING}`);
+  const rows = page.slice(at + 1).split(/\n## /)[0].split('\n').filter((l) => /^\| [^|-]/.test(l) && !/^\| Check \|/.test(l));
+  assert.equal(A.reach.rows.length, rows.length, 'every row of the table');
+  for (const r of A.reach.rows) {
+    assert.ok(['yes', 'partly', 'no'].includes(r.measured), `${r.check}: measured is yes, partly or no (${r.measured})`);
+    assert.ok(r.reads && r.stops, `${r.check}: what it reads and where it stops`);
+    assert.ok(r.words.length, `${r.check}: the words it is asked in (${REACH_WORDS})`);
+    if (r.measured === 'no') assert.match(r.stops, /^Not measured/, `${r.check}: a check not measured says so first`);
+  }
+  const names = new Set(A.reach.rows.map((r) => r.check));
+  assert.deepEqual(Object.keys(JSON.parse(read(REACH_WORDS))).filter((k) => !names.has(k)), [], 'words for a row no longer there');
+  assert.ok(A.reach.url.endsWith('docs/audit.md#what-is-measured-and-where-it-stops'));
 });
 
 // The questions written for each section are keyed by its file and heading: a heading renamed or removed leaves its
@@ -170,6 +189,25 @@ test('in a built control center: Ask is in the search, and answers what people a
     };
     const held = (res) => res.filter((x) => !x.ok).map((x) => `${x.q} → ${x.got}`);
     await load();
+
+    // A page opened from disk cannot fetch c/<name>.md: every component then read as having no guidance, though its
+    // purpose, props and rules are all in the page's data. Written again from that data, each reads the same as its file.
+    await t.test('a component\'s file written again from the page data reads the same as the file', async () => {
+      const diff = await ev(`(async () => { await CC_ASK._ready(); const out = [];
+        for (const c of (window.CC_DATA || CC_DATA_OF()).components) {
+          const a = CC_ASK._doc(c.name), b = CC_ASK._fromData(c.name); if (!a || !a.text) continue;
+          const pick = (d) => JSON.stringify([d.forWhat, d.props.map((p) => [p.name, p.def, p.values]), d.bullets('When to use it'), d.bullets('When not to use it'), d.tag]);
+          if (pick(a) !== pick(b)) out.push(c.name + ': ' + pick(a) + ' vs ' + pick(b));
+        } return out; })()`);
+      assert.deepEqual(diff, []);
+      const n = await ev(`(window.CC_DATA || CC_DATA_OF()).components.length`);
+      assert.ok(n > 0, 'components to compare');
+    });
+    await t.test('"when should I not use X?" asks for X\'s guidance, never which components nothing uses', async () => {
+      const name = await ev(`(window.CC_DATA || CC_DATA_OF()).components[0].name`);
+      const res = await ask([[`when should I not use ${name}?`, { not: /aren’t used by any product/ }]]);
+      assert.deepEqual(held(res), []);
+    });
 
     await t.test('a question typed in the search: Ask comes first, Enter opens its answer', async () => {
       const typed = await ev(`(async () => {
