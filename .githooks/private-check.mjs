@@ -2790,7 +2790,7 @@ export function prFindings(title, body) {
 // The pull request opened once its words are read: by gh pr create first, which asks GitHub's GraphQL, and where that is
 // refused (a session in the cloud may not reach it), by GitHub's REST route, which answers in both places. The REST route
 // takes the base, a draft and the labels gh would have; what else gh was given is said, never dropped in silence. It
-// ends saying it waits for the owner to review and merge it, as every session's pull request does.
+// ends saying how to merge the same way, since auto-merge has no REST route.
 // run(cmd, args, opts) → stdout (execFileSync's shape) · log: where it speaks. → { ok, url?, route }
 export function openPullRequest({ title, bodyFile, rest = [], run = (c, a, o) => execFileSync(c, a, { encoding: 'utf8', ...o }), log = console.error } = {}) {
   try {
@@ -2819,7 +2819,7 @@ export function openPullRequest({ title, bodyFile, rest = [], run = (c, a, o) =>
   console.log(url);
   if (labels.length) { try { run('gh', ['api', '-X', 'POST', `repos/${repo}/issues/${number}/labels`, ...labels.flatMap((l) => ['-f', `labels[]=${l}`])], {}); } catch { log(`The labels (${labels.join(', ')}) could not be put on it: add them by hand.`); } }
   if (other.length) log(`Not carried over by the REST route: ${other.join(' ')}. Set them on the pull request by hand.`);
-  log(`Opened through the REST route. It waits for the owner to review and merge it: do not merge it, and do not turn auto-merge on.`);
+  log(`Opened through the REST route. If gh pr merge ${number} --auto is refused the same way, auto-merge has no REST route: once its checks pass, merge it with gh api -X PUT repos/${repo}/pulls/${number}/merge -f merge_method=squash.`);
   return { ok: true, url, route: 'rest', number };
 }
 

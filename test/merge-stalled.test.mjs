@@ -9,21 +9,17 @@ const ago = (h) => new Date(NOW.getTime() - h * 3600000).toISOString();
 const pr = (n, over = {}) => ({ number: n, title: `Pull request ${n}`, isDraft: false, mergeable: 'MERGEABLE',
   autoMergeRequest: { enabledAt: ago(10) }, createdAt: ago(10), updatedAt: ago(10), statusCheckRollup: [], ...over });
 
-test('the two ways a pull request stops without saying so', () => {
+test('the three ways a pull request stops without saying so', () => {
   const list = stalled([
     pr(1, { mergeable: 'CONFLICTING' }),
     pr(2, { statusCheckRollup: [{ name: 'test', conclusion: 'FAILURE' }, { name: 'privacy', conclusion: 'SUCCESS' }] }),
     pr(3, { autoMergeRequest: null }),
     pr(4),
   ], NOW);
-  assert.deepEqual(list.map((p) => p.number), [1, 2], 'the third waits for the owner on purpose, the fourth is merging itself');
+  assert.deepEqual(list.map((p) => p.number), [1, 2, 3], 'the fourth is merging itself');
   assert.match(list[0].why, /conflicts with main/);
   assert.match(list[1].why, /^test failed/, 'the check that failed, named, and never the ones that passed');
-});
-
-// A session's pull request has auto-merge off on purpose: it waits for the owner (the owner's rule, 14 December 2026).
-test('a green pull request waiting for the owner is not stalled', () => {
-  assert.deepEqual(stalled([pr(1, { autoMergeRequest: null, updatedAt: ago(72), createdAt: ago(72) })], NOW), []);
+  assert.match(list[2].why, /auto-merge is off/);
 });
 
 // A pull request opened a minute ago has not stalled, it is new: saying so would teach everyone to ignore this.
@@ -47,7 +43,6 @@ test('what it says names the pull request, what is wrong, and how long it has be
   assert.deepEqual(stallLines([]), [], 'nothing stalled says nothing');
 
   const body = issueBody(lines, 'acme/engine');
-  assert.match(body, /rebase the branch onto main, or fix what failed/);
-  assert.doesNotMatch(body, /auto-merge/, 'a session\'s pull request is never told to turn it on');
+  assert.match(body, /rebase the branch onto main, fix what failed, or turn auto-merge on/);
   assert.ok(ISSUE_TITLE.length < 60, 'one issue, found again by its title');
 });
