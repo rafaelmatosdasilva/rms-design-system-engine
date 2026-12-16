@@ -179,6 +179,12 @@
     // The one change for every component a rule has to fix, as it is copied for the person's agent: renames the engine writes,
     // names for unnamed layers Claude proposes as one list, layout and bindings Claude walks through; the code's change
     // handed back as a patch, never written over the code people wrote.
+    // A change the team does not make: each component keeps its own, on purpose and with the reason the person gives in
+    // their own words (--keep), and the advice leaves it out from then on. Never a reason written for them.
+    var keepAll = function (r) {
+      return 'Keep ' + r.keep.map(function (k) { return k.component; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
+        + r.keep.map(function (k) { return cmd + ' --keep --component ' + k.component + (k.match ? ' --match "' + k.match + '"' : '') + ' --reason "<my words>"'; }).join(' and ') + '.';
+    };
     var applyAll = function (r) {
       var cs = comps(r), n = cs.length, f = (r.toFix[0] || {}).fix || {};
       var lead = 'Make every ' + (byComponent(r) ? 'component' : 'place') + ' follow the system\'s construction rule "' + r.says + '" (' + n + ' ' + unit(r, n) + ' to change: ' + cs.join(', ') + '). ';
@@ -300,7 +306,7 @@
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
           ;
         // A Figma task is sent to the person's agent, who shows the change and asks before writing anything there.
-        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)))
+        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
           : '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + copyAction('Send to your agent', 'In Figma, make ' + (n === 1 ? 'this component' : 'these ' + n + ' ' + u) + ' follow the construction rule "' + r.says + '": ' + r.toFix.map(function (t) { return atOf(t) + ': ' + ((t.fix && t.fix.say) || t.value); }).join('. ') + '. Use the figma-edits recipe of rms-design-system-engine: show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the task to your agent') + SAID + '</div>';
         see = r.side === 'code' ? '' : seeInFigma(r);
       }
@@ -351,6 +357,8 @@
       // A token order rule's detail, under what to do (token-grammar.mjs, places): each part where most names put it,
       // with one of the system's own names that does. Labelled values, as the draft is.
       var placesCard = (r.places || []).length ? card('Where most names put it', kvOne(r.places.map(function (p) { return [p.what, esc(p.at) + (p.example ? '<span class="pg-par-val">Like ' + namePill(p.example) + '</span>' : '')]; }), 'cc-cx-kv')) : '';
+      // A task said whole in What to do (one component: which, where and what to use, construction-page.mjs saidWhole)
+      // lists nothing under it, which would only say it again.
       // Each column of the table a card of its own, by its name (the owner's rule, 29 November 2026): Area, Source,
       // Follow it, Owned by and Status, the rule itself being the title.
       var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
@@ -359,7 +367,7 @@
       // The top of the panel is one What to do (the owner's, 15 December 2026): what is approved or done, every component
       // it changes with its change beside it, why in one line, then the buttons; never a Description and a list
       // of components apart. Below it, each column of the table a card of its own, as everywhere in the control center.
-      var body = card('What to do', lead + (r.status === 'rule' ? '' : list) + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + actions, see ? { see: see } : null) + placesCard
+      var body = card('What to do', lead + (r.status === 'rule' || r.saidWhole ? '' : list) + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + actions, see ? { see: see } : null) + placesCard
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)

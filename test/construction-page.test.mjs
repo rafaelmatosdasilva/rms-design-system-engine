@@ -91,6 +91,27 @@ test('in the code: values written by hand, broken aliases, the gates that lint t
   assert.deepEqual(codeRules(), [], 'nothing read: nothing said');
 });
 
+test('in the code: behaviour a component writes by hand that an installed library gives, a change for the code', () => {
+  const behaviour = [{ kind: 'own-outside-click', component: 'menuButton', file: 'src/MenuButton.vue', line: 7, lines: [5, 7], library: '@vueuse/core', name: 'onClickOutside', keepMatch: 'closes itself on a click outside', says: 'menuButton closes itself on a click outside (lines 5 to 7), and the project installs @vueuse/core, whose onClickOutside does it: use it and drop those lines, or keep its own and say why' }];
+  const r = byId(codeRules({ behaviour }), 'code-behaviour-installed');
+  assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'code', 'fix', 'interactions']);
+  assert.deepEqual(r.toFix.map((t) => [t.component, t.where]), [['menuButton', 'src/MenuButton.vue:7']]);
+  assert.equal(r.todo, 'In `menuButton`, use `onClickOutside` from `@vueuse/core` and drop lines 5 to 7 of `src/MenuButton.vue`, where it closes itself on a click outside by hand.', 'one component: the whole task in one sentence');
+  assert.equal(r.saidWhole, true, 'and no list under it saying it again');
+  assert.match(r.says, /^The code /, 'named as the code\'s rule');
+  assert.deepEqual(r.keep, [{ component: 'menuButton', match: 'closes itself on a click outside' }], 'Keep its own finds it by its words');
+  assert.ok(!byId(codeRules({ behaviour: [] }), 'code-behaviour-installed'), 'nothing found: nothing said');
+});
+
+test('in the code: the team\'s own token files against the W3C token format, each break with its line and section', () => {
+  const tokenFiles = { files: ['src/acme.tokens.json'], findings: [{ kind: 'token-file-shape', level: 'error', file: 'src/acme.tokens.json', line: 4, token: 'color.brand.$value', section: 'DTCG 2025.10 Color module 4.1', says: 'a colour is an object of its colour space and components' }] };
+  const r = byId(codeRules({ tokenFiles }), 'code-token-format');
+  assert.deepEqual([r.side, r.who, r.status, r.area], ['code', 'code', 'fix', 'variables']);
+  assert.deepEqual(r.toFix, [{ component: null, where: 'src/acme.tokens.json:4', value: 'color.brand.$value a colour is an object of its colour space and components (DTCG 2025.10 Color module 4.1)' }]);
+  assert.equal(byId(codeRules({ tokenFiles: { files: ['a.tokens'], findings: [] } }), 'code-token-format').status, 'rule', 'files that follow the format: a rule kept');
+  assert.ok(!byId(codeRules({ tokenFiles: { files: [], findings: [] } }), 'code-token-format'), 'no token file: nothing said');
+});
+
 test('both sides in one view, the grammar\'s first; nothing on either side, no page', () => {
   const grammar = [{ id: 'auto-layout', area: 'layout', says: 'Every component lays out with auto layout', status: 'fix', follows: 3, of: 4, toFix: [{ component: 'x', value: 'y' }] }, { id: 'case', area: 'naming', says: 'c', status: 'decide', follows: 1, of: 2, toFix: [] }];
   const v = constructionView({ grammar, code: codeRules({ todos: [{ kind: 'Font written by hand', who: 'code', say: 's', todo: 't' }] }), listed: true });
@@ -113,7 +134,7 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.match(page, /data-f data-f-area="' \+ esc\(AREA\[r\.area\] \|\| capital\(r\.area\)\)/, 'every row says its values to the filter');
   // One What to do at the top: what is asked, why, every component it changes with its change, then the buttons (the
   // owner's, 15 December 2026). Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
-  assert.match(page, /var body = card\('What to do', lead \+ \(r\.status === 'rule' \? '' : list\) \+ \(r\.detail \? '<p class="cc-cx-why-line">' \+ esc\('Why\? ' \+ r\.detail\) \+ '<\/p>' : ''\) \+ actions, see \? \{ see: see \} : null\) \+ placesCard\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, holding what it changes, then each column of the table');
+  assert.match(page, /var body = card\('What to do', lead \+ \(r\.status === 'rule' \|\| r\.saidWhole \? '' : list\) \+ \(r\.detail \? '<p class="cc-cx-why-line">' \+ esc\('Why\? ' \+ r\.detail\) \+ '<\/p>' : ''\) \+ actions, see \? \{ see: see \} : null\) \+ placesCard\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, holding what it changes, then each column of the table');
   assert.ok(!/card\('Description'|'Components it changes \('/.test(page), 'never a Description or a list of components apart from What to do');
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
   const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');

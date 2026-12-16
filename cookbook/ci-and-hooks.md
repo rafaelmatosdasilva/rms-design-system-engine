@@ -57,6 +57,14 @@ is no new blocker (or no base kept yet), exit 2 that this run measured nothing. 
 `--a11y-no-worse --record` keeps the base. The GitLab and GitHub jobs that carry it from one to the other are in the
 engine's `docs/test-accessibility.md`, under *Accessibility never gets worse*; the options are in `--reference usage`.
 
+**Each component against its last build.** With `codeReading.pictures: true`, the audit pictures each component in every
+mode and state. On the base branch, `rms-design-system-engine --pictures --record` keeps them
+(`.design-system-engine-out/pictures-last-build`, in the pipeline's cache, as the accessibility result). On a pull
+request, `--pictures` names each component that draws differently and by how much, marked in
+`.design-system-engine-out/pictures-diff`. Exit 1 only with `codePicturesStrict: true` and a change nobody signed off
+(`--sign-off "new pictures of <component>"`), 0 otherwise or with no base kept, 2 with no pictures. Pictures another
+browser drew are never held against the change: it says to keep them as the new references.
+
 
 **The findings on the line they are about.** The audit writes them in the file each host already reads, so a reviewer
 meets a finding in the diff rather than on a page of its own.
