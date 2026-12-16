@@ -13,7 +13,7 @@ import { join, dirname, extname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { askData, askScript, askQuestions, sectionKey } from '../lib/ask-data.mjs';
+import { askData, askScript, askQuestions, sectionKey, MAINTAINER_DOCS } from '../lib/ask-data.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { machineFiles } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
@@ -38,7 +38,10 @@ test('the build reads every section of the docs, the features page\'s parts and 
   for (const s of docs) assert.match(s.url, /^https:\/\/github\.com\/[^/]+\/rms-design-system-engine\/blob\/main\/(README\.md|docs\/[\w/.-]+\.md)#[a-z0-9-]+$/, s.url);
   // Every docs page is there, by its file.
   const files = new Set(docs.map((s) => sectionKey(s.url).split('#')[0]));
-  for (const f of readdirSync(join(ENGINE, 'docs')).filter((x) => x.endsWith('.md'))) assert.ok(files.has(`docs/${f}`), `docs/${f} is read`);
+  // Every docs page but the ones written for whoever changes the engine itself: those answer nothing a design system
+  // team asks, and a team was being handed the engine's own workflows and badges instead of an answer.
+  for (const f of readdirSync(join(ENGINE, 'docs')).filter((x) => x.endsWith('.md') && !MAINTAINER_DOCS.has(`docs/${x}`))) assert.ok(files.has(`docs/${f}`), `docs/${f} is read`);
+  for (const f of MAINTAINER_DOCS) assert.ok(!files.has(f), `${f} is left out: it is the engine's own upkeep, not a system's`);
   // The features page's parts, by the names its table gives them, each with its stage and its checks as the page counts them.
   const page = read('docs/features.md');
   const rows = [...page.matchAll(/^\| \[(.+?)\]\(#.+?\) \|.*\| ([^|]+?) \|$/gm)].map((m) => [m[1], m[2]]);

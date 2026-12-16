@@ -169,5 +169,29 @@ export function engineQuestions(A) {
     ["Como registo uma decisão?", { lead: /^Escolhe uma resposta em tudo o que o centro de controlo/ }],
     ["Como construo um componente no Figma?", { lead: /constrói um componente no Figma/ }],
     ["Conta-me uma piada", { lead: /não vou adivinhar/ }],
+
+    // One vocabulary for the checks. A check, a gate, a guardrail, a safeguard and "deterministic" are the same thing
+    // said in different words, so each lands on the same answer, and a generic one asks the engine's own count rather
+    // than the parity part's, whose docs happen to call its checks gates (the owner's, 15 December 2026).
+    ["guardrails", { lead: /^What do you want to know about the checks/ }],
+    ["safeguards", { lead: /^What do you want to know about the checks/ }],
+    ["deterministic", { lead: /^What do you want to know about the checks/ }],
+    ["How many deterministic gates are used in the system?", { lead: new RegExp(`The engine runs ${total} deterministic checks`) }],
+    ["How many guardrails does the engine have?", { lead: new RegExp(`The engine runs ${total} deterministic checks`) }],
+    ["How many safeguards does the engine have?", { lead: new RegExp(`The engine runs ${total} deterministic checks`) }],
+    // The part-sized counts still answer for the part named, so the one vocabulary never flattens them.
+    ["How many parity checks are there?", { lead: new RegExp(`Measure Figma-code parity runs ${part('Measure Figma-code parity').n}\\b`) }],
+
+    // Nothing typed is not a question: no answer at all, never "I don’t know this one" over an empty field.
+    ["", { lead: /^$/ }],
+    ["   ", { lead: /^$/ }],
+
+    // A docs table that numbers its rows is quoted without the number: "3: Token values match Figma" is not a sentence.
+    ["How much of Figma matches the code?", { not: /^\d+: / }],
+
+    // The pages written for whoever changes the engine itself never answer a question about a design system: a team
+    // asking about its own components was being handed the engine's workflows, badges and OpenSSF score.
+    ["What tokens does a component read?", { not: /badges\.yml|OpenSSF|scorecard\.yml/ }],
+    ["How complex is our system?", { not: /badges\.yml|OpenSSF|scorecard\.yml/ }],
   ];
 }

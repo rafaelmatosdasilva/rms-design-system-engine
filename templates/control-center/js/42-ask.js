@@ -134,6 +134,18 @@
     })[0];
     return best ? [fams[best].slice(0, 2).join(' or ') + '?'] : [];
   }
+  // Whether a question names one of the system's own components, asked of the data itself. findComponents reads DOCS,
+  // which is filled by fetching each component's own page, so a guard built on it answers "no" for any component whose
+  // page has not been read yet - and a question about that component was then answered about the whole system
+  // (the owner's, 15 December 2026).
+  function namesAComponent(q) {
+    var hay = ' ' + String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    return (D.components || []).some(function (c) {
+      if (!c || !c.name) return false;
+      var forms = [String(c.name).toLowerCase(), splitName(c.name)];
+      return forms.some(function (f) { return f.length >= 3 && hay.indexOf(' ' + f + ' ') >= 0; });
+    });
+  }
   function compByName(t) {
     if (!D) return null; var k = String(t).toLowerCase();
     return D.components.find(function (c) { return c.name.toLowerCase() === k; }) || null;
@@ -394,7 +406,8 @@
     var PTw = LANG === 'pt';
     return html + '<p class="cc-ask-when">' + (PTw ? 'Última verificação: ' : 'Latest check: ') + esc(whenOf(at)) + '.</p>';
   }
-  function answer(q0) { return stampWhen(capText(shape(prose(answerPick(q0))), q0)); }
+  // Nothing typed is not a question: no answer at all, never "I don’t know this one" over an empty field.
+  function answer(q0) { return String(q0 == null ? '' : q0).trim() ? stampWhen(capText(shape(prose(answerPick(q0))), q0)) : ''; }
   function answerPick(q0) {
     var html = answerCore(q0), lq = String(q0).toLowerCase();
     var guess = /won’t guess|don’t have a written answer/.test(html) || (/^(<p class="cc-ask-sub[^>]*>[\s\S]*?<\/p>)?<p class="cc-ask-lead">Use <a /.test(html) && !/\b(which|what) (component|one|button|card|input|field|chip|tab)\b|\bcomponents? (for|to)\b|\bshould i use\b|\bwhat do i use\b|\bshow\b|\bdisplay\b|\bpick\b|\bchoose\b/.test(lq));
@@ -425,8 +438,10 @@
       q = lqa;
       note += '<p class="cc-ask-sub cc-ask-read">' + (LANG === 'pt' ? 'Sobre ' + esc(wasSubj) + ', da tua pergunta anterior.' : 'About the ' + esc(wasSubj) + ', from your last question.') + '</p>';
     }
-    // A topic alone ("checks", "gates") is no question: ask back what about it, with the usual questions to pick
-    if (/^\s*(the |our |all )?(checks?|gates?|rules?|verifica\w*|regras?)\s*\??\s*$/.test(lqa)) {
+    // A topic alone ("checks", "gates") is no question: ask back what about it, with the usual questions to pick.
+    // One vocabulary for all of them: a check, a gate, a guardrail, a safeguard and "deterministic" are the same thing
+    // said in different words, so each one lands on the same answer (the owner's, 15 December 2026).
+    if (/^\s*(the |our |all )?(checks?|gates?|guard ?rails?|safe ?guards?|deterministic|rules?|verifica\w*|regras?|prote\w*)\s*\??\s*$/.test(lqa)) {
       var PTq = LANG === 'pt';
       return note + '<p class="cc-ask-lead">' + (PTq ? 'O que queres saber sobre as verificações?' : 'What do you want to know about the checks?') + '</p>' +
         follow(PTq ? ['Quantas verificações tem o motor?', 'Quais são as verificações que mais falham?', 'Quando correm as verificações?'] : ['How many checks does the engine have?', 'Which checks fire the most?', 'When do the checks run?']);
@@ -451,6 +466,10 @@
       var tka = tokenAnswer('--' + namedTok.var.replace(/^--/, ''), null); if (tka) return note + tka;
     }   // a token named by its full path
     if (/\btokens?\b/.test(lqa) && /\b(ai|llm|burn\w*|spen[dt]|prompts?|model)\b/.test(lqa) && !/\b(design|css|colou?r|spacing)\b/.test(lqa)) { var aiD = docsRetrieve(q); if (docsStrong(aiD)) return note + renderSection(aiD, aiD.top); return note + noneAnswer(q, []); }
+    // What the checks are, counted from the engine's own code, beats any section of the docs that happens to use
+    // one of their words: the parity part's docs call its checks gates, and "how many deterministic gates" was
+    // answered with that part's 25 rather than the engine's own count (the owner's, 15 December 2026).
+    if (/\bhow many\b.*\b(checks?|rules?|tests?|gates?|guard ?rails?|safe ?guards?)\b|\b(checks?|rules?|gates?|guard ?rails?|safe ?guards?) count\b|\bnumber of (checks|rules|tests|gates|guard ?rails|safe ?guards)\b|\bdeterministic\b|\bcount of (checks|gates|guard ?rails|safe ?guards)\b/.test(lqa) && !/\b(fail|failing|failed|pass|passing|open|broken)\b/.test(lqa)) { var ca = checksAnswer(lqa); if (ca) return note + ca; }
     var xa = extraAnswer(lqa, q); if (xa) return note + xa;
     var ct = countAnswer(lqa); if (ct) return note + ct;
     var df = dataFactAnswer(lqa, q); if (df) return note + df;
@@ -497,7 +516,6 @@
     }
     if (/\bdeprecat/.test(lqa) && /\b(release|recent|recently|last|lately|new|anything)\b/.test(lqa) && !/\btokens?\b/.test(lqa)) return note + deprecationsAnswer();
     // How many checks the engine runs: the counts its features page gives each part
-    if (/\bhow many\b.*\b(checks?|rules?|tests?|gates?)\b|\b(checks?|rules?) count\b|\bnumber of (checks|rules|tests)\b|\bdeterministic\b|\bcount of checks\b/.test(lqa) && !/\b(fail|failing|failed|pass|passing|open|broken)\b/.test(lqa)) { var ca = checksAnswer(lqa); if (ca) return note + ca; }
     // The system's version, however it is asked
     if (/\b(what|which) (system )?version\b.*\b(system|we|our|ds|library|product|run|runs)\b|\bversion (are|do) we\b|\bversion does (my|our|the) product\b/.test(lqa) && !/\b(node|engine|git|npm|figma)\b/.test(lqa)) { var sv = systemDataAnswer('what is the latest version', 'what is the latest version', []); if (sv) return note + sv; }
     // A number question about the engine or the docs ("what node version", "how many checks"): the fact, unless it names a component outright
@@ -604,7 +622,9 @@
     }
     if (has(q, /\bdecid|\bdecision|\bagreed|\bruled out|\bturned down|\bwhy (did|do) we\b/)) { var dd = decisionAnswer(q); if (dd) return dd; }
     if (c) return componentAnswer(q, c);
-    if (!NOTJOB.test(q) && has(q, /\bstatus\b|\bhow many (components|issues|tasks|things)\b|\bprogress\b|\boverall\b|\bhealth\b|\bmissing\b|\bopen tasks?\b|\bto ?do\b|\bhow (is|are) (we|the system)\b|\bwhat needs\b/)) return statusAnswer(q);
+    // Asking for the system in one breath - a summary, an overview, what to tell a director, what a newcomer should
+    // read - is the status question in other words, and each of those was being refused (the owner's, 15 December 2026).
+    if (!NOTJOB.test(q) && has(q, /\bstatus\b|\bhow many (components|issues|tasks|things)\b|\bprogress\b|\boverall\b|\bhealth\b|\bmissing\b|\bopen tasks?\b|\bto ?do\b|\bhow (is|are) (we|the system)\b|\bwhat needs\b|\bsummar\w*|\boverview\b|\binventory\b|\belevator pitch\b|\bwhat (is|s) in the system\b|\bonboard\w*|\bnew (designer|developer|joiner|starter)\b|\btell (our|my|a) (director|manager|lead|boss)\b|\bfor a director\b|\bhow are we doing\b/)) return statusAnswer(q);
     if (has(q, /\baccessib|\bwcag\b|\ba11y\b|\bscreen reader\b|\bkeyboard\b|\bcontrast\b/)) return a11ySystemAnswer();
     return whichAnswer(q);
   }
@@ -708,6 +728,74 @@
       out += '<p class="cc-ask-lead">The latest changes to ' + pillLink(c.name) + '.</p>' + key(list(log.map(function (l) { return l.replace(/^(\d{4}-\d\d-\d\d)T[^ ]+ /, '$1 · '); }), 3));
       return out + from(c, section);
     }
+    // What the page holds about this one component, each asked of the data and never of its written guidance: how
+    // much it is used, what it is made of, the tokens it reads and how complex it is. Without these a question such
+    // as "how many instances of X are there" fell through to "There is no written guidance for X yet", which answers
+    // a question nobody asked (the owner's, 15 December 2026).
+    var usesOf = (comp.usage || []), ctrls = (comp.controls || []), ownT = (comp.allTokens || comp.tokens || []);
+    // How much it is used, and where: the products whose code has it, and the components built from it.
+    if (has(q, /\b(instances?|used|usage|uses|who uses|appears?|appear in|how many times|how often|depends? on|depend|rely|relies|breaks? if|delete|remove|risky|risk of|affects?|impact)\b/) && !has(q, /\bhow (do|should) i use\b|\bwhen (to|should)\b|\bnot to use\b/)) {
+      var inner = (D.components || []).filter(function (x) { return (x.uses || []).indexOf(c.name) >= 0; }).map(function (x) { return x.name; });
+      var nProd = usesOf.length, nIn = inner.length;
+      section = 'Where it is used';
+      if (!nProd && !nIn) out += '<p class="cc-ask-lead">No use of ' + pillLink(c.name) + ' is recorded here.</p>'
+        + '<p class="cc-ask-key cc-ask-sub">The products a control center reads are the ones its setup names: with none named, nothing is counted.</p>';
+      else {
+        var bits = [];
+        if (nProd) bits.push(nProd + (nProd === 1 ? ' product' : ' products'));
+        if (nIn) bits.push(nIn + (nIn === 1 ? ' component' : ' components') + ' of the system');
+        out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' is used by ' + bits.join(' and ') + '.</p>';
+        if (nProd) out += key('<div class="cc-ask-pills">' + usesOf.map(function (u) { return pill(typeof u === 'string' ? u : (u.name || u.product || String(u))); }).join('') + '</div>');
+        if (nIn) out += '<h4>Components built from it</h4><div class="cc-ask-pills">' + inner.map(pillLink).join('') + '</div>';
+      }
+      return out + from(c, section);
+    }
+    // Its variants: the options the Playground can set, which is what a variant is here.
+    if (has(q, /\bvariants?\b|\bhow many (options|states|sizes)\b|\bwhat (options|variants|states)\b/)) {
+      section = 'Its variants';
+      var opts = ctrls.filter(function (x) { return x && (x.values || x.options || x.type === 'VARIANT'); });
+      var nOpt = opts.length || ctrls.length;
+      if (!nOpt) out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' has no variants recorded.</p>';
+      else {
+        out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' has ' + nOpt + (nOpt === 1 ? ' variant' : ' variants') + '.</p>';
+        out += '<dl class="cc-ask-kv cc-ask-key">' + (opts.length ? opts : ctrls).map(function (x) {
+          var vs = x.values || x.options || []; if (typeof vs === 'string') vs = vs.split(/,\s*/);
+          return '<dt>' + pill(x.label || x.prop || x.name || '') + '</dt><dd>' + (vs.length ? vs.map(function (v) { return pill(typeof v === 'string' ? v : (v.label || v.value || String(v))); }).join(' ') : esc(x.type || 'on or off')) + '</dd>';
+        }).join('') + '</dl>';
+      }
+      return out + from(c, section);
+    }
+    // The tokens it reads, from the page's own list for it.
+    if (has(q, /\btokens?\b|\bvariables?\b|\bwhat colou?r\b|\bwhich colou?r\b/)) {
+      section = 'Its tokens';
+      if (!ownT.length) out += '<p class="cc-ask-lead">No token of its own is recorded for ' + pillLink(c.name) + '.</p>';
+      else {
+        out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' reads ' + ownT.length + (ownT.length === 1 ? ' token' : ' tokens') + '.</p>';
+        out += key('<div class="cc-ask-pills">' + ownT.slice(0, 24).map(function (t) { return pill(t.figma || t.var || String(t)); }).join('') + '</div>')
+          + (ownT.length > 24 ? '<p class="cc-ask-more">and ' + (ownT.length - 24) + ' more on its page.</p>' : '');
+      }
+      return out + from(c, section);
+    }
+    // How complex it is, counted the way the system-wide answer counts it, so the two never disagree.
+    if (has(q, /\bcomplex\w*|\bcomplicated\b|\bsimple\b|\bhow big\b|\btoo much\b/)) {
+      section = 'How complex it is';
+      var nPr = ((comp.props && comp.props.length ? comp.props : (comp.api && comp.api.props && comp.api.props.length ? comp.api.props : ctrls)) || []).length;
+      var nUs = (comp.uses || []).length, nTk = ownT.length, tot = nPr + nUs + nTk;
+      var bits2 = [];
+      if (nPr) bits2.push(nPr + (nPr === 1 ? ' prop' : ' props'));
+      if (nUs) bits2.push(nUs + (nUs === 1 ? ' component' : ' components') + ' inside');
+      if (nTk) bits2.push(nTk + (nTk === 1 ? ' token' : ' tokens') + ' of its own');
+      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (tot ? ' counts ' + tot + ': ' + (bits2.length > 1 ? bits2.slice(0, -1).join(', ') + ' and ' + bits2[bits2.length - 1] : bits2[0]) + '.' : ' has nothing recorded to count: no props, no components inside and no tokens of its own.') + '</p>';
+      out += '<p class="cc-ask-key cc-ask-sub">Counted as its props, the components it is built with and its own tokens, added up.</p>';
+      return out + from(c, section);
+    }
+    // Whether it is written up, answered as a yes or a no rather than with the guidance itself.
+    if (has(q, /\b(is|are) it documented\b|\bdocumented\b|\bhas (it )?(docs|documentation)\b/)) {
+      section = 'What it is for';
+      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (c.forWhat ? ' is documented.' : ' has no written guidance yet.') + '</p>'
+        + (c.forWhat ? '<p class="cc-ask-key">' + inline(sentence1(c.forWhat)) + '</p>' : '');
+      return out + from(c, section);
+    }
     // Default: what it is and when to use it.
     section = 'What it is for';
     out += '<p class="cc-ask-lead">' + inline(sentence1(c.forWhat) || ('There is no written guidance for ' + c.name + ' yet.')) + '</p>';
@@ -759,22 +847,48 @@
   // components by the other components built from them and the products whose code has them.
   function usageAnswer(lq) {
     var PT = LANG === 'pt', T = function (en, pt) { return PT ? pt : en; }, code = function (n) { return '<code>' + esc(n) + '</code>'; };
-    var MOST = /\b(most|more|popular|frequent\w*|often|top|widely)\b/, LEAST = /\b(least|less|never|not|unused|rarely|nobody)\b/;
-    var USE = /\b(used|use|uses|using|usage)\b|\bpopular\b/;
+    var MOST = /\b(most|more|popular|frequent\w*|often|top|widely)\b/, LEAST = /\b(least|less|never|not|unused|rarely|nobody|dead|retire\w*|orphan\w*|dormant|drop|delete|remove|zero)\b|n[o’']t\b|\bno (usage|use|users?|products?)\b/;
+    // "unused components" and "dead components" are usage questions too: \bused\b never matches inside "unused", so
+    // the unused answer below sat unreachable and a docs section answered instead (the owner's, 15 December 2026).
+    var USE = /\b(used|use|uses|using|usage|unused|orphan\w*|dead|idle|retire\w*|adopt\w*|dormant)\b|\bpopular\b|\bnobody\b|\bno one\b/;
     var p = (D.productList || []);
     if (/\bhow many components\b/.test(lq) && !/\b(match|guidance|issue|missing|built|documented)\b/.test(lq)) {
       // The count the menu shows: a part of another (table/row) is its component's, never one of its own (15 December 2026).
       var nComp = shownComponents().length;
-      return '<p class="cc-ask-lead">' + T(esc(D.title) + ' has ' + nComp + ' components.', esc(D.title) + ' tem ' + nComp + ' componentes.') + '</p>';
+      return '<p class="cc-ask-lead">' + T(esc(SYS) + ' has ' + nComp + ' components.', esc(SYS) + ' tem ' + nComp + ' componentes.') + '</p>';
     }
     if (/\bhow many (tokens|variables)\b/.test(lq)) {
-      return '<p class="cc-ask-lead">' + T(esc(D.title) + ' has ' + D.allVars.length + ' tokens.', esc(D.title) + ' tem ' + D.allVars.length + ' tokens.') + '</p><p class="cc-ask-key">' +
+      return '<p class="cc-ask-lead">' + T(esc(SYS) + ' has ' + D.allVars.length + ' tokens.', esc(SYS) + ' tem ' + D.allVars.length + ' tokens.') + '</p><p class="cc-ask-key">' +
         T((D.usedTokens || []).length + ' of them are used in the code.', (D.usedTokens || []).length + ' deles são usados no código.') + '</p>';
     }
     if (/\bproducts?\b/.test(lq) && MOST.test(lq) && /\bcomponents?\b/.test(lq) && p.length) {
       var ps = p.slice().sort(function (a, b) { return (b.components || []).length - (a.components || []).length; });
       return '<p class="cc-ask-lead">' + T(esc(ps[0].name) + ' uses the most components: ' + (ps[0].components || []).length + '.', esc(ps[0].name) + ' usa mais componentes: ' + (ps[0].components || []).length + '.') + '</p>' +
         (p.length === 1 ? '<p class="cc-ask-key">' + T('It is the only product connected so far.', 'É o único produto ligado até agora.') + '</p>' : '');
+    }
+    // Which components read a named token, read from each component's own token list. Asked constantly ("which
+    // components use <token>", "what breaks if I change it") and answered, until now, by a docs section on how to
+    // build a component (the owner's, 15 December 2026).
+    if (/\bcomponents?\b/.test(lq) && (D.allVars || []).length) {
+      // The token is found by matching the question's words against the system's own token names, never by the shape
+      // of what was typed: people write bc-space-s as often as --bc-space-s or space/s (the owner's, 15 December 2026).
+      var norm = function (x) { return String(x || '').toLowerCase().replace(/^--/, '').replace(/[^a-z0-9]/g, ''); };
+      var hay = norm(lq), want = null, target = null;
+      (D.allVars || []).forEach(function (v) {
+        [v.var, v.figma].forEach(function (nm) {
+          if (!nm) return; var n = norm(nm);
+          if (n.length >= 5 && hay.indexOf(n) >= 0 && (!target || n.length > target.length)) { target = n; want = nm; }
+        });
+      });
+      if (target) {
+        var readers = (D.components || []).filter(function (c) {
+          var ts = (c.allTokens || c.tokens || []).concat(((c.ownTokens || {}).colors || []), ((c.ownTokens || {}).sizes || []));
+          return ts.some(function (t) { return norm(t && (t.var || t.figma || t)) === target; });
+        }).map(function (c) { return c.name; });
+        if (readers.length) return '<p class="cc-ask-lead">' + readers.length + (readers.length === 1 ? ' component reads ' : ' components read ') + code(want) + '.</p>' +
+          '<div class="cc-ask-pills cc-ask-key">' + readers.map(pillLink).join('') + '</div>';
+        return '<p class="cc-ask-lead">' + T('No component here is recorded as reading ' + code(want) + '.', 'Nenhum componente aqui está registado a ler ' + code(want) + '.') + '</p>';
+      }
     }
     // The most complex component: counted, and the count said, from what the data holds of each (its props, the
     // components it is built with, its own tokens), never a guess (the owner's, 15 December 2026).
@@ -798,6 +912,35 @@
           '<p class="cc-ask-key">' + T('Counted as its props, the components it is built with and its own tokens, added up.', 'Contado como os seus props, os componentes com que é feito e os seus tokens próprios, somados.') + '</p>';
       }
       return '<p class="cc-ask-lead">' + T('None stands out: no component here has props, components inside or tokens of its own recorded yet.', 'Nenhum se destaca: nenhum componente tem ainda props, componentes dentro ou tokens próprios registados.') + '</p>';
+    }
+    // "What components do we have", "list every component", "component count": the plainest question a team asks, and
+    // it was being answered with a docs section on how to build one (the owner's, 15 December 2026).
+    if (/\bcomponents?\b/.test(lq) && /\b(list|all|every|inventory|count|how many|what)\b/.test(lq)
+      && !/\b(most|least|unused|complex|used|use|using|match|figma|accessib|document|prop|token|deprecat|miss|differ|detach|page|screen|for a|for the|to show|to display|should i|how do i|how to)\w*/.test(lq)) {
+      var allC = shownComponents();
+      if (allC.length) return '<p class="cc-ask-lead">' + T(esc(SYS) + ' has ' + allC.length + (allC.length === 1 ? ' component.' : ' components.'), esc(SYS) + ' tem ' + allC.length + (allC.length === 1 ? ' componente.' : ' componentes.')) + '</p>' +
+        '<div class="cc-ask-pills cc-ask-key">' + allC.slice(0, 60).map(pillLink).join('') + '</div>' + (allC.length > 60 ? '<p class="cc-ask-more">and ' + (allC.length - 60) + ' more on the Components page.</p>' : '');
+    }
+    // Ranked by how many props each takes: asked as "which components have the most props" and, until now, answered
+    // with a docs section (the owner's, 15 December 2026).
+    if (/\bprops?\b|\boptions?\b|\bparameters?\b/.test(lq) && /\bcomponents?\b/.test(lq) && (MOST.test(lq) || LEAST.test(lq))) {
+      var shownP = shownComponents();
+      var pr = (D.components || []).filter(function (c) { return shownP.indexOf(c.name) >= 0; }).map(function (c) {
+        return { name: c.name, n: ((c.props && c.props.length ? c.props : (c.api && c.api.props && c.api.props.length ? c.api.props : c.controls)) || []).length };
+      }).filter(function (x) { return x.n; }).sort(function (a, b) { return (LEAST.test(lq) && !MOST.test(lq) ? a.n - b.n : b.n - a.n) || a.name.localeCompare(b.name); });
+      if (pr.length) {
+        var nP = askedCount(lq), many = LEAST.test(lq) && !MOST.test(lq) ? 'fewest' : 'most';
+        return '<p class="cc-ask-lead">' + T(code(pr[0].name) + ' takes the ' + many + ' props: ' + pr[0].n + '.', code(pr[0].name) + ' é o que recebe ' + (many === 'most' ? 'mais' : 'menos') + ' props: ' + pr[0].n + '.') + '</p>' +
+          chartUl(pr.slice(0, nP > 1 ? nP : 6).map(function (x) { return { h: code(x.name), n: x.n }; }));
+      }
+      return '<p class="cc-ask-lead">' + T('No component here has props recorded.', 'Nenhum componente tem props registados.') + '</p>';
+    }
+    // Which components the team retired, read from each one's status.
+    if (/\bdeprecat\w*|\bretired?\b|\bsuperseded\b|\bobsolet\w*/.test(lq) && /\bcomponents?\b/.test(lq) && !/\bhow (do|can) i\b|\bhow to\b|\bprocess\b/.test(lq)) {
+      var dep = (D.components || []).filter(function (c) { return /deprecat|retired|superseded/i.test(String(c.status || '')); });
+      if (!dep.length) return '<p class="cc-ask-lead">' + T('No component in ' + esc(SYS) + ' is marked deprecated.', 'Nenhum componente do ' + esc(SYS) + ' está marcado como descontinuado.') + '</p>';
+      return '<p class="cc-ask-lead">' + T(dep.length + (dep.length === 1 ? ' component is' : ' components are') + ' deprecated.', dep.length + (dep.length === 1 ? ' componente está descontinuado' : ' componentes estão descontinuados') + '.') + '</p>' +
+        '<div class="cc-ask-pills cc-ask-key">' + dep.map(function (c) { return pillLink(c.name); }).join('') + '</div>';
     }
     if (!USE.test(lq) || !(MOST.test(lq) || LEAST.test(lq))) return '';
     // "The most used checks" are the checks that fire most, answered there, never the most used components (15 December 2026).
@@ -829,7 +972,10 @@
       var names = (D.components || []).map(function (c) { return c.name; });
       if (MOST.test(lq) && !LEAST.test(lq)) {
         var top = Object.keys(by).filter(function (n) { return names.indexOf(n) >= 0; }).sort(function (a, b) { return by[b] - by[a]; });
-        if (!top.length) return '';
+        // Nothing to rank is an answer, not a gap: returning nothing here let a docs section about building a new
+        // component answer "what is our most used component" (the owner's, 15 December 2026).
+        if (!top.length) return '<p class="cc-ask-lead">' + T('No component here is used by another, and no product is connected, so there is nothing to rank.', 'Nenhum componente aqui é usado por outro, e nenhum produto está ligado, por isso não há nada para ordenar.') + '</p>' +
+          '<p class="cc-ask-key cc-ask-sub">' + T('The products a control center counts are the ones its setup names.', 'Os produtos que um centro de controlo conta são os que a sua configuração nomeia.') + '</p>';
         var nC = askedCount(lq);
         return '<p class="cc-ask-lead">' + (nC > 1 ? T('The ' + Math.min(nC, top.length) + ' most used components, by how many others are built with each:', 'Os ' + Math.min(nC, top.length) + ' componentes mais usados, por quantos outros são feitos com cada um:') : T(code(top[0]) + ' is the most used component: ' + by[top[0]] + ' other components are built with it.', code(top[0]) + ' é o componente mais usado: ' + by[top[0]] + ' outros componentes são feitos com ele.')) + '</p>' +
           (nC === 1 ? '' : chartUl(top.slice(0, nC > 1 ? nC : 6).map(function (n) { return { h: code(n), n: by[n] }; }))) +
@@ -899,7 +1045,7 @@
         var exact = hit.filter(function (n) { var b = bag(n); return want.every(function (w) { return b.indexOf(w) >= 0 || /^(flag|flags|currency|swiss|franc)$/.test(w); }); });
         var show = exact.length ? exact : hit;
         if (show.length) return lead(T('Yes: ' + show.map(code).join(' '), 'Sim: ' + show.map(code).join(' ')));
-        return lead(T('No icon in ' + esc(D.title) + ' matches that.', 'Nenhum ícone do ' + esc(D.title) + ' corresponde a isso.'));
+        return lead(T('No icon in ' + esc(SYS) + ' matches that.', 'Nenhum ícone do ' + esc(SYS) + ' corresponde a isso.'));
       }
     }
     // About one component: what it emits, a limit it lacks, whether it is only in Figma
@@ -1044,12 +1190,12 @@
       if (nK > 1) {
         var pool = []; have.forEach(function (f) { f.L.forEach(function (x) { pool.push({ f: f, x: x }); }); }); pool.sort(function (a, b) { return b.x.n - a.x.n; });
         var shownK = pool.slice(0, nK);
-        return lead(T('The ' + shownK.length + ' checks that fire most on ' + esc(D.title || 'this system') + ':', 'As ' + shownK.length + ' verificações que mais disparam em ' + esc(D.title || 'este sistema') + ':')) +
+        return lead(T('The ' + shownK.length + ' checks that fire most on ' + esc(SYS) + ':', 'As ' + shownK.length + ' verificações que mais disparam em ' + esc(SYS) + ':')) +
           chartUl(shownK.map(function (p) { return { h: '<strong>' + T(p.f.en, p.f.pt) + '</strong> · ' + esc(p.x.t).replace(/\.$/, ''), n: p.x.n, c: p.x.of ? p.x.n + T(' of ', ' de ') + p.x.of : p.x.n }; })) +
           (shownK.length < nK ? key(T('Only ' + pool.length + ' checks found something in their latest run.', 'Só ' + pool.length + ' verificações encontraram algo na última corrida.')) : '') +
           (other ? key(other) : '') + footFor(have.map(function (f) { return f.id; }));
       }
-      return lead(T('The checks that fire most on ' + esc(D.title || 'this system') + ', by feature. Each bar is that check’s share of its feature’s findings.', 'As verificações que mais disparam em ' + esc(D.title || 'este sistema') + ', por funcionalidade. Cada barra é a parte dessa verificação nos resultados da sua funcionalidade.')) +
+      return lead(T('The checks that fire most on ' + esc(SYS) + ', by feature. Each bar is that check’s share of its feature’s findings.', 'As verificações que mais disparam em ' + esc(SYS) + ', por funcionalidade. Cada barra é a parte dessa verificação nos resultados da sua funcionalidade.')) +
         chartUl(have.map(function (f) { var all = f.L.reduce(function (a, x) { return a + x.n; }, 0) || 1, x = f.L[0], pc = Math.round(x.n / all * 100);
           return { h: '<strong>' + T(f.en, f.pt) + '</strong> · ' + esc(x.t).replace(/\.$/, ''), n: x.n, max: all, c: (x.of ? x.n + T(' of ', ' de ') + x.of : x.n) + ' · ' + pc + '%' }; })) + (other ? key(other) : '') + footFor(have.map(function (f) { return f.id; }));
     }
@@ -1200,7 +1346,7 @@
     if (!asksCount && !asksList) return '';
     if (/\b(burn\w*|spen[dt]|cost|edits?|ai|llm|prompts?|model)\b/.test(lq) && /\btokens?\b/.test(lq)) return '';   // AI tokens, not design tokens
     if (/\b(checks?|gates?|rules?|tests?|criteria|times|people|users|hours|days|steps)\b|\b(most|least|more|fewer|each|per)\b|\bwhich component|\bshould i use\b|\bwhat do i use\b/.test(lq)) return '';
-    var PT = LANG === 'pt', T = function (en, pt) { return PT ? pt : en; }, title = esc(D.title || 'The system');
+    var PT = LANG === 'pt', T = function (en, pt) { return PT ? pt : en; }, title = esc(SYS);
     var code = function (n) { return '<code>' + esc(n) + '</code>'; };
     var vars = D.allVars || [], words = lq.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/);
     var sing = function (w) { return w.replace(/ies$/, 'y').replace(/(ses|xes)$/, function (m) { return m.slice(0, -2); }).replace(/s$/, ''); };
@@ -1211,8 +1357,11 @@
     words.forEach(function (w0) { var w = sing(w0), ty = TYPE[w0] || TYPE[w]; if (!type && ty) type = ty; if (!seg && !ty && (segs[w] || segs[w0])) seg = segs[w] || segs[w0]; if (!coll && colls[w] && /\bcollection|mode\b/.test(lq)) coll = colls[w]; });
     if (/\bprimitive/.test(lq)) seg = segs.primitives || seg;
     var tokenish = type || seg || coll || /\b(tokens?|variables?)\b/.test(lq);
-    // The system's own lists, when no token group is named
-    if (!seg && !coll && !(type && type !== 'typography')) {
+    // The system's own lists, when no token group is named and no component is named: "how many products use X" is
+    // a question about X, and answering it with the system's own total said "0 products use Design system" to a
+    // question about a component (the owner's, 15 December 2026).
+    var namesComp = namesAComponent(lq) || findComponents(phrases(lq)).length > 0;
+    if (!seg && !coll && !(type && type !== 'typography') && !namesComp) {
       var L = [
         [/\bcomponents?\b/, function () { return [T(title + ' has ' + shownComponents().length + ' components.', 'O ' + title + ' tem ' + shownComponents().length + ' componentes.')]; }],
         [/\bicons?\b/, function () { return [T(title + ' has ' + (D.icons || []).length + ' icons.', 'O ' + title + ' tem ' + (D.icons || []).length + ' ícones.')]; }],
@@ -1223,7 +1372,7 @@
         [/\bproducts?\b/, function () { var p = D.productList || []; return [T(p.length + (p.length === 1 ? ' product uses ' : ' products use ') + title + '.', p.length + (p.length === 1 ? ' produto usa ' : ' produtos usam ') + 'o ' + title + '.'), p.map(function (x) { return x.name; })]; }],
         [/\bdecisions?\b/, function () { return [T(title + ' has ' + (D.decisions || []).length + ' decisions recorded.', 'O ' + title + ' tem ' + (D.decisions || []).length + ' decisões registadas.')]; }],
         [/\bcollections?\b/, function () { var k = Object.keys(colls).map(function (x) { return colls[x]; }); return [T('Its tokens are in ' + k.length + ' collections.', 'Os tokens estão em ' + k.length + ' coleções.'), k.map(function (x) { return x + ': ' + vars.filter(function (v) { return v.collection === x; }).length; })]; }],
-        [/\bmodes?\b/, function () { var m = D.modes || []; return [T(title + ' has ' + m.length + ' sets of modes.', 'O ' + title + ' tem ' + m.length + ' conjuntos de modos.'), m.map(function (x) { return x.label + ': ' + x.values.map(function (y) { return y.label; }).join(', '); })]; }]
+        [/\bmodes?\b/, function () { var m = D.modes || []; return [T(title + ' has ' + m.length + ' set' + (m.length === 1 ? '' : 's') + ' of modes.', 'O ' + title + ' tem ' + m.length + ' conjunto' + (m.length === 1 ? '' : 's') + ' de modos.'), m.map(function (x) { return x.label + ': ' + x.values.map(function (y) { return y.label; }).join(', '); })]; }]
       ];
       if (!tokenish) for (var i = 0; i < L.length; i++) if (L[i][0].test(lq)) { var r = L[i][1](); if (r) return '<p class="cc-ask-lead">' + r[0] + '</p>' + (r[1] && r[1].length ? '<ul class="cc-ask-key">' + r[1].map(function (x) { return '<li><span class="cc-ask-fact">' + esc(x) + '</span></li>'; }).join('') + '</ul>' : ''); }
       if (!tokenish) return '';
@@ -1363,11 +1512,13 @@
       var named = findComponents(phrases(lq)).map(function (d) { return d.name; });
       var w = m[3], f = named.length ? named : famOf(w); if (!f.length && m[4]) f = famOf(w + m[4].trim());
       if (f.length) return lead(T('Yes: ' + (f.length === 1 ? code(f[0]) + '.' : f.length + ' of them.'), 'Sim: ' + (f.length === 1 ? code(f[0]) + '.' : f.length + '.'))) + (f.length > 1 ? pills(f) : '');
-      if (/^[a-z]{4,}$/.test(w) && !/^(components?|versions?|something|anything|thing|ones?|options?|way|ways|new|news|updates?|support|plans?|that|this|those|these|them|such)$/.test(w)) return lead(T('No, ' + esc(D.title) + ' has no ' + esc(w) + '.', 'Não, o ' + esc(D.title) + ' não tem ' + esc(w) + '.'));
+      // Said back the way it was asked: "no date picker", never "no date" (the owner's, 15 December 2026).
+      var asked = w + (m[4] || '');
+      if (/^[a-z]{4,}$/.test(w) && !/^(components?|versions?|something|anything|thing|ones?|options?|way|ways|new|news|updates?|support|plans?|that|this|those|these|them|such)$/.test(w)) return lead(T('No, ' + esc(SYS) + ' has no ' + esc(asked) + '.', 'Não, o ' + esc(SYS) + ' não tem ' + esc(asked) + '.'));
     }
     // "How many buttons do we have?", "Show me all the input components"
     if ((m = lq.match(/\bhow many ([a-z]+?)s? (do we have|are there|exist)\b/)) && !/^(component|token|icon|product|decision|rule)$/.test(m[1])) {
-      var hm = famOf(m[1]); if (hm.length) return lead(T(esc(D.title) + ' has ' + hm.length + ' ' + esc(m[1]) + ' components.', 'O ' + esc(D.title) + ' tem ' + hm.length + ' componentes de ' + esc(m[1]) + '.')) + pills(hm);
+      var hm = famOf(m[1]); if (hm.length) return lead(T(esc(SYS) + ' has ' + hm.length + ' ' + esc(m[1]) + ' components.', 'O ' + esc(SYS) + ' tem ' + hm.length + ' componentes de ' + esc(m[1]) + '.')) + pills(hm);
     }
     if ((m = lq.match(/\b(show me|list|see) (all )?(the )?([a-z]+) components\b/))) {
       var sm = famOf(m[4]); if (sm.length) return lead(T(sm.length + ' ' + esc(m[4]) + ' components.', sm.length + ' componentes de ' + esc(m[4]) + '.')) + pills(sm);
@@ -1426,7 +1577,7 @@
     var wy = lq.match(/\bwhy (does|is|has|doesn'?t|isn'?t) (the |our |a )?([a-z]+) (have no|not have|have|has no|lack|missing|without|no)\b/);
     if (wy && !/^(engine|system|page|it|this|that)$/.test(wy[3])) {
       var wf = familyPick(wy[3]);
-      if (!wf) return lead(T(esc(D.title) + ' has no component called ' + esc(wy[3]) + '.', esc(D.title) + ' não tem nenhum componente chamado ' + esc(wy[3]) + '.'));
+      if (!wf) return lead(T(esc(SYS) + ' has no component called ' + esc(wy[3]) + '.', esc(SYS) + ' não tem nenhum componente chamado ' + esc(wy[3]) + '.'));
       var wd = (D.decisions || []).filter(function (d) { return JSON.stringify(d).indexOf(wf.d.name) >= 0 && d.why; })[0];
       ctx.comp = compByName(wf.d.name) || wf.d;
       if (!wd) return lead(T('No decision about ' + code(wf.d.name) + ' records why.', 'Nenhuma decisão sobre ' + code(wf.d.name) + ' regista porquê.')) + para(T('When your team decides, answer it in the control center and give the reason.', 'Quando a equipa decidir, responde no centro de controlo e dá o motivo.'));
@@ -1436,7 +1587,7 @@
     var wu = lq.match(/\bwhere (is|are) (the |a |our )?([a-z]+) used\b/);
     if (wu && !Object.keys(DOCS).some(function (n) { return n.toLowerCase() === wu[3]; })) {
       var fam = Object.keys(DOCS).filter(function (n) { return n.indexOf('/') < 0 && splitName(n).split(' ').indexOf(wu[3]) >= 0; });
-      if (fam.length > 1) return lead(T('Which ' + esc(wu[3]) + '? ' + esc(D.title) + ' has ' + fam.length + '.', 'Qual ' + esc(wu[3]) + '? ' + esc(D.title) + ' tem ' + fam.length + '.')) + follow(fam.slice(0, 6).map(function (n) { return T('Where is ' + n + ' used?', 'Onde é usado o ' + n + '?'); }));
+      if (fam.length > 1) return lead(T('Which ' + esc(wu[3]) + '? ' + esc(SYS) + ' has ' + fam.length + '.', 'Qual ' + esc(wu[3]) + '? ' + esc(SYS) + ' tem ' + fam.length + '.')) + follow(fam.slice(0, 6).map(function (n) { return T('Where is ' + n + ' used?', 'Onde é usado o ' + n + '?'); }));
     }
     if (/\bkept on purpose\b|\bkeep on purpose\b|\bkept differences\b/.test(lq) && D.differences) {
       var kp = D.differences.kept, kn = Array.isArray(kp) ? kp.length : +kp || 0;
@@ -1471,7 +1622,7 @@
   function designAnswer(lq, all, namedC) {
     var PT = LANG === 'pt', T = function (en, pt) { return PT ? pt : en; }, code = function (n) { return '<code>' + esc(n) + '</code>'; };
     var lead = function (t) { return '<p class="cc-ask-lead">' + t + '</p>'; }, para = function (t) { return '<p class="cc-ask-key">' + t + '</p>'; };
-    var comps = D.components || [], name = esc(D.title);
+    var comps = D.components || [], name = esc(SYS);
     if ((/\b(what|which) (font|typeface)\b|\bfont family\b|\btypeface\b/.test(lq) || /\bfont\b/.test(lq) && /\b(use|uses|using|system)\b/.test(lq)) && !/\bsize\b/.test(lq)) {
       var ff = (D.allVars || []).filter(function (v) { return /fontFamily/i.test(v.figma); })[0];
       if (ff) return lead(T(name + ' uses ' + esc(String(ff.values[0]).replace(/^./, function (m) { return m.toUpperCase(); })) + '.', name + ' usa ' + esc(String(ff.values[0]).replace(/^./, function (m) { return m.toUpperCase(); })) + '.')) + para(T('It is set by ' + code(ff.var) + '. The Typography page shows every text style.', 'É definida por ' + code(ff.var) + '. A página de Tipografia mostra cada estilo de texto.'));
@@ -1724,7 +1875,9 @@
     var ps = H.parts.filter(function (p) { return p.checks; }); if (!ps.length) return '';
     var url = function (p) { return 'https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/' + p.checks.link; };
     // One part named ("accessibility", "Figma library", "parity"): its own count
-    var words = lq.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 3 && !/^(many|checks?|does|engine|have|deterministic|rules?|tests?|there|what|which|runs?|with)$/.test(w); });
+    // The words that name the checks themselves never name a part: "deterministic gates" asks the engine's own count,
+    // not the parity part, whose docs happen to call its checks gates (the owner's, 15 December 2026).
+    var words = lq.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 3 && !/^(many|checks?|does|engine|have|deterministic|gates?|guard ?rails?|guardrails?|safeguards?|rules?|tests?|there|what|which|runs?|used|uses|system|with)$/.test(w); });
     var hit = ps.filter(function (p) { var n = p.name.toLowerCase(); return words.some(function (w) { return n.indexOf(w.replace(/s$/, '')) >= 0; }); });
     if (hit.length === 1) {
       var p = hit[0];
@@ -2162,11 +2315,11 @@
     }
     if (!hits.length) return null;
     var lt = q.toLowerCase(), lm = lt.match(/\b([a-z]+(?: [a-z]+)?) tokens\b/);
-    if (lm && /^(the|all|our|any|list|show|which|what|are|there|is|many|some|these|those)$/.test(lm[1].replace(/^(the|all|our|any|list|show|which|what|are|there|is)\s+/, ''))) lm = null;   // "what tokens…" is a question, not a kind of token
+    if (lm && /^(the|all|our|any|list|show|which|what|are|there|is|many|some|these|those)$/.test(lm[1].replace(/^(the|all|our|any|list|show|which|what|are|there|is|how|many|does|do|we|have|got)\s+/, ''))) lm = null;   // "what tokens…" is a question, not a kind of token
     if (lm && !direct && !hex && hits.length > 1 && !/\b(which|what) tokens? (should|do|for)\b|\bthe token\b/.test(lt)) {
-      var label = lm[1].replace(/^(the|all|our|any|list|show|which|what|are|there|is)\s+/, '');
+      var label = lm[1].replace(/^(the|all|our|any|list|show|which|what|are|there|is|how|many|does|do|we|have|got)\s+/, '');
       var shown = hits;
-      return '<p class="cc-ask-lead">' + esc(SYS) + ' has ' + hits.length + ' ' + esc(label) + ' tokens.</p><dl class="cc-ask-kv cc-ask-key">' + shown.map(function (v) { var ms = v.modes || ['Value'], vs = v.values || []; var one = vs.every(function (x) { return x === vs[0]; }); return '<dt>' + pill(v.var) + '</dt><dd>' + (one ? pill(vs[0] == null ? 'not set' : vs[0]) : ms.map(function (m, i) { return pill(vs[i] == null ? 'not set' : vs[i]) + ' ' + esc(m); }).join(', ')) + '</dd>'; }).join('') + '</dl>' + '<div class="cc-ask-from"><span>From the system’s tokens</span></div>';
+      return '<p class="cc-ask-lead">' + esc(SYS) + ' has ' + hits.length + ' ' + esc(label) + (hits.length === 1 ? ' token.' : ' tokens.') + '</p><dl class="cc-ask-kv cc-ask-key">' + shown.map(function (v) { var ms = v.modes || ['Value'], vs = v.values || []; var one = vs.every(function (x) { return x === vs[0]; }); return '<dt>' + pill(v.var) + '</dt><dd>' + (one ? pill(vs[0] == null ? 'not set' : vs[0]) : ms.map(function (m, i) { return pill(vs[i] == null ? 'not set' : vs[i]) + ' ' + esc(m); }).join(', ')) + '</dd>'; }).join('') + '</dl>' + '<div class="cc-ask-from"><span>From the system’s tokens</span></div>';
     }
     var t = hits[0];
     var modes = t.modes || ['Value'], vals = t.values || [];
@@ -2264,8 +2417,10 @@
       }).join('') + '</ul>';
       return out + foot('From the Products page');
     }
-    // Which products use the system
-    if (!all.length && /\b(which|what|how many) products\b|\bwho uses (the|our) (system|design system|library)\b|\badoption\b/.test(lq)) {
+    // Which products use the system - never when the question names one of its components, which is a question about
+    // that component: "how many products use <component>" was answered "2 products use <the system>", a different
+    // number about a different thing (the owner's, 15 December 2026).
+    if (!all.length && !namesAComponent(lq) && !findComponents(phrases(lq)).length && (/\b(which|what|how many) products\b|\bwho uses (the|our) (system|design system|library)\b|\badoption\b/.test(lq))) {
       if (!prods.length) return '<p class="cc-ask-lead">No products are connected yet.</p>' + foot('From the Products page');
       var out2 = '<p class="cc-ask-lead">' + (prods.length === 1 ? '1 product uses ' : prods.length + ' products use ') + esc(SYS) + '.</p><ul class="cc-ask-key">';
       out2 += prods.map(function (p) {
@@ -2291,7 +2446,15 @@
       if (!modes.length && !br.length) return '';
       var th = modes.find(function (m) { return m.colour; });
       var bp = modes.find(function (m) { return !m.colour; });
-      var lead = /\bbreakpoints?\b|\bscreen sizes?\b/.test(lq) && bp ? esc(SYS) + ' has ' + bp.values.length + ' breakpoints: ' + bp.values.map(function (v) { return v.label; }).join(', ') + '.' : /\bbrands?\b/.test(lq) && br.length ? esc(SYS) + ' has ' + br.length + ' brands: ' + br.map(function (b) { return b.name; }).join(', ') + '.' : th ? 'Yes. ' + esc(SYS) + ' has ' + th.values.map(function (v) { return v.label; }).join(' and ') + ' themes.' : esc(SYS) + ' has ' + modes.length + ' sets of modes.';
+      // Asked about breakpoints or brands and there are none, the answer says so: it never slides over to the themes,
+      // which is a different question (the owner's, 15 December 2026). And "Yes." belongs to a yes-or-no question
+      // alone: "how many themes do we have" is answered with the number, never with a yes.
+      var yesNo = /^\s*(do|does|is|are|have|has|can|did)\b/.test(lq) && !/\bhow many\b|\bhow much\b|\bwhat\b|\bwhich\b/.test(lq);
+      var asksBp = /\bbreakpoints?\b|\bscreen sizes?\b/.test(lq), asksBr = /\bbrands?\b/.test(lq);
+      var lead = asksBp ? (bp ? esc(SYS) + ' has ' + bp.values.length + ' breakpoint' + (bp.values.length === 1 ? '' : 's') + ': ' + bp.values.map(function (v) { return v.label; }).join(', ') + '.' : esc(SYS) + ' has no breakpoints recorded.')
+        : asksBr ? (br.length ? esc(SYS) + ' has ' + br.length + ' brand' + (br.length === 1 ? '' : 's') + ': ' + br.map(function (b) { return b.name; }).join(', ') + '.' : esc(SYS) + ' has no brands recorded.')
+        : th ? (yesNo ? 'Yes. ' : '') + esc(SYS) + ' has ' + th.values.map(function (v) { return v.label; }).join(' and ') + ' themes.'
+        : esc(SYS) + ' has ' + modes.length + ' set' + (modes.length === 1 ? '' : 's') + ' of modes.';
       var out3 = '<p class="cc-ask-lead">' + lead + '</p><ul class="cc-ask-key">';
       modes.forEach(function (m) {
         var vals = m.values.map(function (v) { return v.label; }).join(', ');
