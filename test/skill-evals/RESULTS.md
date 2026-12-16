@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: A Figma library's guideline files read as guidelines (continuous evaluation)
+
+What changed since the entry below: cookbook/guidelines-links.md: a Figma link to a library sets its guideline files, which the agent reads through Figma's MCP server and hands to --figma-guidelines. The guide changed in `cookbook/guidelines-links.md`.
+
+Guide set measured: only `cookbook/guidelines-links.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/guidelines-links.md c7b635be`
+
+| Haiku, engine 3bdcbe4b | Entry below | This version |
+|---|---|---|
+| The 1 guide tasks | - | 3/3 |
+| Mean cost a run | - | 0.038 |
+| Input a run | - | 44k |
+| Turns a run | - | 2.0 |
+| Rule violations | - | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken. Records: `records/2026-12-16-a-figma-library-s-own`.
+
 ## 2026-12: Ask the engine what it checks, however the question is worded (continuous evaluation)
 
 What changed since the entry below (engine 8e17bf5b): cookbook/ask-the-system.md: a question about what the engine itself checks is answered with --rules '<the question>', from the answers the engine keeps written down. The guide changed in `cookbook/ask-the-system.md`.

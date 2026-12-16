@@ -699,6 +699,15 @@ Everything written for an agent reaches it at once: your guidelines, each layer 
 
 Nothing is rewritten. Each line comes with both sentences and where each came from, for the person who owns the words, and each component's Documentation page lists the ones about it.
 
+### Your Figma library's guideline files
+
+A Figma library can keep guideline files beside its components: one text file per subject, such as a component, a foundation or what never to do. The engine reads them as one more source of your intent layer, beside your other pages.
+
+- **Read through an agent.** Only Figma's own MCP server reaches these files. No Figma token, figma-cli or Figma Console MCP does. So `rms-design-system-engine --guidelines <the library's Figma link>` sets the library (`figmaGuidelines` in `ds-config.json`, `true` for the system's own file), and the agent reads the files with Figma's library guidelines tools, saves each answer as it came under `.design-system-engine-out/figma-capture/`, then runs `rms-design-system-engine --figma-guidelines <each answer>`. A terminal with no agent is told it needs one. Every run uses the files read last, kept in `figma-guidelines.snapshot.json`.
+- **Each file to what it covers.** A file named for a component, by its name or its title, is that component's page, with the system's prefix left aside (Button is `acme-button`), in Vue, React, Angular and Web Components alike. One named for a foundation (colour, spacing, type) is that foundation's. Any other is guidance for the whole system. Two files for one component make one page. Each is read by the same Markdown reader as your other pages, so its sections become when to use it, when not, its rules and its Do and Don't.
+- **Published is what counts.** What the library has published is what its users see, so it is the guidance agents get. When the library has changes not yet published, the files that changed, were added or were removed are named, on the run and on each page they touch.
+- **Held to your other pages.** Where your repository's pages and the library's files both document a component, the first is the one agents read, and every line of it that the other contradicts is a finding: one says to use it for something the other rules out, or they give it another status. The words are measured as the rules sweep measures any two rules.
+
 ### Two questions agents ask your intent layer
 
 Which token is for this? A token counts as answered when Figma's description, its own entry in the layer or a page that names it says what it is for. An entry that only repeats the token's name, its modes or what it points to is no answer. Is there a component the system doesn't have? The layer must say what to do when none fits, in one rule for every case, or an agent asked for a toast builds its own. Both show on the Documentation page, the second also in the audit's advice.
@@ -780,6 +789,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A page that sets a prop to a value it does not take, or says what the code or the accessibility check contradicts.
 - A page whose component changed after the page was last edited or confirmed.
 - Two components whose pages say the same, so an agent cannot tell when to use which.
+- Two sources of the guidelines that tell the opposite of one component, or give it another status.
 - A DSDS link to a page or a part of one that was renamed or deleted.
 - An example on a page that throws or draws nothing when the system's own build draws it.
 - A Do example that, drawn with the real component, breaks an accessibility check: text or an icon below contrast, a control the keyboard never reaches, or text cut off.
