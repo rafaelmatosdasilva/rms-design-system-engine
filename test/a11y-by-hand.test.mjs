@@ -54,7 +54,7 @@ test('the control center shows the steps, the command that records them, and wha
   // Checked, and checked before the component changed, both say what it was checked with - and when the person said
   // nothing, the row says that too rather than leaving a reader to assume.
   assert.match(page, /var withSaid = ok && ok\.using \? ', in ' \+ ok\.using : ', and they did not say what they checked with';/);
-  assert.match(page, /'Said by ' \+ ok\.by \+ ' on ' \+ String\(ok\.at\)\.slice\(0, 10\) \+ withSaid \+ ': their word, not a measurement the engine made\. ' \+ k\.person/);
+  assert.match(page, /'Said by ' \+ ok\.by \+ ' on ' \+ dayShort\(ok\.at\) \+ withSaid \+ ': their word, not a measurement the engine made\. ' \+ k\.person/);
   assert.match(page, /withSaid \+ ', before ' \+ c\.name \+ ' changed - and their word, not a measurement\. ' \+ person/, 'a check made before the component changed says what it was made with');
 });
 

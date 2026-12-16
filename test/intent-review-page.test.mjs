@@ -13,8 +13,10 @@ const capital = (x) => String(x).charAt(0).toUpperCase() + String(x).slice(1);
 const grab = (name, args) => new RegExp(`var ${name} = (function \\(${args}\\) \\{[\\s\\S]*?\\n    \\});`).exec(tpl)[1];
 
 const line = (name) => new RegExp(`var ${name} = (function \\([^)]*\\) \\{[^\\n]*\\});`).exec(tpl)[1];
-const loadProposal = (IL = {}) => new Function('esc', 'capital', 'IL', `var IL_STRENGTH = ${/var IL_STRENGTH = (\{[^\n]*\});/.exec(tpl)[1]};
-  var ilOwn = ${line('ilOwn')}; var isRuleChange = ${line('isRuleChange')}; var ilCandidates = ${grab('ilCandidates', 'x')}; var ilAnsweredBy = ${grab('ilAnsweredBy', 'x')}; return (${grab('ilProposal', 'p')});`)(esc, capital, IL);
+// A day said short, in the reader's own zone (dayShort and atOf, 00-start.js).
+const dayShort = new Function('MONTHS', 'atOf', `return (${line('dayShort')})`)(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], new Function(`return (${/var atOf = (function \(iso\) \{[^\n]*\});/.exec(tpl)[1]})`)());
+const loadProposal = (IL = {}) => new Function('esc', 'capital', 'IL', 'dayShort', `var IL_STRENGTH = ${/var IL_STRENGTH = (\{[^\n]*\});/.exec(tpl)[1]};
+  var ilOwn = ${line('ilOwn')}; var isRuleChange = ${line('isRuleChange')}; var ilCandidates = ${grab('ilCandidates', 'x')}; var ilAnsweredBy = ${grab('ilAnsweredBy', 'x')}; return (${grab('ilProposal', 'p')});`)(esc, capital, IL, dayShort);
 test('a proposal shows each answer it could take, the proposed one first, each with where its evidence comes from and how strong', () => {
   const html = loadProposal()({ proposals: [{ kind: 'add', subject: 'listMain/Row', proposal: 'Document it in List Main\'s page.', recommends: 'yes', split: true, decider: { name: 'Tiles team' },
     candidates: [
@@ -29,7 +31,7 @@ test('a proposal shows each answer it could take, the proposed one first, each w
 
 test('an answer says who gave it, and when that was not its owner, says who decides it', () => {
   const html = loadProposal()({ proposals: [{ kind: 'review', subject: 'tileOne', proposal: 'Does Tile One\'s page still hold for tileOne as it is now?', answer: 'yes', by: 'Developer', at: '2026-03-06T09:00:00Z', notOwner: true, decider: { name: 'QA lead' }, evidence: ['tileOne changed.'] }] });
-  assert.match(html, /Answered yes by Developer on 2026-03-06\. QA lead decides it: the answer stands, and they should hear of it\./);
+  assert.match(html, /Answered yes by Developer on 6 Mar( 2026)?\. QA lead decides it: the answer stands, and they should hear of it\./);
   assert.doesNotMatch(html, /Waits on/);
 });
 
@@ -44,7 +46,7 @@ test('a page whose component changed is reviewed as that, and every row to revie
 
 test('a decision to review again: its page says so, a withdrawal says its question is asked again, and the History shows the note', () => {
   const html = loadProposal()({ proposals: [{ kind: 'recheck', subject: 'tileTwo', proposal: 'Does the answer yes to "Its page is Tile One." still hold for tileTwo as it is now?', answer: 'no', by: 'QA', at: '2026-03-06T09:00:00Z', evidence: ['tileTwo changed.'] }] });
-  assert.match(html, /Withdrawn by QA on 2026-03-06: its question is asked again\./);
+  assert.match(html, /Withdrawn by QA on 6 Mar( 2026)?: its question is asked again\./);
   assert.doesNotMatch(html, /Declined/);
   assert.match(tpl, /p\.recheck && p\.action === 'review' \? 'Decision to review again'/);
   assert.match(tpl, /\(d\.review \? line\('<span class="pg-par-val">' \+ esc\(d\.review\)/, 'the History page shows the note');
