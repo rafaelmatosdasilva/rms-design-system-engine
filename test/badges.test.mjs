@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BRANCH, SCORECARD, STALE_DAYS, TESTS, scorecardScore } from '../lib/badges.mjs';
+import { BRANCH, SCORECARD, STALE_DAYS, TESTS, scorecardScore, countFiles, readmeImages, brokenImages } from '../lib/badges.mjs';
+import { checkCounts } from '../lib/check-counts.mjs';
 
 const wf = readFileSync(new URL('../.github/workflows/badges.yml', import.meta.url), 'utf8');
 const scorecardWf = readFileSync(new URL('../.github/workflows/scorecard.yml', import.meta.url), 'utf8');
@@ -48,12 +49,14 @@ test('the Scorecard badge is drawn when the score is published, and again daily'
 
 test('writing a badge is the only thing allowed to write, and the check only to open an issue', () => {
   assert.match(wf, /^permissions:\n {2}contents: read$/m, 'nothing is granted to the whole workflow');
+  const counts = wf.slice(wf.indexOf('  counts:'), wf.indexOf('  scorecard:'));
   const scorecard = wf.slice(wf.indexOf('  scorecard:'), wf.indexOf('  fresh:'));
   const fresh = wf.slice(wf.indexOf('  fresh:'));
+  assert.match(counts, /permissions:\n {6}contents: write/);
   assert.match(scorecard, /permissions:\n {6}contents: write/);
   assert.match(fresh, /permissions:\n {6}contents: read\n {6}issues: write/);
   assert.equal(fresh.includes('contents: write'), false, 'the check writes no badge');
-  for (const job of [scorecard, fresh]) {
+  for (const job of [counts, scorecard, fresh]) {
     assert.match(job, /uses: actions\/checkout@[0-9a-f]{40} #/, 'every action is pinned by digest');
     assert.match(job, /persist-credentials: false/);
   }
@@ -61,7 +64,7 @@ test('writing a badge is the only thing allowed to write, and the check only to 
 
 test('the check is asked even when the badge could not be written, because that is the case worth hearing about', () => {
   const fresh = wf.slice(wf.indexOf('  fresh:'));
-  assert.match(fresh, /needs: scorecard\n(?: *#.*\n)* *if: always\(\)/);
+  assert.match(fresh, /needs: \[counts, scorecard\]\n(?: *#.*\n)* *if: always\(\)/);
   assert.match(fresh, /run: node lib\/badges\.mjs check/);
 });
 
@@ -86,4 +89,34 @@ test('the README reads both badges from the branch, and nothing in it is drawn b
     assert.equal(new URL(src, 'https://github.com/').host, 'raw.githubusercontent.com',
       `${src} would be fetched through the proxy`);
   }
+});
+
+// The line of check counts under each feature was copied by hand to the owner's profile, and on 16 December 2026 one
+// count had never been copied: its row showed a broken image on main. Now the push that changes a count draws it.
+test('each check count is drawn on the badges branch by every push to main, light and dark, saying what the code counts', () => {
+  assert.match(wf, /^on:\n {2}push:\n {4}branches: \[main\]/m);
+  const counts = wf.slice(wf.indexOf('  counts:'), wf.indexOf('  scorecard:'));
+  assert.match(counts, /run: node lib\/badges\.mjs counts/);
+  assert.doesNotMatch(counts, /needs:/, 'a count is drawn at once, never behind the suite\'s run');
+  // The Scorecard and the check stay with their own triggers: a push draws only the counts.
+  assert.match(wf.slice(wf.indexOf('  scorecard:'), wf.indexOf('  fresh:')), /if: github\.event_name != 'push'/);
+  const files = countFiles();
+  assert.equal(files.length, Object.keys(checkCounts()).length * 2);
+  for (const { file, svg, line } of files) {
+    assert.match(file, /^counts-[a-z-]+(-dark)?\.svg$/, 'named without the count, so a new count never points at a missing file');
+    assert.ok(svg.includes(`<title>${line}</title>`), `${file} says ${line}`);
+    assert.ok(readme.includes(`/rms-design-system-engine/${BRANCH}/${file}"`), `the README shows ${file}`);
+  }
+});
+
+test('every image the README shows is asked after, in both themes, and one that does not load is named', async () => {
+  const urls = readmeImages('<picture><source media="(prefers-color-scheme: dark)" srcset="https://x/a-dark.svg" />'
+    + '<img src="https://x/a.svg" alt="" /></picture> <img align="absmiddle" src="https://x/a.svg" />');
+  assert.deepEqual(urls, ['https://x/a-dark.svg', 'https://x/a.svg'], 'each image once, its dark copy too');
+  assert.ok(readmeImages(readme).length > 20, 'the README\'s own images are found');
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => (url.endsWith('-dark.svg') ? { ok: false, status: 404 } : { ok: true, status: 200 });
+  try {
+    assert.deepEqual(await brokenImages(urls), ['https://x/a-dark.svg answers 404']);
+  } finally { globalThis.fetch = real; }
 });
