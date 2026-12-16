@@ -237,6 +237,15 @@ rms-design-system-engine --rules contrast --json
 
 The first lists the engine's own rules and every check, by part. A word keeps what mentions it (a part's name, or a thing a check finds), several words keep what mentions any of them, and `--json` gives the same list for a script. A word nothing mentions lists the parts that hold checks and leaves with an error. Your team's own rules, read against each other, are `--prototype --rules`.
 
+To ask what the engine checks, give it the whole question, in quotes:
+
+```bash
+rms-design-system-engine --rules "does the engine flag tokens nothing uses?"
+rms-design-system-engine --rules "does it flag near duplicates, or only values that drift from the code?"
+```
+
+It needs no project and no setup. Questions the engine has a written answer for get it in a few plain sentences, with the page that says it in full, however they are worded, in English or Portuguese. Other questions get the few checks that mention their words. A question nothing answers says so, and leaves with an error. In Claude Code, asking it in your own words does the same.
+
 With the engine's own command:
 
 - **The same road as in Claude Code.** The request is routed to the same recipe and the same command an agent would run.

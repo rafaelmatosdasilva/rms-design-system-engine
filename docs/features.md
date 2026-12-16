@@ -155,6 +155,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
+| `/rms-design-system-engine does the engine flag tokens nothing uses, or near duplicates?` | A short, plain answer for each, from what the engine keeps written down: what is checked, what is left alone, whether it fails a check or is only advice, and the page that says it in full |
 | `/rms-design-system-engine write the generated UI to ui.json and check it against the design system` | Each component, prop or value the generated UI uses that your system does not have |
 | `/rms-design-system-engine what do our products keep working around?` | Each override or detach that repeats in two or more products, drafted as a proposal with where it was seen and what it would reach, for a person to accept, reject or send to research |
 | `/rms-design-system-engine how healthy is our design system?` | An answer to each of sixteen questions (is the data current, do Figma and the code agree, is each component explained, do the corrections you make stay fixed, do agents build with it well and more), with its evidence, the command for any it could not answer, and what changed since the last report |
