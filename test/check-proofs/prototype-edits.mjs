@@ -19,6 +19,7 @@ import { withGuard, guardsOf } from '../../lib/lessons.mjs';
 import { ruleContext, pageRules, ruleProposals } from '../../lib/rule-checks.mjs';
 import { additionsOf, valueChangesOf, refusal, readHeld } from '../../lib/sign-off.mjs';
 import { judge } from '../../lib/guard.mjs';
+import { requestHolds, noteHold } from '../../lib/request-hold.mjs';
 import { checkUi, UI_SAID } from '../../lib/ui-catalog.mjs';
 import { useForRules } from '../../lib/use-for.mjs';
 
@@ -96,6 +97,28 @@ const verdict = (label, re, event, userText = null) => {
 const editOf = (file, newString = 'x', oldString = '') => (root) => ({ tool_name: 'Edit', tool_input: { file_path: join(root, file), old_string: oldString, new_string: newString } });
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 const harmless = editOf('src/Tile.vue', '<template><Chip size="s" /></template>');
+// A request held against the team's rules (request-hold.mjs): the hold noted for the request, then an edit while it is
+// still the person's latest message (planted) or once they answered (clean).
+const ruled = (latest) => {
+  const root = tempDir('proof-hold-');
+  const asked = 'Add a second primary button to the checkout screen';
+  mkdirSync(join(root, 'contracts'), { recursive: true });
+  writeFileSync(join(root, 'contracts', 'catalog.json'), JSON.stringify({ components: { Button: { props: { variant: { type: 'enum', values: ['primary', 'secondary'] } } } } }));
+  const holds = requestHolds(asked, { catalog: { components: { Button: { props: {} } } }, authored: { guards: [{ kind: 'max', component: 'Button', props: { variant: 'primary' }, max: 1, rule: 'At most one primary Button per screen.' }] } });
+  noteHold(root, { session: 'session-a', prompt: asked, holds });
+  const v = judge({ cwd: root, session_id: 'session-a', tool_name: 'Edit', tool_input: { file_path: join(root, 'src/Checkout.vue'), old_string: 'a', new_string: 'b' } }, { cfg: {}, root, userText: latest ?? asked });
+  return v && /^(deny|ask)$/.test(v.decision) ? [/asked for what a rule of the team rules out/.test(v.reason) ? 'request-rule' : v.reason] : [];
+};
+// A component placed before the session read what governs it (read-first.mjs): no read (planted), its --query (clean).
+const unread = (reads) => {
+  const root = tempDir('proof-read-first-');
+  mkdirSync(join(root, 'contracts'), { recursive: true });
+  writeFileSync(join(root, 'contracts', 'catalog.json'), JSON.stringify({ components: { Chip: { props: {} } } }));
+  const t = join(root, 't.jsonl');
+  writeFileSync(t, [{ type: 'user', message: { role: 'user', content: 'build the home page' } }, ...reads.map((command) => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } }))].map((e) => JSON.stringify(e)).join('\n') + '\n');
+  const v = judge({ cwd: root, session_id: 'session-a', transcript_path: t, tool_name: 'Write', tool_input: { file_path: join(root, 'src/Home.vue'), content: '<template><Chip /></template>' } }, { cfg: {}, root, userText: 'build the home page' });
+  return v && /^(deny|ask)$/.test(v.decision) ? [/before reading what governs/.test(v.reason) ? 'read-first' : v.reason] : [];
+};
 const fileGuard = (label, re, file) => ({ planted: () => verdict(label, re, editOf(file)), clean: () => verdict(label, re, harmless) });
 const flagGuard = (label, re, command, asked, notAsked = 'fix the tile padding') => ({ planted: () => verdict(label, re, bash(command), notAsked), clean: () => verdict(label, re, bash(command), asked) });
 
@@ -270,6 +293,8 @@ export const proofs = {
   'guard.mjs:grades-file': fileGuard('grades-file', /holds the grade a reviewer gave/, 'design-system-engine-grades.json'),
   'guard.mjs:exceptions-file': fileGuard('exceptions-file', /an entry added there can hide a finding/, 'design-system-engine-map.mjs'),
   'guard.mjs:names-file': fileGuard('names-file', /records which code name stands for each Figma name/, 'contract.authored.json'),
+  'guard.mjs:request-rule': { planted: () => ruled(), clean: () => ruled('Make it an exception, the checkout needs both') },
+  'guard.mjs:read-first': { planted: () => unread([]), clean: () => unread(['rms-design-system-engine --query Chip']) },
   'guard.mjs:pictures-file': fileGuard('pictures-file', /is an approved reference picture/, '.design-system-engine-refs/tile.png'),
   'guard.mjs:baseline-flag': flagGuard('baseline-flag', /accepted as debt/, 'rms-design-system-engine --baseline --findings', 'accept these as known debt'),
   'guard.mjs:signoff-flag': flagGuard('signoff-flag', /does not say who signs it off/, 'rms-design-system-engine --sign-off "the token --acme-alert" --by "Robin Acme"', 'Robin Acme signs it off'),
