@@ -282,6 +282,36 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(shown.items >= 2, 'its lines kept');
     });
 
+    // A component whose page is only drafts: nothing approved is said, and no draft is shown as guidance; nor an import line as its use.
+    await t.test('a component whose guidance is all drafts: no approved guidance, its drafts not shown, no import as an example', async () => {
+      const c = { name: 'draftedButton' };
+      const drafts = [{ where: 'Purpose', text: 'The one main action of a view.' }, { where: 'When to use', text: 'Use it for the main action of a dialog.' }, { where: 'When not to use', text: 'Do not use it for a second action.' }];
+      await load();
+      await ev(`(() => { const d = ${asCode(FJORD)}; const k = JSON.parse(JSON.stringify(d.components.find((x) => x.name === 'dangerButton'))); k.name = ${asCode(c.name)}; k.intentLayer = { source: 'the intent layer', purpose: '', whenToUse: [], whenNotToUse: [], mistakes: [], limitations: [], rules: [] }; delete k.description; d.components.push(k); d.intentLayer = { ...(d.intentLayer || {}), pages: [{ name: ${asCode(c.name)}, component: ${asCode(c.name)}, drafts: ${asCode(drafts)} }] }; window.CC_DATA = d; })()`);
+      const html = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); return CC_ASK._answer(${asCode('how to use ' + c.name)}); })()`);
+      assert.ok(/no approved guidance/.test(html) && /3 drafted lines waiting/.test(html), 'said as not approved: ' + html.slice(0, 300));
+      assert.ok(!html.includes('The one main action of a view.') && !html.includes('Use it for the main action of a dialog.'), 'no draft shown: ' + html.slice(0, 300));
+      const code = await ev(`(async () => { const k = JSON.parse(JSON.stringify(CC_DATA.components.find((x) => x.name === ${asCode(c.name)}))); k.name = 'importedButton'; k.intentLayer = { source: 'the intent layer', purpose: 'Approved purpose.', whenToUse: ['Use it for this.'], whenNotToUse: [], mistakes: [], limitations: [], rules: [] }; k.code = "@import '@x/theme.css';"; CC_DATA.components.push(k); CC_ASK._reset(); return CC_ASK._answer('how to use importedButton'); })()`);
+      assert.ok(!/Write it like this|@import/.test(code), 'an import line is not shown as how to use it: ' + code.slice(0, 300));
+      await load();
+      await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
+    });
+
+    // "The most used button", even typed "mos": ranked among the buttons (16 December 2026: it was "I don't know this one").
+    await t.test('"what is the mos used button" ranks the buttons, a slip of one letter forgiven', async () => {
+      const html = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); return CC_ASK._answer('what is the mos used button'); })()`);
+      assert.ok(/actionButton/.test(html) && /most used button/.test(html), 'actionButton, as the most used button: ' + html.slice(0, 300));
+      assert.ok(!/won.t guess/.test(html), 'answered');
+    });
+
+    // The back button says where it goes in a few words, never the heading's menus or tabs run together.
+    await t.test('the back button is named from its heading\'s own words, not what sits in it', async () => {
+      const r = await ev(`(() => { const sec = document.querySelector('.cc-section:not([hidden])'); const h = sec && sec.querySelector(':scope > h2, :scope .pg-head h1, :scope .pg-head h2, :scope > h1'); if (!h) return null;
+        const extra = document.createElement('div'); extra.className = 'cc-tk-acts'; extra.innerHTML = '<button>DTCG tokens.json</button><a href="#">CSS tokens.css</a>'; h.appendChild(extra);
+        CC_ASK.open(); const to = document.querySelector('.cc-panel-back-to')?.textContent ?? ''; extra.remove(); document.querySelector('.cc-ask.is-open .cc-ask-close, .cc-ask.is-open [data-ask-close]')?.click(); return { to, heading: h.textContent.trim().slice(0, 60) }; })()`);
+      if (r) assert.ok(!/tokens\.json|tokens\.css/.test(r.to) && r.to.length <= 40, 'back to: ' + r.to);
+    });
+
     // With the checks' counts in the data, every feature that fired is ranked; without them, the four it can count itself.
     await t.test('the checks that fire most: every feature from the counts the data gives, else the four Ask counts itself', async () => {
       const chart = async () => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('Which checks fire the most?'); return { heads: [...d.querySelectorAll('.cc-ask-chart > li strong')].map((h) => h.textContent), bars: d.querySelectorAll('.cc-health-bar').length, counts: d.querySelectorAll('.cc-count').length }; })()`);
