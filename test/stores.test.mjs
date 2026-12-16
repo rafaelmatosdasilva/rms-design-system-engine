@@ -5,7 +5,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { placeOf, storesOf, writeAccess, forgetAccess, pullStore, pushStore, localFiles, accessLines, gitStoreFiles, gitPlaceOf, gitStorePush, lastWriterOf } from '../lib/stores.mjs';
+import { placeOf, storesOf, writeAccess, forgetAccess, pullStore, pushStore, pullOnRun, localFiles, accessLines, gitStoreFiles, gitPlaceOf, gitStorePush, lastWriterOf } from '../lib/stores.mjs';
 import { execFileSync } from 'node:child_process';
 import { mayWrite } from '../lib/intent-changes.mjs';
 import { tempDir } from './helpers.mjs';
@@ -1068,4 +1068,49 @@ test('an authored contract under another name (contracts.authored) is a decision
   const cfg = { ...cfgWith({ decisions: { read: LINK } }), contracts: { authored: 'design/acme.authored.json' } };
   assert.ok(localFiles(ROOT, cfg, 'decisions').has('design/acme.authored.json'));
   assert.ok(!localFiles(ROOT, cfgWith({ decisions: { read: LINK } }), 'decisions').has('design/acme.authored.json'), 'only the name the setup gives');
+});
+
+// Decisions recorded on a computer before the store held their file were never sent: "sent by the next write", which
+// never came, and the page that computer published then refused every other computer's (16 December 2026).
+test('decisions this computer has and the store lacks are sent on the next run, joined with the store\'s', async () => {
+  const g = fakeGitlab({ files: { 'decisions/contract.authored.json': JSON.stringify({ construction: { 'rule-0': true } }) } });
+  const ROOT = project();
+  const cfg = cfgWith({}); cfg.stores.decisions = { read: { gitlab: LINK, path: 'decisions' }, write: { gitlab: LINK, path: 'decisions' } };
+  writeFileSync(join(ROOT, 'contract.authored.json'), JSON.stringify({ construction: { 'rule-0': true } }));
+  await pullOnRun(ROOT, cfg, { env, http: g.http });
+  assert.equal(g.writes().length, 0, 'nothing to send while both agree');
+  // Answers recorded here, outside any command that sends them: the next run sends them, and the store keeps its own.
+  writeFileSync(join(ROOT, 'contract.authored.json'), JSON.stringify({ construction: Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`rule-${i}`, true])) }));
+  const lines = await pullOnRun(ROOT, cfg, { env, http: g.http });
+  const store = JSON.parse(g.files['decisions/contract.authored.json']);
+  assert.equal(Object.keys(store.construction).length, 5, 'every decision of this computer now in the store: ' + lines.join(' | '));
+});
+
+test('a decisions file the store has never held is sent on the next run', async () => {
+  const g = fakeGitlab({ files: { 'decisions/README.md': 'x' } });
+  const ROOT = project();
+  const cfg = cfgWith({}); cfg.stores.decisions = { read: { gitlab: LINK, path: 'decisions' }, write: { gitlab: LINK, path: 'decisions' } };
+  writeFileSync(join(ROOT, 'contract.authored.json'), JSON.stringify({ construction: { 'rule-0': true, 'rule-1': true } }));
+  await pullOnRun(ROOT, cfg, { env, http: g.http });
+  assert.ok(g.files['decisions/contract.authored.json'], 'sent');
+  assert.equal(Object.keys(JSON.parse(g.files['decisions/contract.authored.json']).construction).length, 2);
+});
+
+test('a publish sends its decisions to the store before the page, and a refusal says when the page ahead was published', async () => {
+  const { decisionKeys } = await import('../lib/decisions-join.mjs');
+  const g = fakeGitlab();
+  const cfg = cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } }); cfg.stores.decisions = { read: { gitlab: LINK, path: 'decisions' }, write: { gitlab: LINK, path: 'decisions' } };
+  const full = project(), old = project();
+  writeFileSync(join(full, 'contract.authored.json'), JSON.stringify({ construction: { 'rule-0': true, 'rule-1': true, 'rule-2': true } }));
+  writeFileSync(join(old, 'contract.authored.json'), JSON.stringify({ construction: { 'rule-0': true } }));
+  const files = () => new Map([['index.html', Buffer.from('<html></html>')], ['built-from.json', Buffer.from('{"sources":{}}')]]);
+  const sent = await pushStore(full, cfg, 'controlCenter', files(), 'Control center', { env, http: g.http, published: { record: { decisions: {} } } });
+  assert.equal(sent.ok, true, sent.line);
+  const order = g.writes().filter((c) => c[3]?.branch).map((c) => c[3].actions.map((a) => a.file_path).join(','));
+  assert.ok(order.length >= 2 && /decisions\/contract\.authored\.json/.test(order[0]) && /cc\//.test(order[order.length - 1]), 'decisions first, then the page: ' + order.join(' ; '));
+  const published = { record: { decisions: decisionKeys(full), publishedAt: '2026-12-16T15:13:10.667Z' } };
+  const refused = await pushStore(old, cfg, 'controlCenter', files(), 'Control center', { env, http: g.http, published });
+  assert.equal(refused.ok, false);
+  assert.match(refused.line, /2 decisions this computer does not have/);
+  assert.match(refused.line, /published on 2026-12-16 at 15:13 UTC from another computer/);
 });
