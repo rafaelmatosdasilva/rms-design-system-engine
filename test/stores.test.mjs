@@ -505,7 +505,7 @@ test('publishing the control center again removes the parts its last data named,
   const { writeControlCenter } = await import('../lib/control-center-files.mjs');
   const pic = (seed) => `data:image/png;base64,${Buffer.alloc(3000, seed).toString('base64')}`;
   // A component whose Code Connect and Figma image only its own page reads: both in its part.
-  const page = (seed) => `<!--cc-file:control-center-->\n<style>.a{}</style>\n<script type="application/json" id="cc-data">${JSON.stringify({ components: [{ name: 'cardTile', codeConnect: { n: seed }, figmaShots: [{ src: pic(seed) }] }] })}</script>`;
+  const page = (seed) => `<!--cc-file:control-center-->\n<style>.a{}</style>\n<script type="application/json" id="cc-data">${JSON.stringify({ components: [{ name: 'acmeTile', codeConnect: { n: seed }, figmaShots: [{ src: pic(seed) }] }] })}</script>`;
   const d = project();
   writeControlCenter(join(d, 'index.html'), page(1));
   const before = [...pageFiles(join(d, 'index.html')).keys()];
@@ -1013,4 +1013,50 @@ test('who last wrote a part in its store: the author GitLab recorded on its newe
   assert.equal(await lastWriterOf(ROOT, cfg, 'contracts', { env, http, offline: true }), null, 'offline: nothing asked');
   assert.equal(await lastWriterOf(ROOT, { stores: { contracts: { read: { folder: '../contracts' } } } }, 'contracts', { env, http }), null, 'a folder has no commit to read');
   assert.equal(await lastWriterOf(ROOT, {}, 'contracts', { env, http }), null, 'no store: none');
+});
+
+// A construction rule answered on one computer went no further than its contract.authored.json, and a run on another
+// computer published a page without those answers over the one that had them (decisions-join.mjs).
+test('the authored contract is a team decision: read on every run and joined with this computer\'s, never one chosen over the other', async () => {
+  const theirs = { components: { acmeTile: { neverCombineWith: ['acmeNotice'] } }, construction: { 'layers-named': true, 'one-root': false } };
+  const g = fakeGitlab({ files: { 'decisions/contract.authored.json': JSON.stringify(theirs) } });
+  const ROOT = project();
+  const cfg = cfgWith({ decisions: { read: `${LINK}/-/tree/main/decisions`, write: `${LINK}/-/tree/main/decisions` } });
+  cfg.stores.decisions.read = { gitlab: LINK, path: 'decisions' }; cfg.stores.decisions.write = { gitlab: LINK, path: 'decisions' };
+  // This computer's copy: older, with an answer of its own the store does not have.
+  writeFileSync(join(ROOT, 'contract.authored.json'), JSON.stringify({ _note: 'here', components: { acmeTile: { neverCombineWith: ['acmeNotice'] } }, construction: { 'icons-sized': true } }));
+  const r = await pullStore(ROOT, cfg, 'decisions', { env, http: g.http });
+  assert.deepEqual(r.joined, ['contract.authored.json']);
+  const now = JSON.parse(readFileSync(join(ROOT, 'contract.authored.json'), 'utf8'));
+  assert.deepEqual(now.construction, { 'icons-sized': true, 'layers-named': true, 'one-root': false }, 'every answer of both');
+  assert.deepEqual(now.components.acmeTile.neverCombineWith, ['acmeNotice'], 'a list is not doubled');
+  assert.ok(localFiles(ROOT, cfg, 'decisions').has('contract.authored.json'), 'and it is sent with the other decisions');
+  // The same rule answered two ways: this computer's answer kept, and said.
+  g.files['decisions/contract.authored.json'] = JSON.stringify({ construction: { 'icons-sized': false, 'gap-tokens': true } }); g.head = 'b'.repeat(40);
+  writeFileSync(join(ROOT, 'contract.authored.json'), JSON.stringify({ ...now, construction: { ...now.construction, 'one-root': true } }));
+  const r2 = await pullStore(ROOT, cfg, 'decisions', { env, http: g.http });
+  assert.match(r2.line, /joined.*icons-sized/s);
+  const after = JSON.parse(readFileSync(join(ROOT, 'contract.authored.json'), 'utf8'));
+  assert.equal(after.construction['icons-sized'], true);
+  assert.equal(after.construction['gap-tokens'], true);
+});
+
+test('a page built from fewer decisions than the published one is not sent over it, unless forced', async () => {
+  const { decisionKeys } = await import('../lib/decisions-join.mjs');
+  const g = fakeGitlab();
+  const cfg = cfgWith({ controlCenter: { write: { gitlab: LINK, path: 'cc' } } });
+  const full = project(), old = project();
+  writeFileSync(join(full, 'contract.authored.json'), JSON.stringify({ construction: Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`rule-${i}`, true])) }));
+  writeFileSync(join(old, 'contract.authored.json'), JSON.stringify({ construction: { 'rule-0': true } }));
+  const published = { record: { decisions: decisionKeys(full) } };
+  const files = () => new Map([['index.html', Buffer.from('<html></html>')], ['built-from.json', Buffer.from('{"sources":{}}')]]);
+  const refused = await pushStore(old, cfg, 'controlCenter', files(), 'Control center', { env, http: g.http, published });
+  assert.equal(refused.ok, false);
+  assert.match(refused.line, /13 decisions this computer does not have/);
+  assert.equal(g.writes().length, 0, 'nothing sent');
+  // The computer with every decision publishes, and its record says which decisions the page was built from.
+  const sent = files();
+  assert.equal((await pushStore(full, cfg, 'controlCenter', sent, 'Control center', { env, http: g.http, published })).ok, true);
+  assert.deepEqual(JSON.parse(sent.get('built-from.json').toString('utf8')).decisions, decisionKeys(full));
+  assert.equal((await pushStore(old, cfg, 'controlCenter', files(), 'Control center', { env, http: g.http, published, force: true })).ok, true, '--force sends it');
 });
