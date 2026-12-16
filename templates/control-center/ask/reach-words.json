@@ -1,0 +1,269 @@
+{
+  "Examples use the props a component takes": {
+    "words": [
+      "usage examples",
+      "documentation examples",
+      "doc examples",
+      "code examples",
+      "examples in the docs",
+      "example quality",
+      "stories",
+      "storybook",
+      "mdx",
+      "props in examples",
+      "examples in guidelines"
+    ]
+  },
+  "Examples render": {
+    "words": [
+      "usage examples",
+      "documentation examples",
+      "doc examples",
+      "examples render",
+      "broken examples",
+      "examples work",
+      "example quality",
+      "examples in guidelines"
+    ]
+  },
+  "Values written by hand in documentation examples": {
+    "words": [
+      "hardcoded values in examples",
+      "hard coded values in the docs",
+      "raw values in examples",
+      "hex in examples",
+      "magic numbers in examples",
+      "off-system examples",
+      "examples on system",
+      "usage examples",
+      "documentation examples",
+      "doc examples",
+      "example quality",
+      "ai-ready documentation",
+      "examples agents copy",
+      "copied examples",
+      "stories"
+    ]
+  },
+  "Values written by hand in the code": {
+    "words": [
+      "hardcoded values",
+      "hard coded values",
+      "raw values",
+      "magic numbers",
+      "hex colours",
+      "values typed by hand",
+      "off-system code",
+      "drift"
+    ]
+  },
+  "Variables named in the docs": {
+    "words": [
+      "variables in the docs",
+      "token names in the docs",
+      "invented variables in the docs",
+      "documentation site",
+      "docs site"
+    ]
+  },
+  "Whether each component is documented": {
+    "words": [
+      "documentation quality",
+      "documentation coverage",
+      "docs coverage",
+      "documented components",
+      "written guidance",
+      "usage guidelines",
+      "documentation health",
+      "ai-ready documentation"
+    ],
+    "result": "guidance"
+  },
+  "Whether an agent can learn the system": {
+    "words": [
+      "llms.txt",
+      "ai-ready documentation",
+      "documentation for agents",
+      "agent-ready docs",
+      "agents learn the system",
+      "machine-readable docs"
+    ]
+  },
+  "Screens an agent builds": {
+    "words": [
+      "agent screens",
+      "generated screens",
+      "deviations per screen",
+      "agent deviations",
+      "ai generated code",
+      "evaluations",
+      "evals",
+      "screens agents build",
+      "adherence",
+      "design system adherence",
+      "system adherence"
+    ]
+  },
+  "Where a deviation in an agent's screen came from": {
+    "words": [
+      "where a deviation came from",
+      "where the hardcoded value came from",
+      "source of deviations",
+      "traced to the example",
+      "copied from the docs",
+      "copied from examples",
+      "deviation source"
+    ]
+  },
+  "Component performance": {
+    "words": [
+      "performance",
+      "load time",
+      "bundle size",
+      "rendering speed",
+      "drawing speed",
+      "runtime speed"
+    ]
+  },
+  "Quality of the pages agents build": {
+    "words": [
+      "quality of the generated pages",
+      "generated pages",
+      "page quality",
+      "quality of pages",
+      "quality of generated screens",
+      "outcomes"
+    ]
+  },
+  "Checks while an agent edits": {
+    "words": [
+      "hooks",
+      "guardrails",
+      "guard rails",
+      "maintain themselves",
+      "check themselves",
+      "fewer audits",
+      "less audits",
+      "while editing",
+      "self checking",
+      "self maintaining"
+    ]
+  },
+  "Each finding names the exact drift": {
+    "words": [
+      "exact drift",
+      "token mismatch",
+      "missing state",
+      "vague warning",
+      "health score",
+      "points to the drift",
+      "specific findings"
+    ]
+  },
+  "Checks people have stopped trusting": {
+    "words": [
+      "trust first",
+      "trusted checks",
+      "trust a check",
+      "which check would your team trust",
+      "muted checks",
+      "ignored checks"
+    ]
+  },
+  "Rules on when to use each component": {
+    "words": [
+      "when to use what",
+      "when to use",
+      "rules that live nowhere",
+      "rules not in figma or code",
+      "usage rules",
+      "unwritten rules",
+      "intent",
+      "guidance"
+    ]
+  },
+  "Reasons for differences kept on purpose": {
+    "words": [
+      "kept difference",
+      "kept differences",
+      "reason owner and date",
+      "by design",
+      "push back on writing reasons",
+      "writing reasons",
+      "exceptions",
+      "accepted debt"
+    ]
+  },
+  "Whether writing reasons gets easier": {
+    "words": [
+      "push back on writing reasons",
+      "teams push back",
+      "pushback",
+      "settle after the first few",
+      "writing reasons gets easier",
+      "refused reasons"
+    ]
+  },
+  "Components that pass their accessibility check": {
+    "words": [
+      "components pass an accessibility check",
+      "components passing accessibility",
+      "accessibility pass",
+      "pass an accessibility check"
+    ]
+  },
+  "Decisions still open": {
+    "words": [
+      "decisions still open",
+      "open decisions",
+      "decisions open",
+      "pending decisions"
+    ]
+  },
+  "Screens built from the system": {
+    "words": [
+      "screens use the system",
+      "screens using the system",
+      "pages use the system",
+      "adoption",
+      "screens on the system"
+    ]
+  },
+  "A monthly line of health numbers": {
+    "words": [
+      "three numbers",
+      "3 numbers",
+      "each month",
+      "monthly",
+      "one line",
+      "numbers in one line",
+      "proof of impact",
+      "portfolio",
+      "a month",
+      "one line a month",
+      "line a month",
+      "every month"
+    ]
+  },
+  "Faults that come back": {
+    "words": [
+      "feedback loop",
+      "faults that come back",
+      "recurring findings",
+      "repeat findings",
+      "drift comes back"
+    ]
+  },
+  "Time to close a finding": {
+    "words": [
+      "time to close the loop",
+      "time to close",
+      "finding becomes a fix",
+      "how quickly a finding",
+      "time to fix",
+      "reflected in the docs",
+      "shared decisions",
+      "close the loop"
+    ]
+  }
+}

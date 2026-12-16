@@ -421,6 +421,76 @@
   }
   // Nothing typed is not a question: no answer at all, never "I don’t know this one" over an empty field.
   function answer(q0) { return String(q0 == null ? '' : q0).trim() ? stampWhen(capText(shape(prose(answerPick(q0))), q0)) : ''; }
+  // Whether the engine looks at something at all ("does it check the docs' examples?", "would you count example quality
+  // as health?"): answered from the audit page's What is measured, and where it stops (CC_ENGINE_REACH, ask-data.mjs),
+  // a yes, a partly or a plain no for each check the question names, with where it stops. Such a question was answered
+  // with the system's status, or the nearest page, or nothing (16 December 2026). A check not measured is said to
+  // be not measured, never implied to be on its way.
+  var REACH_ASK = /\b(does|do|is|are|can|could|would|will|did)\b[\s\S]*\b(check\w*|measur\w*|catch\w*|count\w*|lint\w*|track\w*|test\w*|scor\w*|flag\w*|detect\w*|look\w* (at|for)|verif\w*|audit\w*|includ\w*|cover\w*|consider\w*|trac\w*|tell\w*|know\w*|part of|push\w* back|settle\w*|trust\w*|start\w* with)\b|\bpart of\b[\s\S]*\bhealth\b|\b(how|which|what)\b[\s\S]*\b(checks?|engine|tool)\b[\s\S]*\b(handle|cover|treat|deal)\w*/;
+  var REACH_GENERIC = { check: 1, measure: 1, engine: 1, system: 1, design: 1, part: 1, quality: 1, count: 1, health: 1, code: 1, value: 1, it: 1, tool: 1, like: 1, sit: 1, outside: 1, matter: 1 };
+  function reachTerms(t) { return terms(String(t).toLowerCase().replace(/\bhard[- ]coded\b/g, 'hardcoded').replace(/\bai[- ]ready\b/g, 'aiready').replace(/\bllms\.txt\b/g, 'llmstxt').replace(/\boff[- ]system\b/g, 'offsystem')); }
+  // One text's score for each row: a whole phrase found counts twice its words, and each word the row shares once.
+  // `ph` is the phrases' part alone and `cov` how many of the text's own words those phrases cover, so a row is taken
+  // only when it names what was asked, never for one shared word ("how are the page numbers counted?").
+  function reachScores(R, text) {
+    var qt = reachTerms(text), has = {}; qt.forEach(function (w) { has[w] = 1; });
+    var own = Object.keys(has).filter(function (w) { return !REACH_GENERIC[w]; });
+    return R.rows.map(function (r) {
+      var s = 0, ph = 0, bag = {}, hitW = {};
+      [r.check].concat(r.words || []).forEach(function (p) {
+        var pt = reachTerms(p); if (!pt.length) return;
+        pt.forEach(function (w) { bag[w] = 1; });
+        if (pt.every(function (w) { return has[w]; })) { s += 2 * pt.length; ph += 2 * pt.length; pt.forEach(function (w) { hitW[w] = 1; }); }
+      });
+      Object.keys(bag).forEach(function (w) { if (has[w] && !REACH_GENERIC[w]) s += 1; });
+      return { s: s, ph: ph, cov: own.length ? own.filter(function (w) { return hitW[w]; }).length / own.length : 0 };
+    });
+  }
+  function reachAnswer(lq) {
+    // The table is the docs' own English: a question asked in Portuguese keeps the answers written for it.
+    var R = window.CC_ENGINE_REACH; if (!R || !(R.rows || []).length || LANG === 'pt') return '';
+    // A comment pasted whole says a lot before it asks: the sentences that ask weigh three times the rest, so the
+    // question is answered rather than the preamble (16 December 2026).
+    // Sentences end at a mark followed by a space, so llms.txt stays one word.
+    var asks = lq.split(/(?<=[.!?])\s+/).filter(function (x) { return /\?\s*$/.test(x); }).join(' ').trim();
+    // "Which differences are kept on purpose?" asks for this system's own list, which its data answers.
+    if (/^\s*(which|what)\s+[a-z]+\s+(are|is|were|was|have|has)\b/.test(asks || lq)) return '';
+    var all = reachScores(R, lq), q = asks ? reachScores(R, asks) : null;
+    var scored = R.rows.map(function (r, i) { return { r: r, s: all[i].s + (q ? 3 * q[i].s : 0), a: all[i], q: q ? q[i] : null }; })
+      .filter(function (x) { return x.a.s >= 3; }).sort(function (a, b) { return b.s - a.s; });
+    if (!scored.length) return '';
+    // Taken when the question's own words are named by a row (most of them, or a phrase of two words or more), and
+    // when a comment with no question in it names a row clearly ("we need hooks and guardrails").
+    var t = scored[0], named = function (x) { return x && REACH_ASK.test(asks || lq) && (x.ph >= 4 || x.cov >= 0.5); };
+    if (!(q ? named(t.q) : t.a.ph >= 8)) return '';
+    var top = scored[0].s, alt = asks && /\bor\b/.test(asks), hit = scored.filter(function (x) { return x.s >= top * 0.33 || (alt && x.q && x.q.ph >= 2); }).slice(0, 4).map(function (x) { return x.r; });
+    var ORDER = { yes: 0, partly: 1, no: 2 }; hit.sort(function (a, b) { return (ORDER[a.measured] || 0) - (ORDER[b.measured] || 0); });
+    var pt = LANG === 'pt', T = function (en, p) { return pt ? p : en; };
+    var WORD = { yes: T('Yes', 'Sim'), partly: T('Partly', 'Em parte'), no: T('No', 'Não') };
+    var stop = function (r) { var t = String(r.stops || '').replace(/^Not measured[.:]\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+    var kinds = {}; hit.forEach(function (r) { kinds[r.measured] = 1; });
+    var leadT;
+    if (hit.length === 1) {
+      var r1 = hit[0];
+      var named = esc(r1.check.charAt(0).toLowerCase() + r1.check.slice(1));
+      leadT = r1.measured === 'no' ? T('No, not measured: ', 'Não, não é medido: ') + named + '.' : WORD[r1.measured] + ': ' + named + '.';
+    } else leadT = kinds.no && !kinds.yes && !kinds.partly ? T('No, the engine does not measure this.', 'Não, o motor não mede isto.')
+      : kinds.no || kinds.partly ? T('Partly. Here is what is measured, and what is not:', 'Em parte. Isto é o que é medido, e o que não é:')
+      : T('Yes. Here is what is checked:', 'Sim. Isto é o que é verificado:');
+    var line = function (r) {
+      var reads = r.measured === 'no' ? '' : T('It reads ', 'Lê ') + inline(r.reads.charAt(0).toLowerCase() + r.reads.slice(1)) + '. ';
+      return reads + inline(stop(r));
+    };
+    var body = hit.length === 1 ? '<p class="cc-ask-key">' + line(hit[0]) + '</p>'
+      : '<ul class="cc-ask-key cc-ask-reach">' + hit.map(function (r) { var st = stop(r); return '<li><strong>' + WORD[r.measured] + '</strong> · ' + esc(r.check) + (st ? ': ' + inline(st.charAt(0).toLowerCase() + st.slice(1)) : '.') + '</li>'; }).join('') + '</ul>';
+    var res = '';
+    if (hit.some(function (r) { return r.result === 'guidance'; })) {
+      var all = shownComponents(), byN = {}; (sysData().components || []).forEach(function (c) { byN[c.name] = c; });
+      var dn = all.filter(function (n) { var c = byN[n]; return c && (c.guidance || (c.description && String(c.description).trim())); }).length;
+      if (all.length) res = '<p class="cc-ask-sub">' + T('In this system: ' + dn + ' of ' + all.length + ' components have written guidance.', 'Neste sistema: ' + dn + ' de ' + all.length + ' componentes têm orientação escrita.') + '</p>';
+    }
+    return '<p class="cc-ask-lead">' + leadT + '</p>' + body + res + (R.url ? '<div class="cc-ask-from"><a href="' + esc(R.url) + '" target="_blank" rel="noopener">' + T('Read more in the docs', 'Ler mais na documentação') + '</a></div>' : '');
+  }
   function answerPick(q0) {
     var html = answerCore(q0), lq = String(q0).toLowerCase();
     var guess = /won’t guess|don’t have a written answer/.test(html) || (/^(<p class="cc-ask-sub[^>]*>[\s\S]*?<\/p>)?<p class="cc-ask-lead">Use <a /.test(html) && !/\b(which|what) (component|one|button|card|input|field|chip|tab)\b|\bcomponents? (for|to)\b|\bshould i use\b|\bwhat do i use\b|\bshow\b|\bdisplay\b|\bpick\b|\bchoose\b/.test(lq));
@@ -477,6 +547,7 @@
       || /\bis (figma|github|gitlab|it|the site) (down|up)\b|\boutage\b/.test(lqa)
       || (/\b(better|best)\b/.test(lqa) && /\b(react|vue|angular|svelte)\b.*\b(react|vue|angular|svelte)\b/.test(lqa))
       || /\bexplain\b.*\b(api|hooks|javascript|typescript|css)\b|\bcomposition api\b|\boptions api\b/.test(lqa)) { ctx.refused = true; var rf = note + noneAnswer(q); ctx.refused = false; return rf; }
+    var reachA = reachAnswer(lqa); if (reachA) return note + reachA;
     // How a number on a page is worked out: the docs' How each number is counted, the part for that card
     var namedTok = /[A-Za-z0-9]+(?:\/[A-Za-z0-9-]+)+/.test(q) && (D.allVars || []).filter(function (v) { return new RegExp('(^|[^\\w/])' + v.figma.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\w/])').test(q); }).sort(function (a, b) { return b.figma.length - a.figma.length; })[0];
     if (namedTok) {

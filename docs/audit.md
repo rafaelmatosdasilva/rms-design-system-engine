@@ -8,6 +8,7 @@ How the engine checks your Figma library, lints your code and compares Figma wit
 - [Lint your codebase](#lint-your-codebase-rules)
 - [Compare Figma and code](#measure-figma-code-parity)
 - [What a check actually is](#what-a-check-actually-is)
+- [What is measured, and where it stops](#what-is-measured-and-where-it-stops)
 
 ## Check your Figma library rules
 
@@ -1390,3 +1391,33 @@ The checks above judge a run. The rails judge an agent's edit as it is made, and
 | The stop check | **Notices**, before the agent's answer goes out, twice at most | a value the system does not have left in a changed file | `hooks: false` |
 
 Only the guard stops anything. The rest tell the agent at once, and the edit is already in the file. The settings that go around a rail are read from the rails' own code too, so a new one cannot be added without appearing here.
+
+## What is measured, and where it stops
+
+What people most often ask the engine is whether it looks at something at all. Each row says what a check reads, whether it is measured, and where it stops, so a "no" is said as plainly as a "yes". The control center's Ask answers from this table.
+
+| Check | What it reads | Measured | Where it stops |
+|---|---|---|---|
+| Examples use the props a component takes | The code blocks on guideline pages, in Markdown and MDX, and the story and example files beside each component | Yes | A colour or size written by hand in an example is not looked for, only names and values. |
+| Examples render | Each example on a guideline page, drawn by the project's own framework | Yes | An example that renders but looks wrong is not caught. |
+| Values written by hand in documentation examples | Colours, sizes, inline styles and invented classes inside examples and stories | No | Not measured: values written by hand are looked for in the code, not in its examples. |
+| Values written by hand in the code | Each edit an agent makes, and the code's styles (`--census`) | Yes | Story files are left out of the edit check. |
+| Variables named in the docs | The doc pages listed in `docs.surfaces` in `ds-config.json` | Partly | Only when `docs.surfaces` is set: a variable or token path that does not exist fails, and a value written by hand is left alone. |
+| Whether each component is documented | Each component's intent layer page and code comments: what it is for, when to use it, its props and an example | Yes | It says whether an example is there, not whether it is a good one. |
+| Whether an agent can learn the system | Whether `llms.txt`, the contracts and the intent layer are there for an agent to read | Yes | It says whether they are there. `llms.txt` is written by the engine from the checked facts, so it is not checked again. |
+| Screens an agent builds | In an evaluation run, per screen: values written by hand, invented variables, inline styles and the system's components it uses | Yes | It runs when you start an evaluation, not on every build. |
+| Where a deviation in an agent's screen came from | The evaluation runs, with and without each kind of guidance | No | Not measured: a single value is not traced to the example it was copied from. Comparing the runs shows which kind of guidance helps. |
+| Component performance | Load time, bundle size and drawing speed | No | Not measured. |
+| Quality of the pages agents build | Each prototype and product page as drawn: alignment, accessibility in every state and mode, and whether it is built from the system's components | Yes | Alignment is advice only, never a failed check. |
+| Checks while an agent edits | Each edit an agent makes: a guard before it, a check after it, and a last check before the agent answers | Yes | Only the guard stops an edit. The others tell the agent at once, with the edit already in the file. |
+| Each finding names the exact drift | Every finding: the token or component, both values and the mode, or the state that is missing, with the fix | Yes | A health answer with no evidence behind it is left unanswered, never guessed. |
+| Checks people have stopped trusting | How often each check is muted: switched off, accepted as debt, kept on purpose or excused | Yes | The least trusted come first. Whether to fix one or retire it is the team's call. |
+| Rules on when to use each component | Your guideline pages, Figma's descriptions and the code's comments: what each component is for, when to use it and when not | Yes | They are checked for being there, checkable, telling components apart and current. Whether a rule is the right one is a person's call. |
+| Reasons for differences kept on purpose | Each difference kept on purpose, value excused and debt accepted: its reason, its owner and its date | Yes | A reason that only says it is on purpose, such as "by design", is refused. The engine never writes one for you. |
+| Whether writing reasons gets easier | The reasons refused and accepted over time | No | Not measured: a refused reason is shown, then not kept. |
+| Components that pass their accessibility check | Each component in a real browser, in every state and colour mode, against WCAG 2.2 A and AA | Yes | Automated checks cannot prove full conformance, so what only a person can judge comes with steps to check by hand. |
+| Decisions still open | The decisions your team records, each with its status: draft, proposed, accepted, rejected, deprecated or superseded | Yes | How long a decision stays open is not measured. |
+| Screens built from the system | The pages of each product you connect, from its code or its running pages: the system's components on each, and each value written by hand | Yes | Only for products you connect. |
+| A monthly line of health numbers | One line a month with the system's main numbers | No | Not measured as one line. The numbers are on the Status page and in `--health`, and `--trend` shows the runs over time. |
+| Faults that come back | Faults seen more than once in a month, against the month before, and whether the guard put on each one stopped it | Yes | It counts faults from the lessons a team keeps. |
+| Time to close a finding | The days from a finding to its fix, then to the docs and the decision | No | Not measured: faults that come back and pages older than their component are, but not the time each step took. |
