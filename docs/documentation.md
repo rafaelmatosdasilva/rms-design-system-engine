@@ -651,6 +651,20 @@ A page is right when it is written. Then its component changes: a prop is added,
 - **Decisions too.** An answer the team gave (a part documented in its parent's page, a name kept, a page kept where it is) is dated the same way. When its component changes after it, the decision is marked to review again on its page and in History, and agents read it with the same note. It still stands until a person says. Say it still holds, and it is kept with who and when; withdraw it, and its question is asked again.
 - **A component with no page is reviewed too.** When the team answered that a component needs no page of its own, and it changes, the Documentation page gives it a row: Review, Decision to review again, with the same answers. One documented in another page is reviewed on that page's row.
 
+### Examples written on the system
+
+Agents copy an example as it is written. One example that writes a padding by hand becomes the same padding on every screen built from it. So every example is held to what your system has, with the same checks the edit check runs on an agent's edits.
+
+- **Where it reads.** The code blocks of your intent layer's pages, and the story and example files beside each component (`TileOne.stories.ts`, `TileOne.examples.vue`). A page you write or change is checked on its own, and the whole layer with its story and example files.
+- **A value your theme has a token for.** A colour, padding, margin, gap, corner radius or font size written by hand, where a token holds that same value. The finding names the token to write. A value no token holds is left to the edit check.
+- **An inline style.** However the framework writes it: `style="…"` and `:style` in Vue, `style={{…}}` in React, `[style.padding.px]` and `[ngStyle]` in Angular, `styleMap()` in Lit.
+- **A class your system does not define.** Only when the engine can know every class your style sheets define. It never judges classes in a Tailwind project, where a sheet builds its selectors (`#{…}`), or where it imports another package's sheet. A class bound to an expression is never judged.
+- **A value in brackets.** In a Tailwind project, a utility such as `rounded-[4px]`, with the theme's utility to write when it has that value.
+- **Against its own page first.** An example that breaks a rule written on the same page (a padding by hand beside "use the spacing tokens") quotes that rule, and comes first among the page's findings.
+- **What not to do is left alone.** An example under Don't, Incorrect or Avoid, or marked so in a comment, is there to break a rule. So is a Storybook decorator's frame around a story.
+- **Where you see it.** `--check-intent` lists each one as Off the system, with its page or file, its line and the fix. On the control center it is one of the page's findings on the Documentation page, under Fix.
+- **The usage line `--query` shows.** The line of real product code shown as a component's usage (`--query` and the MCP's `query` tool) is held to the same checks, with the props the component has and the values they take. The first line with nothing off the system is shown, and none at all rather than one written off it. A product's own classes are its own there, and are not judged.
+
 ### Evidence first
 
 When the engine proposes an answer to a decision (a page to write, a part to document in its parent's page, a name to keep, a page to review), it lists every answer it could take, each with what speaks for it:
@@ -782,6 +796,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A link on a page to a Figma node or file that Figma says is no longer there.
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
+- An example, on a page or in a story or example file, that writes a colour or a size by hand where a token holds it, an inline style, a class the system does not define, or a value in brackets.
 - A list of props, components or tokens copied into the layer that will go out of date.
 - Copy that uses a word the content guidance says to avoid.
 - A button whose label does not start with a verb where the guidance asks for one.

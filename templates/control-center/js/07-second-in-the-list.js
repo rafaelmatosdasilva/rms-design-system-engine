@@ -1748,8 +1748,9 @@
     // Its first line in bold, unless plain: under the proposed changes' own heading, which is bold.
     var ilTodo = function (p, plain) { return (p.todo || []).map(function (t, i) { return '<p class="cc-il-line">' + (i || plain ? '' : '<strong>') + pillNamesIn(t, ilNamesOf(p)) + (i || plain ? '' : '</strong>') + '</p>'; }).join('') || (p.action === 'keep' ? '' : '<p class="pg-missing">Nothing to change.</p>'); };
     // What on it the system contradicts (the content check), first: each finding, the sentence it is in, and what the
-    // system has instead, with where that comes from.
-    var ilWrong = function (p) { return (p.wrong || []).map(function (f) { return '<p class="cc-il-line"><strong>' + esc((IL.wrongKinds || {})[f.kind] || f.kind) + '</strong>' + '<span class="cc-il-text">' + (f.line ? '\u201c' + esc(f.line) + '\u201d' : esc(f.says)) + '</span><span class="cc-il-label">What the system has</span><span class="cc-il-text">' + esc(f.truth) + (f.source ? ' From ' + esc(f.source) + '.' : '') + '</span></p>'; }).join(''); };
+    // system has instead, with where that comes from, each name or value in it a pill. A row that is one of the page's
+    // decisions shows only its own: the examples off the system on theirs, the rest on the others.
+    var ilWrong = function (p) { return (p.wrong || []).filter(function (f) { return !p._part || (f.kind === 'offsystem') === (p._part === 'examples'); }).map(function (f) { return '<p class="cc-il-line"><strong>' + esc((IL.wrongKinds || {})[f.kind] || f.kind) + '</strong>' + '<span class="cc-il-text">' + (f.line ? '\u201c' + esc(f.line) + '\u201d' : ilPillText(f.says)) + '</span><span class="cc-il-label">What the system has</span><span class="cc-il-text">' + ilPillText(f.truth) + (f.source ? ' From ' + esc(f.source) + '.' : '') + '</span></p>'; }).join(''); };
     // The engine's proposed answer to a decision that is the team's (Fix, Add, Move), what it rests on, and how to say
     // yes or no to it is said in What to do (intent-proposals.mjs). A no keeps the decision on the page as it was.
     // Evidence first: each answer it could take, the one it proposes marked, with what speaks for each, where that comes
@@ -1978,11 +1979,15 @@
     // there are several (ilPartsOf), so no panel ever asks for two answers. Lines to fix apart from those ready, the
     // rule checks a person decides apart from the ones only offered. A component with no page asks first whether it
     // gets one, alone: what its page would say depends on that answer, and is shown once it is given.
+    // The page's examples written off the system (example-system.mjs): a decision of their own, a row apart, each line
+    // with its fix, never said again under another of the page's rows.
+    var ilOff = function (p) { return (p.wrong || []).filter(function (f) { return f.kind === 'offsystem'; }); };
     var ilPageAsked = function (p, open) { return !!p.missingFor && (open || []).some(function (x) { return !isRuleChange(x); }); };
     var ilPartsIn = function (p, write, notes, open) {
       write = write || []; notes = notes || []; open = open || [];
       if (ilPageAsked(p, open)) return ['asks'];
       var drafts = p.missingFor ? [] : (p.drafts || []), rules = open.filter(isRuleChange), out = [];
+      if (ilOff(p).length) out.push('examples');
       if (p.partOf && p.component && !write.some(function (x) { return x.part; })) out.push('move');
       if (drafts.some(function (d) { return ilNeedsFix(d, p); })) out.push('fix');
       if (drafts.some(function (d) { return !ilNeedsFix(d, p); })) out.push('drafts');
@@ -2002,6 +2007,7 @@
       var pageAsked = ilPageAsked(p, open);
       if (pageAsked) { write = []; notes = []; }
       var rules = open.filter(isRuleChange), asks = open.filter(function (x) { return !isRuleChange(x); });
+      var offs = pageAsked || (p._part && p._part !== 'examples') ? [] : ilOff(p);
       var off = notes.filter(function (n) { return /^yes/i.test(n.remove || ''); }), fix = notes.filter(function (n) { return off.indexOf(n) < 0; });
       var parts = write.filter(function (x) { return x.part; }), toWrite = write.filter(function (x) { return !x.part; });
       // A page that only lives inside another component's: its move is a decision with its buttons too, as a part's page
@@ -2016,7 +2022,7 @@
         if (p._part !== 'other') { write = []; notes = []; off = []; fix = []; parts = []; toWrite = []; }
         open = rules.concat(asks);
       }
-      var nd = drafts.length, n = nd + open.length + write.length + notes.length + (moveTo ? 1 : 0);
+      var nd = drafts.length, n = nd + open.length + write.length + notes.length + offs.length + (moveTo ? 1 : 0);
       if (!n) return '';
       var noteOf = function (x) { return capital(x.what || x.text); }, q = function (x) { return '"' + x + '"'; };
       var noteBody = function (x, why) { return '<span class="pg-par-val">“' + esc(noteOf(x)) + '”</span><span class="cc-il-text">' + esc(why) + '</span>'; };
@@ -2080,21 +2086,28 @@
         .concat(parts.map(function (x) { return ilItem({ q: 'Move this page into ' + x.part.root + '’s page?', why: 'It only lives inside it, so what it says moves into that page, and this page goes.' }, x.html, { drop: 'keep ' + x.part.name + '\'s page as a page of its own', approve: 'copy what this page says into Component ' + x.part.root + '\'s page, under Parts, as ### ' + x.part.name + ', then delete this page', change: 'ask me what to copy into Component ' + x.part.root + '\'s page' }, null, { tips: { drop: 'The page stays as it is.' } }); }))
         .concat(off.map(function (x) { return ilItem({ q: 'Remove this note from ' + (x.from || 'the page') + '?', why: x.why || x.remove.replace(/^yes[:,]?\s*/i, '') || 'Nothing in it reaches an agent.', say: noteOf(x), sayLabel: 'The note' }, '', { drop: 'keep ' + q(noteOf(x)) + ' as it is', approve: 'remove ' + q(noteOf(x)) + ' where it lives', change: 'for ' + q(noteOf(x)) + ', ask me what to change', changeTo: 'change ' + q(noteOf(x)) + ' to "{to}" where it lives' }, null, { edit: noteOf(x), tips: { drop: 'The note stays as it is.' } }); }))
         .concat(fix.map(function (x) { return ilItem({ q: 'Change this note in ' + (x.from || 'the page') + '?', why: [x.why, x.fix].filter(Boolean).join(' '), say: noteOf(x), sayLabel: 'The note' }, '', { drop: 'keep ' + q(noteOf(x)) + ' as it is', approve: 'for ' + q(noteOf(x)) + ', ' + (x.fix ? x.fix.charAt(0).toLowerCase() + x.fix.slice(1).replace(/\.$/, '') : 'say what an agent should take from it'), change: 'for ' + q(noteOf(x)) + ', ask me what to change', changeTo: 'change ' + q(noteOf(x)) + ' to "{to}" where it lives' }, null, { edit: noteOf(x), tips: { drop: 'The note stays as it is.' } }); }));
+      // Each example line off the system, with what to write in its place: the person's yes changes it where the page lives.
+      var exampleItems = offs.map(function (f) {
+        var line = String(f.line || f.says), fix = String(f.fix || '').replace(/\.$/, '');
+        return ilItem({ q: 'Change this example line?', why: f.fix, say: line, sayLabel: 'The line' }, '',
+          { approve: 'in the example ' + q(line) + ', ' + fix.charAt(0).toLowerCase() + fix.slice(1), change: 'for the example ' + q(line) + ', ask me what to change', changeTo: 'change the example ' + q(line) + ' to "{to}"', drop: 'keep the example ' + q(line) + ' as it is' });
+      });
       // Sections: one alone has no heading (the card's sentence says what it is), several each keep theirs.
       var moveItems = moveTo ? [ilItem({ q: 'Move this page into ' + moveTo.root + '’s page?', why: 'It only lives inside it, so what it says moves into that page, and this page goes.' }, '',
         { approve: 'copy what this page says into Component ' + moveTo.root + '\'s page, under Parts, as ### ' + moveTo.name + ', then delete this page', change: 'ask me what to copy into Component ' + moveTo.root + '\'s page', drop: 'keep ' + moveTo.name + '\'s page as a page of its own' }, null, { tips: { drop: 'The page stays as it is.' } })] : [];
       // One decision a card (the owner's, 14 December 2026), each answered Yes, No or Edit: every decision here but a set
       // of new lines to review together, a line to fix first, and the checks only offered.
-      if (!fixItems.length && nd <= 1 && !rules.some(function (x) { return x.quiet; })) {
+      if (!fixItems.length && nd <= 1 && offs.length <= 1 && !rules.some(function (x) { return x.quiet; })) {
         var YNE = { yesNo: true, labels: { approve: 'Yes', change: 'Edit', drop: 'No' } };   // the answers in the order a person gives them
         var box = function (h) { return '<div class="cc-il-draft" data-il-review data-il-on="' + esc(on) + '"><div class="cc-il-draft-text">' + h + '</div></div>'; };
         var lineQ = drafts.map(function (d) { var t = String(d.text), shown = ilDraftShown(t); return ilItem({ q: 'Add this line to “' + (shown.where || d.where) + '”?', say: shown.text, extra: ilDraftFrom(d, p, {}) }, '',
           { approve: 'Approve the draft ' + q(t), change: 'Change the draft ' + q(t) + ': ask me for my words', changeTo: 'Change the draft ' + q(t) + ' to "{to}"', drop: 'Drop the draft ' + q(t) }); });
-        var one = [].concat(lineQ.map(function (h) { return ['drafts', h]; }), moveItems.map(function (h) { return ['move', h]; }), rules.map(function (x) { return ['rules', ruleItem(x)]; }), asks.map(function (x) { return ['asks', askItem(x)]; }), otherItems.map(function (h) { return ['other', h]; }));
+        var one = [].concat(exampleItems.map(function (h) { return ['examples', h]; }), lineQ.map(function (h) { return ['drafts', h]; }), moveItems.map(function (h) { return ['move', h]; }), rules.map(function (x) { return ['rules', ruleItem(x)]; }), asks.map(function (x) { return ['asks', askItem(x)]; }), otherItems.map(function (h) { return ['other', h]; }));
         if (one.length) return one.map(function (k) { return box(ilGroup(k[0], '', [k[1]], YNE, null, true)); }).join(WTD_SPLIT);
       }
-      var sections = [fixItems.length, nok, rules.length, asks.length, otherItems.length, moveItems.length].filter(Boolean).length, alone = sections === 1;
-      var html = ilGroup('fix', 'Fix first', fixItems, { labels: { approve: nRewrite === 1 ? 'Use the suggested wording' : 'Use the ' + nRewrite + ' suggested wordings' }, skip: nRewrite ? [] : ['approve'] }, null, alone)
+      var sections = [exampleItems.length, fixItems.length, nok, rules.length, asks.length, otherItems.length, moveItems.length].filter(Boolean).length, alone = sections === 1;
+      var html = ilGroup('examples', 'Example lines to change', exampleItems, { drop: 'keep its example lines as they are' }, null, alone)
+        + ilGroup('fix', 'Fix first', fixItems, { labels: { approve: nRewrite === 1 ? 'Use the suggested wording' : 'Use the ' + nRewrite + ' suggested wordings' }, skip: nRewrite ? [] : ['approve'] }, null, alone)
         + ilGroup('drafts', fixItems.length ? 'Ready to approve' : 'New text for the page', okItems, fixItems.length ? {} : { approve: (nok === 1 ? 'Approve its draft' : 'Approve all ' + nok + ' drafts') + from, change: nok === 1 ? 'Change its draft: ask me for my words' : 'Change the drafts: ask me which, and for my words', drop: (nok === 1 ? 'Drop its draft' : 'Drop all ' + nok + ' drafts') + from }, null, alone)
         + ilGroup('move', 'Move this page', moveItems, null, null, alone)   // the page's own task first, before any rule it holds
         + ilGroup('rules', 'Changes to rules', rules.filter(function (x) { return !x.quiet; }).map(function (x) { return ruleItem(x); }), null, rules.filter(function (x) { return x.quiet; }).map(function (x) { return ruleItem(x, 'drop'); }), alone)
@@ -2107,7 +2120,9 @@
       // The panel's title names the page, so its task never names it again: it says only what to do (the owner's,
       // 14 November 2026), each name once.
       var onlyMove = moveTo && !nd && !open.length && !write.length && !notes.length;
-      var lead = p._part === 'fix' ? said('Fix ' + (nd === 1 ? 'one new line' : nd + ' new lines') + ' for this page. Once fixed, ' + (nd === 1 ? 'it is' : 'they are') + ' ready to approve.')
+      var onlyExamples = offs.length && !nd && !open.length && !write.length && !notes.length && !moveTo;
+      var lead = onlyExamples ? said('Change ' + (offs.length === 1 ? 'one example line' : offs.length + ' example lines') + ' on this page to what the system has. Agents copy an example as it is written.')
+        : p._part === 'fix' ? said('Fix ' + (nd === 1 ? 'one new line' : nd + ' new lines') + ' for this page. Once fixed, ' + (nd === 1 ? 'it is' : 'they are') + ' ready to approve.')
         : onlyDrafts ? said('Review ' + (nd === 1 ? 'one new line' : nd + ' new lines') + (oneWhere || nd === 1 && drafts[0].where ? ' for ' + (oneWhere || drafts[0].where) : ' for this page') + '. Once approved, agents use ' + (nd === 1 ? 'it' : 'them') + '.' + (toFix ? ' ' + toFix + (toFix === 1 ? ' needs' : ' need') + ' a fix before you approve.' : ''))
         : onlyMove ? said('Move this page into ' + moveTo.root + '.')
         : pageAsked ? said('Decide whether it gets a page of its own in the intent layer.')
@@ -2186,7 +2201,7 @@
     var isStale = function (p) { return (p.wrong || []).some(function (f) { return f.kind === 'stale'; }); };
     // A page whose only fixes are links to nothing (intent-truth.mjs linkFindings) says so, not Not in the system.
     var linksOnly = function (p) { var f = (p.wrong || []).filter(function (x) { return x.kind !== 'copy' && x.kind !== 'stale'; }); return p.action === 'fix' && f.length > 0 && f.every(function (x) { return x.kind === 'link'; }); };
-    var reviewTopic = function (p) { return p._part ? IL_PART_TOPIC[p._part] : isStale(p) && p.action === 'review' ? 'Changed since written' : p.recheck && p.action === 'review' ? 'Decision to review again' : p.missingFor || p.action !== 'keep' ? labelOf(p.missingFor ? 'missing' : linksOnly(p) ? 'link' : p.action) : 'To check'; };
+    var reviewTopic = function (p) { return p._part ? IL_PART_TOPIC[p._part] : ilOff(p).length && (p.wrong || []).every(function (f) { return f.kind === 'offsystem' || f.kind === 'stale' || f.kind === 'copy'; }) && p.action === 'fix' ? IL_PART_TOPIC.examples : isStale(p) && p.action === 'review' ? 'Changed since written' : p.recheck && p.action === 'review' ? 'Decision to review again' : p.missingFor || p.action !== 'keep' ? labelOf(p.missingFor ? 'missing' : linksOnly(p) ? 'link' : p.action) : 'To check'; };
     // Who a row waits on (ds-config.json owners, decided-by.mjs): its page's, else its component's, else the system's.
     var deciderOf = function (p) { var d = p.decider || (docComp(p) || {}).decider || (p.absent ? IL.systemDecider : null); return d && d.name ? d.name : null; };
     // Each decision's colour, as the statuses: red to fix, yellow to decide or complete, green done.
@@ -2213,7 +2228,7 @@
     // review is "Drafts", the others their decision: Move, Fix, Add…).
     // Under Review, the topic of the review, never an answer to it (the Proposal card answers): a page of a part of a
     // component, a name not in the system, a component with no page, drafts…
-    var IL_PART_TOPIC = { move: 'Part of a component', fix: 'Drafts to fix', drafts: 'Drafts', rules: 'Rule checks', checks: 'Optional checks', asks: 'Decisions', other: 'Other changes' };
+    var IL_PART_TOPIC = { examples: 'Off the system', move: 'Part of a component', fix: 'Drafts to fix', drafts: 'Drafts', rules: 'Rule checks', checks: 'Optional checks', asks: 'Decisions', other: 'Other changes' };
     var IL_TOPIC = { review: 'Drafts', move: 'Part of a component', fix: 'Not in the system', link: 'Links to nothing', missing: 'No intent page', 'delete': 'Says nothing of its own', rename: 'Named differently', name: 'Named differently', write: 'Nothing for agents', improve: 'Incomplete' };
     // A page with nothing left to do reads Done here (the intent layer's own decision for it is Keep).
     var labelOf = function (k) { if (k === 'keep') return 'Done'; if (IL_TOPIC[k]) return IL_TOPIC[k]; var l = labels.filter(function (x) { return x[0] === k; })[0]; return l ? l[1] : k; };
@@ -2277,7 +2292,7 @@
     // They are independent: a line approved before the move travels with the page into its new home.
     // Which of a page's decisions a row is, under its status in the table: the owner's choice (14 November 2026), the
     // For column naming the component alone.
-    var IL_PART_WORD = { move: 'Move', fix: 'Text to fix', drafts: 'New text', rules: 'Rule checks', checks: 'Optional checks', asks: 'Decisions', other: 'Other changes' };
+    var IL_PART_WORD = { examples: 'Off the system', move: 'Move', fix: 'Text to fix', drafts: 'New text', rules: 'Rule checks', checks: 'Optional checks', asks: 'Decisions', other: 'Other changes' };
     // Every kind of row alike (the Tokens, the system, a component with no page): none is left out of the split.
     var ilPartsOf = function (p) { var c = ilCellsOf(p); return ilPartsIn(p, c.write, c.notes, ilOpen(p)); };
     rows = rows.reduce(function (all, p) { var ks = ilPartsOf(p); return all.concat(ks.length > 1 ? ks.map(function (k) { return Object.assign({}, p, { _part: k, _parts: ks }); }) : [p]); }, []);
