@@ -22,17 +22,19 @@ test('every part counted has checks, and the line says them', () => {
   }
 });
 
-test('the README shows each count under its part, linked to its checks, from a file named with the count', () => {
+test('the README shows each count under its part, linked to its checks, drawn on the badges branch, saying the count', () => {
   const readme = read('README.md');
   for (const [part, c] of Object.entries(counts)) {
     // The part's own row of the feature tables, never a line elsewhere that links to the part (the control center's, under Features).
     const cell = readme.split('\n').find((l) => l.startsWith('| <dl>') && l.includes(`features.md#${part}"`));
     assert.ok(cell, part);
     assert.ok(cell.includes(`<a href="${c.docs}"><picture>`), `${part} links to ${c.docs}`);
-    assert.ok(cell.includes(`/${c.svg}-dark.svg"`) && cell.includes(`/${c.svg}.svg"`), `${part} draws ${c.svg}`);
+    // Drawn by the push that changes the count (badges.mjs counts), never copied by hand, so never missing.
+    const at = `/rms-design-system-engine/badges/${c.svg}`;
+    assert.ok(cell.includes(`${at}-dark.svg"`) && cell.includes(`${at}.svg"`), `${part} draws ${c.svg} from the badges branch`);
     assert.ok(cell.includes(`alt="${c.line}"`), `${part} says ${c.line}`);
   }
-  const shown = (readme.match(/counts-[a-z-]+-\d+(?:-dark)?\.svg"/g) ?? []).length;
+  const shown = (readme.match(/counts-[a-z-]+\.svg"/g) ?? []).length;
   assert.equal(shown, Object.keys(counts).length * 2, 'no count line for a part this does not count');
 });
 
@@ -61,6 +63,8 @@ test('the greys pass WCAG AA on every background GitHub draws in their theme, an
     for (const bg of BACKGROUNDS[theme]) assert.ok(contrastRatio(rgb(GREY[theme]), rgb(bg)) >= 4.5, `${theme} on ${bg}`);
     const svg = countSvg('1 deterministic checks · 1 AI-assisted, on request', GREY[theme]);
     assert.ok(svg.includes(`fill:${GREY[theme]}`) && svg.includes(`stroke="${GREY[theme]}"`));
+    // Its title says the line, which is what a screen reader reads of the file alone and what badges.mjs checks.
+    assert.ok(svg.includes('<title>1 deterministic checks · 1 AI-assisted, on request</title>'));
   }
 });
 
