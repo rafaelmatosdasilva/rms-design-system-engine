@@ -492,3 +492,22 @@ browserTest('components: min and max width, alignment, wrap, border style, and t
   assert.equal(t.fontStyle.value, 'italic');
   assert.equal(t.textAlign.value, 'center');
 });
+
+// Each component in every mode and every state it is put in, as a picture beside the snapshot, with what drew it
+// (codeReading.pictures, code-pictures.mjs): the code held to its own last build.
+browserTest('components: pictured in every mode and state with what drew them, beside the snapshot and never in it', async () => {
+  const { dirname } = await import('node:path');
+  const { readPictures, PICTURES } = await import('../lib/code-pictures.mjs');
+  const { dir, cfg } = componentProject();
+  const { snapshot, outPath } = await captureCode(dir, { ...cfg, figma: { modes: LIGHT_DARK }, codeReading: { pictures: true } }, { force: true });
+  const m = readPictures(dirname(outPath));
+  assert.ok(m, `pictures written in ${PICTURES}`);
+  assert.deepEqual(Object.keys(m.pictures.chip['(default)']).sort(), ['dark', 'light']);
+  assert.deepEqual(Object.keys(m.pictures.chip['State=Hover']).sort(), ['dark', 'light'], 'a state in every mode');
+  assert.ok(m.pictures.chip['State=Selected']?.light, 'a class state too');
+  assert.ok(m.pictures.chip['(default)'].light.width > 0);
+  assert.match(m.drew.browser.product, /Chrome|Headless/);
+  assert.equal(m.drew.pixelRatio, 2);
+  assert.equal(m.drew.platform, process.platform);
+  assert.equal(snapshot.components.chip.pictures, undefined, 'the snapshot stays light');
+});

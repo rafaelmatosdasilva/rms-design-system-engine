@@ -2,7 +2,7 @@
 // file named by what it holds; read back as one text; copied for publishing without the rest of its folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, readdirSync, existsSync, unlinkSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, existsSync, unlinkSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { splitPage, writeControlCenter, readPage, pageData, copyPage, dataScript, dataOfScript, partOfScript, isOwnFile } from '../lib/control-center-files.mjs';
@@ -103,6 +103,26 @@ test('published: the page and what it links, never the rest of its folder', () =
   assert.deepEqual(copyPage(join(d, 'guide.html'), pub).sort(), ['index.html', ...files].sort());
   assert.ok(!existsSync(join(pub, 'notes.txt')));
   assert.deepEqual(pageData(join(pub, 'index.html')), DATA);
+});
+
+// The checks' counts go beside the published page, for every team: a job on a fresh checkout fetches them back before
+// it builds. A project that has none publishes none.
+test('published: the checks\' counts beside the page, when the project has them', async () => {
+  const { COUNTS, PAGE_DATA } = await import('../lib/control-center-files.mjs');
+  const { FIRES } = await import('../lib/check-fires.mjs');
+  const { OUT_DIR } = await import('../lib/names.mjs');
+  assert.equal(COUNTS, FIRES, 'the same file the counts are written to');
+  const d = tempDir('cc-files-');
+  const { files } = writeControlCenter(join(d, 'index.html'), page());
+  const none = join(d, 'public-none');
+  assert.deepEqual(copyPage(join(d, 'index.html'), none, { root: d }).sort(), ['index.html', ...files].sort());
+  assert.ok(!existsSync(join(none, PAGE_DATA)), 'no counts, no folder');
+  const text = '{\n  "checks": {\n    "a.mjs:kind": {"feature":"f","says":"s","n":2,"at":"2026-01-01T00:00:00.000Z","runs":1,"total":2,"history":[]}\n  }\n}\n';
+  mkdirSync(join(d, OUT_DIR), { recursive: true });
+  writeFileSync(join(d, OUT_DIR, FIRES), text);
+  const pub = join(d, 'public');
+  assert.ok(copyPage(join(d, 'index.html'), pub, { root: d }).includes(`${PAGE_DATA}/${FIRES}`));
+  assert.equal(readFileSync(join(pub, PAGE_DATA, FIRES), 'utf8'), text, 'as written, nothing added');
 });
 
 // A picture's bytes as the data carries them: one large enough to go in a file of its own, one small enough to stay.

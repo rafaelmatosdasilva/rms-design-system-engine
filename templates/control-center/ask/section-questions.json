@@ -286,7 +286,7 @@
    "checks"
   ]
  },
- "docs/audit.md#each-value-patch-and-loop-check": {
+ "docs/audit.md#each-value-patch-loop-token-file-and-behaviour-check": {
   "q": [
    "Which hardcoded values does it check for?",
    "Does it check z-index and shadows?",

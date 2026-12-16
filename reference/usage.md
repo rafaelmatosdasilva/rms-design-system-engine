@@ -88,6 +88,7 @@ rms-design-system-engine --figma-undo                    # what the way back fro
 rms-design-system-engine --spec "a tag like the chip"     # the spec of a new component built in Figma like one the system has: only its variables, components and names; what it cannot ground is a question (--ops adds the steps; --shared binds the shared variables; --figma-build <name> writes the Figma script)
 rms-design-system-engine --hygiene                       # list every Figma file hygiene finding: values with no variable or style, detached instances, no auto layout, no description, variables bound outside their scope or left on all scopes (the first 15 show on every run)
 rms-design-system-engine --census                        # every value written by hand in the project's styles (colours, spacing, radii, font sizes, durations, layers, shadows), each with its line and the token to use, the files that guess most first; keeps the count in design-system-engine-census.json so it only falls (exits 1 when a file has more than it); --census --all lists every line; --census --fix writes the patch for the values a token holds exactly (handback/hand-written-values.diff), for a person to apply
+rms-design-system-engine --token-files                   # the team's own token files against the W3C token format (DTCG 2025.10), each break with its file, line and section (advice)
 rms-design-system-engine --change-reach                  # how far a change to the tokens reaches: the theme at the base (--base <ref>, else the branch's, else the last commit) beside the theme as it is, each brand by each mode resolved with every var() followed, how many of those sets a value moved in, and its kind (a name added, renamed or removed, or a variation: announce it and version it; a value every variation inherits: test each combination it reaches; one variation's own values: as usual); keeps each change's kind and says when most add or rename names (the alias layer is unfinished); --markdown <file> writes it for a pull request; --judge-change says it first. Counted, never a model, always exits 0
 rms-design-system-engine --prune                         # list prune candidates: deprecated tokens, single-option variants, single-use components (totals show on every run)
 rms-design-system-engine --duplication                   # list DS names restated by hand-maintained surfaces (opt-in via ds-config duplication.surfaces; totals show on every run)
@@ -1884,6 +1885,20 @@ on components and products' pages (never prototypes); a blocker the base already
 (each one fixed since is named), or no base kept yet; exit 1: a new blocker, each one named; exit 2: this run measured
 nothing, so nothing can be compared. It only reports: the pipeline decides what a failing exit stops.
 
+#### Each component against its last build (`--pictures`)
+
+With `codeReading.pictures: true` in `ds-config.json`, the capture pictures each component in every mode and every state
+it puts on, in `.design-system-engine-out/pictures`, with what drew them (the browser and its version, the fonts loaded,
+the pixel ratio, the system). `rms-design-system-engine --pictures --record`, after the audit on the base branch, keeps
+them in `.design-system-engine-out/pictures-last-build`, which the pipeline carries to each pull request.
+`rms-design-system-engine --pictures`, after the audit on a pull request, names each component that draws differently,
+in which mode and state, by the share of its pixels that changed (past `codeReading.picturesThreshold`, 0.002 by default)
+or by its size, marked in `.design-system-engine-out/pictures-diff`, and the full audit says the same. Pictures another browser, system, pixel ratio or set of fonts drew are
+never held against the change: it says to keep them as the new references. A component pictured on another page, or
+found another way, is named and not compared. Exit 0: nothing held, or no base kept yet; exit 1: with
+`codePicturesStrict: true`, a component changed with no sign-off given after the base was kept (`--sign-off "new
+pictures of <component>" --by "<who>"`); exit 2: this run has no pictures.
+
 #### Prototypes
 
 `rms-design-system-engine --prototype --catalog` prints everything a prototype may use, in this order: what it was read
@@ -2508,6 +2523,36 @@ The first run writes the count as the baseline (`design-system-engine-census.jso
 with fewer errors lowers it; a run where a file has more errors than the baseline names the file and exits 1, so the
 count only falls. Every full audit prints the totals and the file with the most (`🧮`, advisory); `"census": false` in
 `ds-config.json` leaves that line out.
+
+#### Behaviour an installed library gives (`🧰`)
+
+Every full audit reads each component's own code (Vue, React, Angular, Lit and plain custom elements alike) for four
+behaviours written by hand: Tab kept inside a panel, a listener on the document that closes the component on a click
+outside, a panel placed from its control's box, and arrow keys moving the focus through a list (`own-behaviour.mjs`).
+Where a library the project's `package.json` lists, and whose installed copy exports the name, gives the same, it says
+which library, the name to use and the lines the component would drop (`🧰`, advisory). Only a library the project has
+is ever named, only for a component of a framework it serves, and a component that already imports one says nothing.
+The edit check says the same on the lines an edit adds (kind `own-behaviour`), Angular, Lit and custom element scripts
+included, and a push never refuses it. The control center's Rules page lists each as a change to make, beside Keep its
+own code: `--keep --component <name> --match "<what it does>" --reason "<why>"` keeps a component's own on purpose,
+with the person's reason, and the advice leaves it out from then on (`✋` and the reason in the full check).
+`"ownBehaviour": false` in `ds-config.json` leaves it out.
+
+#### Token files against the token format (`--token-files`)
+
+`rms-design-system-engine --token-files` holds the team's own token files to the W3C token format, DTCG 2025.10
+(`token-file-check.mjs`), and lists each break with its file, its line and the section of the specification: a name
+that holds `{`, `}` or `.` (5.1.1), a `$` property the format does not have where it sits (5.2, 6.3), a `$description`,
+`$extensions`, `$deprecated`, `$root` or `$extends` used for something else (5.2.1, 5.2.3, 5.2.4, 6.2, 6.4), one path
+that is a token and a group at once, in one file or across two (6.1), a name written twice in one object (RFC 8259, 4),
+a reference to no token (7.4.5), a `$ref` to no place in the file (7.1.2), references in a loop (7.2.3), a token with no
+type or one the format does not define (5.2.2), a type said on a token that the token it refers to does not have
+(7.4.5), a value whose shape does not fit its type (the Color module's 4.1, 8.2 to 8.7, 9.3 to 9.8), and, as a warning,
+a deprecated token with nothing named to use instead (5.2.4). The files are every `.tokens` and `.tokens.json` file of
+the code and each JSON file holding `$value` in a `tokens` folder, never the engine's own output; `paths.tokenFiles`
+names them instead. They are read together, so a reference may point into another file. Only the finished version is
+read: a colour written as text, the draft's shape, is a finding. It is advice and exits 0. Every full audit prints the
+totals (`🧾`); `"tokenFiles": false` in `ds-config.json` leaves that line, and the Rules page's row, out.
 
 #### Every check tested with a planted mistake
 
