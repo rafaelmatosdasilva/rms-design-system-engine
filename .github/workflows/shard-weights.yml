@@ -8,7 +8,7 @@ name: Shard weights
 # change when a machine's share had drifted past a tenth over the mean; a table still even is left alone, so the
 # seconds' ordinary jitter opens nothing. A pull request a workflow opens starts no checks of its own, so this starts
 # them, and turns auto-merge on: the tables are measurement, every file still runs on exactly one machine
-# (test/tests-workflow.test.mjs), and a pull request a workflow opens merges itself once green (a session's waits for the owner).
+# (test/tests-workflow.test.mjs), and the owner's rule is that every pull request here merges itself once green.
 on:
   schedule:
     - cron: '23 6 * * 1'
