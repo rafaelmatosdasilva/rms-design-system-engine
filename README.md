@@ -1,12 +1,9 @@
-# Stop managing your design system across disconnected tools and workflows
-Different tools and AI skills generate audits, checks and insights, but their findings remain isolated. The RMS Design System Engine brings them together through shared workflows and centralised knowledge, giving teams one place to understand, monitor and maintain their design system health.
+# Stop managing your design system across disconnected tools
+<a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine#install-the-engine"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/claudecode.svg" alt="Claude Code" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md#works-with-your-tools"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/terminal-slate.svg" alt="Terminal" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/setup.md#from-the-terminal"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/noai.svg" alt="No AI needed" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/package.json"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/nodeps.svg" alt="No dependencies" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/security.md#security-and-data"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/localfirst.svg" alt="Local-first" /></a>
 
-> [!TIP]
-> **No AI needed**<br>
-> Checks, answers and the visual control center can run in your terminal, with **no AI tokens spent**. Claude Code is only needed to apply fixes for you or generate something new.
+The RMS Design System Engine brings your audits, checks and insights together, so your team can see where Figma, code and docs drift apart and fix it. Audits can also run in your terminal, with no AI needed and no tokens spent.
 
-<img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/label-trust.svg" alt="Trust" /><br><a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/actions/workflows/tests.yml"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/badges/tests.svg" alt="Tests passed" /></a> <a href="https://scorecard.dev/viewer/?uri=github.com/rafaelmatosdasilva/rms-design-system-engine"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/badges/scorecard.svg" alt="OpenSSF Scorecard" /></a> <a href="https://www.bestpractices.dev/projects/16082"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/bestpractices-short.svg" alt="OpenSSF Best Practices: Silver" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/package.json"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/nodeps.svg" alt="No dependencies" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/security.md#security-and-data"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/localfirst.svg" alt="Local-first" /></a><br><img align="right" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/divider-mid.svg" width="100%" height="16" alt="" /><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/label-use.svg" alt="Use" /><br>
-<a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine#install-the-engine"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/claudecode.svg" alt="Claude Code" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md#works-with-your-tools"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/terminal-slate.svg" alt="Terminal" /></a> <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/setup.md#from-the-terminal"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/noai.svg" alt="No AI needed" /></a>
+### [▶ See a working live example](https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/)
 
 <a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md#publish-a-living-control-center"><img src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine-demo/main/readme/control-center.png" width="100%" alt="The control center the engine builds, its Status page: parity with Figma, code, documentation and accessibility, scored for every component" /></a>
 
@@ -14,45 +11,35 @@ Different tools and AI skills generate audits, checks and insights, but their fi
 
 # Install the engine
 
-Without Claude Code, Figma is read through [figma-cli](https://github.com/silships/figma-cli) or [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp), both free.
+1. **Run the installer**
 
-Each step works in a terminal or in Claude Code.
-
-1. Run the installer:
-
+   <sub>Terminal, no AI needed</sub>
    ```bash
    curl -fsSL https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/main/install.sh | bash
    ```
+   <sub>Claude Code, then restart it</sub>
+   ```text
+   Run curl -fsSL https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/main/install.sh | bash
+   ```
 
-   In Claude Code, ask it to run this, then restart Claude Code.
+2. **Set up your project**
 
-2. Set up your project:
-
+   <sub>Terminal, no AI needed</sub>
    ```bash
    rms-design-system-engine "set up this project"
    ```
-
-   In Claude Code:
-
+   <sub>Claude Code</sub>
    ```text
    /rms-design-system-engine set up this project
    ```
 
-Not ready to set it up? See first what it finds, with nothing written in your project:
-
-   ```bash
-   rms-design-system-engine "look at my system without changing anything"
-   ```
-
 Then ask in plain words, such as `rms-design-system-engine "check the button"`, or `/rms-design-system-engine check the button` in Claude Code. [See every command](https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md).
 
-You need [Node.js](https://nodejs.org) and [Git](https://git-scm.com). If either is missing, the installer tells you how to get it.
+<sub>You need [Node.js](https://nodejs.org) and [Git](https://git-scm.com). If either is missing, the installer tells you how to get it. Without Claude Code, Figma is read through [figma-cli](https://github.com/silships/figma-cli) or [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp), both free.</sub>
 
 ---
 
 # Features
-
-See what is ready at work in the [live control center](https://rafaelmatosdasilva.github.io/rms-design-system-engine-demo/), which the engine automatically builds.<br>
 
 | Audit |
 |:---|
@@ -95,6 +82,8 @@ See what is ready at work in the [live control center](https://rafaelmatosdasilv
 ---
 
 # Security and enterprise
+
+<a href="https://github.com/rafaelmatosdasilva/rms-design-system-engine/actions/workflows/tests.yml"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/badges/tests.svg" alt="Tests passed" /></a> <a href="https://scorecard.dev/viewer/?uri=github.com/rafaelmatosdasilva/rms-design-system-engine"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/badges/scorecard.svg" alt="OpenSSF Scorecard" /></a> <a href="https://www.bestpractices.dev/projects/16082"><img align="absmiddle" src="https://raw.githubusercontent.com/rafaelmatosdasilva/rafaelmatosdasilva/main/assets/badges/bestpractices-short.svg" alt="OpenSSF Best Practices: Silver" /></a>
 
 - **Runs on your machines.** No server, no account and no telemetry. It talks only to the services you already use, listed host by host for your firewall.
 - **Your data stays yours.** Tokens stay in each person's own `.env`, and code people wrote is never changed unless you choose it: findings come back as patches.
