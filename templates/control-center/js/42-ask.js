@@ -1008,9 +1008,14 @@
     section = 'What it is for';
     out += '<p class="cc-ask-lead">' + inline(sentence1(c.forWhat) || ('There is no written guidance for ' + c.name + ' yet.')) + '</p>';
     var restFor = String(c.forWhat || '').slice(sentence1(c.forWhat).length).trim(); if (restFor) out += '<p>' + inline(restFor) + '</p>';
+    // Where to use it, where not, and how: the answer to "how do I use X", so it is kept when the answer is shown (the
+    // display keeps the title and what is marked cc-ask-key alone). Only the title was left of it (16 December 2026).
     var w = c.bullets('When to use it'), wn = c.bullets('When not to use it');
-    if (w.length) out += '<h4>Use it for</h4>' + list(w, 4);
-    if (wn.length) out += '<h4>Not for</h4>' + list(wn, 3);
+    var how = c.bullets('Rules').filter(function (r) { return !/^Data:/.test(r); }).map(function (r) { return r.replace(/\s*\((must|should|may)\)\s*$/i, ''); });
+    if (w.length) out += '<h4 class="cc-ask-key">Use it for</h4>' + key(list(w, 4));
+    if (wn.length) out += '<h4 class="cc-ask-key">Not for</h4>' + key(list(wn, 3));
+    if (how.length) out += '<h4 class="cc-ask-key">How to use it</h4>' + key(list(how, 3));
+    else if (c.code) out += '<h4 class="cc-ask-key">Write it like this</h4><pre class="cc-ask-code cc-ask-key">' + esc(c.code.trim()) + '</pre>';
     if (c.props.length) out += '<h4>Its props</h4><div class="cc-ask-pills">' + c.props.map(function (p) { return pill(p.name); }).join('') + '</div>';
     return out + from(c, section) + suggest(['What props does ' + c.name + ' take?', 'Common mistakes with ' + c.name, 'Does ' + c.name + ' match Figma?']);
   }

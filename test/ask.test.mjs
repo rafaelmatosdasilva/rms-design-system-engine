@@ -267,6 +267,21 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.deepEqual(res.filter((x) => x.words > 25).map((x) => `${x.q} (${x.words} words)`), []);
     });
 
+    // "How do I use X?" asked in the box: where to use it and where not stay under the title, as the box shows them, never
+    // the title alone (16 December 2026: the display kept only the title).
+    await t.test('"how do I use X" in the box says where to use it and where not, not the title alone', async () => {
+      const c = FJORD.components.find((x) => (x.intentLayer?.whenToUse ?? []).length && (x.intentLayer?.whenNotToUse ?? []).length);
+      assert.ok(c, 'a component with both written');
+      const shown = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); CC_ASK.ask(${asCode('how to use ' + c.name)});
+        for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+        const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
+        const r = { heads: [...a.querySelectorAll('h4')].map((h) => h.textContent), items: a.querySelectorAll('li').length, text: a.innerText };
+        document.querySelector('.cc-ask.is-open .cc-ask-close, .cc-ask.is-open [data-ask-close]')?.click(); return r; })()`);
+      assert.ok(shown.heads.includes('Use it for') && shown.heads.includes('Not for'), 'its headings: ' + shown.heads.join(', '));
+      assert.ok(shown.text.includes(c.intentLayer.whenToUse[0].slice(0, 30)), 'its first use, as written: ' + shown.text.slice(0, 300));
+      assert.ok(shown.items >= 2, 'its lines kept');
+    });
+
     // With the checks' counts in the data, every feature that fired is ranked; without them, the four it can count itself.
     await t.test('the checks that fire most: every feature from the counts the data gives, else the four Ask counts itself', async () => {
       const chart = async () => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('Which checks fire the most?'); return { heads: [...d.querySelectorAll('.cc-ask-chart > li strong')].map((h) => h.textContent), bars: d.querySelectorAll('.cc-health-bar').length, counts: d.querySelectorAll('.cc-count').length }; })()`);
