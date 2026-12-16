@@ -308,10 +308,11 @@ test('no panel ever holds two sets of actions, whatever its page asks for', () =
   const offered = { ...guard, key: 'guard:Tile:2', proposal: 'Hold the other rule as a check: No Tile in a Tile.', quiet: true };
   const ask = { kind: 'fix', subject: 'searchRow', proposal: 'Keep it: it names a part in the code.', yes: 'It stays.', no: 'It is written again.' };
   const write = [{ what: 'When to use it', where: 'specs/tile.md', html: '<span>One line.</span>' }], notes = [{ what: 'A copy of its description', from: 'Code note', remove: 'Yes: said already.' }];
-  const mixes = { drafts: [[], [ready], [fixable], [unfixable], [fixable, fixable, ready], [unfixable, ready, ready]], open: [[], [guard], [offered], [guard, offered, ask], [ask, ask]], write: [[], write], notes: [[], notes], move: [false, true] };
+  const offLine = (line) => ({ kind: 'offsystem', where: 'Usage, an example', line, says: 'an inline style', truth: 'It styles an element in its own markup.', fix: 'Take the inline style out of the example.' });
+  const mixes = { drafts: [[], [ready], [fixable], [unfixable], [fixable, fixable, ready], [unfixable, ready, ready]], open: [[], [guard], [offered], [guard, offered, ask], [ask, ask]], write: [[], write], notes: [[], notes], move: [false, true], wrong: [[], [offLine('<div style="x">')], [offLine('<div style="x">'), offLine('<p style="y">')]] };
   let panels = 0;
-  for (const drafts of mixes.drafts) for (const open of mixes.open) for (const w of mixes.write) for (const n of mixes.notes) for (const move of mixes.move) {
-    const p = { name: 'Tile', component: 'tile', file: 't.json', code: 'src/Tile.vue', drafts, ...(move ? { partOf: 'tileBar' } : {}) };
+  for (const drafts of mixes.drafts) for (const open of mixes.open) for (const w of mixes.write) for (const n of mixes.notes) for (const move of mixes.move) for (const wrong of mixes.wrong) {
+    const p = { name: 'Tile', component: 'tile', file: 't.json', code: 'src/Tile.vue', drafts, wrong, ...(move ? { partOf: 'tileBar' } : {}) };
     const parts = ilPartsIn(p, w, n, open);
     for (const row of parts.length > 1 ? parts.map((k) => ({ ...p, _part: k, _parts: parts })) : [p]) {
       const html = ilChanges(row, w, n, '', open); panels += 1;
@@ -326,6 +327,26 @@ test('no panel ever holds two sets of actions, whatever its page asks for', () =
   // The page draws a row for each part, for every kind of row: none is left out of the split.
   assert.match(tpl, /var ilPartsOf = function \(p\) \{ var c = ilCellsOf\(p\); return ilPartsIn\(p, c\.write, c\.notes, ilOpen\(p\)\); \};/);
   assert.match(tpl, /ks\.length > 1 \? ks\.map\(function \(k\) \{ return Object\.assign\(\{\}, p, \{ _part: k, _parts: ks \}\); \}\) : \[p\]/);
+});
+
+test('the examples written off the system are a row of their own: each line with its fix, and on no other row', () => {
+  const { ilChanges, ilPartsIn } = loadReview();
+  const off = (line, fix) => ({ kind: 'offsystem', where: 'Usage, an example', line, says: 'an inline style · `padding: 12px`', truth: 'The system has `--acme-space-m` for 12px.', fix });
+  const wrong = [off('<div class="acme-card" style="padding: 12px">', 'Take the inline style out of the example and use the component\'s props or the system\'s classes, with `var(--acme-space-m)` for `12px`.'), off('<div class="promo-box">', 'Use a class the system defines in place of `promo-box` in the example.')];
+  const p = { name: 'Tile', component: 'tile', file: 't.md', drafts: [{ where: 'Purpose', text: 'Groups content.' }], wrong };
+  const parts = ilPartsIn(p, [], [], []);
+  assert.deepEqual(parts, ['examples', 'drafts'], 'a row apart, first');
+  const html = ilChanges({ ...p, _part: 'examples', _parts: parts }, [], [], '', []);
+  assert.match(html, /Change 2 example lines on this page to what the system has\./);
+  const [g] = groupsOf(html);
+  assert.equal(g.key, 'examples');
+  assert.equal(g.items.length, 2);
+  assert.match(html, /<code class="cc-name">var\(--acme-space-m\)<\/code>/, 'each name or value a pill');
+  assert.equal(g.items[0].steps.approve, 'in the example "<div class="acme-card" style="padding: 12px">", take the inline style out of the example and use the component\'s props or the system\'s classes, with `var(--acme-space-m)` for `12px`');
+  // The drafts' row says nothing of them.
+  assert.doesNotMatch(ilChanges({ ...p, _part: 'drafts', _parts: parts }, [], [], '', []), /example line/);
+  // The page's Why, on each row, holds only that row's findings.
+  assert.match(tpl, /var ilWrong = function \(p\) \{ return \(p\.wrong \|\| \[\]\)\.filter\(function \(f\) \{ return !p\._part \|\| \(f\.kind === 'offsystem'\) === \(p\._part === 'examples'\); \}\)/);
 });
 
 test('lines to fix are a row apart from those ready, and its first action takes the wordings offered', () => {

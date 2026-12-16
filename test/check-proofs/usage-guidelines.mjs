@@ -7,6 +7,7 @@ import { destructiveKinds, destructiveFindings } from '../../lib/destructive.mjs
 import { docCoverage } from '../../lib/doc-coverage.mjs';
 import { sweepRules } from '../../lib/rules-sweep.mjs';
 import { mistakeGaps } from '../../lib/mistakes.mjs';
+import { exampleTruthFrom, pageOffSystem } from '../../lib/example-system.mjs';
 
 // intent-truth: the system, and a page of it.
 const FACTS = () => factsFrom({
@@ -26,6 +27,10 @@ const twinsOf = (other) => {
 };
 const layer = { entities: [{ id: 'card', name: 'Card', addresses: ['variant.flat'] }] };
 const linked = (to) => linkFindings({ links: [{ to, where: 'Rules', text: 'a card' }] }, layer);
+
+// example-system: a theme with a spacing token, and a page whose example writes its value by hand, or the token.
+const acmeTheme = exampleTruthFrom(':root { --acme-space-m: 12px; }');
+const exampleOf = (code) => pageOffSystem(page('tileOne', { sections: [{ title: 'Usage', text: `\`\`\`html\n${code}\n\`\`\`` }] }), acmeTheme);
 
 // copied-lists
 const listFacts = { comps: new Map(), components: { tileOne: { props: { size: {}, tone: {}, dense: {}, label: {} } } }, tokens: [] };
@@ -79,6 +84,7 @@ export const proofs = {
     clean: async () => twinsOf(['Use it to compare two subjects side by side.', 'Give each half a heading of its own.', 'Place it inside a wide column only.']),
   },
   'intent-truth.mjs:link': { planted: async () => linked('card-legacy'), clean: async () => linked('card') },
+  'example-system.mjs:offsystem': { planted: async () => exampleOf('<tile-one style="padding: 12px"></tile-one>'), clean: async () => exampleOf('<tile-one tone="calm"></tile-one>') },
   'copied-lists.mjs:copy': { planted: async () => copiedLists(propTable(['size', 'tone', 'dense', 'label']), listFacts, { component: 'tileOne' }), clean: async () => copiedLists({ sections: [{ title: 'Props', text: 'See its contract for the props.' }] }, listFacts, { component: 'tileOne' }) },
   'content-guidance.mjs:term': { planted: async () => copy('Use "sign in", not "log in".', 'Log in to Acme'), clean: async () => copy('Use "sign in", not "log in".', 'Sign in to Acme') },
   'content-guidance.mjs:verb': { planted: async () => copy('Buttons start with a verb.', 'Your account', 'button'), clean: async () => copy('Buttons start with a verb.', 'Open account', 'button') },
