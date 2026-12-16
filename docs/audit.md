@@ -41,6 +41,8 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - A property bound to a variable that is not scoped to that property.
 - A variable offered for every property (all scopes), not scoped to the properties it is for.
 - A component missing a variant for a combination of its options.
+- A variant property that mixes two kinds of thing (sizes with states, styles with tones).
+- A component whose variant properties multiply into far more variants than most of the system's have.
 - An axis a family shares that takes other options than most of the family takes.
 - A component of a family that starts on another option than most of the family starts on.
 - A component of a family that lists its shared properties in another order than most of the family.
@@ -141,6 +143,7 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - A base token that points up at a token of a layer that sits on it.
 - An alias chain longer than most of the system's, or one that comes back on itself.
 - A token whose name begins like another collection's names rather than its own.
+- A component colour that points at a colour made for another job (a label at a background colour), in light or dark.
 - A Figma variable alias that points at a variable no longer in the file.
 - A Figma variable alias that comes back on itself in any mode, so it never reaches a value.
 - A text layer over other text or an icon, or a part cut off by a clipping frame or sitting outside its parent.
@@ -203,6 +206,7 @@ How your tokens are layered is read from the tokens themselves, so you never hav
 - **A token that skips its layer is flagged.** For example, a component token pointing straight at a primitive where the rest go through a semantic token.
 - **So is a long or circular alias chain.** Longer than most of your system's, or one that comes back on itself.
 - **A base token never points up.** A primitive that points at a semantic token makes the layer below move with the one above.
+- **A component token keeps to its own role.** `button/label` pointing at `surface/inverse` in Dark looks right until the surfaces are restyled, and the label changes with them. Every mode is read; an icon in the text colour is one colour, not one borrowed.
 - **A component token never points at another component's.** `chip/bg` pointing at `card/bg` changes the chip whenever the card changes. Only names of your library's own components count, so one semantic group pointing at another is fine.
 - **And a token named like another collection's.** For example, `primitives/…` sitting in Semantic.
 - **Nothing is imposed.** A group of tokens that points in every direction has no clear layer, so it gets no rule.

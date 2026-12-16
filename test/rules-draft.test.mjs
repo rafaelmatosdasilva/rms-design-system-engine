@@ -62,7 +62,8 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
       assert.equal(draft.tables, 0, `${rule}: labelled values, never a table inside the rules' table`);
       assert.equal(draft.boxed, 0, `${rule}: nor a box drawn as one, inside the panel's card`);
       // A list of items, one component a row, a line between rows, the labels once above (the owner's, 16 November 2026).
-      assert.deepEqual(draft.head, ['Component', 'What to do'], `${rule}: the columns' labels, once above the rows`);
+      // Each component, its change under it, inside What to do: no column heads to read across (the owner's, 15 December 2026).
+      assert.deepEqual(draft.head, [], `${rule}: no column heads`);
       assert.equal(draft.lined, true, `${rule}: a line between rows`);
       assert.ok(draft.rows.every((x) => x[4].trim()), `${rule}: every row says what to do on it`);
       assert.deepEqual(draft.rows.map(([n]) => n).sort(), comps, `${rule}: every component it changes, once`);

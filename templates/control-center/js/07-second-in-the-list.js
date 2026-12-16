@@ -241,6 +241,21 @@
         var s = String(x || ''), m = s.match(/^(.*?)\.? Otherwise (.+)$/) || s.match(/^(.*), or ([^,]+)$/);
         return m ? { main: m[1], or: (/Otherwise/.test(s) ? 'Otherwise ' : 'Or ') + m[2] } : { main: s, or: '' };
       };
+      // A fix that names its place's details after the action ("Bind each state's own token: label in Disabled…") splits
+      // there: the action, and what this place does. A colon inside brackets ("(Theme: Dark)") is part of the details.
+      var headOf = function (x) {
+        var t = String(x || ''), depth = 0;
+        for (var i = 0; i < t.length - 1; i++) {
+          var ch = t.charAt(i);
+          if (ch === '(' || ch === '[') depth++;
+          else if ((ch === ')' || ch === ']') && depth) depth--;
+          else if (ch === ':' && t.charAt(i + 1) === ' ' && !depth) return { head: t.slice(0, i), rest: t.slice(i + 2) };
+        }
+        return null;
+      };
+      // The action every change shares, said once under What to do, so a rule with one place never says its line twice
+      // (above and on its row): each row then says only what its place does.
+      var sharedHead = '';
       // What every change shares is said once, above them (the owner's rule, 10 November 2026): the other way, when every
       // one offers the same.
       var ors = {}; r.toFix.forEach(function (t) { ors[actionOf((t.fix && t.fix.say) || t.value).or] = 1; });
@@ -254,7 +269,7 @@
       var u = byComponent(r) ? plural2(n) : (n === 1 ? 'place' : 'places');
       // What to do comes first, says only what to do, and holds the decision: one task, one decision, for every
       // component the rule changes. Why says how much of the system already follows it.
-      var lead = '', why = '', see = '';
+      var lead = '', why = '', see = '', actions = '', ifYes = '';
       // One card a decision or task (the owner's, 14 December 2026): its question or task as the heading, one line
       // under it, the buttons after, See in Figma under the card.
       var wtd = function (head, text) { return '<div class="cc-wtd"><span class="wtd-head">' + head + '</span>' + (text ? '<span class="wtd-part"><span class="wtd-text">' + text + '</span></span>' : '') + '</div>'; };
@@ -262,14 +277,17 @@
       if (r.status === 'rule') why = '';
       else if (r.ways) {
         var best = r.ways[0], other = r.ways[1];
-        lead = wtd('Which way should every component be built?', esc('The others then change to match.'))
-          + decideRow(r.ways.map(function (w, k) { return copyBtn(k ? 'change' : 'approve', (k ? '' : 'Suggested: ') + WAY_HEAD[w.way], 'The system\'s construction rule: "' + w.says + '". Run ' + cmd + ' --construction ' + r.id + ' ' + w.way + '.'); }).join(''));
+        lead = wtd('Which way should every component be built?', esc('The others then change to match.'));
+        actions = decideRow(r.ways.map(function (w, k) { return copyBtn(k ? 'change' : 'approve', WAY_HEAD[w.way] + (k ? '' : ' (suggested)'), 'The system\'s construction rule: "' + w.says + '". Run ' + cmd + ' --construction ' + r.id + ' ' + w.way + '.'); }).join(''));
         why = '<p>' + esc(best.follows + ' of ' + r.of + ' components ' + lower(best.says) + '.') + '</p><p class="pg-par-val">' + esc(other.follows + ' ' + lower(other.says) + '.') + '</p>';
       }
       else if (r.status === 'decide') {
         // A Figma rule to decide: See in Figma too, to check there before deciding. Deciding writes nothing in Figma.
-        lead = wtd('Is this a rule of the system?', esc('If it is, the ' + n + ' ' + u + ' that don\'t follow it change.'))
-          + decideRow(copyBtn('approve', 'Yes, make it the rule', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
+        // What is approved, then what a yes changes, then the answer (the owner's, 15 December 2026): a person sees
+        // what they accept and which components it reaches before the buttons.
+        lead = wtd('Make this a system rule for ' + (n === 1 ? cs[0] : 'these ' + n + ' ' + u) + '?', '');
+        ifYes = n === 1 ? '' : 'If yes, this changes';
+        actions = decideRow(copyBtn('approve', 'Yes', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
         see = r.side === 'code' ? '' : seeInFigma(r);
         why = (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
       }
@@ -277,13 +295,19 @@
         // Every change the same action (its names aside): that action is the task, else the count of what changes.
         var mains = {}; r.toFix.forEach(function (t) { mains[actionOf((t.fix && t.fix.say) || t.value).main] = 1; });
         var one = Object.keys(mains).length === 1 ? Object.keys(mains)[0] : '';
+        var heads = {}; r.toFix.forEach(function (t) { var h = headOf(actionOf((t.fix && t.fix.say) || t.value).main); heads[h ? h.head : '\u0000'] = 1; });
+        var hs = Object.keys(heads);
+        if (hs.length === 1 && hs[0] !== '\u0000' && !(r.kind === 'break' && r.todo)) { sharedHead = hs[0]; one = sharedHead; }
         var orLine = sharedIf && sharedOr ? 'Only ' + sharedIf.replace(/^if /, 'where ') + '. Otherwise ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : sharedOr ? 'If that does not fit, ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : '';
         lead = wtd(pillNamesIn(r.kind === 'break' && r.todo ? r.todo : one ? one.replace(/\.?$/, '.') : 'Change the ' + n + ' ' + u + ' that don\'t follow it, as listed below.', allNames), orLine ? pillNamesIn(orLine, allNames) : '')
           // Nothing is written in Figma (the owner's, 16 November 2026): a Figma task has no button to apply it, only See
           // in Figma, as a designer's task on the Issues page has (22-one-table-for-every-issue.js): the component's node
           // when it is one, else the file, each component's own link listed below. A person makes the change there. The
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
-          + (r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : '')) : '');
+          ;
+        // A Figma task is sent to the person's agent, who shows the change and asks before writing anything there.
+        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
+          : '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + copyAction('Send to your agent', 'In Figma, make ' + (n === 1 ? 'this component' : 'these ' + n + ' ' + u) + ' follow the construction rule "' + r.says + '": ' + r.toFix.map(function (t) { return atOf(t) + ': ' + ((t.fix && t.fix.say) || t.value); }).join('. ') + '. Use the figma-edits recipe of rms-design-system-engine: show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the task to your agent') + SAID + '</div>';
         see = r.side === 'code' ? '' : seeInFigma(r);
       }
       // The draft: every component or place the task changes, as labelled values (kvOne): the components on the
@@ -296,7 +320,10 @@
       var groups = [], at = {};
       cs.forEach(function (c) { var says = saysOf(c), k = says.join('\u0000'); if (!(k in at)) { at[k] = groups.length; groups.push({ says: says, cs: [] }); } groups[at[k]].cs.push(c); });
       var pill = function (c) { var u = r.side === 'figma' && FIGMA_URLS[c]; return u ? '<a class="cc-uses-link cc-cx-figma" href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc('Open ' + c + ' in Figma') + '">' + FIGMA_SVG + esc(c) + '</a>' : byComponent(r) ? compHTML(c) : '<code class="cc-name">' + slashes(c) + '</code>'; };
-      var sayHTML = function (x) { var a = actionOf(x); return '<span class="cc-cx-say">' + pillNamesIn(sharedOr ? bare(a.main) : a.main, allNames) + (a.or && a.or !== sharedOr ? noteOf(a.or) : '') + '</span>'; };
+      var detailOf = function (m) { var h = sharedHead && headOf(m); return h && h.head === sharedHead ? h.rest.replace(/^\w/, function (c) { return c.toUpperCase(); }) : m; };
+      var sayHTML = function (x) { var a = actionOf(x); return '<span class="cc-cx-say">' + pillNamesIn(detailOf(sharedOr ? bare(a.main) : a.main), allNames) + (a.or && a.or !== sharedOr ? noteOf(a.or) : '') + '</span>'; };
+      // What to do is said once, by the task above (the owner's, 15 December 2026): the list's column says the change each
+      // row takes, and on a rule still to decide, what would change if the team says yes, never a second What to do.
       // A list of items, one change a row, in columns, with a line between rows, so which component or token each change
       // is for is read on its row (the owner's, 16 November 2026). A rename says the name now and the name it takes, each
       // in its own column, the labels said once above them. Any other change says what to do beside what takes it.
@@ -308,12 +335,15 @@
       // of it renamed (a property, an option) is three: what holds it, the name now and the name it takes.
       var whole = renames && r.toFix.every(function (t) { return t.fix.from === atOf(t); });
       var three = renames && !whole;
+      // Each component or place, its change under it: one item a row, stacked, so what it is and what it takes read
+      // together (the owner's, 15 December 2026), never two columns to read across.
       var changeRows = whole
-        ? head([byComponent(r) ? 'Component' : 'Token', 'Rename to']) + r.toFix.map(function (t) { return '<li class="cc-cx-row"><span>' + pill(atOf(t)) + '</span><span>' + nameCode(t.fix.to) + '</span></li>'; }).join('')
+        ? r.toFix.map(function (t) { return '<li class="cc-cx-row"><span>' + pill(atOf(t)) + '</span><span class="cc-cx-say">Rename to ' + nameCode(t.fix.to) + '</span></li>'; }).join('')
         : three
-        ? head([byComponent(r) ? 'Component' : 'Place', 'Now', 'Rename to']) + r.toFix.map(function (t) { return '<li class="cc-cx-row"><span>' + pill(atOf(t)) + '</span><span>' + nameCode(t.fix.from) + '</span><span>' + nameCode(t.fix.to) + '</span></li>'; }).join('')
-        : head([byComponent(r) ? 'Component' : 'Place', 'What to do']) + cs.map(function (c) { return '<li class="cc-cx-row"><span>' + pill(c) + '</span><span>' + saysOf(c).map(sayHTML).join('') + '</span></li>'; }).join('');
-      var list = n ? '<div class="cc-cx-changes"><ul class="cc-cx-rows' + (three ? ' cc-cx-rows--3' : '') + '">' + changeRows + '</ul></div>' : '';
+        ? r.toFix.map(function (t) { return '<li class="cc-cx-row"><span>' + pill(atOf(t)) + '</span><span class="cc-cx-say">Rename ' + nameCode(t.fix.from) + ' to ' + nameCode(t.fix.to) + '</span></li>'; }).join('')
+        : cs.map(function (c) { var raw = saysOf(c); return raw.join(' ').indexOf(' ' + c + ' ') >= 0 ? '<li class="cc-cx-row"><p>' + raw.map(esc).join(' ') + '</p></li>'   /* a change that names its component is a plain sentence, without its pill (the owner's, 15 December 2026) */
+          : '<li class="cc-cx-row"><span>' + pill(c) + '</span><span>' + raw.map(sayHTML).join('') + '</span></li>'; }).join('');
+      var list = n ? '<div class="cc-cx-changes">' + (ifYes ? '<p class="cc-cx-changes-head">' + esc(ifYes + ' (' + n + ' ' + unit(r, n) + ')') + '</p>' : '') + '<ul class="cc-cx-rows cc-cx-rows--stack">' + changeRows + '</ul></div>' : '';
       // A family's rule: every way its components are built, how many each, so the choice is seen whole.
       var fam = /^family-/.test(r.id) ? (G.families || []).filter(function (x) { return 'family-' + x.family === r.id; })[0] : null;
       // Labelled values, as the draft is: the panel opens from a row of the rules' table.
@@ -334,7 +364,10 @@
       var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
       // A rule's longer description, when its short name in the table leaves something to say (the owner's, 1 December
       // 2026): the table keeps the plain name, the panel says the rest.
-      var body = card('What to do', lead, see ? { see: see } : null) + (r.detail ? card('Description', '<p>' + esc(r.detail) + '</p>') : '') + placesCard + (r.status === 'rule' || r.saidWhole ? '' : card((byComponent(r) ? 'Components it changes (' : 'Places it changes (') + n + ')', list))
+      // The top of the panel is one What to do (the owner's, 15 December 2026): what is approved or done, every component
+      // it changes with its change beside it, why in one line, then the buttons; never a Description and a list
+      // of components apart. Below it, each column of the table a card of its own, as everywhere in the control center.
+      var body = card('What to do', lead + (r.status === 'rule' || r.saidWhole ? '' : list) + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + actions, see ? { see: see } : null) + placesCard
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)

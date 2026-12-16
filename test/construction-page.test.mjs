@@ -132,9 +132,10 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.deepEqual([...page.matchAll(/\{ key: '(\w+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]), [['source', 'Source'], ['area', 'Area']], 'where it was read from, then the area: lists');
   assert.match(page, /var cxStatusChips = \['fix', 'decide', 'rule'\]\.map\(function \(k\) \{ return \{ key: k, label: ST\[k\]\[1\], dot: ST\[k\]\[0\]/, 'each status a chip of its own, with its dot, read without opening a list');
   assert.match(page, /data-f data-f-area="' \+ esc\(AREA\[r\.area\] \|\| capital\(r\.area\)\)/, 'every row says its values to the filter');
-  // What to do comes first, and right under it what it changes, then the facts (the owner's, 16 November 2026).
-  // Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
-  assert.match(page, /var body = card\('What to do', lead, see \? \{ see: see \} : null\) \+ \(r\.detail \? card\('Description', '<p>' \+ esc\(r\.detail\) \+ '<\/p>'\) : ''\) \+ placesCard \+ \(r\.status === 'rule' \|\| r\.saidWhole \? '' : card\(\(byComponent\(r\) \? 'Components it changes \(' : 'Places it changes \('\) \+ n \+ '\)', list\)\)\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, then every component it changes, then each column of the table');
+  // One What to do at the top: what is asked, why, every component it changes with its change, then the buttons (the
+  // owner's, 15 December 2026). Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
+  assert.match(page, /var body = card\('What to do', lead \+ \(r\.status === 'rule' \|\| r\.saidWhole \? '' : list\) \+ \(r\.detail \? '<p class="cc-cx-why-line">' \+ esc\('Why\? ' \+ r\.detail\) \+ '<\/p>' : ''\) \+ actions, see \? \{ see: see \} : null\) \+ placesCard\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, holding what it changes, then each column of the table');
+  assert.ok(!/card\('Description'|'Components it changes \('/.test(page), 'never a Description or a list of components apart from What to do');
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
   const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /const constructionShow = controlCenterOf\(cfg\)\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');

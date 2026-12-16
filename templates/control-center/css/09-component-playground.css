@@ -1092,7 +1092,14 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-row-detail-body .cc-cx-row--head { font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-row-detail-body .cc-cx-row--head + .cc-cx-row { border-top: none; }
 @media (max-width: 600px) { .cc-row-detail-body .cc-cx-rows, .cc-row-detail-body .cc-cx-rows--3 { grid-template-columns: minmax(0, 1fr); } .cc-row-detail-body .cc-cx-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--cc-space-xs); } .cc-row-detail-body .cc-cx-row--head { display: none; } }
-.cc-row-detail-body .cc-cx-say { display: block; }   /* each change on its own line, never run together */
+.cc-row-detail-body .cc-cx-say { display: block; }
+.cc-row-detail-body .cc-cx-rows--stack { grid-template-columns: minmax(0, 1fr); }   /* each component, its change under it (the owner's, 15 December 2026) */
+.cc-row-detail-body .cc-cx-rows--stack .cc-cx-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-xs) var(--cc-space-s); }   /* the component, then its change on the same line */
+.cc-row-detail-body .cc-cx-rows--stack .cc-cx-row > span:last-child { flex: 1 1 16rem; }   /* the change beside its component, under it only on a narrow panel */
+.cc-row-detail-body .cc-cx-rows--stack .cc-cx-row > p { margin: 0; }   /* a change said as a sentence sits as close to the question as the why sits to it */
+.cc-row-detail-body .cc-wtd + .cc-cx-changes { margin-top: var(--cc-space-s); }
+.cc-row-detail-body .cc-cx-changes-head { margin: var(--cc-space-m) 0 0; font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-row-detail-body .cc-cx-why-line { margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-muted); }   /* each change on its own line, never run together */
 
 .cc-row-detail-body .cc-cx-figma { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }   /* a component opened in Figma, with Figma's mark */
 .cc-row-detail-body .cc-il-example { display: block; margin: var(--cc-space-s) 0 0; overflow-x: auto; }   /* a drafted example's code, under its line */
@@ -1111,6 +1118,8 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-row-detail-body .cc-il-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cc-space-s); }   /* its heading and count, Approve all at the other end */
 .cc-row-detail-body .cc-il-group-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-m); margin-top: var(--cc-cell-x); }   /* 12px between them, a little more room than 8 (the owner's, 8 December 2026);  the group's three actions, under its proposals */
 .cc-btn--l { box-sizing: border-box; min-height: var(--cc-control-h-l); padding: 0 var(--cc-space-l); font-size: var(--cc-control-text); gap: var(--cc-space-s); }   /* the large button: a size of the page's button for whatever it is, a request to copy for the person's agent among them (named for its size, never for one use: the owner's, 30 November 2026) */
+#cc-cx-panel .cc-il-group-actions .cc-btn--l { min-height: var(--cc-control-h); padding: 0 var(--cc-space-m); gap: var(--cc-space-xs); }   /* a rule's answers at the page's usual button size, never the large one (the owner's, 15 December 2026) */
+#cc-cx-panel .cc-il-group-actions { gap: var(--cc-space-s); }
 .cc-btn--approve { --cc-decide-hue: #2e7d32; } .cc-btn--change { --cc-decide-hue: #b26a00; } .cc-btn--drop, .cc-btn--off { --cc-decide-hue: var(--cc-danger); }
 :where(:root)[data-cc-scheme="dark"] .cc-btn--approve { --cc-decide-hue: #6fcf75; } :where(:root)[data-cc-scheme="dark"] .cc-btn--change { --cc-decide-hue: #f0b35a; }
 .cc-btn .cc-decide-mark { color: var(--cc-decide-hue); }   /* its mark in its decision's hue, its words the page's */

@@ -4,6 +4,7 @@
 import { familyRules } from '../../lib/family-rules.mjs';
 import { buildRules } from '../../lib/build-rules.mjs';
 import { familyOf } from '../../lib/construction-grammar.mjs';
+import { variantAxisRules } from '../../lib/variant-axes.mjs';
 
 const offIds = (rules) => rules.filter((r) => r.items.some((i) => !i.fits)).map((r) => r.id);
 const family = (skeleton, props = {}) => offIds(familyRules({ skeleton, props }, { familyOf }));
@@ -73,7 +74,23 @@ const named = (titleSays) => build(
   { typography: { 'label/strong': {}, 'body/m': {}, 'title/l': {} }, textStyleMeta: { 'label/strong': { description: 'For example: Chip Labels' }, 'body/m': { description: 'For example: Side Sheet Texts, Panel Footer Text' }, 'title/l': { description: titleSays } } },
 );
 
+// Variant axes: four components, the last one's axis asking two questions, or its axes making many variants.
+const axesLib = (last) => offIds(variantAxisRules({ props: {
+  buttonPrimary: { properties: { Size: V(['s', 'm', 'l']), State: V(['rest', 'hover', 'disabled']) } },
+  chipFilter: { properties: { Size: V(['s', 'm']), State: V(['rest', 'selected']) } },
+  tagStatus: { properties: { Tone: V(['info', 'danger']) } },
+  panelQuokka: { properties: last },
+} }));
+
 export const proofs = {
+  'variant-axes.mjs:axis-one-question': {
+    planted: () => axesLib({ Type: V(['primary', 'secondary', 'disabled']) }),
+    clean: () => axesLib({ Type: V(['primary', 'secondary']), State: V(['rest', 'disabled']) }),
+  },
+  'variant-axes.mjs:variants-few': {
+    planted: () => axesLib({ Size: V(['s', 'm', 'l']), State: V(['rest', 'hover', 'pressed', 'disabled']), Type: V(['primary', 'secondary', 'ghost']) }),
+    clean: () => axesLib({ Size: V(['s', 'm', 'l']), State: V(['rest', 'hover', 'disabled']) }),
+  },
   'family-rules.mjs:variant-grid': {
     planted: () => buttons({ buttonQuiet: button({ leaveOut: ['Size=m, State=press'] }) }),
     clean: () => buttons({ buttonQuiet: button() }),

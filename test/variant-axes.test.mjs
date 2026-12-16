@@ -1,0 +1,80 @@
+// A variant axis that answers two questions, a component whose variants multiply (variant-axes.mjs), and a component
+// token that borrows another role's token (token-layers.mjs roleRules), each read as the construction grammar reads it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { variantAxisRules, questionsOf } from '../lib/variant-axes.mjs';
+import { tokenRules, roleOf } from '../lib/token-layers.mjs';
+import { grammarOf } from '../lib/construction-grammar.mjs';
+
+const V = (options) => ({ type: 'VARIANT', variantOptions: options });
+const rule = (rules, id) => rules.find((r) => r.id === id);
+
+test('an axis asks one question: a size and a state in one axis is two', () => {
+  assert.deepEqual(questionsOf(['Primary', 'Secondary', 'Small', 'Disabled']), { style: ['Primary', 'Secondary'], size: ['Small'], state: ['Disabled'] });
+  const rules = variantAxisRules({ props: {
+    buttonPrimary: { properties: { Type: V(['Primary', 'Secondary', 'Disabled']), Size: V(['sm', 'md', 'lg']) } },
+    // A field's state with an error and a filled one: words two questions share, so one question still.
+    inputText: { properties: { State: V(['Default', 'Hover', 'Focus', 'Error', 'Filled', 'Disabled']) } },
+    tagStatus: { properties: { Tone: V(['Info', 'Danger']), 'showDot#1:0': { type: 'BOOLEAN' } } },
+    toggleSwitch: { properties: { On: V(['false', 'true']) } },
+  } });
+  const r = rule(rules, 'axis-one-question');
+  assert.equal(r.items.length, 4, 'a yes/no axis names no question and is left out');
+  const off = r.items.filter((i) => !i.fits);
+  assert.deepEqual(off.map((i) => [i.component, i.prop]), [['buttonPrimary', 'Type']]);
+  assert.equal(off[0].value, 'Type (Primary, Secondary, Disabled) becomes Style (Primary, Secondary) and State (Disabled)');
+});
+
+test('variants stay few: three times a typical component\'s count, never below the floor', () => {
+  const props = {
+    badgeInfo: { properties: { Size: V(['s', 'm']) } },
+    chipFilter: { properties: { Size: V(['s', 'm']), State: V(['rest', 'selected']) } },
+    tagStatus: { properties: { Tone: V(['info', 'danger', 'caution']) } },
+    buttonPrimary: { properties: { Size: V(['s', 'm', 'l']), State: V(['rest', 'hover', 'pressed', 'disabled']), Type: V(['primary', 'secondary', 'ghost']) } },
+  };
+  const r = rule(variantAxisRules({ props }), 'variants-few');
+  assert.equal(r.says, 'At most 24 variants per component');
+  assert.match(r.detail, /^Most components here have 3 variants\./);
+  const tones = rule(variantAxisRules({ props: { ...props, chipFilter: { properties: { Size: V(['s', 'm', 'l']), Icon: V(['true', 'false']), State: V(['rest', 'hover', 'pressed', 'disabled']), Tone: V(['info', 'danger', 'caution']) } } } }), 'variants-few');
+  assert.equal(tones.items.find((i) => i.component === 'chipFilter').value, 'The chipFilter component currently has 72 variants (3 sizes × 2 icons × 4 states × 3 tones). By turning Icon into a boolean property and Tone into a variable mode, we can reduce these to 12 variants.', 'the way down, with what it leaves');
+  assert.deepEqual(r.items.filter((i) => !i.fits).map((i) => [i.component, i.value]), [['buttonPrimary', 'The buttonPrimary component currently has 36 variants (3 sizes × 4 states × 3 types). Removing the options it does not need, or splitting it into smaller components, reduces them.']]);
+  // The count Figma holds wins over what the axes multiply to: a grid with combinations left out is fewer.
+  const drawn = rule(variantAxisRules({ props, skeleton: { buttonPrimary: { variants: Array.from({ length: 20 }, (_, i) => [`v${i}`, 0]) } } }), 'variants-few');
+  assert.ok(drawn.items.every((i) => i.fits));
+});
+
+test('the grammar judges both, with a fix in words for each', () => {
+  const props = Object.fromEntries(['badgeInfo', 'chipFilter', 'listRow'].map((n) => [n, { properties: { Size: V(['s', 'm']) } }]));
+  props.buttonPrimary = { properties: { Kind: V(['primary', 'secondary', 'small']) } };
+  const g = grammarOf({ props });
+  const r = g.figma.rules.find((x) => x.id === 'axis-one-question');
+  assert.equal(r.area, 'architecture');
+  assert.deepEqual(r.toFix.map((x) => x.component), ['buttonPrimary']);
+});
+
+test('a token\'s role, read from its name', () => {
+  assert.equal(roleOf('color/text/primary'), 'text');
+  assert.equal(roleOf('color/on-surface'), 'text');
+  assert.equal(roleOf('color/onPrimary'), 'text');
+  assert.equal(roleOf('color/surface/inverse'), 'surface');
+  assert.equal(roleOf('color/surface/border'), 'border', 'the last role word decides');
+  assert.equal(roleOf('blue/500'), null);
+});
+
+test('a component token borrows another role\'s token, in Dark only, and is said with its mode', () => {
+  const tok = (name, aliases) => ({ name, collection: 'Tokens', ...(aliases ? { aliases } : {}) });
+  const figmaTokens = { tokens: [
+    tok('blue/500'), tok('gray/900'), tok('gray/50'),
+    tok('color/text/primary', { Light: 'gray/900', Dark: 'gray/50' }), tok('color/surface/inverse', { Light: 'gray/900', Dark: 'gray/50' }),
+    tok('color/border/default', { Light: 'gray/50', Dark: 'gray/900' }),
+    tok('buttonPrimary/label', { Light: 'color/text/primary', Dark: 'color/surface/inverse' }),
+    tok('buttonPrimary/icon', { Light: 'color/text/primary', Dark: 'color/text/primary' }),
+    tok('panelQuokka/border', { Light: 'color/border/default', Dark: 'color/border/default' }),
+    tok('panelQuokka/bg', { Light: 'blue/500' }),
+  ] };
+  const r = tokenRules(figmaTokens, { components: ['buttonPrimary', 'panelQuokka'] }).find((x) => x.id === 'token-role');
+  assert.deepEqual(r.items.map((i) => i.where), ['buttonPrimary/label', 'buttonPrimary/icon', 'panelQuokka/border'], 'a token that points at a base value has no role to borrow');
+  const off = r.items.filter((i) => !i.fits);
+  assert.deepEqual(off.map((i) => [i.where, i.value]), [['buttonPrimary/label', 'Use a text colour. In Dark it uses color/surface/inverse, a background colour.']]);
+  assert.equal(tokenRules(figmaTokens, { components: [] }).find((x) => x.id === 'token-role'), undefined, 'no component names, no component token');
+});
