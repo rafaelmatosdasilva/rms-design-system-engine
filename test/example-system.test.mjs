@@ -16,7 +16,7 @@ const truth = (extra = {}) => exampleTruthFrom(THEME, { classes: systemClasses([
 const page = (sections, lines = {}) => ({ kind: 'component', layer: 'components', name: 'tileOne', id: 'component-tileOne', file: 'components/tileOne.md',
   purpose: [], whenToUse: [], whenNotToUse: [], mistakes: [], limitations: [], rules: [], sections, ...lines });
 const block = (code, lang = 'html', title = 'Usage') => ({ title, text: `How it is used:\n\n\`\`\`${lang}\n${code}\n\`\`\`\n` });
-const whats = (fs) => fs.map((f) => f.what);
+const whats = (fs) => fs.flatMap((f) => f.whats);
 
 test('the finding has its own kind and label, beside the page check\'s', () => {
   assert.equal(KINDS.offsystem, 'Off the system');
@@ -37,14 +37,21 @@ test('each kind of off-system value in a page\'s code block, with the token or t
     '<div class="acme-card promo-box">',
     '<p style="color: #1a73e8; border-radius: 4px; font-size: 14px">Hi</p>',
   ].join('\n'))]), truth(), { counted: false });
-  const says = found.map((f) => f.says);
+  // One finding a line, saying everything on it.
+  assert.equal(found.length, 3);
   assert.ok(found.every((f) => f.kind === 'offsystem' && f.where === 'Usage, an example'));
-  assert.ok(says.includes('`padding: 12px`') && found.find((f) => f.says === '`padding: 12px`').fix === 'Write `var(--acme-space-m)` in place of `12px` in the example.');
-  assert.ok(says.includes('`#1a73e8`') && found.find((f) => f.says === '`#1a73e8`').fix.includes('var(--acme-ink-brand)'));
-  assert.ok(says.includes('`border-radius: 4px`') && says.includes('`font-size: 14px`'));
-  assert.ok(says.includes('an inline style'));
-  assert.ok(says.includes('`.promo-box`') && !says.includes('`.acme-card`'), says.join(', '));
-  assert.equal(found.find((f) => f.says === '`.promo-box`').line, '<div class="acme-card promo-box">', 'the line it is on');
+  const [first, second, third] = found;
+  assert.equal(first.line, '<tile-one class="acme-card" style="padding: 12px"></tile-one>');
+  assert.equal(first.says, 'an inline style · `padding: 12px`');
+  assert.equal(first.fix, 'Take the inline style out of the example and use the component\'s props or the system\'s classes, with `var(--acme-space-m)` for `12px`.');
+  assert.match(first.truth, /The system has `--acme-space-m` for `12px`/);
+  assert.equal(second.says, '`.promo-box`', 'the system\'s own class is never said');
+  assert.equal(second.line, '<div class="acme-card promo-box">', 'the line it is on');
+  assert.equal(third.says, 'an inline style · `#1a73e8` · `border-radius: 4px` · `font-size: 14px`');
+  assert.equal(third.fix, 'Take the inline style out of the example and use the component\'s props or the system\'s classes, with `var(--acme-ink-brand)` for `#1a73e8`, `var(--acme-radius-s)` for `4px` and `var(--acme-text-size-s)` for `14px`.');
+  // A line with one thing on it says its own fix.
+  const one = pageOffSystem(page([block('.x { padding: 12px }', 'css')]), truth(), { counted: false });
+  assert.equal(one[0].fix, 'Write `var(--acme-space-m)` in place of `12px` in the example.');
   // No semicolon in what the control center shows.
   for (const f of found) assert.ok(!/;/.test(`${f.truth} ${f.fix}`), f.fix);
 });
@@ -52,9 +59,8 @@ test('each kind of off-system value in a page\'s code block, with the token or t
 test('a value in brackets in a Tailwind project, with the theme\'s utility when it has the value', () => {
   const tw = exampleTruthFrom('@theme { --radius-sm: 4px; --spacing-3: 12px; }', { tailwind: true, classes: ['ignored'] });
   const found = pageOffSystem(page([block('<div class="rounded-[4px] p-[13px] wobble">x</div>')]), tw, { counted: false });
-  assert.deepEqual(found.map((f) => f.says), ['`rounded-[4px]`', '`p-[13px]`'], 'never a class in a Tailwind project');
-  assert.equal(found[0].fix, 'Write `rounded-sm` in place of `rounded-[4px]` in the example.');
-  assert.match(found[1].fix, /`13px` is not a value of the system/);
+  assert.deepEqual(found.map((f) => f.says), ['`rounded-[4px]` · `p-[13px]`'], 'never a class in a Tailwind project');
+  assert.equal(found[0].fix, 'Write `rounded-sm` in place of `rounded-[4px]` in the example. Use one of the theme\'s utilities in place of `p-[13px]`, since `13px` is not a value of the system.');
 });
 
 test('an example the page shows as what not to do is left alone, and so is one in a shell or data block', () => {
@@ -70,7 +76,7 @@ test('an example against a rule of its own page is said with that rule and comes
   const e = page([block('<tile-one tone="shouty" class="promo-box"></tile-one>\n<tile-one style="padding: 12px"></tile-one>')], { rules: [{ text: 'Always use the spacing tokens for padding.' }] });
   const found = checkPage(e, facts, { component: 'tileOne' });
   assert.equal(found[0].kind, 'offsystem');
-  assert.equal(found[0].says, '`padding: 12px`');
+  assert.equal(found[0].says, 'an inline style · `padding: 12px`');
   assert.equal(found[0].against, 'Always use the spacing tokens for padding.');
   assert.match(found[0].truth, /The page itself says: "Always use the spacing tokens for padding\."/);
   assert.ok(found.some((f) => f.kind === 'stale' && /shouty/.test(f.says)), 'the page check\'s own findings stay');
@@ -83,14 +89,14 @@ test('Vue, React, Angular and Lit markup are read alike', () => {
   const t = truth();
   const kinds = (code, opts) => whats(offSystemLines(code, t, opts));
   // Vue: a bound style and a static one.
-  assert.deepEqual(kinds('<TileOne :style="{ padding: \'12px\' }" class="promo-box" />'), ['spacing', 'inline', 'class']);
+  assert.deepEqual(kinds('<TileOne :style="{ padding: \'12px\' }" class="promo-box" />'), ['inline', 'spacing', 'class']);
   // React (JSX): style={{ }} with a bare number, and className.
-  assert.deepEqual(kinds('<TileOne style={{ padding: 12 }} className="promo-box" />'), ['spacing', 'inline', 'class']);
+  assert.deepEqual(kinds('<TileOne style={{ padding: 12 }} className="promo-box" />'), ['inline', 'spacing', 'class']);
   // Angular template: a style binding and [ngStyle], a static class; [ngClass] is an expression, never judged.
   assert.deepEqual(kinds('<acme-tile-one [style.padding.px]="12" class="promo-box" [ngClass]="x"></acme-tile-one>'), ['inline', 'class']);
-  assert.deepEqual(kinds('<acme-tile-one [ngStyle]="{ padding: \'12px\' }"></acme-tile-one>'), ['spacing', 'inline']);
+  assert.deepEqual(kinds('<acme-tile-one [ngStyle]="{ padding: \'12px\' }"></acme-tile-one>'), ['inline', 'spacing']);
   // Lit: styleMap() and a static class; class=${classMap(…)} is an expression.
-  assert.deepEqual(kinds('html`<acme-tile-one style=${styleMap({ padding: \'12px\' })} class="promo-box"></acme-tile-one>`'), ['spacing', 'inline', 'class']);
+  assert.deepEqual(kinds('html`<acme-tile-one style=${styleMap({ padding: \'12px\' })} class="promo-box"></acme-tile-one>`'), ['inline', 'spacing', 'class']);
   assert.deepEqual(kinds('html`<acme-tile-one class=${classMap({ on: true })}></acme-tile-one>`'), []);
   // On the system: tokens, its own classes, props.
   for (const clean of ['<TileOne tone="calm" class="acme-card" />', '<TileOne className="acme-card__title" />', '<acme-tile-one tone="calm"></acme-tile-one>', '.x { padding: var(--acme-space-m) }']) assert.deepEqual(kinds(clean), [], clean);
@@ -111,10 +117,10 @@ test('a story file and an example file are read the same way, each finding with 
     'export const Promo = { render: () => <TileOne className="promo-box" style={{ padding: 12 }} /> };',
   ].join('\n');
   const s = fileOffSystem('src/tileOne/TileOne.stories.tsx', story, truth(), { counted: false });
-  assert.deepEqual(s.map((f) => `${f.where} ${f.says}`), ['src/tileOne/TileOne.stories.tsx:3 `padding: 12`', 'src/tileOne/TileOne.stories.tsx:3 an inline style', 'src/tileOne/TileOne.stories.tsx:3 `.promo-box`'], 'the decorator\'s frame is the page around it, never copied');
+  assert.deepEqual(s.map((f) => `${f.where} ${f.says}`), ['src/tileOne/TileOne.stories.tsx:3 an inline style · `padding: 12` · `.promo-box`'], 'the decorator\'s frame is the page around it, never copied');
   const vue = '<template>\n  <TileOne tone="calm" />\n  <TileOne style="border-radius: 4px" />\n</template>';
   const v = fileOffSystem('src/tileOne/TileOne.examples.vue', vue, truth(), { counted: false });
-  assert.deepEqual(v.map((f) => `${f.at} ${f.says}`), ['3 `border-radius: 4px`', '3 an inline style']);
+  assert.deepEqual(v.map((f) => `${f.at} ${f.says}`), ['3 an inline style · `border-radius: 4px`']);
 });
 
 test('the story and example files beside each component are found and checked', async () => {
@@ -126,7 +132,7 @@ test('the story and example files beside each component are found and checked', 
     writeFileSync(join(root, 'src', 'tileOne', 'TileOne.examples.vue'), '<template><TileOne class="acme-card" /></template>');
     const found = await storiesOffSystem(root, { tileOne: { file: 'src/tileOne/TileOne.vue' } }, truth());
     assert.deepEqual([...found.keys()], ['src/tileOne/TileOne.stories.ts']);
-    assert.deepEqual(found.get('src/tileOne/TileOne.stories.ts').map((f) => f.says), ['`padding: 12px`', 'an inline style']);
+    assert.deepEqual(found.get('src/tileOne/TileOne.stories.ts').map((f) => f.says), ['an inline style · `padding: 12px`']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
