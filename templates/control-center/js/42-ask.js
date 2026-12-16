@@ -145,6 +145,8 @@
   // Dates as the rest of the page says them (00-start.js whenShort and dayShort, on window.CC).
   function whenOf(iso) { return window.CC && window.CC.whenShort ? window.CC.whenShort(iso) : String(iso || '').slice(0, 16).replace('T', ' '); }
   function dayOf(iso) { return window.CC && window.CC.dayShort ? window.CC.dayShort(iso) : String(iso || '').slice(0, 10); }
+  // The reader's own day of a moment, as 2026-10-15 (dayKey, 00-start.js): never the day it was in UTC.
+  function dayKeyOf(iso) { return window.CC && window.CC.dayKey ? window.CC.dayKey(iso) : String(iso || '').slice(0, 10); }
   function sysData() { return D || window.CC_DATA || {}; }
   function mostUsed(n) {
     var comps = (sysData().components || []).filter(function (c) { return c && c.name && !/[\/()\s]/.test(c.name); }), by = {};
@@ -1208,7 +1210,7 @@
   function dataFactAnswer(lq, q) {
     var pt = LANG === 'pt', T = function (en, p) { return pt ? p : en; }, lead = function (t) { return '<p class="cc-ask-lead">' + t + '</p>'; };
     var code = function (t) { return '<code>' + esc(t) + '</code>'; }, B = D.built || {};
-    var day = function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getUTCDate() + ' ' + (pt ? ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'] : ['January','February','March','April','May','June','July','August','September','October','November','December'])[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+    var day = function (iso) { var k = dayKeyOf(iso).split('-'); return k.length !== 3 || isNaN(+k[2]) ? '' : +k[2] + ' ' + (pt ? ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'] : ['January','February','March','April','May','June','July','August','September','October','November','December'])[+k[1] - 1] + ' ' + k[0]; };
     // When Figma was last read, and which commit the page was built from
     if (B.figmaRead && /\bfigma\b/.test(lq) && /\b(last|latest|recent)\b/.test(lq) && /\b(pull\w*|read|sync\w*|fetch\w*|import\w*|refresh\w*|update\w*)\b/.test(lq))
       return lead(T('Figma was last read on ' + day(B.figmaRead) + '.', 'O Figma foi lido pela última vez a ' + day(B.figmaRead) + '.')) + (B.at ? '<p class="cc-ask-key">' + T('This page was built on ' + day(B.at) + '.', 'Esta página foi construída a ' + day(B.at) + '.') + '</p>' : '');
@@ -1446,7 +1448,7 @@
     if (CCH.length && !c && /\b(most recent|latest|last|newest) (contract )?(change|update)\b/.test(lq) && !/\bwho\b/.test(lq)) {
       var last = CCH.slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0], chs = last.changes || [];
       var ad = chs.filter(function (x) { return x.change === 'added'; }).map(function (x) { return x.name; }), ch = chs.filter(function (x) { return x.change !== 'added'; }).map(function (x) { return x.name; });
-      return lead(T('The latest contract change, on ' + String(last.at).slice(0, 10) + (last.by ? ' by ' + esc(last.by) : '') + ', ', 'A última alteração ao contrato, a ' + String(last.at).slice(0, 10) + (last.by ? ' por ' + esc(last.by) : '') + ', ') + (ad.length ? T('added ', 'acrescentou ') + ad.map(code).join(', ') : T('changed ', 'mudou ') + ch.length + T(' components', ' componentes')) + '.') + (ad.length && ch.length ? key(T('It also changed ', 'Também mudou ') + ch.map(code).join(', ') + '.') : '');
+      return lead(T('The latest contract change, on ' + dayKeyOf(last.at) + (last.by ? ' by ' + esc(last.by) : '') + ', ', 'A última alteração ao contrato, a ' + dayKeyOf(last.at) + (last.by ? ' por ' + esc(last.by) : '') + ', ') + (ad.length ? T('added ', 'acrescentou ') + ad.map(code).join(', ') : T('changed ', 'mudou ') + ch.length + T(' components', ' componentes')) + '.') + (ad.length && ch.length ? key(T('It also changed ', 'Também mudou ') + ch.map(code).join(', ') + '.') : '');
     }
     // How many tokens change with a mode: the size of that mode's collection
     var permode = lq.match(/\b(?:per|by|with|across|for each|each) (breakpoint|theme|mode|lang\w*|locale|brand|motion)s?\b/);
@@ -1464,8 +1466,8 @@
       var nm0 = Object.keys(names).filter(function (n) { return new RegExp('\\b' + n.toLowerCase() + '\\b').test(lq); }).sort(function (a, b) { return b.length - a.length; })[0];
       if (nm0) { var its = []; CCH.forEach(function (e) { (e.changes || []).forEach(function (x) { if (x.name === nm0) (x.items || []).forEach(function (it) { its.push({ at: e.at, it: it }); }); }); });
         var rel = its.filter(function (o) { return /prop/.test(o.it.what) && (o.it.change !== 'added' || its.some(function (p) { return p.it.change === 'removed' && p.at === o.at; })); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
-        var brk0 = rel.filter(function (o) { return o.it.breaking; }); if (brk0.length) rel = brk0.concat(rel.filter(function (o) { return !o.it.breaking && String(o.at).slice(0, 10) === String(brk0[0].at).slice(0, 10); }));
-        if (rel.length) { var d0 = String(rel[0].at).slice(0, 10), same0 = rel.filter(function (o) { return String(o.at).slice(0, 10) === d0; });
+        var brk0 = rel.filter(function (o) { return o.it.breaking; }); if (brk0.length) rel = brk0.concat(rel.filter(function (o) { return !o.it.breaking && dayKeyOf(o.at) === dayKeyOf(brk0[0].at); }));
+        if (rel.length) { var d0 = dayKeyOf(rel[0].at), same0 = rel.filter(function (o) { return dayKeyOf(o.at) === d0; });
           return lead(T('On ' + d0 + ', ' + code(nm0) + '’s props changed.', 'A ' + d0 + ', as props de ' + code(nm0) + ' mudaram.')) + '<ul class="cc-ask-key">' + same0.map(function (o) { return '<li>' + code(o.it.what.replace(/^(code )?prop /, '')) + ': ' + esc(o.it.change) + (o.it.detail ? ' (' + esc(o.it.detail) + ')' : '') + (o.it.breaking ? T(', breaking', ', parte') : '') + '</li>'; }).join('') + '</ul>'; } }
     }
     if (/\bwhy\b/.test(lq) && /\b(reason|written( down)?|recorded)\b/.test(lq) && !/\bengine\b/.test(lq)) return lead(T('No reason for that is recorded in the decisions.', 'Não há nenhum motivo registado nas decisões.')) + key(T('Your team can add one: answer it in the control center, or tell your agent the reason.', 'A tua equipa pode acrescentar um: responde no centro de controlo, ou diz o motivo ao teu agente.'));
@@ -1523,7 +1525,7 @@
     if (/\b(remov\w*|break\w*|throw\w*|gone|missing|dropped|renamed)\b/.test(lq) && (D.contractChanges || []).length) {
       var gone = []; D.contractChanges.forEach(function (e) { (e.changes || []).forEach(function (ch) { if (ch.name !== c.name) return; (ch.items || []).forEach(function (it) { if (it.change === 'removed' || it.breaking) gone.push({ at: e.at, by: e.by, it: it }); }); }); });
       var brk = gone.filter(function (g) { return g.it.breaking; }); if (brk.length) gone = brk;
-      if (gone.length) { gone.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }); var day0 = String(gone[0].at).slice(0, 10), same = gone.filter(function (g) { return String(g.at).slice(0, 10) === day0; });
+      if (gone.length) { gone.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }); var day0 = dayKeyOf(gone[0].at), same = gone.filter(function (g) { return dayKeyOf(g.at) === day0; });
         return lead(T('Yes: on ' + day0 + ', ' + code(c.name) + ' lost ' + same.map(function (g) { return code(g.it.what.replace(/^(code )?prop /, '')); }).join(' and ') + '.', 'Sim: a ' + day0 + ', ' + code(c.name) + ' perdeu ' + same.map(function (g) { return code(g.it.what.replace(/^(code )?prop /, '')); }).join(' e ') + '.')) +
           key(T((same.length === 1 ? 'It is a breaking change' : 'These are breaking changes') + (gone[0].by ? ', made by ' + esc(gone[0].by) : '') + '. Use the props that replaced them.', (same.length === 1 ? 'É uma alteração que parte' : 'São alterações que partem') + (gone[0].by ? ', feitas por ' + esc(gone[0].by) : '') + '. Usa as props que as substituíram.')); }
     }
@@ -1943,7 +1945,7 @@
     var reads = (p.reads || []).map(function (k) { return names[k]; }).filter(Boolean);
     var readsLine = reads.length ? 'The ' + p.name + ' page reads ' + reads.join(reads.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') + '.' : '';
     var btns = (p.reads || []).map(function (k) { return k === 'figma' || k === 'code' ? srcBtn(sys(k), k) : ''; }).join('');
-    var built = (function () { var d = new Date(document.lastModified); return isNaN(d) ? '' : d.toISOString().slice(0, 10); })();
+    var built = (function () { var d = new Date(document.lastModified); return isNaN(d) ? '' : dayKeyOf(d); })();
     var PT = LANG === 'pt' && window.CC_ASK_PT && window.CC_ASK_PT.pages ? window.CC_ASK_PT.pages[p.id] : null;
     var paras = String(PT ? PT.about : p.about).split('\n\n');
     if (PT) readsLine = readsLine.replace('The ' + p.name + ' page', 'The ' + PT.name + ' page');
@@ -2028,7 +2030,7 @@
   // ---------- one field of a component's data ----------
   function fieldAnswer(c, lq) {
     var name = pillLink(c.name), api = c.api || {}, log = c.changelog || [];
-    var when = function (d) { return String(d || '').slice(0, 10); };
+    var when = function (d) { return d ? dayKeyOf(d) : ''; };
     var by = function (e) { return String(e.by || '').replace(/^Done by\s*/, ''); };
     if (/\b(events?|emits?|emitted|fires?|listen)\b/.test(lq)) {
       var ev = api.events || [];
@@ -2095,7 +2097,7 @@
   function recentDecisions() {
     var ds = (D.decisions || []).filter(function (d) { return d.at && (d.title || d.what); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
     if (!ds.length) return '';
-    var day = String(ds[0].at).slice(0, 10), same = ds.filter(function (d) { return String(d.at).slice(0, 10) === day; });
+    var day = dayKeyOf(ds[0].at), same = ds.filter(function (d) { return dayKeyOf(d.at) === day; });
     var who = same.map(function (d) { return d.by; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     // One line per decision, the same decision on several components said once with all of them
     var groups = [], by = {};
@@ -2593,7 +2595,7 @@
     var one = all.length === 1 ? all[0] : (!all.length && /\b(it|this one|this component)\b/.test(lq) && !ENGINEISH.test(lq) && ctx.comp ? ctx.comp : null);   // "it" in an engine question is the engine
     var compOf = function (d) { return comps.find(function (x) { return x.name === d.name; }); };
     var foot = function (t) { return '<div class="cc-ask-from"><span>' + esc(t) + '</span></div>'; };
-    var date = function (t) { return String(t || '').slice(0, 10); };
+    var date = function (t) { return t ? dayKeyOf(t) : ''; };
     // Tokens nothing uses yet
     if (/\b(not|never|un) ?used\b|\b(arent|aren't|are not|isnt|isn't) used\b|\bunused\b|\bnobody uses\b|\bno one uses\b|\bdead\b|\borphan/.test(lq) && /\btokens?\b|\bvariables?\b/.test(lq)) {
       var nu = D.notUsedYet || [];
@@ -2705,7 +2707,7 @@
       '<li>' + withIssues + ' components had an accessibility issue at their last check.</li>' +
       '<li>' + (D.usedTokens || []).length + ' of ' + (D.allVars || []).length + ' variables are used in the code.</li>' +
       '<li>' + todo.length + ' system tasks are open (' + Object.keys(kinds).map(function (k) { return kinds[k] + ' ' + k.toLowerCase(); }).join(' · ') + ').</li></ul>';
-    return out + '<div class="cc-ask-from"><span>From the control center’s data, built ' + esc((D.builtAt || '').slice(0, 10)) + '</span><a href="#status">Open Status</a></div>' + suggest(['Which components have accessibility issues?', 'What should I fix first?']);
+    return out + '<div class="cc-ask-from"><span>From the control center’s data, built ' + esc(D.builtAt ? dayKeyOf(D.builtAt) : '') + '</span><a href="#status">Open Status</a></div>' + suggest(['Which components have accessibility issues?', 'What should I fix first?']);
   }
 
   function a11ySystemAnswer() {

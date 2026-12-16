@@ -492,12 +492,12 @@
         + card('Its steps', lines(x.steps))
         + card('What the change said it does', diffTable(x.report))
         + card('Where it is used', used)
-        + card('Status', '<p>' + dot(ST[x.status][0], ST[x.status][1]) + '</p>' + (x.readAt ? '<p class="cc-il-line"><span class="pg-dim">' + esc('Figma read again ' + String(x.readAt).slice(0, 10)) + '</span></p>' : ''))
+        + card('Status', '<p>' + dot(ST[x.status][0], ST[x.status][1]) + '</p>' + (x.readAt ? '<p class="cc-il-line"><span class="pg-dim">' + esc('Figma read again ' + dayShort(x.readAt)) + '</span></p>' : ''))
         + card('What Figma shows once it was made', after)
         + card('What it breaks', lines(x.breaking.map(function (b) { return b.what; })))
         + card('What it adds to the system', lines(x.held.map(function (h) { return h.what; })))
         + card('Local or shared', x.scope ? lines([x.scope.reason]) : '')
-        + card('Signed off', x.signedOff ? lines([(x.signedOff.reviewerSaid || x.signedOff.by) + ', ' + String(x.signedOff.at || '').slice(0, 10)].concat(x.authorSaid ? ['Made by ' + x.authorSaid + ', reviewed by ' + (x.signedOff.reviewerSaid || x.signedOff.by) + '.'] : []).concat(x.signedOff.notOwner && x.decider ? [x.decider.name + ' decides it: the sign-off stands, and they should hear of it.'] : [])) : x.decider ? lines(['Waits on ' + x.decider.name + '.']) + (x.authorSaid ? lines(['Made by ' + x.authorSaid + ': someone else reviews it.']) : '') : '')
+        + card('Signed off', x.signedOff ? lines([(x.signedOff.reviewerSaid || x.signedOff.by) + ', ' + dayShort(x.signedOff.at || '')].concat(x.authorSaid ? ['Made by ' + x.authorSaid + ', reviewed by ' + (x.signedOff.reviewerSaid || x.signedOff.by) + '.'] : []).concat(x.signedOff.notOwner && x.decider ? [x.decider.name + ' decides it: the sign-off stands, and they should hear of it.'] : [])) : x.decider ? lines(['Waits on ' + x.decider.name + '.']) + (x.authorSaid ? lines(['Made by ' + x.authorSaid + ': someone else reviews it.']) : '') : '')
         + card('Faults it already had, not fixed by this change', lines(x.faults.map(function (f) { return f.says + (f.value ? ': ' + f.value : ''); })));
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Activity'], title: x.asked || x.steps[0] || x.component, body: body });
       panelShow(m, from);
@@ -1078,7 +1078,7 @@
     // The decisions of each day, a card of their own: a decision has no code version, so it is dated, never released.
     var byDay = {};
     DECISIONS.forEach(function (d) {
-      var at = String(d.at || '').slice(0, 10), home = byDay[at];
+      var at = dayKey(d.at || ''), home = byDay[at];
       if (!home) { home = byDay[at] = { k: '', on: '', at: at, commits: [], day: at, decisions: [] }; order.push(home); }
       home.decisions.push(d);
     });
@@ -1165,13 +1165,13 @@
     // release holds yet, and everything that ships in none (a read of Figma, a decision), simply has no tag.
     var releaseTag = function (rel) {
       if (!rel || !rel.k) return '';
-      var on = rel.on ? 'Released on ' + String(rel.on).slice(0, 10) : 'Released';
+      var on = rel.on ? 'Released on ' + dayShort(rel.on) : 'Released';
       var tag = '<span class="cc-status">' + esc(rel.k) + '</span>';
       return line(rel.url ? '<a class="cc-log-release" href="' + esc(rel.url) + '" target="_blank" rel="noopener" title="' + esc(on) + '">' + tag + '</a>'
         : '<span class="cc-log-release" title="' + esc(on) + '">' + tag + '</span>');
     };
     var dateCell = function (at, rel) {
-      var s = String(at || ''), t = Date.parse(s), tag = releaseTag(rel);
+      var s = String(at || ''), t = atOf(s).getTime(), tag = releaseTag(rel);
       if (!/T\d/.test(s) || isNaN(t)) return '<td class="cc-log-when">' + line(esc(s.slice(0, 10))) + tag + '</td>';
       var d = new Date(t);
       // The day and its time on one line, the release under them when there is one (the owner's, 11 November 2026).
@@ -1643,7 +1643,7 @@
   var ilTaskOf = function (drafts) {
     var t = (drafts || []).map(function (d) { return d.task || ''; }), one = t[0];
     if (!one || t.some(function (x) { return x.toLowerCase() !== one.toLowerCase(); })) return '';
-    var at = (drafts[0] || {}).at, d = at ? new Date(at + 'T12:00:00') : null;
+    var at = (drafts[0] || {}).at, d = at ? atOf(at) : null;
     return ' from the task "' + one + '"' + (d && !isNaN(d) ? ' (' + dayShort(d) + ')' : '');
   };
   var IL = DATA.intentLayer, fillDocs = null;
@@ -1703,7 +1703,7 @@
       }).join('');
     };
     var ilAnsweredBy = function (x) {
-      var who = x.by || x.at ? ' by ' + esc(x.by || 'someone') + (x.at ? ' on ' + esc(String(x.at).slice(0, 10)) : '') : '';
+      var who = x.by || x.at ? ' by ' + esc(x.by || 'someone') + (x.at ? ' on ' + esc(dayShort(x.at)) : '') : '';
       var other = x.notOwner && x.decider ? ' ' + esc(x.decider.name) + ' decides it: the answer stands, and they should hear of it.' : '';
       return x.answer === 'no' && x.kind === 'recheck' ? '<p class="cc-il-line"><span class="pg-par-val">Withdrawn' + who + ': its question is asked again.' + other + '</span></p>'
         : x.answer === 'no' && x.kind !== 'review' ? '<p class="cc-il-line"><span class="pg-par-val">Declined' + who + ': it stays for the team to settle another way.' + other + '</span></p>'

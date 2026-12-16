@@ -880,9 +880,9 @@ test('in the browser: no script error, a control changes the real component, the
     // The row is opened once: each opening writes its panel into the address, and a second one left the page
     // somewhere the address checks further down did not expect.
     const said = await rowOf('1.3.3');
-    assert.match(said, /^done\|.*Said by QA on \d{4}-\d\d-\d\d, and they did not say what they checked with: their word, not a measurement the engine made\. No instruction relies only on shape/s);
-    assert.match(said, /A person's word \(QA, \d{4}-\d\d-\d\d\)/, 'read from their word, where every other row names its measurement');
-    assert.match(await rowOf('3.3.7'), /^check\|(?=.*Once someone has checked it, record it as checked and this row reads Done\..*Said by QA on 2026-09-01, and they did not say what they checked with, before chip changed - and their word, not a measurement\.)/s, 'what to do first, then its status');
+    assert.match(said, /^done\|.*Said by QA on \d{1,2} [A-Z][a-z]{2}( \d{4})?, and they did not say what they checked with: their word, not a measurement the engine made\. No instruction relies only on shape/s);
+    assert.match(said, /A person's word \(QA, \d{1,2} [A-Z][a-z]{2}( \d{4})?\)/, 'read from their word, where every other row names its measurement');
+    assert.match(await rowOf('3.3.7'), /^check\|(?=.*Once someone has checked it, record it as checked and this row reads Done\..*Said by QA on 1 Sep( 2026)?, and they did not say what they checked with, before chip changed - and their word, not a measurement\.)/s, 'what to do first, then its status');
     assert.match(await rowOf('1.4.5'), /^check\|.*Once someone has checked it, record it as checked and this row reads Done\./s);
     // A system with no intent layer has a Documentation page too: one row a component, from Figma and the code, the File
     // column left out, a note no agent reads flagged Remove; an old link to Coverage, For agents or the Intent layer opens it.
@@ -2087,7 +2087,7 @@ test('a page opens at its top, reloaded too: the browser never puts back an earl
 test('History: a row per change, newest first, whatever its type: a commit to the code with its issues and release, what a read of Figma changed in each component, a commit to the intent layer, a decision', () => {
   const tpl = templateText();
   // The guide's one list of names and its "N more" pill (00-start.js), then History's own functions.
-  const shared = ['var when =', 'var MONTHS', 'var whenShort', 'var dayShort', 'var PILLS_SHOWN', 'var PILLS_CHEV', 'function pillsMore(', 'function namePill(', 'function namePills('].map((k) => tpl.slice(tpl.indexOf('  ' + k), tpl.indexOf('\n', tpl.indexOf('  ' + k)) + 1)).join('');
+  const shared = ['var dayOnly =', 'var atOf =', 'var when =', 'var MONTHS', 'var whenShort', 'var dayShort', 'var dayKey =', 'var PILLS_SHOWN', 'var PILLS_CHEV', 'function pillsMore(', 'function namePill(', 'function namePills('].map((k) => tpl.slice(tpl.indexOf('  ' + k), tpl.indexOf('\n', tpl.indexOf('  ' + k)) + 1)).join('');
   const src = shared + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   // FCH and the three it reads: the changes made in Figma, which this run has none of (they have their own test).
@@ -2120,7 +2120,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   const released = fns.ROWS.at(-1).release;
   assert.match(text(fns.dateCell('2026-10-20T08:00:00Z', released)), /^2[01] Oct, \d\d:\d\d v2\.0\.0$/, 'its day, its time, then the release, said short (whenShort)');
   assert.match(fns.dateCell('2026-10-20T08:00:00Z', released), /href="https:\/\/example\.test\/x\/-\/tags\/v2\.0\.0"/, 'the release linked where the host keeps it');
-  assert.match(fns.dateCell('2026-10-20T08:00:00Z', released), /title="Released on 2026-10-21"/, 'the day it was released, which the tag alone does not say');
+  assert.match(fns.dateCell('2026-10-20T08:00:00Z', released), /title="Released on 21 Oct( 2026)?"/, 'the day it was released, which the tag alone does not say, said short (dayShort)');
   assert.equal(text(fns.dateCell('2026-10-25', null)), '2026-10-25', 'no release, no tag');
   // A page named unlike the component it documents (Table Body Cell Tooltip, table/Cell/tooltip) is under Affects only.
   const named = run([{ k: '', commits: [], layer: { at: '2026-10-26T12:00:00Z', to: 'eea0cd0ed189', pages: ['Table Body Cell Tooltip', 'Saving'], components: ['table/Cell/tooltip'], alone: ['Saving'], files: 2 } }]);

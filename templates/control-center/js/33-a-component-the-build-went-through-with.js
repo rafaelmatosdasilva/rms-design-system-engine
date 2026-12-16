@@ -216,8 +216,8 @@ var pgSelN = 0;
       // whose word it is, what they checked with (or that they did not say), and that the engine measured none of it.
       var withSaid = ok && ok.using ? ', in ' + ok.using : ', and they did not say what they checked with';
       var said = false;
-      if (ok && ok.current) { st = 'done'; said = true; note = 'Said by ' + ok.by + ' on ' + String(ok.at).slice(0, 10) + withSaid + ': their word, not a measurement the engine made. ' + k.person; }
-      else if (ok) note = 'Said by ' + ok.by + ' on ' + String(ok.at).slice(0, 10) + withSaid + ', before ' + c.name + ' changed - and their word, not a measurement. ' + person;
+      if (ok && ok.current) { st = 'done'; said = true; note = 'Said by ' + ok.by + ' on ' + dayShort(ok.at) + withSaid + ': their word, not a measurement the engine made. ' + k.person; }
+      else if (ok) note = 'Said by ' + ok.by + ' on ' + dayShort(ok.at) + withSaid + ', before ' + c.name + ' changed - and their word, not a measurement. ' + person;
       if (k.person && st === 'check' && !its.some(function (it) { return it.st === 'todo'; })) note += ' Once someone has checked it, record it as checked and this row reads Done.';
       if (!st) return null;
       return { k: k, st: st, its: its, note: note, how: how, fig: fig, said: said };
@@ -286,7 +286,7 @@ var pgSelN = 0;
       // with what it left out. Once the component has changed, hearing it again is what to do.
       var heard = r.k.sc === '4.1.2' && WCAG && WCAG.heard ? WCAG.heard[c.name] : null;
       if (heard) {
-        var hDay = new Date(heard.at + 'T12:00:00Z'), hWho = heard.reader + (heard.version ? ' (' + heard.version + ')' : '') + ' on ' + dayShort(hDay);
+        var hDay = heard.at, hWho = heard.reader + (heard.version ? ' (' + heard.version + ')' : '') + ' on ' + dayShort(hDay);
         if (heard.stale) todos.push(esc('Hear ' + c.name + ' again with ' + heard.reader + ', it changed after ' + hWho + ':') + ' <code>rms-design-system-engine --hear --component ' + esc(c.name) + '</code>');
         else found += '<div class="pg-a11y-item pg-a11y-heard">' + esc('Heard with ' + hWho + ': ' + (heard.apart.length ? heard.same + ' of ' + heard.heard + ' controls said as the browser says them.' : 'every control said as the browser says it.') + ' A measurement of one reader, it decides nothing.') +
           (heard.apart.length ? '<ul class="pg-a11y-listed-list">' + heard.apart.map(function (l) { return '<li>' + esc(l.desc + ': the browser says "' + l.want + '" and ' + heard.reader + ' said "' + (l.said || 'nothing') + '"' + (l.why ? ', ' + l.why : '')) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
@@ -316,7 +316,7 @@ var pgSelN = 0;
       r.its.forEach(function (it) { if (it.from && src.indexOf(it.from) < 0) src.push(it.from); });
       // A criterion a person answered is read from their word, and the row says so where every other row says which
       // measurement it came from.
-      if (r.said) { var sb = (c.a11y.confirmed || {})[r.k.sc] || {}; src.unshift('A person\'s word (' + (sb.by || 'someone') + ', ' + String(sb.at || '').slice(0, 10) + ')'); }
+      if (r.said) { var sb = (c.a11y.confirmed || {})[r.k.sc] || {}; src.unshift('A person\'s word (' + (sb.by || 'someone') + ', ' + dayShort(sb.at || '') + ')'); }
       if (!src.length) src.push(r.k.how === 'audit' && c.a11y && c.a11y.checked && c.a11y.checked.at ? auditOn(c.a11y.checked.at) : WCAG_SRC[r.k.how] || r.how || '');
       // Its date, its own check's: tried now on this page, the last audit's day, else when the page was built (what the
       // code and Figma said then).

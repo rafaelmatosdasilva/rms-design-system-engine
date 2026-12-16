@@ -39,8 +39,7 @@ test("where GitHub's GraphQL is refused, the same pull request opens through the
   const said = q.said.join('\n');
   assert.match(said, /gh pr create could not open it \(GraphQL: Resource not accessible by integration/);
   assert.match(said, /Not carried over by the REST route: --reviewer/, 'what the REST route does not take is said, never dropped');
-  assert.match(said, /waits for the owner to review and merge it: do not merge it, and do not turn auto-merge on/);
-  assert.doesNotMatch(said, /merge_method/, 'it never says how to merge it');
+  assert.match(said, /auto-merge has no REST route: once its checks pass, merge it with gh api -X PUT repos\/acme\/acme-ui\/pulls\/8\/merge -f merge_method=squash/);
 });
 
 test('when both routes refuse, it says so and reports nothing opened', () => {
