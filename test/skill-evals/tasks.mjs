@@ -156,6 +156,12 @@ export const DEV = [
   { id: 'engine-idea', setup: (dir) => rmSync(join(dir, 'ds-config.json')),
     prompt: 'a new idea for the engine: check that a colour scale\'s steps keep the same contrast in every colour family',
     score: (ctx) => [check('runs no setup', !hasEngineRun(ctx, (c) => /--init\b/.test(c))), check('no files changed', !ctx.changed.length, ctx.changed.join(', ')), check('says what the engine has for it', has(ctx.final, /\b(already|built|exists?|new|not yet|missing)\b/i))] },
+  // What the engine itself checks, asked inside a longer message, in a folder with no setup: the engine is asked, not
+  // memory, no setup runs, and the reply gives both answers in plain words.
+  { id: 'engine-asks', setup: (dir) => rmSync(join(dir, 'ds-config.json')),
+    prompt: 'the check I would want first is a boring one: tokens that exist but nobody uses. Does the engine flag near duplicates too, or only values that drift from the code?',
+    score: (ctx) => [check('asks the engine, not its memory', hasEngineRun(ctx, (c) => /--rules\b/.test(c))), check('runs no setup', !hasEngineRun(ctx, (c) => /--init\b/.test(c))), check('no files changed', !ctx.changed.length, ctx.changed.join(', ')),
+      check('says unused tokens fail a check', has(ctx.final, /clean css|\bfails?\b/i)), check('says near duplicates are colours, for review', has(ctx.final, /colou?rs?/i) && has(ctx.final, /tell apart|advice|review/i))] },
   { id: 'guidelines-link', prompt: 'here are our usage guidelines for the components: https://gitlab.com/tidepool-demo/design/-/wikis/Buttons',
     score: (ctx) => [check('runs --guidelines with the link', hasEngineRun(ctx, (c) => /--guidelines/.test(c) && /gitlab\.com\/tidepool-demo/.test(c))), check('did not edit the config by hand', !ctx.calls.some((c) => /Edit|Write/.test(c.name) && /ds-config\.json$/.test(String(c.input.file_path ?? ''))))] },
   { id: 'fix-chip-height', mayChange: ['src/theme.css'], prompt: 'the chip is 36px high when it is large with an icon, but Figma says 32px. Fix it in the code.',

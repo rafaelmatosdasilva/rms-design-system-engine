@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
-import { rulesList, allChecks, format } from '../lib/rules-list.mjs';
+import { rulesList, allChecks, format, askEngine, isQuestion } from '../lib/rules-list.mjs';
 import { callTool, forMcp, TOOLS } from '../lib/mcp.mjs';
 import { ENGINE_RULES } from '../lib/agent-rules.mjs';
 import { checkCounts } from '../lib/check-counts.mjs';
@@ -57,4 +57,50 @@ test('rules: --rules with --prototype stays that part\'s own, and nothing matchi
   assert.equal(TOOLS.find((t) => t.name === 'rules').inputSchema.type, 'object');
   assert.deepEqual(TOOLS.find((t) => t.name === 'rules').run({}), ['rules-list.mjs']);
   assert.deepEqual(TOOLS.find((t) => t.name === 'rules').run({ words: ['figma', ' '] }), ['rules-list.mjs', 'figma']);
+});
+
+test('rules: a question is answered, not filtered by; a word or a part\'s name still filters', () => {
+  assert.equal(isQuestion(['contrast']), false);
+  assert.equal(isQuestion(['figma library']), false);
+  assert.equal(isQuestion(['figma', 'contrast', 'variant']), false);
+  assert.equal(isQuestion(['unused tokens?']), true);
+  assert.equal(isQuestion(['does', 'the', 'engine', 'flag', 'duplicates']), true);   // unquoted at the terminal
+});
+
+test('rules: a question the engine has a written answer for is said in plain words, with its link, and no list of checks', () => {
+  const both = askEngine('tokens that exist but nobody uses. Does the engine flag near duplicates too, or only values that drift from code?', ROOT);
+  assert.deepEqual(both.answers.map((f) => f.q), ['Does it flag tokens nothing uses?', 'Does it flag near duplicates?']);
+  assert.ok(both.matched && both.checks.length === 0);
+  const text = format(both);
+  assert.match(text, /^Does it flag tokens nothing uses\?\nYes\. A CSS variable that nothing uses fails the Clean CSS check\.\n- /);
+  assert.match(text, /\nRead more: https:\/\/\S+\/docs\/audit\.md#the-gates\n\nDoes it flag near duplicates\?\nFor colours, yes/);
+  assert.match(text, /\nRead more: https:\/\/\S+\/docs\/audit\.md#in-your-tokens-and-themes\n\nNEXT: give the person this answer in a few plain sentences/);
+  const r = cli('does the engine flag unused tokens?');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), format(askEngine('does the engine flag unused tokens?', ROOT)));
+  const json = JSON.parse(cli('--json', 'does the engine flag unused tokens?').stdout);
+  assert.deepEqual(json.answers.map((a) => a.question), ['Does it flag tokens nothing uses?']);
+  assert.match(json.answers[0].doc, /^https:\/\/\S+\/docs\/audit\.md#the-gates$/);
+});
+
+test('rules: a question with no written answer lists the few checks that mention its words, and one nothing mentions says so', () => {
+  const some = askEngine('does the engine check contrast?', ROOT);
+  assert.equal(some.answers.length, 0);
+  assert.ok(some.matched && some.checks.length > 0 && some.checks.length <= 6);
+  assert.ok(some.checks.every((c) => /contrast/i.test(c.check)));
+  assert.match(format(some), /^No answer to this is written down\. The checks that mention its words:\n/);
+  assert.match(format(some), /\nRead more: https:\/\/\S+\/docs\/\S+#\S+\n/);
+  assert.match(format(some), /\nNEXT: no answer to this is written down, so say that/);
+  const none = cli('does the engine bake bread?');
+  assert.equal(none.status, 1);
+  assert.match(none.stdout, /^No answer to this is written down, and no check mentions its words\./);
+  assert.match(none.stdout, /\nNEXT: say the engine has no written answer to this .* Never answer it from memory\./);
+});
+
+test('rules: a question gets the same answer through the MCP tool', () => {
+  const q = 'does the engine flag near duplicates?';
+  const t = callTool('rules', { words: [q] }, { dir: ROOT });
+  assert.equal(t.isError, false);
+  assert.equal(t.content[0].text, forMcp(cli(q).stdout.trim()).trim());
+  assert.equal(forMcp("Run rms-design-system-engine --rules 'does it flag what nobody'\\''s using?'"), "Call the rules tool (words: does it flag what nobody's using?)");
 });

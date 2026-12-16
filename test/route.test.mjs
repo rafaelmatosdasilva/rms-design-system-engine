@@ -453,6 +453,37 @@ test('a request about the engine itself goes to its recipe, never to setup or an
   assert.equal(r('the engine says the chip fails, fix it').recipe, 'fix-a-difference');
 });
 
+test('a question about what the engine itself checks is answered by the engine, set up or not, however it is asked', () => {
+  const none = { hasConfig: false, components: [] };
+  const asked = [
+    'does the engine flag unused tokens?', 'Does the engine also flag near duplicates, or only values that drift from the code?', 'can the engine detect colours that look the same',
+    'will the tool catch tokens nobody uses', 'would the skill report duplicate tokens?', 'does it flag near duplicates too?', 'can it find dead tokens?', 'do you check for unused variables?',
+    'do you also catch two greys that are almost the same?', 'what does the engine check?', 'which things does the engine look for in tokens', 'what checks does the engine run on tokens?',
+    'is there a check for tokens nothing uses?', 'is there any check for near duplicates', 'are unused tokens flagged?', 'are near duplicate colours detected too?',
+    'o motor deteta cores parecidas?', 'o motor também apanha tokens que ninguém usa?', 'há alguma verificação para tokens duplicados?', 'o que é que o motor verifica nos tokens?',
+    // Inside a longer message, as people write it.
+    'The check I would want first is a boring one: tokens that exist but nobody uses. People keep asking which of two similar greys is the right one. Does the engine flag near duplicates too, or only values that drift from code?',
+  ];
+  for (const q of asked) for (const p of [P, none]) {
+    const got = r(q, p);
+    assert.deepEqual([got.recipe, got.question, got.run.length], ['ask-the-system', true, 1], q);
+    assert.ok(got.run[0].startsWith("rms-design-system-engine --rules '") && got.run[0].endsWith("'"), q);
+    assert.match(got.notes.join(' '), /run no audit and no setup/, q);
+  }
+  // The question reaches the command whole, an apostrophe in it kept for the shell.
+  assert.equal(r("does the engine flag what nobody's using?", none).run[0], `rms-design-system-engine --rules 'does the engine flag what nobody'\\''s using?'`);
+  const text = routeText(r('does the engine flag unused tokens?', none), '', 'rms-design-system-engine');
+  assert.match(text, /\nRUN \(no shell\): the rules tool \(words: does the engine flag unused tokens\?\)/);
+  assert.match(text, /\nNEXT: run the command above and answer from what it prints/);
+  // A request to check something is still a check, a component named keeps its own route, and what a run found is that run's summary.
+  assert.equal(r('can you check the chip').recipe, 'audit-component');
+  assert.equal(r('check everything').recipe, 'full-audit');
+  assert.equal(r('does the engine flag the chip?').recipe, 'audit-component');
+  assert.deepEqual(r('what did the audit find?').run, ['rms-design-system-engine --summary']);
+  assert.equal(r('an idea for the engine: does it flag unused tokens', none).recipe, 'engine-ideas');
+  assert.equal(r('set up the parity for this project', none).recipe, 'first-setup');
+});
+
 test('a link to the frames a team builds its pages from keeps them as templates; a new template in Figma is still built', () => {
   const L = 'https://www.figma.com/design/AbC123/T?node-id=12-34';
   for (const q of [`use these Figma frames as our page templates ${L}`, `our templates are here: ${L}.`, `os modelos de página estão aqui ${L}`]) {
