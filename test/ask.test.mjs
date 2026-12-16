@@ -282,6 +282,21 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(shown.items >= 2, 'its lines kept');
     });
 
+    // A component whose page is only drafts: nothing approved is said, and no draft is shown as guidance; nor an import line as its use.
+    await t.test('a component whose guidance is all drafts: no approved guidance, its drafts not shown, no import as an example', async () => {
+      const c = { name: 'draftedButton' };
+      const drafts = [{ where: 'Purpose', text: 'The one main action of a view.' }, { where: 'When to use', text: 'Use it for the main action of a dialog.' }, { where: 'When not to use', text: 'Do not use it for a second action.' }];
+      await load();
+      await ev(`(() => { const d = ${asCode(FJORD)}; const k = JSON.parse(JSON.stringify(d.components.find((x) => x.name === 'dangerButton'))); k.name = ${asCode(c.name)}; k.intentLayer = { source: 'the intent layer', purpose: '', whenToUse: [], whenNotToUse: [], mistakes: [], limitations: [], rules: [] }; delete k.description; d.components.push(k); d.intentLayer = { ...(d.intentLayer || {}), pages: [{ name: ${asCode(c.name)}, component: ${asCode(c.name)}, drafts: ${asCode(drafts)} }] }; window.CC_DATA = d; })()`);
+      const html = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); return CC_ASK._answer(${asCode('how to use ' + c.name)}); })()`);
+      assert.ok(/no approved guidance/.test(html) && /3 drafted lines waiting/.test(html), 'said as not approved: ' + html.slice(0, 300));
+      assert.ok(!html.includes('The one main action of a view.') && !html.includes('Use it for the main action of a dialog.'), 'no draft shown: ' + html.slice(0, 300));
+      const code = await ev(`(async () => { const k = JSON.parse(JSON.stringify(CC_DATA.components.find((x) => x.name === ${asCode(c.name)}))); k.name = 'importedButton'; k.intentLayer = { source: 'the intent layer', purpose: 'Approved purpose.', whenToUse: ['Use it for this.'], whenNotToUse: [], mistakes: [], limitations: [], rules: [] }; k.code = "@import '@x/theme.css';"; CC_DATA.components.push(k); CC_ASK._reset(); return CC_ASK._answer('how to use importedButton'); })()`);
+      assert.ok(!/Write it like this|@import/.test(code), 'an import line is not shown as how to use it: ' + code.slice(0, 300));
+      await load();
+      await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
+    });
+
     // With the checks' counts in the data, every feature that fired is ranked; without them, the four it can count itself.
     await t.test('the checks that fire most: every feature from the counts the data gives, else the four Ask counts itself', async () => {
       const chart = async () => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('Which checks fire the most?'); return { heads: [...d.querySelectorAll('.cc-ask-chart > li strong')].map((h) => h.textContent), bars: d.querySelectorAll('.cc-health-bar').length, counts: d.querySelectorAll('.cc-count').length }; })()`);

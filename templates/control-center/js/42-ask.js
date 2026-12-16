@@ -863,6 +863,12 @@
   function suggest() { return ''; }
   function follow(arr) { return '<div class="cc-ask-follow">' + arr.map(function (t) { return '<button type="button" class="cc-btn cc-btn--s" data-ask="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>'; }
 
+  function usesIt(c) {
+    var code = String(c.code || ''), n = String(c.name || ''); if (!n) return false;
+    var kebab = n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+    var lines = code.split('\n').filter(function (l) { return !/^\s*(@import|import\b|<link\b|@use\b)/.test(l); }).join('\n').toLowerCase();
+    return lines.indexOf(n.toLowerCase()) >= 0 || lines.indexOf(kebab) >= 0;
+  }
   function componentAnswer(q, c) {
     var s = c.sec, out = '', section = '';
     var comp = compByName(c.name) || {};
@@ -1006,6 +1012,16 @@
     }
     // Default: what it is and when to use it.
     section = 'What it is for';
+    // Only what the team approved is told: a page of drafts is said to be waiting for review, its drafts never shown
+    // as guidance (the owner's rule, 16 December 2026: "if there are no approved docs don't invent").
+    if (!c.forWhat) {
+      var ilp = ((D.intentLayer || {}).pages || []).filter(function (p) { return p.component === c.name || p.name === c.name; })[0];
+      var nDr = ((ilp || {}).drafts || []).length;
+      out += '<p class="cc-ask-lead">There is no approved guidance for ' + pillLink(c.name) + ' yet.</p>'
+        + (nDr ? '<p class="cc-ask-key">Its page has ' + nDr + ' drafted line' + (nDr === 1 ? '' : 's') + ' waiting for the team to review them.</p>' : '');
+      if (c.props.length) out += '<h4>Its props</h4><div class="cc-ask-pills">' + c.props.map(function (p) { return pill(p.name); }).join('') + '</div>';
+      return out + from(c, section) + suggest(['What props does ' + c.name + ' take?', 'Does ' + c.name + ' match Figma?']);
+    }
     out += '<p class="cc-ask-lead">' + inline(sentence1(c.forWhat) || ('There is no written guidance for ' + c.name + ' yet.')) + '</p>';
     var restFor = String(c.forWhat || '').slice(sentence1(c.forWhat).length).trim(); if (restFor) out += '<p>' + inline(restFor) + '</p>';
     // Where to use it, where not, and how: the answer to "how do I use X", so it is kept when the answer is shown (the
@@ -1015,7 +1031,9 @@
     if (w.length) out += '<h4 class="cc-ask-key">Use it for</h4>' + key(list(w, 4));
     if (wn.length) out += '<h4 class="cc-ask-key">Not for</h4>' + key(list(wn, 3));
     if (how.length) out += '<h4 class="cc-ask-key">How to use it</h4>' + key(list(how, 3));
-    else if (c.code) out += '<h4 class="cc-ask-key">Write it like this</h4><pre class="cc-ask-code cc-ask-key">' + esc(c.code.trim()) + '</pre>';
+    // Its code only when it shows the component in use: an import of a whole stylesheet says nothing about how to use
+    // it (16 December 2026: a CSS-only button's example was its theme's @import line).
+    else if (c.code && usesIt(c)) out += '<h4 class="cc-ask-key">Write it like this</h4><pre class="cc-ask-code cc-ask-key">' + esc(c.code.trim()) + '</pre>';
     if (c.props.length) out += '<h4>Its props</h4><div class="cc-ask-pills">' + c.props.map(function (p) { return pill(p.name); }).join('') + '</div>';
     return out + from(c, section) + suggest(['What props does ' + c.name + ' take?', 'Common mistakes with ' + c.name, 'Does ' + c.name + ' match Figma?']);
   }
