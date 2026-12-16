@@ -1088,7 +1088,7 @@
     COMPONENTS.forEach(function (c) { (c.figmaLog || []).forEach(function (r) {
       var k = r.sha || r.subject, x = FIGMA[k];
       if (!x) { x = FIGMA[k] = { r: r, comps: [] }; figmaReads.push(x); }
-      x.comps.push({ name: c.name, changed: r.changed || [], editors: r.editors || [] });
+      x.comps.push({ name: c.name, changed: r.changed || [], editors: r.editors || [], maybe: r.editorsMaybe || [] });
     }); });
     order.forEach(function (g) { g.commits = g.commits.filter(function (x) { return !FIGMA[x.r.sha || x.r.subject]; }); });
     // A read of Figma is a release of the design: a card of its own, beside the code's releases, newest first by date.
@@ -1212,10 +1212,13 @@
     // Who did it: the people who changed that component in Figma (figma-versions.mjs, componentAuthors), never whoever
     // ran the read or rebuilt the page: a read only brings the change in. A read that could not tell names nobody.
     var figmaBys = function (c) { return (c.editors || []).filter(function (b, i, a) { return b && a.indexOf(b) === i; }); };
+    // Who changed it, when the read could not tell: nobody is named, and the row says how many people saved the file
+    // between the reads (16 December 2026: naming them all put everyone on every row).
+    var figmaNotKnown = function (c) { var n = (c.maybe || []).length; return !figmaBys(c).length && n > 1 ? line(quiet('Who changed it is not known: ' + n + ' people saved the file between these reads.')) : ''; };
     order.forEach(function (g) {
       if (!g.read) return;
       var x = g.read, saved = line(quiet('Saved in ') + shaLink(x.r.url, x.r.short || ''));
-      x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed), figmaBys(c), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name]); });
+      x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed) + figmaNotKnown(c), figmaBys(c), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name]); });
       var first = x.comps.filter(isFirst).map(function (c) { return c.name; }).sort();
       if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time'), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first);
     });
