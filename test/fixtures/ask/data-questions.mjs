@@ -34,5 +34,42 @@ export function dataQuestions(D) {
   // Tokens by their own name, a fixed sample
   const every = Math.max(1, Math.floor(vars.length / 10));
   vars.filter((v, i) => i % every === 0).forEach((v) => out.push([`What is ${v.figma}?`, { has: new RegExp(esc(v.var || v.figma)) }]));
+
+  // The system is always named. A build whose data carries no title says the control center's own name for one, never
+  // a blank: "No,  has no date picker." was what a team saw (the owner's, 15 December 2026).
+  const named = new RegExp(`^(?!\\s)${esc(title)}|\\b${esc(title)}\\b`);
+  out.push(['How many components do we have?', { lead: named }]);
+  out.push(['Is there a date picker?', { lead: /date picker|Yes/ }]);   // said back the way it was asked, never "no date"
+  out.push(['Is there a stepper?', { lead: /stepper|Yes/ }]);
+
+  // The plainest questions a team asks, each answered from the data rather than by a section of the engine's docs.
+  out.push(['What components do we have?', { lead: new RegExp(`${esc(title)} has \\d+ components?\\.`) }]);
+  out.push(['List every component', { lead: new RegExp(`${esc(title)} has \\d+ components?\\.`) }]);
+  out.push(['What components are unused?', { lead: /aren’t used by any product or other component|is used by/ }]);
+  out.push(['Unused components', { lead: /aren’t used by any product or other component|is used by/ }]);
+  out.push(['Dead components', { lead: /aren’t used by any product or other component|is used by/ }]);
+  out.push(['What is our most used component?', { not: /^Build it the way/ }]);
+  out.push(['Which components have the most props?', { lead: /takes the most props|No component here has props/ }]);
+  out.push(['Which components are deprecated?', { lead: /deprecated/ }]);
+
+  // A summary, an overview, what to tell a director: the status question in other words, and each was being refused.
+  for (const q of ['What is in the system?', 'Give me a summary', 'Summarise the system for a director'])
+    out.push([q, { not: /won’t guess/ }]);
+
+  // A how-many question is answered with a number, never with "Yes.", and a count of one is said in the singular.
+  out.push(['How many themes do we have?', { not: /^Yes/ }]);
+  out.push(['How many spacing tokens are there?', { not: /\\d+ many / }]);
+  out.push(['How many modes does the system have?', { not: /\\b1 sets\\b/ }]);
+
+  // What the page holds about one component, asked of the data and never of its written guidance.
+  const one = comps[0];
+  if (one) for (const [q, e] of [
+    [`How many variants does ${one.name} have?`, { not: /no written guidance/ }],
+    [`What tokens does ${one.name} read?`, { not: /no written guidance/ }],
+    [`How complex is ${one.name}?`, { not: /no written guidance/ }],
+    [`Where is ${one.name} used?`, { not: /no written guidance/ }],
+    [`What uses ${one.name}?`, { not: /no written guidance/ }],
+    [`How many products use ${one.name}?`, { not: new RegExp(`products use ${esc(title)}`) }],
+  ]) out.push([q, e]);
   return out;
 }

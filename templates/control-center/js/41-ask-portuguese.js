@@ -262,7 +262,7 @@
     ['The last check found ', 'A última verificação encontrou '], [' issues on ', ' problemas em '], [' issue on ', ' problema em '],
     ['The latest changes to ', 'As últimas alterações a '], ['The latest release of ', 'A versão mais recente de '], [' is ', ' é '],
     ['’s components are written in ', ': os componentes estão escritos em '], [', and there is no ', ', e não há versão '], [' version in the code it reads.', ' no código que lê.'],
-    ['’s components.', '.'], ['There is no written guidance for ', 'Ainda não há orientações escritas para '], [' yet.', '.'],
+    ['’s components.', '.'], [/^There is no written guidance for (.+?) yet\.$/, 'Ainda não há orientações escritas para $1.'], ['There is no written guidance for ', 'Ainda não há orientações escritas para '], [' yet.', '.'],
     ['Import it and write it like this.', 'Importa-o e escreve-o assim.'], ['Write it like this', 'Escreve-o assim'],
     [' last changed on ', ' mudou pela última vez a '], [' has no recorded changes.', ' não tem alterações registadas.'],
     ['1 product uses ', '1 produto usa '], [' products use ', ' produtos usam '], ['No product uses ', 'Nenhum produto usa '], ['No products are connected yet.', 'Ainda não há produtos ligados.'],
@@ -335,8 +335,13 @@
       if (t.parentElement && t.parentElement.closest(SKIP)) return;
       if (t.nodeValue.length <= 40 && englishParent(t)) return;
       var s = t.nodeValue; if (!/[A-Za-z]/.test(s)) return;
-      // Whole sentences first, then the pieces around names.
-      var short = s.length <= 40;
+      // Whole sentences first, then the pieces around names. The short pairs (" and ", " in ", " is ") are word for
+      // word, so they are only safe where the whole sentence is being said in Portuguese. A sentence is measured
+      // whole, never by the piece of it a name happens to split off: a lead with one <code> in it is several text
+      // nodes, each under the threshold, and each was being word-swapped on its own, which gave back an English
+      // sentence with Portuguese joiners inside it - "Primary e secondary colours ... em stops" (15 December 2026).
+      var block = t.parentElement && (t.parentElement.closest('p, li, dd, dt, td, th, h1, h2, h3, h4, figcaption, blockquote') || t.parentElement);
+      var short = ((block && block.textContent) || s).length <= 40;
       OUT_SORTED.forEach(function (p) { if (p[0] instanceof RegExp) { s = s.replace(p[0], function () { var a = arguments; return '\u0003' + p[1].replace(/\$(\d)/g, function (_, i) { return a[+i]; }) + '\u0003'; }); return; } if ((p[0].length >= 12 || short) && s.indexOf(p[0]) >= 0) s = s.split(p[0]).join('\u0003' + p[1] + '\u0003'); });
       t.nodeValue = s.replace(/\u0003/g, '');
     });
