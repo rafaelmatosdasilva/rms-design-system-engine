@@ -879,8 +879,7 @@
       if (!ownT.length) out += '<p class="cc-ask-lead">No token of its own is recorded for ' + pillLink(c.name) + '.</p>';
       else {
         out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' reads ' + ownT.length + (ownT.length === 1 ? ' token' : ' tokens') + '.</p>';
-        out += key('<div class="cc-ask-pills">' + ownT.slice(0, 24).map(function (t) { return pill(t.figma || t.var || String(t)); }).join('') + '</div>')
-          + (ownT.length > 24 ? '<p class="cc-ask-more">and ' + (ownT.length - 24) + ' more on its page.</p>' : '');
+        out += key('<div class="cc-ask-pills">' + ownT.map(function (t) { return pill(t.figma || t.var || String(t)); }).join('') + '</div>');
       }
       return out + from(c, section);
     }
@@ -1021,7 +1020,7 @@
       && !/\b(most|least|unused|complex|used|use|using|match|figma|accessib|document|prop|token|deprecat|miss|differ|detach|page|screen|for a|for the|to show|to display|should i|how do i|how to)\w*/.test(lq)) {
       var allC = shownComponents();
       if (allC.length) return '<p class="cc-ask-lead">' + T(esc(SYS) + ' has ' + allC.length + (allC.length === 1 ? ' component.' : ' components.'), esc(SYS) + ' tem ' + allC.length + (allC.length === 1 ? ' componente.' : ' componentes.')) + '</p>' +
-        '<div class="cc-ask-pills cc-ask-key">' + allC.slice(0, 60).map(pillLink).join('') + '</div>' + (allC.length > 60 ? '<p class="cc-ask-more">and ' + (allC.length - 60) + ' more on the Components page.</p>' : '');
+        '<div class="cc-ask-pills cc-ask-key">' + allC.map(pillLink).join('') + '</div>';
     }
     // Ranked by how many props each takes: asked as "which components have the most props" and, until now, answered
     // with a docs section (the owner's, 15 December 2026).
