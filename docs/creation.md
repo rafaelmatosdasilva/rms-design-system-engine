@@ -121,6 +121,31 @@ Each component's line names its props as the code takes them. Where Figma and th
 
 Then it says which source decides when two disagree. The goal of the people who use the product first, then verified research, then the system's documented standards, then accepted past decisions, then general heuristics, with this system's own source named at each level and WCAG 2.2 AA as the floor. Under the tokens it says what each is for in your team's own words, from the descriptions you write on the variables in Figma, the brand's first, so an agent picks a colour by its purpose and not by its name alone. The notes your team writes in Figma outside any component (on its foundations, brand and pattern pages) are said too, by page, once the annotation categories are read (`--annotation-categories`); a note for whoever draws the file (Authoring) is left out. It stays small enough to read whole. For a large system the full catalog stays in `catalog.json`.
 
+### A request held against your rules before it is built
+
+The hooks read each request as it arrives. When it asks for something your team's rules rule out, the agent stops before it builds anything and asks the person which way to go.
+
+- **What it reads.** The rules on your intent layer's pages, what a page says a component is not for, the guards in the authored contract, the option pairs a component never takes and what it never contains.
+- **What it catches.** A second main action on a screen, a component on a small screen its page rules out, a pair of options no variant draws, a component inside one it never goes in. Only what the request's own words ask for, and only for components the system has.
+- **What the agent says.** The rule, where it is written, and three ways on:
+  - keep to the rule, with the way that does (one primary button and the rest secondary, a sheet instead of a dialog);
+  - make an exception for this screen, recorded with the person's reason (`--decision`);
+  - propose changing the rule to whoever decides for it (`ds-config.json` owners), drafted for the team to review (`--draft`).
+- **Nothing is built first.** An edit to the code waits until the person answers. Their next message is read the same way, and an answer that names one of the three ways lets the work go on.
+
+It works the same in Claude Code and Codex. Cursor adds nothing to a request, so there the agent hears it from the first edit it tries.
+
+### An edit held until the agent has read the component
+
+An agent can place a component from memory, with the props it remembers. Before a UI edit that places or changes one of your system's components, the hooks look at what the session has read.
+
+- **What counts as a read.** The component's contract or its page, the whole catalog (`catalog.json`, `llms.txt`), the engine's `--query` or `--catalog`, or the engine's MCP `query` and `catalog` tools.
+- **When there is none.** The edit is held, with the one command that reads it: `rms-design-system-engine --query <the components>`. The second try passes.
+- **Every framework alike.** A Vue or React tag (`<OrbitCard>`), an Angular or Web Components tag (`<acme-orbit-card>`, a Lit template), or the tag the catalog gives as its selector. HTML's own elements (`<button>`) and the component's own file never count.
+- **Precise before complete.** Only components the catalog knows, and only a tag the edit adds or changes. A project with no catalog yet, or a session with nothing to read, is not held.
+
+In Cursor and Codex, which give the hooks no transcript, the shell commands and MCP calls the hooks saw are what the session read.
+
 ### A catalog for A2UI agents
 
 An agent building generative UI with [A2UI](https://a2ui.org) may place only the components its host registered in a catalog. The engine writes that catalog from your contracts, so there is no second list to keep up by hand.
@@ -243,7 +268,7 @@ An empty description is visibly empty. A sentence that restates the name is not 
 So the catalog names them:
 
 ```
-📝 DOCUMENTED IN NAME ONLY  2 of 275 component(s): cardTile, fileWell
+📝 DOCUMENTED IN NAME ONLY  2 of 275 component(s): orbitCard, fileWell
    Their description repeats the name and the words every description here shares, so it says nothing about
    what they are for: choosing between them gives an agent what the name gives and no more.
    One sentence each, saying when to use it, is what this asks for.
@@ -1016,6 +1041,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - The guard asks before an agent edits the map of names and exceptions that can hide a finding.
 - The guard asks before an agent edits the authored contract's bindings that can make a prop pass.
 - The guard asks before an agent changes an approved reference picture.
+- The guard holds a code edit while the request asks for what a team rule rules out and the person has not chosen a way.
+- The guard holds a UI edit that places a system component the session never read the contract, guidance or catalog answer of.
 - The guard asks before the engine accepts debt the person did not ask to accept.
 - The guard asks before a sign-off is recorded that the person did not give.
 - The guard asks before a difference is kept that the person did not say to keep.
