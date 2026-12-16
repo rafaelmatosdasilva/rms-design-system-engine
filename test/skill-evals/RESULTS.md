@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Ask the engine what it checks, however the question is worded (continuous evaluation)
+
+What changed since the entry below (engine 8e17bf5b): cookbook/ask-the-system.md: a question about what the engine itself checks is answered with --rules '<the question>', from the answers the engine keeps written down. The guide changed in `cookbook/ask-the-system.md`.
+
+Guide set measured: only `cookbook/ask-the-system.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/ask-the-system.md c6db276e`
+
+| Haiku, engine da5b10a1 | Entry below | This version |
+|---|---|---|
+| The 3 guide tasks (`new-ui-saved` at 10 runs) | 13/13 | 16/16 |
+| Mean cost a run | 0.053 | 0.057 |
+| Input a run | 136k | 145k |
+| Turns a run | 5.9 | 6.0 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 145k a run against 136k, in 6.0 turns against 5.9. no task changed state, and no run moved: the same result. Records: `records/2026-12-16-ask-the-engine-what-it`.
+
 ## 2026-12: Token files held to the W3C format, behaviour an installed library gives, each component against its last build (continuous evaluation)
 
 What changed since the entry below (engine 0958ae13): --token-files, the 🧰 advice with --keep, and --pictures. The guide changed in `cookbook/ci-and-hooks.md`, `reference/config.md`, `reference/usage.md`.

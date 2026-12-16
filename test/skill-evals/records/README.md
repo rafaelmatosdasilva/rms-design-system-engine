@@ -393,5 +393,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-15-a-figma-change-on-history` | The 25 guide tasks on Haiku (engine 8cad6ae0) | "Figma authors per component" |
 | `2026-12-15-the-timing-mark-of-the` | The 25 guide tasks on Haiku (engine 0958ae13) | "The weighted health score removed" |
 | `2026-12-15-the-pictures-of-each-component` | The 25 guide tasks on Haiku (engine 8e17bf5b) | "Token files held to the W3C format, behaviour an installed library gives, each component against its last build" |
+| `2026-12-16-ask-the-engine-what-it` | The 3 guide tasks on Haiku (engine da5b10a1) | "Ask the engine what it checks, however the question is worded" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
