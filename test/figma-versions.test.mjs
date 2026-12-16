@@ -126,12 +126,15 @@ test('a component only moved on the canvas was not changed, and no versions to c
   assert.equal(await componentAuthors('KEY', 'tok', '1:2', [{ id: 'b', by: 'Ada' }], { fetchImpl }), null, 'no base');
 });
 
-test('History names a component\'s own authors, else everyone who saved the file as not exact, and never the reader', () => {
-  const digest = { _editors: [{ by: 'Ada' }, { by: 'Ben' }], _authors: { chipTag: { by: ['Ben'], exact: true } } };
+test('History names a component\'s own authors only when they are known, and never Figma or the reader', () => {
+  const digest = { _editors: [{ by: 'Ada' }, { by: 'Ben' }, { by: 'Figma' }], _authors: { chipTag: { by: ['Ben'], exact: true }, badge: { by: ['Ada', 'Ben'], exact: false } } };
   assert.deepEqual(figmaAuthorsOf(digest, 'chipTag'), { editors: ['Ben'], editorsExact: true });
-  assert.deepEqual(figmaAuthorsOf(digest, 'zebraStrip'), { editors: ['Ada', 'Ben'], editorsExact: false });
-  assert.deepEqual(figmaAuthorsOf({ _editors: [{ by: 'Ada' }] }, 'zebraStrip'), { editors: ['Ada'], editorsExact: true }, 'one person saved every version');
+  assert.deepEqual(figmaAuthorsOf(digest, 'zebraStrip'), { editors: [], editorsExact: false, editorsMaybe: ['Ada', 'Ben'] }, 'not known: nobody named, Figma\'s own saves left out');
+  assert.deepEqual(figmaAuthorsOf(digest, 'badge'), { editors: [], editorsExact: false, editorsMaybe: ['Ada', 'Ben'] }, 'versions that could not be told apart name nobody');
+  assert.deepEqual(figmaAuthorsOf({ _editors: [{ by: 'Ada' }, { by: 'Figma' }] }, 'zebraStrip'), { editors: ['Ada'], editorsExact: true }, 'one person saved every version');
+  assert.deepEqual(figmaAuthorsOf({ _editors: [{ by: 'Figma' }] }, 'zebraStrip'), {}, 'Figma alone is nobody');
   assert.deepEqual(figmaAuthorsOf({}, 'zebraStrip'), {}, 'a read with no token names nobody');
+  assert.deepEqual(editorsOf([{ by: 'Ada', at: '1' }, { by: 'Figma', at: '2' }]).map((e) => e.by), ['Ada']);
 });
 
 test('a read run by somebody else gives each component on History the people who changed it in Figma', async () => {

@@ -907,7 +907,7 @@ The control center shows them in **Activity** (its address is `#history`): one t
   - **A read of Figma:** each component's row names the designers who changed that component in Figma, never whoever ran the read or rebuilt the control center. A read only brings the change in.
     - Figma keeps a version at every save, each with its author, but never says which component a save changed. The engine compares the component across the versions saved since the read before and credits the people whose versions changed it.
     - When one person saved every version, they are named without any extra read.
-    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), everyone who saved the file in that window is named instead.
+    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), nobody is named: the row says who changed it is not known, and how many people saved the file in that window. Saves Figma makes itself are never counted as a person.
     - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
     - When a read brings in changes by different people, each component's row shows its own people.
   - **A name only**, never an address: the guide is shared with the whole team.
