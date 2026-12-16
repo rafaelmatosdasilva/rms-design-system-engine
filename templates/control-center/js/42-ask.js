@@ -74,11 +74,39 @@
       if (i >= n) return Promise.resolve();
       var batch = comps.slice(i, i += 24);
       return Promise.all(batch.map(function (c) {
-        return fetch('c/' + fileOf(c.name)).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }).then(function (t) { DOCS[c.name] = parseDoc(c, t); });
+        return fetch('c/' + fileOf(c.name)).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }).then(function (t) { DOCS[c.name] = parseDoc(c, t || docFromData(c)); });
       })).then(next);
     };
     loading = next();
     return loading;
+  }
+  // A component's file, written again from the page's own data when it cannot be read: a page opened from disk may not
+  // fetch c/<name>.md, and every component then read as having no guidance, its purpose, its props and its rules all
+  // in the page's data all the same (16 December 2026). The same sections and lines as the build's own file
+  // (control-center-machine.mjs componentPage), so an answer reads the same either way.
+  function docFromData(c) {
+    c = c || {};
+    var one = function (t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); };
+    var cell = function (t) { return one(t).replace(/\|/g, '\\|'); };
+    var arr = function (x) { return Array.isArray(x) ? x.filter(Boolean) : []; };
+    var il = c.intentLayer || {}, api = c.api || {};
+    var props = arr(api.props).filter(function (p) { return p && typeof p === 'object' && p.name; });
+    var ctls = arr(c.controls).filter(function (x) { return x && (x.prop || x.label); });
+    var opts = function (ctl) { return arr(ctl && ctl.options).map(function (o) { return one(o && typeof o === 'object' ? o.label : o); }).filter(Boolean).join(', '); };
+    var rows = props.length ? ['| prop | type | default | values |', '|---|---|---|---|'].concat(props.map(function (p) {
+      var ctl = ctls.filter(function (x) { return x.prop === p.name; })[0] || {};
+      return '| ' + cell(p.name) + ' | ' + cell(p.type) + ' | ' + one(ctl.default) + ' | ' + cell(opts(ctl)) + ' |';
+    })) : ctls.length ? ['| option | type | default |', '|---|---|---|'].concat(ctls.map(function (x) { return '| ' + cell(x.prop || x.label) + ' | ' + cell(x.type) + ' | ' + one(x.default) + ' |'; })) : [];
+    var part = function (h, lines) { lines = lines.filter(Boolean); return lines.length ? '\n## ' + h + '\n\n' + lines.join('\n') + '\n' : ''; };
+    var items = function (x) { return arr(x).map(function (t) { return '- ' + one(t); }); };
+    var write = [];
+    if (c.import && c.import.line) write.push('```', one(c.import.line), api.tag ? '<' + one(api.tag) + ' />' : '', '```');
+    if (api.tag) write.push('Its tag is `' + one(api.tag) + '`.');
+    if (api.file) write.push('Its code is `' + one(api.file) + '`.');
+    return '# ' + c.name + '\n\n' + one(c.description) + '\n' + part('Write it like this', write) + part('What it takes', rows) +
+      part('Events', items(api.events)) + part('What it is for', [one(il.purpose)]) + part('When to use it', items(il.whenToUse)) +
+      part('When not to use it', items(il.whenNotToUse)) + part('Rules', items(il.rules)) + part('Mistakes made with it', items(il.mistakes)) +
+      part('What it cannot do', items(il.limitations));
   }
   function parseDoc(c, text) {
     var sec = {}; var parts = text.split(/\n## /);
@@ -1115,6 +1143,8 @@
         '<div class="cc-ask-pills cc-ask-key">' + dep.map(function (c) { return pillLink(c.name); }).join('') + '</div>';
     }
     if (!USE.test(lq) || !(MOST.test(lq) || LEAST.test(lq))) return '';
+    // "When should I not use X?" asks for X's guidance, never which components nothing uses (16 December 2026).
+    if (/\bwhen\b[\s\S]*\bnot\b|\bshould ?n[o’']?t use\b|\bnot to use\b/.test(lq)) return '';
     // "The most used checks" are the checks that fire most, answered there, never the most used components (15 December 2026).
     if (/\b(checks?|rules?|gates?|findings?|issues?|verifica\w*|regras?)\b/.test(lq) && !/\b(components?|tokens?|variables?)\b/.test(lq)) return '';
     // A colour, a spacing or a radius is a token too: "the most used colour" ranks the colour tokens alone (15 December 2026).
@@ -2883,5 +2913,5 @@
   })();
   // Open it from another part of the page, or ask it something (a link's ?ask=). The three with a line before them are
   // for test/ask.test.mjs, which answers its questions without drawing the panel.
-  window.CC_ASK = { open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
+  window.CC_ASK = { open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
 })();

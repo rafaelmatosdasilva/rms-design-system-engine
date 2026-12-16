@@ -190,6 +190,25 @@ test('in a built control center: Ask is in the search, and answers what people a
     const held = (res) => res.filter((x) => !x.ok).map((x) => `${x.q} → ${x.got}`);
     await load();
 
+    // A page opened from disk cannot fetch c/<name>.md: every component then read as having no guidance, though its
+    // purpose, props and rules are all in the page's data. Written again from that data, each reads the same as its file.
+    await t.test('a component\'s file written again from the page data reads the same as the file', async () => {
+      const diff = await ev(`(async () => { await CC_ASK._ready(); const out = [];
+        for (const c of (window.CC_DATA || CC_DATA_OF()).components) {
+          const a = CC_ASK._doc(c.name), b = CC_ASK._fromData(c.name); if (!a || !a.text) continue;
+          const pick = (d) => JSON.stringify([d.forWhat, d.props.map((p) => [p.name, p.def, p.values]), d.bullets('When to use it'), d.bullets('When not to use it'), d.tag]);
+          if (pick(a) !== pick(b)) out.push(c.name + ': ' + pick(a) + ' vs ' + pick(b));
+        } return out; })()`);
+      assert.deepEqual(diff, []);
+      const n = await ev(`(window.CC_DATA || CC_DATA_OF()).components.length`);
+      assert.ok(n > 0, 'components to compare');
+    });
+    await t.test('"when should I not use X?" asks for X\'s guidance, never which components nothing uses', async () => {
+      const name = await ev(`(window.CC_DATA || CC_DATA_OF()).components[0].name`);
+      const res = await ask([[`when should I not use ${name}?`, { not: /aren’t used by any product/ }]]);
+      assert.deepEqual(held(res), []);
+    });
+
     await t.test('a question typed in the search: Ask comes first, Enter opens its answer', async () => {
       const typed = await ev(`(async () => {
         const q = document.querySelector('#cc-search input'); q.focus(); q.value = 'How many components do we have?'; q.dispatchEvent(new Event('input', { bubbles: true }));
