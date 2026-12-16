@@ -692,15 +692,24 @@
   // A list of names, the one way the guide sets one, on every page and in every panel (the owner's, 16 November 2026):
   // each name a pill (.cc-name), the first five shown, the rest behind one chevron pill ("9 more") that opens them.
   // A name in a sentence is namePill. One handler opens every list's rest.
+  // A moment as the reader's clock has it (the owner's report, 16 December 2026: times read in UTC for anyone east or west of
+  // it). The engine writes every time with its zone (Z or an offset), which the browser turns into the reader's. A time with
+  // none is the engine's older UTC form and is read as UTC, never as the reader's own clock, and a bare day (2026-10-15) is
+  // that day wherever the reader is, never the evening before it west of Greenwich.
+  var dayOnly = function (iso) { return typeof iso === 'string' && /^\d{4}-\d\d-\d\d$/.test(iso.trim()); };
+  var atOf = function (iso) { if (iso instanceof Date) return iso; if (typeof iso === 'number') return new Date(iso); var s = String(iso == null ? '' : iso).trim(), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12); if (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(s)) return new Date(s.replace(' ', 'T') + 'Z'); return new Date(s); };
   // A date and time in the reader's own clock (two changes on one day read apart).
   // One way to say a date and time on the whole page, a row's: 16 Oct, 22:11, the year only when it is not this one
   // (the owner's, 1 December 2026: the page said 2026-10-12 22:15 in some places and 1 Dec, 16:22 in others).
   var when = function (iso) { return whenShort(iso); };
   // A date as a row says it, short: 16 Oct, 22:11 (the year only when it is not this one).
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var whenShort = function (iso) { var d = new Date(iso); if (isNaN(d)) return String(iso || ''); var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  var whenShort = function (iso) { var d = atOf(iso); if (isNaN(d)) return String(iso || ''); if (dayOnly(iso)) return dayShort(iso); var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
   // A day as a sentence says it: 15 Oct (the year only when it is not this one).
-  var dayShort = function (iso) { var d = new Date(iso); if (isNaN(d)) return String(iso || ''); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
+  var dayShort = function (iso) { var d = atOf(iso); if (isNaN(d)) return String(iso || ''); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
+  // The reader's own day of a moment, as 2026-10-15: what groups the rows of one day together, and what a date said in
+  // words is taken from. A moment late in the evening is the next day further east, never the day it was in UTC.
+  var dayKey = function (iso) { var d = atOf(iso); if (isNaN(d)) return String(iso || '').slice(0, 10); var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
   var PILLS_SHOWN = 5;
   // A table's rows shown at first: the rest behind the same chevron, so a page of thousands opens at once, and one click
   // on it shows every row left, never another batch (the owner's, 17 November 2026). Activity opens the same way.
@@ -907,6 +916,6 @@
     return '<p class="cc-il-line">' + head + '</p>' + t.items.map(function (x) { return '<p class="cc-il-line">' + line(x) + '</p>'; }).join('');
   }
   // Its head: the release and the day it came out (its tag's), else its newest commit's day.
-  function releaseHead(g, k) { return (k || esc(g.k || 'Merged, no release tag yet')) + '  ·  ' + (g.k && g.on ? 'released ' + esc(g.on.slice(0, 10)) : esc(String(g.at).slice(0, 10))); }
+  function releaseHead(g, k) { return (k || esc(g.k || 'Merged, no release tag yet')) + '  ·  ' + (g.k && g.on ? 'released ' + esc(dayShort(g.on)) : esc(dayShort(g.at))); }
   function versionAfter(a, b) { var x = String(a).match(/\d+/g) || [], y = String(b).match(/\d+/g) || []; for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d > 0; } return false; }
 

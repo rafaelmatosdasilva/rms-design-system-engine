@@ -149,7 +149,7 @@
         protos.slice(0, 8).map(function (p) {
           // Its own page, on the Prototypes page, when the project still has it.
           var page = (DATA.prototypes || []).some(function (x) { return x.name === p.name; });
-          return '<li>' + (page ? '<a href="#prototypes?panel=' + esc(encodeURIComponent('proto:' + p.name)) + '">' + esc(p.name) + '</a>' : esc(p.name)) + ' <span class="pg-dim">' + (p.times > 1 ? '×' + p.times + ' · ' : '') + (p.ok ? 'ready' : p.mistakes + (p.mistakes === 1 ? ' mistake' : ' mistakes')) + (p.at ? ' · ' + esc(String(p.at).slice(0, 10)) : '') + '</span></li>';
+          return '<li>' + (page ? '<a href="#prototypes?panel=' + esc(encodeURIComponent('proto:' + p.name)) + '">' + esc(p.name) + '</a>' : esc(p.name)) + ' <span class="pg-dim">' + (p.times > 1 ? '×' + p.times + ' · ' : '') + (p.ok ? 'ready' : p.mistakes + (p.mistakes === 1 ? ' mistake' : ' mistakes')) + (p.at ? ' · ' + esc(dayShort(p.at)) : '') + '</span></li>';
         }).join('') + '</ul>', open.length ? 'check' : 'ok',
         open.length ? 'Open each prototype that is not ready: what it got wrong with this component is what its documentation does not say plainly enough.' : 'Nothing to do.'));
       rows[rows.length - 1].src = ['Each prototype\'s own record'];

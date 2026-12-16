@@ -420,6 +420,7 @@ The page has one look of its own, the same on every system. Your system is what 
 - **Yours.** Every component, token and preview it shows, drawn in your own font and look, your logo or your name, and the size of your icons.
 - **Its controls.** A segmented control, buttons, fields, cards and one tooltip used everywhere (the Status page's i and a WCAG criterion's name alike). A chosen filter, an open dropdown and a field you type in share one look: the page's background, outlined.
 - **Status colours.** Green for done, yellow for to check and red for to fix, the page's own on every system, so a bar always reads as its status.
+- **Dates and times in your own time zone.** The engine stores every time with its zone, and the page shows it in the time zone of whoever opens it, so a change made late in the evening in one city reads as the next morning in another. A day with no time, such as the day of a decision, is that day everywhere.
 - **The check.** The engine fails the page when it sets a look of its own anywhere else: a colour, size, weight, corner or space written outside the template's own values, or a font that is neither its two nor yours.
 
 ### The page is checked too

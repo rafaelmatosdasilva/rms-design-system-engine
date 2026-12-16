@@ -18,8 +18,10 @@ const loadReview = () => {
   const copyAction = (label, text) => `<button data-copy="${esc(text)}">${label}</button>`, SAID = '<span class="cc-decide-said"></span>';
   const capital = (x) => String(x).charAt(0).toUpperCase() + String(x).slice(1);
   const ilOn = new Function(`return (${/var ilOn = (function \(p\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)();
-  const dayShort = new Function('MONTHS', `return (${/var dayShort = (function \(iso\) \{[^\n]*\});/.exec(tpl)[1]})`)(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
-  const ilTaskOf = new Function('dayShort', `return (${/var ilTaskOf = (function \(drafts\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)(dayShort);
+  // The moment a date is read from (atOf, 00-start.js): a bare day is that day, a time is the reader's.
+  const atOf = new Function(`return (${/var atOf = (function \(iso\) \{[^\n]*\});/.exec(tpl)[1]})`)();
+  const dayShort = new Function('MONTHS', 'atOf', `return (${/var dayShort = (function \(iso\) \{[^\n]*\});/.exec(tpl)[1]})`)(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], atOf);
+  const ilTaskOf = new Function('dayShort', 'atOf', `return (${/var ilTaskOf = (function \(drafts\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)(dayShort, atOf);
   const ilAnsweredBy = (x) => (x.decider ? `<waits>${x.decider.name}</waits>` : '');
   // A sentence's names in pills, shared by the Documentation and Rules pages, from where the page says it once.
   const pillNamesIn = new Function('esc', `return (${/var pillNamesIn = (function \(t, names\) \{[\s\S]*?\n  \});/.exec(tpl)[1]})`)(esc);
