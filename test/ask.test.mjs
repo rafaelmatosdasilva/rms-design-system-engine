@@ -272,7 +272,7 @@ test('in a built control center: Ask is in the search, and answers what people a
     await t.test('"how do I use X" in the box says where to use it and where not, not the title alone', async () => {
       const c = FJORD.components.find((x) => (x.intentLayer?.whenToUse ?? []).length && (x.intentLayer?.whenNotToUse ?? []).length);
       assert.ok(c, 'a component with both written');
-      const shown = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); CC_ASK.ask(${JSON.stringify('how to use ' + c.name)});
+      const shown = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); CC_ASK.ask(${asCode('how to use ' + c.name)});
         for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
         const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
         const r = { heads: [...a.querySelectorAll('h4')].map((h) => h.textContent), items: a.querySelectorAll('li').length, text: a.innerText };
