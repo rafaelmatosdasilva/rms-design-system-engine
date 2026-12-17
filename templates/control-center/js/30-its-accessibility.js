@@ -81,7 +81,7 @@
       // A difference found against Figma says where it is fixed (figma, code, both); in the Accessibility area that is
       // said as the person who does it, so the whole area speaks of people and not of places.
       var side = { figma: 'designer', code: 'developer' };
-      add(x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : ''), 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', x.todo ? esc(doWhat(x.todo)) : '', x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) + teamNote(c.name) : '', x.new);
+      add(x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : ''), 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', x.todo ? esc(doWhat(x.todo)) : '', x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '', x.new);
     });
     if (ran) ch.issues.forEach(function (i) { add(i.wcag, 'todo', onWhat(c, i.title + '.') + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), esc(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]); });
     var stat = {};
@@ -187,8 +187,8 @@
     var sys = TODO.filter(function (t) { return !t.comp; }).map(function (t, i) {
       var comp = /^Figma has the (.+) component[;.] [Tt]he code does not have it yet\.$/.exec(t.say || '');
       // A component only the code has: its file on the code's side, nothing on Figma's.
-      if (t.codeFile) return { from: t, key: '\u0000system:' + i + ':' + t.say, area: 'Parity', kind: 'Component', figma: '<span class="pg-par-none">Not there</span>', code: '<code>' + esc(t.codeFile) + '</code>', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: (WHO[t.who] || WHO.both) + teamNote(t.say, t.team), st: 'todo', rel: PAR_REL.code, at: DATA.builtAt || null };
-      return { key: '\u0000system:' + i + ':' + t.say, area: t.area || (comp ? 'Parity' : 'Control center'), kind: t.type || (comp ? 'Component' : 'Stand-in'), figma: comp ? '<code>' + esc(comp[1]) + '</code>' : '', code: comp ? '<span class="pg-par-none">Not there</span>' : t.found ? '<p>' + esc(t.found) + '</p>' : '', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: (WHO[t.who] || WHO.both) + teamNote(t.say, t.team), st: t.st || (t.who !== 'both' ? 'todo' : 'check'), rel: comp ? PAR_REL.figma : '', from: t, at: DATA.builtAt || null, figmaUrl: t.figmaUrl || null };
+      if (t.codeFile) return { from: t, key: '\u0000system:' + i + ':' + t.say, area: 'Parity', kind: 'Component', figma: '<span class="pg-par-none">Not there</span>', code: '<code>' + esc(t.codeFile) + '</code>', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: WHO[t.who] || WHO.both, st: 'todo', rel: PAR_REL.code, at: DATA.builtAt || null };
+      return { key: '\u0000system:' + i + ':' + t.say, area: t.area || (comp ? 'Parity' : 'Control center'), kind: t.type || (comp ? 'Component' : 'Stand-in'), figma: comp ? '<code>' + esc(comp[1]) + '</code>' : '', code: comp ? '<span class="pg-par-none">Not there</span>' : t.found ? '<p>' + esc(t.found) + '</p>' : '', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: WHO[t.who] || WHO.both, st: t.st || (t.who !== 'both' ? 'todo' : 'check'), rel: comp ? PAR_REL.figma : '', from: t, at: DATA.builtAt || null, figmaUrl: t.figmaUrl || null };
     });
     if (sys.length) order.push({ name: null, rows: sys });
     COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {

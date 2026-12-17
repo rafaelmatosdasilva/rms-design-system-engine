@@ -12,22 +12,27 @@
   // row that carries only its words still says which person it is).
   var WHO_PROFILES = ['designer', 'developer', 'content', 'product', 'a11y'];
   var WHO_OF = {}; WHO_PROFILES.forEach(function (k) { WHO_OF[WHO[k]] = k; });
-  // The team that owns what a task is about (ds-config.json owners: a component, a layer or a token prefix to a team),
-  // said after who acts: the longest key that is the component's name, or a token prefix the task names ("primitives/");
-  // "*" for everything else. None set: nothing said. A task that already knows its team (a product's own) says that one.
-  // A key may be a glob ("tile*"), and a value a name or { team, decides } (the team is said here; who decides is said
-  // beside what waits on them, decided-by.mjs).
+  // Who owns what a task is about, said in its panel under who acts, never in the table (the owner's, 14 December 2026):
+  // { team, from, rule } | null. A task that already knows its team (a product's own) says that one; a component says
+  // the owner the build read for it (decided-by.mjs componentOwner: ds-config.json owners, else CODEOWNERS); anything
+  // else, the longest ds-config.json owners key that is its name, a glob ("tile*") or a token prefix it names
+  // ("primitives/"), else "*". None set: null. A value is a name or { team, decides } (the team is said here; who decides
+  // is said beside what waits on them, decided-by.mjs).
   var OWNERS = (typeof DATA !== 'undefined' && DATA.owners) || {};
-  function teamNote(about, team) {
-    if (team) return ' · ' + team;
+  function taskOwner(about, team) {
+    if (team) return { team: team, from: '', rule: '' };
+    var a = String(about || ''), al = a.toLowerCase();
+    var own = typeof COMPONENTS !== 'undefined' && COMPONENTS.filter(function (c) { return c.owner && String(c.name).toLowerCase() === al; })[0];
+    if (own) return own.owner;
     var teamName = function (v) { return v && typeof v === 'object' ? (v.team || v.decides || '') : (v || ''); };
-    var a = String(about || ''), keys = Object.keys(OWNERS).sort(function (x, y) { return y.length - x.length; });
+    var said = function (k) { return { team: teamName(OWNERS[k]), from: 'ds-config.json owners', rule: k }; };
+    var keys = Object.keys(OWNERS).sort(function (x, y) { return y.length - x.length; });
     for (var i = 0; i < keys.length; i++) {
-      var k = keys[i], kl = k.toLowerCase(), al = a.toLowerCase();
+      var k = keys[i], kl = k.toLowerCase();
       var glob = k !== '*' && k.indexOf('*') >= 0 && new RegExp('^' + kl.split('*').map(function (x) { return x.replace(/[.+?^${}()|[\]\\]/g, '\\$&'); }).join('.*') + '$').test(al);
-      if (k !== '*' && teamName(OWNERS[k]) && (al === kl || glob || (k.indexOf('/') >= 0 && al.indexOf(kl) >= 0))) return ' · ' + teamName(OWNERS[k]);
+      if (k !== '*' && teamName(OWNERS[k]) && (al === kl || glob || (k.indexOf('/') >= 0 && al.indexOf(kl) >= 0))) return said(k);
     }
-    return teamName(OWNERS['*']) ? ' · ' + teamName(OWNERS['*']) : '';
+    return teamName(OWNERS['*']) ? said('*') : null;
   }
   // Whether the system has a Figma file at all: with none, every fix is the code's.
   var HAS_FIGMA = typeof COMPONENTS === 'undefined' || COMPONENTS.some(function (c) { return !c.codeOnly; });

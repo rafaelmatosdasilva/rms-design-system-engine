@@ -112,7 +112,7 @@ test('the control center shows the task, its criterion, the person in a column, 
   // One row per person, each with that person's steps alone, and the step said so a row read on its own still says
   // it follows another's.
   assert.match(page, /return byWho\.map\(function \(g\) \{/);
-  assert.match(page, /whoKey: g\.who, who: WHO\[g\.who\] \+ teamNote\(c\.name\)/);
+  assert.match(page, /whoKey: g\.who, who: WHO\[g\.who\],/);
   assert.match(page, /r\.steps > 1 \? '<span class="cc-todo-step"/);
   // The five, with words of their own, and a filter that takes one at a time.
   for (const w of ['A designer, in Figma', 'Whoever writes the words', 'Whoever owns the flow', 'A person checks it by hand']) assert.ok(page.includes(w), w);

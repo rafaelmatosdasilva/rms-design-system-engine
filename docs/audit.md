@@ -721,7 +721,13 @@ The collections that switch (a colour mode by media, class or attribute, a sizin
 
 #### Who owns what
 
-`owners` in `ds-config.json` names the team that owns each component, token layer or token prefix: `{ "primitives/": "Brand team", "semantic/": "Design system team", "tileCard": "Cards team", "*": "Product teams" }`. The Status page then says the team after who acts ("You in Figma · Brand team"), the longest key that fits first: a component's own name, else a token prefix the task names, else `*`.
+Each task's panel says who owns what it is about, in an Owner line under who acts, with where that was read ("Cards team · From CODEOWNERS `/src/components/tile*/`"). The tables never say it: who acts stays the column. For a component the engine reads, in order:
+
+1. `owners` in `ds-config.json`, when a key names the component: its name, a glob (`"tile*"`) or an area. The team's own word overrides everything else.
+2. Else the repository's code owners for the component's file (`CODEOWNERS`, `.github/`, `.gitlab/` or `docs/`), the last rule that matches it, as GitHub and GitLab read them. A team that changes is changed where the team already keeps it, and the next build says the new team.
+3. Else `"*"` in `owners`. Nothing fits: no Owner line.
+
+A task about a token or a layer reads `owners` alone: `{ "primitives/": "Brand team", "semantic/": "Design system team", "tileCard": "Cards team", "*": "Product teams" }`, the longest key that fits first.
 
 - A key can be a pattern: `"tile*"` covers every tile, `"patterns/"` every pattern page.
 - The owner is also who decides what waits on a person about it: a proposal, a page's drafts, a page to review again, a change held for sign-off.
