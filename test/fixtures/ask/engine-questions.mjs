@@ -25,6 +25,9 @@ export function engineQuestions(A) {
     ["Quais são as verificações que mais falham?", { lead: /por funcionalidade/ }],
     ["can it turn code into figma?", { lead: /^Not yet/ }],
     // What the engine is and does
+    ["How are you handling tokens that live in code but never made it into Figma?", { lead: /^Yes: tokens and components only in the code\./ }],
+    ["Does the audit use AI or spend tokens?", { lead: /^(No\. The audit is the engine's own code|With no agent, nothing spends AI tokens)/ }],
+    ["can i run the audit without spending any tokens?", { lead: /^No\. The audit is the engine's own code/ }],
     ["Can I only use Figma?", { lead: /works with Figma alone/ }],
     ["Can I only use code with this?", { lead: /works with the code alone/ }],
     ["What tech stack do you use?", { lead: new RegExp(`Node\\.js ${A.facts.node}`) }],

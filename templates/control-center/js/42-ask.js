@@ -456,7 +456,8 @@
   // a yes, a partly or a plain no for each check the question names, with where it stops. Such a question was answered
   // with the system's status, or the nearest page, or nothing (16 December 2026). A check not measured is said to
   // be not measured, never implied to be on its way.
-  var REACH_ASK = /\b(does|do|is|are|can|could|would|will|did)\b[\s\S]*\b(check\w*|measur\w*|catch\w*|count\w*|lint\w*|track\w*|test\w*|scor\w*|flag\w*|detect\w*|look\w* (at|for)|verif\w*|audit\w*|includ\w*|cover\w*|consider\w*|trac\w*|tell\w*|know\w*|part of|push\w* back|settle\w*|trust\w*|start\w* with)\b|\bpart of\b[\s\S]*\bhealth\b|\b(how|which|what)\b[\s\S]*\b(checks?|engine|tool)\b[\s\S]*\b(handle|cover|treat|deal)\w*/;
+  // "How are you handling tokens that live only in code?" asks the same: how a gap is dealt with (17 December 2026).
+  var REACH_ASK = /\b(does|do|is|are|can|could|would|will|did)\b[\s\S]*\b(check\w*|measur\w*|catch\w*|count\w*|lint\w*|track\w*|test\w*|scor\w*|flag\w*|detect\w*|look\w* (at|for)|verif\w*|audit\w*|includ\w*|cover\w*|consider\w*|trac\w*|tell\w*|know\w*|part of|push\w* back|settle\w*|trust\w*|start\w* with)\b|\bpart of\b[\s\S]*\bhealth\b|\b(how|which|what)\b[\s\S]*\b(checks?|engine|tool)\b[\s\S]*\b(handle|cover|treat|deal)\w*|\bhow\s+(are|do|does|is|would|will)\s+(you|we|it|they|the engine|this)\b[\s\S]*\b(handl|deal|treat|cover|manag)\w*/;
   var REACH_GENERIC = { check: 1, measure: 1, engine: 1, system: 1, design: 1, part: 1, quality: 1, count: 1, health: 1, code: 1, value: 1, it: 1, tool: 1, like: 1, sit: 1, outside: 1, matter: 1 };
   function reachTerms(t) { return terms(String(t).toLowerCase().replace(/\bhard[- ]coded\b/g, 'hardcoded').replace(/\bai[- ]ready\b/g, 'aiready').replace(/\bllms\.txt\b/g, 'llmstxt').replace(/\boff[- ]system\b/g, 'offsystem')); }
   // One text's score for each row: a whole phrase found counts twice its words, and each word the row shares once.

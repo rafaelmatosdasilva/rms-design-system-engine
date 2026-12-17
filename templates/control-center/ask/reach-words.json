@@ -265,5 +265,25 @@
       "shared decisions",
       "close the loop"
     ]
+  },
+  "Tokens and components only in the code": {
+    "words": [
+      "tokens only in code",
+      "tokens in code not in figma",
+      "token not in figma",
+      "tokens missing in figma",
+      "never made it into figma",
+      "code only tokens",
+      "code-only tokens",
+      "variables only in code",
+      "variables not in figma",
+      "tokens that live in code",
+      "components only in code",
+      "component not in figma",
+      "code first",
+      "code changed first",
+      "push tokens to figma",
+      "sync tokens back to figma"
+    ]
   }
 }

@@ -399,6 +399,13 @@
       link: D + "features.md#turn-code-into-figma"
     },
     {
+      q: ["does the audit use ai or spend tokens", "can i run the audit without spending any tokens", "does the audit cost ai tokens", "is the audit done by ai", "does it need an llm to run the checks"],
+      need: /\b(ai|tokens?|llm|models?|credits?|ia)\b/i,
+      a: "No. The audit is the engine's own code: run from a terminal, a git hook or CI, it spends no AI tokens.",
+      more: ["Asked through Claude Code or another agent, the agent only spends tokens to start it and tell you the result.", "With a Figma token in your .env, reading Figma is the engine's own code too."],
+      link: D + "setup.md#from-the-terminal"
+    },
+    {
       q: ["how does the audit work", "what does the audit do", "how does an audit run", "what happens in an audit"],
       a: "It reads Figma and your code, compares them, and runs its checks on both.",
       more: ["Every difference says which side should change.", "See the last result on the Status page."],
