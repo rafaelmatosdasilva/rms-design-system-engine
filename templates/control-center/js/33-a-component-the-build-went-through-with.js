@@ -342,7 +342,7 @@ var pgSelN = 0;
         return [base];
       }
       return byWho.map(function (g) {
-        return Object.assign({}, base, { key: base.key + '\u0000' + g.who, whoKey: g.who, who: WHO[g.who] + teamNote(c.name),
+        return Object.assign({}, base, { key: base.key + '\u0000' + g.who, whoKey: g.who, who: WHO[g.who],
           step: g.step, steps: g.steps, todo: g.todos.map(function (x) { return '<div>' + esc(capital(x)) + '</div>'; }).join('') });
       });
     }).reduce(function (a, b) { return a.concat(b); }, []);

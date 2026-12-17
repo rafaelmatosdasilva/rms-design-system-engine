@@ -14,7 +14,7 @@
     // never unsure. Unsure is kept for what is not known yet (a pairing to confirm, a kept difference to look at again).
     // Who acts follows the difference's cause when the audit could read it (a product on an older version: its own
     // team), and its Why says the cause, or the question that would sort it.
-    var diffRow = function (x) { return { st: 'todo', who: (x.causeWho ? capital(x.causeWho) : WHO[x.who] || WHO.both) + teamNote(c.name), todo: esc(doWhat(x.todo)), fresh: !!x.new, why: x.causeSays ? '<p>' + esc(x.causeSays) + '</p>' : '' }; };
+    var diffRow = function (x) { return { st: 'todo', who: (x.causeWho ? capital(x.causeWho) : WHO[x.who] || WHO.both), todo: esc(doWhat(x.todo)), fresh: !!x.new, why: x.causeSays ? '<p>' + esc(x.causeSays) + '</p>' : '' }; };
     // A difference the team decided to keep: its reason, who decided and when; once its review date has come it is to check.
     var kept = c.kept || [], keptUsed = {};
     var keptRow = function (k) {

@@ -219,6 +219,14 @@
       // 2026).
       return card(col[0], v || '');
     };
+    // Who owns what the row is about, under who acts and never in the table (the owner's, 14 December 2026): the team, then
+    // where it was read (CODEOWNERS and its rule, or ds-config.json owners and its key), so a wrong name is fixed there.
+    var ownerCard = function () {
+      var f = r.from || {}, o = taskOwner(comp || f.say || '', f.team);
+      if (!o || !o.team) return '';
+      var where = o.from ? 'From ' + esc(o.from) + (o.rule && o.rule !== '*' ? ' <code>' + esc(o.rule) + '</code>' : '') : '';
+      return card('Owner', '<p>' + esc(o.team) + (where ? '<span class="pg-par-val">' + where + '</span>' : '') + '</p>');
+    };
     var colsAt = function (keys) { return cols.filter(function (col) { return keys.indexOf(col[1]) >= 0; }).map(colCard).join(''); };
     // What it affects: each place its findings carry (placesTag), as labelled values: the part, what of it, its element,
     // the words on it, the state and mode it was seen in, and its measure against what it needs.
@@ -242,6 +250,7 @@
       + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-btn cc-btn--s" href="#' + esc(cid(comp)) + '" title="' + esc(comp) + '"><span class="cc-link-words">' + esc(comp) + '</span>' + LINK_GO + '</a></p>') : '')
       + colsAt(['status'])
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')
+      + ownerCard()
       + card('Why', r.why || '')
       + (hasSource ? colsAt(['source']) : card('Where it was read', srcLines()))
       + colsAt(['updated']);
