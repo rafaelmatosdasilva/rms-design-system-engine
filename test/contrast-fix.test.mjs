@@ -15,21 +15,21 @@ const palette = {
 };
 const grounds = [{ mode: 'Light', colour: '#ffffff' }, { mode: 'Dark', colour: '#121212' }];
 
-test('the nearest colour that passes in every mode, its own scale first, then its own role', () => {
+test('the nearest colour that passes in every mode, of its own role, else the next step of its own scale', () => {
   const scale = nearestPassing({ failing: 'grey/400', colours: { Light: '#9a9a9a', Dark: '#5a5a5a' }, grounds, threshold: 4.5, palette });
   assert.equal(scale.token, 'grey/700');
-  assert.equal(scale.rank, 'scale');
+  assert.equal(scale.rank, 'step');
   const role = nearestPassing({ failing: 'text/secondary', colours: { Light: '#8a8a8a', Dark: '#6b6b6b' }, grounds, threshold: 4.5, palette });
   assert.equal(role.token, 'text/strong');
   for (const g of grounds) assert.ok(ratioOn(palette[g.mode][role.token], g.colour) >= 4.5);
   assert.match(fixWords(role, { failing: 'text/secondary' }), /^use text\/strong in place of text\/secondary in Figma's variables \(\d+(\.\d+)?:1 Light, \d+(\.\d+)?:1 Dark\)$/);
 });
 
-test('a disabled colour is never offered, and none that passes everywhere is a gap for the design team', () => {
+test('a disabled colour is never offered, and none of its role that passes everywhere is asked for, never made up', () => {
   const p = { Light: { a: '#888888', 'x/disabled': '#000000' } };
   const fix = nearestPassing({ failing: 'b', colours: { Light: '#777777' }, grounds: [{ mode: 'Light', colour: '#777777' }], threshold: 4.5, palette: p });
   assert.equal(fix.gap, true);
-  assert.match(fixWords(fix, { threshold: 4.5 }), /no colour the system has reaches 4.5:1 .* a new colour goes on the design team's list/);
+  assert.match(fixWords(fix, { threshold: 4.5 }), /no colour of this role the system has reaches 4\.5:1 .*Have one made for this role\.$/);
 });
 
 test('a Figma contrast finding names the colour to bind instead', () => {

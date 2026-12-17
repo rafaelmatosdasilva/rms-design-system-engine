@@ -1,0 +1,136 @@
+// Every contrast failure as a swap to review before a colour fix runs (contrast-swaps.mjs): its pair named by the
+// system's tokens, read in the browser or from Figma, and a proposal that is always a token the system already has, of
+// the same role, another component's own only last and marked as borrowed.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { nearestPassing, fixWords, componentOfToken } from '../lib/contrast-fix.mjs';
+import { nameColour, modeOf, swapRows, browserFindings, figmaFindings, paletteFrom, nameRecords } from '../lib/contrast-swaps.mjs';
+import { contrastFindings, iconContrastFindings, a11yFindingRecord } from '../lib/a11y-check.mjs';
+import { designContrastFindings } from '../lib/design-a11y.mjs';
+
+const palette = {
+  Light: {
+    'text/primary': '#111111', 'text/secondary': '#8a8a8a', 'text/strong': '#333333', 'grey/400': '#9a9a9a', 'grey/700': '#4a4a4a',
+    'surface/page': '#ffffff', 'border/strong': '#222222', 'icon/subtle': '#a0a0a0', 'chip/icon/color': '#202020', 'card/background': '#ffffff',
+  },
+  Dark: {
+    'text/primary': '#f5f5f5', 'text/secondary': '#6b6b6b', 'text/strong': '#dddddd', 'grey/400': '#5a5a5a', 'grey/700': '#bbbbbb',
+    'surface/page': '#121212', 'border/strong': '#eeeeee', 'icon/subtle': '#555555', 'chip/icon/color': '#e0e0e0', 'card/background': '#121212',
+  },
+};
+const grounds = [{ mode: 'Light', colour: '#ffffff' }, { mode: 'Dark', colour: '#121212' }];
+const components = ['Badge', 'Chip', 'Card', 'Text field'];
+
+test("a token made for another component is offered only last, and marked as borrowed", () => {
+  assert.equal(componentOfToken('chip/icon/color', components), 'Chip');
+  assert.equal(componentOfToken('text-field-label', components), 'Text field');
+  assert.equal(componentOfToken('components/tag/fg', components), 'tag');
+  assert.equal(componentOfToken('text/primary', components), null);
+  // An icon colour no semantic icon token passes for: only the chip's own icon colour does.
+  const fix = nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' });
+  assert.equal(fix.token, 'chip/icon/color');
+  assert.equal(fix.rank, 'borrowed');
+  assert.equal(fix.borrowed, 'Chip');
+  assert.match(fixWords(fix, { failing: 'icon/subtle' }), /borrowed from Chip: it changes when Chip is restyled$/);
+  // The chip's own token is not borrowed for the chip itself.
+  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Chip' }).borrowed, undefined);
+});
+
+test('a token of another role is never proposed: the person is asked to pick one or have one made', () => {
+  const p = { Light: { 'text/secondary': '#999999', 'border/strong': '#111111', 'surface/page': '#ffffff' } };
+  const fix = nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p });
+  assert.equal(fix.gap, true);
+  assert.deepEqual(fix.choices.map((c) => c.token), ['border/strong']);
+  const words = fixWords(fix, { threshold: 4.5 });
+  assert.match(words, /^no colour of this role the system has reaches 4\.5:1/);
+  assert.match(words, /Pick one of the system's \(border\/strong passes, of another role\) or have one made for this role\.$/);
+  assert.doesNotMatch(words, /#[0-9a-f]{3,6}/i, 'never a new value');
+});
+
+test('a colour read in the browser is named by the token that holds it in that theme, one named for the job first', () => {
+  assert.equal(nameColour('rgb(138, 138, 138)', palette.Light, 'text').token, 'text/secondary');
+  // Two tokens hold white: the background is named by a background's name.
+  assert.equal(nameColour('rgb(255, 255, 255)', palette.Light, 'ground').token, 'surface/page');
+  assert.equal(nameColour('rgb(1, 2, 3)', palette.Light, 'text'), null, 'a value no token holds stays a value');
+  assert.equal(modeOf('dark', palette), 'Dark');
+  assert.equal(modeOf('high contrast', palette), null);
+});
+
+test('the browser keeps the colours of each pair it measured, and its record names them', () => {
+  const [f] = contrastFindings([{ desc: 'span.badge__label', text: 'New', color: 'rgb(138, 138, 138)', bgLayers: ['rgb(255, 255, 255)'], fontSize: 14, fontWeight: '400' }], 'Light');
+  assert.equal(f.fg, 'rgb(138, 138, 138)');
+  assert.equal(f.bg, 'rgb(255, 255, 255)');
+  const [i] = iconContrastFindings([{ desc: 'svg', color: 'rgb(160, 160, 160)', bgLayers: ['rgb(255, 255, 255)'] }], 'Light');
+  assert.equal(i.fg, 'rgb(160, 160, 160)');
+  const rec = a11yFindingRecord('contrast', f);
+  assert.equal(rec.fg, 'rgb(138, 138, 138)');
+  nameRecords([rec], palette);
+  assert.equal(rec.fgToken, 'text/secondary');
+  assert.equal(rec.bgToken, 'surface/page');
+});
+
+test('findings that share a pair are one swap, with the contrast now and after in every mode and the components it reaches', () => {
+  const rec = (component, theme, fg, bg, ratio) => ({ ...a11yFindingRecord('contrast', { theme, desc: 'span', text: 'x', ratio, threshold: 4.5, fg, bg }), component });
+  const issues = [
+    rec('Badge', 'Light', 'rgb(138, 138, 138)', 'rgb(255, 255, 255)', 3.45),
+    rec('Card', 'Light', 'rgb(138, 138, 138)', 'rgb(255, 255, 255)', 3.45),
+    rec('Badge', 'Dark', 'rgb(107, 107, 107)', 'rgb(18, 18, 18)', 3.3),
+  ];
+  nameRecords(issues, palette);
+  const rows = swapRows(browserFindings(issues), { palette, components });
+  assert.equal(rows.length, 1);
+  const [r] = rows;
+  assert.deepEqual(r.now, { token: 'text/secondary', value: null });
+  assert.deepEqual(r.on, { token: 'surface/page', value: null });
+  assert.equal(r.named, true);
+  assert.equal(r.wcag, '1.4.3');
+  assert.deepEqual(Object.keys(r.contrast), ['Light', 'Dark']);
+  assert.ok(r.contrast.Light < 4.5 && r.contrast.Dark < 4.5);
+  assert.deepEqual(r.proposed, { token: 'text/strong', rank: 'role' });
+  assert.ok(r.after.Light >= 4.5 && r.after.Dark >= 4.5);
+  assert.deepEqual(r.reaches, ['Badge', 'Card']);
+  assert.equal(r.count, 3);
+  assert.equal(r.ticked, true);
+});
+
+test('a colour no token holds is kept as its value, and still answered with a token of the job it does', () => {
+  const issues = [{ ...a11yFindingRecord('contrast', { theme: 'Light', desc: 'p', text: 'x', ratio: 2.9, threshold: 4.5, fg: 'rgb(150, 150, 150)', bg: 'rgb(255, 255, 255)' }), component: 'Card' }];
+  const [r] = swapRows(browserFindings(nameRecords(issues, palette)), { palette, components });
+  assert.deepEqual(r.now, { token: null, value: 'rgb(150, 150, 150)' });
+  assert.equal(r.on.token, 'surface/page');
+  assert.equal(r.named, false);
+  assert.equal(r.proposed.rank, 'role');
+  assert.match(r.proposed.token, /^text\//);
+});
+
+test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row nothing passes for waits, unticked", () => {
+  const p = { Light: { 'border/subtle': '#dddddd', 'surface/page': '#ffffff', 'text/primary': '#111111' } };
+  const issues = [{ issue: 'focuscontrast', modes: ['Light'], contrast: 1.3, needs: 3, fg: 'rgb(221, 221, 221)', bg: 'rgb(255, 255, 255)', component: 'Chip' }];
+  const [r] = swapRows(browserFindings(nameRecords(issues, p)), { palette: p, components });
+  assert.equal(r.kind, 'edge');
+  assert.equal(r.wcag, '1.4.11');
+  assert.equal(r.now.token, 'border/subtle');
+  assert.equal(r.proposed, null);
+  assert.equal(r.gap, true);
+  assert.equal(r.ticked, false);
+  assert.deepEqual(r.choices.map((c) => c.token), ['text/primary']);
+});
+
+test('the Figma colour pairs come as swaps too, named by their variables', () => {
+  const vars = { color: palette };
+  const found = designContrastFindings(vars, { Badge: { drawnOn: [{ fg: 'text/secondary', on: 'surface/page' }] } }, { derive: false });
+  const f = found.find((x) => x.textToken === 'text/secondary');
+  assert.equal(f.fgToken, 'text/secondary');
+  assert.equal(f.bgToken, 'surface/page');
+  assert.equal(f.useRank, 'role');
+  const [r] = swapRows(figmaFindings(found), { palette, components });
+  assert.equal(r.now.token, 'text/secondary');
+  assert.equal(r.proposed.token, 'text/strong');
+  assert.deepEqual(r.reaches, ['Badge']);
+});
+
+test("with no Figma variables, the code's own tokens are the palette, in every mode the capture read", () => {
+  const code = { tokens: { '--text-muted': { modes: { light: { value: '#8a8a8a' }, dark: { value: '#6b6b6b' } } }, '--space-2': { modes: { light: { value: '8px' } } } } };
+  assert.deepEqual(paletteFrom({ code }), { light: { '--text-muted': '#8a8a8a' }, dark: { '--text-muted': '#6b6b6b' } });
+  assert.equal(paletteFrom({ vars: { color: palette }, code }), palette);
+});
