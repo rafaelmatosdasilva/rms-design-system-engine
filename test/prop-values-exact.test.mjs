@@ -104,3 +104,37 @@ test('a props type written as a union of object types: each prop takes every val
   assert.deepEqual(r.tone.options, ['quiet', 'loud']);
   assert.equal(r.tone.required, false);
 });
+
+test('a Vue validator that takes one of a list gives the prop its options, and one that checks something else gives none', async () => {
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const vue = `<script>\nexport default {\n  props: {\n    size: { type: String, validator: function (value) { return ['s', 'm', 'l'].indexOf(value) !== -1; } },\n    tone: { type: String, default: 'calm', validator: v => ['calm', 'loud'].includes(v) },\n    kind: { type: String, validator(value) { return ['x', 'y'].includes(value) } },\n    ranges: { type: Object, validator: (r) => Object.keys(r).every((k) => ['a', 'b'].includes(k)) },\n  }\n}\n</script>\n<template><span class="tag"></span></template>`;
+  const p = textComponentApi('/x/Tag.vue', vue).props;
+  assert.deepEqual(p.size.options, ['s', 'm', 'l']);
+  assert.deepEqual(p.tone.options, ['calm', 'loud']);
+  assert.deepEqual(p.kind.options, ['x', 'y']);
+  assert.equal(p.ranges.options, undefined, 'a list of keys is not a list of values');
+});
+
+test('a union that opens with its own |, as a formatter writes a long one, keeps its options', async () => {
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const vue = `<script setup lang="ts">\ndefineProps<{\n  size?:\n    | 'small'\n    | 'medium'\n    | 'large'\n  label: string\n}>()\n</script>\n<template><span class="tag"></span></template>`;
+  const p = textComponentApi('/x/Tag.vue', vue).props;
+  assert.deepEqual(p.size.options, ['small', 'medium', 'large']);
+  assert.deepEqual(Object.keys(p).sort(), ['label', 'size']);
+});
+
+test('a type nested in a prop\'s type gives no prop of its own, and the props after it are still read', async () => {
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const vue = `<script setup lang="ts">\ndefineProps<{\n  format: (v: number) => string\n  onPick?: (item: { id: string; label: string }) => void\n  size: 's' | 'l'\n}>()\n</script>\n<template><span class="tag"></span></template>`;
+  assert.deepEqual(Object.keys(textComponentApi('/x/Tag.vue', vue).props).sort(), ['format', 'onPick', 'size']);
+  const tsx = `export interface PickProps {\n  onPick?: (item: { id: string; label: string }) => void\n  size: 's' | 'l'\n}\nexport function Pick({ onPick, size }: PickProps) { return <div className="pick" />; }\n`;
+  const r = textComponentApi('/x/Pick.tsx', tsx).props;
+  assert.deepEqual(Object.keys(r).sort(), ['onPick', 'size']);
+  assert.deepEqual(r.size.options, ['s', 'l']);
+});
+
+test('code written inside a string is never read as the component\'s own props', async () => {
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const vue = `<script setup>\nconst help = "use it like defineProps({ fake: String })"\ndefineProps({ label: String, size: { type: String, default: 'm' } })\n</script>\n<template><span class="tag"></span></template>`;
+  assert.deepEqual(Object.keys(textComponentApi('/x/Tag.vue', vue).props).sort(), ['label', 'size']);
+});
