@@ -183,6 +183,20 @@ test('a request for the control center builds it, scoped to the component it nam
   assert.equal(route('fix the focus ring in the style guide', { components: comps }).recipe, 'fix-a-difference');
 });
 
+// A person never has to know the page's name: any page that shows the system, in any words, is the control center, so
+// no request ends in a second page built by hand beside it (the owner's, 18 December 2026).
+test('a page that shows the system, in any words, is the control center', () => {
+  const comps = ['buttonPrimary'];
+  for (const said of ['quero criar um styleguide', 'make a style-guide', 'build a design system documentation site', 'gera a documentação visual dos componentes',
+    'cria um guia de estilo', 'quero um storybook dos componentes', 'cria o site de documentação do DS', 'build a pattern library', 'the docs site for our tokens'])
+    assert.deepEqual(route(said, { components: comps }).run, ['rms-design-system-engine --control-center'], said);
+  assert.deepEqual(route('o storybook do buttonPrimary', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary --control-center']);
+  assert.deepEqual(route('publish the storybook for the team', { components: comps }).run, ['rms-design-system-engine --publish-control-center']);
+  assert.deepEqual(route('keep the documentation site up to date automatically', { components: comps }).run, ['rms-design-system-engine --auto']);
+  assert.equal(route('write the spec pages for buttonPrimary in figma', { components: comps }).recipe, 'figma-edits', 'a page in Figma stays Figma\'s');
+  assert.deepEqual(route('check the documentation of buttonPrimary', { components: comps }).run, ['rms-design-system-engine --component buttonPrimary'], 'documentation checked builds no page');
+});
+
 // A design system the request names that is not this folder's: where its code is (a folder on this computer or a
 // git link) and its Figma file are asked for at once, and the request runs there; this folder's system never stands in.
 test('another design system than the one set up here: its code and Figma link are asked for, then it runs there', () => {
