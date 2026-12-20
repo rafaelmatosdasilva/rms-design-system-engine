@@ -7,7 +7,7 @@ import {
   parseColor, over, effectiveBg, relLuminance, contrastRatio,
   isLargeText, aaThreshold, contrastFindings, INTERACTIVE_ROLES,
   controlCenterTarget, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
-  iconContrastFindings, namedByTitleOnly, SETTLE_TRANSITIONS, STATE_CLASSES, stateHeard,
+  iconContrastFindings, namedByTitleOnly, SETTLE_TRANSITIONS, STATE_CLASSES, stateHeard, partSweepExpression, accountFor,
 } from '../lib/a11y-check.mjs';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -243,6 +243,24 @@ test('[modes] after a mode switch the colours are read settled, never halfway th
     assert.equal(await read(), 'rgb(17, 17, 17)', 'waiting on its transition: the old text colour on the new dark background');
     await send('Runtime.evaluate', { expression: SETTLE_TRANSITIONS }, sessionId);
     assert.equal(await read(), 'rgb(238, 238, 238)');
+    close();
+  } finally { browser.kill(); }
+});
+
+test('[fill] a number on a coloured badge in a dark page is measured on the badge, not the page, even laid over a control', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false }, async () => {
+  const dir = tempDir('fill-test-');
+  const page = join(dir, 'p.html');
+  writeFileSync(page, '<!doctype html><style>html,body{background:#0d0d0d;margin:0}.badge{display:inline-flex;height:14px;min-width:14px;padding:0 4px;border-radius:7px;background:#d67275}.n{font:700 10px sans-serif;color:#000}</style>'
+    + '<div class="root" style="padding:20px"><div class="badge"><span class="n">21</span></div><button style="position:relative;background:none;border:0;color:#eee">Inbox<div class="badge" style="position:absolute;top:-6px;right:-12px;pointer-events:none"><span class="n">3</span></div></button></div>');
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'fill-test-' });
+  try {
+    const { send, close } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, pathToFileURL(page).href);
+    assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED), true);
+    const { textEls } = (await send('Runtime.evaluate', { expression: partSweepExpression(['.root']), returnByValue: true }, sessionId)).result.value;
+    assert.deepEqual(contrastFindings(textEls, 'Dark'), [], 'black on the badge\'s pink reads 6.5:1');
+    const fills = accountFor(textEls, [], 'Dark').filter((e) => e.fg === 'rgb(0, 0, 0)').map((e) => e.bg);
+    assert.deepEqual(fills, ['rgb(214, 114, 117)', 'rgb(214, 114, 117)']);
     close();
   } finally { browser.kill(); }
 });
