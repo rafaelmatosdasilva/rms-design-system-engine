@@ -40,9 +40,12 @@ test('memory: the words say what was used and how to run it again', () => {
 test('memory: two readings over the line end the run, one does not', async () => {
   const said = [];
   let reads = [3.8, 1, 3.8, 3.8].map((g) => g * GB);
+  // The watcher's timer does not hold a run open (unref): this test holds its own until the watcher speaks.
+  const hold = setInterval(() => {}, 1000);
   await new Promise((done) => {
     watchMemory({ every: 5, limit: 4 * GB, read: () => reads.shift() ?? 0, short: (w) => { said.push(w); done(); } });
   });
+  clearInterval(hold);
   assert.equal(said.length, 1);
   assert.equal(reads.length, 0, 'the single reading over the line did not end it');
   assert.match(said[0], /ran short of memory \(3\.8 of the 4\.0 GB/);
