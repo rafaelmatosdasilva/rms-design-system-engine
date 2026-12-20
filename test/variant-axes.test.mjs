@@ -108,6 +108,10 @@ test('a token\'s role, read from its name', () => {
   assert.equal(roleOf('color/surface/inverse'), 'surface');
   assert.equal(roleOf('color/surface/border'), 'border', 'the last role word decides');
   assert.equal(roleOf('blue/500'), null);
+  assert.equal(roleOf('color/surface/elevationTop'), 'surface', 'a surface\'s level is a surface, not a shadow');
+  assert.equal(roleOf('elevation/2'), 'shadow', 'elevation alone is a shadow');
+  assert.equal(roleOf('chipFilter/bg/lockedOn'), 'surface', 'on at a word\'s end says when, not what sits on what');
+  assert.equal(roleOf('color/on/primary'), 'text');
 });
 
 test('a component token borrows another role\'s token, in Dark only, and is said with its mode', () => {
@@ -148,8 +152,8 @@ test('a borrowed token is said with the token of its own role that holds the sam
   assert.match(label.value, /^Use color\/text\/primary, a text colour that holds the same value in every mode\. In Light it uses color\/surface\/inverse, a background colour\./);
   // Two that hold the same value: the one whose name shares the most with what it borrows.
   assert.equal(off(tokens([tok('color/text/on-inverse', dark, { Light: 'gray/900', Dark: 'gray/50' })]))[0].to, 'color/text/on-inverse');
-  // One beside what it borrows comes before one in another collection, whatever their names share.
-  assert.equal(off(tokens([tok('brand/text/inverse', dark, null, 'Brand')]))[0].to, 'color/text/primary');
+  // Only a sibling of what it borrows: one in another collection or under another first word is another layer's.
+  assert.equal(off(tokens([tok('brand/text/inverse', dark, null, 'Brand'), tok('theme/text/inverse', dark)]))[0].to, 'color/text/primary');
   // None of its own role holds the same colours in every mode: the item says the job and names no token.
   const none = { tokens: tokens().tokens.map((t) => (t.name === 'color/text/primary' ? { ...t, values: { Light: '#111111', Dark: '#eeeeee' } } : t)) };
   const [plain] = off(none);
@@ -159,4 +163,10 @@ test('a borrowed token is said with the token of its own role that holds the sam
   const only = (extra) => ({ tokens: tokens(extra).tokens.filter((t) => t.name !== 'color/text/primary') });
   assert.equal(off(only([tok('chipFilter/text', dark, null, 'Component')]))[0].to, undefined, 'another component\'s token is that component\'s');
   assert.equal(off(only([tok('color/text/size', dark, null, 'Semantic', 'STRING')]))[0].to, undefined, 'a string is no colour');
+  // A label that borrows its own component's background has no sibling of the right layer to name.
+  const own = { tokens: [...tokens().tokens, tok('panelQuokka/bg', dark, { Light: 'color/surface/inverse', Dark: 'color/surface/inverse' }, 'Component'),
+    tok('panelQuokka/hint-text', dark, { Light: 'panelQuokka/bg', Dark: 'panelQuokka/bg' }, 'Component')] };
+  const hint = off(own).find((i) => i.where === 'panelQuokka/hint-text');
+  assert.equal(hint.to, undefined);
+  assert.match(hint.value, /^Use a text colour\. In Light it uses panelQuokka\/bg, a background colour\./);
 });
