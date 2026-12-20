@@ -2600,7 +2600,9 @@ blockers and warnings to a hard fail; an advisory never stops a run. The run's s
 carries the verdict and each kind of problem with its count and the components it is in, blockers first. It
 runs inside the audit and standalone: `node a11y-check.mjs [--component A,B|.selector] [--url <page>] [--a11y|--json] [--no-axe] [--no-states]`
 (`--component` scopes the sweep and accepts a raw CSS selector too). **Skips cleanly** (exit 0) with no
-browser, never a false fail. Deps: Node >= 22 (built-in WebSocket), Chrome/Chromium (or `CHROME_PATH`), and
+browser, never a false fail. A control center cut in parts is read and inlined once for all of them, so a large library fits
+Node's default memory; a run that still nears the limit (two readings over 90%) skips with the size to give it
+(`--max-old-space-size`), never a native crash, and its copies run with the same Node flags. Deps: Node >= 22 (built-in WebSocket), Chrome/Chromium (or `CHROME_PATH`), and
 a render target.
 
 **Render targets are agnostic — it does not assume a Figma plugin, and aims for zero questions.** It checks
