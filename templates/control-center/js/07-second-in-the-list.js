@@ -332,6 +332,19 @@
       // is for is read on its row (the owner's, 16 November 2026). A rename says the name now and the name it takes, each
       // in its own column, the labels said once above them. Any other change says what to do beside what takes it.
       var renames = r.toFix.every(function (t) { return t.fix && t.fix.from && t.fix.to; });
+      // Places that share an action, where not all of them do: each action said once, over the places that take it, and
+      // each place then says only its own part (the owner's, 20 December 2026: the same action on every row read as a
+      // wall). Only where every change has an action to share and at least one is shared.
+      var groupedRows = function () {
+        if (sharedHead || n < 2) return '';
+        var by = {}, order = [];
+        var ok = cs.every(function (c) { var raw = saysOf(c), h = raw.length === 1 && headOf(actionOf(raw[0]).main); if (!h || actionOf(raw[0]).or) return false; if (!(h.head in by)) { by[h.head] = []; order.push(h.head); } by[h.head].push([c, h.rest]); return true; });
+        if (!ok || order.length === cs.length) return '';
+        return order.map(function (h) {
+          return '<li class="cc-cx-row cc-cx-row--group"><p>' + pillNamesIn(h.replace(/\.?$/, '.'), allNames) + '</p></li>'
+            + by[h].map(function (x) { return '<li class="cc-cx-row"><span>' + pill(x[0]) + '</span><span><span class="cc-cx-say">' + pillNamesIn(x[1].replace(/^\w/, function (ch) { return ch.toUpperCase(); }), allNames) + '</span></span></li>'; }).join('');
+        }).join('');
+      };
       var slashes = function (x) { return String(x).split('/').map(function (p) { return '<span class="cc-nw">' + esc(p) + '</span>'; }).join('/<wbr>'); };   // a long name breaks only between its parts, never at a hyphen inside one
       var nameCode = function (x) { return '<code class="cc-name">' + slashes(x) + '</code>'; };
       var head = function (cells) { return '<li class="cc-cx-row cc-cx-row--head" aria-hidden="true">' + cells.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</li>'; };
@@ -345,7 +358,7 @@
         ? r.toFix.map(function (t) { return '<li class="cc-cx-row"><span>' + pill(atOf(t)) + '</span><span class="cc-cx-say">Rename to ' + nameCode(t.fix.to) + '</span></li>'; }).join('')
         : three
         ? r.toFix.map(function (t) { return '<li class="cc-cx-row"><span>' + pill(atOf(t)) + '</span><span class="cc-cx-say">Rename ' + nameCode(t.fix.from) + ' to ' + nameCode(t.fix.to) + '</span></li>'; }).join('')
-        : cs.map(function (c) { var raw = saysOf(c); return raw.join(' ').indexOf(' ' + c + ' ') >= 0 ? '<li class="cc-cx-row"><p>' + raw.map(esc).join(' ') + '</p></li>'   /* a change that names its component is a plain sentence, without its pill (the owner's, 15 December 2026) */
+        : groupedRows() || cs.map(function (c) { var raw = saysOf(c); return raw.join(' ').indexOf(' ' + c + ' ') >= 0 ? '<li class="cc-cx-row"><p>' + raw.map(esc).join(' ') + '</p></li>'   /* a change that names its component is a plain sentence, without its pill (the owner's, 15 December 2026) */
           : '<li class="cc-cx-row"><span>' + pill(c) + '</span><span>' + raw.map(sayHTML).join('') + '</span></li>'; }).join('');
       var list = n ? '<div class="cc-cx-changes">' + (ifYes ? '<p class="cc-cx-changes-head">' + esc(ifYes + ' (' + n + ' ' + unit(r, n) + ')') + '</p>' : '') + '<ul class="cc-cx-rows cc-cx-rows--stack">' + changeRows + '</ul></div>' : '';
       // A family's rule: every way its components are built, how many each, so the choice is seen whole.

@@ -1091,6 +1091,8 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-row-detail-body .cc-nw { white-space: nowrap; }   /* one part of a name, kept whole */   /* whole: a name breaks only after a "/" (<wbr>), never inside a word */
 .cc-row-detail-body .cc-cx-row--head { font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-row-detail-body .cc-cx-row--head + .cc-cx-row { border-top: none; }
+.cc-row-detail-body .cc-cx-row--group { font-weight: var(--cc-control-weight); padding-top: var(--cc-space-m); }
+.cc-row-detail-body .cc-cx-row--group + .cc-cx-row { border-top: none; }
 @media (max-width: 600px) { .cc-row-detail-body .cc-cx-rows, .cc-row-detail-body .cc-cx-rows--3 { grid-template-columns: minmax(0, 1fr); } .cc-row-detail-body .cc-cx-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--cc-space-xs); } .cc-row-detail-body .cc-cx-row--head { display: none; } }
 .cc-row-detail-body .cc-cx-say { display: block; }
 .cc-row-detail-body .cc-cx-rows--stack { grid-template-columns: minmax(0, 1fr); }   /* each component, its change under it (the owner's, 15 December 2026) */
