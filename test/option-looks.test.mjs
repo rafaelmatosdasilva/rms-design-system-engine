@@ -30,6 +30,10 @@ test('React, Angular, Lit and a plain Web Component read their options the same 
   assert.equal(said(reactWhen), 'size xl draws like l');
   const angular = '@Component({ selector: "acme-chip", template: `<span class="chip" [class.chip--s]="size === \'s\'" [class.chip--l]="size === \'l\'" [class.chip--xl]="size === \'xl\'"><ng-content></ng-content></span>` }) export class ChipComponent { @Input() size = "m"; }';
   assert.equal(said(angular), 'size xl draws like l');
+  // Angular's attribute on its own element is what its styles select, never a value passed on.
+  const angularAttr = '@Component({ selector: "acme-chip", template: `<span class="chip" [attr.data-size]="size"><ng-content></ng-content></span>` }) export class ChipComponent { @Input() size = "m"; }';
+  const data = [{ file: 'chip.css', text: '.chip { padding: 8px; } .chip[data-size="s"] { padding: 4px; } .chip[data-size="l"] { padding: 12px; } .chip[data-size="xl"] { padding: 12px; }' }];
+  assert.equal(said(angularAttr, data), 'size xl draws like l');
   // Lit and a plain custom element: the attribute the styles select, through :host.
   const host = [{ file: 'chip.ts', text: ':host { padding: var(--space-2); } :host([size="l"]) { padding: var(--space-3); } :host([size="xl"]) { padding: var(--space-3); } :host([size="s"]) { padding: var(--space-1); }' }];
   const lit = 'class AcmeChip extends LitElement { @property({ reflect: true }) size = "m"; render() { return html`<slot></slot>`; } }';
