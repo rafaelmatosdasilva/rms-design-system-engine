@@ -328,8 +328,14 @@ var pgSelN = 0;
         var bbSaid = 'Tested in ' + (bbNames.length > 1 ? bbNames.slice(0, -1).join(', ') + ' and ' + bbNames[bbNames.length - 1] : bbNames[0]);
         src = src.map(function (x) { return /^Tested (on .+|at the last audit)$/.test(x) ? bbSaid : x; }).filter(function (x, i, all) { return all.indexOf(x) === i; });
       }
+      // Several colours to change on one criterion: one title over them, each change a line of its own under it (the
+      // owner's, 20 December 2026), never a heading each. Anything else, a block each.
+      var todoOf = function (sc, list) {
+        if (COLOUR_SC.test(sc) && list.length > 1 && list.every(function (x) { return !/<(p|div|ul|ol)\b/.test(x); })) return '<div class="cc-wtd"><span class="wtd-head">' + esc('Change ' + list.length + ' colours to ones the system already has') + '</span>' + list.map(function (x) { return '<span class="wtd-part"><span class="wtd-text">' + x + '</span></span>'; }).join('') + '</div>';
+        return list.map(function (x) { return '<div>' + x + '</div>'; }).join('');
+      };
       var base = { key: c.name + '\u0000a:' + r.k.sc, area: 'Accessibility', kind: name, kindHTML: ALL ? esc(name) : tipHTML((r.k.beyond ? '' : 'WCAG ') + name, '', { label: name, parts: [['What it means', r.k.says], ['How it is checked', r.how]] }),
-        figma: r.fig.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join(''), code: found, todo: todos.map(function (x) { return '<div>' + x + '</div>'; }).join(''),
+        figma: r.fig.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join(''), code: found, todo: todoOf(r.k.sc, todos),
         who: r.st === 'todo' || r.st === 'check' ? (own || a11yWho(r.k.sc, r.k.how, open, r.note)) : '', st: r.st, at: rowAt, src: src, extra: !!r.k.extra, said: !!r.said, fresh: open.some(function (it) { return it.fresh; }), k: r.k, its: r.its, note: r.note,
         // To check only because its check has not run yet (no audit, not reached, not built, not opened): not a check that ran.
         unrun: r.st === 'check' && (/^(Run the audit|Build .* in the code: the audit|The last audit did not|Tried on .* when its Accessibility area is open|Read once the audit runs)/.test(act || r.note || '') || r.its.some(function (it) { return /Tried once the audit runs/.test(it.html); })) };
