@@ -628,6 +628,9 @@
   // heading, what follows it one line under it, the buttons after. A card already in that shape (cc-wtd) is left as it is.
   function wtdFrom(html) {
     var h = String(html || '');
+    // A card already in that shape, handed in inside a line of its own: the line's large type would size its parts as
+    // its heading, so the card is taken out of it.
+    h = h.replace(/^\s*<(p|div) class="cc-il-line">(?:<span class="cc-il-text">)?(<div class="cc-wtd">[\s\S]*?<\/div>)(?:<\/span>)?<\/\1>/, '$2');
     if (/class="[^"]*\bcc-wtd\b/.test(h) || /cc-il-group|cc-il-draft|cc-il-points|cc-il-label|cc-cx-ways/.test(h)) return h;
     var m = /^\s*(?:<p class="cc-il-line">|<div class="cc-il-line">)?(?:<span class="cc-il-text">)?([\s\S]*?)(?:<\/span>)?(?:<\/p>|<\/div>)?(\s*<(?:div class="cc-il-group-actions"|p class="cc-see")[\s\S]*)?$/.exec(h);
     if (!m) return h;
