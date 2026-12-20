@@ -70,6 +70,22 @@ A prop none of those sources describes is listed, with where its description goe
 2. Else its folder, for an app or package nobody listed (`apps/`, `plugins/`, `products/`, `packages/`). A package that holds the system's own components is the system's.
 3. Else `this project`, marked `own: true`: the files outside every product.
 
+A product whose imports lead to the system's package also says `package` and `version`: the version it has installed, else `wants`, the range its `package.json` asks for.
+
+#### How a use is found
+
+A use is followed to the component it really is, never taken from the tag's name alone:
+
+| Framework | What counts as a use |
+| --- | --- |
+| React and Vue | A tag the file imports, followed through the product's path aliases, its own re-exports and its workspace packages to the system's component. `<Btn>` counts when `Btn` is the system's Button, and a product's own `<Button>` never counts. Vue's kebab-case tags and auto-imported components (`components.d.ts`) are followed too. |
+| Angular | The selector the system's component declares, an element or an attribute (`<button acme-button>`), in a template whose component imports it. A component declared in a module has no imports list, so its selectors count wherever they are written. |
+| Web Components | The tag the system's own file registers (`customElements.define`, `@customElement`), wherever it is written. |
+
+- **A tag no import names** (one registered once for the whole app) is counted by its name, as before.
+- **A use that cannot be followed** (a package not installed, an import that leads to no file, a component passed in from outside) is listed under `livesIn.unfollowed` with why. It is still counted by its name, so a gap never reads as no use.
+- **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
+
 ### Contracts of components that are gone
 
 A run of every component takes out the contracts it wrote earlier for components it no longer writes: gone from Figma and the code, renamed, or written before contracts had a `name`. Left there, they read as components the system still has.
