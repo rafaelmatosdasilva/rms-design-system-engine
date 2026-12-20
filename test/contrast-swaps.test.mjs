@@ -134,3 +134,27 @@ test("with no Figma variables, the code's own tokens are the palette, in every m
   assert.deepEqual(paletteFrom({ code }), { light: { '--text-muted': '#8a8a8a' }, dark: { '--text-muted': '#6b6b6b' } });
   assert.equal(paletteFrom({ vars: { color: palette }, code }), palette);
 });
+
+// A dark theme's text read on a white page that the dark theme never shows: a background no token holds, in a mode whose
+// surfaces are tokens, is the measurement's fault. It is said apart and no swap is proposed from it.
+test('a background the system does not have proposes no swap: it is said apart', async () => {
+  const { offGround, offGroundRows } = await import('../lib/contrast-swaps.mjs');
+  const onWhite = { kind: 'text', component: 'Card', theme: 'Dark', ratio: 1.1, threshold: 4.5, fg: '#f5f5f5', bg: 'rgb(255, 255, 255)' };
+  const onDark = { kind: 'text', component: 'Badge', theme: 'Dark', ratio: 2.1, threshold: 4.5, fg: '#6b6b6b', bg: 'rgb(18, 18, 18)' };
+  // White is the light page's colour: in Dark no token holds it.
+  assert.equal(offGround(onWhite, palette), true);
+  assert.equal(offGround(onDark, palette), false);
+  // In Light it is the page: a real finding.
+  assert.equal(offGround({ ...onWhite, theme: 'Light' }, palette), false);
+  // A mode whose surfaces are not tokens, or a palette not read, cannot tell: left to the swap as before.
+  assert.equal(offGround(onWhite, { Dark: { 'text/primary': '#f5f5f5' } }), false);
+  assert.equal(offGround(onWhite, {}), false);
+  const rows = swapRows([onWhite, onDark], { palette, components });
+  assert.deepEqual(rows.map((r) => r.reaches), [['Badge']]);
+  const apart = offGroundRows([onWhite, onDark, { ...onWhite, component: 'Chip' }], { palette });
+  assert.equal(apart.length, 1);
+  assert.deepEqual(apart[0].reaches, ['Card', 'Chip']);
+  assert.equal(apart[0].fg, '#f5f5f5');
+  assert.match(apart[0].words, /background the system has no token for in Dark/);
+  assert.match(apart[0].words, /No swap is proposed/);
+});
