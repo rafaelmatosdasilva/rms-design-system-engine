@@ -33,7 +33,7 @@ test("a token made for another component is offered only last, and marked as bor
   assert.equal(fix.token, 'chip/icon/color');
   assert.equal(fix.rank, 'borrowed');
   assert.equal(fix.borrowed, 'Chip');
-  assert.match(fixWords(fix, { failing: 'icon/subtle' }), /borrowed from Chip: it changes when Chip is restyled$/);
+  assert.match(fixWords(fix, { failing: 'icon/subtle' }), /\. Borrowed from `Chip`, so it changes when `Chip` is restyled$/);
   // With the system's own colours there, one of them comes first.
   assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' }).borrowed, undefined);
   // A see-through colour of the system at an opacity comes before a borrowed one.
@@ -52,7 +52,7 @@ test("with none of its role passing, a raw colour of the system is proposed, and
   assert.equal(fix.token, 'grey/900');
   assert.equal(fix.rank, 'primitive');
   const words = fixWords(fix, { failing: 'text/secondary' });
-  assert.match(words, /^use grey\/900 at \d+% in place of text\/secondary/);
+  assert.match(words, /^use `grey\/900` at \d+% instead of `text\/secondary`/);
   assert.doesNotMatch(words, /#[0-9a-f]{3,6}/i, 'never a new value');
   // With no raw colour, a border's token is not a text colour: nothing passes, and it is said.
   delete p.Light['grey/900'];
@@ -126,7 +126,7 @@ test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row no colour pass
   assert.equal(r.gap, true);
   assert.equal(r.ticked, false);
   assert.equal(r.choices, undefined, 'nothing to pick or have made');
-  assert.match(r.words, /^no colour the system has reaches 3:1 .* at any opacity/);
+  assert.match(r.words, /^no colour the system has passes here in every mode, at any opacity/);
 });
 
 test('the Figma colour pairs come as swaps too, named by their variables', () => {

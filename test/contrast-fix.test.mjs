@@ -25,7 +25,7 @@ test('the nearest colour that passes in every mode, of its own role, else the ne
   assert.equal(role.opacity, 0.6);
   const at = (c, a) => c.replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgba(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)}, ${a})`);
   for (const g of grounds) assert.ok(ratioOn(at(palette[g.mode][role.token], role.opacity), g.colour) >= 4.5);
-  assert.match(fixWords(role, { failing: 'text/secondary' }), /^use text\/primary at 60% in place of text\/secondary in Figma's variables \(\d+(\.\d+)?:1 Light, \d+(\.\d+)?:1 Dark\)$/);
+  assert.match(fixWords(role, { failing: 'text/secondary' }), /^use `text\/primary` at 60% instead of `text\/secondary` \(\d+(\.\d+)?:1 in Light, \d+(\.\d+)?:1 in Dark\)$/);
 });
 
 test('a disabled colour is never offered, and when no colour passes at any opacity it says so plainly, never made up', () => {
@@ -34,7 +34,7 @@ test('a disabled colour is never offered, and when no colour passes at any opaci
   assert.equal(fix.gap, true);
   assert.equal(fix.choices, undefined, 'nothing to pick from');
   const words = fixWords(fix, { threshold: 4.5 });
-  assert.match(words, /^no colour the system has reaches 4\.5:1 on this background in every mode, at any opacity( \(the closest, .+\))?$/);
+  assert.match(words, /^no colour the system has passes here in every mode, at any opacity(\. The closest is `.+`, at [\d.]+:1)?$/);
   assert.doesNotMatch(words, /made|add|new|#[0-9a-f]{3,6}/i, 'never a colour to add');
 });
 
@@ -54,7 +54,7 @@ test('when no token passes as it is, one the system holds see-through is propose
   }
   const lower = fix.opacity - 0.05;
   assert.ok(grounds.some((g) => ratioOn(p[g.mode]['text/muted'].replace(/[\d.]+\)$/, `${lower})`), g.colour) < 4.5), 'the lowest that passes in every mode');
-  assert.match(fixWords(fix, { failing: 'text/subtle' }), /^use text\/muted at \d+% in place of text\/subtle in Figma's variables \(/);
+  assert.match(fixWords(fix, { failing: 'text/subtle' }), /^use `text\/muted` at \d+% instead of `text\/subtle` \(/);
 });
 
 test("a background colour is never proposed for a text, borrowed or not: a raw colour of the system first, else a borrowed one", () => {
@@ -81,7 +81,7 @@ test('a Figma contrast finding names the colour to bind instead', () => {
   assert.ok(f, 'the pair fails');
   assert.equal(f.useToken, 'text/primary');
   assert.equal(f.useOpacity, 0.6);
-  assert.match(f.fix, /^use text\/primary at 60% in place of text\/secondary in Figma's variables, on badge's layers bound to text\/secondary/);
+  assert.match(f.fix, /^use `text\/primary` at 60% instead of `text\/secondary` \(/);
 });
 
 test('a rendered state under its contrast comes back as a patch at the declaration, in every mode', async () => {
@@ -101,7 +101,7 @@ test('a rendered state under its contrast comes back as a patch at the declarati
   const cfg = { naming: { css: { prefix: '--', separator: '-' } } };
   const r = await contrastFixes(root, cfg, cap, findings);
   assert.equal(r.lines.length, 1);
-  assert.match(r.lines[0], /^badge \[default\]: use var\(--text-primary\) at 60% in place of var\(--text-secondary\) in the code .*, at src\/badge.css:2$/);
+  assert.match(r.lines[0], /^badge \[default\]: use `var\(--text-primary\)` at 60% instead of `var\(--text-secondary\)` .*, at src\/badge.css:2$/);
   assert.equal(r.patched, 1);
   const diff = readFileSync(join(root, r.file), 'utf8');
   assert.match(diff, /^-  color: var\(--text-secondary\);$/m);
@@ -117,7 +117,7 @@ test('a token at an opacity comes back in the code as the colour drawn at it, a 
   const cap = { tokens: { '--text-muted': {}, '--text-subtle': {}, '--surface-page': {} }, components: { tag: { colors: { Light: { color: 'rgba(0, 0, 0, 0.3)', backgroundColor: '#ffffff' } } } } };
   const findings = [{ component: 'tag', state: 'default', mode: 'Light', ratio: 2.1, threshold: 4.5, fg: 'rgba(0, 0, 0, 0.3)', bg: '#ffffff', fgVar: '--text-subtle', fgAt: 'src/tag.css:2', at: 'src/tag.css:2' }];
   const r = await contrastFixes(root, { naming: { css: { prefix: '--', separator: '-' } } }, cap, findings);
-  assert.match(r.lines[0], /use var\(--text-muted\) at \d+% in place of var\(--text-subtle\)/);
+  assert.match(r.lines[0], /use `var\(--text-muted\)` at \d+% instead of `var\(--text-subtle\)`/);
   assert.equal(r.patched, 1);
   assert.match(readFileSync(join(root, r.file), 'utf8'), /^\+  color: rgb\(from var\(--text-muted\) r g b \/ \d+%\);$/m);
 });
