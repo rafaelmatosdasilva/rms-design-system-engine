@@ -247,6 +247,7 @@
     }
     // Task nr is the table's first column: a card of its own, by its name (the owner's rule, 29 November 2026).
     var body = colsAt(['todo']) + (nr ? card('Task nr', '<p>' + esc(String(nr)) + '</p>') : '')
+      + (A11Y_TOP ? contrastPairCards(comp, r) : '')   // each failing contrast pair, before and after (30-its-accessibility.js)
       + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-btn cc-btn--s" href="#' + esc(cid(comp)) + '" title="' + esc(comp) + '"><span class="cc-link-words">' + esc(comp) + '</span>' + LINK_GO + '</a></p>') : '')
       + colsAt(['status'])
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')

@@ -103,6 +103,10 @@ test('findings that share a pair are one swap, with the contrast now and after i
   assert.deepEqual(r.reaches, ['Badge', 'Card']);
   assert.equal(r.count, 3);
   assert.equal(r.ticked, true);
+  // What each mode draws, so the page shows the pair before and after: the colour now, its background, and the
+  // proposed token's own colour at its opacity.
+  assert.deepEqual(r.colours.Light, { now: '#8a8a8a', on: '#ffffff', to: 'rgba(17, 17, 17, 0.6)' });
+  assert.deepEqual(r.colours.Dark, { now: '#6b6b6b', on: '#121212', to: 'rgba(245, 245, 245, 0.6)' });
 });
 
 test('a colour no token holds is kept as its value, and still answered with a token of the job it does', () => {
@@ -126,6 +130,7 @@ test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row no colour pass
   assert.equal(r.gap, true);
   assert.equal(r.ticked, false);
   assert.equal(r.choices, undefined, 'nothing to pick or have made');
+  assert.deepEqual(r.colours, { Light: { now: '#dddddd', on: '#ffffff' } }, 'drawn as it is now, with no colour after');
   assert.match(r.words, /^no colour the system has passes here in every mode, at any opacity/);
 });
 

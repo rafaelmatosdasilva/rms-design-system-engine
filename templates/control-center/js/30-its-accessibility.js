@@ -605,6 +605,52 @@
     labelCells(e.scope);
     return true;
   }
+  // ── Each failing contrast pair on its own, before and after ───────────────────────────────────────────────────────
+  // A contrast task can hold several pairs, each with its own tokens, and its words alone cannot show the colours. So
+  // its panel draws each pair the engine found (DATA.contrastSwaps, contrast-swaps.mjs) in a card of its own: the text,
+  // icon or edge on its background in each mode, as it is now and with the colour proposed at its opacity, the contrast
+  // under each, and one short line naming the token to use, in the name the person who acts uses (Figma's for a
+  // designer, the code's for a developer). A pair no colour of the system passes says so, with no picture of a proposal.
+  // The table keeps one row per criterion, which its counts rest on: the pairs are only in the panel.
+  var PAIR_KINDS = { '1.4.3': ['text'], '1.4.11': ['icon', 'edge'] };
+  // The pairs a task's panel shows: its component's, of its criterion, from the side whose person acts on it.
+  function pairsOf(comp, r) {
+    var kinds = r && r.k && PAIR_KINDS[r.k.sc]; if (!kinds || !comp) return [];
+    var who = r.who || '', from = who.indexOf(WHO.designer) === 0 || who.indexOf(WHO.figma) === 0 ? 'figma' : who.indexOf(WHO.developer) === 0 || who.indexOf(WHO.code) === 0 ? 'browser' : null;
+    return (DATA.contrastSwaps || []).filter(function (x) { return kinds.indexOf(x.kind) >= 0 && (x.reaches || []).indexOf(comp) >= 0 && (!from || x.from === from); });
+  }
+  // A token in the name of whoever acts: a developer reads the code's variable for a Figma variable the code holds.
+  function pairName(t, x) {
+    if (!t || x.from !== 'browser' || TOKEN_INFO[t]) return t;
+    var hit = Object.keys(TOKEN_INFO).filter(function (v) { return TOKEN_INFO[v].figma === t; })[0];
+    return hit || t;
+  }
+  var pairPill = function (t, x) { return t ? namePill(pairName(t, x)) : ''; };
+  // One tile: the text, icon or edge drawn in its colour on its background, in the system's own font.
+  function pairTile(kind, fg, bg) {
+    var ink = kind === 'icon' ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21.2l1.6-7L2 9.5l7.1-.6z"/></svg>'
+      : kind === 'edge' ? '<i class="cc-pair-edge" aria-hidden="true"></i>' : '<span aria-hidden="true">Aa</span>';
+    return '<span class="cc-pair-tile" style="--pair-fg:' + esc(fg) + ';--pair-bg:' + esc(bg) + '">' + ink + '</span>';
+  }
+  var pairRatio = function (r, need) { var ok = r + 1e-9 >= need; return '<span class="cc-pair-ratio' + (ok ? '' : ' is-fail') + '">' + esc(r + ':1') + '<span class="cc-hidden-text">' + (ok ? ' passes' : ' fails') + '</span></span>'; };
+  var modeWord = function (m) { return String(m).replace(/^\w/, function (k) { return k.toUpperCase(); }); };
+  // One card a pair: the pair's tokens, then each mode now and after, then the token to use. Its head counts the pairs
+  // when there are several, since a head's label face would turn a token's name to capitals.
+  function pairCard(x, i, all) {
+    var now = x.now.token ? pairPill(x.now.token, x) : namePill(x.now.value || ''), on = x.on.token ? pairPill(x.on.token, x) : namePill(x.on.value || '');
+    var modes = Object.keys(x.colours || {});
+    var side = function (word, fg, bg, ratio) { return '<figure class="cc-pair-side">' + pairTile(x.kind, fg, bg) + '<figcaption><span class="cc-pair-when">' + word + '</span>' + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</figcaption></figure>'; };
+    var rows = modes.map(function (m) {
+      var c = x.colours[m];
+      return '<div class="cc-pair-mode"><p class="cc-pair-mode-name">' + esc(modeWord(m)) + '</p>' + side('Now', c.now, c.on, (x.contrast || {})[m]) +
+        (c.to && x.proposed ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side('After', c.to, c.on, (x.after || {})[m]) : '') + '</div>';
+    }).join('');
+    var use = x.proposed
+      ? '<p class="cc-pair-use">Use ' + pairPill(x.proposed.token, x) + (x.proposed.opacity != null ? ' at ' + Math.round(x.proposed.opacity * 100) + '%' : '') + '</p>' + (x.proposed.borrowed ? '<p class="cc-pair-use">Borrowed from ' + namePill(x.proposed.borrowed) + '</p>' : '')
+      : '<p class="cc-pair-use">No colour the system has passes here, at any opacity.</p>';
+    return panelCard(all.length > 1 ? 'Failing pair ' + (i + 1) + ' of ' + all.length : 'Failing pair', '<p class="cc-pair-names">' + now + ' on ' + on + '</p><div class="cc-pair">' + rows + '</div>' + use);
+  }
+  function contrastPairCards(comp, r) { return pairsOf(comp, r).map(pairCard).join(''); }
   // A component's Accessibility area: the page's table limited to it, then what the page leaves out of its own rows.
   function a11yArea(box, c) {
     a11yTable(box, c.name);

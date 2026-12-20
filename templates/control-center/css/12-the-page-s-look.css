@@ -1622,3 +1622,21 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
   #cc-search:not(:focus-within) .cc-search-clear { display: none; }
   #cc-search:focus-within:not(#cc-none):not(#cc-none-2) { position: absolute; z-index: 2; top: var(--cc-space-s); left: var(--cc-space-m); right: var(--cc-space-m); width: auto; }
 }
+
+/* Each failing contrast pair, before and after (contrastPairCards, 30-its-accessibility.js): one line a mode, its name,
+   then the tile as it is now and, after an arrow, the tile with the colour proposed, the contrast under each. The tiles
+   are previews: the system's own colours and font, inside the template's own sizes, lines and corners. */
+.cc-pair { display: flex; flex-direction: column; gap: var(--cc-space-l); }
+.cc-pair-mode { display: grid; grid-template-columns: minmax(3.5rem, auto) auto auto auto; align-items: center; justify-content: start; column-gap: var(--cc-space-m); }
+.cc-pair-mode-name { margin: 0; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-pair-side { display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xs); margin: 0; }
+.cc-pair-tile:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: grid; place-items: center; width: calc(var(--cc-space-xxl) * 3); height: calc(var(--cc-space-xxl) * 2); border: var(--cc-line); border-radius: var(--cc-radius-s); background: var(--pair-bg); color: var(--pair-fg); font-family: var(--cc-system-font, var(--cc-font-text)); font-size: var(--cc-xl); font-weight: var(--cc-heading-weight); }
+.cc-pair-tile:not(#cc-none):not(#cc-none-2) > * { color: inherit; }   /* the pair's own colour, whatever a panel's words are drawn in */
+.cc-pair-edge:not(#cc-none) { display: block; width: var(--cc-space-xxl); height: var(--cc-space-l); border: 2px solid var(--pair-fg); border-radius: var(--cc-radius-s); }
+.cc-pair-side > figcaption { display: flex; gap: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-text-2); }
+.cc-pair-when { color: var(--cc-muted); }
+.cc-pair-ratio.is-fail { text-decoration: line-through; text-decoration-color: var(--cc-negative); }
+.cc-pair-to { color: var(--cc-muted); font-size: var(--cc-l); padding-bottom: calc(var(--cc-xs) * 1.5); }
+.cc-pair-names:not(#cc-none) { margin: 0 0 var(--cc-space-l); }
+.cc-pair-use:not(#cc-none) { margin: var(--cc-space-l) 0 0; }
+.cc-pair-use + .cc-pair-use:not(#cc-none) { margin-top: var(--cc-space-xs); }

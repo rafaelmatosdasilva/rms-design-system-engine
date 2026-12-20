@@ -1,0 +1,87 @@
+// A contrast task's panel draws each failing pair on its own (contrastPairCards, 30-its-accessibility.js): the text on
+// its background in each mode, now and with the colour proposed at its opacity, the contrast under each, and one short
+// line naming the token to use, each name a pill. A pair no colour passes says so, with no picture of a proposal. The
+// Accessibility table keeps one row per criterion, so its counts are unchanged.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
+
+test('in Chrome: a contrast task\'s panel shows each failing pair, before and after, in every mode', { timeout: budget(300000) }, async (t) => {
+  const dir = tempDir('cc-contrast-pairs-');
+  cpSync(HARBOR, dir, { recursive: true });
+  // The badge draws its words in a grey that fails in both modes, and the system has a stronger text colour that passes
+  // at an opacity.
+  const varsPath = join(dir, 'figma', 'vars.snapshot.json'), vars = JSON.parse(readFileSync(varsPath, 'utf8'));
+  Object.assign(vars.color.light, { 'text/default/color': '#9a9a9a', 'text/strong/color': '#202830' });
+  Object.assign(vars.color.dark, { 'text/default/color': '#4a4a4a', 'text/strong/color': '#f4f7fa' });
+  writeFileSync(varsPath, JSON.stringify(vars, null, 2));
+  const structPath = join(dir, 'figma', 'structure.snapshot.json'), struct = JSON.parse(readFileSync(structPath, 'utf8'));
+  struct.components.badge.drawnOn = [{ fg: 'text/default/color', on: 'surface/base/color' }];
+  writeFileSync(structPath, JSON.stringify(struct, null, 2));
+  const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `file://${page}#accessibility`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+    const row = `[...document.querySelectorAll('#accessibility tr[data-row-detail]')].find((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent) && tr.getAttribute('data-status') === 'todo')`;
+    assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true, 'the badge\'s contrast task is a row');
+    // One row per criterion: the pairs never split the table.
+    assert.equal(await run(`[...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent)).length`), 1);
+    const open = `(async () => {
+      document.querySelector('#cc-row-panel')?._shut?.();
+      const tr = ${row}; tr.scrollIntoView(); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
+      const m = document.querySelector('#cc-row-panel:not([hidden])'); if (!m) return null;
+      const cards = [...m.querySelectorAll('.pg-inspect')].filter((k) => k.querySelector('.cc-pair-names'));
+      return { heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()), cards: cards.map((k) => ({
+        head: k.querySelector('.pg-inspect-head').textContent.trim(),
+        names: [...k.querySelectorAll('.cc-pair-names code.cc-name')].map((n) => n.textContent),
+        modes: [...k.querySelectorAll('.cc-pair-mode')].map((md) => ({ mode: md.querySelector('.cc-pair-mode-name').textContent,
+          tiles: [...md.querySelectorAll('.cc-pair-tile')].map((x) => [getComputedStyle(x.firstElementChild).color, getComputedStyle(x).backgroundColor]),
+          said: [...md.querySelectorAll('figcaption')].map((f) => f.textContent), struck: [...md.querySelectorAll('.cc-pair-ratio.is-fail')].length })),
+        use: [...k.querySelectorAll('.cc-pair-use')].map((p) => p.textContent), pills: [...k.querySelectorAll('.cc-pair-use code.cc-name')].map((n) => n.textContent),
+        words: k.innerText })) };
+    })()`;
+    const seen = await run(open);
+    assert.ok(seen, 'its panel opened');
+    assert.equal(seen.heads[0], 'What to do', 'What to do still leads');
+    assert.equal(seen.cards.length, 1);
+    const [card] = seen.cards;
+    assert.equal(card.head, 'Failing pair');
+    assert.deepEqual(card.names, ['text/default/color', 'surface/base/color']);
+    assert.deepEqual(card.modes.map((m) => m.mode), ['Light', 'Dark']);
+    // Drawn in the pair's own colours, now and after (the proposal at its opacity).
+    assert.deepEqual(card.modes[0].tiles, [['rgb(154, 154, 154)', 'rgb(255, 255, 255)'], ['rgba(32, 40, 48, 0.65)', 'rgb(255, 255, 255)']]);
+    assert.deepEqual(card.modes[1].tiles, [['rgb(74, 74, 74)', 'rgb(14, 20, 26)'], ['rgba(244, 247, 250, 0.65)', 'rgb(14, 20, 26)']]);
+    assert.deepEqual(card.modes[0].said, ['Now2.81:1 fails', 'After4.77:1 passes']);
+    assert.deepEqual(card.modes.map((m) => m.struck), [1, 1], 'only the contrast that fails is struck through');
+    assert.deepEqual(card.use, ['Use text/strong/color at 65%']);
+    assert.deepEqual(card.pills, ['text/strong/color']);
+    // A borrowed colour says so, and a pair no colour passes says so, with no picture of a proposal.
+    await run(`(() => { const s = self.CC_DATA.contrastSwaps, x = s[0];
+      s.push({ ...x, id: 'b', now: { token: 'text/muted/color', value: null }, proposed: { token: 'chip/label/color', rank: 'borrowed', borrowed: 'chip' } });
+      s.push({ ...x, id: 'g', now: { token: 'text/faint/color', value: null }, proposed: null, gap: true, after: {}, colours: { light: { now: '#cccccc', on: '#ffffff' } } }); })()`);
+    const more = await run(open);
+    assert.deepEqual(more.cards.map((k) => k.head), ['Failing pair 1 of 3', 'Failing pair 2 of 3', 'Failing pair 3 of 3']);
+    assert.deepEqual(more.cards[1].use, ['Use chip/label/color', 'Borrowed from chip']);
+    assert.deepEqual(more.cards[2].use, ['No colour the system has passes here, at any opacity.']);
+    assert.equal(more.cards[2].modes[0].tiles.length, 1, 'only the pair as it is now');
+    for (const k of more.cards) assert.ok(!/;/.test(k.words), 'no ";" in the control center\'s own words');
+    assert.deepEqual(errors, []);
+    close();
+  } finally { c.kill(); }
+});
