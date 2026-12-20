@@ -131,3 +131,13 @@ test('without a system to follow to, a linker leaves every tag to its name', () 
   assert.equal(r.uses.length, 0);
   assert.equal(r.covered.size, 0);
 });
+
+test('the system\'s own page that imports a retired component from the system\'s own file still uses it', async () => {
+  const { productResolver } = await import('../lib/usage-map.mjs');
+  const { linksFor } = await import('../lib/import-uses.mjs');
+  const dir = project({ ...SYSTEM, 'src/pages/Home.tsx': "import { Button } from '../Button';\nexport const Home = () => <Button />;\n" });
+  const files = [{ file: 'src/pages/Home.tsx', text: "import { Button } from '../Button';\nexport const Home = () => <Button />;\n" }];
+  const productOf = productResolver(dir, {}, { systemFiles: [] });
+  const lines = usesOf({ kind: 'component', name: 'button', from: '.acme-btn', own: [] }, files, { linksOf: linksFor(dir, {}, { productOf }) }).map((u) => `${u.file}:${u.line}`);
+  assert.deepEqual(lines, ['src/pages/Home.tsx:2']);
+});
