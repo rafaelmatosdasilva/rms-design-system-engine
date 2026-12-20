@@ -283,14 +283,14 @@
       }
       else if (r.status === 'decide') {
         // A Figma rule to decide: See in Figma too, to check there before deciding. Deciding writes nothing in Figma.
-        // What is approved, then what a yes changes, then the answer (the owner's, 15 December 2026): a person sees
-        // what they accept and which components it reaches before the buttons.
+        // What is approved, then what it changes, then the answer (the owner's, 15 December 2026): a person sees what
+        // they accept and which components it reaches before the buttons. The question already says how many, so the
+        // list needs no line of its own over it (the owner's, 20 December 2026).
         // The change every place takes, said once under the question, so each row says only what its place does.
         var dHeads = {}; r.toFix.forEach(function (t) { var h = headOf(actionOf((t.fix && t.fix.say) || t.value).main); dHeads[h ? h.head : '\u0000'] = 1; });
         var dh = Object.keys(dHeads);
         if (n > 1 && dh.length === 1 && dh[0] !== '\u0000') sharedHead = dh[0];
         lead = wtd('Make this a system rule for ' + (n === 1 ? cs[0] : 'these ' + n + ' ' + u) + '?', sharedHead ? pillNamesIn(sharedHead.replace(/\.?$/, '.'), allNames) : '');
-        ifYes = n === 1 ? '' : 'If yes, this changes';
         actions = decideRow(copyBtn('approve', 'Yes', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
         see = r.side === 'code' ? '' : seeInFigma(r);
         why = (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
@@ -384,7 +384,8 @@
       // The top of the panel is one What to do (the owner's, 15 December 2026): what is approved or done, every component
       // it changes with its change beside it, why in one line, then the buttons; never a Description and a list
       // of components apart. Below it, each column of the table a card of its own, as everywhere in the control center.
-      var body = card('What to do', lead + (r.status === 'rule' || r.saidWhole ? '' : list) + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + actions, see ? { see: see } : null) + placesCard
+      // Why goes under the question or task it explains, before the places it lists (the owner's, 20 December 2026).
+      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions, see ? { see: see } : null) + placesCard
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)
