@@ -396,5 +396,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-16-ask-the-engine-what-it` | The 3 guide tasks on Haiku (engine da5b10a1) | "Ask the engine what it checks, however the question is worded" |
 | `2026-12-16-ask-answers-from-the-data` | The 25 guide tasks on Haiku (engine 4d394669) | "Ask answers from the data, in one vocabulary, and never in half a language" |
 | `2026-12-16-a-figma-library-s-own` | The 1 guide tasks on Haiku (engine 3bdcbe4b) | "A Figma library's guideline files read as guidelines" |
+| `2026-12-20-a-variant-property-with-one` | The 2 guide tasks on Haiku (engine 394a4570) | "Each layer's turn kept in the capture" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

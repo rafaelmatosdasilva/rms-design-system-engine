@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Each layer's turn kept in the capture (continuous evaluation)
+
+What changed since the entry below: cookbook/refresh-figma.md: the capture keeps how far each layer is turned, so an option of a variant property that draws as another does can be told from a turned arrow. The guide changed in `cookbook/refresh-figma.md`.
+
+Guide set measured: only `cookbook/refresh-figma.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/refresh-figma.md e33b3d5e`
+
+| Haiku, engine 394a4570 | Entry below | This version |
+|---|---|---|
+| The 2 guide tasks | - | 6/6 |
+| Mean cost a run | - | 0.061 |
+| Input a run | - | 92k |
+| Turns a run | - | 3.2 |
+| Rule violations | - | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken. Records: `records/2026-12-20-a-variant-property-with-one`.
+
 ## 2026-12: A Figma library's guideline files read as guidelines (continuous evaluation)
 
 What changed since the entry below: cookbook/guidelines-links.md: a Figma link to a library sets its guideline files, which the agent reads through Figma's MCP server and hands to --figma-guidelines. The guide changed in `cookbook/guidelines-links.md`.
