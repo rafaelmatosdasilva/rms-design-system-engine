@@ -144,7 +144,7 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - A base token that points up at a token of a layer that sits on it.
 - An alias chain longer than most of the system's, or one that comes back on itself.
 - A token whose name begins like another collection's names rather than its own.
-- A component colour that points at a colour made for another job (a label at a background colour), in light or dark.
+- A component colour that points at a colour made for another job (a label at a background colour), in light or dark, with the one of its own job that holds the same value.
 - A Figma variable alias that points at a variable no longer in the file.
 - A Figma variable alias that comes back on itself in any mode, so it never reaches a value.
 - A text layer over other text or an icon, or a part cut off by a clipping frame or sitting outside its parent.

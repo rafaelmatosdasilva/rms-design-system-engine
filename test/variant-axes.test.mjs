@@ -127,3 +127,36 @@ test('a component token borrows another role\'s token, in Dark only, and is said
   assert.deepEqual(off.map((i) => [i.where, i.value]), [['buttonPrimary/label', 'Use a text colour. In Dark it uses color/surface/inverse, a background colour.']]);
   assert.equal(tokenRules(figmaTokens, { components: [] }).find((x) => x.id === 'token-role'), undefined, 'no component names, no component token');
 });
+
+test('a borrowed token is said with the token of its own role that holds the same value in every mode, and only then', () => {
+  const tok = (name, values, aliases, collection = 'Semantic', kind = 'COLOR') => ({ name, collection, kind, values, ...(aliases ? { aliases } : {}) });
+  const dark = { Light: '#111111', Dark: '#fafafa' }, light = { Light: '#fafafa', Dark: '#111111' };
+  const tokens = (extra = []) => ({ tokens: [
+    tok('gray/900', { Light: '#111111', Dark: '#111111' }, null, 'Base'), tok('gray/50', { Light: '#fafafa', Dark: '#fafafa' }, null, 'Base'),
+    tok('color/surface/inverse', dark, { Light: 'gray/900', Dark: 'gray/50' }),
+    tok('color/text/primary', dark, { Light: 'gray/900', Dark: 'gray/50' }),
+    tok('color/text/inverse', light, { Light: 'gray/50', Dark: 'gray/900' }),
+    ...extra,
+    // The label borrows the inverse surface in both modes, and so holds its colours.
+    tok('panelQuokka/label', dark, { Light: 'color/surface/inverse', Dark: 'color/surface/inverse' }, 'Component'),
+    tok('panelQuokka/title', dark, { Light: 'color/text/primary', Dark: 'color/text/primary' }, 'Component'),
+  ] });
+  const off = (t) => tokenRules(t, { components: ['panelQuokka', 'chipFilter'] }).find((x) => x.id === 'token-role').items.filter((i) => !i.fits);
+  const [label] = off(tokens());
+  assert.equal(label.where, 'panelQuokka/label');
+  assert.equal(label.to, 'color/text/primary', 'the text colour that draws what it draws today, not color/text/inverse, which draws the other way round');
+  assert.match(label.value, /^Use color\/text\/primary, a text colour that holds the same value in every mode\. In Light it uses color\/surface\/inverse, a background colour\./);
+  // Two that hold the same value: the one whose name shares the most with what it borrows.
+  assert.equal(off(tokens([tok('color/text/on-inverse', dark, { Light: 'gray/900', Dark: 'gray/50' })]))[0].to, 'color/text/on-inverse');
+  // One beside what it borrows comes before one in another collection, whatever their names share.
+  assert.equal(off(tokens([tok('brand/text/inverse', dark, null, 'Brand')]))[0].to, 'color/text/primary');
+  // None of its own role holds the same colours in every mode: the item says the job and names no token.
+  const none = { tokens: tokens().tokens.map((t) => (t.name === 'color/text/primary' ? { ...t, values: { Light: '#111111', Dark: '#eeeeee' } } : t)) };
+  const [plain] = off(none);
+  assert.equal(plain.to, undefined);
+  assert.match(plain.value, /^Use a text colour\. In Light/);
+  // Never another component's token, and never a token of another kind.
+  const only = (extra) => ({ tokens: tokens(extra).tokens.filter((t) => t.name !== 'color/text/primary') });
+  assert.equal(off(only([tok('chipFilter/text', dark, null, 'Component')]))[0].to, undefined, 'another component\'s token is that component\'s');
+  assert.equal(off(only([tok('color/text/size', dark, null, 'Semantic', 'STRING')]))[0].to, undefined, 'a string is no colour');
+});
