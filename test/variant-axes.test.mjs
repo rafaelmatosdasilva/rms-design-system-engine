@@ -128,7 +128,7 @@ test('a component token borrows another role\'s token, in Dark only, and is said
   const r = tokenRules(figmaTokens, { components: ['buttonPrimary', 'panelQuokka'] }).find((x) => x.id === 'token-role');
   assert.deepEqual(r.items.map((i) => i.where), ['buttonPrimary/label', 'buttonPrimary/icon', 'panelQuokka/border'], 'a token that points at a base value has no role to borrow');
   const off = r.items.filter((i) => !i.fits);
-  assert.deepEqual(off.map((i) => [i.where, i.value]), [['buttonPrimary/label', 'In Dark it uses color/surface/inverse, a background colour, where a text colour belongs.']]);
+  assert.deepEqual(off.map((i) => [i.where, i.value]), [['buttonPrimary/label', 'Point it at a token of its own job, not a background colour: in Dark it uses color/surface/inverse.']]);
   assert.equal(tokenRules(figmaTokens, { components: [] }).find((x) => x.id === 'token-role'), undefined, 'no component names, no component token');
 });
 
@@ -149,7 +149,7 @@ test('a borrowed token is said with the token of its own role that holds the sam
   const [label] = off(tokens());
   assert.equal(label.where, 'panelQuokka/label');
   assert.equal(label.to, 'color/text/primary', 'the text colour that draws what it draws today, not color/text/inverse, which draws the other way round');
-  assert.match(label.value, /^It uses color\/surface\/inverse, a background colour, where a text colour belongs\. color\/text\/primary is one, with the same value\.$/, 'one borrowing in every mode is said once, with no mode');
+  assert.match(label.value, /^Point it at a token of its own job, not a background colour: it uses color\/surface\/inverse, and color\/text\/primary holds the same value\.$/, 'one borrowing in every mode is said once, with no mode');
   // Two that hold the same value: the one whose name shares the most with what it borrows.
   assert.equal(off(tokens([tok('color/text/on-inverse', dark, { Light: 'gray/900', Dark: 'gray/50' })]))[0].to, 'color/text/on-inverse');
   // Only a sibling of what it borrows: one in another collection or under another first word is another layer's.
@@ -158,7 +158,7 @@ test('a borrowed token is said with the token of its own role that holds the sam
   const none = { tokens: tokens().tokens.map((t) => (t.name === 'color/text/primary' ? { ...t, values: { Light: '#111111', Dark: '#eeeeee' } } : t)) };
   const [plain] = off(none);
   assert.equal(plain.to, undefined);
-  assert.match(plain.value, /^It uses color\/surface\/inverse, a background colour, where a text colour belongs\.$/);
+  assert.match(plain.value, /^Point it at a token of its own job, not a background colour: it uses color\/surface\/inverse\.$/);
   // Never another component's token, and never a token of another kind.
   const only = (extra) => ({ tokens: tokens(extra).tokens.filter((t) => t.name !== 'color/text/primary') });
   assert.equal(off(only([tok('chipFilter/text', dark, null, 'Component')]))[0].to, undefined, 'another component\'s token is that component\'s');
@@ -168,5 +168,5 @@ test('a borrowed token is said with the token of its own role that holds the sam
     tok('panelQuokka/hint-text', dark, { Light: 'panelQuokka/bg', Dark: 'panelQuokka/bg' }, 'Component')] };
   const hint = off(own).find((i) => i.where === 'panelQuokka/hint-text');
   assert.equal(hint.to, undefined);
-  assert.match(hint.value, /^It uses panelQuokka\/bg, a background colour, where a text colour belongs\.$/);
+  assert.match(hint.value, /^Point it at a token of its own job, not a background colour: it uses panelQuokka\/bg\.$/);
 });
