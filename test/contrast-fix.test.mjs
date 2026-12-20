@@ -25,13 +25,46 @@ test('the nearest colour that passes in every mode, of its own role, else the ne
   assert.match(fixWords(role, { failing: 'text/secondary' }), /^use text\/strong in place of text\/secondary in Figma's variables \(\d+(\.\d+)?:1 Light, \d+(\.\d+)?:1 Dark\)$/);
 });
 
-test('a disabled colour is never offered, and none of its role that passes everywhere is asked for, never made up', () => {
+test('a disabled colour is never offered, and when no colour passes at any opacity it says so plainly, never made up', () => {
   const p = { Light: { a: '#888888', 'x/disabled': '#000000' } };
   const fix = nearestPassing({ failing: 'b', colours: { Light: '#777777' }, grounds: [{ mode: 'Light', colour: '#777777' }], threshold: 4.5, palette: p });
   assert.equal(fix.gap, true);
-  assert.match(fixWords(fix, { threshold: 4.5 }), /no colour of this role the system has reaches 4\.5:1 .*Have one made for this role\.$/);
+  assert.equal(fix.choices, undefined, 'nothing to pick from');
+  const words = fixWords(fix, { threshold: 4.5 });
+  assert.match(words, /^no colour the system has reaches 4\.5:1 on this background in every mode, at any opacity \(the closest, a, reaches 1\.\d+:1\)$/);
+  assert.doesNotMatch(words, /made|add|new|#[0-9a-f]{3,6}/i, 'never a colour to add');
 });
 
+test('when no token passes as it is, one the system holds see-through is proposed at the opacity that passes in every mode', () => {
+  const p = {
+    Light: { 'text/muted': 'rgba(0, 0, 0, 0.4)', 'text/subtle': 'rgba(0, 0, 0, 0.3)', 'surface/page': '#ffffff' },
+    Dark: { 'text/muted': 'rgba(255, 255, 255, 0.4)', 'text/subtle': 'rgba(255, 255, 255, 0.3)', 'surface/page': '#121212' },
+  };
+  const fix = nearestPassing({ failing: 'text/subtle', colours: { Light: p.Light['text/subtle'], Dark: p.Dark['text/subtle'] }, grounds, threshold: 4.5, palette: p });
+  assert.equal(fix.token, 'text/muted');
+  assert.equal(fix.rank, 'role');
+  assert.ok(fix.opacity > 0.4 && fix.opacity < 1, `raised from 40%, got ${fix.opacity}`);
+  assert.equal(Math.round(fix.opacity * 100) % 5, 0, 'in steps of 5%');
+  for (const g of grounds) {
+    const c = p[g.mode]['text/muted'].replace(/[\d.]+\)$/, `${fix.opacity})`);
+    assert.ok(ratioOn(c, g.colour) >= 4.5, `${g.mode} passes at ${fix.opacity}`);
+  }
+  const lower = fix.opacity - 0.05;
+  assert.ok(grounds.some((g) => ratioOn(p[g.mode]['text/muted'].replace(/[\d.]+\)$/, `${lower})`), g.colour) < 4.5), 'the lowest that passes in every mode');
+  assert.match(fixWords(fix, { failing: 'text/subtle' }), /^use text\/muted at \d+% in place of text\/subtle in Figma's variables \(/);
+});
+
+test("a token that passes as it is comes before any at an opacity, and any of the system's colours before none", () => {
+  const p = {
+    Light: { 'text/muted': 'rgba(0, 0, 0, 0.4)', 'text/subtle': 'rgba(0, 0, 0, 0.3)', 'neutral/900': '#1a1a1a', 'border/strong': '#222222', 'surface/page': '#ffffff' },
+    Dark: { 'text/muted': 'rgba(255, 255, 255, 0.4)', 'text/subtle': 'rgba(255, 255, 255, 0.3)', 'neutral/900': '#eeeeee', 'border/strong': '#dddddd', 'surface/page': '#121212' },
+  };
+  const fix = nearestPassing({ failing: 'text/subtle', colours: { Light: p.Light['text/subtle'], Dark: p.Dark['text/subtle'] }, grounds, threshold: 4.5, palette: p });
+  // No text token passes as it is: a primitive does, before another job's semantic token and before any opacity.
+  assert.equal(fix.token, 'neutral/900');
+  assert.equal(fix.rank, 'system');
+  assert.equal(fix.opacity, undefined);
+});
 test('a Figma contrast finding names the colour to bind instead', () => {
   const vars = { color: palette };
   const found = designContrastFindings(vars, { badge: { drawnOn: [{ fg: 'text/secondary', on: 'surface/page' }] } }, { derive: false });
@@ -63,4 +96,18 @@ test('a rendered state under its contrast comes back as a patch at the declarati
   const diff = readFileSync(join(root, r.file), 'utf8');
   assert.match(diff, /^-  color: var\(--text-secondary\);$/m);
   assert.match(diff, /^\+  color: var\(--text-strong\);$/m);
+});
+
+test('a token at an opacity comes back in the code as the colour drawn at it, a patch at the declaration', async () => {
+  const root = tempDir('dse-contrast-opacity-');
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'tag.css'), '.tag {\n  color: var(--text-subtle);\n}\n');
+  const p = { Light: { 'text/muted': 'rgba(0, 0, 0, 0.4)', 'text/subtle': 'rgba(0, 0, 0, 0.3)', 'surface/page': '#ffffff' } };
+  writeFileSync(join(root, 'figma-vars.snapshot.json'), JSON.stringify({ color: p }));
+  const cap = { tokens: { '--text-muted': {}, '--text-subtle': {}, '--surface-page': {} }, components: { tag: { colors: { Light: { color: 'rgba(0, 0, 0, 0.3)', backgroundColor: '#ffffff' } } } } };
+  const findings = [{ component: 'tag', state: 'default', mode: 'Light', ratio: 2.1, threshold: 4.5, fg: 'rgba(0, 0, 0, 0.3)', bg: '#ffffff', fgVar: '--text-subtle', fgAt: 'src/tag.css:2', at: 'src/tag.css:2' }];
+  const r = await contrastFixes(root, { naming: { css: { prefix: '--', separator: '-' } } }, cap, findings);
+  assert.match(r.lines[0], /use var\(--text-muted\) at \d+% in place of var\(--text-subtle\)/);
+  assert.equal(r.patched, 1);
+  assert.match(readFileSync(join(root, r.file), 'utf8'), /^\+  color: rgb\(from var\(--text-muted\) r g b \/ \d+%\);$/m);
 });

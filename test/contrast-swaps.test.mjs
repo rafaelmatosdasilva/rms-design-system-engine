@@ -1,6 +1,7 @@
 // Every contrast failure as a swap to review before a colour fix runs (contrast-swaps.mjs): its pair named by the
-// system's tokens, read in the browser or from Figma, and a proposal that is always a token the system already has, of
-// the same role, another component's own only last and marked as borrowed.
+// system's tokens, read in the browser or from Figma, and a proposal that is always a colour the system already has:
+// as it is first, at an opacity only when none passes as it is, another component's own only when nothing else passes,
+// marked as borrowed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nearestPassing, fixWords, componentOfToken } from '../lib/contrast-fix.mjs';
@@ -26,25 +27,36 @@ test("a token made for another component is offered only last, and marked as bor
   assert.equal(componentOfToken('text-field-label', components), 'Text field');
   assert.equal(componentOfToken('components/tag/fg', components), 'tag');
   assert.equal(componentOfToken('text/primary', components), null);
-  // An icon colour no semantic icon token passes for: only the chip's own icon colour does.
-  const fix = nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' });
+  // An icon colour nothing of the system passes for but the chip's own icon colour.
+  const only = { Light: { 'icon/subtle': '#a0a0a0', 'chip/icon/color': '#202020', 'surface/page': '#ffffff' }, Dark: { 'icon/subtle': '#555555', 'chip/icon/color': '#e0e0e0', 'surface/page': '#121212' } };
+  const fix = nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette: only, kind: 'icon', components, component: 'Badge' });
   assert.equal(fix.token, 'chip/icon/color');
   assert.equal(fix.rank, 'borrowed');
   assert.equal(fix.borrowed, 'Chip');
   assert.match(fixWords(fix, { failing: 'icon/subtle' }), /borrowed from Chip: it changes when Chip is restyled$/);
+  // With the system's own colours there, one of them comes first.
+  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' }).borrowed, undefined);
+  // A see-through colour of the system at an opacity comes before a borrowed one.
+  const alpha = { Light: { ...only.Light, 'black/alpha-40': 'rgba(0, 0, 0, 0.4)' }, Dark: { ...only.Dark, 'white/alpha-40': 'rgba(255, 255, 255, 0.4)', 'black/alpha-40': 'rgba(255, 255, 255, 0.4)' } };
+  const raised = nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette: alpha, kind: 'icon', components, component: 'Badge' });
+  assert.equal(raised.token, 'black/alpha-40');
+  assert.ok(raised.opacity > 0.4);
+  assert.equal(raised.borrowed, undefined);
   // The chip's own token is not borrowed for the chip itself.
   assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Chip' }).borrowed, undefined);
 });
 
-test('a token of another role is never proposed: the person is asked to pick one or have one made', () => {
-  const p = { Light: { 'text/secondary': '#999999', 'border/strong': '#111111', 'surface/page': '#ffffff' } };
+test("with none of its role passing, another of the system's colours is proposed: a primitive before another job's token", () => {
+  const p = { Light: { 'text/secondary': '#999999', 'border/strong': '#111111', 'grey/900': '#1a1a1a', 'surface/page': '#ffffff' } };
   const fix = nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p });
-  assert.equal(fix.gap, true);
-  assert.deepEqual(fix.choices.map((c) => c.token), ['border/strong']);
-  const words = fixWords(fix, { threshold: 4.5 });
-  assert.match(words, /^no colour of this role the system has reaches 4\.5:1/);
-  assert.match(words, /Pick one of the system's \(border\/strong passes, of another role\) or have one made for this role\.$/);
+  assert.equal(fix.token, 'grey/900');
+  assert.equal(fix.rank, 'system');
+  const words = fixWords(fix, { failing: 'text/secondary' });
+  assert.match(words, /^use grey\/900 in place of text\/secondary/);
   assert.doesNotMatch(words, /#[0-9a-f]{3,6}/i, 'never a new value');
+  // With no primitive, another job's semantic token still beats asking for a colour.
+  delete p.Light['grey/900'];
+  assert.equal(nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p }).token, 'border/strong');
 });
 
 test('a colour read in the browser is named by the token that holds it in that theme, one named for the job first', () => {
@@ -103,8 +115,8 @@ test('a colour no token holds is kept as its value, and still answered with a to
   assert.match(r.proposed.token, /^text\//);
 });
 
-test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row nothing passes for waits, unticked", () => {
-  const p = { Light: { 'border/subtle': '#dddddd', 'surface/page': '#ffffff', 'text/primary': '#111111' } };
+test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row no colour passes for is said plainly, unticked", () => {
+  const p = { Light: { 'border/subtle': '#dddddd', 'border/faint': '#eeeeee', 'surface/page': '#ffffff' } };
   const issues = [{ issue: 'focuscontrast', modes: ['Light'], contrast: 1.3, needs: 3, fg: 'rgb(221, 221, 221)', bg: 'rgb(255, 255, 255)', component: 'Chip' }];
   const [r] = swapRows(browserFindings(nameRecords(issues, p)), { palette: p, components });
   assert.equal(r.kind, 'edge');
@@ -113,7 +125,8 @@ test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row nothing passes
   assert.equal(r.proposed, null);
   assert.equal(r.gap, true);
   assert.equal(r.ticked, false);
-  assert.deepEqual(r.choices.map((c) => c.token), ['text/primary']);
+  assert.equal(r.choices, undefined, 'nothing to pick or have made');
+  assert.match(r.words, /^no colour the system has reaches 3:1 .* at any opacity/);
 });
 
 test('the Figma colour pairs come as swaps too, named by their variables', () => {
