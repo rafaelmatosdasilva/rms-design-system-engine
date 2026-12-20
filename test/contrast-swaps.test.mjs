@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nearestPassing, fixWords, componentOfToken } from '../lib/contrast-fix.mjs';
 import { nameColour, modeOf, swapRows, browserFindings, figmaFindings, paletteFrom, nameRecords } from '../lib/contrast-swaps.mjs';
-import { contrastFindings, iconContrastFindings, a11yFindingRecord } from '../lib/a11y-check.mjs';
+import { contrastFindings, iconContrastFindings, a11yFindingRecord, accountFor } from '../lib/a11y-check.mjs';
 import { designContrastFindings } from '../lib/design-a11y.mjs';
 
 const palette = {
@@ -170,4 +170,36 @@ test('a background the system does not have proposes no swap: it is said apart',
   assert.equal(apart[0].fg, '#f5f5f5');
   assert.match(apart[0].words, /background the system has no token for in Dark/);
   assert.match(apart[0].words, /No swap is proposed/);
+});
+
+// A badge's number drawn on the badge's own colour, in a dark theme. Its colour (black) is the value of many tokens, so
+// a black text elsewhere, on the dark page, is named by the badge's token: the colour proposed for it is drawn on the badge
+// too, and must pass there.
+const darkPalette = { Dark: { 'badge/text/color': '#000000', 'badge/background/color': '#d67275', 'surface/page': '#0d0d0d', 'badge/text/muted': '#cccccc', 'text/primary': '#ffffff' } };
+const onPage = { kind: 'text', component: null, theme: 'Dark', ratio: 1.08, threshold: 4.5, fg: 'rgb(0, 0, 0)', bg: 'rgb(13, 13, 13)' };
+
+test('a text is measured on the fill it sits on: a black number on a pink badge in a dark page is no finding, and keeps that fill', () => {
+  const badge = { desc: 'span.text in .badge', text: '21', color: 'rgb(0, 0, 0)', bgLayers: ['rgba(0, 0, 0, 0)', 'rgb(214, 114, 117)'], fontSize: 10, fontWeight: '700' };
+  assert.deepEqual(contrastFindings([badge], 'Dark'), []);
+  const [row] = accountFor([badge], [], 'Dark');
+  assert.equal(row.verdict, 'passes');
+  assert.equal(row.bg, 'rgb(214, 114, 117)', 'the badge\'s own fill, not the page');
+  assert.equal(row.fg, 'rgb(0, 0, 0)');
+});
+
+test('a colour proposed is checked on every fill that colour is drawn on: none that breaks the badge is offered', () => {
+  // Without the fills it is drawn on, a light text colour is proposed: it passes on the page and fails on the badge.
+  const [blind] = swapRows([onPage], { palette: darkPalette });
+  assert.ok(blind.proposed, 'the old way proposes a colour');
+  assert.equal(blind.now.token, 'badge/text/color');
+  // With them, nothing of the system passes on both: no proposal is ticked, and the badge's fill is said.
+  const fills = [{ what: 'text', theme: 'Dark', fg: 'rgb(0, 0, 0)', bg: 'rgb(214, 114, 117)', verdict: 'passes' }, { what: 'text', theme: 'Dark', fg: 'rgb(0, 0, 0)', bg: 'rgb(13, 13, 13)', verdict: 'fails' }];
+  const [row] = swapRows([onPage], { palette: darkPalette, fills });
+  assert.equal(row.proposed, null);
+  assert.equal(row.ticked, false);
+  assert.deepEqual(row.alsoOn, [{ mode: 'Dark', token: 'badge/background/color', value: 'rgb(214, 114, 117)' }]);
+});
+
+test('a finding that passes on its own fill is no swap', () => {
+  assert.deepEqual(swapRows([{ ...onPage, bg: 'rgb(214, 114, 117)', ratio: 6.5 }], { palette: darkPalette }), []);
 });
