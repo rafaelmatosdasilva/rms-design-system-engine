@@ -285,7 +285,11 @@
         // A Figma rule to decide: See in Figma too, to check there before deciding. Deciding writes nothing in Figma.
         // What is approved, then what a yes changes, then the answer (the owner's, 15 December 2026): a person sees
         // what they accept and which components it reaches before the buttons.
-        lead = wtd('Make this a system rule for ' + (n === 1 ? cs[0] : 'these ' + n + ' ' + u) + '?', '');
+        // The change every place takes, said once under the question, so each row says only what its place does.
+        var dHeads = {}; r.toFix.forEach(function (t) { var h = headOf(actionOf((t.fix && t.fix.say) || t.value).main); dHeads[h ? h.head : '\u0000'] = 1; });
+        var dh = Object.keys(dHeads);
+        if (n > 1 && dh.length === 1 && dh[0] !== '\u0000') sharedHead = dh[0];
+        lead = wtd('Make this a system rule for ' + (n === 1 ? cs[0] : 'these ' + n + ' ' + u) + '?', sharedHead ? pillNamesIn(sharedHead.replace(/\.?$/, '.'), allNames) : '');
         ifYes = n === 1 ? '' : 'If yes, this changes';
         actions = decideRow(copyBtn('approve', 'Yes', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
         see = r.side === 'code' ? '' : seeInFigma(r);
