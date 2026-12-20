@@ -552,7 +552,7 @@ that differ) is never taken for a number.
 function prop(node, key) { try { return node != null && typeof node === 'object' && key in node ? node[key] : undefined; } catch (e) { return undefined; } }
 ```
 
-**How each component is built (always).** `skeletonOf` (below, after `propsFacts`) reads every variant's layer tree once, with the same read: each layer's type, name, node id, visibility, auto layout or sizing, position, clipping and limits, the property it is wired to, its styles by name, pinned variable modes, shadows, the variables it binds field by field, its opacity and its border (weight and where it sits), and, for a text layer, how it grows and truncates; whether a nested instance is exposed in the parent's properties panel; the categories of the designer's own annotations on each layer; each instance's component and whether it comes from another library; where the component lives, its swap and slot rules, the library variables it binds, its prototype reactions and its dev resources. The capture writes it to `figma-skeleton.snapshot.json`; the construction grammar mines it (`--query construction`).
+**How each component is built (always).** `skeletonOf` (below, after `propsFacts`) reads every variant's layer tree once, with the same read: each layer's type, name, node id, visibility, auto layout or sizing, position, clipping, turn and limits, the property it is wired to, its styles by name, pinned variable modes, shadows, the variables it binds field by field, its opacity and its border (weight and where it sits), and, for a text layer, how it grows and truncates; whether a nested instance is exposed in the parent's properties panel; the categories of the designer's own annotations on each layer; each instance's component and whether it comes from another library; where the component lives, its swap and slot rules, the library variables it binds, its prototype reactions and its dev resources. The capture writes it to `figma-skeleton.snapshot.json`; the construction grammar mines it (`--query construction`).
 
 **Deeper facts (always).** Also record these on each component's entry, every refresh, from the same
 `State=Default` node. The measured comparison (Gate [13] (Structure) `MEASURED`, `--capture-code --compare`) uses
@@ -1147,7 +1147,7 @@ function propsFacts(root) {
 // skeletonOf(root): how the component is built, for building one the system's way (figma-skeleton.snapshot.json).
 // Every variant's layer tree, a tree all its variants share kept once: each layer's type and name, whether it is hidden,
 // its auto layout (direction, sizing on each axis, alignment, padding, gap, wrap) or its sizing, whether it is placed
-// absolutely, grows, stretches or clips, its size limits, how a text layer grows and truncates (text), the property it
+// absolutely, grows, stretches, clips or is turned, its size limits, how a text layer grows and truncates (text), the property it
 // is wired to (visible, text, swap), its text, effect, fill and stroke styles by name, the variable modes set on it,
 // its prototype reactions, and for an instance its
 // component (from another library or not) and the properties set on it: an instance's own layers are its component's.
@@ -1228,7 +1228,7 @@ async function skeletonOf(root, names = {}) {
     // the trees as the bindings are (looks[<variant>][<place>]): a disabled variant at half opacity is still built alike.
     // The designer's own annotations on it, by category (an annotation with none is said as a note).
     const an = []; for (const a of prop(n, 'annotations') || []) { const c = (await catName(a && a.categoryId)) || 'note'; if (!an.includes(c)) an.push(c); }
-    const op = num(prop(n, 'opacity')), sk = (prop(n, 'strokes') || []).filter((p) => p && p.visible !== false).length, lk = {};
+    const op = num(prop(n, 'opacity')), rt = num(prop(n, 'rotation')), sk = (prop(n, 'strokes') || []).filter((p) => p && p.visible !== false).length, lk = {};
     if (op < 1) lk.opacity = op;
     // A text layer's size in this variant, whatever binds it: text too small to read is found before it is built.
     if (t === 'TEXT') { const fz = num(prop(n, 'fontSize')); if (fz) lk.size = fz; }
@@ -1258,6 +1258,8 @@ async function skeletonOf(root, names = {}) {
       ...(depth > 0 && prop(n, 'layoutGrow') ? { grow: prop(n, 'layoutGrow') } : {}),
       ...(depth > 0 && prop(n, 'layoutAlign') === 'STRETCH' ? { stretch: true } : {}),
       ...(prop(n, 'clipsContent') === true ? { clip: true } : {}),
+      // How far it is turned (Figma's angle, in degrees): two variants alike but for a turned arrow are two drawings.
+      ...(Math.abs(rt) >= .5 ? { turn: rt } : {}),
       ...(Object.keys(limits).length ? { limits } : {}),
       ...(Object.keys(refs).length ? { wired: Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, clean(v)])) } : {}),
       ...(Object.keys(st).length ? { styles: st } : {}),

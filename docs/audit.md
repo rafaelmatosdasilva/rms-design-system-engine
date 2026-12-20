@@ -154,6 +154,8 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - Two components built in the same shape and given the same properties.
 - A token that points where its declared tier in ds-config.json does not allow.
 - A nested component that keeps its own properties out of the parent's properties panel.
+- A variant property with one option, which offers no choice.
+- An option of a variant property that draws exactly as another of its options does.
 - A part of a token name written in another case than most of the system's names use.
 - A token name that uses a second word for one idea, such as pressed where most names say press.
 - A token name whose size is on another scale than most sizes, such as medium where most say m.
@@ -244,6 +246,8 @@ More readings of the library:
 
 - **Annotated like its family.** A tab with no Accessibility annotation when almost every other tab has one.
 - **Nested properties within reach.** A badge inside a card whose own properties don't show in the card's properties panel, when most nested components show theirs. An agent can only set what the panel shows.
+- **A property that offers a choice.** A `Type` property whose one option is `Default` asks a question with one answer: remove it and keep what it draws.
+- **An option that changes something.** A `State` whose `Focus` draws exactly as `Default` does, on every variant the two make: remove it, or make it draw differently. It's judged only where the capture holds everything a variant draws with, so a component with a colour no variable or style holds, a fixed text, artwork, a picture or a fixed size no variable holds is left out rather than guessed at, and a capture that doesn't record how far each layer is turned waits for a fresh read.
 - **A property says what it drives.** The properties panel is all an agent sees of a component, so `showExtra` driving a layer called Dot is flagged.
 - **Components no product uses.** One your code builds that no product's code uses, read from the contracts' catalog. Your control center's own pages don't count as a product.
 - **Components nothing uses.** One that isn't placed on any page of your file and that no other component holds. It's for someone to check, never removed.
