@@ -51,11 +51,13 @@ test('memory: two readings over the line end the run, one does not', async () =>
   assert.match(said[0], /ran short of memory \(3\.8 of the 4\.0 GB/);
 });
 
+// The watcher's line (128 MB) is set far under Node's own (1 GB): close to Node's limit its collector runs without end
+// and the watcher could wait a minute for its turn (it did on GitHub's Windows runners).
 test('memory: a run that fills its memory says so plainly instead of a native stack', () => {
   const code = `import { watchMemory } from ${JSON.stringify(pathToFileURL(join(LIB, 'a11y-check.mjs')).href)};
-watchMemory({ every: 10 });
-const keep = []; const grow = () => { for (let i = 0; i < 20; i++) keep.push('x'.repeat(10000) + i); setTimeout(grow, 1); }; grow();`;
-  const r = spawnSync(process.execPath, ['--max-old-space-size=96', '--input-type=module', '-e', code], { encoding: 'utf8', timeout: 60000 });
+watchMemory({ every: 10, limit: 128 * 1024 ** 2 });
+const keep = []; const grow = () => { keep.push(Array.from({ length: 100000 }, (_, i) => ({ i }))); setTimeout(grow, 1); }; grow();`;
+  const r = spawnSync(process.execPath, ['--max-old-space-size=1024', '--input-type=module', '-e', code], { encoding: 'utf8', timeout: 60000 });
   assert.equal(r.status, 0, r.stderr.slice(-500));
   assert.match(r.stdout, /⏭ {2}\[a11y\] skipped - Node ran short of memory .*--max-old-space-size=8192/);
   assert.doesNotMatch(r.stderr, /FATAL ERROR/);
