@@ -1,6 +1,6 @@
 // Every contrast failure as a swap to review before a colour fix runs (contrast-swaps.mjs): its pair named by the
 // system's tokens, read in the browser or from Figma, and a proposal that is always a colour the system already has:
-// as it is first, at an opacity only when none passes as it is, another component's own only when nothing else passes,
+// for the same job, at the opacity that keeps its look, another component's own only when nothing else passes,
 // marked as borrowed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,17 +46,17 @@ test("a token made for another component is offered only last, and marked as bor
   assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Chip' }).borrowed, undefined);
 });
 
-test("with none of its role passing, another of the system's colours is proposed: a primitive before another job's token", () => {
+test("with none of its role passing, a raw colour of the system is proposed, and another job's token never is", () => {
   const p = { Light: { 'text/secondary': '#999999', 'border/strong': '#111111', 'grey/900': '#1a1a1a', 'surface/page': '#ffffff' } };
   const fix = nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p });
   assert.equal(fix.token, 'grey/900');
-  assert.equal(fix.rank, 'system');
+  assert.equal(fix.rank, 'primitive');
   const words = fixWords(fix, { failing: 'text/secondary' });
-  assert.match(words, /^use grey\/900 in place of text\/secondary/);
+  assert.match(words, /^use grey\/900 at \d+% in place of text\/secondary/);
   assert.doesNotMatch(words, /#[0-9a-f]{3,6}/i, 'never a new value');
-  // With no primitive, another job's semantic token still beats asking for a colour.
+  // With no raw colour, a border's token is not a text colour: nothing passes, and it is said.
   delete p.Light['grey/900'];
-  assert.equal(nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p }).token, 'border/strong');
+  assert.equal(nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p }).gap, true);
 });
 
 test('a colour read in the browser is named by the token that holds it in that theme, one named for the job first', () => {
@@ -98,7 +98,7 @@ test('findings that share a pair are one swap, with the contrast now and after i
   assert.equal(r.wcag, '1.4.3');
   assert.deepEqual(Object.keys(r.contrast), ['Light', 'Dark']);
   assert.ok(r.contrast.Light < 4.5 && r.contrast.Dark < 4.5);
-  assert.deepEqual(r.proposed, { token: 'text/strong', rank: 'role' });
+  assert.deepEqual(r.proposed, { token: 'text/primary', rank: 'role', opacity: 0.6 });
   assert.ok(r.after.Light >= 4.5 && r.after.Dark >= 4.5);
   assert.deepEqual(r.reaches, ['Badge', 'Card']);
   assert.equal(r.count, 3);
@@ -138,7 +138,7 @@ test('the Figma colour pairs come as swaps too, named by their variables', () =>
   assert.equal(f.useRank, 'role');
   const [r] = swapRows(figmaFindings(found), { palette, components });
   assert.equal(r.now.token, 'text/secondary');
-  assert.equal(r.proposed.token, 'text/strong');
+  assert.equal(r.proposed.token, 'text/primary');
   assert.deepEqual(r.reaches, ['Badge']);
 });
 

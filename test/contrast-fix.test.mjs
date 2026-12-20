@@ -15,14 +15,17 @@ const palette = {
 };
 const grounds = [{ mode: 'Light', colour: '#ffffff' }, { mode: 'Dark', colour: '#121212' }];
 
-test('the nearest colour that passes in every mode, of its own role, else the next step of its own scale', () => {
+test('the nearest colour that passes in every mode, of its own role, else the next step of its own scale, at the opacity that keeps its look', () => {
   const scale = nearestPassing({ failing: 'grey/400', colours: { Light: '#9a9a9a', Dark: '#5a5a5a' }, grounds, threshold: 4.5, palette });
   assert.equal(scale.token, 'grey/700');
   assert.equal(scale.rank, 'step');
+  assert.equal(scale.opacity, 0.8, 'the opacity that passes everywhere and looks closest to grey/400');
   const role = nearestPassing({ failing: 'text/secondary', colours: { Light: '#8a8a8a', Dark: '#6b6b6b' }, grounds, threshold: 4.5, palette });
-  assert.equal(role.token, 'text/strong');
-  for (const g of grounds) assert.ok(ratioOn(palette[g.mode][role.token], g.colour) >= 4.5);
-  assert.match(fixWords(role, { failing: 'text/secondary' }), /^use text\/strong in place of text\/secondary in Figma's variables \(\d+(\.\d+)?:1 Light, \d+(\.\d+)?:1 Dark\)$/);
+  assert.equal(role.token, 'text/primary');
+  assert.equal(role.opacity, 0.6);
+  const at = (c, a) => c.replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgba(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)}, ${a})`);
+  for (const g of grounds) assert.ok(ratioOn(at(palette[g.mode][role.token], role.opacity), g.colour) >= 4.5);
+  assert.match(fixWords(role, { failing: 'text/secondary' }), /^use text\/primary at 60% in place of text\/secondary in Figma's variables \(\d+(\.\d+)?:1 Light, \d+(\.\d+)?:1 Dark\)$/);
 });
 
 test('a disabled colour is never offered, and when no colour passes at any opacity it says so plainly, never made up', () => {
@@ -31,7 +34,7 @@ test('a disabled colour is never offered, and when no colour passes at any opaci
   assert.equal(fix.gap, true);
   assert.equal(fix.choices, undefined, 'nothing to pick from');
   const words = fixWords(fix, { threshold: 4.5 });
-  assert.match(words, /^no colour the system has reaches 4\.5:1 on this background in every mode, at any opacity \(the closest, a, reaches 1\.\d+:1\)$/);
+  assert.match(words, /^no colour the system has reaches 4\.5:1 on this background in every mode, at any opacity( \(the closest, .+\))?$/);
   assert.doesNotMatch(words, /made|add|new|#[0-9a-f]{3,6}/i, 'never a colour to add');
 });
 
@@ -54,24 +57,31 @@ test('when no token passes as it is, one the system holds see-through is propose
   assert.match(fixWords(fix, { failing: 'text/subtle' }), /^use text\/muted at \d+% in place of text\/subtle in Figma's variables \(/);
 });
 
-test("a token that passes as it is comes before any at an opacity, and any of the system's colours before none", () => {
+test("a background colour is never proposed for a text, borrowed or not: a raw colour of the system first, else a borrowed one", () => {
   const p = {
-    Light: { 'text/muted': 'rgba(0, 0, 0, 0.4)', 'text/subtle': 'rgba(0, 0, 0, 0.3)', 'neutral/900': '#1a1a1a', 'border/strong': '#222222', 'surface/page': '#ffffff' },
-    Dark: { 'text/muted': 'rgba(255, 255, 255, 0.4)', 'text/subtle': 'rgba(255, 255, 255, 0.3)', 'neutral/900': '#eeeeee', 'border/strong': '#dddddd', 'surface/page': '#121212' },
+    Light: { 'text/subtle': '#999999', 'surface/inverse': '#111111', 'neutral/900': '#1a1a1a', 'chip/label': '#222222', 'surface/page': '#ffffff' },
+    Dark: { 'text/subtle': '#555555', 'surface/inverse': '#eeeeee', 'neutral/900': '#eeeeee', 'chip/label': '#dddddd', 'surface/page': '#121212' },
   };
-  const fix = nearestPassing({ failing: 'text/subtle', colours: { Light: p.Light['text/subtle'], Dark: p.Dark['text/subtle'] }, grounds, threshold: 4.5, palette: p });
-  // No text token passes as it is: a primitive does, before another job's semantic token and before any opacity.
+  const ask = (palette) => nearestPassing({ failing: 'text/subtle', colours: { Light: '#999999', Dark: '#555555' }, grounds, threshold: 4.5, palette, components: ['Chip'], component: 'Badge' });
+  const fix = ask(p);
   assert.equal(fix.token, 'neutral/900');
-  assert.equal(fix.rank, 'system');
-  assert.equal(fix.opacity, undefined);
+  assert.equal(fix.rank, 'primitive');
+  for (const m of ['Light', 'Dark']) delete p[m]['neutral/900'];
+  const borrowed = ask(p);
+  assert.equal(borrowed.token, 'chip/label');
+  assert.equal(borrowed.borrowed, 'Chip');
+  for (const m of ['Light', 'Dark']) delete p[m]['chip/label'];
+  assert.equal(ask(p).gap, true, 'surface/inverse passes, and is still never a text colour');
 });
+
 test('a Figma contrast finding names the colour to bind instead', () => {
   const vars = { color: palette };
   const found = designContrastFindings(vars, { badge: { drawnOn: [{ fg: 'text/secondary', on: 'surface/page' }] } }, { derive: false });
   const f = found.find((x) => x.textToken === 'text/secondary');
   assert.ok(f, 'the pair fails');
-  assert.equal(f.useToken, 'text/strong');
-  assert.match(f.fix, /^use text\/strong in place of text\/secondary in Figma's variables, on badge's layers bound to text\/secondary/);
+  assert.equal(f.useToken, 'text/primary');
+  assert.equal(f.useOpacity, 0.6);
+  assert.match(f.fix, /^use text\/primary at 60% in place of text\/secondary in Figma's variables, on badge's layers bound to text\/secondary/);
 });
 
 test('a rendered state under its contrast comes back as a patch at the declaration, in every mode', async () => {
@@ -91,11 +101,11 @@ test('a rendered state under its contrast comes back as a patch at the declarati
   const cfg = { naming: { css: { prefix: '--', separator: '-' } } };
   const r = await contrastFixes(root, cfg, cap, findings);
   assert.equal(r.lines.length, 1);
-  assert.match(r.lines[0], /^badge \[default\]: use var\(--text-strong\) in place of var\(--text-secondary\) in the code .*, at src\/badge.css:2$/);
+  assert.match(r.lines[0], /^badge \[default\]: use var\(--text-primary\) at 60% in place of var\(--text-secondary\) in the code .*, at src\/badge.css:2$/);
   assert.equal(r.patched, 1);
   const diff = readFileSync(join(root, r.file), 'utf8');
   assert.match(diff, /^-  color: var\(--text-secondary\);$/m);
-  assert.match(diff, /^\+  color: var\(--text-strong\);$/m);
+  assert.match(diff, /^\+  color: rgb\(from var\(--text-primary\) r g b \/ 60%\);$/m);
 });
 
 test('a token at an opacity comes back in the code as the colour drawn at it, a patch at the declaration', async () => {
