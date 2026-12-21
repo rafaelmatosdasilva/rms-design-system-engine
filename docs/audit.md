@@ -373,7 +373,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 
 ### Each value, patch, loop, token file and behaviour check
 
-Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop, your own token files against the token format, and behaviour an installed library gives.
+Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format, and behaviour an installed library gives.
 
 - A patch handed back that does not apply to the code as it is now, held back with why.
 - A patch handed back that applies but leaves what it was for in place, held back with why.
@@ -387,6 +387,8 @@ Five of the lines above are many checks, each tested on its own with a mistake p
 - A shadow written out by hand, with the token that holds it when one does.
 - A media query width that is none of the theme's breakpoints, with the nearest one.
 - A CSS variable that comes back to itself through var(), said in the census of the file it starts in.
+- A component's custom property set from one made for another job, said in the census of its file with the token of its own job that holds the same value.
+- A component's custom property set from one made for another job (a label at a background colour), in the theme, a mode or its own styles, with each file and line.
 - A loop of CSS variables across the theme and a mode laid over it, with each file and line.
 - A token file that names a token or group with a character the token format keeps for references.
 - A token file that uses a property the token format reserves for something else, such as an unknown $ name.
