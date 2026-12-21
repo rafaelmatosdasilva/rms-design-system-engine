@@ -177,11 +177,13 @@ its first step, and the job that adds up the results counts that as a failure. O
 and the README's tests badge, red for the macOS Playwright job alone.
 
 - `.github/workflows/rerun-unstarted.yml` reads each failed run of the suite, on Ubuntu and on Windows (`lib/unstarted.mjs`).
-- When every job that ran passed, and the only red is a job with no step run, the failed jobs run again, once.
+- When every job that ran passed, and the only red is a job with no step run, the failed jobs run again: up to four
+  attempts in all, and before each try after the second it waits ten minutes. Once was not enough on 21 December 2026,
+  when GitHub was short of macOS arm64 machines and the macOS Playwright job got none on two tries in a row.
 - The same holds for a job cut off from the internet while it was being set up: it failed in GitHub's own setup or in an
   action's `uses:` step, and its log says the network failed (apt's "Connection failed", curl's "Could not resolve host",
   npm's `ECONNRESET`). A step of ours that fails is still a result, whatever its log says.
-- A job that ran and failed is a result, and is never run again here. A run that still gets no machine on its second
+- A job that ran and failed is a result, and is never run again here. A run that still gets no machine on its fourth
   attempt stays red, and the main-red watcher above counts it.
 
 ## Coding standards
