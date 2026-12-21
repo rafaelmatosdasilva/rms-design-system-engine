@@ -8,8 +8,8 @@ version: 2
 # The engine has no runtime dependencies and `package.json` declares none. The test tools install from their own
 # committed lockfiles under `test/`, and those are watched too: a security advisory against one of them counts against
 # the repository's OpenSSF Scorecard (Vulnerabilities) as much as one in the engine would. A security fix is opened at
-# once, whatever the schedule, and on its own. The daily version updates are three grouped pull requests, one for each
-# kind of folder below, an hour apart: one pull request a folder, all at 07:00, was up to fifteen at once, each starting
+# once, whatever the schedule, and on its own. The weekly version updates are grouped pull requests, the frameworks by family
+# and each other kind of folder on its own, apart in time: one pull request a folder, all at 07:00, was up to fifteen at once, each starting
 # some seventeen jobs against the twenty GitHub runs at a time, and every pull request opened that morning waited ten to
 # twenty minutes for a machine (30 November 2026). Each still runs every check; a group that fails is read for the
 # package that broke it, as a batch is. Every Dependabot pull request turns on auto-merge (dependabot-auto-merge.yml), so it merges
@@ -40,29 +40,96 @@ updates:
   # of its own, beside Next 15, as Storybook 11 is beside Storybook 10), and React 19 came to Create React App with a lock file npm ci refused (proven now in a folder of its own too, beside React 18). A new ESLint major changes which rules are recommended, and the engine's
   # code is held to them: the owner's call, with the fixes it asks for (ESLint 10 was). Svelte is parked (the owner's
   # decision, 20 November 2026): its folder keeps its fixes, and nothing asks about its majors.
+  # The frameworks are four pull requests by family, a quarter of an hour apart, not one across all fourteen folders:
+  # one folder's lock file that CI's npm ci refused held every other folder's bump with it, three Mondays of four
+  # (#835, #884, #1100, December 2026, each the Create React App folders). A lock file Dependabot writes that CI's npm
+  # refuses is written again by .github/workflows/dependabot-lockfiles.yml, so the pull request moves on by itself.
   - package-ecosystem: npm
     directories:
-      - /test/.lint-tools
-      - /test/.nuxt-tools
-      - /test/.vue-tools
-      - /test/.vue-cli-tools
       - /test/.react-tools
       - /test/.next-tools
       - /test/.next16-tools
       - /test/.cra-tools
       - /test/.cra19-tools
-      - /test/.storybook-tools
-      - /test/.storybook11-tools
-      - /test/.angular-tools
-      - /test/.lit-tools
-      - /test/.svelte-tools
     schedule:
       interval: weekly
       day: monday
       time: '07:00'
       timezone: Etc/UTC
     groups:
-      framework-tools:
+      react-apps:
+        patterns:
+          - '*'
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+    open-pull-requests-limit: 5
+    labels:
+      - 'release: patch'
+      - 'after: nothing'
+    commit-message:
+      prefix: test-tools
+  - package-ecosystem: npm
+    directories:
+      - /test/.vue-tools
+      - /test/.nuxt-tools
+      - /test/.vue-cli-tools
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:15'
+      timezone: Etc/UTC
+    groups:
+      vue-apps:
+        patterns:
+          - '*'
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+    open-pull-requests-limit: 5
+    labels:
+      - 'release: patch'
+      - 'after: nothing'
+    commit-message:
+      prefix: test-tools
+  - package-ecosystem: npm
+    directories:
+      - /test/.storybook-tools
+      - /test/.storybook11-tools
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:30'
+      timezone: Etc/UTC
+    groups:
+      storybook-tools:
+        patterns:
+          - '*'
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+    open-pull-requests-limit: 5
+    labels:
+      - 'release: patch'
+      - 'after: nothing'
+    commit-message:
+      prefix: test-tools
+  - package-ecosystem: npm
+    directories:
+      - /test/.angular-tools
+      - /test/.lit-tools
+      - /test/.svelte-tools
+      - /test/.lint-tools
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:45'
+      timezone: Etc/UTC
+    groups:
+      other-frameworks:
         patterns:
           - '*'
     ignore:
