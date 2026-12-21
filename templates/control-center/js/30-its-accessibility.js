@@ -626,7 +626,7 @@
   // A token in the name of whoever acts: a developer reads the code's variable for a Figma variable the code holds.
   function pairName(t, dev) {
     if (!t || !dev || TOKEN_INFO[t]) return t;
-    var hit = Object.keys(TOKEN_INFO).filter(function (v) { return TOKEN_INFO[v].figma === t; })[0];
+    var hit = Object.keys(TOKEN_INFO).filter(function (v) { return TOKEN_INFO[v].figma === t; })[0] || ((DATA.allVars || []).filter(function (v) { return v.figma === t; })[0] || {}).var;
     return hit || t;
   }
   var pairPill = function (t, dev) { return t ? namePill(pairName(t, dev)) : ''; };
