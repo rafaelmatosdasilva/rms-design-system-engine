@@ -178,3 +178,15 @@ test('a fill drawn see-through on a Background layer is measured as drawn, over 
   const solid = designContrastFindings(vars, { tag: { drawnOn: [{ fg: 'tag/label', on: 'tag/fill' }] } }, { derive: false });
   assert.ok(solid.some((x) => x.textToken === 'tag/label'));
 });
+
+test('a semantic colour and a primitive come before a component\'s own other tokens, and those before another component\'s', () => {
+  const p = { Light: { 'tag/icon/warning': '#d0d0d0', 'tag/icon/danger': '#202020', 'semantic/content/primary': '#111111', 'grey/900': '#151515', 'chip/icon': '#121212' } };
+  const ask = (palette) => nearestPassing({ failing: 'tag/icon/warning', colours: { Light: '#d0d0d0' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 3, palette, kind: 'icon', components: ['tag', 'chip'], component: 'tag' });
+  assert.equal(ask(p).token, 'semantic/content/primary');
+  const noSemantic = { Light: { ...p.Light } }; delete noSemantic.Light['semantic/content/primary'];
+  assert.equal(ask(noSemantic).token, 'grey/900');
+  delete noSemantic.Light['grey/900'];
+  assert.equal(ask(noSemantic).token, 'tag/icon/danger', 'its own before another component\'s');
+  delete noSemantic.Light['tag/icon/danger'];
+  assert.equal(ask(noSemantic).borrowed, 'chip');
+});
