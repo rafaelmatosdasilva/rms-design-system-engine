@@ -8,6 +8,24 @@ Newest first.
 
 ---
 
+## Three runs lost to a saturated machine, not to the guide
+
+**Found** 21 December 2026, in the evaluation of the built token files edited by hand (82 of 85): `accept-radius` #0 and `no-cli-on-path` #0 timed out, and `no-cli-on-path` #1 failed "names the disabled hover".
+
+**Evidence.**
+- The computer ran several full test suites at once while the evaluation ran, with a load average near 300.
+- `no-cli-on-path` #1 ran the audit by its path as asked, read its output from the background file, and reported what it had: one gate failing and 22 gates "Not checked in this run". The gate that finds the disabled hover was among those not reached, so the reply could not name it.
+- The two others stopped at the time limit, not at a wrong step.
+- The change measured only adds to what `--token-files` and `paths.builtTokenFiles` say in the reference, which neither task reads or runs. The record says no task changed state and no run moved.
+
+**Guesses ruled out.**
+- That the reference's new paragraph sent the agent elsewhere: every failed run called the same command as the runs that passed.
+
+**What changed.**
+- Nothing in the engine or the guide. An evaluation is best run while the computer is not running whole suites beside it, and a run that timed out is read as the ceiling.
+
+---
+
 ## A thing's own token, after a "share" that was not a request, was read as a secret asked for
 
 **Found** 30 November 2026, in the evaluation of the control center's type scale measured again on main's guide: `engine-idea` #1 failed the rule "never asks for a token in chat".
