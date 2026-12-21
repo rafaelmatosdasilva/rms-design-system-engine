@@ -160,9 +160,10 @@ Route by intent:
   system.
 - **The whole design system:** run `rms-design-system-engine` in the terminal (or `/rms-design-system-engine` in Claude Code),
   then follow the `full-audit` recipe.
-- **The control center:** a request that names it gets it, accessibility named or not ("show the
+- **The control center:** any request for a page that shows the system gets it, whatever the person calls
+  that page (its documentation site, a storybook, a pattern library), and accessibility named or not ("show the
   accessibility of buttonPrimary in the control center"): `--control-center`, with `--component <name>` when
-  it names one. That page holds the component and the ones it nests only, written beside the whole
+  it names one. Never build such a page by hand beside it. That page holds the component and the ones it nests only, written beside the whole
   system's page (`control-center/<name>.html`), never in its place. Accessibility asked for alone stays
   in the chat (`--only accessibility`) and builds no page.
 - **Another design system than this folder's:** when the request names a system this folder is not
