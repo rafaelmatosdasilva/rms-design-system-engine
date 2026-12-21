@@ -84,7 +84,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[48 deterministic checks](audit.md#what-it-finds)
+[49 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -100,6 +100,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
+- Finds the token files your build writes that were edited by hand, each value with its line, the value the source gives and the source line to change instead.
 - A health number per area on the control center's Status page.
 
 **In your apps' code**

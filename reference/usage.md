@@ -88,7 +88,7 @@ rms-design-system-engine --figma-undo                    # what the way back fro
 rms-design-system-engine --spec "a tag like the chip"     # the spec of a new component built in Figma like one the system has: only its variables, components and names; what it cannot ground is a question (--ops adds the steps; --shared binds the shared variables; --figma-build <name> writes the Figma script)
 rms-design-system-engine --hygiene                       # list every Figma file hygiene finding: values with no variable or style, detached instances, no auto layout, no description, variables bound outside their scope or left on all scopes (the first 15 show on every run)
 rms-design-system-engine --census                        # every value written by hand in the project's styles (colours, spacing, radii, font sizes, durations, layers, shadows), each with its line and the token to use, the files that guess most first; keeps the count in design-system-engine-census.json so it only falls (exits 1 when a file has more than it); --census --all lists every line; --census --fix writes the patch for the values a token holds exactly (handback/hand-written-values.diff), for a person to apply
-rms-design-system-engine --token-files                   # the team's own token files against the W3C token format (DTCG 2025.10), each break with its file, line and section (advice)
+rms-design-system-engine --token-files                   # the team's own token files against the W3C token format (DTCG 2025.10), each break with its file, line and section, and the built token files edited by hand (advice)
 rms-design-system-engine --change-reach                  # how far a change to the tokens reaches: the theme at the base (--base <ref>, else the branch's, else the last commit) beside the theme as it is, each brand by each mode resolved with every var() followed, how many of those sets a value moved in, and its kind (a name added, renamed or removed, or a variation: announce it and version it; a value every variation inherits: test each combination it reaches; one variation's own values: as usual); keeps each change's kind and says when most add or rename names (the alias layer is unfinished); --markdown <file> writes it for a pull request; --judge-change says it first. Counted, never a model, always exits 0
 rms-design-system-engine --prune                         # list prune candidates: deprecated tokens, single-option variants, single-use components (totals show on every run)
 rms-design-system-engine --duplication                   # list DS names restated by hand-maintained surfaces (opt-in via ds-config duplication.surfaces; totals show on every run)
@@ -2553,6 +2553,18 @@ the code and each JSON file holding `$value` in a `tokens` folder, never the eng
 names them instead. They are read together, so a reference may point into another file. Only the finished version is
 read: a colour written as text, the draft's shape, is a finding. It is advice and exits 0. Every full audit prints the
 totals (`🧾`); `"tokenFiles": false` in `ds-config.json` leaves that line, and the Rules page's row, out.
+
+The same command then reads the token files a build writes from that source (`built-token-check.mjs`): every file a
+Style Dictionary configuration writes (its `buildPath` and `destination`, its `source` read as the source too, DTCG or
+the older shape with `value`), and every CSS, SCSS or Less file whose first lines say it was generated, only those git
+tracks; `paths.builtTokenFiles` names them instead. Each value is matched to its source token by name, whatever prefix
+the build put before every name, and compared as a value (`#0066FF` is `rgb(0 102 255)`, `1rem` is `16px`). One the
+source does not give, in any of its files, is a hand edit the next build erases: said with the built file, its line,
+the value written, the value the source gives and the source file and line to change instead. A name no source token
+has, a computed value, a composite and an alias built as an alias are left alone; the engine's own exports are never
+read. Every full audit prints the total (`🧾`), and `"tokenFiles": false` leaves it out too. When `--export-tokens`
+refuses to write over a file it wrote that was changed by hand since, it names each changed value with its line and
+the value the export writes there.
 
 #### Every check tested with a planted mistake
 
