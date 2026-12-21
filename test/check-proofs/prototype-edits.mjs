@@ -241,6 +241,10 @@ export const proofs = {
     planted: () => additionsOf({ file: 'src/Chip.vue', before: CHIP, after: CHIP.replace("['s', 'l']", "['s', 'l', 'xl']"), cfg, root: project() }),
     clean: () => additionsOf({ file: 'src/Chip.vue', before: CHIP, after: CHIP.replace("default: 's'", "default: 'l'"), cfg, root: project() }),
   },
+  'sign-off.mjs:component': {
+    planted: () => additionsOf({ file: 'src/Badge.vue', before: '', after: `<template><span class="badge"><slot /></span></template>\n${CHIP}`, cfg, root: project() }),
+    clean: () => additionsOf({ file: 'src/Badge.vue', before: '', after: '<template><Chip size="s" /></template>\n', cfg, root: project() }),
+  },
   'sign-off.mjs:value': {
     planted: () => valueChangesOf({ file: 'src/theme.css', before: THEME, after: THEME.replace('#eeeeee', '#dddddd'), cfg, root: project() }),
     clean: () => valueChangesOf({ file: 'src/theme.css', before: THEME, after: THEME, cfg, root: project() }),

@@ -1017,6 +1017,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that styles a plain element by hand as one of the system's declared primitives.
 - An edit that adds a token the theme did not declare, held for a person to sign it off.
 - An edit that gives a component an option its contract does not have, held for a person to sign it off.
+- An edit that adds a new component where the system keeps its components, held for a sign-off beside the components that overlap it and the states its kind owes.
 - An edit that changes the value of a token the theme already declares, held for a sign-off.
 - A sign-off by the same agent session that made the change is refused.
 - A sign-off that gives an agent's name where a person's name goes is refused.
@@ -1024,7 +1025,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A sign-off that names no reviewer at all is refused.
 - The guard denies an agent's edit that changes a shared token's value and records it as held.
 - The guard denies an edit that brings a colour into the theme that no token or Figma variable holds.
-- The guard denies an edit that adds a token or a component option until a named person signs it off.
+- The guard denies an edit that adds a token, a component option or a new component until a named person signs it off.
 - The guard denies a hand edit of a Figma snapshot, which would fake a refresh.
 - The guard denies a shell command that writes over a Figma snapshot.
 - The guard asks before an agent edits ds-config.json, the project's parity setup.
