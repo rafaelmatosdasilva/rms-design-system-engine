@@ -1273,7 +1273,7 @@ test('an accessibility finding goes to Accessibility, a difference from Figma to
   assert.deepEqual(parity.map((x) => x.check), ['Structure', 'Token layering']);
   assert.deepEqual(a11y.map((x) => x.check), ['State contrast']);
   const html = templateText();
-  assert.match(html, /add\(x\.wcag \|\| \(contrast \? 'WCAG 1\.4\.3 Contrast \(Minimum\) \(AA\)' : ''\), 'todo'/, 'the Accessibility area lists what to fix, under its criterion');
+  assert.match(html, /var label = x\.wcag \|\| \(contrast \? 'WCAG 1\.4\.3 Contrast \(Minimum\) \(AA\)' : ''\);\s*add\(label, 'todo'/, 'the Accessibility area lists what to fix, under its criterion');
   assert.match(html, /if \(AREA_STATE\[a\[0\]\]\) return \{ v: a\[0\], label: a\[1\], state: states\[AREA_STATE\[a\[0\]\]\] \};/, 'Parity, Accessibility and Documentation tabs carry their Status state, from componentStates');
   assert.match(html, /if \(o\.icon\) text = WARN_SVG \+ text;/, 'the page\'s own warning mark before the label');
   assert.match(html, /n \+= \(c\.a11yFindings \|\| \[\]\)\.length/, 'counting what the audit found with what the browser check found');

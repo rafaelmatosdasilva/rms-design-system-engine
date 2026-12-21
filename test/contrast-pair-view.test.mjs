@@ -48,8 +48,8 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
       const m = document.querySelector('#cc-row-panel:not([hidden])'); if (!m) return null;
       const cards = [...m.querySelectorAll('.pg-inspect')].filter((k) => k.querySelector('.cc-pair-names'));
       const todo = [...m.querySelectorAll('.pg-inspect')].find((k) => k.querySelector('.pg-inspect-head')?.textContent.trim() === 'What to do');
-      return { heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()), todo: todo ? [...todo.querySelectorAll('code.cc-name')].map((n) => n.textContent) : null, cards: cards.map((k) => ({
-        head: k.querySelector('.pg-inspect-head').textContent.trim(),
+      return { heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()), todo: todo ? [...todo.querySelectorAll('code.cc-name')].map((n) => n.textContent) : null, links: todo ? [...todo.querySelectorAll('[data-pair-open]')].map((b) => b.textContent) : [], cards: cards.map((k) => ({
+        head: k.querySelector('.pg-inspect-head').textContent.trim(), open: k.querySelector('details.cc-pair-acc').open,
         names: [...k.querySelectorAll('.cc-pair-names code.cc-name')].map((n) => n.textContent),
         modes: [...k.querySelectorAll('.cc-pair-mode')].map((md) => ({ mode: md.querySelector('.cc-pair-mode-name').textContent,
           tiles: [...md.querySelectorAll('.cc-pair-tile')].map((x) => [getComputedStyle(x.firstElementChild).color, getComputedStyle(x).backgroundColor]),
@@ -61,7 +61,15 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
     assert.ok(seen, 'its panel opened');
     assert.equal(seen.heads[0], 'What to do', 'What to do still leads');
     assert.deepEqual(seen.todo, ['text/strong/color', 'text/default/color'], 'a designer\'s task names Figma\'s variables');
+    // A colour pair Figma found is the designer's, even where the browser measured it too.
+    assert.equal(await run(`${row}.cells[3].textContent.trim()`), 'A designer, in Figma');
     assert.equal(seen.cards.length, 1);
+    // The pairs come right under What to do, the task's number after them.
+    assert.deepEqual(seen.heads.slice(0, 3), ['What to do', 'Failing pair', 'Task nr']);
+    // Its pictures fold under its names, and What to do's line links to it and opens them.
+    assert.equal(seen.cards[0].open, false, 'folded at first');
+    assert.deepEqual(seen.links, ['See failing pair']);
+    assert.equal(await run(`(async () => { document.querySelector('#cc-row-panel [data-pair-open]').click(); await new Promise((r) => setTimeout(r, 100)); return document.querySelector('#cc-row-panel #cc-pair-0').open; })()`), true);
     const [card] = seen.cards;
     assert.equal(card.head, 'Failing pair');
     assert.deepEqual(card.names, ['text/default/color', 'surface/base/color']);
@@ -97,6 +105,7 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
     const dev = await run(open);
     assert.deepEqual(dev.todo, ['--hb-text-strong', '--hb-text-default'], 'a developer\'s task names the code\'s variables');
+    assert.equal(await run(`${row}.cells[3].textContent.trim()`), 'A developer, in the code');
     assert.deepEqual(dev.cards[0].use, ['Use --hb-text-strong at 65%']);
     assert.deepEqual(errors, []);
     close();

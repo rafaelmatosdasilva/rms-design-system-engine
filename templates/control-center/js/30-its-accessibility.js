@@ -85,7 +85,7 @@
       // A contrast task names each token as the person who acts names it, as its pairs below do (pairNamesIn).
       var todo = x.todo ? doWhat(x.todo) : '';
       var label = x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : '');
-      add(label, 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', todo ? pillNamesIn(PAIR_KINDS[scOfLabel(label)] ? pairNamesIn(todo, pairDev({ who: who })) : todo) : '', who, x.new);
+      add(label, 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', todo ? pillNamesIn(PAIR_KINDS[scOfLabel(label)] ? pairNamesIn(todo, pairDev({ who: who })) : todo) + pairMark(x.pair) : '', who, x.new);
     });
     if (ran) ch.issues.forEach(function (i) { add(i.wcag, 'todo', onWhat(c, i.title + '.') + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]); });
     var stat = {};
@@ -646,6 +646,9 @@
   var modeWord = function (m) { return String(m).replace(/^\w/, function (k) { return k.toUpperCase(); }); };
   // One card a pair: the pair's tokens, then each mode now and after, then the token to use. Its head counts the pairs
   // when there are several, since a head's label face would turn a token's name to capitals.
+  // Each card's names and the token to use stay in sight, and its pictures fold under the names (the page's own
+  // accordion, cc-acc), so several pairs read as a list first (the owner's, 21 December 2026).
+  var pairKey = function (fg, bg) { return fg + '|' + bg; };
   function pairCard(x, i, all, dev) {
     var now = x.now.token ? pairPill(x.now.token, dev) : namePill(x.now.value || ''), on = x.on.token ? pairPill(x.on.token, dev) : namePill(x.on.value || '');
     var modes = Object.keys(x.colours || {});
@@ -658,9 +661,27 @@
     var use = x.proposed
       ? '<p class="cc-pair-use">Use ' + pairPill(x.proposed.token, dev) + (x.proposed.opacity != null ? ' at ' + Math.round(x.proposed.opacity * 100) + '%' : '') + '</p>' + (x.proposed.borrowed ? '<p class="cc-pair-use">Borrowed from ' + namePill(x.proposed.borrowed) + '</p>' : '')
       : '<p class="cc-pair-use">No colour the system has passes here, at any opacity.</p>';
-    return panelCard(all.length > 1 ? 'Failing pair ' + (i + 1) + ' of ' + all.length : 'Failing pair', '<p class="cc-pair-names">' + now + ' on ' + on + '</p><div class="cc-pair">' + rows + '</div>' + use);
+    return panelCard(pairTitle(i, all.length), '<details class="cc-acc cc-pair-acc" id="cc-pair-' + i + '"><summary><span class="cc-pair-names">' + now + ' on ' + on + '</span><span class="cc-acc-mark" aria-hidden="true"></span></summary><div class="cc-pair">' + rows + '</div></details>' + use);
   }
+  var pairTitle = function (i, n) { return n > 1 ? 'Failing pair ' + (i + 1) + ' of ' + n : 'Failing pair'; };
   function contrastPairCards(comp, r) { var dev = pairDev(r); return pairsOf(comp, r).map(function (x, i, all) { return pairCard(x, i, all, dev); }).join(''); }
+  // A What to do line about one pair says so where it ends: a mark (pairMark) the panel turns into a link to that
+  // pair's card (pairLinks), which opens its pictures. A line whose pair has no card keeps no mark.
+  var pairMark = function (pair) { return pair && pair.length === 2 ? '<span class="cc-pair-at" data-pair="' + esc(pairKey(pair[0], pair[1])) + '"></span>' : ''; };
+  function pairLinks(html, comp, r) {
+    var all = pairsOf(comp, r), at = {};
+    all.forEach(function (x, i) { if (x.now.token && x.on.token) at[pairKey(x.now.token, x.on.token)] = i; });
+    return String(html || '').replace(/<span class="cc-pair-at" data-pair="([^"]*)"><\/span>/g, function (m, key) {
+      var i = at[unescapeHTML(key)];
+      return i == null ? '' : ' <button type="button" class="cc-btn cc-btn--text" data-pair-open="cc-pair-' + i + '">' + esc('See ' + pairTitle(i, all.length).toLowerCase().replace(/ of \d+$/, '')) + '</button>';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-pair-open]'); if (!b) return;
+    var box = b.closest('#cc-row-panel') || document, d = box.querySelector('#' + b.getAttribute('data-pair-open'));
+    if (!d) return;
+    d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); d.querySelector('summary').focus({ preventScroll: true });
+  });
   // A component's Accessibility area: the page's table limited to it, then what the page leaves out of its own rows.
   function a11yArea(box, c) {
     a11yTable(box, c.name);

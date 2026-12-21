@@ -292,10 +292,13 @@ var pgSelN = 0;
           (heard.apart.length ? '<ul class="pg-a11y-listed-list">' + heard.apart.map(function (l) { return '<li>' + esc(l.desc + ': the browser says "' + l.want + '" and ' + heard.reader + ' said "' + (l.said || 'nothing') + '"' + (l.why ? ', ' + l.why : '')) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
       }
       var open = r.its.filter(function (it) { return it.st !== 'done'; });
-      // Who acts: the code's when the code fails it (a role not stated in Figma beside it waits its turn), else the first
-      // finding's own, else how the criterion is known.
+      // Who acts: a designer for a colour pair Figma found (below), else the code's when the code fails it (a role not
+      // stated in Figma beside it waits its turn), else the first finding's own, else how the criterion is known.
       var failed = open.some(function (it) { return it.st === 'todo' && !it.who; });
-      var own = failed ? null : r.its.map(function (it) { return it.who; }).filter(Boolean)[0];
+      // A colour pair found in Figma's variables is the designer's to fix, even where the browser measured it too: the
+      // code's colours come from those variables (the owner's, 21 December 2026).
+      var fromFigma = COLOUR_SC.test(r.k.sc) ? open.filter(function (it) { return it.who === WHO.designer; }).map(function (it) { return it.who; })[0] : null;
+      var own = fromFigma || (failed ? null : r.its.map(function (it) { return it.who; }).filter(Boolean)[0]);
       // The people this criterion owes work to, each with their own steps: a finding can owe two of them a step each
       // (a colour pair picked in Figma, then used in the code), so one criterion becomes one row per person. A row
       // with nothing of its own keeps the single answer a11yWho gives.

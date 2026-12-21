@@ -1637,6 +1637,9 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .cc-pair-when { color: var(--cc-muted); }
 .cc-pair-ratio.is-fail { text-decoration: line-through; text-decoration-color: var(--cc-negative); }
 .cc-pair-to { color: var(--cc-muted); font-size: var(--cc-l); padding-bottom: calc(var(--cc-xs) * 1.5); }
-.cc-pair-names:not(#cc-none) { margin: 0 0 var(--cc-space-l); }
+.cc-pair-names:not(#cc-none) { margin: 0; }
 .cc-pair-use:not(#cc-none) { margin: var(--cc-space-l) 0 0; }
 .cc-pair-use + .cc-pair-use:not(#cc-none) { margin-top: var(--cc-space-xs); }
+/* A pair's pictures fold under its names (the page's accordion), the names and the token to use always in sight. */
+.cc-pair-acc > summary { padding: 0; }
+.cc-pair-acc[open] > summary { margin-bottom: var(--cc-space-l); }
