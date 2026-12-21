@@ -121,3 +121,15 @@ test('a token at an opacity comes back in the code as the colour drawn at it, a 
   assert.equal(r.patched, 1);
   assert.match(readFileSync(join(root, r.file), 'utf8'), /^\+  color: rgb\(from var\(--text-muted\) r g b \/ \d+%\);$/m);
 });
+
+test('a proposal passes in every mode, even one where the colour is its background\'s own and so is not measured', () => {
+  const vars = { color: {
+    Light: { 'tag/label': '#ffffff', 'tag/fill': '#ffffff', 'text/strong': '#111111', 'surface/page': '#ffffff' },
+    Dark: { 'tag/label': '#777777', 'tag/fill': '#6a6a6a', 'text/strong': '#ffffff', 'surface/page': '#121212' },
+  } };
+  const f = designContrastFindings(vars, { tag: { drawnOn: [{ fg: 'tag/label', on: 'tag/fill' }] } }, { derive: false }).find((x) => x.textToken === 'tag/label');
+  assert.ok(f, 'the pair fails in Dark');
+  // text/strong passes on the Dark fill alone, and is white on white in Light: never proposed.
+  assert.notEqual(f.useToken, 'text/strong');
+  if (!f.gap) for (const m of ['Light', 'Dark']) assert.ok(f.useRatios[m] >= 4.5, `${m} is checked too`);
+});
