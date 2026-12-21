@@ -230,6 +230,10 @@ test('components: every variant\'s bindings, how it looks and how each text laye
   const withNest = { ...set, children: [{ ...variant('9:1', 'State=Default', fg), children: [nest(true)] }, { ...variant('9:2', 'State=Disabled', fg), children: [nest(false)] }] };
   const nested = await skeletonOf(withNest, names);
   assert.deepEqual(nested.trees.map((t) => t.c[0].exposed), [true, undefined]);
+  // A layer turned is kept with its angle, on the shape: an arrow turned in one variant is another tree.
+  const turned = { ...set, children: [variant('9:1', 'State=Default', fg), { ...variant('9:2', 'State=Disabled', fg), children: [{ ...label('9:2:1', fg), rotation: 180 }] }] };
+  const turns = await skeletonOf(turned, names);
+  assert.deepEqual(turns.trees.map((t) => t.c[0].turn), [undefined, 180]);
   // A name the call does not know is read from Figma; one that resolves to nothing is a binding to nothing.
   const gone = await skeletonOf(set, {});
   assert.equal(gone.binds, undefined, 'no name, no binding invented');

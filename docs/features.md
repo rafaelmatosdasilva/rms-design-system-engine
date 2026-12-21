@@ -61,7 +61,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
-[133 deterministic checks](audit.md#what-the-library-is-checked-for)
+[135 deterministic checks](audit.md#what-the-library-is-checked-for)
 
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
@@ -84,7 +84,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[47 deterministic checks](audit.md#what-it-finds)
+[48 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -111,6 +111,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Says which layer each finding belongs to (a rule, guidance a model read, or taste), and what is left for the reviewer.
 - Names who may sign off each kind of change, from your config or your `CODEOWNERS`, and refuses anyone else.
 - Holds every component to one name and one set of values for one idea, in Figma and in the code, and answers a guessed prop name with the system's.
+- Finds an option of a component's prop that changes nothing, or draws exactly as another of its options, with the option it repeats, in Vue, React, Angular and Web Components alike.
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.

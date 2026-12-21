@@ -1,11 +1,12 @@
 // Check your Figma library rules: how the tokens are layered (token-layers.mjs), what a component's boxes say
 // (layout-faults.mjs), the code's layout names on auto-layout frames (layout-names.mjs) and the library readings
-// (library-rules.mjs). Each fault planted in a small invented library, and the same library with it mended.
+// (library-rules.mjs), variant options among them. Each fault planted in a small invented library, and the same library with it mended.
 import { tokenRules } from '../../lib/token-layers.mjs';
 import { layoutRules } from '../../lib/layout-faults.mjs';
 import { layoutNameRules } from '../../lib/layout-names.mjs';
 import { libraryRules } from '../../lib/library-rules.mjs';
 import { familyOf, shapeOf } from '../../lib/construction-grammar.mjs';
+import { KEEPS } from '../../lib/capture-waits.mjs';
 
 // A rule finds its fault when one of its items does not fit.
 // token-layers.mjs names two of its rules after the collection they hold (token-layer-component, token-base-primitives):
@@ -66,6 +67,13 @@ const badge = (options) => comp([{ t: 'TEXT', n: 'Label', wired: { characters: '
 const tierTok = (name, to) => ({ name, collection: 'Theme', kind: 'COLOR', values: { Light: '#000' }, ...(to ? { aliases: { Light: to } } : {}) });
 const TIERS = [{ name: 'primitive', match: '^primitive/' }, { name: 'semantic', match: '^semantic/', mayReference: ['primitive'] }, { name: 'component', match: '^component/', mayReference: ['semantic'] }];
 const tiered = (chipTo) => ({ tokens: { tokens: [tierTok('primitive/blue'), tierTok('semantic/action', 'primitive/blue'), tierTok('component/button', 'semantic/action'), tierTok('component/chip', chipTo)] }, tiers: TIERS });
+// A chip whose Hover binds the fill its Default binds, or one of its own: every value bound, its label a text property's.
+const alike = (hover) => ({
+  skeleton: { _keeps: KEEPS, chipFilter: { trees: [{ t: 'COMPONENT', layout: { dir: 'HORIZONTAL', w: 'HUG', h: 'HUG' }, c: [{ t: 'TEXT', n: 'Label', wired: { characters: 'captionText' } }] }],
+    variants: [['State=Default', 0], ['State=Hover', 0]], binds: { 'State=Default': { '': { fills: 'action/rest' } }, 'State=Hover': { '': { fills: hover } } } } },
+  props: { chipFilter: { properties: { 'captionText#1:0': T, State: { type: 'VARIANT', variantOptions: ['Default', 'Hover'], defaultValue: 'Default' } } } },
+  values: { chipFilter: { hygiene: { rawCount: 0 } } },
+});
 const nest = (exposed) => ({ trees: [{ c: [{ t: 'INSTANCE', n: 'Badge', of: { name: 'badgeInfo' }, with: { Tone: 'Info' }, ...(exposed ? { exposed: true } : {}) }] }], variants: [['x', 0]] });
 
 export const proofs = {
@@ -116,5 +124,13 @@ export const proofs = {
   'library-rules.mjs:nested-exposed': {
     planted: () => library({ skeleton: { cardA: nest(true), cardB: nest(true), cardC: nest(false) } }),
     clean: () => library({ skeleton: { cardA: nest(true), cardB: nest(true), cardC: nest(true) } }),
+  },
+  'library-rules.mjs:variant-more-than-one': {
+    planted: () => library(lib([['badgeInfo', badge(['m'])]])),
+    clean: () => library(lib([['badgeInfo', badge(['s', 'm'])]])),
+  },
+  'library-rules.mjs:variant-option-draws-alike': {
+    planted: () => library(alike('action/rest')),
+    clean: () => library(alike('action/hover')),
   },
 };
