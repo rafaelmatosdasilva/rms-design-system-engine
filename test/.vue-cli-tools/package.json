@@ -4,7 +4,7 @@
   "dependencies": {
     "@vue/cli-service": "5",
     "vue": "3",
-    "sass": "1",
+    "sass": "2",
     "sass-loader": "17"
   },
   "overrides": {
