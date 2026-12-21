@@ -131,5 +131,50 @@ test('a proposal passes in every mode, even one where the colour is its backgrou
   assert.ok(f, 'the pair fails in Dark');
   // text/strong passes on the Dark fill alone, and is white on white in Light: never proposed.
   assert.notEqual(f.useToken, 'text/strong');
-  if (!f.gap) for (const m of ['Light', 'Dark']) assert.ok(f.useRatios[m] >= 4.5, `${m} is checked too`);
+  if (f.useToken) for (const m of ['Light', 'Dark']) assert.ok(f.useRatios[m] >= 4.5, `${m} is checked too`);
+  // Pointed per mode, each mode's colour passes in its own mode, the one it shares with its background included.
+  if (f.usePerMode) for (const m of ['Light', 'Dark']) assert.ok(f.usePerMode[m].ratio >= 4.5, m);
+});
+
+test('a primitive named with a space or in a primitives group is one, and the palette holds the primitives', async () => {
+  const { primitive } = await import('../lib/token-match.mjs');
+  const { paletteFrom } = await import('../lib/contrast-swaps.mjs');
+  for (const n of ['primitives/Neutral 100', 'primitives/green', 'grey/900', 'blue-500']) assert.equal(primitive(n), true, n);
+  for (const n of ['text/primary', 'surface/page', 'semantic/content/primary/color']) assert.equal(primitive(n), false, n);
+  const p = paletteFrom({ vars: { color: { Light: { 'text/primary': '#111111' } }, primitives: { Light: { 'primitives/Ink 100': '#000000' } } } });
+  assert.equal(p.Light['primitives/Ink 100'], '#000000');
+  assert.equal(p.Light['text/primary'], '#111111');
+});
+
+test('no one colour passing in every mode, each mode is pointed at one that passes there', () => {
+  // A label on a yellow that is yellow in both modes, and inks that flip with the mode: dark in one, light in the other.
+  const p = {
+    Light: { 'tag/label': '#555555', 'ink/100': '#0a0a0a', 'ink/900': '#ffffff' },
+    Dark: { 'tag/label': '#f7c522', 'ink/100': '#f5f5f5', 'ink/900': '#1c1c1c' },
+  };
+  const fix = nearestPassing({ failing: 'tag/label', colours: { Light: '#555555', Dark: '#f7c522' }, grounds: [{ mode: 'Light', colour: '#cf9e00' }, { mode: 'Dark', colour: '#f7c522' }], palette: p });
+  assert.ok(fix.perMode, JSON.stringify(fix));
+  assert.equal(fix.perMode.Light.token, 'ink/100');
+  assert.equal(fix.perMode.Dark.token, 'ink/900');
+  for (const m of ['Light', 'Dark']) assert.ok(fix.perMode[m].ratio >= 4.5);
+  const words = fixWords(fix, { failing: 'tag/label' });
+  assert.match(words, /Point `tag\/label` at `ink\/100`.* in Light .* at `ink\/900`.* in Dark/);
+  // A colour no token holds has no value per mode to point: said as a gap.
+  assert.equal(nearestPassing({ colours: { Light: '#555555', Dark: '#f7c522' }, grounds: [{ mode: 'Light', colour: '#cf9e00' }, { mode: 'Dark', colour: '#f7c522' }], palette: p }).gap, true);
+});
+
+test('a fill drawn see-through on a Background layer is measured as drawn, over the page, never as solid', () => {
+  // Yellow on yellow when the fill is solid, but the fill is drawn at 8% over a dark page: the label reads well.
+  const vars = { color: {
+    Light: { 'tag/label': '#7a5c00', 'tag/fill': '#cf9e00', 'surface/page': '#ffffff' },
+    Dark: { 'tag/label': '#f7c522', 'tag/fill': '#f7c522', 'surface/page': '#121212' },
+  } };
+  const structure = { tag: { fillOpacity: 0.08, colors: { fill: null }, drawnOn: [{ fg: 'tag/label', on: 'tag/fill' }] } };
+  const passes = [];
+  const found = designContrastFindings(vars, structure, { derive: false, passes });
+  assert.equal(found.filter((x) => x.textToken === 'tag/label').length, 0, JSON.stringify(found));
+  assert.ok(passes.some((x) => x.textToken === 'tag/label'), 'measured, and passed, not left out');
+  // The same fill drawn solid fails in Dark.
+  const solid = designContrastFindings(vars, { tag: { drawnOn: [{ fg: 'tag/label', on: 'tag/fill' }] } }, { derive: false });
+  assert.ok(solid.some((x) => x.textToken === 'tag/label'));
 });

@@ -145,7 +145,7 @@ test('the Figma colour pairs come as swaps too, named by their variables', () =>
 test("with no Figma variables, the code's own tokens are the palette, in every mode the capture read", () => {
   const code = { tokens: { '--text-muted': { modes: { light: { value: '#8a8a8a' }, dark: { value: '#6b6b6b' } } }, '--space-2': { modes: { light: { value: '8px' } } } } };
   assert.deepEqual(paletteFrom({ code }), { light: { '--text-muted': '#8a8a8a' }, dark: { '--text-muted': '#6b6b6b' } });
-  assert.equal(paletteFrom({ vars: { color: palette }, code }), palette);
+  assert.deepEqual(paletteFrom({ vars: { color: palette }, code }), palette);
 });
 
 // A dark theme's text read on a white page that the dark theme never shows: a background no token holds, in a mode whose
@@ -202,4 +202,21 @@ test('a colour proposed is checked on every fill that colour is drawn on: none t
 
 test('a finding that passes on its own fill is no swap', () => {
   assert.deepEqual(swapRows([{ ...onPage, bg: 'rgb(214, 114, 117)', ratio: 6.5 }], { palette: darkPalette }), []);
+});
+
+test('a swap pointed per mode keeps its token and names the colour each mode takes, with the ratio after in each', () => {
+  const palette = {
+    Light: { 'tag/label': '#555555', 'tag/fill': '#cf9e00', 'ink/100': '#0a0a0a', 'ink/900': '#ffffff' },
+    Dark: { 'tag/label': '#f7c522', 'tag/fill': '#f7c522', 'ink/100': '#f5f5f5', 'ink/900': '#1c1c1c' },
+  };
+  const findings = [
+    { theme: 'Light', kind: 'text', fg: '#555555', bg: '#cf9e00', ratio: 3.1, threshold: 4.5, component: 'tag', fgToken: 'tag/label', bgToken: 'tag/fill' },
+    { theme: 'Dark', kind: 'text', fg: '#f7c522', bg: '#f7c522', ratio: 1, threshold: 4.5, component: 'tag', fgToken: 'tag/label', bgToken: 'tag/fill' },
+  ];
+  const [row] = swapRows(findings, { palette, components: ['tag'] });
+  assert.equal(row.proposed.perMode.Light.token, 'ink/100');
+  assert.equal(row.proposed.perMode.Dark.token, 'ink/900');
+  assert.ok(row.after.Light >= 4.5 && row.after.Dark >= 4.5);
+  assert.equal(row.ticked, true);
+  assert.match(row.words, /^no one colour passes in every mode\. Point `tag\/label`/);
 });
