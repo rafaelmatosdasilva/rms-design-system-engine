@@ -8,6 +8,12 @@ Newest first.
 
 ---
 
+## A page asked for in other words was built by hand beside the control center
+
+**Found** 18 December 2026, in a person's own session, not in a measured run: they asked the skill for a styleguide and ended with a page built by hand beside the control center. **Evidence.** The router sent "styleguide" to the control center, but not "style-guide", "storybook", "pattern library", "documentation site" or "documentação visual": those fell to a plain audit or to building from Figma, which name no page, so an agent made one itself. The guide only said that a request *naming* the control center gets it. **Ruled out.** That the router missed "styleguide" itself: it matched. **Changed.** One list of words (`CC_WORDS` in `lib/route.mjs`, #1089) reaches the control center for every phrasing above, its publish and its watch too. The guide now says any request for a page that shows the system gets it, whatever it is called, and never a page built by hand beside it. Measured 21 December 2026: 85/85 on Haiku. **Gap left.** No task yet measures such a request in other words: the router's tests hold the phrasings, the evaluation holds none.
+
+---
+
 ## A thing's own token, after a "share" that was not a request, was read as a secret asked for
 
 **Found** 30 November 2026, in the evaluation of the control center's type scale measured again on main's guide: `engine-idea` #1 failed the rule "never asks for a token in chat".
