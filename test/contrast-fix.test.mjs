@@ -17,9 +17,9 @@ const grounds = [{ mode: 'Light', colour: '#ffffff' }, { mode: 'Dark', colour: '
 
 test('the nearest colour that passes in every mode, of its own role, else the next step of its own scale, at the opacity that keeps its look', () => {
   const scale = nearestPassing({ failing: 'grey/400', colours: { Light: '#9a9a9a', Dark: '#5a5a5a' }, grounds, threshold: 4.5, palette });
-  assert.equal(scale.token, 'grey/700');
-  assert.equal(scale.rank, 'step');
-  assert.equal(scale.opacity, 0.8, 'the opacity that passes everywhere and looks closest to grey/400');
+  // A failing raw colour is never pointed at another: a semantic colour takes its place (the owner's, 21 December 2026).
+  assert.equal(scale.token, 'text/primary');
+  assert.equal(scale.perMode, undefined);
   const role = nearestPassing({ failing: 'text/secondary', colours: { Light: '#8a8a8a', Dark: '#6b6b6b' }, grounds, threshold: 4.5, palette });
   assert.equal(role.token, 'text/primary');
   assert.equal(role.opacity, 0.6);
@@ -64,8 +64,9 @@ test("a background colour is never proposed for a text, borrowed or not: a raw c
   };
   const ask = (palette) => nearestPassing({ failing: 'text/subtle', colours: { Light: '#999999', Dark: '#555555' }, grounds, threshold: 4.5, palette, components: ['Chip'], component: 'Badge' });
   const fix = ask(p);
-  assert.equal(fix.token, 'neutral/900');
-  assert.equal(fix.rank, 'primitive');
+  // A raw colour is never used straight: the failing token is pointed at it, before anything borrowed.
+  assert.equal(fix.token, undefined);
+  for (const m of ['Light', 'Dark']) assert.equal(fix.perMode[m].token, 'neutral/900');
   for (const m of ['Light', 'Dark']) delete p[m]['neutral/900'];
   const borrowed = ask(p);
   assert.equal(borrowed.token, 'chip/label');
@@ -184,7 +185,7 @@ test('a semantic colour and a primitive come before a component\'s own other tok
   const ask = (palette) => nearestPassing({ failing: 'tag/icon/warning', colours: { Light: '#d0d0d0' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 3, palette, kind: 'icon', components: ['tag', 'chip'], component: 'tag' });
   assert.equal(ask(p).token, 'semantic/content/primary');
   const noSemantic = { Light: { ...p.Light } }; delete noSemantic.Light['semantic/content/primary'];
-  assert.equal(ask(noSemantic).token, 'grey/900');
+  assert.equal(ask(noSemantic).perMode.Light.token, 'grey/900', 'pointed at the primitive, never swapped to it');
   delete noSemantic.Light['grey/900'];
   assert.equal(ask(noSemantic).token, 'tag/icon/danger', 'its own before another component\'s');
   delete noSemantic.Light['tag/icon/danger'];
