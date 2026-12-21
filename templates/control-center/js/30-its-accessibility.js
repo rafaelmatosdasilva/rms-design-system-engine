@@ -81,7 +81,11 @@
       // A difference found against Figma says where it is fixed (figma, code, both); in the Accessibility area that is
       // said as the person who does it, so the whole area speaks of people and not of places.
       var side = { figma: 'designer', code: 'developer' };
-      add(x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : ''), 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', x.todo ? pillNamesIn(doWhat(x.todo)) : '', x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '', x.new);
+      var who = x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '';
+      // A contrast task names each token as the person who acts names it, as its pairs below do (pairNamesIn).
+      var todo = x.todo ? doWhat(x.todo) : '';
+      var label = x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : '');
+      add(label, 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', todo ? pillNamesIn(PAIR_KINDS[scOfLabel(label)] ? pairNamesIn(todo, pairDev({ who: who })) : todo) : '', who, x.new);
     });
     if (ran) ch.issues.forEach(function (i) { add(i.wcag, 'todo', onWhat(c, i.title + '.') + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]); });
     var stat = {};
@@ -630,6 +634,8 @@
     return hit || t;
   }
   var pairPill = function (t, dev) { return t ? namePill(pairName(t, dev)) : ''; };
+  // A sentence's `names` said as pairName says them: the code's variable for a developer, Figma's name for a designer.
+  function pairNamesIn(s, dev) { return String(s || '').replace(/`([^`]+)`/g, function (m, t) { return '`' + pairName(t, dev) + '`'; }); }
   // One tile: the text, icon or edge drawn in its colour on its background, in the system's own font.
   function pairTile(kind, fg, bg) {
     var ink = kind === 'icon' ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21.2l1.6-7L2 9.5l7.1-.6z"/></svg>'

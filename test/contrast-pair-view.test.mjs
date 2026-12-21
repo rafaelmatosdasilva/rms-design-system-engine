@@ -4,7 +4,7 @@
 // Accessibility table keeps one row per criterion, so its counts are unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +47,8 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
       const tr = ${row}; tr.scrollIntoView(); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
       const m = document.querySelector('#cc-row-panel:not([hidden])'); if (!m) return null;
       const cards = [...m.querySelectorAll('.pg-inspect')].filter((k) => k.querySelector('.cc-pair-names'));
-      return { heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()), cards: cards.map((k) => ({
+      const todo = [...m.querySelectorAll('.pg-inspect')].find((k) => k.querySelector('.pg-inspect-head')?.textContent.trim() === 'What to do');
+      return { heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()), todo: todo ? [...todo.querySelectorAll('code.cc-name')].map((n) => n.textContent) : null, cards: cards.map((k) => ({
         head: k.querySelector('.pg-inspect-head').textContent.trim(),
         names: [...k.querySelectorAll('.cc-pair-names code.cc-name')].map((n) => n.textContent),
         modes: [...k.querySelectorAll('.cc-pair-mode')].map((md) => ({ mode: md.querySelector('.cc-pair-mode-name').textContent,
@@ -59,6 +60,7 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
     const seen = await run(open);
     assert.ok(seen, 'its panel opened');
     assert.equal(seen.heads[0], 'What to do', 'What to do still leads');
+    assert.deepEqual(seen.todo, ['text/strong/color', 'text/default/color'], 'a designer\'s task names Figma\'s variables');
     assert.equal(seen.cards.length, 1);
     const [card] = seen.cards;
     assert.equal(card.head, 'Failing pair');
@@ -84,6 +86,18 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
     assert.deepEqual(more.cards[2].use, ['No colour the system has passes here, at any opacity.']);
     assert.equal(more.cards[2].modes[0].tiles.length, 1, 'only the pair as it is now');
     for (const k of more.cards) assert.ok(!/;/.test(k.words), 'no ";" in the control center\'s own words');
+    // A developer's task names the code's own variables, in What to do and in its pairs alike.
+    const assets = join(dirname(page), 'assets'), dataFile = join(assets, readdirSync(assets).find((f) => /^index\.data\..*\.js$/.test(f)));
+    const data = readFileSync(dataFile, 'utf8');
+    const was = '"who":"figma","todo":"In Figma, use `text/strong/color`';
+    assert.ok(data.includes(was), 'the finding is a designer\'s as built');
+    writeFileSync(dataFile, data.replace(was, '"who":"code","todo":"In the code, use `text/strong/color`').replace(/("figma":"text\/strong\/color","var":)null/, '$1"--hb-text-strong"'));
+    await run('location.reload()');
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
+    const dev = await run(open);
+    assert.deepEqual(dev.todo, ['--hb-text-strong', '--hb-text-default'], 'a developer\'s task names the code\'s variables');
+    assert.deepEqual(dev.cards[0].use, ['Use --hb-text-strong at 65%']);
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }
