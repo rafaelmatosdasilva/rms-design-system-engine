@@ -375,6 +375,8 @@ Each of these runs today and gives the same answer every time. What is still to 
 
 Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format, and behaviour an installed library gives.
 
+A colour that borrows another job's on purpose (a badge's icon drawn in the badge's own background) can be kept as it is, with the reason in your words: **Keep them as they are** on its rule in the control center. From then on it no longer counts, and it opens again once it points at something else.
+
 - A patch handed back that does not apply to the code as it is now, held back with why.
 - A patch handed back that applies but leaves what it was for in place, held back with why.
 - A patch handed back that applies and fixes its finding but breaks another check on the styles it touches, held back.
