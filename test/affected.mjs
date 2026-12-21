@@ -19,6 +19,13 @@
 // page's CPU three times slower (RMS_TEST_CPU_SLOWDOWN=3 node --test $(node test/affected.mjs --slow)): a new browser
 // test that leans on the clock fails here as it would on GitHub's Windows runners, which are that much slower, rather
 // than on every pull request after it merged (two did on 10 December 2026, each within hours).
+//
+// --no-browser leaves out of that list the test files that drive Chrome, except those the change itself adds or edits,
+// for the run before a push: `node --test --test-concurrency=4 --test-timeout=600000 $(node test/affected.mjs --no-browser)`.
+// They are seventy per cent of the suite's time, and several sessions each starting Chrome at once filled this computer
+// until its browser tests failed on time alone, or hung for hours (21 December 2026: three agents at once took over three
+// hours and failed 9 to 13 tests each on timeouts; without Chrome and four files at a time, 17 minutes and none). GitHub
+// runs every one of them on the pull request, and nothing merges until it is green.
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname, basename, relative, resolve, sep } from 'node:path';
@@ -79,6 +86,12 @@ export const COMMON = new Set(['README.md', 'CLAUDE.md', 'AGENTS.md', 'package.j
 export const COMMON_DIRS = ['.github/', 'docs/'];
 const common = (c) => COMMON.has(basename(c)) || COMMON_DIRS.some((d) => c.startsWith(d));
 
+// The run before a push: the chosen files less those that drive Chrome, but for a browser test the change adds or edits.
+export function withoutBrowser(files, changed, texts) {
+  const own = new Set(changed);
+  return files.filter((t) => own.has(`test/${t}`) || !BROWSER.test(texts(`test/${t}`)));
+}
+
 // The choice itself, from what changed. → { files, full, why: { file: reason } }
 export function affected({ changed, tests, weights, closures, texts }) {
   const secs = (f) => (typeof weights[f] === 'number' ? weights[f] : QUICK + 1);
@@ -127,6 +140,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   } else if (!changed) {
     process.stdout.write(tests.map((t) => `test/${t}`).join(' ') + '\n');
   } else {
+    const local = argv.includes('--no-browser');
     const memo = new Map();
     const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '');
     const cache = new Map();
@@ -138,6 +152,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       ? `affected: ${changed.length} changed file(s) reach most of the suite: all ${tests.length} files run (${min(r.total)} of test time)`
       : `affected: ${changed.length} changed file(s) → ${r.files.length} of ${tests.length} test files (${min(r.seconds)} of ${min(r.total)} of test time). GitHub runs the whole suite on the pull request.`);
     if (argv.includes('--why')) for (const [t, w] of Object.entries(r.why)) if (w !== 'quick') say(`  ${t}: ${w}`);
+    if (local) {
+      const kept = withoutBrowser(r.files, changed, texts);
+      say(`affected --no-browser: ${r.files.length - kept.length} file(s) that drive Chrome left to GitHub; ${kept.length} run here`);
+      r.files = kept;
+    }
     process.stdout.write(r.files.map((t) => `test/${t}`).join(' ') + '\n');
   }
 }
