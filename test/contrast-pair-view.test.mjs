@@ -71,12 +71,15 @@ test('in Chrome: a contrast task\'s panel shows each failing pair, before and af
     assert.deepEqual(card.modes.map((m) => m.struck), [1, 1], 'only the contrast that fails is struck through');
     assert.deepEqual(card.use, ['Use text/strong/color at 65%']);
     assert.deepEqual(card.pills, ['text/strong/color']);
-    // A borrowed colour says so, and a pair no colour passes says so, with no picture of a proposal.
+    // A borrowed colour says so, and a pair no colour passes says so, with no picture of a proposal. A pair the browser
+    // measured too is shown once, as the side whose person acts found it.
     await run(`(() => { const s = self.CC_DATA.contrastSwaps, x = s[0];
+      s.push({ ...x, id: 'twice', from: 'browser', proposed: { token: 'text/other/color', rank: 'role' } });
       s.push({ ...x, id: 'b', now: { token: 'text/muted/color', value: null }, proposed: { token: 'chip/label/color', rank: 'borrowed', borrowed: 'chip' } });
       s.push({ ...x, id: 'g', now: { token: 'text/faint/color', value: null }, proposed: null, gap: true, after: {}, colours: { light: { now: '#cccccc', on: '#ffffff' } } }); })()`);
     const more = await run(open);
     assert.deepEqual(more.cards.map((k) => k.head), ['Failing pair 1 of 3', 'Failing pair 2 of 3', 'Failing pair 3 of 3']);
+    assert.deepEqual(more.cards[0].use, ['Use text/strong/color at 65%'], 'the Figma pair, for the designer who acts');
     assert.deepEqual(more.cards[1].use, ['Use chip/label/color', 'Borrowed from chip']);
     assert.deepEqual(more.cards[2].use, ['No colour the system has passes here, at any opacity.']);
     assert.equal(more.cards[2].modes[0].tiles.length, 1, 'only the pair as it is now');
