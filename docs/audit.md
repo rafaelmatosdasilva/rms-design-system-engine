@@ -42,8 +42,8 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - A property bound to a variable that is not scoped to that property.
 - A variable offered for every property (all scopes), not scoped to the properties it is for.
 - A component missing a variant for a combination of its options.
-- A variant property that mixes two kinds of thing (sizes with states, styles with tones).
-- A component whose variant properties multiply into far more variants than most of the system's have.
+- A variant property that mixes two kinds of thing (sizes with states, how many can be picked with what the item shows), with the variants a split would make.
+- A component whose variant properties multiply into far more variants than most of the system's have, with where the count comes from and what would carry each choice instead.
 - An axis a family shares that takes other options than most of the family takes.
 - A component of a family that starts on another option than most of the family starts on.
 - A component of a family that lists its shared properties in another order than most of the family.
