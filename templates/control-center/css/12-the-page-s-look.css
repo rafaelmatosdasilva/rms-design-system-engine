@@ -1626,14 +1626,17 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 /* Each failing contrast pair, before and after (contrastPairCards, 30-its-accessibility.js): one line a mode, its name,
    then the tile as it is now and, after an arrow, the tile with the colour proposed, the contrast under each. The tiles
    are previews: the system's own colours and font, inside the template's own sizes, lines and corners. */
-.cc-pair { display: flex; flex-direction: column; gap: var(--cc-space-l); padding: var(--cc-space-xs) 0 var(--cc-space-m); }   /* a pair's pictures, folded under its line of What to do (cc-acc) */
-.cc-pair-mode { display: grid; grid-template-columns: minmax(3.5rem, auto) auto auto auto; align-items: center; justify-content: start; column-gap: var(--cc-space-m); }
-.cc-pair-mode-name { margin: 0; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-pair-side { display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xs); margin: 0; }
-.cc-pair-tile:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: grid; place-items: center; width: calc(var(--cc-space-xxl) * 3); height: calc(var(--cc-space-xxl) * 2); border: var(--cc-line); border-radius: var(--cc-radius-s); background: var(--pair-bg); color: var(--pair-fg); font-family: var(--cc-system-font, var(--cc-font-text)); font-size: var(--cc-xl); font-weight: var(--cc-heading-weight); }
+.cc-wtd > .wtd-part:has(.cc-pair) { margin-top: var(--cc-space-s); }   /* a contrast task's pairs, one under the other */
+.cc-pair { display: grid; grid-template-columns: auto auto auto auto; justify-content: start; align-items: center; gap: var(--cc-space-s) var(--cc-space-m); margin-top: var(--cc-space-xs); padding: var(--cc-space-m); border-radius: var(--cc-radius); background: var(--cc-tint); }   /* a pair drawn as its change: Now and After named over each mode's pictures, on one tinted ground so the two read as one */
+.cc-pair-name { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xxs); }
+.cc-pair-name code.cc-name { white-space: nowrap; word-break: normal; overflow-wrap: normal; }   /* a colour's name kept whole */
+.cc-pair-when { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-pair-none { grid-column: 3 / span 2; align-self: end; color: var(--cc-text-2); }   /* After, where no colour of the system passes */
+.cc-pair-mode-name { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
+.cc-pair-side { display: flex; align-items: center; gap: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-text-2); }
+.cc-pair-tile:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: grid; place-items: center; width: calc(var(--cc-space-xxl) * 1.5); height: var(--cc-space-xxl); border: var(--cc-line); border-radius: var(--cc-radius-s); background: var(--pair-bg); color: var(--pair-fg); font-family: var(--cc-system-font, var(--cc-font-text)); font-size: var(--cc-s); font-weight: var(--cc-heading-weight); }
 .cc-pair-tile:not(#cc-none):not(#cc-none-2) > * { color: inherit; }   /* the pair's own colour, whatever a panel's words are drawn in */
-.cc-pair-edge:not(#cc-none) { display: block; width: var(--cc-space-xxl); height: var(--cc-space-l); border: 2px solid var(--pair-fg); border-radius: var(--cc-radius-s); }
-.cc-pair-side > figcaption { display: flex; gap: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-text-2); }
-.cc-pair-when { color: var(--cc-muted); }
+.cc-pair-edge:not(#cc-none) { display: block; width: var(--cc-space-l); height: var(--cc-space-m); border: 2px solid var(--pair-fg); border-radius: var(--cc-radius-s); }
+.cc-pair-note { grid-column: 1 / -1; margin: 0; font-size: var(--cc-xs); color: var(--cc-muted); }   /* inside the pair, under its rows */
 .cc-pair-ratio.is-fail { text-decoration: line-through; text-decoration-color: var(--cc-negative); }
-.cc-pair-to { color: var(--cc-muted); font-size: var(--cc-l); padding-bottom: calc(var(--cc-xs) * 1.5); }
+.cc-pair-to { color: var(--cc-muted); font-size: var(--cc-s); text-align: center; }

@@ -86,7 +86,7 @@ test('who acts has a card of its own in the panel, and what to do says only what
   assert.match(page, /if \(k === 'todo'\) return card\(col\[0\], \(r\.todo \?/);
   // One order in every panel (panelCard): what to do (a contrast task's lines opening on their pairs), its number,
   // what it affects and whose it is, its status, then the rest.
-  assert.match(page, /var body = pairFolds\(colsAt\(\['todo'\]\), [^\n]*\n\s*\+ \(nr \? card\('Task nr'[^\n]*\n\s*\+ affects \+ colsAt\(\['where'\]\) \+ \(A11Y_TOP \? card\('Component'[^\n]*\n\s*\+ colsAt\(\['status'\]\)/);
+  assert.match(page, /var body = pairsShown\(colsAt\(\['todo'\]\), [^\n]*\n\s*\+ \(nr \? card\('Task nr'[^\n]*\n\s*\+ affects \+ colsAt\(\['where'\]\) \+ \(A11Y_TOP \? card\('Component'[^\n]*\n\s*\+ colsAt\(\['status'\]\)/);
   assert.doesNotMatch(page, /if \(taskOpen\) order =/, 'whether the task is open or done');
   assert.match(page, /affects = card\('What it affects', kvList\(/, 'what it affects goes under it, a panel card as every other');
 });

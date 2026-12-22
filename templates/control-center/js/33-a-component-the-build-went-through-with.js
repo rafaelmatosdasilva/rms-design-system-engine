@@ -248,9 +248,17 @@ var pgSelN = 0;
     var head = box.querySelector('.wtd-head'), lines = Array.prototype.map.call(box.querySelectorAll('.wtd-text'), clean);
     var said = (head ? clean(head) + ': ' + lines.join(' ') : clean(box)).replace(/\.?$/, '.');
     var about = c.name + ' (WCAG ' + sc + '): ' + said;
-    var figma = copyAction('Fix in Figma', 'In Figma, fix the colour contrast of ' + about + ' Use the figma-edits recipe of rms-design-system-engine: bind each variable it names on the component\'s layers, show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the fix to your agent');
-    var code = copyAction('Fix in code', 'In the code, fix the colour contrast of ' + about + ' Hand each change back as a patch for a person to apply, and change no code yourself.', 'approve', 'Sends the fix to your agent');
-    return '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + (side === 'figma' ? figma : side === 'code' ? code : figma + code) + SAID + '</div>';
+    // Fixed or not, the choice is the person's and is kept as a decision, with who and when (--decision, decisions.mjs),
+    // so a task turned down is never offered as if nobody had read it (the owner's, 22 December 2026).
+    var where = side === 'figma' ? 'in Figma' : side === 'code' ? 'in the code' : 'in Figma and in the code';
+    var record = function (what, why) { return ENGINE + ' --decision ' + c.name + ' "' + what + '"' + why; };
+    var kept = 'The colours of ' + c.name + ' ' + where + ' stay as they are, though WCAG ' + sc + ' fails';
+    var done = 'The colours of ' + c.name + ' ' + where + ' change so WCAG ' + sc + ' passes';
+    var after = ' Once I approve the change, record it: run ' + record(done, ' --ruled-out "' + kept + '" --why "WCAG ' + sc + '"') + '.';
+    var figma = copyAction('Fix in Figma', 'In Figma, fix the colour contrast of ' + about + ' Use the figma-edits recipe of rms-design-system-engine: bind each variable it names on the component\'s layers, show me each change and ask me before writing anything in Figma.' + after, 'approve', 'Sends the fix to your agent');
+    var code = copyAction('Fix in code', 'In the code, fix the colour contrast of ' + about + ' Hand each change back as a patch for a person to apply, and change no code yourself.' + after, 'approve', 'Sends the fix to your agent');
+    var skip = copyAction('Don\'t fix', 'Don\'t fix the colour contrast of ' + c.name + ' (WCAG ' + sc + ') ' + where + ', on purpose. Ask me why, in my own words, then run ' + record(kept, ' --ruled-out "' + said.replace(/"/g, '\'') + '" --why "<my words>"') + '.', 'drop', 'Records that it stays as it is');
+    return '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + (side === 'figma' ? figma : side === 'code' ? code : figma + code) + skip + SAID + '</div>';
   }
   function a11yIssueRows(c, items, live) {
     var rows = a11yStatus(c, items, live), ch = c.a11y && c.a11y.checked;
@@ -349,7 +357,10 @@ var pgSelN = 0;
       // Several colours to change on one criterion: one title over them, each change a line of its own under it (the
       // owner's, 20 December 2026), never a heading each. Anything else, a block each.
       var todoOf = function (sc, list) {
-        if (COLOUR_SC.test(sc) && list.length > 1 && list.every(function (x) { return !/<(p|div|ul|ol)\b/.test(x); })) return '<div class="cc-wtd"><span class="wtd-head">' + esc('Change ' + list.length + ' colours to ones the system already has') + '</span>' + list.map(function (x) { return '<span class="wtd-part"><span class="wtd-text">' + x + '</span></span>'; }).join('') + '</div>';
+        // The title counts only the colours the system can give: a pair no colour of the system passes is said apart.
+        var none = list.filter(function (x) { return /^\s*no colour (in the system is readable|the system has passes)/i.test(plainText(x)); }).length, can = list.length - none;
+        var title = (can ? 'Change ' + (can === 1 ? 'one colour' : can + ' colours') + ' to ' + (can === 1 ? 'one' : 'ones') + ' the system already has' : 'No colour the system has passes here') + (can && none ? '. ' + (none === 1 ? 'One has' : none + ' have') + ' none that passes' : '');
+        if (COLOUR_SC.test(sc) && list.length > 1 && list.every(function (x) { return !/<(p|div|ul|ol)\b/.test(x); })) return '<div class="cc-wtd"><span class="wtd-head">' + esc(title) + '</span>' + list.map(function (x) { return '<span class="wtd-part"><span class="wtd-text">' + x + '</span></span>'; }).join('') + '</div>';
         return list.map(function (x) { return '<div>' + x + '</div>'; }).join('');
       };
       var base = { key: c.name + '\u0000a:' + r.k.sc, area: 'Accessibility', kind: name, kindHTML: ALL ? esc(name) : tipHTML((r.k.beyond ? '' : 'WCAG ') + name, '', { label: name, parts: [['What it means', r.k.says], ['How it is checked', r.how]] }),

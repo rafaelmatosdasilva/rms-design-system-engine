@@ -637,30 +637,35 @@
   function pairNamesIn(s, dev) { return String(s || '').replace(/`([^`]+)`/g, function (m, t) { return '`' + pairName(t, dev) + '`'; }); }
   // One tile: the text, icon or edge drawn in its colour on its background, in the system's own font.
   function pairTile(kind, fg, bg) {
-    var ink = kind === 'icon' ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21.2l1.6-7L2 9.5l7.1-.6z"/></svg>'
+    var ink = kind === 'icon' ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21.2l1.6-7L2 9.5l7.1-.6z"/></svg>'
       : kind === 'edge' ? '<i class="cc-pair-edge" aria-hidden="true"></i>' : '<span aria-hidden="true">Aa</span>';
     return '<span class="cc-pair-tile" style="--pair-fg:' + esc(fg) + ';--pair-bg:' + esc(bg) + '">' + ink + '</span>';
   }
   var pairRatio = function (r, need) { var ok = r + 1e-9 >= need; return '<span class="cc-pair-ratio' + (ok ? '' : ' is-fail') + '">' + esc(r + ':1') + '<span class="cc-hidden-text">' + (ok ? ' passes' : ' fails') + '</span></span>'; };
   var modeWord = function (m) { return String(m).replace(/^\w/, function (k) { return k.toUpperCase(); }); };
-  // One card a pair: the pair's tokens, then each mode now and after, then the token to use. Its head counts the pairs
-  // when there are several, since a head's label face would turn a token's name to capitals.
-  // Each line of What to do is one pair's change, so the line itself opens on that pair's pictures, now and after in
-  // each mode (the page's own accordion, cc-acc, closed at first): the words say the change, the pictures show it, and
-  // nothing is said twice (the owner's, 21 December 2026).
+  // Each line of What to do is one pair's change, drawn as the change itself (the owner's, 22 December 2026): Now over
+  // the colour in use and After over the one to use, each named once, then each mode's picture under them with its
+  // contrast, now and after side by side on one row so the two read as one change. Where no colour of the system
+  // passes, After says so. A colour another component lends says it under them, once.
   var pairKey = function (fg, bg) { return fg + '|' + bg; };
-  function pairPictures(x) {
-    var side = function (word, fg, bg, ratio) { return '<figure class="cc-pair-side">' + pairTile(x.kind, fg, bg) + '<figcaption><span class="cc-pair-when">' + word + '</span>' + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</figcaption></figure>'; };
-    return '<div class="cc-pair">' + Object.keys(x.colours || {}).map(function (m) {
+  function pairPictures(x, dev) {
+    var to = !!(x.proposed && x.proposed.token && !x.gap), modes = Object.keys(x.colours || {});
+    var named = function (word, t, extra) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + (extra || '') + '</span>' + (t ? namePill(pairName(t, dev)) : '') + '</span>'; };
+    var op = to && x.proposed.opacity != null ? ' ' + esc('at ' + Math.round(x.proposed.opacity * 100) + '%') : '';
+    var side = function (fg, bg, ratio) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
+    var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + named('After', x.proposed.token, op) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
+    var rows = modes.map(function (m) {
       var c = x.colours[m];
-      return '<div class="cc-pair-mode"><p class="cc-pair-mode-name">' + esc(modeWord(m)) + '</p>' + side('Now', c.now, c.on, (x.contrast || {})[m]) +
-        (c.to && x.proposed ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side('After', c.to, c.on, (x.after || {})[m]) : '') + '</div>';
-    }).join('') + '</div>';
+      return '<span class="cc-pair-mode-name">' + esc(modeWord(m)) + '</span>' + side(c.now, c.on, (x.contrast || {})[m]) +
+        (to && c.to ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side(c.to, c.on, (x.after || {})[m]) : '<span></span><span></span>');
+    }).join('');
+    var lent = to && x.proposed.borrowed ? '<p class="cc-pair-note">' + esc('Borrowed from ') + namePill(x.proposed.borrowed) + esc(', so it changes when that component does.') + '</p>' : '';
+    return '<div class="cc-pair' + (to ? '' : ' cc-pair--none') + '">' + head + rows + lent + '</div>';
   }
-  // A line of What to do about one pair carries a mark (pairMark) where it ends. pairFolds turns each such line into
-  // the fold of that pair's pictures, and drops a mark whose pair the page has no colours for.
+  // A line of What to do about one pair carries a mark (pairMark) where it ends. pairsShown draws the line as that pair,
+  // shown at once, and keeps the line's words where the page has no colours for its pair.
   var pairMark = function (pair) { return pair && pair.length === 2 ? '<span class="cc-pair-at" data-pair="' + esc(pairKey(pair[0], pair[1])) + '"></span>' : ''; };
-  function pairFolds(html, comp, r) {
+  function pairsShown(html, comp, r) {
     if (String(html || '').indexOf('cc-pair-at') < 0) return html;
     var at = {}, box = document.createElement('div');
     pairsOf(comp, r).forEach(function (x) { if (x.now.token && x.on.token) at[pairKey(x.now.token, x.on.token)] = x; });
@@ -668,12 +673,8 @@
     Array.prototype.forEach.call(box.querySelectorAll('.cc-pair-at'), function (m) {
       var x = at[m.getAttribute('data-pair')], line = m.parentNode;
       m.remove();
-      if (!x || !line) return;
-      var d = document.createElement('details'), sum = document.createElement('summary'), words = document.createElement('span');
-      d.className = 'cc-acc';
-      while (line.firstChild) words.appendChild(line.firstChild);
-      sum.appendChild(words); sum.insertAdjacentHTML('beforeend', '<span class="cc-acc-mark" aria-hidden="true"></span>');
-      d.appendChild(sum); d.insertAdjacentHTML('beforeend', pairPictures(x)); line.appendChild(d);
+      // The pair says the change, so its sentence gives way to it.
+      if (x && line) line.innerHTML = pairPictures(x, pairDev(r));
     });
     return box.innerHTML;
   }
