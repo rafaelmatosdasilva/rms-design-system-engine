@@ -391,8 +391,8 @@ Five of the lines above are many checks, each tested on its own with a mistake p
 - A token file that names a token or group with a character the token format keeps for references.
 - A token file that uses a property the token format reserves for something else, such as an unknown $ name.
 - A token file where one path is a token and a group at once, or a name is written twice.
-- A token file whose reference points at no token, or whose references go round in a loop.
-- A token in a token file with no type, a type the format lacks, or a type lost along its references.
+- A token file whose reference points at no token, inside a border or a shadow too, or whose references or groups go round in a loop.
+- A token in a token file with no type, a type the format lacks, or a reference to a token of another type.
 - A token in a token file whose value has another shape than its type, such as a colour written as text.
 - A token in a token file marked deprecated with nothing named to use instead.
 - A component that keeps the focus inside itself on Tab by hand where a library the project installs gives it.

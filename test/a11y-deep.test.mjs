@@ -512,6 +512,30 @@ test('page: oklch and see-through text are measured as drawn; text inside a disa
   assert.deepEqual(contrast, ['input.hint::placeholder', 'p.ghost', 'p.ok-l'], out);   // a placeholder shown is text too (1.4.3)
 });
 
+// Text over a gradient in the browser: the colours between two stops count, stops in a newer form are read, a gradient
+// on the section around the text is what the text sits on, and one drawn as a line or a pattern is read from its pixels.
+test('page: text over a gradient is measured on every colour it crosses, its own or that of the section around it', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
+  const page = `<!doctype html><html lang="en"><head><style>body { font: 16px sans-serif; background: #fff; color: #000; margin: 0; } p, div { padding: 8px; margin: 8px; }
+    .mid { width: 300px; color: #767676; background: linear-gradient(to right, #fff, #000); white-space: nowrap; overflow: hidden; }
+    .newer { color: #000; background: linear-gradient(oklch(0.2 0 0), oklch(0.25 0 0)); }
+    .hero { background: linear-gradient(#fff, #fff 40%, #111 60%, #111); height: 400px; position: relative; } .hero p { margin: 0; }
+    .top { color: #000; } .low { color: #222; position: absolute; bottom: 0; } .lit { color: #fff; position: absolute; bottom: 40px; }
+    .line { color: #000; background: linear-gradient(#000, #000) no-repeat 0 100% / 100% 1px; }
+    .veil { background: oklch(1 0 0 / 0.95); position: absolute; bottom: 90px; }
+  </style></head><body><main><h1>Text</h1>
+    <p class="mid">Grey words all the way across the bar, end to end</p>
+    <p class="newer">Black on nearly black</p>
+    <div class="hero"><p class="top">Black at the light end</p><p class="low">Dark at the dark end</p><p class="lit">White at the dark end</p><div class="veil"><span class="on">Black on a white veil</span></div></div>
+    <p class="line">Underlined by a gradient</p>
+  </main></body></html>`;
+  const dir = makeFixture({ 'page.html': page });
+  let out = '';
+  try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(300000), env: { ...process.env, CHROME_PATH: CHROME } }); }
+  catch (e) { out = e.stdout ?? ''; }
+  const d = pageResult(out);
+  assert.deepEqual(d.issues.filter((i) => i.issue === 'contrast').map((i) => i.selector).sort(), ['p.low', 'p.mid', 'p.newer'], out);
+});
+
 // Focus (WCAG 2.4.7, 1.4.11): a ring kept transparent at rest that only takes a colour on focus is a focus style (the
 // advice the check itself gives); a ring drawn on ::after is measured; a two-tone ring passes when one of its tones shows.
 test('page: focus by outline colour alone, a faint ring on ::after, and a two-tone shadow ring', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {

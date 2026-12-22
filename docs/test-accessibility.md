@@ -207,8 +207,13 @@ The control center has a page of its own for accessibility, under Documentation 
 ### Contrast
 
 - Measured against what is really painted behind each text, the layers at its centre in paint order, so text over a sibling or a `::before` is measured on that.
-- **Over a gradient, a shadow or with opacity.** A gradient is measured where the text sits, a text shadow is read as
-  what the letters are read against, and opacity fades the colour as it is drawn.
+- **Over a gradient, a shadow or with opacity.** A gradient is measured where the text sits, on every colour it
+  paints there and not only on its stops: grey text can pass at both ends of a white to black bar and vanish in the
+  middle. A gradient on the section around the text counts as well. A text shadow is read as what the letters are read
+  against, and opacity fades the colour as it is drawn.
+- **In any colour space.** Colours are read however the browser writes them (`oklch()`, `lab()`, `color(display-p3 …)`).
+  One outside sRGB looks different from screen to screen, so it is measured both as an ordinary screen draws it and as
+  a wide-gamut one does. The worse result counts, and the finding says so.
 - **Over an image, read from the pixels.** Text on a photo or a pattern has no one colour behind it. The engine hides
   only that text, captures the box its letters sit in as the browser draws it, and measures against the worst stretch
   of those pixels (the 10th or 90th percentile of brightness, whichever reads worse). A dark corner counts, and a stray
