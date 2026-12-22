@@ -106,6 +106,36 @@ test('in Chrome: each line of a contrast task\'s What to do opens on its pair, b
     assert.match(dev.folds[2].line, /^No colour the system has passes here/);
     assert.deepEqual(dev.folds[2].modes.map((m) => m.tiles.length), [1], 'only the pair as it is now');
     assert.ok(!/;/.test(dev.words), 'no ";" in the control center\'s own words');
+    // Found in Figma and failing in the code too: two tasks, Figma's first by a designer, then the code's by a
+    // developer, each with only its own side's names and its own Fix button.
+    writeFileSync(dataFile, readFileSync(dataFile, 'utf8') + `;(function (D) {
+      const c = D.components.find((x) => x.name === 'badge');
+      c.a11yFindings.forEach((x) => { if (x.pair) { x.who = 'figma'; x.todo = x.todo.replace('In the code,', 'In Figma,'); } });
+      const f = c.a11yFindings.find((x) => x.pair);
+      c.a11yFindings.push({ wcag: f.wcag, what: '1.5:1 on Label, needs 4.5:1.', from: 'Tested on badge at the last audit' });
+    })(self.CC_DATA);`);
+    await run('location.reload()');
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent)).map((tr) => tr.cells[3].textContent.trim())`),
+      ['A designer, in Figma', 'A developer, in the code'], 'one task each, Figma\'s first');
+    const two = await run(`(async () => {
+      const out = [];
+      for (const tr of [...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((x) => /1\\.4\\.3/.test(x.textContent) && /badge/.test(x.textContent))) {
+        document.querySelector('#cc-row-panel')?._shut?.();
+        tr.scrollIntoView(); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
+        const m = document.querySelector('#cc-row-panel:not([hidden])');
+        const todo = [...m.querySelectorAll('.pg-inspect')].find((k) => k.querySelector('.pg-inspect-head')?.textContent.trim() === 'What to do');
+        out.push({ pills: [...todo.querySelectorAll('code.cc-name')].map((n) => n.textContent), fix: [...m.querySelectorAll('[data-copy]')].map((b) => [b.textContent.trim(), b.getAttribute('data-copy')]), folds: todo.querySelectorAll('details.cc-acc').length });
+      }
+      return out;
+    })()`);
+    assert.deepEqual(two.map((x) => x.fix.map((b) => b[0])), [['Fix in Figma'], ['Fix in code']]);
+    assert.ok(two[0].pills.includes('text/strong/color') && !two[0].pills.includes('--hb-text-strong'), 'the designer\'s task names Figma\'s variables');
+    assert.ok(two[1].pills.includes('--hb-text-strong') && !two[1].pills.includes('text/strong/color'), 'the developer\'s task names the code\'s');
+    assert.match(two[0].fix[0][1], /^In Figma, fix the colour contrast of badge \(WCAG 1\.4\.3\): Change 3 colours to ones the system already has: Use text\/strong\/color at 65% instead of text\/default\/color/);
+    assert.ok(!/ ,/.test(two[0].fix[0][1]), 'names read as words, with no space before a comma');
+    assert.ok(two.every((x) => x.folds === 3), 'each side\'s lines open on their pairs');
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

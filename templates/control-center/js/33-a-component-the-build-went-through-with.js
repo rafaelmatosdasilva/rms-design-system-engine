@@ -242,7 +242,11 @@ var pgSelN = 0;
   // December 2026). The agent shows each change in Figma and asks before writing there, and hands the code's back as a
   // patch for a person to apply, as the Rules page's own fixes do. side: figma, code or both.
   function colourFix(c, sc, todoHTML, side) {
-    var said = unescapeHTML(plainText(todoHTML)).replace(/\s+/g, ' ').trim().replace(/\.?$/, '.');
+    // Its words as the person reads them: the title, then each change, each a sentence of its own.
+    var box = document.createElement('div'); box.innerHTML = todoHTML;
+    var clean = function (n) { return String(n.textContent || '').replace(/\s+/g, ' ').trim(); };
+    var head = box.querySelector('.wtd-head'), lines = Array.prototype.map.call(box.querySelectorAll('.wtd-text'), clean);
+    var said = (head ? clean(head) + ': ' + lines.join(' ') : clean(box)).replace(/\.?$/, '.');
     var about = c.name + ' (WCAG ' + sc + '): ' + said;
     var figma = copyAction('Fix in Figma', 'In Figma, fix the colour contrast of ' + about + ' Use the figma-edits recipe of rms-design-system-engine: bind each variable it names on the component\'s layers, show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the fix to your agent');
     var code = copyAction('Fix in code', 'In the code, fix the colour contrast of ' + about + ' Hand each change back as a patch for a person to apply, and change no code yourself.', 'approve', 'Sends the fix to your agent');
@@ -360,7 +364,11 @@ var pgSelN = 0;
         var says = r.k.says.replace(/^\w/, function (k) { return k.toLowerCase(); });
         var inFigma = []; open.forEach(function (it) { if (it.who === WHO.designer && it.todo && inFigma.indexOf(it.todo) < 0) inFigma.push(it.todo); });
         if (!inFigma.length) inFigma.push(esc('Change the colours in Figma so ' + says));
-        return [['designer', 1, todoOf(r.k.sc, inFigma), 'figma'], ['developer', 2, esc('Change the colours in the code so ' + says), 'code']].map(function (s) {
+        // The code's side is the same change in the code's own variables, once Figma's is made: each name said as a
+        // developer says it (pairName), so neither task names the other side's tokens.
+        var inCode = inFigma[0] === esc('Change the colours in Figma so ' + says) ? [esc('Change the colours in the code so ' + says)]
+          : inFigma.map(function (x) { return x.replace(/(<code class="cc-name"[^>]*>)([^<]+)(<\/code>)/g, function (m, a, n, b) { return a + esc(pairName(unescapeHTML(n), true)) + b; }); });
+        return [['designer', 1, todoOf(r.k.sc, inFigma), 'figma'], ['developer', 2, todoOf(r.k.sc, inCode), 'code']].map(function (s) {
           return Object.assign({}, base, { key: base.key + '\u0000' + s[0], whoKey: s[0], who: WHO[s[0]], step: s[1], steps: 2, todo: s[2], decide: colourFix(c, r.k.sc, s[2], s[3]) });
         });
       }
