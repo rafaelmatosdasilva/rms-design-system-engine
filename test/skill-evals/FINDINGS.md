@@ -8,21 +8,21 @@ Newest first.
 
 ---
 
-## Three runs lost to a saturated machine, not to the guide
+## On a saturated computer an audit goes to the background, and an agent that follows it with `tail -f` never comes back
 
 **Found** 21 December 2026, in the evaluation of the built token files edited by hand (82 of 85): `accept-radius` #0 and `no-cli-on-path` #0 timed out, and `no-cli-on-path` #1 failed "names the disabled hover".
 
 **Evidence.**
-- The computer ran several full test suites at once while the evaluation ran, with a load average near 300.
-- `no-cli-on-path` #1 ran the audit by its path as asked, read its output from the background file, and reported what it had: one gate failing and 22 gates "Not checked in this run". The gate that finds the disabled hover was among those not reached, so the reply could not name it.
-- The two others stopped at the time limit, not at a wrong step.
-- The change measured only adds to what `--token-files` and `paths.builtTokenFiles` say in the reference, which neither task reads or runs. The record says no task changed state and no run moved.
+- The computer ran several full test suites at once, with a load average near 300. The audit passed the shell's 120 seconds and was moved to the background, in the runs that passed too.
+- The two that timed out then ran `tail -f` on the background output. It never ends by itself, so the run waited until its limit. The runs of the same tasks that passed read the file instead.
+- `no-cli-on-path` #1 read the whole output and reported it, but its browser never opened ("DevTools socket did not open within 10s"), so nothing measured the hover on a disabled button. Run #2, whose browser opened, names it.
 
 **Guesses ruled out.**
-- That the reference's new paragraph sent the agent elsewhere: every failed run called the same command as the runs that passed.
+- That the reference's new paragraph sent the agent elsewhere: each failed run started with the same engine command as the runs of its task that passed, and none of the six transcripts holds the new text.
+- That the two timeouts were only slowness: the step they waited on could not end.
 
 **What changed.**
-- Nothing in the engine or the guide. An evaluation is best run while the computer is not running whole suites beside it, and a run that timed out is read as the ceiling.
+- Nothing in the engine or the guide yet. No line of the guide says how to wait for an audit that went to the background, so a slow computer can meet this again.
 
 ---
 
