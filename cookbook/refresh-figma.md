@@ -21,7 +21,7 @@
     const vars = await figma.variables.getLocalVariablesAsync();
     return { components: [...new Set(sets.map((n) => n.name))], variables: [...new Set(vars.map((v) => v.name))] };
     ```
-    Write what it returns, as it is, to a file in the scratch folder and run `rms-design-system-engine --figma-changed <file>`. It compares the names with the last scan and keeps the answer for the control center's bell. Relay its line, and follow its `NEXT:` line when it has one. Nothing else is read and nothing is written to Figma.
+    Write what it returns, as it is, to a file in the scratch folder and run `rms-design-system-engine --figma-changed <file>`. It compares the names with the last scan and keeps the answer, so the control center's cards say whether Figma is out of date. Relay its line, and follow its `NEXT:` line when it has one. Nothing else is read and nothing is written to Figma.
 
 Always: relay the SUMMARY block as it is, then follow its `NEXT:` line. Change code, config or snapshots only when the person asks for that change.
 

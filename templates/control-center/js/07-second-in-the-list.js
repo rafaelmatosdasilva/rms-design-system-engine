@@ -387,7 +387,7 @@
       // of components apart. Below it, each column of the table a card of its own, as everywhere in the control center.
       // Why goes under the question or task it explains, before the places it lists (the owner's, 20 December 2026).
       // A check that has not run (the last scan did not keep what it reads): what to do is to scan again, and it says
-      // why, with the request the bell sends too (31-b-scan-bell.js). Nothing else is known, so nothing else is said.
+      // why, with the request the Figma card's button sends too (doneCard). Nothing else is known, so nothing else is said.
       if (r.status === 'notrun') {
         lead = '<p class="cc-il-line">' + esc('Read Figma again to run this check. It looks at ' + r.waits + ', which the last scan did not include.') + '</p>';
         actions = '<div class="cc-il-group-actions" role="group" aria-label="Scan">' + copyAction('Send to your agent', ENGINE + ' refresh the Figma data', 'approve') + SAID + '</div>';
@@ -401,8 +401,8 @@
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Rules'], title: r.says, body: body });
       panelShow(m, from);
     };
-    // A check that waits on a fresh read of Figma is Not run in the table, never Done on nothing, and the bell asks for
-    // the scan (capture-waits.mjs, 31-b-scan-bell.js): no banner above the table.
+    // A check that waits on a fresh read of Figma is Not run in the table, never Done on nothing, and the Figma card asks
+    // for the scan (capture-waits.mjs, doneCard): no banner above the table.
     // The library's health: one number from the rules the team keeps, each kind's beside it, and the change since the
     // last day it was built (library-score.mjs). A list, as everything around the rules' table is.
     // One card a side (doneCard, 00-start.js): every rule in the colour of its state, the share done in the middle.

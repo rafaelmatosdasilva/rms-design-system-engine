@@ -41,7 +41,7 @@ test('the summary of the rules says it, last', () => {
   assert.match(lines.at(-1), /wait on a fresh read of Figma/);
 });
 
-test('in Chrome: the bell says which checks wait, with the request to send, and their rows say Not run', { timeout: budget(300000) }, async (t) => {
+test('in Chrome: the Figma card says it is out of date, with the request to send, and the checks that wait say Not run', { timeout: budget(300000) }, async (t) => {
   const dir = tempDir('cc-capture-waits-');
   cpSync(HARBOR, dir, { recursive: true });
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
@@ -62,15 +62,12 @@ test('in Chrome: the bell says which checks wait, with the request to send, and 
     const { sessionId } = await openPage(send, `file://${page}#rules`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    // No banner over the table: the bell at the bar's end has a dot, and its list says how many checks wait and on what.
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-controlbar .cc-bell-btn .cc-bell-dot')`, { attempts: 200 }), true, 'the bell has its dot');
-    assert.equal(await run(`!!document.querySelector('.cc-cx-wait')`), false, 'no banner above the rules\' table');
-    await run(`document.querySelector('.cc-bell-btn').click()`);
-    const bell = await run(`(() => { const l = document.querySelector('#cc-bell-list'); const it = l.querySelector('.cc-bell-item.is-old'); return { open: !l.hidden, expanded: document.querySelector('.cc-bell-btn').getAttribute('aria-expanded'), what: it.querySelector('.cc-bell-what').textContent, how: it.querySelector('.cc-bell-how').textContent, copy: it.querySelector('[data-copy]').getAttribute('data-copy') }; })()`);
-    assert.equal(bell.open, true); assert.equal(bell.expanded, 'true');
-    assert.match(bell.what, /^18 checks need a fresh scan of Figma \(last scanned /);
-    assert.match(bell.how, /^Waiting: what each layer binds · /, 'a list joined by · , never ;');
-    assert.equal(bell.copy, 'rms-design-system-engine refresh the Figma data', 'no agent\'s prefix: every agent routes it');
+    // No bell and no banner over the table: the Figma card above it says Out of date, with the rescan beside it.
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-score.is-outdated')`, { attempts: 200 }), true, 'the Figma card is out of date');
+    assert.equal(await run(`!!document.querySelector('.cc-cx-wait, .cc-bell')`), false, 'no bell, and no banner above the rules\' table');
+    // Its top right: an Out of date tag beside a rescan button that sends the same request.
+    const card = await run(`(() => { const c = [...document.querySelectorAll('#rules .cc-cx-score')].find((x) => x.querySelector('.cc-health-label').textContent === 'Figma'); return c && { outdated: c.classList.contains('is-outdated'), tag: c.querySelector('.cc-health-top .cc-outdated-tag').textContent, title: c.querySelector('.cc-health-top .cc-outdated-act').title, copy: c.querySelector('.cc-health-top [data-copy]').getAttribute('data-copy') }; })()`);
+    assert.deepEqual(card, { outdated: true, tag: 'Out of date', title: 'Rescan with your agent', copy: 'rms-design-system-engine refresh the Figma data' });
     // Each waiting check in the table says Not run, and the Not run chip filters to them.
     const notRun = await run(`[...document.querySelectorAll('#rules tr[data-chip="notrun"]')].map((tr) => tr.textContent.includes('Not run') && tr.textContent.includes('Not checked yet') && !tr.textContent.includes('0 of 0'))`);
     assert.ok(notRun.length > 0 && notRun.every(Boolean), 'every waiting check reads Not run, and counts nobody rather than 0 of 0');
@@ -84,12 +81,10 @@ test('in Chrome: the bell says which checks wait, with the request to send, and 
     // The Refresh Figma request goes to the person's agent by the one button every page uses for it. The first click
     // asks where, at the button (Send to): the agents the engine supports in full, and Copy only. Copy only is picked
     // here; the button says it is copied, and the line under it says so from then on.
-    await run(`document.querySelector('#cc-bell-list .cc-bell-item.is-old [data-copy]').click()`);
+    await run(`document.querySelector('#rules .cc-outdated-act').click()`);
     const ways = await run(`[...document.querySelectorAll('.cc-agent-menu [data-way]')].map((x) => x.getAttribute('data-way')).sort()`);
     assert.deepEqual(ways, ['claude', 'claude-terminal', 'copy'], 'Send to offers only the agents the engine supports, and Copy only');
     await run(`document.querySelector('.cc-agent-menu [data-way="copy"]').click()`);
-    assert.ok(await waitForTrue(send, sessionId, `/^(Copied|Press)/.test(document.querySelector('#cc-bell-list .cc-bell-item.is-old [data-copy]').textContent.trim())`, { attempts: 100 }), 'the button says the request is copied');
-    assert.equal(await run(`document.querySelector('#cc-bell-list .cc-bell-item.is-old .cc-decide-said').textContent`), 'Copies the requestSwitch', 'the line under the button says what a click does, with Switch');
     assert.equal(await run(`!!document.querySelector('.cc-agent-menu')`), false, 'the menu is gone once an agent is picked');
     assert.doesNotMatch(await run(`document.body.innerText`), /Claude Code/, 'no agent named anywhere on the page');
     assert.deepEqual(errors, []);

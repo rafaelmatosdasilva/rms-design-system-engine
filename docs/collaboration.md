@@ -121,23 +121,23 @@ A full build tries every component's accessibility in a browser, so it takes min
 
 ### What changed since the last scan
 
-The page is built from what the engine last read: Figma, the intent layer, the contracts and the code. A bell at the right end of the bar, on every page, says when one of them has moved on since.
+The page is built from what the engine last read: Figma, the intent layer, the contracts and the code. When one of them has moved on since, the cards counted from it say so.
 
-- **A dot means something waits.** The bell's list names each source, when it was last scanned, and whether it changed since. Each one out of date has **Send to your agent**, with the request to read it again.
+- **Out of date, on the card.** A card on Rules, Documentation or Accessibility counted from an out-of-date source keeps its colours but sinks into the page, with a dashed edge and faint hatching. Its top right says **Out of date**.
+- **One button to fix it.** Beside the tag, a small button sends the request that reads the source again: **Rescan with your agent** for Figma, **Read again with your agent** for the intent layer, **Update with your agent** for the contracts.
 - **Measured by real change, not by age.** Each source says it the surest way it can:
 
-  | Source | How the bell knows |
+  | Source | How the card knows |
   |---|---|
   | Figma, with a token | The file's own last edit, asked when the page is built |
   | Figma, without one | A quick look through your agent's Figma connection: the names of its components and variables, against the last scan |
-  | Figma, neither yet | Only the scan's day. After 14 days the bell asks your agent whether Figma changed, which takes seconds |
+  | Figma, neither yet | Only the scan's day. After 14 days the card asks your agent whether Figma changed, which takes seconds |
   | Intent layer | Its latest commit against the one it was read at |
   | Contracts | Whether they were written before the latest Figma scan or code |
   | Code | Read on every build, so always current |
 
 - **No token is needed.** A `FIGMA_TOKEN` only makes Figma's answer exact to the day. Without one, ask "check whether Figma changed since the last scan" and your agent compares in seconds (`--figma-changed`, [all options](../reference/usage.md)).
-- **A check that cannot run yet is in the bell too.** When a Rules check needs something the last Figma scan did not keep, the bell counts it, and its row on Rules says Not run.
-- **Room for more.** The bell is one place for what a team should know about the page itself, so it stays small on a phone.
+- **A check that cannot run yet says so too.** When a Rules check needs something the last Figma scan did not keep, its row on Rules says Not run, and the Figma card says Out of date.
 
 ### What's in it
 

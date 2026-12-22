@@ -1541,12 +1541,14 @@ library's score (`library-score.mjs`, `library-score.json` in the engine's outpu
 reads what the last capture does not keep (each layer's bindings, its opacity and border, a nested component's exposure,
 the designer's annotations; the skeleton snapshot's `_keeps`, `capture-waits.mjs`) finds nothing until Figma is read
 again: the summary's last line says which checks wait and that the request is "refresh the Figma data", each such
-rule's row on the Rules page says Not run (never Done on nothing), and the control center's bell counts them.
+rule's row on the Rules page says Not run (never Done on nothing), and the Figma card says Out of date.
 
-The bell (`scan-status.mjs`, `31-b-scan-bell.js`) says when each source was last scanned and whether it changed since:
+The cards (`scan-status.mjs`, `doneCard` in the template) say when a source has changed since it was last scanned:
 Figma by its own `lastModified` when `FIGMA_TOKEN` is set, else by `--figma-changed <file>` (the names of the file's
 components and variables, read through the agent's Figma connection, compared with the snapshots and kept in
-`figma-compare.json`), else by the scan's day, past 14 days; the intent layer by its commit; the contracts by their stamp.
+`figma-compare.json`), else by the scan's day, past 14 days; the intent layer by its commit; the contracts by their stamp. A card counted
+from an out-of-date source keeps its colours but sinks into the page (a dashed edge, faint hatching), with an Out of date
+tag and a button that sends the request to read it again.
 
 How each component is built inside comes from the skeleton the Figma capture reads (`figma-skeleton.snapshot.json`):
 every text layer with a text style, every shadow with an effect style, no layer hidden without a property to show it,

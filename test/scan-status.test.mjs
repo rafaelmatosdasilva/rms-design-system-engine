@@ -1,4 +1,4 @@
-// When each source was last scanned and whether it changed since (scan-status.mjs): what the control center's bell says.
+// When each source was last scanned and whether it changed since (scan-status.mjs): what the control center's cards say.
 // Each source says it the surest way it has, and never by age when it has something better.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,4 +81,19 @@ test('the comparison: a component or a variable added or gone is a change, a lis
   const other = compareFingerprint({ components: ['Button', 'Badge', 'Card'] }, was);
   assert.equal(other.comparable, false);
   assert.equal(other.changed, false);
+});
+
+test('what the cards say of each: Out of date or Up to date, the day it was read, the edit day when known, and the button named for what it does', () => {
+  const s = at({
+    figma: { scanned: '2026-12-10T00:00:00Z', modified: '2026-12-21T09:00:00Z' },
+    intent: { scanned: '2026-12-03T00:00:00Z', sha: 'aaa', remoteSha: 'bbb' },
+    contracts: { written: '2026-12-01T00:00:00Z', older: 'figma' },
+  });
+  const by = Object.fromEntries(s.sources.map((x) => [x.id, x]));
+  assert.deepEqual([by.figma.status, by.figma.last, by.figma.edited, by.figma.act], ['Out of date', '10 Dec', '21 Dec', 'Rescan with your agent']);
+  assert.deepEqual([by.intent.status, by.intent.edited, by.intent.act], ['Out of date', null, 'Read again with your agent'], 'a commit has no day to give');
+  assert.equal(by.contracts.act, 'Update with your agent');
+  assert.deepEqual([by.code.status, by.code.act, by.code.edited], ['Up to date', null, null]);
+  assert.equal(one({ figma: { scanned: '2026-11-01T00:00:00Z' } }, 'figma').act, 'Check with your agent', 'asked first whether it changed');
+  assert.ok(s.sources.every((x) => ['Out of date', 'Up to date'].includes(x.status)), 'one word for a source a new read would change, whatever the reason');
 });

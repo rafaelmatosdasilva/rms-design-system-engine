@@ -191,19 +191,13 @@
 .cc-dialog--app > iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; }
 .cc-dialog--app > .cc-app-close { position: absolute; top: 0; left: calc(100% + var(--cc-space-s)); }   /* outside the window, beside its top right corner, never over the app (the owner's, 9 December 2026) */
 .cc-decide-said .cc-agent-note { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); }   /* under the agent's line, its own: what the agent will ask */
-/* The bell at the bar's right end (31-b-scan-bell.js): an icon button with a dot when a source waits on a scan, and its
-   list under it, right-aligned, on the select list's surface. */
-.cc-bell { position: relative; flex: none; order: 9; }   /* always the bar's last item, after the search and the modes, whatever order a smaller screen gives them */
-.cc-bell-btn { position: relative; }
-.cc-bell-dot { display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: 50%; background: var(--cc-negative); flex: none; }
-.cc-bell-btn > .cc-bell-dot { position: absolute; top: var(--cc-space-xs); right: var(--cc-space-xs); box-shadow: 0 0 0 2px var(--cc-bg); }
-.cc-bell .cc-select-list.cc-bell-list:not(#cc-none) { left: auto; right: 0; width: min(360px, calc(100vw - 2 * var(--cc-space-m))); min-width: 0; padding: var(--cc-space-l); color: var(--cc-text); }   /* its own width, its words wrapping, never the select list's max-content (12-the-page-s-look.css) */
-.cc-bell-list > .cc-label { margin: 0 0 var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-label-colour); text-transform: uppercase; letter-spacing: 0.04em; }
-.cc-bell-list ul { list-style: none; margin: 0; padding: 0; }
-.cc-bell-item { display: flex; gap: var(--cc-space-s); padding: var(--cc-space-m) 0; font-size: var(--cc-s); }
-.cc-bell-item + .cc-bell-item { border-top: var(--cc-line); }
-.cc-bell-item > .cc-bell-dot { margin-top: 0.4em; }
-.cc-bell-item:not(.is-old) { padding-left: calc(var(--cc-space-s) * 2); color: var(--cc-muted); }
-.cc-bell-what, .cc-bell-how { margin: 0; }
-.cc-bell-how { color: var(--cc-muted); font-size: var(--cc-xs); margin-top: var(--cc-space-xs); }
-.cc-bell-act { margin-top: var(--cc-space-m); }
+/* A card read from an out-of-date source (00-start.js doneCard, the owner's of 22 December 2026): its colours kept, it
+   sinks into the page (the page's own background, no shadow) with a dashed edge and faint hatching, and at its top right
+   a neutral Out of date tag beside the small bordered rescan button, one height and one corner, under the card's name
+   when the card is too narrow for both on one line. */
+.cc-health-tile.cc-cx-score.is-outdated:not(#cc-none) { border-style: dashed; box-shadow: none; background-color: var(--cc-bg); background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cc-text) 5%, transparent) 0 1px, transparent 1px 9px); }
+.cc-cx-score.is-outdated > .cc-health-top { flex-wrap: wrap; row-gap: var(--cc-space-xs); }
+.cc-health-flag { display: inline-flex; align-items: center; gap: var(--cc-space-s); margin-left: auto; }
+.cc-outdated-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: var(--cc-control-h-s); padding: 0 var(--cc-space-m); border-radius: var(--cc-control-radius); background: color-mix(in srgb, var(--cc-text) 8%, transparent); color: var(--cc-text); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+.cc-btn.cc-outdated-act:not(#cc-none) { min-width: var(--cc-control-h-s); padding: 0 calc((var(--cc-control-h-s) - var(--cc-mark) - 2px) / 2); gap: var(--cc-space-xs); justify-content: center; white-space: nowrap; }   /* square with its mark, wider while it says Copied */
+.cc-outdated-act > svg { width: var(--cc-mark); height: var(--cc-mark); margin: 0; }
