@@ -197,7 +197,7 @@
 .cc-bell-btn { position: relative; }
 .cc-bell-dot { display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: 50%; background: var(--cc-negative); flex: none; }
 .cc-bell-btn > .cc-bell-dot { position: absolute; top: var(--cc-space-xs); right: var(--cc-space-xs); box-shadow: 0 0 0 2px var(--cc-bg); }
-.cc-bell-list.cc-bell-list { left: auto; right: 0; width: min(360px, calc(100vw - 2 * var(--cc-space-l))); padding: var(--cc-space-l); }
+.cc-bell .cc-select-list.cc-bell-list:not(#cc-none) { left: auto; right: 0; width: min(360px, calc(100vw - 2 * var(--cc-space-m))); min-width: 0; padding: var(--cc-space-l); color: var(--cc-text); }   /* its own width, its words wrapping, never the select list's max-content (12-the-page-s-look.css) */
 .cc-bell-list > .cc-label { margin: 0 0 var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-label-colour); text-transform: uppercase; letter-spacing: 0.04em; }
 .cc-bell-list ul { list-style: none; margin: 0; padding: 0; }
 .cc-bell-item { display: flex; gap: var(--cc-space-s); padding: var(--cc-space-m) 0; font-size: var(--cc-s); }
