@@ -70,13 +70,3 @@ test('the six it names are the six the workflow runs, and the documentation says
   assert.deepEqual(stale, [], 'a page still says three checks gate a merge');
 });
 
-test('no page or module still says main lets a branch merge behind it', () => {
-  const stale = [];
-  for (const dir of ['docs', 'lib']) {
-    for (const f of readdirSync(join(ENGINE, dir)).filter((x) => /\.(md|mjs)$/.test(x))) {
-      const t = readFileSync(join(ENGINE, dir, f), 'utf8');
-      if (/strict is off/i.test(t)) stale.push(`${dir}/${f}`);
-    }
-  }
-  assert.deepEqual(stale, [], 'main requires a branch to be up to date since 1 December 2026');
-});

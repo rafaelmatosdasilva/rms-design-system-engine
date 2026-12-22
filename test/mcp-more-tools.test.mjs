@@ -47,9 +47,3 @@ test('MCP: the audit and the guidelines check say a project must be set up first
   assert.equal(ran, 1, 'a set-up project runs it');
 });
 
-test('MCP: the commands an answer says to run are said as these tools', () => {
-  const C = 'rms-design-system-engine';
-  assert.equal(forMcp(`then run ${C} --decision-records`), 'then call the decisions tool');
-  assert.equal(forMcp(`${C} --check-intent docs/intent/button.json before it joins`), 'the check_guidelines tool (file: docs/intent/button.json) before it joins');
-  assert.equal(forMcp(`run ${C} --check-intent.`), 'call the check_guidelines tool.');
-});

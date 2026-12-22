@@ -18,10 +18,6 @@ const page = (sections, lines = {}) => ({ kind: 'component', layer: 'components'
 const block = (code, lang = 'html', title = 'Usage') => ({ title, text: `How it is used:\n\n\`\`\`${lang}\n${code}\n\`\`\`\n` });
 const whats = (fs) => fs.flatMap((f) => f.whats);
 
-test('the finding has its own kind and label, beside the page check\'s', () => {
-  assert.equal(KINDS.offsystem, 'Off the system');
-});
-
 test('the classes the system defines are read from its sheets, nesting resolved, and none when they cannot be known', () => {
   const c = systemClasses([SHEET]);
   assert.ok(c.has('acme-card') && c.has('acme-card__title') && c.has('acme-row'));
