@@ -57,21 +57,22 @@ test('when no token passes as it is, one the system holds see-through is propose
   assert.match(fixWords(fix, { failing: 'text/subtle' }), /^use `text\/muted` at \d+% instead of `text\/subtle` \(/);
 });
 
-test("a background colour is never proposed for a text, borrowed or not: a raw colour of the system first, else a borrowed one", () => {
+test("a background colour is never proposed for a text, borrowed or not, and a raw colour comes last", () => {
   const p = {
     Light: { 'text/subtle': '#999999', 'surface/inverse': '#111111', 'neutral/900': '#1a1a1a', 'chip/label': '#222222', 'surface/page': '#ffffff' },
     Dark: { 'text/subtle': '#555555', 'surface/inverse': '#eeeeee', 'neutral/900': '#eeeeee', 'chip/label': '#dddddd', 'surface/page': '#121212' },
   };
-  const ask = (palette) => nearestPassing({ failing: 'text/subtle', colours: { Light: '#999999', Dark: '#555555' }, grounds, threshold: 4.5, palette, components: ['Chip'], component: 'Badge' });
-  const fix = ask(p);
-  // A raw colour is never used straight: the failing token is pointed at it, before anything borrowed.
-  assert.equal(fix.token, undefined);
-  for (const m of ['Light', 'Dark']) assert.equal(fix.perMode[m].token, 'neutral/900');
-  for (const m of ['Light', 'Dark']) delete p[m]['neutral/900'];
+  const ask = (palette, primitives = false) => nearestPassing({ failing: 'text/subtle', colours: { Light: '#999999', Dark: '#555555' }, grounds, threshold: 4.5, palette, components: ['Chip'], component: 'Badge', primitives });
+  // Another component's before a raw colour, and a raw colour only once the team turned its rule off.
   const borrowed = ask(p);
   assert.equal(borrowed.token, 'chip/label');
   assert.equal(borrowed.borrowed, 'Chip');
   for (const m of ['Light', 'Dark']) delete p[m]['chip/label'];
+  // Last, a raw colour: pointed at while the team's rule is on, used straight once it is off.
+  for (const m of ['Light', 'Dark']) assert.equal(ask(p).perMode[m].token, 'neutral/900');
+  assert.equal(ask(p, true).token, 'neutral/900');
+  assert.equal(ask(p, true).rank, 'primitive');
+  for (const m of ['Light', 'Dark']) delete p[m]['neutral/900'];
   assert.equal(ask(p).gap, true, 'surface/inverse passes, and is still never a text colour');
 });
 
@@ -153,7 +154,8 @@ test('no one colour passing in every mode, each mode is pointed at one that pass
     Light: { 'tag/label': '#555555', 'ink/100': '#0a0a0a', 'ink/900': '#ffffff' },
     Dark: { 'tag/label': '#f7c522', 'ink/100': '#f5f5f5', 'ink/900': '#1c1c1c' },
   };
-  const fix = nearestPassing({ failing: 'tag/label', colours: { Light: '#555555', Dark: '#f7c522' }, grounds: [{ mode: 'Light', colour: '#cf9e00' }, { mode: 'Dark', colour: '#f7c522' }], palette: p });
+  const ground = [{ mode: 'Light', colour: '#cf9e00' }, { mode: 'Dark', colour: '#f7c522' }];
+  const fix = nearestPassing({ failing: 'tag/label', colours: { Light: '#555555', Dark: '#f7c522' }, grounds: ground, palette: p, primitives: true });
   assert.ok(fix.perMode, JSON.stringify(fix));
   assert.equal(fix.perMode.Light.token, 'ink/100');
   assert.equal(fix.perMode.Dark.token, 'ink/900');
@@ -161,7 +163,7 @@ test('no one colour passing in every mode, each mode is pointed at one that pass
   const words = fixWords(fix, { failing: 'tag/label' });
   assert.match(words, /Point `tag\/label` at `ink\/100`.* in Light .* at `ink\/900`.* in Dark/);
   // A colour no token holds has no value per mode to point: said as a gap.
-  assert.equal(nearestPassing({ colours: { Light: '#555555', Dark: '#f7c522' }, grounds: [{ mode: 'Light', colour: '#cf9e00' }, { mode: 'Dark', colour: '#f7c522' }], palette: p }).gap, true);
+  assert.equal(nearestPassing({ colours: { Light: '#555555', Dark: '#f7c522' }, grounds: ground, palette: p, primitives: true }).gap, true);
 });
 
 test('a fill drawn see-through on a Background layer is measured as drawn, over the page, never as solid', () => {
@@ -180,16 +182,21 @@ test('a fill drawn see-through on a Background layer is measured as drawn, over 
   assert.ok(solid.some((x) => x.textToken === 'tag/label'));
 });
 
-test('a semantic colour and a primitive come before a component\'s own other tokens, and those before another component\'s', () => {
+test('the component\'s own first, then a semantic colour, then another component\'s, then a raw colour', () => {
   const p = { Light: { 'tag/icon/warning': '#d0d0d0', 'tag/icon/danger': '#202020', 'semantic/content/primary': '#111111', 'grey/900': '#151515', 'chip/icon': '#121212' } };
-  const ask = (palette) => nearestPassing({ failing: 'tag/icon/warning', colours: { Light: '#d0d0d0' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 3, palette, kind: 'icon', components: ['tag', 'chip'], component: 'tag' });
-  assert.equal(ask(p).token, 'semantic/content/primary');
-  const noSemantic = { Light: { ...p.Light } }; delete noSemantic.Light['semantic/content/primary'];
-  assert.equal(ask(noSemantic).perMode.Light.token, 'grey/900', 'pointed at the primitive, never swapped to it');
-  delete noSemantic.Light['grey/900'];
-  assert.equal(ask(noSemantic).token, 'tag/icon/danger', 'its own before another component\'s');
-  delete noSemantic.Light['tag/icon/danger'];
-  assert.equal(ask(noSemantic).borrowed, 'chip');
+  const ask = (palette, primitives = false) => nearestPassing({ failing: 'tag/icon/warning', colours: { Light: '#d0d0d0' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 3, palette, kind: 'icon', components: ['tag', 'chip'], component: 'tag', primitives });
+  const q = { Light: { ...p.Light } };
+  assert.equal(ask(q).token, 'tag/icon/danger', 'its own first');
+  assert.equal(ask(q).rank, 'own');
+  delete q.Light['tag/icon/danger'];
+  assert.equal(ask(q).token, 'semantic/content/primary');
+  delete q.Light['semantic/content/primary'];
+  assert.equal(ask(q).borrowed, 'chip', 'another component\'s before a raw colour');
+  delete q.Light['chip/icon'];
+  // A raw colour last: while the team's rule is on, the failing token is pointed at it, never swapped for it.
+  assert.equal(ask(q).token, undefined);
+  assert.equal(ask(q).perMode.Light.token, 'grey/900');
+  assert.equal(ask(q, true).token, 'grey/900', 'the team turned the rule off: used straight');
 });
 
 test('only the modes that fail change: a mode that already passes keeps its colour', () => {

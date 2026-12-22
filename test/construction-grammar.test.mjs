@@ -373,3 +373,26 @@ test('a component drawn again inside another, by its name or by its layers, is a
   const g = grammarOf({ props: Object.fromEntries(Object.keys(skeleton).map((n) => [n, { properties: {} }])), skeleton });
   assert.deepEqual(rule(g, 'no-copies').toFix, [{ component: 'listRow', value: 'Card Tile (a copy of cardTile)' }, { component: 'promoBox', value: 'Frame 9 (a copy of cardTile)' }]);
 });
+
+test('a component\'s colours bind no raw colour: on by default, dropped by the team\'s no, and the colour proposals follow the answer', async () => {
+  const { NO_PRIMITIVE, primitivesAllowed } = await import('../lib/construction-grammar.mjs');
+  const { primitivesAllowedIn } = await import('../lib/primitive-rule.mjs');
+  const { writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tempDir } = await import('./helpers.mjs');
+  const raw = { ...structure, listRow: { ...structure.listRow, colors: { fill: { token: 'primitives/grey 900' } } } };
+  const r = rule(grammarOf({ props, structure: raw, values }), NO_PRIMITIVE);
+  assert.ok(r, 'judged with no answer from the team');
+  assert.deepEqual([r.status, r.by], ['fix', 'default']);
+  assert.ok(r.toFix.some((t) => t.component === 'listRow' && t.value === 'primitives/grey 900'), JSON.stringify(r.toFix));
+  const semantic = Object.keys(structure)[0];
+  assert.ok(!r.toFix.some((t) => t.component === semantic), 'a semantic colour fits');
+  assert.equal(rule(grammarOf({ props, structure: raw, values }, { answers: { [NO_PRIMITIVE]: false } }), NO_PRIMITIVE), undefined, 'the team\'s no drops it');
+  assert.equal(rule(grammarOf({ props, structure: raw, values }, { answers: { [NO_PRIMITIVE]: true } }), NO_PRIMITIVE).by, 'team');
+  assert.equal(primitivesAllowed({}), false);
+  assert.equal(primitivesAllowed({ [NO_PRIMITIVE]: false }), true);
+  const dir = tempDir('no-primitive-');
+  assert.equal(primitivesAllowedIn(dir, {}), false, 'no authored contract: the rule is on');
+  writeFileSync(join(dir, 'contract.authored.json'), JSON.stringify({ construction: { [NO_PRIMITIVE]: false } }));
+  assert.equal(primitivesAllowedIn(dir, {}), true);
+});
