@@ -237,6 +237,17 @@ var pgSelN = 0;
   // what the criterion asks); who acts; its status; when and where it was read. To fix first, then to check, then done;
   // what goes beyond WCAG 2.2 A and AA last, apart. Each row keeps its criterion, items and note (k, its, note) for the
   // Status page.
+  // A colour task's way to fix it: its change sent to the person's agent (copyAction, the page's one way to hand work
+  // to the agent the person chose), in Figma, in the code, or both when one task holds both sides (the owner's, 21
+  // December 2026). The agent shows each change in Figma and asks before writing there, and hands the code's back as a
+  // patch for a person to apply, as the Rules page's own fixes do. side: figma, code or both.
+  function colourFix(c, sc, todoHTML, side) {
+    var said = unescapeHTML(plainText(todoHTML)).replace(/\s+/g, ' ').trim().replace(/\.?$/, '.');
+    var about = c.name + ' (WCAG ' + sc + '): ' + said;
+    var figma = copyAction('Fix in Figma', 'In Figma, fix the colour contrast of ' + about + ' Use the figma-edits recipe of rms-design-system-engine: bind each variable it names on the component\'s layers, show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the fix to your agent');
+    var code = copyAction('Fix in code', 'In the code, fix the colour contrast of ' + about + ' Hand each change back as a patch for a person to apply, and change no code yourself.', 'approve', 'Sends the fix to your agent');
+    return '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + (side === 'figma' ? figma : side === 'code' ? code : figma + code) + SAID + '</div>';
+  }
   function a11yIssueRows(c, items, live) {
     var rows = a11yStatus(c, items, live), ch = c.a11y && c.a11y.checked;
     var order = { todo: 0, check: 1, done: 2 }, num = function (sc) { return sc.split('.').map(function (x) { return ('000' + x).slice(-3); }).join('.'); };
@@ -342,6 +353,18 @@ var pgSelN = 0;
         who: r.st === 'todo' || r.st === 'check' ? (own || a11yWho(r.k.sc, r.k.how, open, r.note)) : '', st: r.st, at: rowAt, src: src, extra: !!r.k.extra, said: !!r.said, fresh: open.some(function (it) { return it.fresh; }), k: r.k, its: r.its, note: r.note,
         // To check only because its check has not run yet (no audit, not reached, not built, not opened): not a check that ran.
         unrun: r.st === 'check' && (/^(Run the audit|Build .* in the code: the audit|The last audit did not|Tried on .* when its Accessibility area is open|Read once the audit runs)/.test(act || r.note || '') || r.its.some(function (it) { return /Tried once the audit runs/.test(it.html); })) };
+      // A colour criterion that fails in the code of a system that has Figma is fixed in two stages, each a task of its
+      // own (the owner's, 21 December 2026): the colours in Figma first, by a designer, then in the code, by a
+      // developer, each with only its own side's What to do and its own way to send the fix to the person's agent.
+      if (COLOUR_SC.test(r.k.sc) && r.st === 'todo' && HAS_FIGMA && failed) {
+        var says = r.k.says.replace(/^\w/, function (k) { return k.toLowerCase(); });
+        var inFigma = []; open.forEach(function (it) { if (it.who === WHO.designer && it.todo && inFigma.indexOf(it.todo) < 0) inFigma.push(it.todo); });
+        if (!inFigma.length) inFigma.push(esc('Change the colours in Figma so ' + says));
+        return [['designer', 1, todoOf(r.k.sc, inFigma), 'figma'], ['developer', 2, esc('Change the colours in the code so ' + says), 'code']].map(function (s) {
+          return Object.assign({}, base, { key: base.key + '\u0000' + s[0], whoKey: s[0], who: WHO[s[0]], step: s[1], steps: 2, todo: s[2], decide: colourFix(c, r.k.sc, s[2], s[3]) });
+        });
+      }
+      if (COLOUR_SC.test(r.k.sc) && r.st === 'todo') base.decide = colourFix(c, r.k.sc, base.todo, base.who === WHO.designer ? 'figma' : HAS_FIGMA && base.who !== WHO.developer ? 'both' : 'code');
       // Owed to one person, or to nobody yet: the row as it was. Owed to several: one row each, with that person's
       // steps alone, and the step said (1 of 2) so a row read on its own still says it follows another's.
       // Nothing open to split (a row that is done, or one with no task of its own): one row, carrying every person it

@@ -633,7 +633,6 @@
     var hit = Object.keys(TOKEN_INFO).filter(function (v) { return TOKEN_INFO[v].figma === t; })[0] || ((DATA.allVars || []).filter(function (v) { return v.figma === t; })[0] || {}).var;
     return hit || t;
   }
-  var pairPill = function (t, dev) { return t ? namePill(pairName(t, dev)) : ''; };
   // A sentence's `names` said as pairName says them: the code's variable for a developer, Figma's name for a designer.
   function pairNamesIn(s, dev) { return String(s || '').replace(/`([^`]+)`/g, function (m, t) { return '`' + pairName(t, dev) + '`'; }); }
   // One tile: the text, icon or edge drawn in its colour on its background, in the system's own font.
@@ -646,42 +645,38 @@
   var modeWord = function (m) { return String(m).replace(/^\w/, function (k) { return k.toUpperCase(); }); };
   // One card a pair: the pair's tokens, then each mode now and after, then the token to use. Its head counts the pairs
   // when there are several, since a head's label face would turn a token's name to capitals.
-  // Each card's names and the token to use stay in sight, and its pictures fold under the names (the page's own
-  // accordion, cc-acc), so several pairs read as a list first (the owner's, 21 December 2026).
+  // Each line of What to do is one pair's change, so the line itself opens on that pair's pictures, now and after in
+  // each mode (the page's own accordion, cc-acc, closed at first): the words say the change, the pictures show it, and
+  // nothing is said twice (the owner's, 21 December 2026).
   var pairKey = function (fg, bg) { return fg + '|' + bg; };
-  function pairCard(x, i, all, dev) {
-    var now = x.now.token ? pairPill(x.now.token, dev) : namePill(x.now.value || ''), on = x.on.token ? pairPill(x.on.token, dev) : namePill(x.on.value || '');
-    var modes = Object.keys(x.colours || {});
+  function pairPictures(x) {
     var side = function (word, fg, bg, ratio) { return '<figure class="cc-pair-side">' + pairTile(x.kind, fg, bg) + '<figcaption><span class="cc-pair-when">' + word + '</span>' + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</figcaption></figure>'; };
-    var rows = modes.map(function (m) {
+    return '<div class="cc-pair">' + Object.keys(x.colours || {}).map(function (m) {
       var c = x.colours[m];
       return '<div class="cc-pair-mode"><p class="cc-pair-mode-name">' + esc(modeWord(m)) + '</p>' + side('Now', c.now, c.on, (x.contrast || {})[m]) +
         (c.to && x.proposed ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side('After', c.to, c.on, (x.after || {})[m]) : '') + '</div>';
-    }).join('');
-    var use = x.proposed
-      ? '<p class="cc-pair-use">Use ' + pairPill(x.proposed.token, dev) + (x.proposed.opacity != null ? ' at ' + Math.round(x.proposed.opacity * 100) + '%' : '') + '</p>' + (x.proposed.borrowed ? '<p class="cc-pair-use">Borrowed from ' + namePill(x.proposed.borrowed) + '</p>' : '')
-      : '<p class="cc-pair-use">No colour the system has passes here, at any opacity.</p>';
-    return panelCard(pairTitle(i, all.length), '<details class="cc-acc cc-pair-acc" id="cc-pair-' + i + '"><summary><span class="cc-pair-names">' + now + ' on ' + on + '</span><span class="cc-acc-mark" aria-hidden="true"></span></summary><div class="cc-pair">' + rows + '</div></details>' + use);
+    }).join('') + '</div>';
   }
-  var pairTitle = function (i, n) { return n > 1 ? 'Failing pair ' + (i + 1) + ' of ' + n : 'Failing pair'; };
-  function contrastPairCards(comp, r) { var dev = pairDev(r); return pairsOf(comp, r).map(function (x, i, all) { return pairCard(x, i, all, dev); }).join(''); }
-  // A What to do line about one pair says so where it ends: a mark (pairMark) the panel turns into a link to that
-  // pair's card (pairLinks), which opens its pictures. A line whose pair has no card keeps no mark.
+  // A line of What to do about one pair carries a mark (pairMark) where it ends. pairFolds turns each such line into
+  // the fold of that pair's pictures, and drops a mark whose pair the page has no colours for.
   var pairMark = function (pair) { return pair && pair.length === 2 ? '<span class="cc-pair-at" data-pair="' + esc(pairKey(pair[0], pair[1])) + '"></span>' : ''; };
-  function pairLinks(html, comp, r) {
-    var all = pairsOf(comp, r), at = {};
-    all.forEach(function (x, i) { if (x.now.token && x.on.token) at[pairKey(x.now.token, x.on.token)] = i; });
-    return String(html || '').replace(/<span class="cc-pair-at" data-pair="([^"]*)"><\/span>/g, function (m, key) {
-      var i = at[unescapeHTML(key)];
-      return i == null ? '' : ' <button type="button" class="cc-btn cc-btn--text" data-pair-open="cc-pair-' + i + '">' + esc('See ' + pairTitle(i, all.length).toLowerCase().replace(/ of \d+$/, '')) + '</button>';
+  function pairFolds(html, comp, r) {
+    if (String(html || '').indexOf('cc-pair-at') < 0) return html;
+    var at = {}, box = document.createElement('div');
+    pairsOf(comp, r).forEach(function (x) { if (x.now.token && x.on.token) at[pairKey(x.now.token, x.on.token)] = x; });
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('.cc-pair-at'), function (m) {
+      var x = at[m.getAttribute('data-pair')], line = m.parentNode;
+      m.remove();
+      if (!x || !line) return;
+      var d = document.createElement('details'), sum = document.createElement('summary'), words = document.createElement('span');
+      d.className = 'cc-acc';
+      while (line.firstChild) words.appendChild(line.firstChild);
+      sum.appendChild(words); sum.insertAdjacentHTML('beforeend', '<span class="cc-acc-mark" aria-hidden="true"></span>');
+      d.appendChild(sum); d.insertAdjacentHTML('beforeend', pairPictures(x)); line.appendChild(d);
     });
+    return box.innerHTML;
   }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-pair-open]'); if (!b) return;
-    var box = b.closest('#cc-row-panel') || document, d = box.querySelector('#' + b.getAttribute('data-pair-open'));
-    if (!d) return;
-    d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); d.querySelector('summary').focus({ preventScroll: true });
-  });
   // A component's Accessibility area: the page's table limited to it, then what the page leaves out of its own rows.
   function a11yArea(box, c) {
     a11yTable(box, c.name);
