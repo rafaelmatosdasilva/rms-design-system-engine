@@ -37,14 +37,34 @@
   }
   // What is behind an element: the backgrounds of it and every box above it, laid over each other, with what covers a
   // box (its ::before, its ::after) and a box laid under it that is not a parent.
+  // The page colour the system's own CSS paints (html, body or :root given background: var(--x)), whatever it is named:
+  // what a component sits on in the system's own pages, in each mode (theme-page.mjs reads it the same way).
+  var PAGE_VAR = (function () {
+    var hit = null;
+    Array.prototype.forEach.call(document.querySelectorAll('style[data-system]'), function (st) {
+      var rules; try { rules = st.sheet && st.sheet.cssRules; } catch (e) { rules = null; }
+      Array.prototype.forEach.call(rules || [], function (r) {
+        if (hit || !r.selectorText || !/(^|,)\s*(html|body|:root)\s*(,|$)/.test(r.selectorText)) return;
+        var m = /var\(\s*(--[\w-]+)/.exec(r.style.getPropertyValue('background-color') || r.style.getPropertyValue('background'));
+        if (m) hit = m[1];
+      });
+    });
+    return hit;
+  })();
   function behind(el) {
     var layers = [], below = under(el), stop = false;
+    // Inside a stage, what is under the stage is the control center's, not the system's: the component is measured on
+    // the page colour its own mode paints, never on the control center's stage (a dark badge once read on a light one).
+    var host = PAGE_VAR ? el.closest('.pg-preview, .pg-offstage, .pg-frame, .pg-variants') : null;
+    var page = host ? rgba(getComputedStyle(host).getPropertyValue(PAGE_VAR).trim()) : null;
+    if (page && page[3] < 1) page = null;
     var add = function (n) { covers(n).concat([rgba(getComputedStyle(n).backgroundColor)]).forEach(function (b) { if (!stop && b && b[3] > 0) { layers.push(b); if (b[3] >= 1) stop = true; } }); };
     for (var n = el; n && n.nodeType === 1 && !stop; n = n.parentElement) {
       if (below && n !== el && n.contains(below)) { add(below); below = null; if (stop) break; }
       add(n);
+      if (page && n === host) break;
     }
-    var base = [255, 255, 255, 1];
+    var base = page && !stop ? page : [255, 255, 255, 1];
     for (var i = layers.length - 1; i >= 0; i--) base = over(layers[i], base);
     return base;
   }
@@ -68,6 +88,9 @@
     });
     return lowest;
   }
+  // The measure itself signs the results kept with it: a change to how the page measures text tries every component
+  // again, where a change to a component alone tries only it (compSig).
+  var MEASURE_SIG = sigOf([covers, under, behind, contrastLowest].map(String).join('\u0000'));
   function contrastHTML(root) {
     var lowest = contrastLowest(root);
     if (!lowest) return a11yRow('none', 'Text contrast', 'No text drawn in this state.', 'WCAG 1.4.3 Contrast (Minimum) (AA)', FROM_PAGE);

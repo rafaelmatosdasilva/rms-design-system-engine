@@ -119,6 +119,16 @@ const unread = (reads) => {
   const v = judge({ cwd: root, session_id: 'session-a', transcript_path: t, tool_name: 'Write', tool_input: { file_path: join(root, 'src/Home.vue'), content: '<template><Chip /></template>' } }, { cfg: {}, root, userText: 'build the home page' });
   return v && /^(deny|ask)$/.test(v.decision) ? [/before reading what governs/.test(v.reason) ? 'read-first' : v.reason] : [];
 };
+// An edit held to what the request names (request-scope.mjs): the button edited on a request about the card (planted),
+// the card itself (clean).
+const scoped = (file) => {
+  const root = tempDir('proof-scope-');
+  writeFileSync(join(root, 'ds-config.json'), '{}');
+  mkdirSync(join(root, 'src'), { recursive: true });
+  writeFileSync(join(root, 'src', 'figma-structure.snapshot.json'), JSON.stringify({ components: { card: {}, button: {} } }));
+  const v = judge({ cwd: root, session_id: 'session-a', tool_name: 'Edit', tool_input: { file_path: join(root, file), old_string: 'a', new_string: 'b' } }, { cfg: {}, root, userText: 'make the card padding 16px' });
+  return v && /^(deny|ask)$/.test(v.decision) ? [/before widening the change/.test(v.reason) ? 'request-scope' : v.reason] : [];
+};
 const fileGuard = (label, re, file) => ({ planted: () => verdict(label, re, editOf(file)), clean: () => verdict(label, re, harmless) });
 const flagGuard = (label, re, command, asked, notAsked = 'fix the tile padding') => ({ planted: () => verdict(label, re, bash(command), notAsked), clean: () => verdict(label, re, bash(command), asked) });
 
@@ -241,6 +251,10 @@ export const proofs = {
     planted: () => additionsOf({ file: 'src/Chip.vue', before: CHIP, after: CHIP.replace("['s', 'l']", "['s', 'l', 'xl']"), cfg, root: project() }),
     clean: () => additionsOf({ file: 'src/Chip.vue', before: CHIP, after: CHIP.replace("default: 's'", "default: 'l'"), cfg, root: project() }),
   },
+  'sign-off.mjs:component': {
+    planted: () => additionsOf({ file: 'src/Badge.vue', before: '', after: `<template><span class="badge"><slot /></span></template>\n${CHIP}`, cfg, root: project() }),
+    clean: () => additionsOf({ file: 'src/Badge.vue', before: '', after: '<template><Chip size="s" /></template>\n', cfg, root: project() }),
+  },
   'sign-off.mjs:value': {
     planted: () => valueChangesOf({ file: 'src/theme.css', before: THEME, after: THEME.replace('#eeeeee', '#dddddd'), cfg, root: project() }),
     clean: () => valueChangesOf({ file: 'src/theme.css', before: THEME, after: THEME, cfg, root: project() }),
@@ -294,6 +308,7 @@ export const proofs = {
   'guard.mjs:exceptions-file': fileGuard('exceptions-file', /an entry added there can hide a finding/, 'design-system-engine-map.mjs'),
   'guard.mjs:names-file': fileGuard('names-file', /records which code name stands for each Figma name/, 'contract.authored.json'),
   'guard.mjs:request-rule': { planted: () => ruled(), clean: () => ruled('Make it an exception, the checkout needs both') },
+  'guard.mjs:request-scope': { planted: () => scoped('src/components/Button.vue'), clean: () => scoped('src/components/Card.vue') },
   'guard.mjs:read-first': { planted: () => unread([]), clean: () => unread(['rms-design-system-engine --query Chip']) },
   'guard.mjs:pictures-file': fileGuard('pictures-file', /is an approved reference picture/, '.design-system-engine-refs/tile.png'),
   'guard.mjs:baseline-flag': flagGuard('baseline-flag', /accepted as debt/, 'rms-design-system-engine --baseline --findings', 'accept these as known debt'),

@@ -649,17 +649,23 @@
   // passes, After says so. A colour another component lends says it under them, once.
   var pairKey = function (fg, bg) { return fg + '|' + bg; };
   function pairPictures(x, dev) {
-    var to = !!(x.proposed && x.proposed.token && !x.gap), modes = Object.keys(x.colours || {});
+    // The colour to use, the same in every mode or each mode its own (a proposal per mode, contrast-fix.mjs).
+    var pm = x.proposed && x.proposed.perMode, modes = Object.keys(x.colours || {});
+    var useIn = function (m) { return pm ? pm[m] : x.proposed; };
+    var to = !x.gap && !!(pm || (x.proposed && x.proposed.token));
+    var same = to && (!pm || modes.every(function (m) { return pm[m] && pm[modes[0]] && pm[m].token === pm[modes[0]].token && (pm[m].opacity || 1) === (pm[modes[0]].opacity || 1); }));
+    var atPct = function (u) { return u && u.opacity != null ? ' ' + esc('at ' + Math.round(u.opacity * 100) + '%') : ''; };
     var named = function (word, t, extra) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + (extra || '') + '</span>' + (t ? namePill(pairName(t, dev)) : '') + '</span>'; };
-    var op = to && x.proposed.opacity != null ? ' ' + esc('at ' + Math.round(x.proposed.opacity * 100) + '%') : '';
-    var side = function (fg, bg, ratio) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
-    var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + named('After', x.proposed.token, op) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
+    var side = function (fg, bg, ratio, u) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (u ? '<span class="cc-pair-name">' + namePill(pairName(u.token, dev)) + (u.opacity != null ? '<span class="cc-pair-when">' + esc('at ' + Math.round(u.opacity * 100) + '%') + '</span>' : '') + '</span>' : '') + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
+    var u0 = to ? useIn(modes[0]) : null;
+    var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + (same ? named('After', u0.token, atPct(u0)) : named('After, in each mode', null)) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
     var rows = modes.map(function (m) {
       var c = x.colours[m];
       return '<span class="cc-pair-mode-name">' + esc(modeWord(m)) + '</span>' + side(c.now, c.on, (x.contrast || {})[m]) +
-        (to && c.to ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side(c.to, c.on, (x.after || {})[m]) : '<span></span><span></span>');
+        (to && c.to ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side(c.to, c.on, (x.after || {})[m], same ? null : useIn(m)) : '<span></span><span></span>');
     }).join('');
-    var lent = to && x.proposed.borrowed ? '<p class="cc-pair-note">' + esc('Borrowed from ') + namePill(x.proposed.borrowed) + esc(', so it changes when that component does.') + '</p>' : '';
+    var lentBy = to ? modes.map(function (m) { return (useIn(m) || {}).borrowed; }).filter(function (b, i, all) { return b && all.indexOf(b) === i; }) : [];
+    var lent = lentBy.length ? '<p class="cc-pair-note">' + esc('Borrowed from ') + lentBy.map(namePill).join(esc(' and ')) + esc(lentBy.length > 1 ? ', so it changes when those components do.' : ', so it changes when that component does.') + '</p>' : '';
     return '<div class="cc-pair' + (to ? '' : ' cc-pair--none') + '">' + head + rows + lent + '</div>';
   }
   // A line of What to do about one pair carries a mark (pairMark) where it ends. pairsShown draws the line as that pair,
