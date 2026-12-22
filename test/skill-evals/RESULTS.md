@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Any request for a page that shows the system is the control center (continuous evaluation)
+
+What changed since the entry below (engine 394a4570): Each text keeps the fill it sits on, and a colour proposed passes on every fill it is drawn on (#1092); The accessibility check fits a large library in Node's default memory (#1093); A variant axis that asks two questions says the split, and a component whose variants multiply says what carries each choice (#1094); A variant property with one option, and an option that draws as another, on both sides (#1096); A product's use of a component is followed through its imports, not the tag's name (#1095); Colours keep to their job names the colour of its own job, and the Rules panel says each action once (#1097); A colour proposed for a failing contrast pair is always one the system has, at the opacity that keeps its look (#1098); actions: bump the actions group with 3 updates (#1099); test-tools: bump fast-check (#1101); test-tools: bump the other-tools group across 4 directories with 4 updates (#1102); Shard weights: as main's latest green runs measured them (#1103); The run before a push leaves the browser tests to GitHub, four files at a time (#1109); test-tools: bump the framework-tools group across 12 directories with 20 updates (#1100); Framework bumps by family, and a lock file CI's npm ci refuses is resolved again by itself (#1110); test-tools: bump the other-tools group across 2 directories with 2 updates (#1112); playwright 1.66.1: the pin and its hash moved (#1106); test-tools: bump the vue-apps group across 2 directories with 2 updates (#1111); web-features 3.51.0: the pin and its hash moved (#1107); test-tools: bump the react-apps group across 1 directory with 2 updates (#1113); test-tools: sass 2 for the Vue apps (#1114); A job that never got a machine is tried again up to four attempts, the later ones after a pause (#1115); The guide sends any request for a page that shows the system to the control center. The guide changed in `rms-design-system-engine.md`.
+
+Guide set measured: `e3dae16bf0c7` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e33b3d5e` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 9edd28ed` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 8c90c71e` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine 7aa098e3 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 6/6 | 85/85 |
+| Mean cost a run | 0.061 | 0.051 |
+| Input a run | 92k | 85k |
+| Turns a run | 3.2 | 3.3 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 85k a run against 92k, in 3.3 turns against 3.2. no task changed state, and no run moved: the same result. Records: `records/2026-12-21-the-guide-sends-any-request`.
+
 ## 2026-12: Each layer's turn kept in the capture (continuous evaluation)
 
 What changed since the entry below: cookbook/refresh-figma.md: the capture keeps how far each layer is turned, so an option of a variant property that draws as another does can be told from a turned arrow. The guide changed in `cookbook/refresh-figma.md`.
