@@ -191,3 +191,13 @@ test('a semantic colour and a primitive come before a component\'s own other tok
   delete noSemantic.Light['tag/icon/danger'];
   assert.equal(ask(noSemantic).borrowed, 'chip');
 });
+
+test('only the modes that fail change: a mode that already passes keeps its colour', () => {
+  // An icon on a tint: it fails in light and passes in dark. The fix points it in light only.
+  const pal = { light: { 'badge/icon': '#cf9e00', 'content/primary': '#0a0a0a' }, dark: { 'badge/icon': '#f7c522', 'content/primary': '#f5f5f5' } };
+  const fix = nearestPassing({ failing: 'badge/icon', colours: { light: '#cf9e00', dark: '#f7c522' }, grounds: [{ mode: 'light', colour: 'rgb(230, 226, 213)' }, { mode: 'dark', colour: 'rgb(60, 56, 43)' }], threshold: 3, palette: pal, kind: 'icon' });
+  assert.deepEqual(Object.keys(fix.perMode), ['light']);
+  assert.deepEqual(fix.kept, ['dark']);
+  assert.ok(fix.perMode.light.ratio >= 3);
+  assert.match(fixWords(fix, { failing: 'badge/icon' }), /^point `badge\/icon` at `content\/primary` at \d+% \([\d.]+:1 in light\)\. It stays as it is in dark, where it already passes$/);
+});

@@ -653,16 +653,19 @@
     var pm = x.proposed && x.proposed.perMode, modes = Object.keys(x.colours || {});
     var useIn = function (m) { return pm ? pm[m] : x.proposed; };
     var to = !x.gap && !!(pm || (x.proposed && x.proposed.token));
-    var same = to && (!pm || modes.every(function (m) { return pm[m] && pm[modes[0]] && pm[m].token === pm[modes[0]].token && (pm[m].opacity || 1) === (pm[modes[0]].opacity || 1); }));
+    // A mode that already passes keeps its colour (kept): only the failing modes change.
+    var changed = pm ? modes.filter(function (m) { return pm[m]; }) : modes;
+    var same = to && (!pm || changed.every(function (m) { return pm[m].token === pm[changed[0]].token && (pm[m].opacity || 1) === (pm[changed[0]].opacity || 1); }));
     var atPct = function (u) { return u && u.opacity != null ? ' ' + esc('at ' + Math.round(u.opacity * 100) + '%') : ''; };
     var named = function (word, t, extra) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + (extra || '') + '</span>' + (t ? namePill(pairName(t, dev)) : '') + '</span>'; };
     var side = function (fg, bg, ratio, u) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (u ? '<span class="cc-pair-name">' + namePill(pairName(u.token, dev)) + (u.opacity != null ? '<span class="cc-pair-when">' + esc('at ' + Math.round(u.opacity * 100) + '%') + '</span>' : '') + '</span>' : '') + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
-    var u0 = to ? useIn(modes[0]) : null;
+    var u0 = to ? useIn(changed[0]) : null;
     var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + (same ? named('After', u0.token, atPct(u0)) : named('After, in each mode', null)) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
     var rows = modes.map(function (m) {
       var c = x.colours[m];
       return '<span class="cc-pair-mode-name">' + esc(modeWord(m)) + '</span>' + side(c.now, c.on, (x.contrast || {})[m]) +
-        (to && c.to ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side(c.to, c.on, (x.after || {})[m], same ? null : useIn(m)) : '<span></span><span></span>');
+        (to && c.to ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side(c.to, c.on, (x.after || {})[m], same ? null : useIn(m))
+          : to && pm && !pm[m] ? '<span></span><span class="cc-pair-kept">' + esc('Stays as it is') + '</span>' : '<span></span><span></span>');
     }).join('');
     var lentBy = to ? modes.map(function (m) { return (useIn(m) || {}).borrowed; }).filter(function (b, i, all) { return b && all.indexOf(b) === i; }) : [];
     var lent = lentBy.length ? '<p class="cc-pair-note">' + esc('Borrowed from ') + lentBy.map(namePill).join(esc(' and ')) + esc(lentBy.length > 1 ? ', so it changes when those components do.' : ', so it changes when that component does.') + '</p>' : '';
