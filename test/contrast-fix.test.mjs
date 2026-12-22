@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { nearestPassing, fixWords, ratioOn } from '../lib/contrast-fix.mjs';
+import { nearestPassing, fixWords, ratioOn, opacityTokens } from '../lib/contrast-fix.mjs';
 import { groundsOf, codePalette, contrastFixes } from '../lib/contrast-fix-code.mjs';
 import { designContrastFindings } from '../lib/design-a11y.mjs';
 import { tempDir } from './helpers.mjs';
@@ -200,4 +200,26 @@ test('only the modes that fail change: a mode that already passes keeps its colo
   assert.deepEqual(fix.kept, ['dark']);
   assert.ok(fix.perMode.light.ratio >= 3);
   assert.match(fixWords(fix, { failing: 'badge/icon' }), /^point `badge\/icon` at `content\/primary` at \d+% \([\d.]+:1 in light\)\. It stays as it is in dark, where it already passes$/);
+});
+
+test("a system with opacity tokens is offered only those, each named by its token", () => {
+
+  const vars = { figmaTokens: { tokens: [
+    { name: 'opacity/subtle', kind: 'FLOAT', scopes: ['OPACITY'], values: { Light: '40%' } },
+    { name: 'opacity/strong', kind: 'FLOAT', scopes: ['COLOR_OPACITY'], values: { Light: '70%' } },
+    { name: 'alpha/full', kind: 'FLOAT', values: { Light: '100px' } },
+    { name: 'gap/s', kind: 'FLOAT', values: { Light: '4px' } },
+  ] } };
+  assert.deepEqual(opacityTokens(vars), [{ token: 'opacity/subtle', value: 0.4 }, { token: 'opacity/strong', value: 0.7 }], 'opacities only, a whole one and a spacing left out');
+  // A grey that fails on white: with no opacity tokens it is offered at a 5% step, with them only at one of theirs.
+  const pal = { Light: { 'text/secondary': '#999999', 'text/primary': '#000000' } };
+  const ask = (opacities) => nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: pal, opacities });
+  const free = ask([]);
+  assert.equal(free.token, 'text/primary');
+  assert.equal(free.opacityToken, undefined);
+  const own = ask(opacityTokens(vars));
+  assert.equal(own.token, 'text/primary');
+  assert.equal(own.opacity, 0.7);
+  assert.equal(own.opacityToken, 'opacity/strong');
+  assert.match(fixWords(own, { failing: 'text/secondary' }), /^use `text\/primary` at `opacity\/strong` \(70%\) instead of `text\/secondary`/);
 });
