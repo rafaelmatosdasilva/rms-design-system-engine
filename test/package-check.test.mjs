@@ -27,6 +27,12 @@ test('a path that opens nothing: left out of the package, not written, or only i
   assert.deepEqual(pack({ 'lib/index.js': '', 'lib/chip.js': '' }, { main: 'lib' }, { docs: [{ file: 'a.md', text: "import x from '@acme/ds/lib/chip'" }] }), [], 'with no exports, a file of the package is a path');
 });
 
+test('a pattern that names the same word twice opens the file where both are it', () => {
+  const pkg = { exports: { './*': './dist/*/*.js' } };
+  assert.deepEqual(pack({ 'dist/chip/chip.js': '' }, pkg), []);
+  assert.deepEqual(said(pack({ 'dist/chip/icon.js': '' }, pkg)), [['pack-no-file', '@acme/ds/*']]);
+});
+
 test('types: beside the script, through a condition, and never read outside exports', () => {
   const files = { 'dist/index.mjs': 'export {};', 'dist/types.d.ts': '' };
   assert.deepEqual(pack(files, { exports: { '.': { types: './dist/types.d.ts', import: './dist/index.mjs' } } }), []);
