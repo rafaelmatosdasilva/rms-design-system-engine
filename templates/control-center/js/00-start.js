@@ -113,6 +113,11 @@
     if (o.box) return '<div class="cc-cgrid-item cc-cgrid-item--open' + (o.cls ? ' ' + o.cls : '') + '"' + (o.attrs || '') + '>'
       + '<div class="cc-cgrid-stage' + (o.stageCls ? ' ' + o.stageCls : '') + '"' + (o.stageAttrs || '') + '>' + (o.stage || '') + '</div>'
       + '<span class="cc-cgrid-name"><a href="' + o.href + '">' + (o.name || '') + '</a>' + rowMark() + '</span>' + (o.after || '') + '</div>';
+    // A tile to look into, never to open (o.still: Edit value's, the owner's, 21 December 2026: a drag there pans what is
+    // drawn, so the tile is no link and lights on nothing): only the arrow after its name opens the component's page.
+    if (o.still) return '<div class="cc-cgrid-item cc-cgrid-item--still' + (o.cls ? ' ' + o.cls : '') + '"' + (o.attrs || '') + '>'
+      + '<div class="cc-cgrid-stage' + (o.stageCls ? ' ' + o.stageCls : '') + '"' + (o.stageAttrs || '') + '>' + (o.stage || '') + '</div>'
+      + '<span class="cc-cgrid-name">' + (o.name || '') + (o.href ? '<a class="cc-cgrid-open" href="' + o.href + '" title="Open its page" aria-label="Open its page">' + rowMark() + '</a>' : '') + '</span>' + (o.after || '') + '</div>';
     return '<a class="cc-cgrid-item' + (o.cls ? ' ' + o.cls : '') + '" href="' + o.href + '"' + (o.attrs || '') + '>'
       + '<div class="cc-cgrid-stage' + (o.stageCls ? ' ' + o.stageCls : '') + '"' + (o.stageAttrs || '') + '>' + (o.stage || '') + '</div>'
       + '<span class="cc-cgrid-name">' + (o.name || '') + (o.href ? rowMark() : '') + '</span>' + (o.after || '') + '</a>';   // a link: the tables' row arrow at its name's end (the owner's, 9 December 2026)
@@ -127,6 +132,8 @@
   //    panel, a sheet), which would grow with the stage for ever;
   // 4. what it paints, wherever its parts are (one placed by itself, an overlay's), always drawn at its real size (its
   //    tile grows instead), and centred.
+  // A zoom chosen over the grid (view.__cgridZoom: 0.5, 2) draws it at that scale instead, its tile and stage sized to
+  // what it then paints, and one wider than its stage scrolled to from its left edge. 0 or none: as above (Fit).
   // Fitted again whenever its stage or the component itself changes size: a panel still opening (no size yet), a page
   // that widens, a token's value tried that makes the component taller. Each stage remembers what it draws.
   var CGRID_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) {
@@ -143,49 +150,95 @@
   function cgridSize(v, k) { return [v.clientWidth, v.clientHeight, k.offsetWidth, k.offsetHeight].join(); }
   function cgridFitNow(view, k) {
     var tile = view.closest('.cc-cgrid-item'), PAD = 56,   /* room round a component in its tile: 32px more (the owner's, 9 December 2026) */ rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var Z = +view.__cgridZoom || 0;
+    // A canvas (view.__cgridCanvas: Edit value's, the owner's, 21 December 2026: "it should just zoom"): its tile keeps
+    // the size it has at Fit whatever the zoom, and the zoom draws larger or smaller inside it, panned to see the rest.
+    var canvas = !!view.__cgridCanvas, ZS = canvas ? 0 : Z;
+    view.scrollLeft = 0; view.scrollTop = 0; view.style.overflow = ''; view.style.removeProperty('--cc-cgrid-ex'); view.style.removeProperty('--cc-cgrid-ey');
     k.style.flex = 'none'; k.style.transformOrigin = 'center'; k.style.transform = ''; k.style.maxWidth = ''; k.style.width = '';
     // Its own rule first (the owner's, 9 December 2026: respect the component's max size, never force the fill): the
     // least and most width its CSS gives it bound every width set here.
     var kcs = getComputedStyle(k), kMax = parseFloat(kcs.maxWidth), kMin = parseFloat(kcs.minWidth) || 0, own = function (w) { return Math.max(kMin, isNaN(kMax) ? w : Math.min(kMax, w)); };
-    var auto = k.offsetWidth; k.style.width = 'max-content'; var need = k.offsetWidth;
-    var fluid = !auto || auto >= view.clientWidth - 1;
-    k.style.width = fluid ? own(Math.max(need, 20 * rem)) + 'px' : need > auto + 1 ? own(need) + 'px' : '';
+    // A screen of a breakpoint's width (Edit value's) is that wide whatever it holds, and paints its own box: none of its
+    // parts is measured, which is most of what fitting costs (18 December 2026: 44 style reads a tile, 9 tiles a switch).
+    var fixed = k.classList.contains('cc-wi-screen');
+    // A width given by its canvas (view.__cgridW: Edit value's, one width a component in every view, the owner's,
+    // 21 December 2026): used as it is, nothing measured for it.
+    var given = canvas && !fixed ? +view.__cgridW || 0 : 0;
+    // (a screen: none of this is read, each read a layout of the whole page, 21 December 2026: 190-300ms a switch)
+    var sized = fixed || !!given;
+    var auto = sized ? 0 : k.offsetWidth; if (!sized) k.style.width = 'max-content'; var need = sized ? 0 : k.offsetWidth;
+    var fluid = !sized && (!auto || auto >= view.clientWidth - 1);
+    if (given) k.style.width = own(given) + 'px';
+    else if (!fixed) k.style.width = fluid ? own(Math.max(need, 20 * rem)) + 'px' : need > auto + 1 ? own(need) + 'px' : '';
     // A part whose words still run past its own box (a label beside a field) widens it the rest.
-    for (var tries = 0; tries < 3; tries++) {
+    for (var tries = 0; tries < 3 && !sized; tries++) {
       var extra = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) { var cs = getComputedStyle(e); if (cs.overflowX === 'visible' || !e.clientWidth) return; var d = e.scrollWidth - e.clientWidth; if (d > extra) extra = d; });
       if (extra <= 1) break; k.style.width = (k.offsetWidth + extra) + 'px';
     }
     // Its tile spans as many of the grid's columns as it needs (the owner's, 9 December 2026: a real bento, tiles of
     // more than two sizes): one column for a button, two or three for a field or a bar, the whole row past that.
-    if (tile) {
+    // A canvas's tile: the whole row when its views stand side by side (All, Both), else one column, as wide as the grid's
+    // own (Edit value sets it to its screen's): nothing measured.
+    if (tile && canvas) { var many = Array.prototype.filter.call(view.parentNode.children, function (x) { return !x.hidden && x.className === view.className; }).length > 1; tile.style.gridColumn = many ? '1 / -1' : ''; tile.classList.toggle('is-wide', many); }
+    if (tile && !canvas) {
       var grid = tile.parentNode, cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean), colW = parseFloat(cols[0]) || view.clientWidth, gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
-      var span = Math.max(1, Math.ceil((k.offsetWidth + 2 * PAD + gap) / (colW + gap)));
+      // A stage of several views side by side (Edit value's All: one per mode) needs room for each of them, whichever is
+      // fitted last.
+      var sibs = Array.prototype.filter.call(view.parentNode.children, function (x) { return x === view || (!x.hidden && x.className === view.className); });
+      var needW = sibs.reduce(function (a, x) { var kk = x === view ? k : x.__cgridK; return a + (kk ? kk.offsetWidth : k.offsetWidth) * (ZS || 1) + 2 * PAD; }, 0);
+      var span = Math.max(1, Math.ceil((needW + gap) / (colW + gap)));
       tile.classList.toggle('is-wide', span >= cols.length && cols.length > 1);
       tile.style.gridColumn = span > 1 && span < cols.length ? 'span ' + span : '';
     }
     if (fluid) k.style.width = own(Math.max(k.offsetWidth, view.clientWidth - 2 * PAD)) + 'px';   // stretching: its tile's width, inset, never past its own max-width
     // Taller than its stage: the stage grows, unless its height is the stage's (it grows with it).
-    var h0 = k.offsetHeight, vh = view.style.height; view.style.height = (view.clientHeight + 100) + 'px'; var stretchesUp = k.offsetHeight > h0 + 50; view.style.height = vh;
+    var h0 = k.offsetHeight, vh = view.style.height, stretchesUp = false;
+    if (!sized) { view.style.height = (view.clientHeight + 100) + 'px'; stretchesUp = k.offsetHeight > h0 + 50; view.style.height = vh; }   // a screen's height is its content's, never its stage's
     var PADV = PAD + 40;   // above and below it: 40px more than at its sides (the owner's, 9 December 2026)
-    if (!stretchesUp && h0 > view.clientHeight - 2 * PADV) view.style.height = (h0 + 2 * PADV) + 'px';   // as tall as it needs, never capped
+    if (!stretchesUp && h0 * (ZS || 1) > view.clientHeight - 2 * PADV) view.style.height = (h0 * (ZS || 1) + 2 * PADV) + 'px';   // as tall as it needs, never capped
     // What it paints, wherever its parts are.
     var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    // A screen draws no edge now (the owner's, 21 December 2026): what its component paints is centred, not the screen,
+    // so one that hugs sits in the middle of its tile rather than at the screen's left.
     (function drawn(e) {
       var cs = getComputedStyle(e); if (cs.display === 'none') return;
       var r = e.getBoundingClientRect();
-      if (cs.visibility !== 'hidden' && r.width * r.height >= 1) { L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); }
+      // In a screen, a box counts only where it paints (its words, a fill, a line, a picture): a block that only stretches
+      // to the screen's width would otherwise centre the screen, its component left at its edge.
+      var paints = !fixed || /^(svg|img|input|button|textarea|select|video|canvas)$/i.test(e.tagName) || (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || parseFloat(cs.borderTopWidth) || parseFloat(cs.borderLeftWidth) || cs.boxShadow !== 'none' || Array.prototype.some.call(e.childNodes, function (x) { return x.nodeType === 3 && x.nodeValue.trim(); });
+      if (paints && cs.visibility !== 'hidden' && r.width * r.height >= 1) { L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); }
       if (e !== k && cs.overflowX !== 'visible' && cs.overflowY !== 'visible') return;
       for (var i = 0; i < e.children.length; i++) drawn(e.children[i]);
-    })(k);
+    })(fixed && k.firstElementChild ? k.firstElementChild : k);
+    // Nothing painted in its screen yet (its styles still coming): tried again on the next frames (cgridFit), never fitted
+    // to the screen's whole width, which drew it small and at the left until something moved (the owner's, 21 December 2026).
     if (!(R > L && B > T)) return false;
     var bw = R - L, bh = B - T, vw = view.clientWidth, vhh = view.clientHeight;
     // Always its real size (the owner's, 9 December 2026: never larger, never shrunk): one that does not fit has a
     // bigger tile instead, more columns (above) and a taller stage. Only one wider than a whole row (a small screen)
     // is drawn smaller, to the row's width.
-    var sc = Math.max(0.1, Math.min(1, (vw - PAD) / bw));
+    var scFit = Math.max(0.1, Math.min(1, (vw - PAD) / bw)), sc = canvas && Z ? scFit * Z : Z || scFit;   // a canvas's zoom a multiple of its Fit
+    // Drawn smaller to fit: its stage only as tall as what it then paints, never the height of it at full size (a
+    // canvas's always, at any zoom: its size is Fit's).
+    if ((!Z || canvas) && scFit < 1 && !stretchesUp) { view.style.height = vh; if (bh * scFit + 2 * PADV > view.clientHeight) view.style.height = (bh * scFit + 2 * PADV) + 'px'; }
+    // Zoomed past its stage: scrolled, from its left edge (and a canvas from its top edge too), with room after it so
+    // its far edges are reached as its near ones are.
+    var overX = bw * sc > vw - PAD, overY = canvas && bh * sc > view.clientHeight - PAD; if (overX || overY) view.style.overflow = canvas ? 'hidden' : 'auto';   // a canvas pans by a drag only: a wheel or a trackpad scrolls the page (the owner's, 21 December 2026)
     var a = view.getBoundingClientRect(), kb = k.getBoundingClientRect(), cx = (kb.left + kb.right) / 2, cy = (kb.top + kb.bottom) / 2;
-    var tx = (a.left + a.right) / 2 - cx - sc * ((L + R) / 2 - cx), ty = (a.top + a.bottom) / 2 - cy - sc * ((T + B) / 2 - cy);
+    var tx = overX ? a.left + PAD / 2 - cx - sc * (L - cx) : (a.left + a.right) / 2 - cx - sc * ((L + R) / 2 - cx), ty = overY ? a.top + PAD / 2 - cy - sc * (T - cy) : (a.top + a.bottom) / 2 - cy - sc * ((T + B) / 2 - cy);
+    view.__cgridScale = sc; view.__cgridFit = scFit; view.style.setProperty('--cc-cgrid-sc', String(sc));   // a mark drawn over it keeps its own width at any scale   // the scale drawn at and Fit's, for a zoom field that says the real one
+    if (view.__onFit) view.__onFit();
     k.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+    if (canvas && overX) view.style.setProperty('--cc-cgrid-ex', Math.ceil(PAD + bw * sc) + 'px');
+    if (canvas && overY) view.style.setProperty('--cc-cgrid-ey', Math.ceil(PAD + bh * sc) + 'px');
+    // Zoomed in, a canvas opens on the middle of what it draws, as a zoom from its middle would show it.
+    // (its middle as drawn: its layout box, wider than what it paints at a scale, would scroll to an empty middle)
+    if (canvas && overX) view.scrollLeft = Math.max(0, PAD / 2 + bw * sc / 2 - vw / 2);
+    if (canvas && overY) view.scrollTop = Math.max(0, PAD / 2 + bh * sc / 2 - view.clientHeight / 2);
+    // What is pinned to its corner over the scroll (Edit value's breakpoint names) moves with it now, in this frame, not
+    // a frame later when the scroll event comes (the owner's, 21 December 2026: the names flickered on a zoom).
+    view.style.setProperty('--cc-wi-sx', view.scrollLeft + 'px'); view.style.setProperty('--cc-wi-sy', view.scrollTop + 'px');
   }
   // A slider's filled part (10-theme-editor.css draws it): how far along its value is, kept on the slider as it moves,
   // as it is drawn, and when a script sets its value (ccRangeFill).
