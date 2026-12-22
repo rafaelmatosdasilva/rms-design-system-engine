@@ -1,8 +1,8 @@
-// A suite run that failed only because a job never got a machine is run again once (unstarted.mjs).
+// A suite run that failed only because a job never got a machine is run again, up to MAX_ATTEMPTS in all (unstarted.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unstartedOnly, inSetup, cutOff, run } from '../lib/unstarted.mjs';
+import { unstartedOnly, inSetup, cutOff, run, MAX_ATTEMPTS, PAUSE_MINUTES } from '../lib/unstarted.mjs';
 
 const job = (name, conclusion, steps = 3) => ({ name, conclusion, steps: Array.from({ length: steps }, (_, i) => ({ number: i + 1 })) });
 // The run of 24 November 2026: every quarter and two Playwright jobs passed, the macOS one never started.
@@ -21,21 +21,30 @@ test('a job that ran and failed is a result: never run again, even beside one th
   assert.equal(unstartedOnly([job('suite 1/4', 'success'), job('test', 'success')]).rerun, false, 'a green run has nothing to run');
 });
 
-test('once only: on its second attempt a run that still got no machine stays red', () => {
-  const asked = [];
-  assert.equal(run(1, 1, { jobs: NO_MACHINE, rerun: (id) => asked.push(id) }).ran, true);
-  assert.equal(run(1, 2, { jobs: NO_MACHINE, rerun: (id) => asked.push(id) }).ran, false);
+test('a run that got no machine is tried again up to its last attempt, the later tries after a pause', () => {
+  // 21 December 2026: GitHub was short of macOS arm64 machines, and #1114's macOS job got none on attempts 1 and 2.
+  const asked = [], paused = [];
+  const opts = { jobs: NO_MACHINE, rerun: (id) => asked.push(id), pause: (m) => paused.push(m) };
+  assert.equal(MAX_ATTEMPTS, 4);
+  assert.equal(run(1, 1, opts).ran, true, 'the first try goes at once');
+  assert.deepEqual(paused, []);
+  assert.equal(run(1, 2, opts).ran, true);
+  assert.equal(run(1, 3, opts).ran, true);
+  assert.deepEqual(paused, [PAUSE_MINUTES, PAUSE_MINUTES], 'each try after the second waits first');
+  assert.equal(run(1, MAX_ATTEMPTS, opts).ran, false, 'on the last attempt a machine that never came leaves the run red');
+  assert.deepEqual(asked, [1, 1, 1]);
+  asked.length = 0;
   // Run again by hand first (10 December 2026): GitHub refuses a second, which is the run in hand, not a broken helper.
   const byHand = (id) => { const e = new Error('Command failed: gh run rerun'); e.stderr = `run ${id} cannot be rerun; This workflow is already running\n`; throw e; };
   assert.deepEqual([run(1, 1, { jobs: NO_MACHINE, rerun: byHand })].map((r) => [r.ran, r.already]), [[false, true]]);
   assert.throws(() => run(1, 1, { jobs: NO_MACHINE, rerun: () => { throw new Error('HTTP 403: Resource not accessible by integration'); } }), /403/, 'any other refusal still fails the run');
-  assert.deepEqual(asked, [1]);
+  assert.deepEqual(asked, [], 'neither refusal ran it again');
 });
 
-test('the workflow runs it after the suite fails, on the first attempt only, with the right to run jobs again', () => {
+test('the workflow runs it after the suite fails, on every attempt but the last, with the right to run jobs again', () => {
   const wf = readFileSync(new URL('../.github/workflows/rerun-unstarted.yml', import.meta.url), 'utf8');
   assert.match(wf, /workflows: \[Tests, Windows\]/, 'the Windows run too, where the WSL job is');
-  assert.match(wf, /conclusion == 'failure' && github\.event\.workflow_run\.run_attempt == 1/);
+  assert.match(wf, /conclusion == 'failure' && github\.event\.workflow_run\.run_attempt < 4/);
   assert.match(wf, /actions: write/);
   assert.match(wf, /node lib\/unstarted\.mjs/);
 });
@@ -47,13 +56,13 @@ const WSL = { name: 'wsl', conclusion: 'failure', steps: [step('Set up job', 'su
 log: 'E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-backports/InRelease  Connection failed [IP: 172.66.152.176 80]\n##[error]The process failed with exit code 100' };
 const QUARTERS = [job('windows 1/4', 'success'), job('windows 2/4', 'success'), job('install', 'success')];
 
-test('a job cut off from the internet while it was set up is run again, once', () => {
+test('a job cut off from the internet while it was set up is run again', () => {
   assert.equal(inSetup(WSL), true);
   assert.equal(cutOff(WSL, WSL.log), true);
   assert.deepEqual(unstartedOnly([...QUARTERS, WSL]), { rerun: true, unstarted: [], unreachable: ['wsl'], failed: [] });
   const asked = [];
   assert.equal(run(7, 1, { jobs: [...QUARTERS, WSL], rerun: (id) => asked.push(id) }).ran, true);
-  assert.equal(run(7, 2, { jobs: [...QUARTERS, WSL], rerun: (id) => asked.push(id) }).ran, false, 'cut off twice stays red');
+  assert.equal(run(7, MAX_ATTEMPTS, { jobs: [...QUARTERS, WSL], rerun: (id) => asked.push(id), pause: () => {} }).ran, false, 'cut off on the last attempt stays red');
   assert.deepEqual(asked, [7]);
 });
 

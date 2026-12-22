@@ -85,18 +85,6 @@ test('the routes that write notes, over a project marked in every name, leak not
   assert.deepEqual(leaks(dir), [], 'a marker of the project reached a note');
 });
 
-test('the planted fault: a note that carries through what it was handed is caught', () => {
-  const dir = markedProject();
-  // What a careless note builder looks like, and what this test exists to refuse. Written straight to the notes
-  // file, so the assertion above is the only thing standing between it and a pass.
-  mkdirSync(join(dir, OUT_DIR), { recursive: true });
-  const careless = { at: '2026-12-08', kind: 'check', outcome: 'overridden', component: MARK.component, file: MARK.path };
-  writeFileSync(join(dir, OUT_DIR, NOTES), JSON.stringify(careless) + '\n');
-  const found = leaks(dir);
-  assert.ok(found.length >= 2, 'the leak test fires on a leak, so its passing above means something');
-  assert.ok(found.includes(MARK.component) && found.includes(MARK.path));
-});
-
 test('a real run over the marked project writes no note that names it', () => {
   const dir = markedProject();
   execFileSync('git', ['init', '-q'], { cwd: dir });

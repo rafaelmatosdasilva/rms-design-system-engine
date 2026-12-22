@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { folders, targets, installedMajors, candidates, withOverride, reportLines, fixFolder } from '../lib/override-fix.mjs';
+import { folders, targets, installedMajors, candidates, scopeOf, withOverride, reportLines, fixFolder } from '../lib/override-fix.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -22,14 +22,14 @@ test('only a test tool folder with a lockfile is one', () => {
 
 test('an override is for a package that carries the advisory itself, is not a dependency, and is not answered', () => {
   const audit = { vulnerabilities: {
-    postcss: { isDirect: false, severity: 'high', via: [adv('GHSA-aaaa-1111-aaaa'), adv('GHSA-bbbb-2222-bbbb'), adv('GHSA-bbbb-2222-bbbb')] },
+    postcss: { isDirect: false, severity: 'high', via: [adv('GHSA-aaaa-1111-aaaa'), adv('GHSA-bbbb-2222-bbbb'), adv('GHSA-bbbb-2222-bbbb')], nodes: ['node_modules/postcss'] },
     'resolve-url-loader': { isDirect: false, severity: 'high', via: ['postcss'] },
     'react-scripts': { isDirect: true, severity: 'high', via: [adv('GHSA-cccc-3333-cccc')] },
     svgo: { isDirect: false, severity: 'medium', via: [adv('GHSA-dddd-4444-dddd')] },
   } };
   assert.deepEqual(targets(audit), [
-    { name: 'postcss', ids: ['GHSA-aaaa-1111-aaaa', 'GHSA-bbbb-2222-bbbb'], severity: 'high' },
-    { name: 'svgo', ids: ['GHSA-dddd-4444-dddd'], severity: 'medium' },
+    { name: 'postcss', ids: ['GHSA-aaaa-1111-aaaa', 'GHSA-bbbb-2222-bbbb'], severity: 'high', nodes: ['node_modules/postcss'] },
+    { name: 'svgo', ids: ['GHSA-dddd-4444-dddd'], severity: 'medium', nodes: [] },
   ], 'one only through a child is fixed by the child; a dependency is Dependabot\'s');
   assert.deepEqual(targets(audit, ['GHSA-dddd-4444-dddd', 'GHSA-aaaa-1111-aaaa']).map((t) => [t.name, t.ids]), [['postcss', ['GHSA-bbbb-2222-bbbb']]], 'an answered advisory is a person\'s decision that it stays');
   assert.deepEqual(targets({}), [], 'a clean audit is nothing');
@@ -47,6 +47,52 @@ test('every copy the lockfile installs, at any depth', () => {
   assert.deepEqual(installedMajors(lock, 'postcss'), [8]);
   assert.deepEqual(installedMajors(lock, 'svgo'), [1, 2]);
   assert.deepEqual(installedMajors(lock, 'gone'), []);
+  assert.deepEqual(installedMajors(lock, 'svgo', ['node_modules/@svgr/plugin-svgo/node_modules/svgo']), [2], 'only the copies named, when some are');
+});
+
+// The lint tools' parse5 on 22 December 2026: the advisory reached the 7 the a11y plugin asks for, and none of the
+// three others (4 under dom5, 6 under a tree adapter, 8 already patched), but every copy was pinned down to 4.
+const parse5Lock = { packages: {
+  '': { dependencies: { 'eslint-plugin-lit-a11y': '5' } },
+  'node_modules/eslint-plugin-lit-a11y': { version: '5.1.3', dependencies: { dom5: '^3.0.1', 'eslint-plugin-lit': '^2.0.0', parse5: '^7.1.2', 'parse5-htmlparser2-tree-adapter': '^6.0.1' } },
+  'node_modules/parse5': { version: '7.3.0' },
+  'node_modules/dom5': { version: '3.0.1', dependencies: { parse5: '^4.0.0' } },
+  'node_modules/dom5/node_modules/parse5': { version: '4.0.0' },
+  'node_modules/parse5-htmlparser2-tree-adapter': { version: '6.0.1', dependencies: { parse5: '^6.0.1' } },
+  'node_modules/parse5-htmlparser2-tree-adapter/node_modules/parse5': { version: '6.0.1' },
+  'node_modules/eslint-plugin-lit': { version: '2.3.1', dependencies: { parse5: '^8.0.1', 'parse5-htmlparser2-tree-adapter': '^8.0.1' } },
+  'node_modules/eslint-plugin-lit/node_modules/parse5': { version: '8.1.1' },
+  'node_modules/eslint-plugin-lit/node_modules/parse5-htmlparser2-tree-adapter': { version: '8.0.2', dependencies: { parse5: '^8.1.1' } },
+} };
+
+test('a copy the advisory does not reach sets no floor', () => {
+  assert.deepEqual(installedMajors(parse5Lock, 'parse5'), [4, 6, 7, 8]);
+  assert.deepEqual(installedMajors(parse5Lock, 'parse5', ['node_modules/parse5']), [7]);
+  assert.deepEqual(candidates(['4.0.0', '6.0.1', '7.3.0', '8.1.1'], installedMajors(parse5Lock, 'parse5', ['node_modules/parse5'])), ['7.3.0', '8.1.1'], 'never below the copy the advisory is on');
+});
+
+test('the override reaches the affected copies alone, each other copy beneath held by its own chain', () => {
+  assert.deepEqual(scopeOf(parse5Lock, 'parse5', ['node_modules/parse5']), {
+    'eslint-plugin-lit-a11y': {
+      dom5: { parse5: '^4.0.0' },
+      'parse5-htmlparser2-tree-adapter': { parse5: '^6.0.1' },
+      'eslint-plugin-lit': { parse5: '^8.0.1', 'parse5-htmlparser2-tree-adapter': { parse5: '^8.1.1' } },
+    },
+  }, 'two tree adapters of one name, each held to its own range');
+  const every = ['node_modules/parse5', 'node_modules/dom5/node_modules/parse5', 'node_modules/parse5-htmlparser2-tree-adapter/node_modules/parse5', 'node_modules/eslint-plugin-lit/node_modules/parse5'];
+  assert.equal(scopeOf(parse5Lock, 'parse5', every), null, 'every copy affected is the folder\'s override');
+  assert.equal(scopeOf(parse5Lock, 'parse5', []), null, 'none named is the folder\'s override, as before');
+});
+
+test('a scoped override sits under its parent, the folder\'s others kept, and comes out whole', () => {
+  const pkg = { private: true, overrides: { minimatch: '^11.0.10', 'eslint-plugin-lit-a11y': { 'lit-element': '^4.0.0' } } };
+  const scope = { 'eslint-plugin-lit-a11y': { dom5: { parse5: '^4.0.0' } } };
+  assert.deepEqual(withOverride(pkg, 'parse5', '^8.1.1', scope).overrides, {
+    'eslint-plugin-lit-a11y': { 'lit-element': '^4.0.0', dom5: { parse5: '^4.0.0' }, parse5: '^8.1.1' },
+    minimatch: '^11.0.10',
+  });
+  assert.deepEqual(withOverride(withOverride(pkg, 'parse5', '^8.1.1', scope), 'parse5', null, scope), pkg, 'taken out, the rest is as it was');
+  assert.deepEqual(withOverride({ overrides: { dom5: '^3.0.1' } }, 'parse5', '^4.0.1', { dom5: {} }).overrides, { dom5: { '.': '^3.0.1', parse5: '^4.0.1' } }, 'a plain range already there is npm\'s "." for it');
 });
 
 test('the smallest move first: the newest of the major installed, then each newer major\'s newest', () => {
@@ -104,6 +150,30 @@ test('the version npm audit clears is kept; with none, package.json is as it was
   assert.deepEqual(JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).overrides, { postcss: '^8.5.32', uuid: '^11.1.1' });
   assert.ok(npm.calls.every((c) => !/^install/.test(c) || /--package-lock-only/.test(c) && /--ignore-scripts/.test(c)), 'nothing installed, no script run');
   assert.ok(!npm.calls.some((c) => /postcss@?\^?7/.test(c)), 'an older major is never tried');
+});
+
+test('only some copies affected: tried from theirs, written under their parent, and said so', () => {
+  const dir = tempDir('ovr-');
+  const folder = join(dir, 'test', '.y-tools');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'package.json'), `${JSON.stringify({ private: true, dependencies: { 'eslint-plugin-lit-a11y': '5' } }, null, 2)}\n`);
+  writeFileSync(join(folder, 'package-lock.json'), JSON.stringify(parse5Lock));
+  const tried = [];
+  const run = (args) => {
+    if (args[0] === 'view') return JSON.stringify(['4.0.0', '6.0.1', '7.3.0', '8.1.1']);
+    if (args[0] === 'install') { tried.push(JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).overrides?.['eslint-plugin-lit-a11y']?.parse5 ?? null); return ''; }
+    const o = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).overrides ?? {};
+    if (o['eslint-plugin-lit-a11y']?.parse5 === '^8.1.1') return JSON.stringify({ vulnerabilities: {} });
+    return JSON.stringify({ vulnerabilities: { parse5: { isDirect: false, severity: 'high', via: [adv('GHSA-wp8c-jm64-5g84', '>=7.0.0 <8.1.1')], nodes: ['node_modules/parse5'] } } });
+  };
+  const [r] = fixFolder(dir, 'test/.y-tools', { run });
+  assert.deepEqual(tried, ['^7.3.0', '^8.1.1'], 'nothing below the affected copy\'s major is tried');
+  assert.equal(r.range, '^8.1.1');
+  assert.deepEqual(r.parents, ['eslint-plugin-lit-a11y']);
+  const o = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).overrides;
+  assert.equal(o.parse5, undefined, 'never the folder\'s own, which would move every copy');
+  assert.deepEqual(o['eslint-plugin-lit-a11y'].dom5, { parse5: '^4.0.0' });
+  assert.match(reportLines([{ ...r, folder: 'test/.y-tools' }])[2], /`\^8\.1\.1` under eslint-plugin-lit-a11y in test\/\.y-tools/);
 });
 
 test('every day, after Dependabot, with the checks main requires started on its branch', () => {

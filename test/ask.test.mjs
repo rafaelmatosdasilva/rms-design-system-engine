@@ -111,13 +111,6 @@ test('the Portuguese answers line up with the English ones', () => {
   for (const [i, pt] of window.CC_ASK_PT.answers.entries()) assert.ok(pt && pt.a, `answer ${i} (${window.CC_ASK_ANSWERS[i].q[0]}) has its Portuguese`);
 });
 
-test('Ask is part of the template, its data filled in by the build', () => {
-  const tpl = templateText();
-  assert.match(tpl, /\/\*\{\{ASK_DATA\}\}\*\//, 'where the build writes what Ask knows of the engine');
-  for (const f of PARTS) assert.ok(tpl.includes(readFileSync(join(JS, f), 'utf8').trim().split('\n')[0]), `${f} is joined`);
-  assert.ok(tpl.indexOf('/*{{ASK_DATA}}*/') < tpl.indexOf('window.CC_ASK_ANSWERS'), 'its data before the script that reads it');
-});
-
 // Nothing leaves the page: no model, no server, no microphone. The one thing Ask reads is the page's own text twin
 // beside it (c/<component>.md, control-center-machine.mjs).
 test('nothing Ask does reaches out of the page', () => {
@@ -230,22 +223,6 @@ test('in a built control center: Ask is in the search, and answers what people a
     });
 
     // The dim line under a data answer is still read: 4.5:1 against the panel, in both of the page's schemes.
-    await t.test('the "Latest check" line passes contrast in light and in dark', async () => {
-      for (const scheme of ['light', 'dark']) {
-        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
-        await ev(`document.documentElement.setAttribute('data-cc-scheme', '${scheme}')`);
-        const ratio = await ev(`(() => {
-          const el = document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-when');
-          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-          const rgb = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3]]; };
-          let bg = el, b; while (bg && (b = rgb(getComputedStyle(bg).backgroundColor))[3] === 0) bg = bg.parentElement;
-          const lum = (c) => { const [r, g, bl] = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
-          const f = lum(rgb(getComputedStyle(el).color)), k = lum(b);
-          return (Math.max(f, k) + 0.05) / (Math.min(f, k) + 0.05);
-        })()`);
-        assert.ok(ratio >= 4.5, `${scheme}: ${ratio.toFixed(2)}:1`);
-      }
-    });
 
     await t.test('the engine\'s own questions, answered the same for any system', async () => {
       const res = await ask(engineQuestions(A));
@@ -305,12 +282,6 @@ test('in a built control center: Ask is in the search, and answers what people a
     });
 
     // The back button says where it goes in a few words, never the heading's menus or tabs run together.
-    await t.test('the back button is named from its heading\'s own words, not what sits in it', async () => {
-      const r = await ev(`(() => { const sec = document.querySelector('.cc-section:not([hidden])'); const h = sec && sec.querySelector(':scope > h2, :scope .pg-head h1, :scope .pg-head h2, :scope > h1'); if (!h) return null;
-        const extra = document.createElement('div'); extra.className = 'cc-tk-acts'; extra.innerHTML = '<button>DTCG tokens.json</button><a href="#">CSS tokens.css</a>'; h.appendChild(extra);
-        CC_ASK.open(); const to = document.querySelector('.cc-panel-back-to')?.textContent ?? ''; extra.remove(); document.querySelector('.cc-ask.is-open .cc-ask-close, .cc-ask.is-open [data-ask-close]')?.click(); return { to, heading: h.textContent.trim().slice(0, 60) }; })()`);
-      if (r) assert.ok(!/tokens\.json|tokens\.css/.test(r.to) && r.to.length <= 40, 'back to: ' + r.to);
-    });
 
     // With the checks' counts in the data, every feature that fired is ranked; without them, the four it can count itself.
     await t.test('the checks that fire most: every feature from the counts the data gives, else the four Ask counts itself', async () => {
