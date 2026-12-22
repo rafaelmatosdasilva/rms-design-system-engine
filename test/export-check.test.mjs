@@ -49,6 +49,18 @@ test('DTCG 2025.10: a token is read as a type it has, a reference names a token,
     ['export-format', 'color.brand'], ['export-broken-ref', 'color.link'], ['export-format', 'space.s'], ['export-format', 'flag']]);
 });
 
+test('a colour in a newer space is written as one a browser reads, and one that is not is said', () => {
+  const tokens = { color: { $type: 'color', brand: { $value: { colorSpace: 'oklch', components: [0.6, 0.2, 40] } }, sky: { $value: { colorSpace: 'hsl', components: [210, 50, 'none'], alpha: 0.5 } } } };
+  const files = filesFor(['css', 'scss'], tokens, { name: 'Acme DS' }).files;
+  assert.match(files[0].text, /--color-brand: oklch\(0\.6 0\.2 40\);/);
+  assert.match(files[0].text, /--color-sky: hsl\(210 50% none \/ 0\.5\);/);
+  assert.deepEqual(exportFindings(tokens, files), []);
+  tokens.color.brand.$value.colorSpace = 'made-up';
+  const bad = exportFindings(tokens, filesFor(['css', 'scss'], tokens, { name: 'Acme DS' }).files);
+  assert.deepEqual(bad.map((f) => [f.kind, f.token]), [['export-format', 'color.brand'], ['export-format', 'color.brand']]);
+  assert.match(bad[0].says, /no browser reads as a colour/);
+});
+
 test(`every theme.json the engine writes is one WordPress ${WP_VERSION}'s own schema accepts`, async () => {
   const schema = readSchema();
   assert.ok(schema, `WordPress ${WP_VERSION}'s theme.json schema is not fetched: run ${FETCH_COMMAND}`);
