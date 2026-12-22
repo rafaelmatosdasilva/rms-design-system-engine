@@ -78,7 +78,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     assert.equal(seen.folds.length, 1);
     const [fold] = seen.folds;
     assert.equal(fold.shown, true, 'shown at once');
-    assert.deepEqual(fold.names, ['Nowtext/default/color', 'After at 65%text/strong/color'], 'the change itself, each colour named once');
+    assert.deepEqual(fold.names, ['Nowtext/default/color', 'Aftertext/strong/colorat 65%'], 'the change itself, each colour named once');
     assert.equal(fold.note, null, 'a colour of its own needs no note');
     assert.deepEqual(fold.modes.map((m) => m.mode), ['Light', 'Dark']);
     assert.deepEqual(fold.modes[0].tiles, [['rgb(154, 154, 154)', 'rgb(255, 255, 255)'], ['rgba(32, 40, 48, 0.65)', 'rgb(255, 255, 255)']]);
@@ -107,7 +107,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     assert.match(dev.fix[0][1], /^In the code, fix the colour contrast of badge .*--hb-text-strong.*Hand each change back as a patch for a person to apply, and change no code yourself\. Once I approve the change, record it: run \S+ --decision badge /);
     assert.deepEqual(dev.pills.slice(0, 2), ['--hb-text-default', '--hb-text-strong'], 'a developer\'s task names the code\'s variables');
     assert.equal(dev.folds.length, 3, 'each line shows its own pair');
-    assert.deepEqual(dev.folds[0].names, ['Now--hb-text-default', 'After at 65%--hb-text-strong']);
+    assert.deepEqual(dev.folds[0].names, ['Now--hb-text-default', 'After--hb-text-strongat 65%']);
     assert.match(dev.folds[1].note, /^Borrowed from chip, so it changes when that component does\.$/);
     assert.equal(dev.folds[1].modes[0].tiles.length, 2, 'now and after');
     assert.equal(dev.folds[2].none, 'No colour in the system is readable here.');

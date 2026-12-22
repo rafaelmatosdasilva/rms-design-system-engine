@@ -656,11 +656,13 @@
     // A mode that already passes keeps its colour (kept): only the failing modes change.
     var changed = pm ? modes.filter(function (m) { return pm[m]; }) : modes;
     var same = to && (!pm || changed.every(function (m) { return pm[m].token === pm[changed[0]].token && (pm[m].opacity || 1) === (pm[changed[0]].opacity || 1); }));
-    var atPct = function (u) { return u && u.opacity != null ? ' ' + esc('at ' + Math.round(u.opacity * 100) + '%') : ''; };
-    var named = function (word, t, extra) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + (extra || '') + '</span>' + (t ? namePill(pairName(t, dev)) : '') + '</span>'; };
-    var side = function (fg, bg, ratio, u) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (u ? '<span class="cc-pair-name">' + namePill(pairName(u.token, dev)) + (u.opacity != null ? '<span class="cc-pair-when">' + esc('at ' + Math.round(u.opacity * 100) + '%') + '</span>' : '') + '</span>' : '') + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
+    // The opacity sits beside the token's name, as one thing: the token, at that opacity.
+    var atPct = function (u) { return u && u.opacity != null ? '<span class="cc-pair-at-pct">' + esc('at ' + Math.round(u.opacity * 100) + '%') + '</span>' : ''; };
+    var tokAt = function (t, u) { return '<span class="cc-pair-tok">' + namePill(pairName(t, dev)) + atPct(u) + '</span>'; };
+    var named = function (word, t, u) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + '</span>' + (t ? tokAt(t, u) : '') + '</span>'; };
+    var side = function (fg, bg, ratio, u) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (u ? tokAt(u.token, u) : '') + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
     var u0 = to ? useIn(changed[0]) : null;
-    var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + (same ? named('After', u0.token, atPct(u0)) : named('After, in each mode', null)) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
+    var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + (same ? named('After', u0.token, u0) : named('After, in each mode', null)) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
     var rows = modes.map(function (m) {
       var c = x.colours[m];
       return '<span class="cc-pair-mode-name">' + esc(modeWord(m)) + '</span>' + side(c.now, c.on, (x.contrast || {})[m]) +

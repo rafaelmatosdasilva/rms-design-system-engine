@@ -384,8 +384,8 @@
       // it changes with its change beside it, why in one line, then the buttons; never a Description and a list
       // of components apart. Below it, each column of the table a card of its own, as everywhere in the control center.
       // Why goes under the question or task it explains, before the places it lists (the owner's, 20 December 2026).
-      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions, see ? { see: see } : null) + placesCard
-        + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
+      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions) + placesCard
+        + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>', see ? { see: see } : null) + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)
         + (fam ? card('How the ' + fam.components + ' in the family are built', ways) : '');
@@ -501,9 +501,9 @@
       // Activity's columns, each a card by its name (the owner's rule, 29 November 2026): Date, Source, Affects and Done
       // by, What being the title and its steps.
       var who = fcWho(x);
-      var body = card('What to do', fcTodo ? '<p class="cc-il-line">' + esc(fcTodo) + '</p>' : '', { see: fcSee })
+      var body = card('What to do', fcTodo ? '<p class="cc-il-line">' + esc(fcTodo) + '</p>' : '')
         + card('Date', x.at ? '<p class="cc-il-line">' + esc(when(x.at)) + '</p>' : '')
-        + card('Source', lines(['Figma']))
+        + card('Source', lines(['Figma']), { see: fcSee })
         + card('Affects', '<p class="cc-il-line">' + (HAS_PAGE[x.component] ? '<a class="cc-uses-link" href="#' + esc(cid(x.component)) + '">' + esc(x.component) + '</a>' : esc(x.component)) + '</p>')
         + card('Done by', who.length ? lines(who) : '<p class="cc-il-line"><span class="pg-dim">Not known</span></p>')
         + card('Its steps', lines(x.steps))

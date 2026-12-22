@@ -1639,5 +1639,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .cc-pair-edge:not(#cc-none) { display: block; width: var(--cc-space-l); height: var(--cc-space-m); border: 2px solid var(--pair-fg); border-radius: var(--cc-radius-s); }
 .cc-pair-note { grid-column: 1 / -1; margin: 0; font-size: var(--cc-xs); color: var(--cc-muted); }   /* inside the pair, under its rows */
 .cc-pair-ratio.is-fail { text-decoration: line-through; text-decoration-color: var(--cc-negative); }
+.cc-pair-tok { display: inline-flex; align-items: center; gap: var(--cc-space-xs); white-space: nowrap; }
+.cc-pair-at-pct { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-pair-kept { align-self: center; font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-pair-to { color: var(--cc-muted); font-size: var(--cc-s); text-align: center; }
