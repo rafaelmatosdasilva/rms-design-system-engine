@@ -93,3 +93,24 @@ test('in a real browser: the band around a control on an image is read with the 
     assert.ok(focusRingRatio(f).ratio < 3);
   } finally { close(); chrome.kill(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('in a real browser: on a page that scrolls, the box captured is the one the text and the control sit in', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(120000) }, async () => {
+  const { ringGrounds } = await import('../lib/pixel-contrast.mjs');
+  const dir = tempDir('pixel-scrolled-');
+  writeFileSync(join(dir, 'dark.png'), solidPng(60, 60, [17, 17, 17]));
+  const page = join(dir, 'p.html');
+  writeFileSync(page, `<!doctype html><html><body style="margin:0"><div style="height:3000px"></div>
+    <p data-dse-px="0" style="color:#777;background:url(dark.png);font:16px sans-serif;padding:8px;margin:0">Over an image</p><div style="height:900px"></div>
+    <div style="background:#fff url(dark.png);padding:40px"><button data-dse-ring="0" style="outline:3px solid #333">Go</button></div><div style="height:3000px"></div></body></html>`);
+  const chrome = await launchChrome(CHROME);
+  const { send, close } = await connectCDP(chrome.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, pathToFileURL(page).href);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { attempts: 200 });
+    await send('DOM.enable', {}, sessionId);
+    const [t] = await pixelGrounds(send, sessionId, [{ desc: 'p', text: 'Over an image', color: 'rgb(119, 119, 119)', bgLayers: [], fontSize: 16, fontWeight: '400', bgImage: true, px: 0 }]);
+    assert.equal(t.pixelBg, 'rgb(17, 17, 17)', 'the image far down the page, not the white above it');
+    const [f] = await ringGrounds(send, sessionId, [{ desc: 'button', colors: ['rgb(51, 51, 51)'], bgLayers: ['rgb(255, 255, 255)'], ring: 0 }]);
+    assert.equal(f.ringMedian, 'rgb(17, 17, 17)');
+  } finally { close(); chrome.kill(); rmSync(dir, { recursive: true, force: true }); }
+});

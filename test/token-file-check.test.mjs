@@ -44,6 +44,72 @@ test('a clean file gives nothing: a group\'s type, a reference, a deprecation th
   assert.deepEqual(tokenFileFindings([file]), []);
 });
 
+// One file of tokens, and what is said about it: [kind, token, section without the version].
+const px = (value) => ({ value, unit: 'px' });
+const RED = { colorSpace: 'srgb', components: [1, 0, 0] };
+const said = (tree) => tokenFileFindings([{ file: 'x.tokens.json', text: JSON.stringify(tree, null, 2) }]).map((f) => [f.kind, f.token, f.section.replace('DTCG 2025.10 ', '')]);
+
+test('what a group inherits is resolved before anything is judged: tokens, types, chains, nested groups and every way to write it', () => {
+  const base = { base: { $type: 'dimension', s: { $value: px(4) }, inner: { m: { $value: px(8) } } } };
+  assert.deepEqual(said({ ...base, big: { $extends: '{base}', l: { $value: px(16) } }, use: { a: { $value: '{big.s}' }, b: { $value: '{big.inner.m}' }, c: { $value: '{big.l}' } } }), []);
+  assert.deepEqual(said({ ...base, big: { $extends: '{base}' }, huge: { $extends: '{big}', xl: { $value: px(32) } }, use: { a: { $value: '{huge.inner.m}' } } }), [], 'a chain');
+  assert.deepEqual(said({ ...base, part: { $extends: '{base.inner}', n: { $value: '{part.m}' } } }), [], 'a group inside another');
+  for (const $extends of ['#/base', { $ref: '#/base' }]) assert.deepEqual(said({ ...base, big: { $extends }, use: { $value: '{big.s}' } }), [], JSON.stringify($extends));
+  assert.deepEqual(said({ ...base, big: { $ref: '#/base', l: { $value: px(16) } }, use: { $value: '{big.s}' } }), [], '$ref on a group is the same as $extends');
+  // A local token wins over the inherited one, and what is not there is still said.
+  assert.deepEqual(said({ ...base, big: { $extends: '{base}', s: { $type: 'color', $value: RED } }, line: { $type: 'border', $value: { color: '{big.s}', width: '{base.s}', style: 'solid' } } }), []);
+  assert.deepEqual(said({ ...base, big: { $extends: '{base}' }, use: { $value: '{big.nope}' } }), [['token-file-ref', 'use.$value', '7.4.5']]);
+  // Across two files, each holding a part of the group.
+  assert.deepEqual(tokenFileFindings([{ file: 'a.tokens.json', text: JSON.stringify({ big: { x: { $type: 'number', $value: 1 } } }) },
+    { file: 'b.tokens.json', text: JSON.stringify({ ...base, big: { $extends: '{base}' }, use: { $value: '{big.s}' } }) }]), []);
+});
+
+test('groups that lead back to themselves are said, on the groups in the loop alone', () => {
+  const t = { x: { $type: 'number', $value: 1 } };
+  const loop = (token) => ['token-file-ref', `${token}.$extends`, '6.4.4'];
+  assert.deepEqual(said({ a: { $extends: '{b}', ...t }, b: { $extends: '{a}' }, c: { $extends: '{a}' } }), [loop('a'), loop('b')]);
+  assert.deepEqual(said({ a: { $extends: '{b}' }, b: { $extends: '{c}' }, c: { $extends: '{a}' } }), [loop('a'), loop('b'), loop('c')]);
+  assert.deepEqual(said({ a: { ...t, inner: { $extends: '{a}' } } }), [loop('a.inner')], 'a group that extends the one around it');
+  assert.deepEqual(said({ a: { $extends: '{a}', ...t } }), [loop('a')]);
+  assert.deepEqual(said({ a: { $extends: '{a.inner}', inner: { ...t } }, use: { $value: '{a.x}' } }), [], 'one that extends its own part has an end');
+  assert.deepEqual(said({ a: { $extends: '{gone}' } }), [['token-file-ref', 'a.$extends', '6.4']]);
+});
+
+test('a reference inside a composite value is followed: missing, of another type, looping or written wrongly', () => {
+  const tokens = { red: { $type: 'color', $value: RED }, thin: { $type: 'dimension', $value: px(1) }, half: { $type: 'number', $value: 0.5 }, l1: { $type: 'color', $value: '{l2}' }, l2: { $type: 'color', $value: '{l1}' } };
+  const border = (over) => said({ ...tokens, line: { $type: 'border', $value: { color: '{red}', width: '{thin}', style: 'solid', ...over } } }).filter(([, token]) => token.startsWith('line'));
+  assert.deepEqual(border({}), []);
+  assert.deepEqual(border({ color: '{gone}' }), [['token-file-ref', 'line.$value.color', '7.4.5']]);
+  assert.deepEqual(border({ color: '{thin}' }), [['token-file-type', 'line.$value.color', '7.4.5']]);
+  assert.deepEqual(border({ color: '{l1}' }), [['token-file-ref', 'line.$value.color', '7.2.3']]);
+  assert.deepEqual(border({ width: { $ref: '#/red/$value' } }), [['token-file-type', 'line.$value.width', '7.4.5']]);
+  const of = ($type, $value) => said({ ...tokens, one: { $type, $value } }).filter(([, token]) => token.startsWith('one'));
+  const shade = { color: '{red}', offsetX: px(0), offsetY: '{thin}', blur: px(2), spread: px(0) };
+  assert.deepEqual(of('shadow', [shade, { ...shade, blur: '{gone}' }]), [['token-file-ref', 'one.$value.1.blur', '7.4.5']]);
+  assert.deepEqual(of('gradient', [{ color: '{red}', position: '{half}' }, { color: '{gone}', position: 1 }]), [['token-file-ref', 'one.$value.1.color', '7.4.5']]);
+  assert.deepEqual(of('strokeStyle', { dashArray: ['{thin}', '{red}'], lineCap: 'round' }), [['token-file-type', 'one.$value.dashArray.1', '7.4.5']]);
+  assert.deepEqual(of('fontFamily', '{font.body'), [['token-file-ref', 'one.$value', '7.4.5']], 'an unclosed brace is no font');
+  assert.deepEqual(of('fontFamily', ['Acme Sans', '{font.body']), [['token-file-ref', 'one.$value.1', '7.4.5']]);
+});
+
+test('$ref as the format allows it: a token of its own, one number or word of a value, and a whole value held to its type', () => {
+  const base = { blue: { $type: 'color', $value: { colorSpace: 'srgb', components: [0.2, 0.4, 0.9] } }, gap: { $type: 'dimension', $value: px(16) } };
+  assert.deepEqual(said({ ...base, alias: { $ref: '#/blue' }, whole: { $ref: '#/blue/$value' }, red: { $ref: '#/blue/$value/components/0', $type: 'number' }, use: { $value: '{alias}' } }), []);
+  assert.deepEqual(said({ ...base, mix: { $type: 'color', $value: { colorSpace: 'srgb', components: [{ $ref: '#/blue/$value/components/0' }, 0, 0.7] } },
+    small: { $type: 'dimension', $value: { value: { $ref: '#/gap/$value/value' }, unit: 'rem' } } }), []);
+  assert.deepEqual(said({ ...base, wrong: { $type: 'dimension', $value: { $ref: '#/blue/$value' } } }), [['token-file-type', 'wrong', '7.4.5']]);
+  assert.deepEqual(said({ a: { $type: 'number', $value: { $ref: '#/b/$value' } }, b: { $type: 'number', $value: { $ref: '#/a/$value' } } }).map(([, , s]) => s), ['7.2.3', '7.2.3']);
+  assert.deepEqual(said({ a: { $ref: '#/gone' } }), [['token-file-ref', 'a.$ref', '6.4']]);
+  // A token takes the type of the one it refers to before its group's (5.2.2).
+  assert.deepEqual(said({ ...base, size: { $type: 'dimension', tint: { $value: '{blue}' } }, line: { $type: 'border', $value: { color: '{size.tint}', width: '{gap}', style: 'solid' } } }), []);
+});
+
+test('advice, never a fault: two names that differ only by their capitals, and a colour outside sRGB with no fallback', () => {
+  const files = [{ file: 'x.tokens.json', text: JSON.stringify({ size: { $type: 'number', big: { $value: 1 }, BIG: { $value: 2 } }, Size: { small: { $type: 'number', $value: 1 } },
+    neon: { $type: 'color', a: { $value: { colorSpace: 'display-p3', components: [0, 1, 0] } }, b: { $value: { colorSpace: 'display-p3', components: [0, 1, 0], hex: '#00ff00' } }, c: { $value: { colorSpace: 'display-p3', components: [0.5, 0.5, 0.5] } } } }) }];
+  assert.deepEqual(tokenFileFindings(files).map((f) => [f.kind, f.level, f.token]).sort(), [['token-file-name', 'warning', 'size.BIG'], ['token-file-shape', 'warning', 'neon.a.$value']]);
+});
+
 test('each rule of the format is found, with its file, its line and its section', () => {
   const a = { file: 'tokens/core.tokens.json', text: `{
   "color": {

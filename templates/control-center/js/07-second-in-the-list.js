@@ -181,9 +181,13 @@
     // handed back as a patch, never written over the code people wrote.
     // A change the team does not make: each component keeps its own, on purpose and with the reason the person gives in
     // their own words (--keep), and the advice leaves it out from then on. Never a reason written for them.
+    // A place no component owns (a custom property in the theme) is kept by its name alone, all of them in one run.
     var keepAll = function (r) {
-      return 'Keep ' + r.keep.map(function (k) { return k.component; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
-        + r.keep.map(function (k) { return cmd + ' --keep --component ' + k.component + (k.match ? ' --match "' + k.match + '"' : '') + ' --reason "<my words>"'; }).join(' and ') + '.';
+      var owned = r.keep.filter(function (k) { return k.component; }), loose = r.keep.filter(function (k) { return !k.component && k.match; });
+      var runs = owned.map(function (k) { return cmd + ' --keep --component ' + k.component + (k.match ? ' --match "' + k.match + '"' : '') + ' --reason "<my words>"'; });
+      if (loose.length) runs.push(cmd + ' --keep --match "' + loose.map(function (k) { return k.match; }).join(',') + '" --reason "<my words>"');
+      return 'Keep ' + r.keep.map(function (k) { return k.component || k.match; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
+        + runs.join(' and ') + '.';
     };
     var applyAll = function (r) {
       var cs = comps(r), n = cs.length, f = (r.toFix[0] || {}).fix || {};
@@ -310,7 +314,7 @@
           // code's change is handed back as a patch, so its task keeps the button that asks for one.
           ;
         // A Figma task is sent to the person's agent, who shows the change and asks before writing anything there.
-        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
+        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.every(function (k) { return !k.component; }) ? (r.keep.length === 1 ? 'Keep it as it is' : 'Keep them as they are') : r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
           : '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + copyAction('Send to your agent', 'In Figma, make ' + (n === 1 ? 'this component' : 'these ' + n + ' ' + u) + ' follow the construction rule "' + r.says + '": ' + r.toFix.map(function (t) { return atOf(t) + ': ' + ((t.fix && t.fix.say) || t.value); }).join('. ') + '. Use the figma-edits recipe of rms-design-system-engine: show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the task to your agent') + SAID + '</div>';
         see = r.side === 'code' ? '' : seeInFigma(r);
       }
