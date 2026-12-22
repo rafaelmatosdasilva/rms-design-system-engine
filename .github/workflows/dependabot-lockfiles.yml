@@ -1,0 +1,74 @@
+name: Dependabot lockfiles
+
+# Dependabot writes a test tool's lock file with its own npm, and CI installs with Node 22's (npm 10). Three Mondays of
+# four in December 2026 (#835, #884, #1100) npm 10's npm ci refused what Dependabot wrote: an optional peer left out
+# ("Missing: yaml@2.9.1 from lock file", the Create React App folders), every job of the suite red, and the pull request
+# sat until somebody resolved the lock file again with npm 10 by hand. This does that by hand's work, after each of
+# Dependabot's runs: every open Dependabot pull request on a test tool folder has each lock file it changes tried with
+# CI's npm ci, and one npm ci refuses is resolved again with that npm and pushed to the pull request's own branch.
+#
+# It runs on a schedule, not on the pull request: a run Dependabot starts cannot read this repository's secrets, and
+# the push names UPDATE_BEHIND_TOKEN (the owner's own token, as overrides.yml says) so the pull request's own checks
+# start again like any push of theirs. Nothing of the new versions runs here: installs are --ignore-scripts.
+on:
+  schedule:
+    # After Dependabot's Monday runs (07:00 to 09:00) and its daily security fixes.
+    - cron: '10 8,10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-lockfiles
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Lock files npm ci refuses, resolved again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
+        run: |
+          echo "npm $(npm --version)" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh pr list --repo "$GITHUB_REPOSITORY" --author 'app/dependabot' --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("dependabot/npm_and_yarn/test/")) | "\(.number) \(.headRefName)"' |
+          while read -r pr branch; do
+            git fetch -q origin "$branch"
+            git switch -q -C "repair-$pr" FETCH_HEAD
+            fixed=()
+            for lock in $(git diff --name-only origin/main...HEAD -- 'test/*/package-lock.json'); do
+              dir=$(dirname "$lock")
+              if npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/ci.log" 2>&1; then
+                rm -rf "$dir/node_modules"; continue
+              fi
+              rm -rf "$dir/node_modules"
+              grep -q 'EUSAGE' "$RUNNER_TEMP/ci.log" || { echo "#$pr $dir: npm ci failed for another reason, left alone"; continue; }
+              npm install --prefix "$dir" --package-lock-only --ignore-scripts --no-audit --no-fund
+              npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund > /dev/null && rm -rf "$dir/node_modules" && fixed+=("$dir")
+            done
+            if [ ${#fixed[@]} -eq 0 ]; then echo "#$pr: every lock file installs" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            git add "${fixed[@]/%//package-lock.json}"
+            git commit -q -m "test-tools: lock files resolved with npm $(npm --version), as CI's npm ci needs" -m "${fixed[*]}"
+            git push -q "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$branch"
+            echo "#$pr: resolved again ${fixed[*]}" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$OWN_TOKEN" != true ]; then
+              for w in tests.yml windows.yml privacy.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref "$branch"; done
+              echo "No UPDATE_BEHIND_TOKEN: #$pr's own checks wait for an approval." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

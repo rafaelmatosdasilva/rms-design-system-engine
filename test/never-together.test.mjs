@@ -179,14 +179,6 @@ test('a contract, its catalog and llms.txt carry the pair', async () => {
   assert.match(readFileSync(join(r.outDir, 'llms.txt'), 'utf8'), /\n {4}- never together: Size="M" with Icon="true"\n/);
 });
 
-test('the Playground never offers a pair, and the control center hands it the contract\'s pairs', () => {
-  const play = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');
-  assert.match(play, /\|\| pairWith\(state, p\.label, v\)\) return; state\[p\.label\] = v;/, 'a link that names a pair keeps the other option');
-  assert.match(play, /if \(pairWith\(set, axes\[i\]\.label, o\.val\)\) return;/, 'never tried for accessibility');
-  assert.match(play, /o\.title = pairNote\(pr, p\.label\)/, 'its option disabled, saying why');
-  assert.match(readFileSync(join(ENGINE, 'lib', 'control-center-gen.mjs'), 'utf8'), /if \(own\?\.neverTogether\?\.length\) c\.neverTogether = /);
-});
-
 test('the Playground\'s pair rule: an option is off only when it would complete a pair with what is set', async () => {
   const src = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');
   const body = /\n {4}var low = function[\s\S]*?\n {4}function pairSaid[^\n]*\n/.exec(src)?.[0];

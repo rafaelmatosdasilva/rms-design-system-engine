@@ -3,7 +3,7 @@
   "description": "TypeScript for the JSX the build scorer and the component harness read, found as a machine-wide one is; fast-check for the property tests (test/property.js).",
   "dependencies": {
     "@types/node": "^26.6.12",
-    "fast-check": "4",
+    "fast-check": "5",
     "typescript": "6"
   }
 }

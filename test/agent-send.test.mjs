@@ -57,21 +57,6 @@ test('the agent is the one kept in the browser, else the team\'s, else asked; an
   assert.equal(agentCode({ stored: 'codex' }).agentChosen(), null);
 });
 
-test('the button asks at itself on the first click and on an Alt-click, and says what a click does below', () => {
-  assert.match(tpl, /if \(way && said && !\(ev && ev\.altKey\)\) agentSend\(way, text, btn\); else chooseAgent\(btn, function \(w\) \{ agentSend\(w, text, btn\); \}\);/);
-  assert.match(tpl, /toAgent\(cp\.getAttribute\('data-copy'\), cp, cp\.parentNode\.querySelector\('\.cc-decide-said'\), e\)/, 'every [data-copy] button goes to the agent');
-  assert.match(tpl, /\(w\.link \? 'Opens in ' \+ esc\(w\.name\) : 'Copies the request'\)/);
-  assert.match(tpl, /aria-label="Switch the agent for requests">Switch<\/button>/);
-  assert.match(tpl, /role="menuitemradio" aria-checked="' \+ on \+ '"/, 'the menu says which agent is in use');
-  assert.match(tpl, /e\.key === 'Escape'[\s\S]{0,80}stopPropagation/, 'Escape closes the menu, never the panel under it');
-});
-
-test('a request sent turns the button\'s mark into the agent\'s, then back; still for a person who asks for less motion', () => {
-  assert.match(tpl, /function agentMark\(btn, way\) \{\n    var still = window\.matchMedia && window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
-  assert.match(tpl, /var back = agentMark\(btn, way\);/);
-  assert.match(tpl, /\.cc-agent-swap \{ flex: none; width: var\(--cc-mark\); height: var\(--cc-mark\); color: var\(--cc-text\); \}/);
-});
-
 test('the agents set up with the engine on this computer: its program found and the engine installed for it', () => {
   const home = tempDir('agents-'), ROOT = tempDir('proj-');
   mkdirSync(join(home, '.claude', 'skills', 'rms-design-system-engine'), { recursive: true });

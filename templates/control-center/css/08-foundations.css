@@ -259,11 +259,38 @@
 .cc-wi :is(.cc-wi-form, .cc-wi-preview) > .pg-inspect > .pg-inspect-head:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); }   /* the panel's own colour, no bar: it stays in view over the stages scrolling under it   /* a section's head on the page, as the token panel's; no bar behind it */
 .cc-wi-head { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-wi-head > span:first-child { flex: 1 1 auto; }
+#cc-whatif-panel .cc-wi-preview > .pg-inspect > .cc-wi-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { flex-wrap: wrap; row-gap: var(--cc-space-s); padding-block: var(--cc-space-s); }   /* narrow (a phone): the switches and the zoom go to the next line, never off the screen */
+#cc-whatif-panel .cc-wi-head > span:first-child { white-space: nowrap; }
 .cc-ts-field.cc-wi-compare-field:not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); font-size: var(--cc-s); }
-.cc-wi-head :is(.cc-wi-mode, .cc-wi-also) { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
-.cc-wi-view { position: relative; height: var(--cc-cgrid-stage-h); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: var(--cc-control-radius); }   /* its stage: the Playground's checkered one (09, 12) */
+.cc-wi-head :is(.cc-wi-mode, .cc-wi-also, .cc-wi-zoom) { flex: none; }   /* as the theme editor's preview head: the mode switch its own width, the title the rest */
+.cc-wi-view { position: relative; height: var(--cc-cgrid-stage-h); display: flex; align-items: center; justify-content: center; overflow: hidden; contain: layout paint; border-radius: 0; }   /* its stage: the Playground's checkered one (09, 12) */
 .cc-wi-view > * { flex: none; transform-origin: center; pointer-events: none; }
+/* A breakpoint's screen (12-dependencies.js): exactly as wide as the system's width for it, its edge drawn, so what a
+   component does in that room (fill, hug, wrap, run past it) shows (the owner's, 18 December 2026). */
+/* Edit value's tiles are looked into, never opened (00-start.js, o.still): no light, a hand to drag what is drawn, and the
+   arrow after the name the one way to the component's page. */
+.cc-cgrid > .cc-cgrid-item--still .cc-wi-view { cursor: grab; user-select: none; touch-action: none; }   /* a finger drags and pinches what is drawn; the drag scrolls the panel down where the view cannot (12-dependencies.js) */
+.cc-cgrid > .cc-cgrid-item--still > .cc-cgrid-name > .cc-cgrid-open { display: inline-flex; align-items: center; align-self: center; color: var(--cc-muted); }
+/* Its name heads it, above what is drawn, a line between them (the owner's, 21 December 2026: option A; under the
+   drawing, a name read as the next tile's). Its arrow opens the page. */
+.cc-cgrid:not(.cc-card-grid--list) > .cc-cgrid-item--still > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { order: -1; border-top: 0; border-bottom: var(--cc-cgrid-edge); box-sizing: border-box; height: var(--cc-row-h); padding-block: 0; align-items: center; white-space: nowrap; }   /* every head one height, the row's, its words and arrow centred in it (the owner's, 21 December 2026) */
+/* A canvas zoomed past its tile (00-start.js): room after what is drawn, so its far edges are reached as its near ones. */
+.cc-wi-view::after { content: ""; position: absolute; left: 0; top: 0; width: var(--cc-cgrid-ex, 0px); height: var(--cc-cgrid-ey, 0px); pointer-events: none; visibility: hidden; }
+.cc-cgrid > .cc-cgrid-item--still > .cc-cgrid-name > .cc-cgrid-open:is(:hover, :focus-visible) { color: var(--cc-text); }
+.cc-cgrid > .cc-cgrid-item--still > .cc-cgrid-name > :is(.cc-wi-drawn, .cc-wi-still) { overflow: hidden; text-overflow: ellipsis; }
+.cc-cgrid > .cc-cgrid-item--still > .cc-cgrid-name > .cc-wi-drawn { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }   /* the state it is drawn in (12-dependencies.js) */
+/* No edge drawn (the owner's, 21 December 2026: a dashed one read as a slot's line): the width is the breakpoint's. */
+.cc-wi-screen { display: block; box-sizing: border-box; min-width: var(--cc-wi-screen-w); max-width: var(--cc-wi-screen-w); outline: 0; }
 .cc-wi-view.is-probing, .cc-wi-view.is-probing * { transition: none !important; animation: none !important; }
+/* Before and After swap at once (the owner's, 21 December 2026): the components' own transitions (a colour easing in over
+   a quarter second) never play in a view, so the change is seen as it is made. */
+.cc-wi-view, .cc-wi-view * { transition: none !important; }
+/* A view fills its stage when its card is stretched to its row's tallest (the owner's, 21 December 2026: a band of the
+   page's own colour showed under a light view). */
+#cc-whatif-panel .cc-wi-stage > .cc-wi-view:not(#cc-none) { min-height: 100%; }
+/* A component is drawn at its own height, centred, never stretched to its view's (a list item's align-self: stretch
+   drew a 240px box round two lines, its corner under the view's name). */
+#cc-whatif-panel .cc-wi-view > .cc-thumb-live:not(#cc-none) { align-self: center !important; }
 .cc-wi-unseen { margin-left: auto; flex: none; color: var(--cc-muted); opacity: 0.8; cursor: help; }
 
 /* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
@@ -281,7 +308,7 @@
 .cc-wi-stage > .cc-wi-view:not(#cc-none) { border-radius: 0; height: auto; min-height: var(--cc-cgrid-stage-h); }   /* as tall as its tile's stage, stretched with it */
 .cc-wi-stage > .cc-wi-view[hidden] { display: none; }
 /* Each half's mode named in the page's own label face, JetBrains Mono, never the system's font the stage carries (the owner's, 7 December 2026). */
-.cc-wi-stage.is-both > .cc-wi-view::before { content: attr(data-label); position: absolute; top: var(--cc-space-xs); left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh-tight); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
+.cc-wi-stage > .cc-wi-view[data-tag]:not([data-tag=""])::before { content: attr(data-tag); position: absolute; z-index: 1; transform: translate(var(--cc-wi-sx, 0px), var(--cc-wi-sy, 0px));   /* held at its corner while the view pans (12-dependencies.js) */ top: var(--cc-space-l); left: var(--cc-space-l);   /* as far in from the top as from the side, on the line of its card's name above it (its head's inset, --cc-cgrid-name-pad) */ font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh-tight); color: light-dark(color-mix(in srgb, var(--cc-stage-dark) 60%, transparent), color-mix(in srgb, var(--cc-stage-light) 60%, transparent)); }
 /* Its rows on the section's left line, every row's name a label in one colour (the owner's, 7 December 2026). */
 .cc-wi-form .pg-controls:not(#cc-none):not(#cc-none-2) { padding-left: 0; padding-right: 0; }
 /* Side by side, each half scrolls on its own, as the theme editor's (the owner's, 7 December 2026): the value on the left,
@@ -358,3 +385,27 @@
 #cc-whatif-panel .cc-wi-preview .cc-cgrid:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-right: calc(var(--cc-page-x) + var(--cc-space-m) + var(--cc-line-width, 1px)); }
 #cc-prod-add-panel .cc-add-first { padding: var(--cc-space-m) 0 var(--cc-space-l); }
 #cc-prod-add-panel .cc-add-end .cc-decide-said { align-self: stretch; }   /* its line the panel's full width, as the one above the buttons */
+/* Edit value's tiles, separate cards (the owner's, 21 December 2026): a gap between them and each its own rounded
+   box, never lines shared with its neighbours, so a drawing and its name read as one thing. */
+.cc-cgrid.cc-wi-grid:not(.cc-card-grid--list):not(#cc-none):not(#cc-none-2) { padding-bottom: var(--cc-space-xxl) !important;   /* room under the last cards (the owner's, 21 December 2026) */ --cc-cgrid-min: 28rem;   /* wider cards, fewer to a row (the owner's, 21 December 2026) */ gap: var(--cc-space-xl); padding: 0; border-top: 0; clip-path: none; }
+.cc-cgrid.cc-wi-grid:not(.cc-card-grid--list) > .cc-cgrid-item:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); box-shadow: var(--cc-shadow); background: var(--cc-bg); overflow: hidden; }   /* the control center's own card (07's cc-card--own), rounded as its buttons are (the owner's, 21 December 2026) */
+.cc-cgrid.cc-wi-grid:not(.cc-card-grid--list) > .cc-cgrid-item::before { content: none; }
+.cc-cgrid.cc-wi-grid .cc-wi-stage:not(#cc-none) { border: 0; border-radius: 0; }
+/* Each card's own zoom at the right of its head (12-dependencies.js, the owner's, 21 December 2026): − its % (back to Fit) +. */
+.cc-wi-item .cc-cgrid-name > .cc-cgrid-open { margin-right: auto; }   /* what follows it (Unchanged in …, the zoom) at the right */
+.cc-wi-item .cc-cgrid-name .cc-wi-tz { order: 9; margin-left: var(--cc-space-m); display: inline-flex; align-items: center; gap: var(--cc-space-xxs); flex: none; }
+.cc-wi-tz .cc-wi-tz-b { width: var(--cc-control-h); height: var(--cc-control-h); }
+.cc-wi-tz .cc-wi-tz-v { min-width: 3.5em; justify-content: center; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }   /* the system's text button */
+.cc-wi-tz .cc-wi-tz-v.is-on, .cc-wi-tz .cc-wi-tz-v:hover { color: var(--cc-text); }
+#cc-whatif-panel .cc-wi-head .cc-wi-zoom-all { white-space: nowrap; flex: none; }
+#cc-whatif-panel .cc-wi-head .cc-wi-zoom-all[hidden] { display: none; }
+
+/* "Unchanged in …" said at the view's corner (its data-tag, 12-dependencies.js), not on the card's head: kept there unseen,
+   for what the page reads of it (the order, the cards left out). */
+.cc-wi-item .cc-cgrid-name .cc-wi-still:not(#cc-none) { display: none; }
+/* Highlight changes (12-dependencies.js): every part the token paints outlined in the page's warning colour, drawn over
+   what it holds, while the switch is on. */
+.cc-wi-hl .cc-wi-view .cc-wi-hit:not(#cc-none) { outline: calc(2px / var(--cc-cgrid-sc, 1)) solid var(--cc-wi-hl-c, var(--cc-warning)) !important; outline-offset: calc(1px / var(--cc-cgrid-sc, 1)) !important; }   /* 2px on screen at any zoom */
+/* Compare's and Highlight changes' switches one over the other (the owner's, 22 December 2026): the word before each
+   as wide as the wider (Before), set against its switch. */
+#cc-whatif-panel .cc-wi-compare-field > span:first-child { min-width: 3em; text-align: end; }

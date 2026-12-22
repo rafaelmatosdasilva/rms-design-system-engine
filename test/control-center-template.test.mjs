@@ -1781,6 +1781,9 @@ test('Width: the modes Figma gives a viewport width, narrowest first; none, none
   const vars = { modeVariants: { Sizing: { modes: [{ name: 'Desktop', snapshotKey: 'desktop' }, { name: 'Phone', snapshotKey: 'phone' }], vars: { 'padding/m': { values: { desktop: '12px', phone: '14px' } }, 'viewport/min-width': { values: { desktop: '1680px', phone: '350px' } } } } } };
   assert.deepEqual(viewportWidths(vars), [{ value: 'phone', label: 'Phone', px: 350 }, { value: 'desktop', label: 'Desktop', px: 1680 }]);
   assert.deepEqual(viewportWidths({ modeVariants: { Sizing: { modes: [], vars: { 'padding/m': {} } } } }), []);
+  // Its name in camel case (viewport/minWidth), as Figma files often write it.
+  const camel = { modeVariants: { Breakpoint: { modes: [{ name: 'Desktop', snapshotKey: 'desktop' }, { name: 'Phone', snapshotKey: 'phone' }], vars: { 'viewport/minWidth': { kind: 'scalar', values: { desktop: '1680px', phone: '360px' } } } } } };
+  assert.deepEqual(viewportWidths(camel), [{ value: 'phone', label: 'Phone', px: 360 }, { value: 'desktop', label: 'Desktop', px: 1680 }]);
 });
 
 test('a page title is the template\'s size, whatever heading the system has', async () => {

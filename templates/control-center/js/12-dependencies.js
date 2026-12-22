@@ -234,6 +234,13 @@
     // The token editor: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
     // and what it reaches on the left, a Showroom of every component it changes on the right, drawn live with the value
     // and, side by side, as they are now. Nothing is saved; closing the panel puts everything back.
+    // The scale its components are drawn at, kept from one token to the next: 0 is Fit (each at its real size, smaller
+    // only when wider than a row), else a zoom chosen with − and +, the same for every tile so they stay comparable
+    // (the owner's, 18 December 2026: many components, some too small to check, some too big).
+    // The theme editor's own zoom (the owner's, 21 December 2026: one zoom on the page, not a third kind): its number field,
+    // − the value % its reset arrow +, a pinch or Ctrl or Cmd with the wheel at the pointer, Ctrl or Cmd with 0 back to Fit,
+    // and the space bar held (or the middle button) with a drag to pan.
+    var WI_ZMIN = 0.25, WI_ZMAX = 10;   // times Fit: a desktop drawn at a sixth of its size reaches past its real one
     var whatIf = function (n, from) {
       if (!n || n.kind !== 'token' || !n.v || !window.CC || !CC.openPanel) return false;
       var down = walk(n, 'readBy', 12), al = flat(down, 'token'), cs = flat(down, 'component').sort(byName).filter(thumbOf);
@@ -341,9 +348,13 @@
         return say || got;
       };
       // A component made ready to show the change, and what its caption says of how.
-      var prep = function (c) {
+      // screen: drawn in a screen of a breakpoint's width, where it takes the width its own rules give it there.
+      var SRCW = {}, FIXW = {};
+      var prep = function (c, screen) {
         var src = thumbOf(c), k = src.cloneNode(true);
-        if (src.offsetWidth) k.style.width = src.offsetWidth + 'px';   // its own width, so a box that fits its room is not squeezed in a narrower one
+        // Its width read once, the same in every view (the owner's, 21 December 2026: actionBar drawn 540px wide in Light
+        // and at its own 362 in Dark, its last label then broken over two lines), and one layout read a component, not one a view.
+        if (!screen) { if (!(c.id in SRCW)) SRCW[c.id] = src.offsetWidth || 0; if (SRCW[c.id]) k.style.width = SRCW[c.id] + 'px'; }   // (a screen first: no layout read for it)   // its own width, so a box that fits its room is not squeezed in a narrower one
         [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
         var st = stateOf(c), say = '', nest = null;
         if (st && st.opt) { setState(k, c, st); say = cap(st.word); }
@@ -382,8 +393,22 @@
       // breakpoint. Each opens on the page's own (its theme, its size).
       // Only an axis the token takes a value on (the owner's, 9 December 2026: a breakpoint switch only for a token with
       // breakpoints), so a colour with one value at every size has no breakpoint switch.
-      var ALSO = (CC.axes || []).filter(function (a) { return a.attr && (a.values || []).length > 1 && (!AX || a.attr !== AX.attr) && differsOn(a); });
+      // Every axis, whether the token takes a value on it or not (the owner's, 21 December 2026: a colour token's components
+      // still look different at each breakpoint, a size token's in Light and Dark): a switch for each.
+      // A colour token's components have no breakpoint switch, unless the colour itself differs by breakpoint (the owner's,
+      // 21 December 2026: a colour is the same on every screen, only the layout differs).
+      var ALSO = (CC.axes || []).filter(function (a) { return a.attr && (a.values || []).length > 1 && (!AX || a.attr !== AX.attr) && (!hex || a.colour || differsOn(a)); });
       var alsoNow = {};
+      // The breakpoint a view is drawn at and the width the system gives that breakpoint (its viewport width variable:
+      // Phone 360px), so a component lays itself out in a screen that wide by its own fill, hug and max-width, never in
+      // its card's width with only the breakpoint's values (the owner's, 18 December 2026). None: drawn as its card is.
+      var widthOf = function (m) { return (DATA.widths || []).filter(function (w) { return String(w.label).toLowerCase() === String(m.label).toLowerCase() || (m.value && w.value === m.value); })[0] || null; };
+      var BP = [AX].concat(ALSO).filter(function (a) { return a && !a.colour && (a.values || []).some(widthOf); })[0] || null;
+      var screenOf = function (v) {
+        if (!BP) return 0;
+        var at = BP === AX ? v.getAttribute('data-m') : alsoNow[BP.attr], m = BP.values.filter(function (x) { return x.value === at; })[0], w = m && widthOf(m);
+        return w ? w.px : 0;
+      };
       var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = /dark/.test(h.getAttribute('data-cc-scheme') || '') ? 'dark' : 'light'; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
       // A mode's icon, the page's own (VIEW_MARK): a sun or a moon for a colour mode, the playground's device for a
       // breakpoint named for one (the owner's, 9 December 2026: the same icons as the component's Playground).
@@ -440,6 +465,9 @@
             : '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-0">' + esc(FIELDS.length > 1 ? 'Colour' : 'Value') + '</label><div class="cc-ts-field">'
               + (FIELDS.length > 1 ? '<div class="cc-ts-pair">' + FIELDS.map(fieldHTML).join('') + '</div>' : fieldHTML(FIELDS[0])) + '</div></div>')
           + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-cmp-l" for="cc-wi-cmp">Compare</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" id="cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
+          // Highlight, under Compare (the owner's, 21 December 2026): the page's switch, as Compare's, its words either side
+          // (Off, On) as Compare's Before and After, so the two switches stand one over the other.
+          + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-hl-l" for="cc-wi-hl">Highlight</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-hl-off">Off</span><button type="button" class="pg-switch cc-wi-hl-btn" id="cc-wi-hl" role="switch" aria-checked="false" aria-labelledby="cc-wi-hl-l" title="Outline every part the token paints"></button><span id="cc-wi-hl-on">On</span></div></div>'
           + '</div>'
           + '')
         // The alias tokens the value runs through, folded away as the editor opens, its head a toggle with how many (the
@@ -450,6 +478,8 @@
         + '</div>';
       var BOTH = '*both';   // the mode switch's third choice: each card's stage halved, the component in each mode
       var grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(cs.length) + '</span>'
+        // Every card back to fit, once one is zoomed: the page's underlined text button, before the modes (the owner's, 21 December 2026).
+        + '<button type="button" class="cc-btn-link cc-wi-zoom-all" title="Every card back to fit" hidden>Fit all</button>'
         // The page's own segmented control (the system's, else the page's default), as every switch on the page.
         // Light, Dark and Both as icons, a sun, a moon and a half (the owner's, 7 December 2026), in the page's one icon
         // switch; a mode with no icon of its own (not light or dark) keeps the switch of words.
@@ -463,6 +493,8 @@
           var say = a.colour ? 'Mode' : 'Breakpoint';
           return '<div class="cc-wi-also" data-ax="' + i + '">' + (items.every(function (o) { return o.mark; }) ? viewSwitchHTML(items, 'Components drawn in ' + say, null) : segHTML(items, 'Components drawn in ' + say)) + '</div>';
         }).join('')
+        // Each card zooms on its own (the owner's, 21 December 2026: one zoom for every card drew them all again, slow, and
+        // a small part and a whole screen never want the same): here only the way back to Fit for every card, once one is zoomed.
         + '</div>'
         // The component grid (cgridItemHTML), the same tiles as the Components page's: the drawing over the name.
         + cgridHTML(cs.map(function (c) {
@@ -473,8 +505,9 @@
           // the change are the name's tip, so the grid reads as components, not as text (the owner's, 7 December 2026).
           var why = pr.unseen ? (pr.why === 'figma' ? 'Figma binds it to this token, but the code paints it with another, so it does not change.' : pr.why === 'live' ? 'It takes this token only under the pointer or the keyboard (hover, press, focus), which a drawing cannot show.' : 'Its markup here has no part this token paints, so the change cannot be drawn.') : '';
           var tip = [pr.say ? 'Part: ' + pr.say : '', t ? 'Through ' + t : '', why].filter(Boolean).join('\n');
-          return cgridItemHTML({ href: '#' + cid(c.name), cls: 'cc-wi-item', attrs: ' data-c="' + esc(c.id) + '"' + (tip ? ' title="' + esc(tip) + '"' : ''), stageCls: 'cc-wi-stage', stage: views,
-            name: esc(c.name) + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">Not drawn</span>' : '') });
+          return cgridItemHTML({ still: true, href: '#' + cid(c.name), cls: 'cc-wi-item', attrs: ' data-c="' + esc(c.id) + '"' + (tip ? ' title="' + esc(tip) + '"' : ''), stageCls: 'cc-wi-stage', stage: views,
+            // Said by its cause (the owner's, 21 December 2026: "Not drawn" left the reason to a tip).
+            name: esc(c.name) + (pr.unseen ? '<span class="cc-wi-unseen" title="' + esc(why) + '">' + (pr.why === 'figma' ? 'Not used in the code' : pr.why === 'live' ? 'Only on hover or focus' : 'No part shows it') + '</span>' : '') });
         }), 'cc-wi-grid') + '</div></div>';
       // A token no component shows: its value still edited, the components' side saying so in the page's one empty state.
       if (!cs.length) grid = '<div class="cc-wi-preview"><div class="pg-inspect"><div class="pg-inspect-head cc-wi-head"><span>Affected components ' + countHTML(0) + '</span></div><div class="cc-empty" role="note">' + emptyHTML('none', 'No component shows it', 'Nothing on this page draws with it, so there is nothing to preview. Its new value still applies wherever it is used.') + '</div></div></div>';
@@ -497,67 +530,428 @@
       // value no system uses, then without, in that view's own mode. A token read only in another mode, or by a variant
       // not drawn, changes nothing there.
       var PAINT = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'boxShadow', 'textDecorationColor', 'width', 'height', 'paddingTop', 'paddingLeft', 'gap', 'fontSize', 'lineHeight', 'borderTopWidth', 'borderTopLeftRadius', 'opacity'];
-      var PROBE = hex ? 'rgb(3, 251, 9)' : NUM ? (NUM.n * 2 + 5) + NUM.unit : '';
+      // A number is tried larger and smaller (the owner's, 21 December 2026: a field narrower than its max-width read as
+      // "Unchanged" when only a larger max was tried, though a smaller one narrows it).
+      var PROBES = hex ? ['rgb(3, 251, 9)'] : NUM ? [(NUM.n * 2 + 5) + NUM.unit].concat(NUM.n > 0 ? [Math.round(NUM.n / 4 * 100) / 100 + NUM.unit] : []) : [], PROBE = PROBES[0] || '';
+      // A colour read only for its paint (the owner's, 21 December 2026: the first switch to Both took 6 seconds): sizes
+      // force a layout of the page at every read, colours only a style.
+      if (hex) PAINT = PAINT.slice(0, 11);
       var paintOf = function (k) { return [k].concat(Array.prototype.slice.call(k.querySelectorAll('*'))).map(function (e) { var cs = getComputedStyle(e); return PAINT.map(function (p) { return cs[p]; }).join(','); }).join('|'); };
+      // The parts a view's change paints (the owner's, 21 December 2026: a 1px border turned blue went unseen), each
+      // element read with the token at the probe's values and without, marked to be outlined while Highlight changes is on.
+      var HL = false;
+      var markHits = function (v, k) {
+        if (!PROBE || !k) return;
+        var els = [k].concat(Array.prototype.slice.call(k.querySelectorAll('*'))), one = function (e) { var cs = getComputedStyle(e); return PAINT.map(function (p) { return cs[p]; }).join(','); };
+        var was = v.style.getPropertyValue(n.v); v.classList.add('is-probing');
+        v.style.removeProperty(n.v); var b = els.map(one), hit = els.map(function () { return false; });
+        PROBES.forEach(function (pv) { v.style.setProperty(n.v, pv); els.forEach(function (e, i) { if (!hit[i] && one(e) !== b[i]) hit[i] = true; }); });
+        v.style.removeProperty(n.v); if (was) v.style.setProperty(n.v, was); v.classList.remove('is-probing');
+        els.forEach(function (e) { e.classList.remove('cc-wi-hit'); });
+        v.__hlFor = k; v.__hlTodo = false;
+        // A part of a drawing (a path) draws no outline: its <svg> is outlined for it (the owner's, 22 December 2026: a
+        // map pin's icon, painted by the token, went unmarked).
+        var painted = [];
+        els.forEach(function (e, i) { if (!hit[i]) return; var cs = getComputedStyle(e); ['backgroundColor', 'color', 'borderTopColor', 'fill', 'stroke'].forEach(function (p) { painted.push(cs[p]); }); var t = e instanceof SVGElement && e.ownerSVGElement ? e.ownerSVGElement : e; while (t.ownerSVGElement) t = t.ownerSVGElement; t.classList.add('cc-wi-hit'); });
+        hlColour(v, painted);
+      };
+      // The outline's colour, the one of the page's own (warning, danger, positive, info) that stands out most from what it
+      // is drawn on (the owner's, 22 December 2026): the view's ground and the colours the change paints, the least of its
+      // contrasts with them the greatest.
+      var rgbOf = function (c) { var m = String(c || '').match(/rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/); if (!m || (m[4] != null && +m[4] < 0.2)) return null; return [+m[1], +m[2], +m[3]]; };
+      var lum = function (c) { return c.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (a, x, i) { return a + x * [0.2126, 0.7152, 0.0722][i]; }, 0); };
+      var ratio = function (a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      var HL_C = ['--cc-warning', '--cc-danger', '--cc-positive', '--cc-info-mark'];
+      var hlColour = function (v, painted) {
+        var probe = document.createElement('span'); v.appendChild(probe);
+        var cands = HL_C.map(function (n) { probe.style.color = 'var(' + n + ')'; return { n: n, c: rgbOf(getComputedStyle(probe).color) }; }).filter(function (x) { return x.c; });
+        var ground = rgbOf(getComputedStyle(v).backgroundColor) || (/dark/.test(getComputedStyle(v).colorScheme) ? [24, 24, 24] : [255, 255, 255]);
+        probe.remove();
+        var on = [ground].concat(painted.map(rgbOf).filter(Boolean));
+        var best = cands.map(function (x) { return { n: x.n, s: Math.min.apply(null, on.map(function (o) { return ratio(x.c, o); })) }; }).sort(function (a, b) { return b.s - a.s; })[0];
+        if (best) v.style.setProperty('--cc-wi-hl-c', 'var(' + best.n + ')');
+      };
+      // Only the views on screen are read when it is switched on, the others as they come near (a read of every view
+      // took 1.3s on a page of 74 cards): each view's own, kept until it is drawn again.
+      var hlIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+        es.forEach(function (e) { var v = e.target; if (!e.isIntersecting) return; hlIO.unobserve(v); if (HL && v.__hlTodo && v.__k && v.contains(v.__k)) { v.__hlTodo = false; markHits(v, v.__k); } });
+      }, { rootMargin: '50% 0px' }) : null;
+      var markAll = function () {
+        var vh = window.innerHeight;
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-view'), function (v) {
+          if (v.hidden || !v.__k || !v.contains(v.__k) || v.__hlFor === v.__k) return;
+          var r = v.getBoundingClientRect();
+          if (!hlIO || (r.bottom > -vh / 2 && r.top < vh * 1.5)) { markHits(v, v.__k); }
+          else { v.__hlTodo = true; hlIO.observe(v); }
+        });
+      };
       var differs = function (v, k) {
         if (!PROBE) return true;
         var was = v.style.getPropertyValue(n.v);
         v.classList.add('is-probing');   // no transition: a colour caught mid-way reads as no change
-        v.style.setProperty(n.v, PROBE); var a = paintOf(k);
-        v.style.removeProperty(n.v); var b = paintOf(k);
+        v.style.removeProperty(n.v); var b = paintOf(k), moved = false;
+        for (var pi = 0; pi < PROBES.length && !moved; pi++) { v.style.setProperty(n.v, PROBES[pi]); moved = paintOf(k) !== b; }
+        v.style.removeProperty(n.v);
         if (was) v.style.setProperty(n.v, was);
         v.classList.remove('is-probing');
-        return a !== b;
+        return moved;
       };
       // A variant of the component's own, tried in turn when the one drawn shows no change (badge: Neutral, not Negative).
       var optionsOf = function (c) { var out = []; (dataOf(c).controls || []).forEach(function (q) { if (q.type === 'VARIANT' || (q.options || []).length) (q.options || []).forEach(function (o) { if ((o.add || []).length || (o.remove || []).length || Object.keys(o.attrs || {}).length) out.push(o); }); }); return out; };
+      // What a probe found for a component in a view (the variant that shows the change, or none), kept while the panel is
+      // open: a view drawn again (a breakpoint, a mode, a zoom) reads it back instead of painting every part twice.
+      var probed = {};
+      // A state the component's code draws as other markup (a Vue v-if: the button's saved state, its icon then in the saved
+      // colour), from the renders the build kept for it (the owner's, 21 December 2026: a token read only in such a state
+      // was "No part shows it"): tried after its variants, each as its own markup.
+      var rendersOf = function (c) { return (dataOf(c).renders || []).filter(function (r) { return r && r.markup && r.markup !== dataOf(c).markup; }); };
+      var fromRender = function (r) {
+        var t = document.createElement('div'); t.innerHTML = r.markup; var k = t.firstElementChild; if (!k) return null;
+        [k].concat(Array.prototype.slice.call(k.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
+        k.setAttribute('inert', ''); return k;
+      };
+      // Its largest size, where it has a size variant and opens on a smaller one (the owner's, 21 December 2026: a card
+      // opens on xs, a 40px card whose number runs out of it): the change is seen where there is room for it.
+      var largest = function (c) {
+        var q = (dataOf(c).controls || []).filter(function (x) { return x.type === 'VARIANT' && (/^size$/i.test(x.label) || /size$/i.test(x.prop || '')) && (x.options || []).length > 1; })[0];
+        if (!q) return null;
+        // Largest first, down to the one it opens on; a render the build kept while it was still loading (its skeleton, a
+        // background loaded later by its script: a card's m and l) is passed over.
+        var names = [q.label, q.prop].filter(Boolean), rs = dataOf(c).renders || [];   // its renders name it by Figma's name or the code's (size, cardSize)
+        for (var oi = q.options.length - 1; oi >= 0; oi--) {
+          var top = q.options[oi].label; if (String(q.default) === String(top)) return null;
+          var r = rs.filter(function (x) { return x.markup && names.some(function (nm) { return x.label === nm + '=' + top; }); })[0];
+          if (r && !/skeleton|lazy-loading|is-loading/i.test(r.markup)) return r;
+        }
+        return null;
+      };
+      // The state drawn, named on its card's head beside its name, so what is seen is known.
+      var sayDrawn = function (f0, what) {
+        var hd = f0 && f0.querySelector('.cc-cgrid-name'); if (!hd) return;
+        var sp = hd.querySelector('.cc-wi-drawn'); if (!what) { if (sp) sp.remove(); return; }
+        if (!sp) { sp = document.createElement('span'); sp.className = 'cc-wi-drawn'; var op = hd.querySelector('.cc-cgrid-open'); hd.insertBefore(sp, op || null); }   // beside its name, before its arrow
+        sp.textContent = what;
+        var un = hd.querySelector('.cc-wi-unseen:not(.cc-wi-still)'); if (un) un.remove();   // a state shows it: "No part shows it" was said of the default only
+      };
+      // A state's drawing as wide as the component's own (the owner's, 21 December 2026: a modal's state, kept with no
+      // width, shrank to a column, its text broken a few letters a line).
+      var sameW = function (nk, k) { if (k && k.style.width && !nk.style.width) nk.style.width = k.style.width; };
+      var stateEl = function (c, px, st) {
+        var e = st.render ? fromRender(st.render) : null;
+        if (!e && st.opt) { e = prep(c, px).el; setState(e, c, { opt: st.opt }); }
+        if (e) e.setAttribute('inert', '');
+        return e;
+      };
+      var restate = function (o, c, st) {
+        var old = o.__k; if (!old || !old.parentNode) return;
+        var nk = stateEl(c, screenOf(o), st); if (!nk) return;
+        sameW(nk, old); old.parentNode.replaceChild(nk, old); o.__k = nk;
+        todo.forEach(function (x) { if (x[1] === old) x[1] = nk; });
+        if (o.__lazyK === old) o.__lazyK = nk;
+        if (o.__cgridK === old) { o.__cgridK = nk; o.style.height = ''; cgridFit(o, nk); }
+        if (HL) { o.__hlFor = null; o.__hlTodo = true; if (hlIO) hlIO.observe(o); else markHits(o, nk); }
+      };
       var place = function (v, c) {
-        var k = prep(c).el, f0 = v.closest('.cc-wi-item');
-        k.setAttribute('inert', ''); v.appendChild(k);
-        if (f0 && !differs(v, k)) {
-          var opts = optionsOf(c), hit = null;
-          for (var oi = 0; oi < opts.length && !hit; oi++) {
-            var k2 = prep(c).el; k2.setAttribute('inert', ''); setState(k2, c, { opt: opts[oi] }); v.replaceChild(k2, k);
-            if (differs(v, k2)) { hit = opts[oi]; k = k2; } else { v.replaceChild(k, k2); }
+        var px = screenOf(v), k = prep(c, px).el, f0 = v.closest('.cc-wi-item'), host = v;
+        var pk = c.id + '|' + (v.getAttribute(AX ? AX.attr : 'data-m') || v.getAttribute('data-m') || '') + '|' + px + '|' + ALSO.map(function (a) { return alsoNow[a.attr]; }).join(','), was = probed[pk];
+        k.setAttribute('inert', '');
+        // At a breakpoint: inside a screen as wide as it, its edge drawn, the screen fitted to the tile as a whole.
+        if (px) { host = document.createElement('div'); host.className = 'cc-wi-screen'; host.style.setProperty('--cc-wi-screen-w', px + 'px'); host.title = px + 'px'; v.appendChild(host); }
+        host.appendChild(k);
+        // One width in every view (00-start.js) for a component that stretches to its room (a bar): its own widest
+        // (max-content), at least 20rem, read once a component. One with a width of its own keeps it (the owner's,
+        // 21 December 2026: a map pin 32px wide drawn at the 16px its thumbnail had, its icon off its pin).
+        if (!px && !(c.id in FIXW) && v.clientWidth) {   // read only where it is drawn: a hidden view has no room to read
+          var w0 = k.style.width; k.style.width = ''; var au = k.offsetWidth, room = v.clientWidth;
+          if (au && au < room - 1) FIXW[c.id] = 0;
+          else { k.style.width = 'max-content'; FIXW[c.id] = Math.max(Math.ceil(k.offsetWidth) || 0, 20 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)); }
+          k.style.width = w0;
+        }
+        v.__cgridW = px ? 0 : FIXW[c.id] || 0;   // a view drawn hidden takes it as it is shown (fill)
+        // A layer laid over its page (an overlay, absolute or fixed, as tall as what holds it) drawn in the flow, as tall
+        // as what it holds (the owner's, 21 December 2026: a loader's overlay grew with its view at every fit, 3696px).
+        if (!px && /^(absolute|fixed)$/.test(getComputedStyle(k).position)) { k.style.position = 'relative'; k.style.inset = 'auto'; k.style.height = 'auto'; }
+        v.__cgridZoom = (f0 && f0.__z) || 0; v.__cgridCanvas = true;   // its card's own zoom   // its tile Fit's size at any zoom (00-start.js)
+        if (was && was.opt) { var kc = prep(c, px).el; kc.setAttribute('inert', ''); setState(kc, c, { opt: was.opt }); host.replaceChild(kc, k); k = kc; }
+        if (was && was.render) { var kr = fromRender(was.render); if (kr) { sameW(kr, k); host.replaceChild(kr, k); k = kr; } }
+        var big = was ? null : largest(c); if (big) { var kb = fromRender(big); if (kb) { host.replaceChild(kb, k); k = kb; } else big = null; }   // a size of its own: its own width
+        if (f0 && (was ? !was.plain : !differs(v, k))) {
+          var opts = optionsOf(c), hit = was ? was.opt : null;
+          for (var oi = 0; oi < opts.length && !hit && !was; oi++) {
+            var k2 = prep(c, px).el; k2.setAttribute('inert', ''); setState(k2, c, { opt: opts[oi] }); host.replaceChild(k2, k);
+            if (differs(v, k2)) { hit = opts[oi]; k = k2; } else { host.replaceChild(k, k2); }
           }
+          var rhit = was ? was.render : null, rs = hit || was ? [] : rendersOf(c);
+          for (var ri = 0; ri < rs.length && !rhit; ri++) {
+            var k3 = fromRender(rs[ri]); if (!k3) continue; sameW(k3, k); host.replaceChild(k3, k);
+            if (differs(v, k3)) { rhit = rs[ri]; k = k3; } else { host.replaceChild(k, k3); }
+          }
+          if (rhit && !hit) hit = { label: rhit.label };
+          if (!was) probed[pk] = { plain: false, opt: rhit ? null : hit, render: rhit };
+          if (hit) f0.__shows = true;
+          // One state in every view of a card (the owner's, 21 December 2026: Light drew a dropdown open, Dark, which
+          // the change does not reach, its default): a view the probe found nothing in draws the state another view found.
+          if (hit) { f0.__state = { opt: rhit ? null : hit, render: rhit }; Array.prototype.forEach.call(f0.querySelectorAll('.cc-wi-view'), function (o) { if (o !== v && o.__still) restate(o, c, f0.__state); }); }
+          else if (f0.__state) { var ks = stateEl(c, px, f0.__state); if (ks) { sameW(ks, k); host.replaceChild(ks, k); k = ks; } }
+          v.__still = !hit; v.__k = k;
+          sayDrawn(f0, hit ? hit.label : (f0.__state ? (f0.__state.render || f0.__state.opt || {}).label || '' : ''));
           // Said on the card: the variant drawn, or that this mode does not read the token (only another mode does).
+          // Each mode it does not change in is named (the owner's, 21 December 2026: segmentedControl said Light only, though Dark did not change either).
           var md = v.getAttribute('data-label') || '', a0 = f0, tag = f0.querySelector('.cc-wi-still[data-m="' + md + '"]');
-          if (hit && a0) a0.title = ('Drawn as ' + hit.label + '\n' + (a0.title || '')).trim();
-          if (!hit && md && !tag && !f0.querySelector('.cc-wi-unseen')) { var sp = document.createElement('span'); sp.className = 'cc-wi-unseen cc-wi-still'; sp.setAttribute('data-m', md); sp.textContent = 'Unchanged in ' + md; sp.title = 'Drawn in ' + md + ', no part of it reads this token: it reads it in another mode, or in a state or part this drawing does not hold.'; f0.querySelector('.cc-cgrid-name').appendChild(sp); }
-        } else if (f0) { var t0 = f0.querySelector('.cc-wi-still[data-m="' + (v.getAttribute('data-label') || '') + '"]'); if (t0) t0.remove(); }
-        cgridFit(v, k);   // each tile sized to its component, as every grid's are (00-start.js)
+          if (!hit && md && !tag && !f0.querySelector('.cc-wi-unseen:not(.cc-wi-still)')) { var sp = document.createElement('span'); sp.className = 'cc-wi-unseen cc-wi-still'; sp.setAttribute('data-m', md); sp.textContent = 'Unchanged in ' + md; sp.title = 'Drawn in ' + md + ', no part of it reads this token: it reads it in another mode, or in a state or part this drawing does not hold.'; f0.querySelector('.cc-cgrid-name').appendChild(sp); }
+        } else if (f0) { v.__still = false; v.__k = k; f0.__shows = true; var shownR = was ? was.render : big; sayDrawn(f0, shownR ? shownR.label : ''); if (!was) probed[pk] = { plain: true, render: big }; var t0 = f0.querySelector('.cc-wi-still[data-m="' + (v.getAttribute('data-label') || '') + '"]'); if (t0) t0.remove(); }
+        // A mode the change does not reach says so at its own corner, beside its name (the owner's, 21 December 2026:
+        // "Dark · Unchanged"), not on the card's head.
+        var tg = (v.getAttribute('data-tag') || v.getAttribute('data-label') || '').replace(/ · Unchanged$/, ''); if (v.__still) tg += ' · Unchanged'; v.setAttribute('data-tag', tg);
+        if (HL) { v.__hlFor = null; v.__hlTodo = true; if (hlIO) hlIO.observe(v); else markHits(v, k); }   // read when near the screen
+        return px ? host : k;
+      };
+      var todo = [];
+      var lazyIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (!e.isIntersecting) return; lazyIO.unobserve(v); if (v.__lazyK && v.contains(v.__lazyK) && !v.hidden) { var k = v.__lazyK; v.__lazyK = null; cgridFit(v, k); } }); }, { rootMargin: '100% 0px' }) : null;
+      // The first card's top on the first value field's (the owner's, 21 December 2026), when the two sides stand side by
+      // side: their heads differ by their controls' heights, so the room under the cards' head is measured, not set.
+      var alignTop = function () {
+        var g = root.querySelector('.cc-wi-grid'), ff = root.querySelector('.cc-wi-form .cc-wi-mode-field') || root.querySelector('.cc-wi-form .cc-input');
+        if (!g || !ff) return; g.style.marginTop = '';
+        // The two heads one height, their lines on one line (the owner's, 21 December 2026), when side by side.
+        var lh = root.querySelector('.cc-wi-form .pg-inspect-head'), rh = root.querySelector('.cc-wi-head');
+        if (lh && rh) { lh.style.minHeight = rh.style.minHeight = ''; var lr = lh.getBoundingClientRect(), rr = rh.getBoundingClientRect(); if (lr.right <= rr.left) { var H = Math.ceil(Math.max(lr.height, rr.height)); lh.style.boxSizing = rh.style.boxSizing = 'border-box'; lh.style.minHeight = rh.style.minHeight = H + 'px'; } }
+        var gr = g.getBoundingClientRect(), fr = ff.getBoundingClientRect();
+        if (fr.right > gr.left || !gr.height) return;   // stacked (a narrow panel): the cards under the values, no matching
+        var d = Math.round(fr.top - gr.top); if (d > 0 && d < 64) g.style.marginTop = d + 'px';
+      };
+      if (typeof ResizeObserver === 'function') { var alignRO = new ResizeObserver(function () { if (!root.isConnected) { alignRO.disconnect(); return; } alignTop(); }); alignRO.observe(root); }
+      // Tiles side by side, as many as fit the row (the owner's, 21 December 2026: one a row left half of it empty): at a
+      // breakpoint, a column as wide as its screen. A screen wider than the row (a desktop in a narrow panel) takes the
+      // row, drawn smaller.
+      var gridMin = function () {
+        var g = root.querySelector('.cc-wi-grid'); if (!g) return;
+        var v = root.querySelector('.cc-wi-view:not([hidden])'), px = v ? screenOf(v) : 0, both = shown === BOTH;
+        if (!px || both) { g.style.removeProperty('--cc-cgrid-min'); return; }
+        g.style.setProperty('--cc-cgrid-min', 'max(28rem, ' + Math.ceil(px + 2 * 56) + 'px)');   // never narrower than the grid's own least (08-foundations.css)   // a screen's own width at Fit, whatever the zoom (a tile's size is Fit's); 56: a tile's room round it (00-start.js)
+      };
+      var keyOf = function (v, c) { return c.id + '|' + (v.getAttribute(AX ? AX.attr : 'data-m') || v.getAttribute('data-m') || '') + '|' + screenOf(v) + '|' + ALSO.map(function (a) { return alsoNow[a.attr]; }).join(','); };
+      // The views of the modes not shown drawn while the page is idle (the owner's, 22 December 2026: the first switch to
+      // a mode drew its 74 cards, 1.5 seconds): one at a time, so a click is never kept waiting; fitted when shown.
+      var preRun = 0, prefill = function () {
+        if (preRun) return;
+        var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 8; } }); }, 50); };
+        var step = function (dl) {
+          preRun = 0; if (!root.isConnected) return;
+          var left = Array.prototype.filter.call(root.querySelectorAll('.cc-wi-item .cc-wi-view[hidden]'), function (v) { return v.__pk !== keyOf(v, BY[v.closest('.cc-wi-item').getAttribute('data-c')]); });
+          while (left.length && dl.timeRemaining() > 6) {
+            var v = left.shift(), f = v.closest('.cc-wi-item'), c = BY[f.getAttribute('data-c')];
+            var old = v.firstElementChild; if (old) old.remove();
+            var lab = v.getAttribute('data-label') || '', tg = lab && f.querySelector('.cc-wi-still[data-m="' + lab + '"]'); if (tg) tg.remove();
+            v.__pk = keyOf(v, c); v.__ret = place(v, c); v.__lazyK = v.__ret;
+          }
+          if (left.length) preRun = idle(step);
+        };
+        preRun = idle(step);
       };
       var fill = function () {
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (f) {
           var c = BY[f.getAttribute('data-c')];
-          f.classList.remove('is-wide'); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { v.style.height = ''; }); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-still'), function (t) { t.remove(); });   // sized again for the room it has now
-          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { var old = v.firstElementChild; if (old) old.remove(); if (!v.hidden) place(v, c); });   // each drawn to the room it has: half a stage in Both
+          f.classList.remove('is-wide'); Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) { v.style.height = ''; });
+          // A view drawn already in the same mode, breakpoint and choice is kept and only fitted again to its room (the
+          // owner's, 22 December 2026: a switch of mode drew all 74 cards anew, 1 to 2.4 seconds); the others drawn anew.
+          Array.prototype.forEach.call(f.querySelectorAll('.cc-wi-view'), function (v) {
+            if (v.hidden) return;
+            var key = keyOf(v, c);
+            // what it was fitted to, or is to be (a view off screen not fitted yet, 00-start.js), or was placed as
+            var kept = [v.__cgridK, v.__lazyK, v.__ret].filter(function (e) { return e && v.contains(e); })[0];
+            // Kept: its width as the fit sets it now, never one an earlier room or a hidden draw left on it (the owner's,
+            // 22 December 2026: calendar wider in Light than in Dark, side by side).
+            if (v.__pk === key && kept) { if (!screenOf(v)) { if (!(c.id in FIXW) && v.clientWidth) { var kk = kept, w1 = kk.style.width; kk.style.width = ''; var au1 = kk.offsetWidth; if (au1 && au1 < v.clientWidth - 1) FIXW[c.id] = 0; else { kk.style.width = 'max-content'; FIXW[c.id] = Math.max(Math.ceil(kk.offsetWidth) || 0, 20 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)); } kk.style.width = w1; } v.__cgridW = FIXW[c.id] || 0; kept.style.width = ''; } todo.push([v, kept]); return; }
+            var old = v.firstElementChild; if (old) old.remove();
+            var lab = v.getAttribute('data-label') || '', tg = lab && f.querySelector('.cc-wi-still[data-m="' + lab + '"]'); if (tg) tg.remove();   // said again as it is drawn
+            v.__pk = key; v.__ret = place(v, c); todo.push([v, v.__ret]);   // each drawn to the room it has: half a stage in Both
+          });
         });
+        // Every view placed first, then each fitted: the grid's columns set once for all of them.
+        // A component no state or variant of which shows the change, while another listed does, is left out (the owner's,
+        // 21 December 2026: Icon listed for a save button's saved colour, which Figma offers every icon, though only
+        // the button's saved state paints it): its link is Figma's offer, not where the token is seen. Not one listed
+        // for a cause of its own (Not used in the code, Only on hover or focus).
+        var tiles = Array.prototype.slice.call(root.querySelectorAll('.cc-wi-item'));
+        // Those the change does not reach in the mode shown come last (the owner's, 21 December 2026), the ones it changes first.
+        var shownLab = ((MODES.filter(function (m) { return m.value === shown; })[0]) || {}).label || '';
+        tiles.forEach(function (t) { t.style.order = t.querySelector(shown === BOTH || !shownLab ? '.cc-wi-still' : '.cc-wi-still[data-m="' + shownLab + '"]') ? '1' : ''; });
+        if (tiles.some(function (t) { return t.__shows; })) tiles.forEach(function (t) {
+          var why = t.querySelector('.cc-wi-unseen:not(.cc-wi-still)') || t.querySelector('.cc-wi-still');   // one no view of shows the change: left out
+          t.hidden = !t.__shows && !!why && !/hover/.test(why.textContent);   // "Not used in the code" too: an empty card (the owner's, 21 December 2026)
+        });
+        alignTop();
+        var cnt = root.querySelector('.cc-wi-head .cc-count'); if (cnt && cnt.childNodes[1]) cnt.childNodes[1].nodeValue = String(tiles.filter(function (t) { return !t.hidden; }).length);
+        // Only the cards on or near the screen fitted now, the rest as they scroll near (the owner's, 21 December 2026: a
+        // switch of mode measured 74 cards, 6 to 13 seconds): their places read first, then fitted, one layout for all.
+        gridMin();
+        var due = todo.filter(function (x) { return !x[0].closest('.cc-wi-item[hidden]'); }), vh = window.innerHeight || 800;
+        var near = due.map(function (x) { var r = x[0].getBoundingClientRect(); return r.bottom > -vh && r.top < vh * 2; });
+        due.forEach(function (x, i) { if (near[i] || !lazyIO) { x[0].__lazyK = null; cgridFit(x[0], x[1]); } else { x[0].__lazyK = x[1]; lazyIO.observe(x[0]); } });
+        todo = [];
+        if (zoomSay) zoomSay();
+        prefill();   // the others, as a breakpoint or a choice changed, drawn again while idle
       };
       // After (the switch on, as it opens): the values tried; Before: the components as they are, the same views. The views
       // are drawn in one mode at a time, the page's own as it opens, and the one whose field is being changed.
+      // Zoom: every view drawn again at the scale chosen. The field shows the scale drawn now (Fit's, when on Fit); its −
+      // and + step it by 10, the arrow goes back to Fit.
+      // A view's breakpoint name (All) stays at its corner while what is drawn pans under it (the owner's, 21 December
+      // 2026): moved back by as far as the view has scrolled.
+      // A view's breakpoint name (All) stays at its corner while what is drawn pans under it (the owner's, 21 December
+      // 2026): moved back by as far as the view has scrolled.
+      Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-view'), function (v) {
+        v.addEventListener('scroll', function () { v.style.setProperty('--cc-wi-sx', v.scrollLeft + 'px'); v.style.setProperty('--cc-wi-sy', v.scrollTop + 'px'); }, { passive: true });
+      });
+      // A component's views side by side (All) pan together (the owner's, 21 December 2026): a drag, a finger or a sideways
+      // scroll moves every view of its tile as far, in the same frame.
+      var panViews = function (v) { return Array.prototype.filter.call(v.parentNode.children, function (o) { return o.classList.contains('cc-wi-view') && !o.hidden; }); };
+      var zoomAll = root.querySelector('.cc-wi-zoom-all'), gridEl = root.querySelector('.cc-wi-grid');
+      // A card's zoom, a multiple of its Fit (100%): its − its value (a click goes back to Fit) +, at the right of its head.
+      var TZ = '<span class="cc-wi-tz" role="group" aria-label="Zoom"><button type="button" class="cc-btn cc-btn--icon cc-wi-tz-b" data-tz="-1" aria-label="Zoom out">' + WI_MINUS + '</button>'
+        + '<button type="button" class="cc-btn cc-btn--text cc-wi-tz-v" data-tz="0" title="Back to fit" aria-label="Zoom back to fit">100%</button>'
+        + '<button type="button" class="cc-btn cc-btn--icon cc-wi-tz-b" data-tz="1" aria-label="Zoom in">' + WI_PLUS + '</button></span>';
+      Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { t.__z = 0; var nm = t.querySelector('.cc-cgrid-name'); if (nm) nm.insertAdjacentHTML('beforeend', TZ); });
+      var zoomNow = function (t) { return (t && t.__z) || 1; };
+      // The scale a card is really drawn at (the owner's, 21 December 2026: a card at Fit said 100% while drawn at 37%):
+      // its Fit's times its zoom, from its first view shown.
+      var fitOf = function (t) { var v = t && t.querySelector('.cc-wi-view:not([hidden])'); return (v && v.__cgridFit) || 1; };
+      var realOf = function (t) { return fitOf(t) * zoomNow(t); };
+      var zoomSay = function () {
+        var any = false;
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { var b = t.querySelector('.cc-wi-tz-v'); if (t.__z) any = true; if (b) { b.textContent = Math.round(realOf(t) * 100) + '%'; b.classList.toggle('is-on', !!t.__z); } });
+        if (zoomAll) zoomAll.hidden = !any;
+      };
+      var sayRaf = 0, saySoon = function () { if (!sayRaf) sayRaf = requestAnimationFrame(function () { sayRaf = 0; zoomSay(); }); };
+      Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-view'), function (v) { v.__onFit = saySoon; });   // said again once each is fitted
+      // Only that card's views are drawn again: the others are not touched.
+      var zoomTo = function (t, z) {
+        if (!t) return;
+        z = z ? Math.max(WI_ZMIN, Math.min(WI_ZMAX, z)) : 0; if (Math.abs(z - 1) < 0.005) z = 0;   // its Fit
+        t.__z = z;
+        Array.prototype.forEach.call(t.querySelectorAll('.cc-wi-view'), function (v) { v.__cgridZoom = z; if (!v.hidden && v.__cgridK && v.contains(v.__cgridK)) { v.style.height = ''; cgridFit(v, v.__cgridK); } });
+        zoomSay();
+      };
+      var hlBtn = root.querySelector('.cc-wi-hl-btn');
+      if (hlBtn) hlBtn.addEventListener('click', function (e) {
+        e.preventDefault(); HL = !HL; hlBtn.setAttribute('aria-checked', String(HL)); root.classList.toggle('cc-wi-hl', HL);
+        if (HL) markAll();
+      });
+      if (zoomAll) zoomAll.addEventListener('click', function (e) { e.preventDefault(); Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { if (t.__z) zoomTo(t, 0); }); });
+      if (gridEl) {
+        // A pinch (Ctrl or Cmd with the wheel) zooms by how far it moved, a frame at a time, the point under the pointer
+        // kept under it.
+        var pinchZ = null, pinchAt = null;
+        var pinchT = null;
+        gridEl.addEventListener('wheel', function (e) {
+          if (!(e.ctrlKey || e.metaKey)) return;   // a plain wheel or trackpad scrolls the page, never pans (the owner's, 21 December 2026)
+          var t = e.target.closest('.cc-wi-item'); if (!t) return;   // the card under the pointer
+          e.preventDefault();
+          if (pinchT && pinchT !== t) pinchZ = null;
+          var from = pinchZ == null ? zoomNow(t) : pinchZ, step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+          pinchZ = Math.max(WI_ZMIN, Math.min(WI_ZMAX, from * Math.exp(-step * 0.01))); pinchT = t;
+          if (!pinchAt) requestAnimationFrame(function () { zoomTo(pinchT, pinchZ); pinchZ = null; pinchAt = null; });
+          pinchAt = true;
+        }, { passive: false });
+        gridEl.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-tz]'); if (!b) return;
+          e.preventDefault(); e.stopPropagation();
+          var t = b.closest('.cc-wi-item'), st = +b.getAttribute('data-tz');
+          // − and + step the real scale by 10 (37% → 40%, 50%), the % back to Fit.
+          var real = realOf(t), to = st > 0 ? Math.floor(real * 10 + 1e-6) / 10 + 0.1 : Math.ceil(real * 10 - 1e-6) / 10 - 0.1;
+          zoomTo(t, st ? Math.max(0.1, to) / fitOf(t) : 0);
+        });
+        // Ctrl or Cmd with 0 over the components: back to Fit (the browser's own zoom elsewhere).
+        root.addEventListener('keydown', function (e) { var t = gridEl.querySelector('.cc-wi-item:hover'); if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '0' && t && t.__z) { e.preventDefault(); zoomTo(t, 0); } });
+        // Panning: a drag on a component moves what is drawn in its view, across and down; the panel scrolls down when the
+        // view itself cannot (the owner's, 21 December 2026: the tile is to look into, so a drag is the pan, as the space
+        // bar held or the middle button is anywhere on the page).
+        var pan = null, panned = false, touches = {}, pinch2 = null;
+        // Two fingers on a phone or a tablet: a pinch, zooming as they part or close, a frame at a time (the owner's,
+        // 21 December 2026: the mobile too). One finger is a drag, as the mouse's.
+        var fingers = function () { return Object.keys(touches).map(function (k) { return touches[k]; }); };
+        var apart = function (f) { return Math.hypot(f[0].x - f[1].x, f[0].y - f[1].y) || 1; };
+        var spaceHeld = false;
+        var spaceKey = function (e) {
+          if (!root.isConnected) { ['keydown', 'keyup'].forEach(function (t) { window.removeEventListener(t, spaceKey, true); }); return; }   // the panel closed
+          if (e.code !== 'Space') return;
+          spaceHeld = e.type === 'keydown';
+          // Over the components, the space bar pans them, never scrolls the panel a screen down.
+          if (spaceHeld && gridEl.matches(':hover') && spaceOn()) e.preventDefault();
+          readyNow();
+        };
+        window.addEventListener('keydown', spaceKey, true); window.addEventListener('keyup', spaceKey, true);
+        var spaceOn = function () { return spaceHeld && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)); };
+        var readyNow = function () { gridEl.classList.toggle('pg-pan-ready', spaceOn() && gridEl.matches(':hover')); };
+        gridEl.addEventListener('pointerdown', function (e) {
+          if (e.button !== 0 && e.button !== 1) return;
+          var v = e.target.closest('.cc-wi-view'); if (!v) return;
+          if (e.pointerType === 'touch') {
+            touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+            var f2 = fingers();
+            if (f2.length === 2) { pan = null; gridEl.classList.remove('pg-panning'); pinch2 = { d: apart(f2), t: v.closest('.cc-wi-item'), z: zoomNow(v.closest('.cc-wi-item')) }; e.preventDefault(); return; }
+          }
+          e.preventDefault(); e.stopPropagation();
+          var sc = gridEl.closest('.cc-panel-body') || document.scrollingElement;
+          pan = { x: e.clientX, y: e.clientY, v: v, vs: panViews(v).map(function (o) { return { o: o, l: o.scrollLeft, t: o.scrollTop }; }), sc: sc, st: sc ? sc.scrollTop : 0 }; panned = false;
+          gridEl.setPointerCapture(e.pointerId); gridEl.classList.add('pg-panning');
+        }, true);
+        gridEl.addEventListener('pointermove', function (e) {
+          if (e.pointerType === 'touch' && touches[e.pointerId]) touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+          if (pinch2) {
+            var f3 = fingers(); if (f3.length < 2) return;
+            var to = pinch2.z * apart(f3) / pinch2.d;
+            if (!pinch2.raf) pinch2.raf = requestAnimationFrame(function () { if (pinch2) { pinch2.raf = 0; zoomTo(pinch2.t, pinch2.to); } });
+            pinch2.to = to; panned = true;
+            return;
+          }
+          if (!pan) return;
+          var dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 2) panned = true;
+          var down = pan.v.scrollHeight > pan.v.clientHeight + 1;
+          pan.vs.forEach(function (x) { x.o.scrollLeft = x.l - dx; if (down) x.o.scrollTop = x.t - dy; x.o.style.setProperty('--cc-wi-sx', x.o.scrollLeft + 'px'); x.o.style.setProperty('--cc-wi-sy', x.o.scrollTop + 'px'); });   // its name held in this frame (00-start.js)
+          if (!down && pan.sc) pan.sc.scrollTop = pan.st - dy;
+        }, true);
+        var panEnd = function (e) {
+          if (e && e.pointerType === 'touch') { delete touches[e.pointerId]; if (pinch2 && fingers().length < 2) pinch2 = null; }
+          if (!pan) return; pan = null; gridEl.classList.remove('pg-panning'); readyNow();
+        };
+        gridEl.addEventListener('pointerup', panEnd, true); gridEl.addEventListener('pointercancel', panEnd, true);
+        gridEl.addEventListener('click', function (e) { if (panned || spaceOn()) { e.preventDefault(); e.stopPropagation(); panned = false; } }, true);
+        gridEl.addEventListener('auxclick', function (e) { if (e.button === 1) e.preventDefault(); }, true);
+      }
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode [data-v]');
       // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
       // It opens in the mode the page is in (the owner's, 9 December 2026): its light or dark, or its size.
       var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
-      var shown = MODES.length ? pageMode() : '';
+      // It opens in the mode most of the tokens reading it are read in, not the page's (the owner's, 21 December 2026: a
+      // white primitive, read in Light only, opened in Dark on dozens of cards that did not change): a tie, the page's.
+      var bestMode = function () {
+        if (!AX || !AX.colour || MODES.length < 2) return null;
+        var score = MODES.map(function (m) { var lab = String(m.label).toLowerCase(); return al.filter(function (x) { var r = (x.reads || {})[n.id]; return r && r.some(function (mm) { mm = String(mm || '').toLowerCase(); return !mm || mm === lab || AX_LABELS.indexOf(mm) < 0; }); }).length; });
+        var top = Math.max.apply(null, score); if (!top || score.filter(function (x) { return x === top; }).length > 1) return null;
+        return MODES[score.indexOf(top)].value;
+      };
+      var shown = MODES.length ? (bestMode() || pageMode()) : '';
       var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo'), link: box.querySelector('.cc-wi-link'), num: box.querySelector('.cc-wi-num'), slide: box.parentNode.querySelector('.cc-wi-slide'), steps: box.querySelectorAll('.cc-wi-step') }; });
       var drawn = null;
       var show = function () {
         var on = cmp.getAttribute('aria-checked') === 'true', both = shown === BOTH;
         Array.prototype.forEach.call(after, function (el) {
           // Each view in its own mode, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
-          var md = el.getAttribute('data-m') || shown, t = tried[md] || (MODES.length ? '' : tried['']);
+          var md = el.hasAttribute('data-m') ? el.getAttribute('data-m') : shown, t = tried[md]   // a mode whose value is '' (Desktop, the root's) is a mode too, never every one || (MODES.length ? '' : tried['']);
           if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = /dark|night/i.test((el.getAttribute('data-label') || '') + ' ' + md) ? 'dark' : 'light'; }
           ALSO.forEach(function (a) { var v = alsoNow[a.attr]; el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });   // and in the mode and breakpoint chosen
+          // Its name at its corner, every view in every choice (the owner's, 21 December 2026): its breakpoint and its mode.
+          el.setAttribute('data-tag', [el.getAttribute('data-label') || ''].concat(ALSO.map(function (a) { var m = a.values.filter(function (x) { return x.value === alsoNow[a.attr]; })[0]; return m ? m.label : ''; })).filter(Boolean).join(' · ') + (el.__still ? ' · Unchanged' : ''));
           // An axis the token takes no value on (no switch for it): the page's own, so the components show as the control
           // center does, dark in a dark one (the owner's, 9 December 2026).
           (CC.axes || []).forEach(function (a) { if (!a.attr || (a.values || []).length < 2 || (AX && a.attr === AX.attr) || ALSO.indexOf(a) >= 0) return; var v = alsoPage(a); el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });
-          rewire(el, md);   // its aliases as they read in the mode it is drawn in
+          if (el.__rw !== md) { el.__rw = md; rewire(el, md); }   // its aliases as they read in the mode it is drawn in: set once a mode (149 of them a view, each a style of its own)
           if (on && t && t !== (FIELDS.filter(function (f) { return f.key === md; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
         });
         Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-stage'), function (sg) { sg.classList.toggle('is-both', both); });
-        var lay = both ? BOTH : shown; if (lay !== drawn) { drawn = lay; fill(); }   // drawn again when the views shown change: a view hidden until now was never drawn
+        var lay = (both ? BOTH : shown) + '|' + (BP && BP !== AX ? alsoNow[BP.attr] : ''); if (lay !== drawn) { drawn = lay; fill(); }   // drawn again when the views shown change (a view hidden until now was never drawn), or the breakpoint's screen does
         boxes.forEach(function (b) {
           var v = on && tried[b.f.key] ? tried[b.f.key] : b.f.now;   // Before: the value it was; After: the one tried
           var lk = linkOf(v);
@@ -613,7 +1007,8 @@
       // A token of What changes opens its own panel, as its pill does in the token panel.
       root.addEventListener('click', function (e) { var a = e.target.closest('.cc-tk-alias[data-alias]'); if (a && tkPanelOpen) tkPanelOpen('tk:' + a.getAttribute('data-alias')); });
       cmp.addEventListener('click', function () { cmp.setAttribute('aria-checked', cmp.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); show(); });
-      show();
+      show(); zoomSay(); prefill();
+      requestAnimationFrame(zoomSay);   // Fit's scale is known once the views are laid out
       (boxes[0].pk || boxes[0].num || boxes[0].txt).focus({ preventScroll: true });
       return true;
     };

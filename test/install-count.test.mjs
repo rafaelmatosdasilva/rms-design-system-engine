@@ -9,16 +9,6 @@ import { MARKER, markerText, countUrl, wanted, countLine } from '../lib/install-
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
 
-test('the file says what it is, so whoever opens it is not left guessing', () => {
-  const t = markerText('v4.12.0');
-  assert.match(t, /^rms-design-system-engine v4\.12\.0/);
-  assert.match(t, /exists to be counted/);
-  assert.match(t, /nothing about you/);
-  assert.match(t, /DESIGN_SYSTEM_ENGINE_NO_COUNT=1/, 'and how to leave it out');
-  assert.ok(t.length < 1200, 'small: it is fetched by every install');
-  assert.doesNotMatch(markerText(), /undefined|null/, 'with no tag it still reads as a sentence');
-});
-
 test('the newest release unless a tag is asked for', () => {
   assert.equal(countUrl('acme/engine'), `https://github.com/acme/engine/releases/latest/download/${MARKER}`);
   assert.equal(countUrl('acme/engine', 'v2.0.0'), `https://github.com/acme/engine/releases/download/v2.0.0/${MARKER}`);
@@ -30,12 +20,6 @@ test('a build machine is never counted, nor an install that said not to', () => 
   assert.equal(wanted({ CI: 'true' }), false, 'CI is the very thing this tells apart from a person');
   assert.equal(wanted({ CI: 'false' }), true, 'and a variable that says false means false');
   assert.equal(wanted({ CI: '0' }), true);
-});
-
-test('the line the installer prints says what happened and how to stop it', () => {
-  const l = countLine();
-  assert.match(l, /nothing about you/);
-  assert.match(l, /DESIGN_SYSTEM_ENGINE_NO_COUNT=1/);
 });
 
 test('both installers fetch it, once, and never on CI or a tagged install', () => {

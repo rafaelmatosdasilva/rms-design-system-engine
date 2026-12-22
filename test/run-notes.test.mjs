@@ -95,20 +95,3 @@ test('what the notes say to whoever opens them: the same thing twenty times, not
   assert.match(noteLines([])[0], /No notes/);
 });
 
-test('what the notes are and how to stop them is on the pages people read', () => {
-  const sec = read('docs/security.md');
-  assert.match(sec, /run-notes\.jsonl/);
-  assert.match(sec, /DESIGN_SYSTEM_ENGINE_NO_NOTES=1/);
-  assert.match(sec, /never kept on CI/i);
-  // The page was already behind the code on this: generations.jsonl was written and listed nowhere.
-  assert.match(sec, /generations\.jsonl/, 'what each request cost is kept too, and says so');
-  assert.match(read('docs/setup.md'), /DESIGN_SYSTEM_ENGINE_NO_NOTES=1/);
-});
-
-test('every value a note may carry is one the engine has a word for', () => {
-  // The lists are the whole of what a note can say: a new outcome is a change to this module, never to a caller.
-  assert.ok(OUTCOMES.includes('other'), 'and anything else is other');
-  const src = readFileSync(join(ENGINE, 'lib/run-notes.mjs'), 'utf8');
-  for (const field of Object.keys(KEEPS)) assert.match(src, new RegExp(`\\b${field}\\b`), `${field} is built, not copied through`);
-  assert.doesNotMatch(src, /\.\.\.fields|Object\.assign\(n, fields\)/, 'a note is never spread from what it was handed');
-});

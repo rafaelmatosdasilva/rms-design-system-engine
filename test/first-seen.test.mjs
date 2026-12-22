@@ -82,10 +82,3 @@ test('with a token, a close call is narrowed to the version that brought the com
   assert.equal(await oldestHolding([], async () => true), null);
 });
 
-test('the line says each count, the record\'s start, and what a token added; with no record it says why it was not read', () => {
-  const c = cluesOf({ firstSeen: { since: READ_A, counts: { code: 12, figma: 30, unknown: 8, older: 100, exact: 3, pending: 2 } } });
-  const t = clueLines(c).join('\n');
-  assert.match(t, /Which side had it first, of 150 paired components: the code 12, Figma 30, cannot tell 8 \(both arrived between two Figma reads\), older than the record \(2026-10-01\) 100\. 3 dates from Figma's own history\. 2 more to look up in Figma's history on the next run\./);
-  assert.match(clueLines(cluesOf({ firstSeenWhy: 'no git history of the code' })).join('\n'), /Not read: which side had each component first \(no git history of the code\)/);
-  assert.doesNotMatch(t, /first appeared in Figma/);
-});

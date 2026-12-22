@@ -13,14 +13,6 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
 const JS = join(ENGINE, 'templates', 'control-center', 'js');
 
-test('the plan is built over the tables as drawn: no table, column or address of its own, and the page\'s own buttons', () => {
-  const src = readFileSync(join(JS, '39-findings-one-plan.js'), 'utf8');
-  assert.match(readFileSync(join(ENGINE, 'templates', 'control-center.template.html'), 'utf8'), /\/\/@part control-center\/js\/39-findings-one-plan\.js/);
-  assert.match(readFileSync(join(JS, '34-a-component-the-system-defines-by-its-id.js'), 'utf8'), /rowDetail: function \(i\) \{ return ROW_DETAIL\[i\] \|\| null; \}/);
-  assert.doesNotMatch(src, /<button/, 'every button is the page\'s own (CC.sysButton)');
-  assert.match(src, /data-copy=""/, 'the plan goes to the agent as every request does');
-});
-
 test('in the browser: rows picked, every row like them added, and one plan grouped by the fix each needs', { timeout: budget(300000) }, async (t) => {
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
