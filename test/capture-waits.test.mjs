@@ -72,8 +72,8 @@ test('in Chrome: the bell says which checks wait, with the request to send, and 
     assert.match(bell.how, /^Waiting: what each layer binds · /, 'a list joined by · , never ;');
     assert.equal(bell.copy, 'rms-design-system-engine refresh the Figma data', 'no agent\'s prefix: every agent routes it');
     // Each waiting check in the table says Not run, and the Not run chip filters to them.
-    const notRun = await run(`[...document.querySelectorAll('#rules tr[data-chip="notrun"]')].map((tr) => tr.textContent.includes('Not run'))`);
-    assert.ok(notRun.length > 0 && notRun.every(Boolean), 'every waiting check reads Not run');
+    const notRun = await run(`[...document.querySelectorAll('#rules tr[data-chip="notrun"]')].map((tr) => tr.textContent.includes('Not run') && tr.textContent.includes('Not checked yet') && !tr.textContent.includes('0 of 0'))`);
+    assert.ok(notRun.length > 0 && notRun.every(Boolean), 'every waiting check reads Not run, and counts nobody rather than 0 of 0');
     // A page with nothing yet (Prototypes, here) is coming soon: what it will hold, in three steps, nothing to copy and no
     // request shown.
     const none = await run(`(() => { const n = document.querySelector('#prototypes .cc-soon-page'); if (!n) return null; return { steps: n.querySelectorAll('.cc-soon-flow > li').length, head: n.querySelector('.cc-soon-head').textContent, soon: (n.querySelector('.cc-soon-name') || {}).textContent, copies: n.querySelectorAll('button, [data-copy], code').length, tinted: !!n.closest('.cc-decide') }; })()`);

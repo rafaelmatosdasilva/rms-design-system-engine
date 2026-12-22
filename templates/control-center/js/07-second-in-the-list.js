@@ -171,6 +171,7 @@
     var unit = function (r, n) { return byComponent(r) ? (n === 1 ? 'component' : 'components') : (n === 1 ? 'place' : 'places'); };
     var plural2 = function (n) { return n === 1 ? 'component' : 'components'; };
     var followHTML = function (r) {
+      if (r.status === 'notrun') return '<span class="pg-missing">Not checked yet</span>';   // a check that has not run counts nobody, never 0 of 0
       if (r.of == null) { var n = comps(r).length; return n ? n + ' ' + unit(r, n) + ' to change' : '<span class="pg-missing">Nothing breaks it</span>'; }
       var p = Math.round(r.follows / (r.of || 1) * 100);
       return '<span class="cc-cx-follow">' + r.follows + ' of ' + r.of + ' <span class="pg-par-val cc-cx-share">(' + p + '%)</span></span><span class="cc-cx-follow-bar">' + healthBar(p) + '</span>';   // how many and the share on one line, the bar under them
@@ -378,7 +379,7 @@
       // lists nothing under it, which would only say it again.
       // Each column of the table a card of its own, by its name (the owner's rule, 29 November 2026): Area, Source,
       // Follow it, Owned by and Status, the rule itself being the title.
-      var follow = r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
+      var follow = r.status === 'notrun' ? 'Not checked yet: it waits on a fresh scan of Figma.' : r.status === 'rule' ? (r.of == null ? 'Nothing found that breaks it.' : 'Every one follows it.') : r.of != null ? r.follows + ' of ' + r.of + ' ' + (r.kind === 'break' ? '' : unit(r, r.of) + ' ') + '(' + pct + '%) already follow it.' : n + ' ' + unit(r, n) + ' to change.';
       // A rule's longer description, when its short name in the table leaves something to say (the owner's, 1 December
       // 2026): the table keeps the plain name, the panel says the rest.
       // The top of the panel is one What to do (the owner's, 15 December 2026): what is approved or done, every component
