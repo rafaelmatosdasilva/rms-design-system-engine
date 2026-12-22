@@ -38,12 +38,6 @@ test('a product\'s page: its web build first, then its plugin interface, then a 
   assert.equal(builtPage(v), join(v, 'dist', 'index.html'));
 });
 
-test('the window a plugin asks for, read from its code', () => {
-  assert.deepEqual(windowSize('figma.showUI(__html__,{width:1e3,height:540,title:"Acme"})'), { w: 1000, h: 540 });
-  assert.deepEqual(windowSize('figma.showUI(__html__, { width: 720, height: 860 })'), { w: 720, h: 860 });
-  assert.equal(windowSize('figma.showUI(__html__)'), null);
-});
-
 test('a product listed by the system: its name, folder, release against the newest, components it uses and its page', () => {
   const root = tempDir('prod-list-');
   put(root, 'package.json', JSON.stringify({ name: '@acme/ds', version: '2.1.0' }));

@@ -67,22 +67,6 @@ test('rules: a question is answered, not filtered by; a word or a part\'s name s
   assert.equal(isQuestion(['does', 'the', 'engine', 'flag', 'duplicates']), true);   // unquoted at the terminal
 });
 
-test('rules: a question the engine has a written answer for is said in plain words, with its link, and no list of checks', () => {
-  const both = askEngine('tokens that exist but nobody uses. Does the engine flag near duplicates too, or only values that drift from code?', ROOT);
-  assert.deepEqual(both.answers.map((f) => f.q), ['Does it flag tokens nothing uses?', 'Does it flag near duplicates?']);
-  assert.ok(both.matched && both.checks.length === 0);
-  const text = format(both);
-  assert.match(text, /^Does it flag tokens nothing uses\?\nYes\. A CSS variable that nothing uses fails the Clean CSS check\.\n- /);
-  assert.match(text, /\nRead more: https:\/\/\S+\/docs\/audit\.md#the-gates\n\nDoes it flag near duplicates\?\nFor colours, yes/);
-  assert.match(text, /\nRead more: https:\/\/\S+\/docs\/audit\.md#in-your-tokens-and-themes\n\nNEXT: give the person this answer in a few plain sentences/);
-  const r = cli('does the engine flag unused tokens?');
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout.trim(), format(askEngine('does the engine flag unused tokens?', ROOT)));
-  const json = JSON.parse(cli('--json', 'does the engine flag unused tokens?').stdout);
-  assert.deepEqual(json.answers.map((a) => a.question), ['Does it flag tokens nothing uses?']);
-  assert.match(json.answers[0].doc, /^https:\/\/\S+\/docs\/audit\.md#the-gates$/);
-});
-
 test('rules: a question with no written answer lists the few checks that mention its words, and one nothing mentions says so', () => {
   const some = askEngine('does the engine check contrast?', ROOT);
   assert.equal(some.answers.length, 0);

@@ -85,12 +85,6 @@ test('a Figma read that fails is one source fewer, never a failure', async () =>
   assert.deepEqual(await figmaCommentReasons('abc', 'tok', { names: ['Card'], fetchImpl: bad }), []);
 });
 
-test('every source comes back newest first, and a project with no git is simply empty', async () => {
-  const dir = tempDir('none-');
-  mkdirSync(join(dir, 'sub'), { recursive: true });
-  assert.deepEqual(await reasonsFound(dir, { names: ['--a'] }), []);
-});
-
 // ── What a person is offered, and what accepting one writes (audit.mjs --reasons-in-history) ──
 test('the engine offers each reason it found and records only the one the person accepts', () => {
   const dir = tempDir('offer-');

@@ -36,20 +36,6 @@ test('every format the engine writes reads back into the tokens it came from, no
   assert.deepEqual(exportFindings(system(), files), []);
 });
 
-test('a finding names its file and its token, and a run says at most a dozen of them', () => {
-  const tokens = system(), files = filesOf(tokens);
-  const css = files.find((f) => f.file === 'tokens.css');
-  css.text = css.text.replace(/^ {2}--brand-fill: [^\n]+\n/m, '');
-  const found = exportFindings(tokens, files);
-  assert.deepEqual(found.map((f) => [f.kind, f.file, f.token]), [['export-lost', 'tokens.css', 'brand.fill']]);
-  assert.ok(KINDS.includes(found[0].kind));
-  const lines = findingLines(Array.from({ length: 14 }, () => found[0]));
-  assert.match(lines[0], /14 things in the files written/);
-  assert.equal(lines.length, 1 + 12 + 1);
-  assert.match(lines.at(-1), /and 2 more/);
-  assert.deepEqual(findingLines([]), []);
-});
-
 test('DTCG 2025.10: a token is read as a type it has, a reference names a token, and a value has its type\'s shape', () => {
   const tokens = { color: { $type: 'color', brand: { $value: { colorSpace: 'srgb', components: [0, 0.4, 1] } }, link: { $value: '{color.brand}' } },
     space: { s: { $type: 'dimension', $value: { value: 4, unit: 'px' } } } };

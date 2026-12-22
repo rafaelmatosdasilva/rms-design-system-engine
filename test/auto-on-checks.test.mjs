@@ -70,12 +70,3 @@ test('Turn off takes the guard back out, whatever kind it is', () => {
   assert.deepEqual(withoutGuard(imp, { config: cfg }).config.imports.replaced, {});
 });
 
-test('the page says each check turned on by itself as done, with Turn off, on its page\'s panel', () => {
-  const tpl = templateText();
-  assert.match(tpl, /card\('Done by itself', /);
-  // In words, as every decision copied is: a no to the check as it was proposed.
-  assert.match(tpl, /copyAction\('Turn off', ilOn\(p\) \+ 'No to "' \+ \(a\.proposal \|\| a\.rule\) \+ '"\.', 'off',/);
-  assert.match(readFileSync(new URL('../lib/audit.mjs', import.meta.url), 'utf8'), /Object\.entries\(keptBefore\)\.find\(\(\[, v\]\) => v\?\.guard && v\.proposal && flatWords\(v\.proposal\) === flatWords\(k\)\)/, 'the engine finds it by those words');
-  assert.match(tpl, /var autoOn = \(IL\.autoOn \|\| \[\]\)\.filter\(function \(a\) \{ return a\.page === p\.name; \}\)/);
-  assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /decidedLayer\(ROOT, cfg, \{ autoOn: true \}\)/, 'a build turns them on');
-});

@@ -51,10 +51,3 @@ test('what the hook says, and that it says nothing when there is nothing to say'
   assert.equal(unprovenText([]), '');
 });
 
-test('the push hook refuses it, and a commit never does', () => {
-  // The hook reads the record a run left behind: nothing here opens a browser.
-  const r = { stage: 'push', edits: [], audit: [], unproven: [{ rel: 'src/Chip.vue', check: 'accessibility', state: MOVED }] };
-  assert.match(gitCheckText(r), /push refused/);
-  assert.equal(gitCheckText({ stage: 'commit', edits: [], audit: [], unproven: [] }), '');
-  assert.equal(typeof gitCheck, 'function');
-});

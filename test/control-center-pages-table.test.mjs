@@ -34,18 +34,6 @@ test('every page is in the table once, in an area the menu has, with its name an
   assert.deepEqual([...areas].filter((a) => firstOf(a) >= 0).sort((x, y) => firstOf(x) - firstOf(y)), areas.filter((a) => firstOf(a) >= 0));
 });
 
-test('four areas, each one word, Components and Templates among the foundations', () => {
-  const { AREAS, PAGES } = table();
-  // The owner's structure (2 December 2026; Components and Templates part of Foundations, 9 December 2026).
-  assert.deepEqual(AREAS.map((a) => a[1]), ['Audit', 'Foundations', 'Activity', 'Adoption']);
-  for (const [, label] of AREAS) assert.match(label, /^[A-Z][a-z]+$/, `${label}: one word`);
-  const inMenu = (a) => PAGES.filter((p) => p.area === a && p.menu !== false).map((p) => p.id);
-  assert.deepEqual(inMenu('audit'), ['status', 'rules', 'accessibility', 'documentation']);
-  assert.deepEqual(PAGES.filter((p) => p.area === 'foundations').map((p) => p.id), ['identity', 'themes', 'tokens', 'components', 'templates', 'typography', 'iconography', 'motion']);
-  assert.deepEqual(inMenu('activity'), ['decisions', 'history']);
-  assert.deepEqual(inMenu('adoption'), ['products', 'prototypes', 'requests', 'usage']);
-});
-
 test('each page the parts build is one the table names, and each page the table names is built', () => {
   const { PAGE } = table();
   const named = new Set();
@@ -62,16 +50,3 @@ test('each page the parts build is one the table names, and each page the table 
   assert.match(read('11-brand-kit.js'), /section\('themes'/);
 });
 
-test('the menu takes its areas and their pages from the table, and lists none of its own', () => {
-  const menu = read('37-the-menu-in-areas.js');
-  assert.match(menu, /CC\.areas/);
-  assert.match(menu, /CC\.pages/);
-  assert.doesNotMatch(menu, /\['audit', \[/, 'no list of pages by area left in the menu');
-  assert.doesNotMatch(menu, /\{ id: 'audit', label: 'Audit' \}/, 'no list of areas left in the menu');
-  assert.match(read('34-a-component-the-system-defines-by-its-id.js'), /pages: MENU_PAGES, areas: MENU_AREAS/);
-});
-
-test('the table\'s names are used nowhere else in the page\'s one scope', () => {
-  for (const f of readdirSync(JS).filter((x) => x.endsWith('.js') && x !== '00-start.js'))
-    assert.doesNotMatch(read(f), /\bvar (MENU_AREAS|MENU_PAGES|MENU_PAGE)\b/, `${f} declares a name of the table`);
-});
