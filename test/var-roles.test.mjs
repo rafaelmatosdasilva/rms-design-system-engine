@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { varRoles, varRoleOf } from '../lib/var-roles.mjs';
+import { tempDir } from './helpers.mjs';
 
 const THEME = { file: 'src/theme.css', text: [
   ':root {',
@@ -71,25 +72,22 @@ test('a component named in camelCase owns its custom properties written either w
 });
 
 test('a place kept on purpose drops out of the census, with its reason, and opens again once it points elsewhere', async () => {
-  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
+  const { mkdirSync, writeFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { censusOf } = await import('../lib/raw-census.mjs');
   const { keptKey } = await import('../lib/kept.mjs');
   const { KEPT_CHECK, keptWhat } = await import('../lib/var-roles.mjs');
-  const root = mkdtempSync(join(tmpdir(), 'var-roles-kept-'));
-  try {
-    mkdirSync(join(root, 'src'));
-    const theme = (to) => `:root {\n  --color-surface-warning: #fc0;\n  --color-text-warning: #fc0;\n  --tile-label: var(${to});\n}\n`;
-    writeFileSync(join(root, 'src/theme.css'), theme('--color-surface-warning'));
-    writeFileSync(join(root, 'src/tile.css'), '.tile { color: var(--tile-label); }\n');
-    const roles = () => censusOf(root, {}).files.flatMap((f) => f.findings).filter((x) => x.kind === 'role');
-    assert.equal(roles().length, 1, 'open before anything is kept');
-    const what = keptWhat({ name: '--tile-label', uses: '--color-surface-warning' });
-    writeFileSync(join(root, 'design-system-engine-kept.json'), JSON.stringify({ decisions: [{ check: KEPT_CHECK, key: keptKey(`${KEPT_CHECK} :: ${what}`), reason: 'The label sits on the tile, drawn in its colour' }] }));
-    assert.equal(roles().length, 0, 'kept on purpose');
-    assert.deepEqual(censusOf(root, {}).kept.map((k) => [k.name, k.reason]), [['--tile-label', 'The label sits on the tile, drawn in its colour']]);
-    writeFileSync(join(root, 'src/theme.css'), theme('--color-surface-warning').replace('--tile-label: var(--color-surface-warning)', '--tile-label: var(--color-surface-base)').replace(':root {', ':root {\n  --color-surface-base: #fff;'));
-    assert.equal(roles().length, 1, 'open again once it points elsewhere');
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  const root = tempDir('var-roles-kept-');
+  mkdirSync(join(root, 'src'));
+  const theme = (to) => `:root {\n  --color-surface-warning: #fc0;\n  --color-text-warning: #fc0;\n  --tile-label: var(${to});\n}\n`;
+  writeFileSync(join(root, 'src/theme.css'), theme('--color-surface-warning'));
+  writeFileSync(join(root, 'src/tile.css'), '.tile { color: var(--tile-label); }\n');
+  const roles = () => censusOf(root, {}).files.flatMap((f) => f.findings).filter((x) => x.kind === 'role');
+  assert.equal(roles().length, 1, 'open before anything is kept');
+  const what = keptWhat({ name: '--tile-label', uses: '--color-surface-warning' });
+  writeFileSync(join(root, 'design-system-engine-kept.json'), JSON.stringify({ decisions: [{ check: KEPT_CHECK, key: keptKey(`${KEPT_CHECK} :: ${what}`), reason: 'The label sits on the tile, drawn in its colour' }] }));
+  assert.equal(roles().length, 0, 'kept on purpose');
+  assert.deepEqual(censusOf(root, {}).kept.map((k) => [k.name, k.reason]), [['--tile-label', 'The label sits on the tile, drawn in its colour']]);
+  writeFileSync(join(root, 'src/theme.css'), theme('--color-surface-warning').replace('--tile-label: var(--color-surface-warning)', '--tile-label: var(--color-surface-base)').replace(':root {', ':root {\n  --color-surface-base: #fff;'));
+  assert.equal(roles().length, 1, 'open again once it points elsewhere');
 });
