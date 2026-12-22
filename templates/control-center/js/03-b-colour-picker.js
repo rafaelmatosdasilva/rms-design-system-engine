@@ -48,7 +48,7 @@
       });
       return html || '<p class="cc-cp-none">The system has no colour tokens.</p>';
     };
-    var lastTab = 'custom';
+    var lastTab = 'system';
     // The page's own search field (its mark and its clear button, as the Tokens page's group search draws them).
     var findHTML = function () {
       var ps = document.getElementById('cc-search'), smark = (ps && ps.querySelector('.cc-search-mark') || {}).outerHTML || '', cmark = (ps && ps.querySelector('.cc-search-clear') || {}).innerHTML || '';
@@ -60,7 +60,7 @@
       pop.className = 'cc-cp'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Colour');
       if ('popover' in pop) pop.setAttribute('popover', 'auto');   // the top layer: over any panel, shut by Esc or a click outside
       // Its two tabs are the page's own segmented control (the system's, else the page's default), as every switch is.
-      pop.innerHTML = '<div class="cc-cp-head">' + segHTML([{ v: 'custom', label: 'Custom' }, { v: 'system', label: 'System' }], 'Colour from') + '</div>'
+      pop.innerHTML = '<div class="cc-cp-head">' + segHTML([{ v: 'system', label: 'System' }, { v: 'custom', label: 'Custom' }], 'Colour from') + '</div>'
         + '<div class="cc-cp-pane cc-cp-system" hidden>' + findHTML()
         + '<div class="cc-cp-list" role="group" aria-label="The system\'s colours"></div><p class="cc-cp-none" hidden>No colour token matches.</p></div>'
         + '<div class="cc-cp-pane cc-cp-custom">'
@@ -179,7 +179,9 @@
       pop.querySelector('.cc-cp-list').innerHTML = listHTML(tokenList(dark));
       var find = pop.querySelector('.cc-cp-find'); find.value = ''; find.dispatchEvent(new Event('input'));
       // On System when the field links to a token already, else the tab last used.
-      tab(input.getAttribute('data-linked') ? 'system' : lastTab);
+      // It always opens on the system's colours, first of its tabs (the owner's, 21 December 2026): a colour of the
+      // system is the one meant, a custom one the exception.
+      tab('system');
       if ('popover' in pop) { try { pop.showPopover(); } catch (e) {} } else pop.style.display = 'flex';
       place(); send(false, true);
       var on = pop.querySelector('.cc-cp-tok[aria-pressed="true"]');
