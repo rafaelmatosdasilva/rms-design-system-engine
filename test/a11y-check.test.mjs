@@ -8,7 +8,7 @@ import {
   isLargeText, aaThreshold, contrastFindings, INTERACTIVE_ROLES,
   controlCenterTarget, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
   iconContrastFindings, namedByTitleOnly, SETTLE_TRANSITIONS, STATE_CLASSES, stateHeard, partSweepExpression, accountFor,
-  readGradients, measureText,
+  readGradients, measureText, settlePictures,
 } from '../lib/a11y-check.mjs';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -202,6 +202,19 @@ test('a gradient is measured on the colours between its stops too, in the space 
   const under = (veil) => from('linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0))', { color: 'rgb(0,0,0)', bgLayers: ['rgba(0, 0, 0, 0)', veil, 'rgb(255, 255, 255)'], gradientUnder: 2 });
   assert.equal(contrastFindings([under('rgba(0, 0, 0, 0)')], 'L')[0].ratio, 1, 'black on the black gradient of the section around it');
   assert.equal(contrastFindings([under('rgba(255, 255, 255, 0.9)')], 'L').length, 0, 'a white veil between them');
+});
+
+test('settlePictures: pixels that are only the colour already there leave a text measured on that colour', () => {
+  const t = (over) => ({ desc: 'p', text: 'Some text', color: 'rgb(153,153,153)', bgLayers: ['rgb(255,255,255)'], fontSize: 16, fontWeight: '400', bgImage: true, over: true, px: 0, ...over });
+  const px = (c) => ({ pixelBg: c, pixelDark: c, pixelLight: c });
+  const [card] = contrastFindings(settlePictures([t(px('rgb(254, 255, 255)'))]), 'L');
+  assert.equal(card.from, undefined);
+  assert.equal(card.severity, undefined, 'a plain colour is no reading of a photo');
+  const [photo] = contrastFindings(settlePictures([t({ ...px('rgb(200, 200, 200)'), pixelLight: 'rgb(255, 255, 255)' })]), 'L');
+  assert.equal(photo.from, 'pixels');
+  assert.equal(contrastFindings(settlePictures([t()]), 'L')[0].cannotCompute, 'background-image', 'not read, it is said as not measured');
+  assert.ok(measureText(t(px('rgb(0, 0, 0)'))).ratio > 4.5, 'the account of every text gives the reading too');
+  assert.ok(measureText(t()).cannot);
 });
 
 test('readGradients reads the stops, what lies between them and where they sit, or says it cannot', () => {

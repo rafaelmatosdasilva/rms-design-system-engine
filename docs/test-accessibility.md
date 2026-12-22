@@ -218,6 +218,10 @@ The control center has a page of its own for accessibility, under Documentation 
   only that text, captures the box its letters sit in as the browser draws it, and measures against the worst stretch
   of those pixels (the 10th or 90th percentile of brightness, whichever reads worse). A dark corner counts, and a stray
   sparkle does not.
+  - **Wherever the image comes from.** It can be the text's own background, one on the section around it, one drawn by a
+    `::before`, or an `<img>` or a video laid under the text, seen through a scrim or not. Text on an opaque card over
+    a photo is measured on the card. On one page, up to 100 texts over an image around them are read, and the rest are
+    said as not measured.
   - **Said as a measurement.** The finding says it was read from the pixels, with the median colour and the worst.
   - **A warning, never a blocker on its own.** WCAG asks for 4.5:1 and says nothing of how a photo is read, so this is
     the engine's measurement rather than a standard's.
