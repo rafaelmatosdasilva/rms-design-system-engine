@@ -39,6 +39,9 @@ test('the page sits on the system\'s own surface and text colour when its CSS na
   assert.deepEqual(pageColours(':root { --surface-page: #fff; --text-primary: #111; --chip-background: #eee; }'), { surface: '--surface-page', ink: '--text-primary' });
   assert.deepEqual(pageColours(':root { --bg: #fff; --fg: #000; }'), { surface: '--bg', ink: '--fg' });
   assert.deepEqual(pageColours(':root { --chip-background: #eee; }'), { surface: null, ink: null });
+  // A page background named by neither word (an elevation): the variable the system's own CSS paints its page with.
+  assert.equal(pageColours(':root { --sys-surface-elevation-mid: #fff; } html { background: var(--sys-surface-elevation-mid); }').surface, '--sys-surface-elevation-mid');
+  assert.equal(pageColours('body, html { margin: 0; background-color: var(--app-layer-1) }').surface, '--app-layer-1');
 });
 
 const tidepool = (stepper = null) => {
