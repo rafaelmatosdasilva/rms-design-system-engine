@@ -67,7 +67,14 @@ for (const fixture of ['demo-ds', 'tidepool-figma']) {
   });
 }
 
-test('demo-ds: the control center, built twice, is the same files', async () => {
+// The font services answered here, the same each time: a network that fails for one of the two builds leaves that page
+// its link in place of the font, and that is the network's difference, not the engine's.
+const fontService = async (url) => /fonts\.googleapis\.com/.test(String(url))
+  ? new Response('/* latin */\n@font-face { font-family: "Sample"; src: url(https://fonts.gstatic.com/s/sample.woff2) format("woff2"); }')
+  : /\.woff2(\?|$)/.test(String(url)) ? new Response(new Uint8Array([119, 79, 70, 50])) : new Response('', { status: 404 });
+
+test('demo-ds: the control center, built twice, is the same files', async (t) => {
+  t.mock.method(globalThis, 'fetch', fontService);
   const { generateControlCenter } = await import('../lib/control-center-gen.mjs');
   const dir = tempDir('twice-cc-');
   cpSync(join(FIXTURES, 'demo-ds'), dir, { recursive: true });
@@ -78,6 +85,7 @@ test('demo-ds: the control center, built twice, is the same files', async () => 
   await generateControlCenter(dir, cfg, { out });
   assert.ok(existsSync(out), 'the page was built');
   const first = tree(folder);
+  assert.match(readFileSync(out, 'utf8'), /data-font-from="https:\/\/fonts\.googleapis\.com/, 'its font was written in');
   await generateControlCenter(dir, cfg, { out });
   assert.deepEqual(differing(first, tree(folder)), []);
 });
