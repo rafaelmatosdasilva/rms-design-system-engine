@@ -27,6 +27,7 @@
 .cc-tip-bubble::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--cc-space-xs); }   /* the gap to the trigger: the pointer crosses it without closing the bubble */
 .cc-tip:hover > .cc-tip-bubble, .cc-tip:focus-within > .cc-tip-bubble { visibility: visible; }
 .cc-tip.is-dismissed > .cc-tip-bubble { visibility: hidden; }
+.cc-panel-head .cc-tip-bubble { left: auto; right: 0; }   /* a side panel's title: the bubble opens toward the panel, so even hidden it never makes the panel scroll sideways (the owner's, 22 December 2026) */
 .cc-health-count { display: flex; flex-direction: column; gap: 0; }
 
 .cc-health-num { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cc-space-s); margin-block: 0; }   /* a paragraph: the browser's 1em above and below was 48px each side of the big number (the owner's, 9 December 2026: too much space in the cards) */

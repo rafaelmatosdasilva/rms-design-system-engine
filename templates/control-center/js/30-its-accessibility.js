@@ -658,7 +658,9 @@
     var same = to && (!pm || changed.every(function (m) { return pm[m].token === pm[changed[0]].token && (pm[m].opacity || 1) === (pm[changed[0]].opacity || 1); }));
     // The opacity sits beside the token's name, as one thing: the token, at that opacity.
     var atPct = function (u) { return u && u.opacity != null ? '<span class="cc-pair-at-pct">' + esc('at ' + Math.round(u.opacity * 100) + '%') + '</span>' : ''; };
-    var tokAt = function (t, u) { return '<span class="cc-pair-tok">' + namePill(pairName(t, dev)) + atPct(u) + '</span>'; };
+    // A long name may break only after a slash, never inside a word.
+    var pill = function (t) { return namePill(pairName(t, dev)).replace(/>([^<]*)</g, function (all, w) { return '>' + w.replace(/\//g, '/<wbr>') + '<'; }); };
+    var tokAt = function (t, u) { return '<span class="cc-pair-tok">' + pill(t) + atPct(u) + '</span>'; };
     var named = function (word, t, u) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + '</span>' + (t ? tokAt(t, u) : '') + '</span>'; };
     var side = function (fg, bg, ratio, u) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (u ? tokAt(u.token, u) : '') + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
     var u0 = to ? useIn(changed[0]) : null;

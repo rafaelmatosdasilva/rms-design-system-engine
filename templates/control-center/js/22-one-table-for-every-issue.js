@@ -185,12 +185,15 @@
     // Every panel's one order (panelCard, 00-start.js): what to do (and, for something still to write, where), what it
     // affects and the component it is on, its status, then the rest in its table's order, why, where it was read and when
     // it was last checked (the owner's, 12 and 16 November 2026). Who acts is a card of its own where the table has its column.
+    // Where it was read: its See button alone when it has one, which says the place and opens it (the owner's,
+    // 22 December 2026), else the words.
+    var readAt = function () { return see && !r.writeTo ? see : srcLines() || ''; };
     var cols = colsOf(d.area).filter(function (col) { return ['no', 'kind'].indexOf(col[1]) < 0; });
     var colCard = function (col) {
       var k = col[1];
       // Its source, said once: what it was read from, or, still to write, nothing yet and where it belongs.
       // See in Figma or See in code sits with where it was read, the place it opens (the owner's, 22 December 2026).
-      if (k === 'source') return r.writeTo ? '' : card(col[0], srcLines() || '', { see: see });   // still to write: where is in What to do
+      if (k === 'source') return r.writeTo ? '' : card(col[0], readAt());   // still to write: where is in What to do
       // Written in two places: what each says, apart, under where it was read.
       if (k === 'written' && (r.writtenParts || []).length > 1) return r.writtenParts.map(function (p) { return card(col[0] + ' · ' + p.where.replace(/\s*\([^()]*\)$/, ''), p.html); }).join('');
       // A criterion's level and the WCAG principle it is under, the Accessibility page's Level and Principle filters, said
@@ -255,7 +258,7 @@
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')
       + ownerCard()
       + card('Why', r.why || '')
-      + (hasSource ? colsAt(['source']) : card('Where it was read', srcLines(), { see: r.writeTo ? '' : see }))
+      + (hasSource ? colsAt(['source']) : card('Where it was read', readAt()))
       + colsAt(['updated']);
     var det = m.querySelector('.cc-row-detail');
     var trail = trailHere(from);

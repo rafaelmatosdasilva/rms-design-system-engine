@@ -1627,19 +1627,22 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
    then the tile as it is now and, after an arrow, the tile with the colour proposed, the contrast under each. The tiles
    are previews: the system's own colours and font, inside the template's own sizes, lines and corners. */
 .cc-wtd > .wtd-part:has(.cc-pair) { margin-top: var(--cc-space-s); }   /* a contrast task's pairs, one under the other */
-.cc-pair { display: grid; grid-template-columns: auto auto auto auto; justify-content: start; align-items: center; gap: var(--cc-space-s) var(--cc-space-m); margin-top: var(--cc-space-xs); padding: var(--cc-space-m); border-radius: var(--cc-radius); background: var(--cc-tint); }   /* a pair drawn as its change: Now and After named over each mode's pictures, on one tinted ground so the two read as one */
-.cc-pair-name { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xxs); }
-.cc-pair-name code.cc-name { white-space: nowrap; word-break: normal; overflow-wrap: normal; }   /* a colour's name kept whole */
+.cc-pair { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); max-width: 100%; box-sizing: border-box; justify-content: start; align-items: center; gap: var(--cc-space-s) var(--cc-space-m); padding: var(--cc-space-m) 0; }   /* a pair drawn as its change: Now and After named over each mode's pictures, no ground of its own */
+.cc-wtd > .wtd-part:has(.cc-pair) ~ .wtd-part:has(.cc-pair) .cc-pair { border-top: var(--cc-line); }   /* one line between pairs, nothing more (the owner's, 22 December 2026) */
+.cc-pair > .cc-pair-name { align-self: end; }   /* Now and After on one line, whichever name is longer */
+.cc-pair-name { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xxs); min-width: 0; max-width: 100%; }
+.cc-pair-name code.cc-name { display: inline-block; max-width: 100%; word-break: normal; overflow-wrap: normal; }   /* a long name breaks after a slash (pairPictures), never the page */
 .cc-pair-when { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-pair-none { grid-column: 3 / span 2; align-self: end; color: var(--cc-text-2); }   /* After, where no colour of the system passes */
-.cc-pair-mode-name { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
-.cc-pair-side { display: flex; align-items: center; gap: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-text-2); }
+.cc-pair-mode-name { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); white-space: nowrap; }
+.cc-pair-side { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-text-2); }
 .cc-pair-tile:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: grid; place-items: center; width: calc(var(--cc-space-xxl) * 1.5); height: var(--cc-space-xxl); border: var(--cc-line); border-radius: var(--cc-radius-s); background: var(--pair-bg); color: var(--pair-fg); font-family: var(--cc-system-font, var(--cc-font-text)); font-size: var(--cc-s); font-weight: var(--cc-heading-weight); }
 .cc-pair-tile:not(#cc-none):not(#cc-none-2) > * { color: inherit; }   /* the pair's own colour, whatever a panel's words are drawn in */
 .cc-pair-edge:not(#cc-none) { display: block; width: var(--cc-space-l); height: var(--cc-space-m); border: 2px solid var(--pair-fg); border-radius: var(--cc-radius-s); }
 .cc-pair-note { grid-column: 1 / -1; margin: 0; font-size: var(--cc-xs); color: var(--cc-muted); }   /* inside the pair, under its rows */
 .cc-pair-ratio.is-fail { text-decoration: line-through; text-decoration-color: var(--cc-negative); }
-.cc-pair-tok { display: inline-flex; align-items: center; gap: var(--cc-space-xs); white-space: nowrap; }
+.cc-pair-tok { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs); min-width: 0; max-width: 100%; }
+.cc-pair-at-pct { white-space: nowrap; }
 .cc-pair-at-pct { font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-pair-kept { align-self: center; font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-pair-to { color: var(--cc-muted); font-size: var(--cc-s); text-align: center; }

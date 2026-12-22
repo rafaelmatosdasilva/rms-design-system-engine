@@ -47,7 +47,8 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
       const tr = ${row}; tr.scrollIntoView(); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
       const m = document.querySelector('#cc-row-panel:not([hidden])'); if (!m) return null;
       const todo = [...m.querySelectorAll('.pg-inspect')].find((k) => k.querySelector('.pg-inspect-head')?.textContent.trim() === 'What to do');
-      return { who: tr.cells[3].textContent.trim(), heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()),
+      const det = m.querySelector('.cc-row-detail');
+      return { sideways: det.scrollWidth - det.clientWidth, who: tr.cells[3].textContent.trim(), heads: [...m.querySelectorAll('.pg-inspect-head')].map((h) => h.textContent.trim()),
         pills: [...todo.querySelectorAll('code.cc-name')].map((n) => n.textContent),
         fix: [...m.querySelectorAll('[data-copy]')].map((b) => [b.textContent.trim(), b.getAttribute('data-copy')]),
         folds: [...todo.querySelectorAll('.cc-pair')].map((d) => {
@@ -67,6 +68,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     assert.ok(!seen.heads.some((h) => /pair/i.test(h)));
     // A colour pair Figma found is the designer's, named as Figma names it.
     assert.equal(seen.who, 'A designer, in Figma');
+    assert.ok(seen.sideways <= 1, `the panel never scrolls sideways (${seen.sideways}px over)`);
     assert.deepEqual(seen.pills, ['text/default/color', 'text/strong/color'], 'Now names the colour in use, After the one to use');
     // Its fix goes to the person's agent, in Figma for a designer's task, never written by the page itself.
     assert.deepEqual(seen.fix.map((b) => b[0]), ['Fix in Figma', 'Don\'t fix']);
