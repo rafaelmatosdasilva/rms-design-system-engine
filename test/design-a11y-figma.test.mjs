@@ -47,8 +47,11 @@ test('contrast from the variables alone: each text on the fill under it and on e
   // An icon is held to 3:1.
   assert.equal(said['icon/subtle/color'].threshold, 3);
   assert.equal(wcagOf(said['icon/subtle/color']), 'WCAG 1.4.11 Non-text Contrast (AA)');
-  // A see-through fill: what is under it decides, so the pair is left to the rendered check.
-  assert.equal(designContrastFindings(VARS, { cardTile: { ...structure.cardTile, fillOpacity: 0.1, colors: { fill: { token: 'cardTile/background/color' } } } }).length, 0);
+  // A see-through fill is measured as drawn: at its opacity over each surface of the page, never as solid.
+  const [tile] = Object.keys(structure), [{ fg, on }] = structure[tile].drawnOn;
+  const seeThrough = designContrastFindings(VARS, { [tile]: { ...structure[tile], fillOpacity: 0.1, colors: { fill: { token: on } } } });
+  assert.equal(seeThrough.length, 1);
+  assert.notEqual(seeThrough[0].ratio, said[fg].ratio, 'on the fill at 10% over the page, not on the fill as solid');
   // A scoped run keeps its own components.
   assert.deepEqual(designContrastFindings(VARS, structure, { only: ['cardTile'] }).map((x) => x.component), ['cardTile']);
   // A pair the project declares is measured too.

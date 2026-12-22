@@ -305,7 +305,12 @@ The engine makes the decisions, not the AI model, so it behaves the same on a sm
 - **The AI cannot make a check pass on its own.** Accepting a difference as debt (`--baseline`, or editing `design-system-engine-baseline.json`), keeping one on purpose (`--keep`, or editing `design-system-engine-kept.json`), adding an exception to `design-system-engine-map.mjs`, or replacing an approved picture in `.design-system-engine-refs/` waits for you, unless your latest message asked for it. `design-system-engine-agreed.json` is written by the audit alone.
 - **A grade is yours.** A prototype's problems get a grade proposed, and only a reviewer, by name, gives one (`--grade`). The AI asks before it writes one you did not give.
 - **A lesson's answer is yours.** `--lesson-answer`, or an edit to `design-system-engine-lessons.json`, waits for your yes or no.
-- **A change to the system waits for a sign-off.** An edit that adds a token to the theme or an option to a component is held until someone signs it off. The agent that made it never does: see [A second reviewer](#a-second-reviewer).
+- **A change to the system waits for a sign-off.** An edit that adds a token to the theme, an option to a component or a new component is held until someone signs it off. The agent that made it never does: see [A second reviewer](#a-second-reviewer).
+- **A new component is shown beside the ones you have.** A new component file written where your components live (Vue, React, Angular, Lit or a plain custom element), or a new component in a Figma spec (`--spec`, `--figma-build`), is held with two things to see before the yes:
+  - the components you already have that overlap it: the same parts (the components it holds), the same purpose (what its markup is for, or the words of its page) or most of the same options;
+  - the states it lacks that its kind owes: a field's error state, a switch's on state, and any state most of your components of that kind have.
+  - A file that only places your components, with no prop and no style of its own, is a page, not a new component. One that reads as a part of another is said to be one.
+  - `--sign-off` alone lists both under each change still waiting, and a sign-off keeps what it was given knowing.
 - **A shared token keeps its value until someone decides.** An agent fixing one button can change a token's value and recolour every card that uses it. An edit that gives an existing token another value is held too, and the hold says:
   - what the token reaches: the components the last control center build saw using it, directly or through another token, and the products that use those;
   - the way out for one component: the component's own token, when it has one, so the shared one stays as it is;
@@ -319,7 +324,7 @@ The agent that made a change to the system never signs it off. Someone else revi
 - **Who made it is written down.** When the hook holds the edit, it keeps the agent's session with it (`.design-system-engine-out/held-for-sign-off.json`, the engine's own file). A change in Figma keeps who asked for it the same way.
 - **A person signs it off.** `rms-design-system-engine --sign-off "<what>" --by "<who>"`, with the name the person gives.
 - **The author is refused.** A sign-off is refused, with the reason, when the reviewer is the one who made the change: the same name, the same agent session, or an agent's own name where a person's goes.
-- **Or a second agent reviews it.** `rms-design-system-engine --second-review "<what>"`, run from another agent session, runs the engine's checks on the change again: the edit check on what it adds, a token whose value the theme already has, an option the component already has written another way, and what a change in Figma still has to answer or breaks. It records itself as the reviewer.
+- **Or a second agent reviews it.** `rms-design-system-engine --second-review "<what>"`, run from another agent session, runs the engine's checks on the change again: the edit check on what it adds, a token whose value the theme already has, an option the component already has written another way, a new component that overlaps one you have or lacks a state its kind owes, and what a change in Figma still has to answer or breaks. It records itself as the reviewer.
 - **Some changes always wait for a person.** A removal, a rename, a breaking change or one of high risk, whatever the setting.
 
 `review` in `ds-config.json` sets who may review:
@@ -329,7 +334,7 @@ The agent that made a change to the system never signs it off. Someone else revi
 | `"person"` (the default) | A person. A second review still runs, and its findings wait for them. |
 | `"agent-or-person"` | A person, or a second agent review that finds nothing. |
 
-**Who may sign each kind of change.** `review.approvers` names them per kind: a new token, a component's new option, a new value for a shared token, an exception, a new reference picture, or any change an agent made. Without it, your repository's `CODEOWNERS` decides for the file that changed. Anyone else is refused, and the run's summary lists each change still waiting with who may sign it. The full list is in [the configuration reference](../reference/config.md).
+**Who may sign each kind of change.** `review.approvers` names them per kind: a new token, a component's new option, a new component (`component`), a new value for a shared token, an exception, a new reference picture, or any change an agent made. Without it, your repository's `CODEOWNERS` decides for the file that changed. Anyone else is refused, and the run's summary lists each change still waiting with who may sign it. The full list is in [the configuration reference](../reference/config.md).
 
 The sign-offs keep who made each change and who reviewed it (`design-system-engine-signoffs.json`). `--sign-off` alone lists them, and the control center's Activity shows both names on each one, and on each change in Figma.
 
