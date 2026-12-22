@@ -146,6 +146,18 @@ An agent can place a component from memory, with the props it remembers. Before 
 
 In Cursor and Codex, which give the hooks no transcript, the shell commands and MCP calls the hooks saw are what the session read.
 
+### An edit held to what the request names
+
+A request to change one card should not change three screens. Before a UI edit, the hooks put the file against what the person's request names.
+
+- **What a request names.** Its components, found the way the router finds them, the screens its words name, and any file it gives by path.
+- **Where a file belongs.** Read from its path, the same way in every framework: `Card.vue`, `Card/index.tsx`, `card.component.html`, `acme-card.ts`. A component's own story, test, styles and template carry its name, so they follow from it and pass.
+- **When it is held.** An edit to another component, or to a screen the request did not name. The agent hears what the request covered, and asks the person before widening the change. A helper or a style sheet that is no component and no screen is not held, and a request that names nothing holds nothing to it.
+- **A fault found on the way.** An older bug in a neighbour is told to the person as an item of its own, never fixed inside the change that was asked for.
+- **A limit said once holds.** "Not the header", "only the card", "only the tokens" and "no new components" hold for every later message of the session, in English or Portuguese. A later message that names the header again lifts that limit, and one that names more widens an "only".
+
+It works the same in Claude Code, Codex and Cursor, and only in a project the engine is set up in.
+
 ### A catalog for A2UI agents
 
 An agent building generative UI with [A2UI](https://a2ui.org) may place only the components its host registered in a catalog. The engine writes that catalog from your contracts, so there is no second list to keep up by hand.
@@ -1043,6 +1055,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - The guard asks before an agent changes an approved reference picture.
 - The guard holds a code edit while the request asks for what a team rule rules out and the person has not chosen a way.
 - The guard holds a UI edit that places a system component the session never read the contract, guidance or catalog answer of.
+- The guard holds a UI edit to a component or screen the request did not name, or one an earlier message of the session ruled out.
 - The guard asks before the engine accepts debt the person did not ask to accept.
 - The guard asks before a sign-off is recorded that the person did not give.
 - The guard asks before a difference is kept that the person did not say to keep.
