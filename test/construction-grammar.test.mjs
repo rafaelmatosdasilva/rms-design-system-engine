@@ -377,9 +377,9 @@ test('a component drawn again inside another, by its name or by its layers, is a
 test('a component\'s colours bind no raw colour: on by default, dropped by the team\'s no, and the colour proposals follow the answer', async () => {
   const { NO_PRIMITIVE, primitivesAllowed } = await import('../lib/construction-grammar.mjs');
   const { primitivesAllowedIn } = await import('../lib/primitive-rule.mjs');
-  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { writeFileSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const { tmpdir } = await import('node:os');
+  const { tempDir } = await import('./helpers.mjs');
   const raw = { ...structure, listRow: { ...structure.listRow, colors: { fill: { token: 'primitives/grey 900' } } } };
   const r = rule(grammarOf({ props, structure: raw, values }), NO_PRIMITIVE);
   assert.ok(r, 'judged with no answer from the team');
@@ -391,7 +391,7 @@ test('a component\'s colours bind no raw colour: on by default, dropped by the t
   assert.equal(rule(grammarOf({ props, structure: raw, values }, { answers: { [NO_PRIMITIVE]: true } }), NO_PRIMITIVE).by, 'team');
   assert.equal(primitivesAllowed({}), false);
   assert.equal(primitivesAllowed({ [NO_PRIMITIVE]: false }), true);
-  const dir = mkdtempSync(join(tmpdir(), 'no-primitive-'));
+  const dir = tempDir('no-primitive-');
   assert.equal(primitivesAllowedIn(dir, {}), false, 'no authored contract: the rule is on');
   writeFileSync(join(dir, 'contract.authored.json'), JSON.stringify({ construction: { [NO_PRIMITIVE]: false } }));
   assert.equal(primitivesAllowedIn(dir, {}), true);
