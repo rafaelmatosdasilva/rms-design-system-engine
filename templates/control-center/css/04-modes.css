@@ -191,3 +191,19 @@
 .cc-dialog--app > iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; }
 .cc-dialog--app > .cc-app-close { position: absolute; top: 0; left: calc(100% + var(--cc-space-s)); }   /* outside the window, beside its top right corner, never over the app (the owner's, 9 December 2026) */
 .cc-decide-said .cc-agent-note { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); }   /* under the agent's line, its own: what the agent will ask */
+/* The bell at the bar's right end (31-b-scan-bell.js): an icon button with a dot when a source waits on a scan, and its
+   list under it, right-aligned, on the select list's surface. */
+.cc-bell { position: relative; flex: none; order: 9; }   /* always the bar's last item, after the search and the modes, whatever order a smaller screen gives them */
+.cc-bell-btn { position: relative; }
+.cc-bell-dot { display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: 50%; background: var(--cc-negative); flex: none; }
+.cc-bell-btn > .cc-bell-dot { position: absolute; top: var(--cc-space-xs); right: var(--cc-space-xs); box-shadow: 0 0 0 2px var(--cc-bg); }
+.cc-bell-list.cc-bell-list { left: auto; right: 0; width: min(360px, calc(100vw - 2 * var(--cc-space-l))); padding: var(--cc-space-l); }
+.cc-bell-list > .cc-label { margin: 0 0 var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-label-colour); text-transform: uppercase; letter-spacing: 0.04em; }
+.cc-bell-list ul { list-style: none; margin: 0; padding: 0; }
+.cc-bell-item { display: flex; gap: var(--cc-space-s); padding: var(--cc-space-m) 0; font-size: var(--cc-s); }
+.cc-bell-item + .cc-bell-item { border-top: var(--cc-line); }
+.cc-bell-item > .cc-bell-dot { margin-top: 0.4em; }
+.cc-bell-item:not(.is-old) { padding-left: calc(var(--cc-space-s) * 2); color: var(--cc-muted); }
+.cc-bell-what, .cc-bell-how { margin: 0; }
+.cc-bell-how { color: var(--cc-muted); font-size: var(--cc-xs); margin-top: var(--cc-space-xs); }
+.cc-bell-act { margin-top: var(--cc-space-m); }

@@ -41,7 +41,7 @@ test('the summary of the rules says it, last', () => {
   assert.match(lines.at(-1), /wait on a fresh read of Figma/);
 });
 
-test('in Chrome: the Rules page says which checks wait, with the request to copy', { timeout: budget(300000) }, async (t) => {
+test('in Chrome: the bell says which checks wait, with the request to send, and their rows say Not run', { timeout: budget(300000) }, async (t) => {
   const dir = tempDir('cc-capture-waits-');
   cpSync(HARBOR, dir, { recursive: true });
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
@@ -62,11 +62,18 @@ test('in Chrome: the Rules page says which checks wait, with the request to copy
     const { sessionId } = await openPage(send, `file://${page}#rules`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-wait')`, { attempts: 200 }), true, 'the note is on the Rules page');
-    const note = await run(`(() => { const n = document.querySelector('#rules .cc-cx-wait'); return { text: n.innerText.replace(/\\s+/g, ' ').trim(), before: n.nextElementSibling && n.nextElementSibling.querySelector('.cc-cx-table') !== null, copy: n.querySelector('[data-copy]').getAttribute('data-copy') }; })()`);
-    assert.match(note.text, /^18 Figma checks wait on a fresh read of Figma The last capture predates what they read: what each layer binds · /, 'a list joined by · , never ;');
-    assert.equal(note.before, true, 'above the rules\' table');
-    assert.equal(note.copy, 'rms-design-system-engine refresh the Figma data', 'no agent\'s prefix: every agent routes it');
+    // No banner over the table: the bell at the bar's end has a dot, and its list says how many checks wait and on what.
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-controlbar .cc-bell-btn .cc-bell-dot')`, { attempts: 200 }), true, 'the bell has its dot');
+    assert.equal(await run(`!!document.querySelector('.cc-cx-wait')`), false, 'no banner above the rules\' table');
+    await run(`document.querySelector('.cc-bell-btn').click()`);
+    const bell = await run(`(() => { const l = document.querySelector('#cc-bell-list'); const it = l.querySelector('.cc-bell-item.is-old'); return { open: !l.hidden, expanded: document.querySelector('.cc-bell-btn').getAttribute('aria-expanded'), what: it.querySelector('.cc-bell-what').textContent, how: it.querySelector('.cc-bell-how').textContent, copy: it.querySelector('[data-copy]').getAttribute('data-copy') }; })()`);
+    assert.equal(bell.open, true); assert.equal(bell.expanded, 'true');
+    assert.match(bell.what, /^18 checks need a fresh scan of Figma \(last scanned /);
+    assert.match(bell.how, /^Waiting: what each layer binds · /, 'a list joined by · , never ;');
+    assert.equal(bell.copy, 'rms-design-system-engine refresh the Figma data', 'no agent\'s prefix: every agent routes it');
+    // Each waiting check in the table says Not run, and the Not run chip filters to them.
+    const notRun = await run(`[...document.querySelectorAll('#rules tr[data-chip="notrun"]')].map((tr) => tr.textContent.includes('Not run'))`);
+    assert.ok(notRun.length > 0 && notRun.every(Boolean), 'every waiting check reads Not run');
     // A page with nothing yet (Prototypes, here) is coming soon: what it will hold, in three steps, nothing to copy and no
     // request shown.
     const none = await run(`(() => { const n = document.querySelector('#prototypes .cc-soon-page'); if (!n) return null; return { steps: n.querySelectorAll('.cc-soon-flow > li').length, head: n.querySelector('.cc-soon-head').textContent, soon: (n.querySelector('.cc-soon-name') || {}).textContent, copies: n.querySelectorAll('button, [data-copy], code').length, tinted: !!n.closest('.cc-decide') }; })()`);
@@ -77,12 +84,12 @@ test('in Chrome: the Rules page says which checks wait, with the request to copy
     // The Refresh Figma request goes to the person's agent by the one button every page uses for it. The first click
     // asks where, at the button (Send to): the agents the engine supports in full, and Copy only. Copy only is picked
     // here; the button says it is copied, and the line under it says so from then on.
-    await run(`document.querySelector('#rules .cc-cx-wait [data-copy]').click()`);
+    await run(`document.querySelector('#cc-bell-list .cc-bell-item.is-old [data-copy]').click()`);
     const ways = await run(`[...document.querySelectorAll('.cc-agent-menu [data-way]')].map((x) => x.getAttribute('data-way')).sort()`);
     assert.deepEqual(ways, ['claude', 'claude-terminal', 'copy'], 'Send to offers only the agents the engine supports, and Copy only');
     await run(`document.querySelector('.cc-agent-menu [data-way="copy"]').click()`);
-    assert.ok(await waitForTrue(send, sessionId, `/^(Copied|Press)/.test(document.querySelector('#rules .cc-cx-wait [data-copy]').textContent.trim())`, { attempts: 100 }), 'the button says the request is copied');
-    assert.equal(await run(`document.querySelector('#rules .cc-cx-wait .cc-decide-said').textContent`), 'Copies the requestSwitch', 'the line under the button says what a click does, with Switch');
+    assert.ok(await waitForTrue(send, sessionId, `/^(Copied|Press)/.test(document.querySelector('#cc-bell-list .cc-bell-item.is-old [data-copy]').textContent.trim())`, { attempts: 100 }), 'the button says the request is copied');
+    assert.equal(await run(`document.querySelector('#cc-bell-list .cc-bell-item.is-old .cc-decide-said').textContent`), 'Copies the requestSwitch', 'the line under the button says what a click does, with Switch');
     assert.equal(await run(`!!document.querySelector('.cc-agent-menu')`), false, 'the menu is gone once an agent is picked');
     assert.doesNotMatch(await run(`document.body.innerText`), /Claude Code/, 'no agent named anywhere on the page');
     assert.deepEqual(errors, []);

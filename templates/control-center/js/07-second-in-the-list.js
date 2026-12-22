@@ -154,8 +154,8 @@
     // Read in the order a person meets them, never A to Z: what things are called, what a component takes, how it is
     // built, what it binds, what says what it is for.
     var AREA_ORDER = ['Naming', 'Properties', 'Structure', 'Tokens', 'Documentation'];
-    var ST = { fix: ['differs', 'Fix'], decide: ['figma', 'Decide'], rule: ['match', 'Done'] };
-    var ORDER = { fix: 0, decide: 1, rule: 2 };
+    var ST = { fix: ['differs', 'Fix'], decide: ['figma', 'Decide'], notrun: ['figma', 'Not run'], rule: ['match', 'Done'] };
+    var ORDER = { fix: 0, decide: 1, notrun: 2, rule: 3 };
     // Where each rule is, and who fixes it, as the Status page's To do says it.
     var SIDE = { figma: 'Figma', code: 'Code' };   // where a rule was read from, as the column head and the crumbs say it
     var OWNER = { figma: 'Design', code: 'Engineering', both: 'Design · Engineering' };   // two owners as any two values in a table cell: joined by " · " (the owner's, 1 December 2026)
@@ -385,6 +385,13 @@
       // it changes with its change beside it, why in one line, then the buttons; never a Description and a list
       // of components apart. Below it, each column of the table a card of its own, as everywhere in the control center.
       // Why goes under the question or task it explains, before the places it lists (the owner's, 20 December 2026).
+      // A check that has not run (the last scan did not keep what it reads): what to do is to scan again, and it says
+      // why, with the request the bell sends too (31-b-scan-bell.js). Nothing else is known, so nothing else is said.
+      if (r.status === 'notrun') {
+        lead = '<p class="cc-il-line">' + esc('Read Figma again to run this check. It looks at ' + r.waits + ', which the last scan did not include.') + '</p>';
+        actions = '<div class="cc-il-group-actions" role="group" aria-label="Scan">' + copyAction('Send to your agent', ENGINE + ' refresh the Figma data', 'approve') + SAID + '</div>';
+        list = ''; see = ''; follow = 'Not run yet.';
+      }
       var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions, see ? { see: see } : null) + placesCard
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
@@ -393,21 +400,17 @@
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Rules'], title: r.says, body: body });
       panelShow(m, from);
     };
-    // The checks that wait on a fresh read of Figma: a check that finds nothing because the capture predates it must
-    // never read as a library with nothing wrong (capture-waits.mjs).
+    // A check that waits on a fresh read of Figma is Not run in the table, never Done on nothing, and the bell asks for
+    // the scan (capture-waits.mjs, 31-b-scan-bell.js): no banner above the table.
     // The library's health: one number from the rules the team keeps, each kind's beside it, and the change since the
     // last day it was built (library-score.mjs). A list, as everything around the rules' table is.
     // One card a side (doneCard, 00-start.js): every rule in the colour of its state, the share done in the middle.
     // Done is green, to decide amber and to fix red, as the filters' dots under them say.
-    var RULE_STATE = { rule: 'done', decide: 'check', fix: 'fix' };
+    var RULE_STATE = { rule: 'done', decide: 'check', fix: 'fix' };   // a check Not run counts nowhere: it has said nothing yet
     // What a side's card counts, said in its tip.
     var RULES_HOW = function (name) { return 'The rules read from ' + (name === 'Code' ? 'the code' : name) + ' that every component already follows, out of all of them.'; };
-    var sideCard = function (side, name) { return doneCard(name, RULES.filter(function (r) { return (r.side || 'figma') === side; }).map(function (r) { return { state: RULE_STATE[r.status] || 'fix' }; }), RULES_HOW(name), ['Done', 'Decide', 'Fix']); };
+    var sideCard = function (side, name) { return doneCard(name, RULES.filter(function (r) { return (r.side || 'figma') === side && r.status !== 'notrun'; }).map(function (r) { return { state: RULE_STATE[r.status] || 'fix' }; }), RULES_HOW(name), ['Done', 'Decide', 'Fix']); };
     var cards = sideCard('figma', 'Figma') + sideCard('code', 'Code');
-    var WAIT = G.waiting || [];
-    if (WAIT.length) { var nW = WAIT.reduce(function (k, w) { return k + w.rules.length; }, 0);
-      sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-cx-wait" role="note"><p><strong>' + esc(nW + ' Figma check' + (nW === 1 ? '' : 's') + ' wait on a fresh read of Figma') + '</strong></p><p>' + esc('The last capture predates what they read: ' + WAIT.map(function (w) { return w.what; }).join(' · ') + '. Until Figma is read again they find nothing, which says nothing about the library.') + '</p>'
-        + askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>') + '</div>'); }
     // The table, for this page and for a component's Rules area alike: the rows given, each keeping its number in the
     // page's own list (data-cx-row), so it opens the same panel wherever it is.
     var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-cx-table"><colgroup><col class="cc-cx-rule"><col class="cc-cx-col"><col class="cc-cx-col"><col class="cc-cx-follow-col"><col class="cc-cx-owner-col"><col class="cc-cx-col"><col></colgroup><thead><tr>' + SORT.map(function (c) { return '<th data-sort="' + esc(c[0]) + '" aria-sort="none"><button type="button" class="cc-mx-sort">' + esc(c[0]) + MX_TRI + '</button></th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (r) { return rowHTML(r, rows.indexOf(r)); }).join('') + '</tbody></table></div></div>'; };
@@ -433,7 +436,7 @@
     // table is (this page, or a component's area).
     // All, then a chip a status with its own dot, read at a glance, then the area and the side as lists. They combine,
     // and each says how many rows it would leave beside the others.
-    var cxStatusChips = ['fix', 'decide', 'rule'].map(function (k) { return { key: k, label: ST[k][1], dot: ST[k][0], col: 'status', word: ST[k][1] }; });
+    var cxStatusChips = ['fix', 'decide', 'notrun', 'rule'].filter(function (k) { return k !== 'notrun' || RULES.some(function (r) { return r.status === 'notrun'; }); }).map(function (k) { return { key: k, label: ST[k][1], dot: ST[k][0], col: 'status', word: ST[k][1] }; });
     var wire = function (scope, list) {
       scope.addEventListener('click', function (e) {
         var th = e.target.closest('.cc-cx-table th[data-sort]'); if (th) { sortBy(th.closest('table'), th.getAttribute('data-sort')); return; }

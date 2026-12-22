@@ -119,6 +119,26 @@ A full build tries every component's accessibility in a browser, so it takes min
 - **Never published.** A quick page carries a mark, and no store takes it. Build the full guide (`--control-center`) before you publish.
 - **Its times are kept apart.** `--timing` says where the time went, and `timing.json` keeps them under `control-center --quick`, so they never replace the full build's.
 
+### What changed since the last scan
+
+The page is built from what the engine last read: Figma, the intent layer, the contracts and the code. A bell at the right end of the bar, on every page, says when one of them has moved on since.
+
+- **A dot means something waits.** The bell's list names each source, when it was last scanned, and whether it changed since. Each one out of date has **Send to your agent**, with the request to read it again.
+- **Measured by real change, not by age.** Each source says it the surest way it can:
+
+  | Source | How the bell knows |
+  |---|---|
+  | Figma, with a token | The file's own last edit, asked when the page is built |
+  | Figma, without one | A quick look through your agent's Figma connection: the names of its components and variables, against the last scan |
+  | Figma, neither yet | Only the scan's day. After 14 days the bell asks your agent whether Figma changed, which takes seconds |
+  | Intent layer | Its latest commit against the one it was read at |
+  | Contracts | Whether they were written before the latest Figma scan or code |
+  | Code | Read on every build, so always current |
+
+- **No token is needed.** A `FIGMA_TOKEN` only makes Figma's answer exact to the day. Without one, ask "check whether Figma changed since the last scan" and your agent compares in seconds (`--figma-changed`, [all options](../reference/usage.md)).
+- **A check that cannot run yet is in the bell too.** When a Rules check needs something the last Figma scan did not keep, the bell counts it, and its row on Rules says Not run.
+- **Room for more.** The bell is one place for what a team should know about the page itself, so it stays small on a phone.
+
 ### What's in it
 
 | Area | What you find there |

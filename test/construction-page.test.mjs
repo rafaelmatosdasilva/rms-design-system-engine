@@ -130,7 +130,7 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.ok(!/data-chip-group=/.test(page), 'which side a rule is on is a column, never a chip');
   assert.ok(!/label: 'In Figma'|label: 'In the code'|label: 'Notes'/.test(page), 'which side a rule is on is a filter of its own, never a chip beside the statuses');
   assert.deepEqual([...page.matchAll(/\{ key: '(\w+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]), [['source', 'Source'], ['area', 'Area']], 'where it was read from, then the area: lists');
-  assert.match(page, /var cxStatusChips = \['fix', 'decide', 'rule'\]\.map\(function \(k\) \{ return \{ key: k, label: ST\[k\]\[1\], dot: ST\[k\]\[0\]/, 'each status a chip of its own, with its dot, read without opening a list');
+  assert.match(page, /var cxStatusChips = \['fix', 'decide', 'notrun', 'rule'\]\.filter\(function \(k\) \{ return k !== 'notrun' \|\| RULES\.some\(function \(r\) \{ return r\.status === 'notrun'; \}\); \}\)\.map\(function \(k\) \{ return \{ key: k, label: ST\[k\]\[1\], dot: ST\[k\]\[0\]/, 'each status a chip of its own, with its dot, read without opening a list: Not run only when a check has not run');
   assert.match(page, /data-f data-f-area="' \+ esc\(AREA\[r\.area\] \|\| capital\(r\.area\)\)/, 'every row says its values to the filter');
   // One What to do at the top: what is asked, why, every component it changes with its change, then the buttons (the
   // owner's, 15 December 2026). Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
@@ -139,4 +139,21 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
   const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /const constructionShow = controlCenterOf\(cfg\)\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');
+});
+
+test('a Figma check that waits on a fresh scan is Not run, with what it waits for, never Done on nothing', () => {
+  const v = constructionView({
+    figma: [{ id: 'opacity-bound', side: 'figma', status: 'rule', says: 'Opacity is bound', toFix: [] }, { id: 'own-tokens', side: 'figma', status: 'fix', says: 'Own tokens', toFix: [{ component: 'button' }] }],
+    code: [{ id: 'opacity-bound', side: 'code', status: 'rule', says: 'Same id on the code side', toFix: [] }],
+    waiting: [{ field: 'looks', what: 'each layer\'s opacity and border', rules: ['opacity-bound'] }],
+  });
+  const [fig, own, code] = v.rules;
+  assert.deepEqual([fig.status, fig.waits, fig.toFix], ['notrun', 'each layer\'s opacity and border', []]);
+  assert.equal(own.status, 'fix', 'a check that does not wait keeps its status');
+  assert.equal(code.status, 'rule', 'the code side never waits on Figma');
+  // A waiting check that found nothing, so no rule stands for it, gets a row of its own, said as the check says itself.
+  const only = constructionView({ waiting: [{ field: 'looks', what: 'each layer\'s opacity and border', rules: ['opacity-bound', 'border-bound'] }] });
+  assert.deepEqual(only.rules.map((r) => [r.id, r.side, r.status, r.waits]), [['opacity-bound', 'figma', 'notrun', 'each layer\'s opacity and border'], ['border-bound', 'figma', 'notrun', 'each layer\'s opacity and border']]);
+  assert.ok(only.rules.every((r) => r.says && r.area && r.of === 0));
+  assert.equal(v.rules.filter((r) => r.id === 'opacity-bound' && r.side === 'figma').length, 1, 'never a second row beside the rule that stands for it');
 });

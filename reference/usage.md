@@ -1540,8 +1540,13 @@ contract, code), each page judged on what belongs in that source (`docIssueRows`
 library's score (`library-score.mjs`, `library-score.json` in the engine's output) is still kept, each area once. A rule that
 reads what the last capture does not keep (each layer's bindings, its opacity and border, a nested component's exposure,
 the designer's annotations; the skeleton snapshot's `_keeps`, `capture-waits.mjs`) finds nothing until Figma is read
-again: the summary's last line and the Rules page say which checks wait and that the request is "refresh the Figma
-data", so a capture that predates a check never reads as a library with nothing to fix.
+again: the summary's last line says which checks wait and that the request is "refresh the Figma data", each such
+rule's row on the Rules page says Not run (never Done on nothing), and the control center's bell counts them.
+
+The bell (`scan-status.mjs`, `31-b-scan-bell.js`) says when each source was last scanned and whether it changed since:
+Figma by its own `lastModified` when `FIGMA_TOKEN` is set, else by `--figma-changed <file>` (the names of the file's
+components and variables, read through the agent's Figma connection, compared with the snapshots and kept in
+`figma-compare.json`), else by the scan's day, past 14 days; the intent layer by its commit; the contracts by their stamp.
 
 How each component is built inside comes from the skeleton the Figma capture reads (`figma-skeleton.snapshot.json`):
 every text layer with a text style, every shadow with an effect style, no layer hidden without a property to show it,
