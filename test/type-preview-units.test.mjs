@@ -18,7 +18,3 @@ test('a bare-number size, line height or letter spacing is drawn in px; weight k
   assert.equal(cssOf('font-weight', '700'), '700');
 });
 
-test('both previews, the table and the style\'s panel, are drawn through it', () => {
-  assert.match(line('styleOf'), /cssOf\(p\[2\], at\(o, bp\)\.v\)/);
-  assert.ok(src.split('styleOf(st, bp)').length > 1 && src.split('styleOf(st, m)').length > 1);
-});

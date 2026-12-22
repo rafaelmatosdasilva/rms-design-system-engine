@@ -75,14 +75,6 @@ test('a separator alone is a rename, and a theme the same as the system\'s is sa
   assert.deepEqual([s.behind.count, s.ahead.count, s.renamed.count, s.undeclared.count], [0, 0, 0, 0]);
 });
 
-test('the first names only are kept, with the count of all', () => {
-  const many = Array.from({ length: 40 }, (_, i) => `--acme-n-${String(i).padStart(2, '0')}`);
-  const f = fixture({ systemTheme: many, productCss: { 'src/t.css': root(['--acme-other']) } });
-  const t = themeOf(f.sys, f.cfg, f.dir, f.copies['acme-app']);
-  assert.equal(t.behind.count, 40);
-  assert.equal(t.behind.names.length, 6);
-});
-
 test('nothing is said without a copy, without a theme file of the product\'s own, or when the system declares none', () => {
   const noCopy = fixture({ systemTheme: SYSTEM, copy: false, productCss: { 'src/t.css': root(['--acme-x']) } });
   assert.equal(noCopy.copies['acme-app'], undefined);

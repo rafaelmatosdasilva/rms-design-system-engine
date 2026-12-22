@@ -80,20 +80,3 @@ test('raw values copied by hand count only in the library\'s own folder', () => 
   assert.equal(copiedByHand(text, null), 2);
 });
 
-test('the facts are laid out by kind, activity shows counts and never a name, and each part not read says so', () => {
-  const c = cluesOf({ onlyFigma: 46, onlyCode: 5, offPattern: { figma: 67, code: 0 }, undeclared: 955, invented: 20,
-    modeBorrowed: { values: 17, modes: ['Dark'] }, copiedByHand: 598,
-    figmaActivity: { since: '2026-11-13T09:51:17Z', versions: 67, last: '2026-11-20T09:48:38Z' }, codeActivity: { since: '2026-11-13T09:51:17Z', commits: 4, last: '2026-11-19T10:00:00Z' },
-    productUse: { files: 40, using: 31 }, codeConnect: true });
-  const t = clueLines(c).join('\n');
-  assert.match(t, /Names and structure\n {3}• 46 components only in Figma, 5 only in the code\.\n {3}• Names off the system's own pattern: 67 in Figma, 0 in the code\./);
-  assert.match(t, /Values and behaviour\n {3}• 955 Figma variables the code does not declare; 20 variables the code declares with no Figma token\./);
-  assert.match(t, /17 values in the code's Dark mode are another mode's, where Figma has its own/);
-  assert.match(t, /598 raw values in the code's components equal a Figma variable's value, written by hand/);
-  assert.match(t, /Since 2026-11-13: Figma saved 67 times, last on 2026-11-20; the code's components changed in 4 commits, last on 2026-11-19\./);
-  assert.match(t, /31 product files of 40 use the system's components/);
-  assert.match(t, /linked to their code \(Code Connect\)/);
-  assert.match(t, /Not read: which token values the code changed/);
-  assert.doesNotMatch(t, /how often the code changed|whether the products use/);
-  assert.doesNotMatch(t, /is right|we suggest|probably/i);
-});

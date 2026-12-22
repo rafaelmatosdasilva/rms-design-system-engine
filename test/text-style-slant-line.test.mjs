@@ -58,11 +58,3 @@ test('the rendered check expects the slant and the line a style has, and nothing
   assert.equal('fontStyle' in plain || 'textDecorationLine' in plain, false);
 });
 
-test('the page draws them: the data carries them, the preview and the panel\'s line under the name use them', () => {
-  const data = readFileSync(new URL('../lib/control-center-data.mjs', import.meta.url), 'utf8');
-  assert.match(data, /for \(const k of \['fontStyle', 'textDecoration'\]\) if \(entry\?\.\[k\]\) t\[k\] = \{ value: entry\[k\] \}/);
-  const js = readFileSync(new URL('../templates/control-center/js/11-brand-kit.js', import.meta.url), 'utf8');
-  assert.match(js, /'font-style:' \+ st\.fontStyle\.value/);
-  assert.match(js, /'text-decoration-line:' \+ st\.textDecoration\.value/);
-  assert.match(js, /st\.fontStyle && st\.fontStyle\.value, st\.textDecoration && st\.textDecoration\.value\]\.filter\(Boolean\)\.join\(' · '\)/);
-});

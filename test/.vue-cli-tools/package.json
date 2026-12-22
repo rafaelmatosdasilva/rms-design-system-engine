@@ -3,9 +3,9 @@
   "description": "Vue CLI and webpack, for test/vue-builds.test.mjs. Vue CLI 5 is no longer maintained: the overrides give its packages their patched versions (the dev server is never started; the harness runs webpack itself).",
   "dependencies": {
     "@vue/cli-service": "5",
-    "vue": "3",
-    "sass": "1",
-    "sass-loader": "17"
+    "sass": "2",
+    "sass-loader": "17",
+    "vue": "3"
   },
   "overrides": {
     "css-what": "^8.1.0",

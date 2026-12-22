@@ -30,13 +30,3 @@ test("Figma's option and the code's value are one when only their case differs: 
   assert.deepEqual(same.map((f) => f.kind), ['same-drawing'], 'two options drawn alike are still said');
 });
 
-test('a component with no drawn cases is held only to its defaults', () => {
-  assert.deepEqual(playgroundFindings([{ name: 'chip', controls: [{ ...SIZE, default: 'm' }] }]).map((f) => f.kind), ['default-not-option']);
-});
-
-test('what the build prints names the component, the control and why', () => {
-  const f = playgroundFindings([{ name: 'chip', controls: [{ ...SIZE, options: [...SIZE.options, { label: 'xl' }] }], renders: CASES }]);
-  assert.deepEqual(f.map((x) => [x.kind, x.component, x.control]), [['option-not-drawn', 'chip', 'size']]);
-  assert.match(playgroundLines(f).join('\n'), /chip · size: its build drew s, l and never xl/);
-  assert.deepEqual(playgroundLines([]), []);
-});

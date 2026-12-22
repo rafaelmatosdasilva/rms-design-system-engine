@@ -276,14 +276,18 @@ jobs:
           done
           exit 1
       # Node from nodejs.org, checked against the checksums it publishes: the distribution's own is older than the engine needs.
+      # The newest 22.x, as every other job's setup-node takes it, so WSL is proven on the Node people install and no pin
+      # written here falls behind.
       - name: Node in WSL
         shell: wsl-bash {0}
         run: |
           set -euo pipefail
-          v=v22.23.5; f=node-$v-linux-x64.tar.xz
+          base=https://nodejs.org/dist/latest-v22.x
           cd /tmp
-          curl -fsSLO --retry 5 --retry-all-errors "https://nodejs.org/dist/$v/$f"
-          curl -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/$v/SHASUMS256.txt" | grep " $f\$" | sha256sum -c -
+          curl -fsSL --retry 5 --retry-all-errors "$base/SHASUMS256.txt" -o SHASUMS256.txt
+          f=$(grep -oE 'node-v22\.[0-9]+\.[0-9]+-linux-x64\.tar\.xz$' SHASUMS256.txt)
+          curl -fsSLO --retry 5 --retry-all-errors "$base/$f"
+          grep " $f\$" SHASUMS256.txt | sha256sum -c -
           mkdir -p ~/.node && tar -xJf "$f" -C ~/.node --strip-components=1
           ~/.node/bin/node --version
       - name: Install from install.sh

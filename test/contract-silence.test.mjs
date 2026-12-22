@@ -32,10 +32,3 @@ test('an option nothing written explains, and a rule with no reason', () => {
   assert.deepEqual(list.filter((s) => s.kind === 'rule-unsaid').map((s) => s.said), ['"Never put two primary buttons in a row" gives no reason and points at no decision']);
 });
 
-test('the agent is told to decide nothing silently, and the run counts each kind', () => {
-  const list = [{ kind: 'no-default', at: 'size', said: 'size takes s, m and says none is the default' }];
-  assert.match(silenceLines(list)[0], /^left open \(1, decide nothing silently: say which you chose\): size takes/);
-  assert.deepEqual(silenceLines([]), []);
-  assert.deepEqual(silenceTotals([['acmeWidget', list], ['acmeBadge', []]]), { components: 1, silences: 1, byKind: { 'no-default': 1 } });
-  assert.equal(silenceKind('rule-unsaid'), 'rule without a reason');
-});

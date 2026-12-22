@@ -1,7 +1,8 @@
 // What happens to an issue once it is sent (issue-triage.mjs, .github/workflows/issues.yml, the issue forms).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { REPORT_URL, reportProblemLines } from '../lib/report-problem.mjs';
 import { featureParts, OTHER, PART_QUESTION, partLabel, triageLabels, formAnswer, labelsFor, staleOf, replyOf } from '../lib/issue-triage.mjs';
 
 const FORMS = new URL('../.github/ISSUE_TEMPLATE/', import.meta.url);
@@ -67,4 +68,11 @@ test('CONTRIBUTING says what happens to an issue; the governance page names ever
   const g = readFileSync(new URL('../docs/governance.md', import.meta.url), 'utf8');
   assert.match(g, /^## How issues are handled$/m);
   for (const [n] of [...triageLabels().filter(([n]) => !n.startsWith('part: '))]) assert.ok(g.includes(`\`${n}\``), `the governance page names ${n}`);
+});
+
+// A run that stops on an error the engine did not expect points at the bug form this repository has (lib/report-problem.mjs).
+test('the line points at the bug form this repository has', () => {
+  const template = new URL(REPORT_URL).searchParams.get('template');
+  assert.ok(existsSync(new URL(template, FORMS)), `${template} is not an issue form here`);
+  assert.ok(reportProblemLines().join(' ').includes(REPORT_URL));
 });

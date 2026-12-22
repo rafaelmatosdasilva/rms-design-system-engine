@@ -2033,6 +2033,11 @@
         }); }); });
         probe.remove();
         tkAllRows = tkRows.concat(tkOwnRows); tkByVar = {};
+        // A variable's own token first, the one whose name it is (primitives/neutral000 for --primitives-neutral000), then any
+        // other row that shows it (an alias row resolved to it), so a panel titled by its variable names the right token
+        // (21 December 2026: neutral000's Edit value was titled as a button's border colour).
+        var ownVar = function (x) { return String(x.t.var || '').toLowerCase().replace(/[^a-z0-9]/g, '') === ('--' + String(x.t.figma || x.t.name || '')).toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        tkAllRows.forEach(function (x) { if (x.t.var && !tkByVar[x.t.var] && ownVar(x)) tkByVar[x.t.var] = x; });
         tkAllRows.forEach(function (x) { if (x.t.var && !tkByVar[x.t.var]) tkByVar[x.t.var] = x; });
       }
       return tkAllRows;

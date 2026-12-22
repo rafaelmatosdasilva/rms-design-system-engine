@@ -2,7 +2,7 @@
 // never left out, and a moved lockfile is a new install.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { affected, closureOf, relativeRefs, names, QUICK, ALWAYS } from './affected.mjs';
+import { affected, closureOf, relativeRefs, names, withoutBrowser, QUICK, ALWAYS } from './affected.mjs';
 import { keyOf, GATE, allTools } from './tools.mjs';
 
 const files = {
@@ -67,6 +67,13 @@ test('a change that reaches most of the suite runs all of it', () => {
   const r = run(['lib/z.mjs']);
   assert.equal(r.full, true);
   assert.deepEqual(r.files, tests);
+});
+
+test('the run before a push leaves the browser tests to GitHub, but for one the change adds or edits', () => {
+  const text = { 'test/a.test.mjs': 'const chrome = findChrome();', 'test/b.test.mjs': 'await launchChrome()', 'test/c.test.mjs': 'plain' };
+  const texts = (p) => text[p] ?? '';
+  assert.deepEqual(withoutBrowser(['a.test.mjs', 'b.test.mjs', 'c.test.mjs'], ['lib/x.mjs'], texts), ['c.test.mjs']);
+  assert.deepEqual(withoutBrowser(['a.test.mjs', 'b.test.mjs', 'c.test.mjs'], ['test/b.test.mjs'], texts), ['b.test.mjs', 'c.test.mjs']);
 });
 
 test('references and names are read as the code writes them', () => {
