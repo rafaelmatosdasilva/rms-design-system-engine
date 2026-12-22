@@ -21,7 +21,7 @@ const lines = (doc) => authoredShape(doc, known).map(authoredLine);
 
 test('a file written as the engine reads it is clean, every kind of decision in it', () => {
   const doc = {
-    _note: 'the team\'s decisions',
+    _note: 'the team\'s decisions', $note: 'as the engine writes its own', $comment: 'a plain comment',
     construction: { 'variables-own': 'own', 'one-name': false },
     guards: [{ kind: 'value', value: '#fff', use: 'surface/default', lesson: 'l1', say: 'use the token' }],
     components: {
@@ -72,7 +72,7 @@ test('a value of the wrong kind is said where it is', () => {
 
 test('every name the file points at must be one the system has, with the one it was meant to be', () => {
   const said = lines({ components: {
-    cardTil: {},
+    acmePanl: {},
     acmePanel: {
       useInstead: ['listRw'], neverCombineWith: ['badg'], onlyInside: ['nowhere'], useFor: [{ purpose: 'lists', instead: ['listRow', 'lstRow'] }, 'a carousel'],
       bindings: { Sise: { attribute: 'size' }, Title: { slot: true } }, propDescriptions: { Medai: 'x' },
@@ -81,7 +81,7 @@ test('every name the file points at must be one the system has, with the one it 
     },
   } });
   for (const l of [
-    'components.cardTil: the component "cardTil" is not one the system has (did you mean "acmePanel"?), so nothing follows it',
+    'components.acmePanl: the component "acmePanl" is not one the system has (did you mean "acmePanel"?), so nothing follows it',
     'components.acmePanel.useInstead: the component "listRw" is not one the system has (did you mean "listRow"?), so nothing follows it',
     'components.acmePanel.neverCombineWith: the component "badg" is not one the system has (did you mean "badge"?), so nothing follows it',
     'components.acmePanel.onlyInside: the component "nowhere" is not one the system has, so nothing follows it',
