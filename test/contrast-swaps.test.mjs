@@ -22,7 +22,7 @@ const palette = {
 const grounds = [{ mode: 'Light', colour: '#ffffff' }, { mode: 'Dark', colour: '#121212' }];
 const components = ['Badge', 'Chip', 'Card', 'Text field'];
 
-test("a token made for another component is offered only last, and marked as borrowed", () => {
+test("a token made for another component is offered after the system's own, before a raw colour, and marked as borrowed", () => {
   assert.equal(componentOfToken('chip/icon/color', components), 'Chip');
   assert.equal(componentOfToken('text-field-label', components), 'Text field');
   assert.equal(componentOfToken('components/tag/fg', components), 'tag');
@@ -34,14 +34,14 @@ test("a token made for another component is offered only last, and marked as bor
   assert.equal(fix.rank, 'borrowed');
   assert.equal(fix.borrowed, 'Chip');
   assert.match(fixWords(fix, { failing: 'icon/subtle' }), /\. Borrowed from `Chip`, so it changes when `Chip` is restyled$/);
-  // With the system's own colours there, one of them comes first.
-  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' }).borrowed, undefined);
-  // A see-through colour of the system at an opacity comes before a borrowed one.
-  const alpha = { Light: { ...only.Light, 'black/alpha-40': 'rgba(0, 0, 0, 0.4)' }, Dark: { ...only.Dark, 'white/alpha-40': 'rgba(255, 255, 255, 0.4)', 'black/alpha-40': 'rgba(255, 255, 255, 0.4)' } };
+  // With only raw colours of the system beside it (grey/700), the chip's still comes first: a raw colour is last.
+  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' }).borrowed, 'Chip');
+  // A raw colour comes after a borrowed one, and is used, through the token, only when nothing else passes.
+  const alpha = { Light: { 'icon/subtle': '#a0a0a0', 'surface/page': '#ffffff', 'black/alpha-40': 'rgba(0, 0, 0, 0.4)' }, Dark: { 'icon/subtle': '#555555', 'surface/page': '#121212', 'black/alpha-40': 'rgba(255, 255, 255, 0.4)' } };
+  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette: { Light: { ...only.Light, ...alpha.Light }, Dark: { ...only.Dark, ...alpha.Dark } }, kind: 'icon', components, component: 'Badge' }).borrowed, 'Chip');
   const raised = nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette: alpha, kind: 'icon', components, component: 'Badge' });
   assert.equal(raised.perMode.Light.token, 'black/alpha-40');
   assert.ok(raised.perMode.Light.opacity > 0.4);
-  assert.equal(raised.perMode.Light.borrowed, undefined);
   // The chip's own token is not borrowed for the chip itself.
   assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Chip' }).borrowed, undefined);
 });
@@ -49,7 +49,7 @@ test("a token made for another component is offered only last, and marked as bor
 test("with none of its role passing, a raw colour of the system is proposed, and another job's token never is", () => {
   const p = { Light: { 'text/secondary': '#999999', 'border/strong': '#111111', 'grey/900': '#1a1a1a', 'surface/page': '#ffffff' } };
   const fix = nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p });
-  // Never swapped to straight: the failing token is pointed at it (the owner's, 21 December 2026).
+  // Last, and never swapped to straight while the team's rule is on: the failing token is pointed at it.
   assert.equal(fix.token, undefined);
   assert.equal(fix.perMode.Light.token, 'grey/900');
   assert.equal(fix.perMode.Light.rank, 'primitive');
