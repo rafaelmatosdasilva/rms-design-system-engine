@@ -8,6 +8,7 @@ import {
   isLargeText, aaThreshold, contrastFindings, INTERACTIVE_ROLES,
   controlCenterTarget, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
   iconContrastFindings, namedByTitleOnly, SETTLE_TRANSITIONS, STATE_CLASSES, stateHeard, partSweepExpression, accountFor,
+  readGradients, measureText, settlePictures,
 } from '../lib/a11y-check.mjs';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -121,18 +122,24 @@ test('parseColor handles rgb / rgba / transparent, and the spaces Chrome keeps (
   assert.ok(approx(w.r, 255, 1) && approx(w.g, 255, 1) && approx(w.b, 255, 1) && w.a === 1);
   assert.ok(approx(k.r, 0, 1) && k.a === 0.5);
   assert.ok(approx(parseColor('color(srgb 1 0 0)').r, 255, 0.5));
-  assert.equal(parseColor('color(display-p3 1 0 0)'), null);   // not converted → cannot compute
+  assert.deepEqual(parseColor('color(display-p3 1 0 0)'), { r: 255, g: 0, b: 0, a: 1 });   // cut to sRGB, as an ordinary screen draws it
+  assert.ok(approx(parseColor('lab(100 0 0)').g, 255, 1));
+  assert.equal(parseColor('color(--own 1 0 0)'), null);   // a space of the page's own → cannot compute
 });
 
 test('contrastFindings reads an oklch text colour and background, and says so when a colour space cannot be read', () => {
   const grey = contrastFindings([{ desc: 'span', text: 'Hi', color: 'oklch(0.7 0 0)', bgLayers: ['oklch(1 0 0)'], fontSize: 16, fontWeight: '400', bgImage: false }], 'Light');
   assert.equal(grey.length, 1, 'light grey on white fails 4.5:1');
   assert.ok(grey[0].ratio < 4.5);
-  const p3 = contrastFindings([{ desc: 'span', text: 'Hi', color: 'color(display-p3 0 0 0)', bgLayers: ['rgb(255,255,255)'], fontSize: 16, fontWeight: '400', bgImage: false }], 'Light');
-  assert.equal(p3.length, 1);
-  assert.match(p3[0].cannotCompute, /colour space/);
-  const p3bg = contrastFindings([{ desc: 'span', text: 'Hi', color: 'rgb(0,0,0)', bgLayers: ['color(display-p3 1 1 1)'], fontSize: 16, fontWeight: '400', bgImage: false }], 'Light');
-  assert.match(p3bg[0]?.cannotCompute ?? '', /colour space/);
+  const own = contrastFindings([{ desc: 'span', text: 'Hi', color: 'color(--own 0 0 0)', bgLayers: ['rgb(255,255,255)'], fontSize: 16, fontWeight: '400', bgImage: false }], 'Light');
+  assert.equal(own.length, 1);
+  assert.match(own[0].cannotCompute, /colour space/);
+  const ownBg = contrastFindings([{ desc: 'span', text: 'Hi', color: 'rgb(0,0,0)', bgLayers: ['color(--own 1 1 1)'], fontSize: 16, fontWeight: '400', bgImage: false }], 'Light');
+  assert.match(ownBg[0]?.cannotCompute ?? '', /colour space/);
+  // A colour outside sRGB is another colour on a screen that can show it: measured both ways, the worse one said.
+  const wide = contrastFindings([{ desc: 'span', text: 'Hi', color: 'color(display-p3 0 1 0)', bgLayers: ['rgb(255,255,255)'], fontSize: 16, fontWeight: '400', bgImage: false }], 'Light');
+  assert.equal(wide[0].wide, true);
+  assert.ok(wide[0].ratio <= Math.round(contrastRatio({ r: 0, g: 255, b: 0 }, { r: 255, g: 255, b: 255 }) * 100) / 100);
 });
 
 test('contrastFindings blends see-through text over its background before measuring', () => {
@@ -177,6 +184,49 @@ test('contrastFindings reports an image background as cannot-compute, not a fail
   assert.equal(out.length, 1);
   assert.equal(out[0].cannotCompute, 'background-image');
   assert.equal(out[0].ratio, undefined);
+});
+
+test('a gradient is measured on the colours between its stops too, in the space the browser blends them in', () => {
+  const t = (over) => ({ desc: 'p', text: 'Some text', color: 'rgb(118,118,118)', bgLayers: ['rgb(255,255,255)'], fontSize: 16, fontWeight: '400', bgImage: false, ...over });
+  const from = (css, over = {}) => { const g = readGradients(css); return t({ gradient: g.stops, gradientJoins: g.joins, ...(g.at ? { gradientAt: g.at } : {}), ...over }); };
+  const greys = 'linear-gradient(to right, rgb(255, 255, 255), rgb(0, 0, 0))';
+  // Grey text passes on the white end and on the black one, and is the background's own colour on the way.
+  const [mid] = contrastFindings([from(greys)], 'L');
+  assert.ok(mid.ratio < 1.2, String(mid.ratio));
+  assert.equal(contrastFindings([from(greys, { gradientSpan: [0, 0.001] })], 'L').length, 0, 'only the stretch the text covers');
+  assert.equal(measureText(from(greys)).ratio, mid.ratio, 'the account of every text says the same');
+  assert.equal(contrastFindings([from('linear-gradient(rgb(255, 255, 255) 50%, rgb(0, 0, 0) 50%)')], 'L').length, 0, 'two hard stops have nothing between them');
+  assert.equal(contrastFindings([from('linear-gradient(oklch(1 0 0), oklch(0 0 0))')], 'L').length, 1, 'stops in a newer form are read');
+  assert.equal(contrastFindings([t({ gradient: ['color(--own 1 1 1)', 'rgb(0, 0, 0)'] })], 'L')[0].cannotCompute.slice(0, 21), 'colour space not read', 'a stop that cannot be read is said');
+  // A gradient around the text, under a veil nearer to it.
+  const under = (veil) => from('linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0))', { color: 'rgb(0,0,0)', bgLayers: ['rgba(0, 0, 0, 0)', veil, 'rgb(255, 255, 255)'], gradientUnder: 2 });
+  assert.equal(contrastFindings([under('rgba(0, 0, 0, 0)')], 'L')[0].ratio, 1, 'black on the black gradient of the section around it');
+  assert.equal(contrastFindings([under('rgba(255, 255, 255, 0.9)')], 'L').length, 0, 'a white veil between them');
+});
+
+test('settlePictures: pixels that are only the colour already there leave a text measured on that colour', () => {
+  const t = (over) => ({ desc: 'p', text: 'Some text', color: 'rgb(153,153,153)', bgLayers: ['rgb(255,255,255)'], fontSize: 16, fontWeight: '400', bgImage: true, over: true, px: 0, ...over });
+  const px = (c) => ({ pixelBg: c, pixelDark: c, pixelLight: c });
+  const [card] = contrastFindings(settlePictures([t(px('rgb(254, 255, 255)'))]), 'L');
+  assert.equal(card.from, undefined);
+  assert.equal(card.severity, undefined, 'a plain colour is no reading of a photo');
+  const [photo] = contrastFindings(settlePictures([t({ ...px('rgb(200, 200, 200)'), pixelLight: 'rgb(255, 255, 255)' })]), 'L');
+  assert.equal(photo.from, 'pixels');
+  assert.equal(contrastFindings(settlePictures([t()]), 'L')[0].cannotCompute, 'background-image', 'not read, it is said as not measured');
+  assert.ok(measureText(t(px('rgb(0, 0, 0)'))).ratio > 4.5, 'the account of every text gives the reading too');
+  assert.ok(measureText(t()).cannot);
+});
+
+test('readGradients reads the stops, what lies between them and where they sit, or says it cannot', () => {
+  assert.deepEqual(readGradients('linear-gradient(to right, rgb(1, 2, 3), oklch(0.5 0.1 20 / 0.5) 40%, transparent)'),
+    { stops: ['rgb(1, 2, 3)', 'oklch(0.5 0.1 20 / 0.5)', 'transparent'], joins: ['oklab', 'oklab'], at: [0, 0.4, 1], head: 'to right' });
+  assert.deepEqual(readGradients('linear-gradient(in oklab, rgb(1, 2, 3), rgb(4, 5, 6), rgb(7, 8, 9), rgb(0, 0, 0))').at.map((x) => Math.round(x * 100)), [0, 33, 67, 100]);
+  assert.deepEqual(readGradients('linear-gradient(in oklab, rgb(1, 2, 3), rgb(4, 5, 6))').joins, ['oklab']);
+  assert.deepEqual(readGradients('linear-gradient(rgb(1, 2, 3) 0%, 30%, rgb(4, 5, 6) 100%)').stops.length, 2, 'a midpoint alone is no stop');
+  const two = readGradients('radial-gradient(circle, rgb(1, 2, 3), rgb(4, 5, 6)), linear-gradient(rgb(7, 8, 9), rgb(0, 0, 0))');
+  assert.deepEqual([two.joins, two.at, two.head], [['srgb', '', 'srgb'], null, null]);
+  assert.equal(readGradients('linear-gradient(rgb(1, 2, 3) 10px, rgb(4, 5, 6) 20px)').at, null);
+  for (const css of ['url("a.png")', 'linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6)), url("a.png")', 'linear-gradient(in hsl, rgb(1, 2, 3), rgb(4, 5, 6))', 'none', '']) assert.equal(readGradients(css), null, css);
 });
 
 test('contrastFindings measures what is drawn: a gradient where the text sits, a shadow, opacity, and leaves alone what is not words', () => {
