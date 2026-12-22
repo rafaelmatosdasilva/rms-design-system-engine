@@ -110,6 +110,7 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 - A component, a variant or a row of content inside one that is placed by hand instead of with auto layout.
 - A component whose colours bind its own variables where most bind the shared ones, or the other way round.
 - A component whose spacing, gaps or radii bind its own variables where most bind the shared ones, or the other way round.
+- A component whose colours bind a raw colour (a primitive, `grey/900`) directly, instead of a semantic or its own variable. This one is a rule from the start, whatever most components do, until your team turns it off (`--construction colour-no-primitive no`).
 - A component whose padding sits on its own frame where most put it on a layer inside, or the other way round.
 - A yes/no variant that only shows or hides a layer, which a boolean property would do.
 - A component with no description in Figma, or one that says nothing past its name.
@@ -171,7 +172,7 @@ Each of these is a finding about the Figma file: first its own readiness, then t
 
 ### How your system builds a component in Figma
 
-Every run reads your components and writes down how they are built: how components, properties and variant options are named, whether layers have names of their own (every layer of every variant, `Frame 12` or a `Union` left as Figma named it, or a text layer Figma names after its words), auto layout everywhere (a variant's own frame, and each row of words or controls inside it placed by hand, such as a divider and its label set side by side; a chart, a map or an image's overlay is drawn freely on purpose and left out), whether a component binds its own variables or the shared ones, a description on each. Nothing is a rule until every component follows it: each line is a rule, to fix (most follow it, or your team decided it) or to decide. It reads how each component is built inside too: every variant's layers, auto layout, what each property drives, styles, nesting and slots, and the shape each family (the buttons, the cards) is built in. The control center's Rules page lists them; each fix copies into Claude Code, and renames are made in Figma for you ([how to ask](features.md#check-your-figma-library-rules)).
+Every run reads your components and writes down how they are built: how components, properties and variant options are named, whether layers have names of their own (every layer of every variant, `Frame 12` or a `Union` left as Figma named it, or a text layer Figma names after its words), auto layout everywhere (a variant's own frame, and each row of words or controls inside it placed by hand, such as a divider and its label set side by side; a chart, a map or an image's overlay is drawn freely on purpose and left out), whether a component binds its own variables or the shared ones, whether its colours bind a raw colour (a primitive) directly, a description on each. Nothing is a rule until every component follows it: each line is a rule, to fix (most follow it, or your team decided it) or to decide. It reads how each component is built inside too: every variant's layers, auto layout, what each property drives, styles, nesting and slots, and the shape each family (the buttons, the cards) is built in. The control center's Rules page lists them; each fix copies into Claude Code, and renames are made in Figma for you ([how to ask](features.md#check-your-figma-library-rules)).
 
 It also finds a component drawn again inside another: a frame named after one of the library's components, or built with the same layers in the same order, that is not an instance of it. It looks right and takes none of the component's changes.
 
@@ -351,6 +352,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
 - Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
+- Holds each `var()` fallback to its token in every mode, and names the value to write or no fallback at all, in Vue, React, Angular and Web Components alike.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
 - Draws a product's screens from the system's components, each region marked the system's, the product's own or a stand-in, and says which screens drifted.
@@ -374,7 +376,9 @@ Each of these runs today and gives the same answer every time. What is still to 
 
 ### Each value, patch, loop, token file and behaviour check
 
-Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop, your own token files against the token format, and behaviour an installed library gives.
+Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format, and behaviour an installed library gives.
+
+A colour that borrows another job's on purpose (a badge's icon drawn in the badge's own background) can be kept as it is, with the reason in your words: **Keep them as they are** on its rule in the control center. From then on it no longer counts, and it opens again once it points at something else.
 
 - A patch handed back that does not apply to the code as it is now, held back with why.
 - A patch handed back that applies but leaves what it was for in place, held back with why.
@@ -388,12 +392,15 @@ Five of the lines above are many checks, each tested on its own with a mistake p
 - A shadow written out by hand, with the token that holds it when one does.
 - A media query width that is none of the theme's breakpoints, with the nearest one.
 - A CSS variable that comes back to itself through var(), said in the census of the file it starts in.
+- A component's custom property set from one made for another job, said in the census of its file with the token of its own job that holds the same value.
+- A component's custom property set from one made for another job (a label at a background colour), in the theme, a mode or its own styles, with each file and line.
 - A loop of CSS variables across the theme and a mode laid over it, with each file and line.
+- A var() fallback that is none of its token's values in any mode, with the value to write or no fallback at all.
 - A token file that names a token or group with a character the token format keeps for references.
 - A token file that uses a property the token format reserves for something else, such as an unknown $ name.
 - A token file where one path is a token and a group at once, or a name is written twice.
-- A token file whose reference points at no token, or whose references go round in a loop.
-- A token in a token file with no type, a type the format lacks, or a type lost along its references.
+- A token file whose reference points at no token, inside a border or a shadow too, or whose references or groups go round in a loop.
+- A token in a token file with no type, a type the format lacks, or a reference to a token of another type.
 - A token in a token file whose value has another shape than its type, such as a colour written as text.
 - A token in a token file marked deprecated with nothing named to use instead.
 - A value in a token file a build writes that its source does not give, so the next build erases it.
@@ -960,6 +967,7 @@ The census (`🧮`) counts each colour, spacing, radius, font size, duration, la
 - **In Figma too.** The Figma file's hygiene report names the variable for each fill, stroke, radius, gap, padding side and border that has none, and writes the bindings for the exact ones. Only a variable whose Figma scopes allow that field is offered, so a padding is never offered a width variable. Where two layers of a variant share a name, each binding names the node it was read on, so it never lands on the other. `--figma-change` takes them, behind its sign-off. Refresh Figma once for the capture to keep each node.
 - **The whole library at once.** `--figma-binds` gathers every component's exact bindings into one list. You say yes once, and one run binds them all, with a way back.
 - **Layers you keep out.** A layer named with a leading `_` or `.` (a logo, an illustration) is left out of the value check, with all it holds.
+- **Fallbacks held to their tokens.** A `var(--text-strong, #333)` shows `#333` exactly where the theme did not load (a shadow root it does not reach, an embed). The census reads each fallback against its token in every mode, in style files and in the styles a Vue, React, Angular or Web Component writes in its code, and names the file, the line and the token's values. It proposes the token's value, or no fallback at all. It is advice, outside the count.
 - **The semantic token first.** Where a semantic token and a primitive hold the same value, the census, the edit check and the fixes all name the semantic one first.
 - **Media query widths.** A width a media query is written with (`min-width`, `max-width`, a range) that is none of the theme's breakpoints is a finding, with the nearest one. CSS cannot use a variable in a media query, so a width equal to a breakpoint, or a pixel below it (the `max-width` that meets its `min-width`), is the system's own and no finding. A system that names no breakpoints gets none. The edit check says the same on the line an agent adds.
 - **A CSS variable that comes back to itself.** A custom property written with another (`--a: var(--b)`) whose chain comes back to it, in `:root` or a mode laid over it, is a finding with each file and line of the loop. A browser drops every property in such a loop, so what they style falls back without a word. The edit check says the same when an agent's edit closes a loop, with the theme's own variables.

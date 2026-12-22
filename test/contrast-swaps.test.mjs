@@ -22,7 +22,7 @@ const palette = {
 const grounds = [{ mode: 'Light', colour: '#ffffff' }, { mode: 'Dark', colour: '#121212' }];
 const components = ['Badge', 'Chip', 'Card', 'Text field'];
 
-test("a token made for another component is offered only last, and marked as borrowed", () => {
+test("a token made for another component is offered after the system's own, before a raw colour, and marked as borrowed", () => {
   assert.equal(componentOfToken('chip/icon/color', components), 'Chip');
   assert.equal(componentOfToken('text-field-label', components), 'Text field');
   assert.equal(componentOfToken('components/tag/fg', components), 'tag');
@@ -34,14 +34,14 @@ test("a token made for another component is offered only last, and marked as bor
   assert.equal(fix.rank, 'borrowed');
   assert.equal(fix.borrowed, 'Chip');
   assert.match(fixWords(fix, { failing: 'icon/subtle' }), /\. Borrowed from `Chip`, so it changes when `Chip` is restyled$/);
-  // With the system's own colours there, one of them comes first.
-  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' }).borrowed, undefined);
-  // A see-through colour of the system at an opacity comes before a borrowed one.
-  const alpha = { Light: { ...only.Light, 'black/alpha-40': 'rgba(0, 0, 0, 0.4)' }, Dark: { ...only.Dark, 'white/alpha-40': 'rgba(255, 255, 255, 0.4)', 'black/alpha-40': 'rgba(255, 255, 255, 0.4)' } };
+  // With only raw colours of the system beside it (grey/700), the chip's still comes first: a raw colour is last.
+  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Badge' }).borrowed, 'Chip');
+  // A raw colour comes after a borrowed one, and is used, through the token, only when nothing else passes.
+  const alpha = { Light: { 'icon/subtle': '#a0a0a0', 'surface/page': '#ffffff', 'black/alpha-40': 'rgba(0, 0, 0, 0.4)' }, Dark: { 'icon/subtle': '#555555', 'surface/page': '#121212', 'black/alpha-40': 'rgba(255, 255, 255, 0.4)' } };
+  assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette: { Light: { ...only.Light, ...alpha.Light }, Dark: { ...only.Dark, ...alpha.Dark } }, kind: 'icon', components, component: 'Badge' }).borrowed, 'Chip');
   const raised = nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette: alpha, kind: 'icon', components, component: 'Badge' });
-  assert.equal(raised.token, 'black/alpha-40');
-  assert.ok(raised.opacity > 0.4);
-  assert.equal(raised.borrowed, undefined);
+  assert.equal(raised.perMode.Light.token, 'black/alpha-40');
+  assert.ok(raised.perMode.Light.opacity > 0.4);
   // The chip's own token is not borrowed for the chip itself.
   assert.equal(nearestPassing({ failing: 'icon/subtle', colours: { Light: '#a0a0a0', Dark: '#555555' }, grounds, threshold: 3, palette, kind: 'icon', components, component: 'Chip' }).borrowed, undefined);
 });
@@ -49,10 +49,12 @@ test("a token made for another component is offered only last, and marked as bor
 test("with none of its role passing, a raw colour of the system is proposed, and another job's token never is", () => {
   const p = { Light: { 'text/secondary': '#999999', 'border/strong': '#111111', 'grey/900': '#1a1a1a', 'surface/page': '#ffffff' } };
   const fix = nearestPassing({ failing: 'text/secondary', colours: { Light: '#999999' }, grounds: [{ mode: 'Light', colour: '#ffffff' }], threshold: 4.5, palette: p });
-  assert.equal(fix.token, 'grey/900');
-  assert.equal(fix.rank, 'primitive');
+  // Last, and never swapped to straight while the team's rule is on: the failing token is pointed at it.
+  assert.equal(fix.token, undefined);
+  assert.equal(fix.perMode.Light.token, 'grey/900');
+  assert.equal(fix.perMode.Light.rank, 'primitive');
   const words = fixWords(fix, { failing: 'text/secondary' });
-  assert.match(words, /^use `grey\/900` at \d+% instead of `text\/secondary`/);
+  assert.match(words, /^point `text\/secondary` at `grey\/900` at \d+% \(/);
   assert.doesNotMatch(words, /#[0-9a-f]{3,6}/i, 'never a new value');
   // With no raw colour, a border's token is not a text colour: nothing passes, and it is said.
   delete p.Light['grey/900'];
@@ -145,7 +147,7 @@ test('the Figma colour pairs come as swaps too, named by their variables', () =>
 test("with no Figma variables, the code's own tokens are the palette, in every mode the capture read", () => {
   const code = { tokens: { '--text-muted': { modes: { light: { value: '#8a8a8a' }, dark: { value: '#6b6b6b' } } }, '--space-2': { modes: { light: { value: '8px' } } } } };
   assert.deepEqual(paletteFrom({ code }), { light: { '--text-muted': '#8a8a8a' }, dark: { '--text-muted': '#6b6b6b' } });
-  assert.equal(paletteFrom({ vars: { color: palette }, code }), palette);
+  assert.deepEqual(paletteFrom({ vars: { color: palette }, code }), palette);
 });
 
 // A dark theme's text read on a white page that the dark theme never shows: a background no token holds, in a mode whose
@@ -202,4 +204,21 @@ test('a colour proposed is checked on every fill that colour is drawn on: none t
 
 test('a finding that passes on its own fill is no swap', () => {
   assert.deepEqual(swapRows([{ ...onPage, bg: 'rgb(214, 114, 117)', ratio: 6.5 }], { palette: darkPalette }), []);
+});
+
+test('a swap pointed per mode keeps its token and names the colour each mode takes, with the ratio after in each', () => {
+  const palette = {
+    Light: { 'tag/label': '#555555', 'tag/fill': '#cf9e00', 'ink/100': '#0a0a0a', 'ink/900': '#ffffff' },
+    Dark: { 'tag/label': '#f7c522', 'tag/fill': '#f7c522', 'ink/100': '#f5f5f5', 'ink/900': '#1c1c1c' },
+  };
+  const findings = [
+    { theme: 'Light', kind: 'text', fg: '#555555', bg: '#cf9e00', ratio: 3.1, threshold: 4.5, component: 'tag', fgToken: 'tag/label', bgToken: 'tag/fill' },
+    { theme: 'Dark', kind: 'text', fg: '#f7c522', bg: '#f7c522', ratio: 1, threshold: 4.5, component: 'tag', fgToken: 'tag/label', bgToken: 'tag/fill' },
+  ];
+  const [row] = swapRows(findings, { palette, components: ['tag'] });
+  assert.equal(row.proposed.perMode.Light.token, 'ink/100');
+  assert.equal(row.proposed.perMode.Dark.token, 'ink/900');
+  assert.ok(row.after.Light >= 4.5 && row.after.Dark >= 4.5);
+  assert.equal(row.ticked, true);
+  assert.match(row.words, /^no one colour passes in every mode\. Point `tag\/label`/);
 });

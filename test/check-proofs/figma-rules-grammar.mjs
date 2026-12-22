@@ -105,6 +105,7 @@ export const proofs = {
   'construction-grammar.mjs:auto-layout': pair(structureOf({ layout: 'NONE', box: { layout: 'NONE' } }), structureOf({})),
   'construction-grammar.mjs:colour-variables': pair(colours('advanced/tagStatus/background'), colours('surface/base')),
   'construction-grammar.mjs:spacing-variables': pair(gaps('advanced/tagStatus/gap'), gaps('spacing/gap/s')),
+  'construction-grammar.mjs:colour-no-primitive': pair(colours('grey/900'), colours('surface/subtle')),
   'construction-grammar.mjs:padding-where': pair(padding({ childFramePadding: [{ name: 'content' }] }), padding({ paddingVar: { tb: 'spacing/pad/s' } })),
   'construction-grammar.mjs:yes-no-variant-restyles': pair(yesNo(false), yesNo(true)),
   'construction-grammar.mjs:description': pair(described(''), described('Marks an item with its status in a short coloured word.')),
