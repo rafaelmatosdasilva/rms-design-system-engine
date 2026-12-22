@@ -84,7 +84,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[48 deterministic checks](audit.md#what-it-finds)
+[49 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -116,6 +116,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Finds a component that writes its own focus trap, outside-click dismissal, placement beside its control or arrow keys where a library your project already installs gives it, with the name to use and the lines to drop.
+- Reads the package you publish as a product receives it: import paths that open nothing, missing types, styles or custom elements a build would drop, a second copy of the framework, and anything only your repository has, each with the setting that fixes it.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
@@ -252,7 +253,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Developers and AI tools build from the same spec, and nobody keeps it up to date by hand.
 
-[19 deterministic checks](documentation.md#what-the-specs-are-checked-for)
+[20 deterministic checks](documentation.md#what-the-specs-are-checked-for)
 
 *Today: contracts are rewritten on every run. A component with no description is listed, since a description is what an agent reads first.*
 
@@ -268,6 +269,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Records each breaking change as a release of the system, so products know what moved.
 - Shows on a merge request or pull request what it changes in each contract, what breaks and which products use the component.
 - Checks your Figma Code Connect mappings against the contracts.
+- Finds an option typed as any text where the component only answers to a few values, and offers the closed list to write, in Vue, React, Angular and Web Components alike.
 - Drafts a Figma Code Connect file for each component that has none, from what its contract pairs. A person checks it and publishes it.
 
 ### What to ask
