@@ -355,6 +355,7 @@ After the AI edits a style, markup or component file, the hook reads only what t
 - What a [lesson](creation.md#lessons-a-correction-becomes-a-guard) became a check for: a prop combination or a value a person corrected before.
 - What a rule of your intent layer became a check for, once you said yes: also a prop or slot a component always has, and at most so many of a component on one screen.
 - An option your team [ruled out](documentation.md#ruled-out-and-back-again), written back: a value added to its component's own file, or a token declared again, with the decision, when and who. The AI asks you before writing it.
+- A token other than the one your team [chose](documentation.md#still-true-followed-and-without-contradiction) for that part of a component, with the decision, when and who.
 
 It reads the files of your system and of each product listed beside it (`pluginDirs` or `products`), and knows each component by the tag your code gives it (`AcmeButton` for `button`).
 

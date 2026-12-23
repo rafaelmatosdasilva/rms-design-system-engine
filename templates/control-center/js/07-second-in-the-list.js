@@ -2510,12 +2510,41 @@
     // under the rule instead (ruleOnHTML).
     var affectsHTML = function (d) { var part = partHTML(d); return '<p class="cc-il-line">' + (part || aboutHTML(d)) + '</p>'; };
     var ruleOnHTML = function (d) { var c = decComp(d); return d.part && d.page && (d.page !== c || (d.also || []).length) ? '<p class="cc-il-line"><span class="pg-dim">' + esc('Written on the ' + d.page + ' page') + '</span></p>' : ''; };
+    // What no longer holds as it was decided (decision-check.mjs), each with the line under the title, what to do about it
+    // and its buttons: another decision says the opposite, what it ruled out is back or its component is gone, Figma or
+    // the code does not follow it, or its reason stopped being true. A kept correction nothing matched for half a year,
+    // or one taken out of use whose case came back, asks the same way. Each can be kept as it is, on purpose, which is
+    // recorded as a decision with who and when. The person's agent does the work, and asks before it writes.
+    var checksOf = function (d) {
+      var by = function (x) { return [x.by, x.at ? dayShort(x.at) : ''].filter(Boolean).join(', '); };
+      var q = function (x) { return '"' + String(x.title || x.what).replace(/"/g, '\'') + '"'; };
+      var asksWhy = ' Ask me why, in my own words, then run ';
+      var again = function (why) { return 'Decide again on ' + q(d) + ', about ' + aboutOf(d) + '. ' + why + asksWhy + ENGINE + ' --decision "' + aboutOf(d) + '" "<what we decide now>" --ruled-out ' + q(d) + ' --why "<my words>".'; };
+      var out = (d.checks || []).map(function (x) {
+        var keep = function (label, title, mark) { return copyAction(label, 'Keep the decision ' + q(d) + ' as it is, on purpose, though ' + x.says + '.' + asksWhy + ENGINE + ' --keep --match ' + x.id + ' --reason "<my words>".', mark || 'drop', title); };
+        var o = x.other && byKey[x.other], plain = String(x.short).replace(/`/g, '');
+        if (x.kind === 'contradicts' && o) return { head: 'Contradiction', quiet: 'Contradicts \u201c' + shortOf(o) + '\u201d', todo: 'Keep one of the two, or say that both hold.', found: esc(titleOf(d)) + '</p><p class="cc-il-line"><span class="pg-dim">' + esc('This one' + (by(d) ? ', ' + by(d) : '')) + '</span></p><p class="cc-il-line"><a class="cc-uses-link" href="' + esc(decHref(o)) + '">' + esc(titleOf(o)) + '</a></p><p class="cc-il-line"><span class="pg-dim">' + esc('The other' + (by(o) ? ', ' + by(o) : '')) + '</span>',
+          actions: copyAction('Keep this one', 'Keep the decision ' + q(d) + ' and replace ' + q(o) + ', which contradicts it.' + asksWhy + ENGINE + ' --decision "' + aboutOf(o) + '" ' + q(d) + ' --ruled-out ' + q(o) + ' --why "<my words>".', 'approve', 'Sends the decision to your agent') + copyAction('Keep the other', 'Keep the decision ' + q(o) + ' and replace ' + q(d) + ', which contradicts it.' + asksWhy + ENGINE + ' --decision "' + aboutOf(d) + '" ' + q(o) + ' --ruled-out ' + q(d) + ' --why "<my words>".', 'drop', 'Sends the decision to your agent') + keep('Both hold', 'Records that both hold, with why', 'change') };
+        if (x.kind === 'not-followed') {
+          var fig = (x.where || []).indexOf('Figma') >= 0, code = (x.where || []).some(function (w) { return w !== 'Figma'; });
+          var fix = function (side, text) { return copyAction('Fix in ' + side, 'In ' + (side === 'code' ? 'the code' : side) + ', follow the decision ' + q(d) + ' (' + x.short + '). ' + text, 'approve', 'Sends the fix to your agent'); };
+          return { head: 'Not followed', quiet: 'Not followed: ' + plain, todo: 'Make the change where it is not followed, or keep it as it is.', found: pillNamesIn(capital(x.short) + '.', []),
+            actions: (fig ? fix('Figma', 'Use the figma-edits recipe of rms-design-system-engine: show me each change and ask me before writing anything in Figma.') : '') + (code ? fix('code', 'Hand each change back as a patch for a person to apply, and change no code yourself.') : '') + keep('Keep as it is', 'Records that it stays as it is') };
+        }
+        if (x.kind === 'reason-lapsed') return { head: 'Its reason today', quiet: 'Its reason no longer holds: ' + plain, todo: 'Decide again with the number it has now.', found: pillNamesIn(capital(x.subject) + ' was ' + x.then + ' when this was decided, and it is ' + x.now + ' now.', []), actions: copyAction('Decide again', again('Its reason no longer holds: ' + x.short + '.'), 'change', 'Sends the decision to your agent') + keep('It still holds', 'Records that it still holds, with why', 'approve') };
+        if (x.kind === 'returned') return { head: 'Back in the system', quiet: 'What it ruled out is back', todo: 'Take it back out, or decide again.', found: esc(cap(x.says)) + '.', actions: copyAction('Take it out', 'Follow the decision ' + q(d) + ': ' + x.says + '. Show me what would change in Figma and in the code. Ask me before writing anything in Figma, and hand code back as a patch.', 'approve', 'Sends the fix to your agent') + copyAction('Decide again', again(x.says + '.'), 'change', 'Sends the decision to your agent') + keep('Keep as it is', 'Records that it stays as it is') };
+        return { head: 'What changed', quiet: 'Its component is no longer in the system', todo: 'Move it on to what replaced the component, or keep it as it is.', found: esc(cap(x.says)) + '.', actions: copyAction('Move it on', again('Its component is no longer in the system, so ask me what replaced it.'), 'change', 'Sends the decision to your agent') + keep('Keep as it is', 'Records that it stays as it is') };
+      });
+      if (d.secondLook) out.push({ head: 'Its case came back', quiet: 'Its case came back on ' + dayShort(d.secondLook), todo: 'Use this correction again, or leave it out of use.', found: esc('It was taken out of use, and the same case came back on ' + dayShort(d.secondLook) + '.'), actions: copyAction('Use it again', 'Yes to the lesson ' + d.lesson + '. Ask me for the nearest case where it must not hold, then run ' + ENGINE + ' --lesson-answer ' + d.lesson + ' yes --except "<my words>".', 'approve', 'Sends the decision to your agent') + copyAction('Leave it out', 'Leave the lesson ' + d.lesson + ' out of use. Run ' + ENGINE + ' --retire ' + d.lesson + '.', 'drop', 'Records that it stays out of use') });
+      if (d.retireOffer) out.push({ head: 'Not needed lately', quiet: 'Nothing matched it since ' + dayShort(d.retireOffer.since), todo: 'Take it out of use, or keep it.', found: esc('Nothing matched it since ' + dayShort(d.retireOffer.since) + '. Taken out of use, it is still kept, and it comes back for a second look when its case does.'), actions: copyAction('Take out of use', 'Retire the lesson ' + d.lesson + '.' + asksWhy + ENGINE + ' --retire ' + d.lesson + ' --why "<my words>".', 'drop', 'Sends the decision to your agent') + copyAction('Keep it', 'Keep the lesson ' + d.lesson + ' in use. Run ' + ENGINE + ' --retire ' + d.lesson + ' no.', 'approve', 'Records that it stays in use') });
+      return out;
+    };
     // The quiet line under a title: only what the title does not already say. Replaced by the decision above it, its
     // component changed since, the day an exception is looked at again, or what was ruled out where the title does not
     // say it.
     var notesOf = function (d) {
       if (folded(d)) return ['Replaced by a later decision'];   // never "above": every table on the page sorts by its heads
-      return [d.changed ? cap(d.changed) : '', d.until ? 'Look again on ' + dayShort(d.until) : '', !d.saysRuledOut && d.ruledOut && d.ruledOut.length ? 'Ruled out ' + d.ruledOut.map(function (x) { return withoutComp(x, d); }).join(' · ') : ''].filter(Boolean);
+      return checksOf(d).map(function (x) { return x.quiet; }).concat([d.changed ? cap(d.changed) : '', d.until ? 'Look again on ' + dayShort(d.until) : '', !d.saysRuledOut && d.ruledOut && d.ruledOut.length ? 'Ruled out ' + d.ruledOut.map(function (x) { return withoutComp(x, d); }).join(' · ') : '', d.holds ? 'Holds ' + d.holds : '']).filter(Boolean);
     };
     var rowHTML = function (d, i) {
       return '<tr class="cc-row-open" tabindex="0" data-dec-row="' + i + '" data-chip="' + esc(d.reads) + '" data-f data-f-kind="' + esc(decKind(d)) + '" data-f-affects="' + esc(affectsOf(d).join('|')) + '" data-f-area="' + esc(d.area || 'Team records') + '" data-f-by="' + esc(d.by || 'Not known') + '">'
@@ -2554,7 +2583,11 @@
       // decided first, who answered it and when.
       var alsoHTML = (d.also || []).map(function (x) { var who = [x.by && x.by !== d.by ? x.by : '', x.at ? dayShort(x.at) : ''].filter(Boolean).join(', '); return line(x.rule || x.what) + '<p class="cc-il-line"><span class="pg-dim">' + esc((x.page ? 'Written on the ' + x.page + ' page' : 'Answered') + (who ? ', answered by ' + who : '')) + '</span></p>'; }).join('');
       var onRule = d.ofRule && d.rule ? panelCard('What was decided', line(d.decided || decKind(d)) + nothing, { lead: true }) + panelCard('Affects', affectsHTML(d)) + panelCard((d.also || []).length ? 'The rules' : 'The rule', line(d.rule) + ruleOnHTML(d) + alsoHTML) : '';
-      var body = (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: true }))
+      // What to do leads, for the first thing to settle, then each thing found as a section of its own, in plain words.
+      // One set of buttons a card: the next one's are shown once the first is settled.
+      var checks = folded(d) ? [] : checksOf(d);
+      var toDo = checks.length ? panelCard('What to do', '<div class="cc-wtd"><span class="wtd-head">' + esc(checks[0].todo) + '</span></div><div class="cc-il-group-actions" role="group" aria-label="Decision">' + checks[0].actions + SAID + '</div>') + checks.map(function (x) { return panelCard(x.head, '<p class="cc-il-line">' + x.found + '</p>'); }).join('') : '';
+      var body = toDo + (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: !checks.length }))
         + (onRule ? '' : panelCard('Affects', affectsHTML(d)))
         + panelCard('Outcome', line(decKind(d)))
         + (d.area ? panelCard('Area', line(d.area)) : '')
@@ -2562,7 +2595,10 @@
         + panelCard('Decided by', d.by ? line(d.by) : dim('Not known'))
         + panelCard('Made by', d.author ? line(d.author) : '')
         + panelCard('Why', d.why ? line(capital(d.why).replace(/\.?$/, '.')) : '')
+        + panelCard('What was wrong', d.lesson && d.title ? line(String(d.what).replace(/^Lesson: /, '')) : '')
+        + panelCard('Where it holds', d.holds ? line(capital(d.holds) + '.') + (d.narrow ? line('Agents are given it everywhere once the same case comes back, or when a person widens it.') : '') : '')
         + panelCard('What it became', d.became ? line(d.became) : '')
+        + panelCard('Followed', d.notCheckable && !checks.length ? dim('It names nothing the engine can check, so a person says whether it is followed') : '')
         + panelCard('Look again on', d.until ? line(dayShort(d.until)) : '')
         + panelCard('Changed since', d.changed ? line(cap(d.changed)) : '')
         + panelCard('Replaced by', d.status === 'replaced' && byKey[d.replacedBy] ? link(byKey[d.replacedBy]) : d.status === 'replaced' ? line('A later decision') : '')
