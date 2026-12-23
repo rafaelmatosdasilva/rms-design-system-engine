@@ -155,8 +155,14 @@ export const FJORD = {
     { feature: 'test-accessibility', id: 'focus-visible', says: 'Focus visible', n: 2, at: AT },
     { feature: 'lint-your-codebase-rules', id: 'hard-coded-colour', says: 'Hard-coded colour', n: 5, at: AT },
   ],
+  // The guidance of no one component (lib/ask-pages.mjs).
+  askPages: [{ name: 'Writing', layer: 'patterns', url: 'https://git.example.com/fjord/guidance/writing.md', lines: [
+    ['about', '', 'How the products speak: short, calm and exact.'],
+    ['part', 'Numbers', 'Separate the parts of an invoice number with a thin space in tables.'],
+    ['not', '', 'Do not shorten month names in a sentence.'],
+  ] }],
   builtAt: AT,
   built: { at: AT },
   releaseLog: [{ tag: 'v3.2.0', at: '2026-11-25T10:00:00.000Z' }],
-  links: [],
+  links: [{ label: 'Figma file', url: FIGMA.split('?')[0] }, { label: 'Code repository', url: CODE.split('/-/')[0] }],
 };
