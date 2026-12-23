@@ -1301,8 +1301,6 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 }
 
 /* The checks that wait on a fresh read of Figma, above the Rules table (capture-waits.mjs). */
-.cc-cx-wait { padding: var(--cc-space-m); margin-bottom: var(--cc-space-l); }
-.cc-cx-wait > p { margin: 0 0 var(--cc-space-s); }
 
 /* Labelled values in a panel opened from a table's row (kvOne, kvList): never another table. */
 .cc-kv { display: grid; gap: var(--cc-space-s); margin: 0; padding: var(--cc-space-m); }

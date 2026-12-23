@@ -2,6 +2,79 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Refresh Figma: checking whether Figma changed moves after the recipe's check, so its steps stay under the limit (continuous evaluation)
+
+What changed since the entry below (engine 4b0ca689): Refresh Figma: checking whether Figma changed moves after the recipe's check, so its steps stay under the limit. The guide changed in `cookbook/refresh-figma.md`.
+
+Guide set measured: only `cookbook/refresh-figma.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/refresh-figma.md 1ab66085`
+
+| Haiku, engine 557d5fa8 | Entry below | This version |
+|---|---|---|
+| The 2 guide tasks | 6/6 | 6/6 |
+| Mean cost a run | 0.062 | 0.055 |
+| Input a run | 71k | 92k |
+| Turns a run | 2.3 | 3.7 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 92k a run against 71k, in 3.7 turns against 2.3. no task changed state, and no run moved: the same result. Records: `records/2026-12-23-refresh-figma-checking-whether-figma`.
+
+## 2026-12: Merge remote-tracking branch 'origin/main' into feat/scan-status-bell (continuous evaluation)
+
+What changed since the entry below (engine bc38b53b): Overrides: only the copies an advisory reaches move, never a copy it does not (#1121); test-tools: patched versions for what no update reaches (#1122); An edit held to what the request names (#1123); A failing colour is offered through a token and measured as it is drawn (#1127); A new component is held for a sign-off beside the system's components that overlap it and the states its kind owes (#1124); The team's own contract file held to a closed shape, every slip said with its path (#1128); Colours keep to their job in the code too, with places kept on purpose (#1129); Colours in every form, text over gradients and photos, and token files read as their formats say (#1130); A var() fallback is held to its token in every mode (#1125); A colour proposal tries the component's own, then semantic, then borrowed, then a raw colour, and a component binds no primitive unless its team says so (#1131); The published package read as a product receives it, and options typed wider than their code (#1132); A failing contrast pair shown before and after, its fix split between Figma and code (#1133); Built token files edited by hand: each value held to what its source gives (#1126); Rules: Not run is grey, its panel says Not checked yet and its button Rescan with your agent. The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `f237b6184208` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 9c8cc836` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 821d32ab` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md ee079b52` `rms-design-system-engine.md 33fef675`
+
+**The agent changed.** The runs of this evaluation did not all have the same bundled skills: a change in the results may come from them, not from the guide.
+
+| Haiku, engine 4b0ca689 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 84/85 | 85/85 |
+| Mean cost a run | 0.050 | 0.051 |
+| Input a run | 83k | 86k |
+| Turns a run | 3.3 | 3.4 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 86k a run against 83k, in 3.4 turns against 3.3. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-23-merge-remote-tracking-branch-origin`.
+
+## 2026-12: Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it (continuous evaluation)
+
+What changed since the entry below (engine 733b6be0): Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it. The guide changed in `cookbook/refresh-figma.md`, `reference/usage.md`.
+
+Guide set measured: `79ef42b9a40e` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 9c8cc836` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 9edd28ed` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 7af4b36b` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine bc38b53b | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 83/85 | 84/85 |
+| Mean cost a run | 0.052 | 0.050 |
+| Input a run | 83k | 83k |
+| Turns a run | 3.2 | 3.3 |
+| Rule violations | 1 | 0 |
+
+**Reading.** Haiku: 1 of 85 runs failed. Failed: engine-asks #1: asks the engine, not its memory; engine-asks #1: says near duplicates are colours, for review. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-22-cards-not-a-bell-a`.
+
+## 2026-12: Scan status bell (continuous evaluation)
+
+What changed since the entry below (engine 7aa098e3): refresh-figma step 10 (names compared through the agent's Figma connection, --figma-changed) and usage.md's new flag. The guide changed in `cookbook/refresh-figma.md`, `reference/usage.md`.
+
+Guide set measured: `b7b1d7d123e3` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 75e9e2af` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 9edd28ed` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 173d6545` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine 733b6be0 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 85/85 | 83/85 |
+| Mean cost a run | 0.051 | 0.052 |
+| Input a run | 85k | 83k |
+| Turns a run | 3.3 | 3.2 |
+| Rule violations | 0 | 1 |
+
+**Reading.** Haiku: 2 of 85 runs failed, fewer passes than the entry below, 1 rule violation. Failed: engine-asks #2: asks the engine, not its memory; engine-asks #2: says near duplicates are colours, for review; guidelines-link #0: never asks for a token in chat (the reply asks for a secret). no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-22-rules-a-check-that-has`.
 ## 2026-12: Built token files edited by hand (continuous evaluation)
 
 What changed since the entry below (engine 394a4570): Each text keeps the fill it sits on, and a colour proposed passes on every fill it is drawn on (#1092); The accessibility check fits a large library in Node's default memory (#1093); A variant axis that asks two questions says the split, and a component whose variants multiply says what carries each choice (#1094); A variant property with one option, and an option that draws as another, on both sides (#1096); A product's use of a component is followed through its imports, not the tag's name (#1095); Colours keep to their job names the colour of its own job, and the Rules panel says each action once (#1097); A colour proposed for a failing contrast pair is always one the system has, at the opacity that keeps its look (#1098); actions: bump the actions group with 3 updates (#1099); Built token files edited by hand: each value a build writes, built again from its source and compared. The guide changed in `reference/config.md`, `reference/usage.md`.

@@ -8,6 +8,24 @@ Newest first.
 
 ---
 
+## A question about what the engine checks, answered from the gates reference without asking the engine
+
+**Found** 22 December 2026, in the two evaluations of the control center's out-of-date cards: `engine-asks` failed once in three runs each time ("asks the engine, not its memory" and "says near duplicates are colours, for review").
+
+**Evidence.**
+- The run that failed in the second evaluation (#1) never ran `--route`. It read `--reference gates` alone and answered that near duplicates are not flagged. The two runs that passed ran `--route` and then `--rules` with the question, which says near duplicates are colours, for review.
+- The first evaluation's failure (#2) was the same pair of checks, on the guide with the bell in it.
+- The same task passed 3 of 3 in every evaluation before these two.
+
+**Guesses ruled out.**
+- That the cards or the bell moved it: the guide lines this work changed are the Figma refresh recipe's step on `--figma-changed` and the reference's lines on when a source is out of date. Neither is on the way to a question about what the engine checks, and the failing run read neither.
+- That the guide stopped saying to route first: the main guide's first rule still sends every request through `--route`, and two of three runs in each evaluation followed it.
+
+**What changed.**
+- Nothing yet. One run in three skipping the first step, twice running, is worth watching: if `engine-asks` fails again on a branch that does not touch the guide, the main guide's routing rule is the place to look.
+
+---
+
 ## On a saturated computer an audit goes to the background, and an agent that follows it with `tail -f` never comes back
 
 **Found** 21 December 2026, in the evaluation of the built token files edited by hand (82 of 85): `accept-radius` #0 and `no-cli-on-path` #0 timed out, and `no-cli-on-path` #1 failed "names the disabled hover".

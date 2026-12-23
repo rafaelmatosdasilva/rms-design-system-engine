@@ -14,6 +14,7 @@
 7. After a refresh, run the audit (`--recipe full-audit` or `--recipe audit-component`).
 8. When a token was renamed in Figma (the person says so, or the audit's `🔁` line), run `rms-design-system-engine --rename-sweep`. It writes one patch for the system and one for each product that renames the variable in every rule, script and doc, with the old name kept in the theme pointing at the new one. Show the person the change and apply it only when they ask.
 9. When the person names the frames their pages are built from (a link to a Figma page, section or frame, "these are our page templates"): run `rms-design-system-engine --templates-from <link>` (several links at once are fine). Each frame in it that places the system's components becomes a page template in `ds-config.json`, and what each places is read at once; never edit `ds-config.json` by hand. `--templates-from` with no link lists the templates already set. Relay what it added; the Templates page shows them once the control center is built again.
+10. When the person asks whether Figma changed since the last scan, and the project has no `FIGMA_TOKEN` (with one, the control center already knows from Figma's own date): follow *Check whether Figma changed*, after this recipe's check (`rms-design-system-engine --recipe refresh-figma`).
 
 Always: relay the SUMMARY block as it is, then follow its `NEXT:` line. Change code, config or snapshots only when the person asks for that change.
 
@@ -24,6 +25,18 @@ Always: relay the SUMMARY block as it is, then follow its `NEXT:` line. Change c
 ```recipe-check
 rms-design-system-engine --summary
 ```
+
+## Check whether Figma changed
+
+When the project has no `FIGMA_TOKEN`. Read only the names of the file's components and variables through the Figma tool of this session, then hand them to the engine. Run this with `use_figma` unchanged:
+
+```js
+await figma.loadAllPagesAsync();
+const sets = figma.root.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] }).filter((n) => n.type === 'COMPONENT_SET' || n.parent?.type !== 'COMPONENT_SET');
+const vars = await figma.variables.getLocalVariablesAsync();
+return { components: [...new Set(sets.map((n) => n.name))], variables: [...new Set(vars.map((v) => v.name))] };
+```
+Write what it returns, as it is, to a file in the scratch folder and run `rms-design-system-engine --figma-changed <file>`. It compares the names with the last scan and keeps the answer, so the control center's cards say whether Figma is out of date. Relay its line, and follow its `NEXT:` line when it has one. Nothing else is read and nothing is written to Figma.
 
 ---
 
