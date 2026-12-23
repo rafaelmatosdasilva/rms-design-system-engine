@@ -20,6 +20,14 @@
     "what goes into X",
     "X api",
     "what inputs does X take"
+   ],
+   "pt": [
+    "que props tem o X",
+    "quais são as propriedades do X",
+    "o que posso configurar no X",
+    "que opções aceita o X",
+    "props do X",
+    "o que passo ao X"
    ]
   },
   {
@@ -36,6 +44,13 @@
     "obligatory props for X",
     "which fields of X are compulsory",
     "what is needed to render X"
+   ],
+   "pt": [
+    "que props são obrigatórias no X",
+    "quais são as propriedades obrigatórias do X",
+    "o que tenho de passar ao X",
+    "o que é preciso para usar o X",
+    "que props não posso deixar de fora no X"
    ]
   },
   {
@@ -53,7 +68,18 @@
     "what gets triggered when someone clicks X",
     "how do i react to a change in X",
     "does X notify the parent",
-    "which event do i handle on X"
+    "which event do i handle on X",
+    "what do i listen to when somebody closes X",
+    "what event does X emit when it changes",
+    "which event tells me X was closed",
+    "event when the user picks something in X"
+   ],
+   "pt": [
+    "que eventos emite o X",
+    "que eventos tem o X",
+    "como sei quando alguém clica no X",
+    "que evento sai quando se fecha o X",
+    "o que emite o X"
    ]
   },
   {
@@ -67,6 +93,10 @@
     "does X have a slot",
     "can i nest something in X",
     "does X accept children"
+   ],
+   "pt": [
+    "que slots tem o X",
+    "posso pôr conteúdo meu dentro do X"
    ]
   },
   {
@@ -87,7 +117,23 @@
     "which building blocks are in X",
     "what other components does X rely on",
     "break down X into its parts",
-    "what does X need from other components"
+    "what does X need from other components",
+    "what is under the hood of X",
+    "which button is in X",
+    "what is X based on",
+    "pieces of X",
+    "buttons inside X",
+    "which icon does X show",
+    "X internals"
+   ],
+   "pt": [
+    "de que é feito o X",
+    "de que componentes é feito o X",
+    "o que tem dentro o X",
+    "que componentes usa o X",
+    "que componentes estão dentro do X",
+    "do que é composto o X",
+    "quais são as partes do X"
    ]
   },
   {
@@ -111,7 +157,24 @@
     "which components would be affected by a change to X",
     "in which components do we find X",
     "what happens if i delete X",
-    "parents of X"
+    "parents of X",
+    "touching X what else breaks",
+    "where is X used inside other components",
+    "who uses X inside",
+    "if i edit X which components are affected",
+    "what else do i need to test when i change X",
+    "is X inside anything"
+   ],
+   "pt": [
+    "que componentes usam o X",
+    "onde é usado o X",
+    "onde é que o X é usado",
+    "quem usa o X",
+    "quem é que usa o X por dentro",
+    "se eu mudar o X o que é afetado",
+    "o que se parte se tirar o X",
+    "em que componentes aparece o X",
+    "que componentes incluem o X"
    ]
   },
   {
@@ -125,6 +188,11 @@
     "is X live in a product",
     "which teams use X in their app",
     "has any product adopted X"
+   ],
+   "pt": [
+    "que produtos usam o X",
+    "em que produtos está o X",
+    "o X é usado em algum produto"
    ]
   },
   {
@@ -142,7 +210,18 @@
     "when does it make sense to use X",
     "which cases call for X",
     "in which case do i go for X",
-    "when is it appropriate to use X"
+    "when is it appropriate to use X",
+    "what is X good for",
+    "good moments for X",
+    "X when"
+   ],
+   "pt": [
+    "quando devo usar o X",
+    "quando é que uso o X",
+    "quando se usa o X",
+    "em que casos uso o X",
+    "em que situações devo usar o X",
+    "para que situações serve o X"
    ]
   },
   {
@@ -160,7 +239,21 @@
     "limits of X",
     "are there cases where X should not be used",
     "what is forbidden with X",
-    "when is X not appropriate"
+    "when is X not appropriate",
+    "when is X wrong",
+    "when should we skip X",
+    "i do not get when X is wrong",
+    "when is X a bad choice",
+    "reasons not to use X",
+    "situations where X is not ok"
+   ],
+   "pt": [
+    "quando não devo usar o X",
+    "quando não usar o X",
+    "quando devo evitar o X",
+    "em que situações devo evitar o X",
+    "em que casos o X é má ideia",
+    "o que não devo fazer com o X"
    ]
   },
   {
@@ -180,6 +273,14 @@
     "introduce me to X",
     "what is the goal of X",
     "X in one sentence"
+   ],
+   "pt": [
+    "para que serve o X",
+    "o que é o X",
+    "o que faz o X",
+    "qual é o objetivo do X",
+    "explica-me o X",
+    "descreve o X"
    ]
   },
   {
@@ -198,6 +299,13 @@
     "what are the usage rules of X",
     "anything to keep in mind when using X",
     "what should i know before using X"
+   ],
+   "pt": [
+    "como uso o X",
+    "quais são as regras do X",
+    "boas práticas do X",
+    "como se usa bem o X",
+    "que cuidados devo ter com o X"
    ]
   },
   {
@@ -210,6 +318,11 @@
     "what goes wrong with X",
     "how is X misused",
     "pitfalls of X"
+   ],
+   "pt": [
+    "que erros se fazem com o X",
+    "erros comuns com o X",
+    "o que costuma correr mal com o X"
    ]
   },
   {
@@ -236,7 +349,25 @@
     "when did somebody last touch X",
     "who was the last one to modify X",
     "date of the last update of X",
-    "has X been updated"
+    "has X been updated",
+    "anything new in X lately",
+    "how old is X",
+    "last thing they did to X",
+    "X changes",
+    "what have they done to X",
+    "when was the last time X was touched",
+    "did anything change in X"
+   ],
+   "pt": [
+    "qual foi a última alteração ao X",
+    "o que mudou no X",
+    "quando mudou o X",
+    "quem alterou o X",
+    "quem mexeu no X",
+    "quem foi a última pessoa a mexer no X",
+    "há novidades no X",
+    "quando foi alterado o X",
+    "quando é que mexeram no X pela última vez"
    ]
   },
   {
@@ -256,11 +387,18 @@
     "does the code of X follow the design",
     "is X correct compared to figma",
     "how many mismatches does X have"
+   ],
+   "pt": [
+    "o X está igual ao figma",
+    "o X coincide com o figma",
+    "quantas diferenças tem o X em relação ao figma",
+    "o que está diferente no X entre o figma e o código",
+    "o X está alinhado com o figma"
    ]
   },
   {
    "id": "a11y",
-   "to": "how many accessibility problems does X have?",
+   "to": "what accessibility problems does X have?",
    "ask": [
     "is X accessible",
     "accessibility of X",
@@ -271,7 +409,20 @@
     "what accessibility issues are there in X",
     "can everybody use X",
     "is X fully accessible",
-    "X accessibility"
+    "X accessibility",
+    "a11y of X",
+    "what accessibility problems does X have",
+    "is X ok for screen readers",
+    "does X fail any wcag criteria",
+    "accessibility findings on X",
+    "contrast of X"
+   ],
+   "pt": [
+    "que problemas de acessibilidade tem o X",
+    "o X é acessível",
+    "o X tem problemas de acessibilidade",
+    "o X passa nas wcag",
+    "acessibilidade do X"
    ]
   },
   {
@@ -285,6 +436,12 @@
     "what design tokens does X rely on",
     "which css variables does X use",
     "which colours does X use"
+   ],
+   "pt": [
+    "que tokens usa o X",
+    "tokens do X",
+    "que variáveis usa o X",
+    "que cores usa o X"
    ]
   },
   {
@@ -298,6 +455,10 @@
     "where does X live in the repo",
     "show me the file of X",
     "where is X implemented"
+   ],
+   "pt": [
+    "onde está o código do X",
+    "em que ficheiro está o X"
    ]
   },
   {
@@ -319,6 +480,15 @@
     "what do i pick X or Y",
     "is there a difference between X and Y",
     "when would i choose X instead of Y"
+   ],
+   "pt": [
+    "qual é a diferença entre o X e o Y",
+    "X ou Y",
+    "em que é que o X difere do Y",
+    "quando uso o X e quando uso o Y",
+    "uso o X ou o Y",
+    "quando devo usar o X em vez do Y",
+    "o que distingue o X do Y"
    ]
   },
   {
@@ -338,6 +508,14 @@
     "does X show a Y",
     "does X come with a Y",
     "can i find Y in X"
+   ],
+   "pt": [
+    "o X usa o Y",
+    "o X tem um Y",
+    "o X inclui o Y",
+    "o Y está dentro do X",
+    "há um Y no X",
+    "o X é feito com o Y"
    ]
   },
   {
@@ -359,7 +537,23 @@
     "different P of X",
     "list the P of X",
     "which P does X come in",
-    "what options are there for P in X"
+    "what options are there for P in X",
+    "P of X options",
+    "states of X P",
+    "how many P does X offer",
+    "what P comes in X",
+    "P for X",
+    "which P exist for X",
+    "X in which P"
+   ],
+   "pt": [
+    "que P tem o X",
+    "que P pode ter o X",
+    "quais são os P do X",
+    "P do X",
+    "quantos P tem o X",
+    "que opções de P tem o X",
+    "em que P existe o X"
    ]
   },
   {
@@ -376,7 +570,17 @@
     "P of X if i leave it out",
     "initial P of X",
     "is P on by default in X",
-    "does X have P by default"
+    "does X have P by default",
+    "how many P does X show if i do not set anything",
+    "P of X when not set",
+    "X P by default",
+    "what P is X unless i change it"
+   ],
+   "pt": [
+    "qual é o P do X por omissão",
+    "qual é o P por defeito do X",
+    "que P tem o X se eu não disser nada",
+    "o P do X aparece por omissão"
    ]
   },
   {
@@ -400,7 +604,23 @@
     "X with P possible",
     "how do i P X",
     "how do i make X P",
-    "how can i set P on X"
+    "how can i set P on X",
+    "is X able to P",
+    "need X to P is there a prop for that",
+    "X that can P",
+    "can X do P",
+    "make X P",
+    "can i put P on X",
+    "option to P in X"
+   ],
+   "pt": [
+    "o X tem P",
+    "dá para P o X",
+    "posso pôr P no X",
+    "o X pode ter P",
+    "o X permite P",
+    "é possível P no X",
+    "posso P o X"
    ]
   },
   {
@@ -416,6 +636,11 @@
     "most common component",
     "which component appears most often",
     "component with the highest usage"
+   ],
+   "pt": [
+    "qual é o componente mais usado",
+    "que componente se usa mais",
+    "qual o componente que mais aparece"
    ]
   },
   {
@@ -432,6 +657,12 @@
     "components with no usage",
     "which components could we delete",
     "what is not being used"
+   ],
+   "pt": [
+    "que componentes não são usados",
+    "quais são os componentes que ninguém usa",
+    "quantos componentes não são usados",
+    "componentes sem uso"
    ]
   },
   {
@@ -446,6 +677,12 @@
     "total components",
     "how large is the library",
     "how many components in total"
+   ],
+   "pt": [
+    "quantos componentes há",
+    "quantos componentes tem o sistema",
+    "qual o tamanho do sistema",
+    "quantos componentes temos"
    ]
   },
   {
@@ -465,6 +702,13 @@
     "how many components do not match figma",
     "is the library faithful to the design",
     "how many differences are there in total"
+   ],
+   "pt": [
+    "que componentes não coincidem com o figma",
+    "o que está diferente do figma",
+    "estamos alinhados com o figma",
+    "o código está igual ao figma",
+    "quantos componentes diferem do figma"
    ]
   },
   {
@@ -476,6 +720,11 @@
     "which component differs the most",
     "what component has more mismatches",
     "component with most differences"
+   ],
+   "pt": [
+    "que componente tem mais diferenças",
+    "qual é o componente mais longe do figma",
+    "qual o componente que mais difere do figma"
    ]
   },
   {
@@ -492,6 +741,12 @@
     "what products do we have",
     "where is the design system used",
     "which teams use the system"
+   ],
+   "pt": [
+    "que produtos usam o sistema",
+    "quem usa o design system",
+    "que produtos existem",
+    "quantos produtos usam o sistema"
    ]
   },
   {
@@ -507,6 +762,12 @@
     "overall accessibility of the library",
     "do we meet wcag",
     "anything about accessibility i should worry about"
+   ],
+   "pt": [
+    "o sistema é acessível",
+    "como está a acessibilidade",
+    "qual é o estado da acessibilidade",
+    "cumprimos as wcag"
    ]
   },
   {
@@ -519,6 +780,10 @@
     "which components have accessibility problems",
     "components failing accessibility",
     "which components should i fix first for accessibility"
+   ],
+   "pt": [
+    "que componente tem mais problemas de acessibilidade",
+    "qual é o componente menos acessível"
    ]
   },
   {
@@ -535,6 +800,13 @@
     "what have we shipped recently",
     "what did the team change last",
     "what is the latest"
+   ],
+   "pt": [
+    "o que mudou recentemente",
+    "quais são as últimas alterações",
+    "o que há de novo",
+    "novidades do sistema",
+    "o que mudou esta semana"
    ]
   },
   {
@@ -549,6 +821,12 @@
     "what documentation is missing",
     "components missing usage rules",
     "which components have nobody written about"
+   ],
+   "pt": [
+    "que componentes não têm orientações",
+    "que componentes não têm documentação",
+    "o que falta documentar",
+    "quais os componentes sem documentação"
    ]
   },
   {
@@ -562,6 +840,11 @@
     "components that do not exist in code",
     "designed but not implemented",
     "which components still need development"
+   ],
+   "pt": [
+    "que componentes só existem no figma",
+    "o que falta construir no código",
+    "que componentes ainda não estão no código"
    ]
   },
   {
@@ -577,6 +860,12 @@
     "at what width does it switch to tablet",
     "breakpoints of the system",
     "does it work on small screens"
+   ],
+   "pt": [
+    "que breakpoints há",
+    "o sistema suporta tablets",
+    "funciona no telemóvel",
+    "que tamanhos de ecrã suportamos"
    ]
   },
   {
@@ -589,6 +878,11 @@
     "name of the font",
     "what typography do we use",
     "font of the design system"
+   ],
+   "pt": [
+    "que tipo de letra usamos",
+    "qual é a fonte do sistema",
+    "que letra usa o sistema"
    ]
   },
   {
@@ -601,6 +895,11 @@
     "which themes are there",
     "does the system support more than one brand",
     "brands supported"
+   ],
+   "pt": [
+    "que marcas há",
+    "quantas marcas temos",
+    "que temas existem"
    ]
   },
   {
@@ -620,6 +919,371 @@
     "what remains to be done",
     "summary of the system",
     "is the system in good shape"
+   ],
+   "pt": [
+    "qual é o estado do sistema",
+    "o que falta corrigir",
+    "como está o sistema",
+    "o que falta fazer",
+    "em que ponto estamos",
+    "resumo do sistema"
+   ]
+  },
+  {
+   "id": "created",
+   "to": "when was X created?",
+   "ask": [
+    "when was X added",
+    "when was X introduced",
+    "since when do we have X",
+    "when did X first appear",
+    "who created X",
+    "how long have we had X",
+    "when did X join the system",
+    "first version of X",
+    "when was X born"
+   ],
+   "pt": [
+    "quando foi criado o X",
+    "desde quando temos o X",
+    "quando apareceu o X",
+    "quando foi adicionado o X",
+    "quem criou o X",
+    "há quanto tempo existe o X"
+   ]
+  },
+  {
+   "id": "a11ycount",
+   "to": "how many accessibility problems does X have?",
+   "ask": [
+    "how many a11y issues does X have",
+    "number of accessibility issues on X",
+    "count of wcag failures in X"
+   ],
+   "pt": [
+    "quantos problemas de acessibilidade tem o X"
+   ]
+  },
+  {
+   "id": "e-what",
+   "engine": true,
+   "to": "what does the design system engine do",
+   "ask": [
+    "what does the engine do",
+    "so what does this engine thing do",
+    "what is this tool",
+    "what is the engine for",
+    "explain the engine",
+    "what is the point of this engine",
+    "give me a quick intro to the engine",
+    "what does this thing check",
+    "what is it that you check"
+   ],
+   "pt": [
+    "o que faz o motor",
+    "para que serve o motor",
+    "o que é isto do motor",
+    "o que verifica o motor"
+   ]
+  },
+  {
+   "id": "e-code",
+   "engine": true,
+   "to": "does the engine change my code",
+   "ask": [
+    "does the engine change our product code",
+    "does the engine write in our code",
+    "will it edit my files",
+    "can the engine modify the code by itself",
+    "does it touch the codebase",
+    "does the engine commit anything",
+    "is my code safe from changes",
+    "does it rewrite our components"
+   ],
+   "pt": [
+    "o motor altera o nosso código",
+    "o motor escreve no nosso código",
+    "o motor mexe no código sozinho",
+    "o motor muda os meus ficheiros"
+   ]
+  },
+  {
+   "id": "e-figma",
+   "engine": true,
+   "to": "does it change figma",
+   "ask": [
+    "does it change my figma file on its own",
+    "will the engine edit figma",
+    "can the engine break my figma file",
+    "does it write to figma",
+    "is my figma file safe"
+   ],
+   "pt": [
+    "o motor altera o figma",
+    "o motor escreve no figma",
+    "o motor mexe no meu ficheiro do figma"
+   ]
+  },
+  {
+   "id": "e-sent",
+   "engine": true,
+   "to": "is anything sent anywhere",
+   "ask": [
+    "is my code sent anywhere",
+    "does the engine send data out",
+    "where does my data go",
+    "is it private",
+    "does it collect data about us",
+    "does anything leave my computer",
+    "does what i type here get sent anywhere",
+    "does it upload our code to a server"
+   ],
+   "pt": [
+    "o motor envia dados para fora",
+    "o meu código é enviado para algum lado",
+    "o que escrevo aqui é enviado para algum sítio",
+    "para onde vão os meus dados"
+   ]
+  },
+  {
+   "id": "e-run",
+   "engine": true,
+   "to": "how do i run an audit",
+   "ask": [
+    "how do i run the engine",
+    "how do i start a check",
+    "run the checks",
+    "how to launch the audit",
+    "where do i click to check everything",
+    "how do i test everything again"
+   ],
+   "pt": [
+    "como corro uma auditoria",
+    "como faço uma verificação",
+    "como volto a verificar tudo",
+    "como corro o motor"
+   ]
+  },
+  {
+   "id": "e-how",
+   "engine": true,
+   "to": "how does the audit work",
+   "ask": [
+    "how does the engine compare figma and code",
+    "how does it know that figma and code differ",
+    "how does the check work inside",
+    "how are figma and the code compared",
+    "how does it work under the hood"
+   ],
+   "pt": [
+    "como funciona a auditoria",
+    "como é que o motor compara o figma e o código"
+   ]
+  },
+  {
+   "id": "e-frameworks",
+   "engine": true,
+   "to": "which frameworks does it support",
+   "ask": [
+    "does it work with react and angular",
+    "works with react too or only vue",
+    "can i use the engine with angular",
+    "which languages does the engine read",
+    "is it only for vue",
+    "does it support svelte or web components"
+   ],
+   "pt": [
+    "que frameworks suporta o motor",
+    "o motor funciona com react",
+    "o motor funciona com angular",
+    "é só para vue"
+   ]
+  },
+  {
+   "id": "e-build",
+   "engine": true,
+   "to": "does it block my build",
+   "ask": [
+    "will it break my build",
+    "will the engine fail my ci",
+    "can it stop a merge",
+    "does the pipeline fail when there are differences",
+    "does it block pull requests"
+   ],
+   "pt": [
+    "o motor bloqueia o build",
+    "pode parar um merge",
+    "falha o meu ci"
+   ]
+  },
+  {
+   "id": "e-update",
+   "engine": true,
+   "to": "how do i update the engine",
+   "ask": [
+    "how often does the engine update itself",
+    "is the engine always on the latest version",
+    "do i have to update it by hand",
+    "how do i get the newest engine"
+   ],
+   "pt": [
+    "como atualizo o motor",
+    "o motor atualiza-se sozinho",
+    "de quanto em quanto tempo se atualiza o motor"
+   ]
+  },
+  {
+   "id": "e-setup",
+   "engine": true,
+   "to": "how do i set up the engine",
+   "ask": [
+    "how do i install it",
+    "how do i start using the engine",
+    "what do i need to install",
+    "get the engine running in my project",
+    "first steps with the engine"
+   ],
+   "pt": [
+    "como instalo o motor",
+    "como configuro o motor",
+    "o que preciso para começar a usar o motor",
+    "o que é preciso instalar"
+   ]
+  },
+  {
+   "id": "e-free",
+   "engine": true,
+   "to": "is it free",
+   "ask": [
+    "how much does the engine cost",
+    "do we have to pay for the engine",
+    "what is the price of the engine",
+    "is there a licence for the engine"
+   ],
+   "pt": [
+    "o motor é grátis",
+    "quanto custa o motor",
+    "o motor é pago"
+   ]
+  },
+  {
+   "id": "e-ai",
+   "engine": true,
+   "to": "does the audit use ai or spend tokens",
+   "ask": [
+    "does the engine use ai",
+    "does the audit cost tokens",
+    "is there a language model behind the checks",
+    "is the result made by ai"
+   ],
+   "pt": [
+    "o motor usa ia",
+    "a auditoria gasta tokens",
+    "o motor usa inteligência artificial"
+   ]
+  },
+  {
+   "id": "e-a11y",
+   "engine": true,
+   "to": "how is accessibility tested",
+   "ask": [
+    "which wcag level does the engine check",
+    "how does it test accessibility",
+    "what accessibility standard is used by the engine"
+   ],
+   "pt": [
+    "como é testada a acessibilidade",
+    "que nível das wcag verifica o motor"
+   ]
+  },
+  {
+   "id": "e-keep",
+   "engine": true,
+   "to": "can i keep a difference on purpose",
+   "ask": [
+    "what if a difference is intended",
+    "can we accept a difference",
+    "how do we tell the engine a difference is fine",
+    "ignore a difference on purpose",
+    "mark a mismatch as intentional"
+   ],
+   "pt": [
+    "posso manter uma diferença de propósito",
+    "e se uma diferença for intencional"
+   ]
+  },
+  {
+   "id": "e-side",
+   "engine": true,
+   "to": "which side is right when figma and the code disagree",
+   "ask": [
+    "who wins figma or code",
+    "which one is the source of truth",
+    "does the engine decide if figma or the code is right",
+    "when figma and code disagree who is correct"
+   ],
+   "pt": [
+    "quem tem razão o figma ou o código",
+    "quem manda figma ou código"
+   ]
+  },
+  {
+   "id": "e-when",
+   "engine": true,
+   "to": "when do the checks run",
+   "ask": [
+    "how often does it check",
+    "does it run on every push",
+    "when is the audit triggered",
+    "is it checked automatically"
+   ],
+   "pt": [
+    "quando correm as verificações",
+    "o motor corre em cada push"
+   ]
+  },
+  {
+   "id": "e-who",
+   "engine": true,
+   "to": "who is the engine for",
+   "ask": [
+    "who should use the engine",
+    "can several people use the engine",
+    "is the engine made for teams",
+    "can my whole team use it"
+   ],
+   "pt": [
+    "para quem é o motor",
+    "a equipa toda pode usar o motor"
+   ]
+  },
+  {
+   "id": "e-decide",
+   "engine": true,
+   "to": "how are decisions recorded",
+   "ask": [
+    "where are decisions kept",
+    "how do we record a decision",
+    "who can see why something was decided"
+   ],
+   "pt": [
+    "como são guardadas as decisões",
+    "onde ficam as decisões"
+   ]
+  },
+  {
+   "id": "e-intent",
+   "engine": true,
+   "to": "what is the intent layer?",
+   "ask": [
+    "what do they mean by intent layer",
+    "intent layer meaning",
+    "explain the intent layer",
+    "what does intent layer mean"
+   ],
+   "pt": [
+    "o que é a camada de intenção",
+    "o que é o intent layer"
    ]
   }
  ]

@@ -114,6 +114,17 @@ test('the Portuguese answers line up with the English ones', () => {
   for (const [i, pt] of window.CC_ASK_PT.answers.entries()) assert.ok(pt && pt.a, `answer ${i} (${window.CC_ASK_ANSWERS[i].q[0]}) has its Portuguese`);
 });
 
+// The kinds of question and the needs are said in both languages, and a kind's ways carry the names its plain form needs.
+test('every kind of question and every need is said in English and in Portuguese', () => {
+  assert.ok(A.ways.kinds.length > 30 && A.needs.needs.length > 50, 'both lists are read');
+  const names = (x) => ['X', 'Y', 'P'].filter((n) => new RegExp(`\\b${n}\\b`).test(x)).join('');
+  for (const k of A.ways.kinds) {
+    assert.ok(k.to && k.ask.length && (k.pt ?? []).length, `${k.id}: its plain form and its ways in both languages`);
+    assert.deepEqual([...k.ask, ...k.pt].filter((x) => names(x) !== names(k.to)), [], `${k.id}: names the same things in every way`);
+  }
+  for (const k of A.needs.needs) assert.ok(k.names.length && k.ask.length && (k.pt ?? []).length, `${k.names[0]}: names, and how it is asked in both languages`);
+});
+
 // Nothing leaves the page: no model, no server, no microphone. The one thing Ask reads is the page's own text twin
 // beside it (c/<component>.md, control-center-machine.mjs).
 test('nothing Ask does reaches out of the page', () => {
@@ -249,8 +260,9 @@ test('in a built control center: Ask is in the search, and answers what people a
 
     // Rules every answer keeps, whatever the question. The questions are ones nobody prepared Ask for (new-questions.mjs).
     const answers = async (qs) => ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q);
+      const offered = [...d.querySelectorAll('.cc-ask-mean [data-ask]')].map((x) => x.dataset.ask); d.querySelectorAll('.cc-ask-mean').forEach((x) => x.remove());   // what it offers is not its answer
       const lead = d.querySelector('.cc-ask-lead'), own = lead && lead.cloneNode(true); if (own) own.querySelectorAll('code, .cc-ask-fact, .cc-ask-pill, [data-ask-go]').forEach((x) => x.replaceWith('·'));
-      return { q, text: d.textContent, lead: lead ? lead.textContent.trim() : '', own: own ? own.textContent.trim() : '', none: !!d.querySelector('.cc-ask-none, .cc-ask-near'),
+      return { q, offered, text: d.textContent, lead: lead ? lead.textContent.trim() : '', own: own ? own.textContent.trim() : '', none: !!d.querySelector('.cc-ask-none, .cc-ask-near'),
         names: [...d.querySelectorAll('[data-ask-go]')].map((x) => x.getAttribute('data-ask-go')) }; }); })(${asCode(qs)})`);
     const banks = Object.entries(newQuestions(FJORD)), told = [];
     await t.test('questions nobody prepared it for: right, or an honest "I don\'t know", never a wrong answer', async () => {
@@ -265,6 +277,16 @@ test('in a built control center: Ask is in the search, and answers what people a
       }
       assert.deepEqual(wrong, []);
       assert.ok(unknown.length / told.length <= 0.05, `${unknown.length} of ${told.length} it could have known: ${unknown.join(' | ')}`);
+    });
+
+    // In doubt it offers up to three questions, each a click away: every one of them has an answer, in the language asked.
+    await t.test('"Did you mean": at most three questions, and each one it offers is answered', async () => {
+      const offers = told.filter((a) => a.offered.length); assert.ok(offers.length > 0, 'some question is in doubt');
+      assert.deepEqual(offers.filter((a) => a.offered.length > 3 || new Set(a.offered).size !== a.offered.length).map((a) => a.q), []);
+      const list = [...new Set(offers.flatMap((a) => a.offered))];
+      assert.deepEqual((await answers(list)).filter((a) => a.none).map((a) => `${a.q} → ${a.text.slice(0, 120)}`), []);
+      const [pt] = await answers(['Quais são as novidades do botão de ação lá do sistema?']);
+      assert.ok(pt.offered.every((x) => !/^(What|Which|When|Who|How|Does|Is|Where)\b/.test(x)), 'offered in Portuguese: ' + pt.offered.join(' | '));
     });
 
     await t.test('every component, token and value an answer names is one the system has', () => {

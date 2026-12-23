@@ -1,0 +1,1115 @@
+{
+ "needs": [
+  {
+   "names": [
+    "empty state",
+    "no results",
+    "empty"
+   ],
+   "ask": [
+    "nothing to show",
+    "no results",
+    "the list is empty",
+    "there is no data",
+    "came back with nothing",
+    "nothing found",
+    "blank page with a message",
+    "no items yet",
+    "zero results",
+    "first time with no content",
+    "a search finds nothing",
+    "search without results",
+    "the list came back empty"
+   ],
+   "pt": [
+    "não há nada para mostrar",
+    "a lista está vazia",
+    "sem resultados",
+    "ainda não há dados"
+   ]
+  },
+  {
+   "names": [
+    "error state",
+    "error"
+   ],
+   "ask": [
+    "something went wrong",
+    "failed to load",
+    "the page crashed",
+    "could not load the content",
+    "a whole section failed",
+    "service unavailable",
+    "show that loading failed",
+    "server error page"
+   ],
+   "pt": [
+    "algo correu mal",
+    "a página não carregou",
+    "falhou a carregar"
+   ]
+  },
+  {
+   "names": [
+    "loader general",
+    "loader",
+    "spinner",
+    "loading"
+   ],
+   "ask": [
+    "wait while loading",
+    "content is loading",
+    "spinner",
+    "something is in progress and the user waits",
+    "show that it is working",
+    "loading indicator"
+   ],
+   "pt": [
+    "esperar enquanto carrega",
+    "mostrar que está a carregar",
+    "conteúdo a carregar"
+   ]
+  },
+  {
+   "names": [
+    "skeleton"
+   ],
+   "ask": [
+    "placeholder while content loads",
+    "grey shapes while loading"
+   ],
+   "pt": [
+    "formas cinzentas enquanto carrega",
+    "marcador de lugar enquanto o conteúdo carrega"
+   ]
+  },
+  {
+   "names": [
+    "toast",
+    "snackbar",
+    "notification"
+   ],
+   "ask": [
+    "short message after an action",
+    "confirm that it was saved",
+    "temporary message",
+    "message that goes away by itself",
+    "feedback after saving",
+    "brief notice at the bottom",
+    "tell people it worked",
+    "copied to clipboard message"
+   ],
+   "pt": [
+    "mensagem curta depois de uma ação",
+    "confirmar que foi guardado",
+    "mensagem que desaparece sozinha",
+    "aviso rápido"
+   ]
+  },
+  {
+   "names": [
+    "info",
+    "alert",
+    "banner",
+    "callout",
+    "message"
+   ],
+   "ask": [
+    "message that stays on the page",
+    "inline warning",
+    "important information above a form",
+    "notice inside the page",
+    "permanent message",
+    "highlight a warning in the content"
+   ],
+   "pt": [
+    "mensagem que fica na página",
+    "aviso dentro da página",
+    "informação importante antes de um formulário"
+   ]
+  },
+  {
+   "names": [
+    "modal general",
+    "dialog box",
+    "dialog",
+    "modal"
+   ],
+   "ask": [
+    "ask something before going on",
+    "popup over the page",
+    "window on top that blocks the page",
+    "focused task over the page",
+    "overlay with a question"
+   ],
+   "pt": [
+    "janela por cima da página",
+    "pedir algo antes de continuar",
+    "caixa de diálogo"
+   ]
+  },
+  {
+   "names": [
+    "modal negative",
+    "danger button",
+    "dialog box",
+    "dialog",
+    "modal"
+   ],
+   "ask": [
+    "confirm before deleting",
+    "ask are you sure before deleting an account",
+    "destructive confirmation",
+    "warn before removing something",
+    "confirm a dangerous action",
+    "double check before deleting"
+   ],
+   "pt": [
+    "confirmar antes de apagar",
+    "avisar antes de eliminar",
+    "confirmar uma ação perigosa"
+   ]
+  },
+  {
+   "names": [
+    "modal expired session"
+   ],
+   "ask": [
+    "session expired",
+    "logged out for being inactive",
+    "time ran out and must sign in again"
+   ],
+   "pt": [
+    "a sessão expirou"
+   ]
+  },
+  {
+   "names": [
+    "modal tour",
+    "tour",
+    "onboarding"
+   ],
+   "ask": [
+    "guided tour",
+    "show what is new step by step",
+    "introduce a new feature to users",
+    "walk people through a screen"
+   ],
+   "pt": [
+    "visita guiada",
+    "mostrar novidades passo a passo"
+   ]
+  },
+  {
+   "names": [
+    "modal upload",
+    "file drop",
+    "upload"
+   ],
+   "ask": [
+    "upload files in a popup",
+    "upload documents in a window"
+   ],
+   "pt": [
+    "carregar ficheiros numa janela",
+    "enviar documentos numa janela por cima da página"
+   ]
+  },
+  {
+   "names": [
+    "upload",
+    "file drop",
+    "file upload",
+    "import file"
+   ],
+   "ask": [
+    "upload a file",
+    "attach a document",
+    "let people send files",
+    "drop files here",
+    "add attachments",
+    "import a file",
+    "replace a file"
+   ],
+   "pt": [
+    "carregar um ficheiro",
+    "anexar um documento",
+    "enviar ficheiros"
+   ]
+  },
+  {
+   "names": [
+    "tooltip open",
+    "tooltip"
+   ],
+   "ask": [
+    "hint on hover",
+    "short help next to an icon",
+    "explain an icon when hovering",
+    "extra help when you point at something",
+    "full text of something cut off"
+   ],
+   "pt": [
+    "dica ao passar o rato",
+    "ajuda curta junto a um ícone"
+   ]
+  },
+  {
+   "names": [
+    "pop over",
+    "popover"
+   ],
+   "ask": [
+    "small panel anchored to a button",
+    "more detail when clicking an icon",
+    "floating panel with actions"
+   ],
+   "pt": [
+    "pequeno painel junto a um botão"
+   ]
+  },
+  {
+   "names": [
+    "badge notification",
+    "badge"
+   ],
+   "ask": [
+    "number on top of an icon",
+    "unread count",
+    "little red dot",
+    "counter on a menu item",
+    "how many notifications are waiting",
+    "show there is something new"
+   ],
+   "pt": [
+    "número em cima de um ícone",
+    "notificações por ler",
+    "bolinha vermelha com um número"
+   ]
+  },
+  {
+   "names": [
+    "tag primary",
+    "tag",
+    "label"
+   ],
+   "ask": [
+    "label with a status",
+    "mark something as new",
+    "show a category",
+    "status label on a row",
+    "coloured status word"
+   ],
+   "pt": [
+    "etiqueta com o estado",
+    "marcar como novo",
+    "mostrar a categoria"
+   ]
+  },
+  {
+   "names": [
+    "chip general",
+    "chip"
+   ],
+   "ask": [
+    "selected filters that can be removed",
+    "removable value",
+    "active filters shown above a list",
+    "show chosen values that can be cleared"
+   ],
+   "pt": [
+    "filtros ativos que se podem tirar",
+    "valores escolhidos que se podem remover"
+   ]
+  },
+  {
+   "names": [
+    "switch",
+    "toggle switch",
+    "toggle"
+   ],
+   "ask": [
+    "turn something on or off",
+    "on off setting",
+    "enable or disable a setting",
+    "activate notifications",
+    "setting that applies straight away",
+    "turn notifications on or off"
+   ],
+   "pt": [
+    "ligar ou desligar uma opção",
+    "ativar notificações",
+    "opção de sim ou não que se aplica logo"
+   ]
+  },
+  {
+   "names": [
+    "checkbox primary",
+    "checkbox"
+   ],
+   "ask": [
+    "accept the terms",
+    "tick a box",
+    "agree to conditions",
+    "select several items",
+    "yes i agree"
+   ],
+   "pt": [
+    "aceitar os termos",
+    "marcar uma caixa",
+    "concordar com as condições"
+   ]
+  },
+  {
+   "names": [
+    "checkbox group",
+    "checkbox"
+   ],
+   "ask": [
+    "choose more than one from a short list",
+    "several options visible at once",
+    "tick all that apply"
+   ],
+   "pt": [
+    "escolher várias opções à vista"
+   ]
+  },
+  {
+   "names": [
+    "radio button group",
+    "radio button",
+    "radio"
+   ],
+   "ask": [
+    "choose exactly one from a short list",
+    "only one option can be selected",
+    "pick one of a few visible options",
+    "single choice"
+   ],
+   "pt": [
+    "escolher só uma opção de poucas",
+    "escolher uma de três opções"
+   ]
+  },
+  {
+   "names": [
+    "segmented control"
+   ],
+   "ask": [
+    "switch between two views",
+    "toggle between list and grid",
+    "two or three choices side by side",
+    "change the view of the same content"
+   ],
+   "pt": [
+    "alternar entre duas vistas"
+   ]
+  },
+  {
+   "names": [
+    "tab primary",
+    "tab strip",
+    "tab"
+   ],
+   "ask": [
+    "split content in sections people switch between",
+    "related views on one page",
+    "sections side by side with titles to click"
+   ],
+   "pt": [
+    "dividir o conteúdo em separadores"
+   ]
+  },
+  {
+   "names": [
+    "drop down general",
+    "dropdown",
+    "select"
+   ],
+   "ask": [
+    "choose one from a long list",
+    "pick a value from many",
+    "list that opens when clicked",
+    "select a country",
+    "choose from a menu of values"
+   ],
+   "pt": [
+    "escolher um valor de uma lista longa",
+    "lista pendente",
+    "escolher um país"
+   ]
+  },
+  {
+   "names": [
+    "drop down multi select",
+    "input search multi select",
+    "multi select"
+   ],
+   "ask": [
+    "select several values from a long list",
+    "choose many from a dropdown",
+    "filter by more than one value"
+   ],
+   "pt": [
+    "escolher vários valores de uma lista"
+   ]
+  },
+  {
+   "names": [
+    "calendar",
+    "date picker",
+    "date field",
+    "input date time picker"
+   ],
+   "ask": [
+    "pick a date",
+    "choose a day",
+    "enter a date of birth",
+    "from date and to date",
+    "date range",
+    "schedule for a day",
+    "when should it happen"
+   ],
+   "pt": [
+    "escolher uma data",
+    "escolher um dia",
+    "intervalo de datas",
+    "data de nascimento"
+   ]
+  },
+  {
+   "names": [
+    "time picker"
+   ],
+   "ask": [
+    "choose an hour",
+    "pick a time",
+    "set the time of an appointment"
+   ],
+   "pt": [
+    "escolher uma hora"
+   ]
+  },
+  {
+   "names": [
+    "input general",
+    "text field",
+    "input"
+   ],
+   "ask": [
+    "type a short text",
+    "field for a name",
+    "single line of text",
+    "enter an email",
+    "ordinary form field"
+   ],
+   "pt": [
+    "escrever um texto curto",
+    "campo para o nome",
+    "campo para o email"
+   ]
+  },
+  {
+   "names": [
+    "input text area",
+    "text area"
+   ],
+   "ask": [
+    "write a long comment",
+    "several lines of text",
+    "free text",
+    "leave a long message",
+    "describe the problem"
+   ],
+   "pt": [
+    "escrever um comentário longo",
+    "texto com várias linhas",
+    "escrever uma mensagem grande"
+   ]
+  },
+  {
+   "names": [
+    "input amount",
+    "amount"
+   ],
+   "ask": [
+    "type an amount of money",
+    "enter how much to transfer",
+    "field for euros",
+    "write a value in currency",
+    "how much to pay"
+   ],
+   "pt": [
+    "escrever um valor em euros",
+    "introduzir um montante",
+    "quanto transferir"
+   ]
+  },
+  {
+   "names": [
+    "input converter",
+    "drop down currency"
+   ],
+   "ask": [
+    "convert currencies",
+    "exchange one currency for another",
+    "how much is this in dollars"
+   ],
+   "pt": [
+    "converter moedas"
+   ]
+  },
+  {
+   "names": [
+    "input password",
+    "secret field",
+    "password"
+   ],
+   "ask": [
+    "type a password",
+    "hidden characters",
+    "sign in secret",
+    "choose a new password",
+    "field that hides what is typed"
+   ],
+   "pt": [
+    "pedir uma palavra-passe",
+    "escrever a palavra-passe"
+   ]
+  },
+  {
+   "names": [
+    "input otp",
+    "otp"
+   ],
+   "ask": [
+    "code sent by sms",
+    "one time code",
+    "verification code",
+    "six digit code",
+    "confirm with a code from the phone",
+    "one time password",
+    "password sent by sms",
+    "otp"
+   ],
+   "pt": [
+    "código enviado por sms",
+    "código de verificação",
+    "código de uso único"
+   ]
+  },
+  {
+   "names": [
+    "biometric auth",
+    "biometric"
+   ],
+   "ask": [
+    "sign in with fingerprint",
+    "face recognition",
+    "unlock with your face"
+   ],
+   "pt": [
+    "entrar com a impressão digital",
+    "reconhecimento facial"
+   ]
+  },
+  {
+   "names": [
+    "input search",
+    "search field",
+    "search bar",
+    "search"
+   ],
+   "ask": [
+    "search for something",
+    "find a record by typing",
+    "look something up",
+    "type to filter a list",
+    "find a customer"
+   ],
+   "pt": [
+    "pesquisar alguma coisa",
+    "procurar um registo",
+    "filtrar uma lista a escrever"
+   ]
+  },
+  {
+   "names": [
+    "table",
+    "data grid",
+    "grid"
+   ],
+   "ask": [
+    "compare many rows",
+    "rows and columns",
+    "sort and compare records",
+    "show lots of transactions",
+    "a list of records with many fields",
+    "sort by column"
+   ],
+   "pt": [
+    "comparar muitas linhas",
+    "tabela com linhas e colunas",
+    "ordenar registos",
+    "mostrar muitos movimentos"
+   ]
+  },
+  {
+   "names": [
+    "pagination"
+   ],
+   "ask": [
+    "split results into pages",
+    "next and previous page",
+    "long list in pages"
+   ],
+   "pt": [
+    "dividir resultados por páginas"
+   ]
+  },
+  {
+   "names": [
+    "tree list",
+    "tree"
+   ],
+   "ask": [
+    "folders inside folders",
+    "hierarchy that opens",
+    "nested items",
+    "show parents and children"
+   ],
+   "pt": [
+    "pastas dentro de pastas",
+    "hierarquia que abre"
+   ]
+  },
+  {
+   "names": [
+    "bullet list",
+    "list"
+   ],
+   "ask": [
+    "list with bullets",
+    "short points one under another",
+    "simple list of items"
+   ],
+   "pt": [
+    "lista com marcas",
+    "lista com pontos",
+    "lista simples"
+   ]
+  },
+  {
+   "names": [
+    "accordion general",
+    "accordion"
+   ],
+   "ask": [
+    "sections that expand and collapse",
+    "frequently asked questions",
+    "hide details until clicked",
+    "questions that open to show the answer",
+    "collapse long content"
+   ],
+   "pt": [
+    "secções que abrem e fecham",
+    "perguntas frequentes"
+   ]
+  },
+  {
+   "names": [
+    "accordion timeline",
+    "timeline"
+   ],
+   "ask": [
+    "events in order of time",
+    "history of what happened",
+    "steps of an order with dates",
+    "timeline"
+   ],
+   "pt": [
+    "acontecimentos por ordem de tempo"
+   ]
+  },
+  {
+   "names": [
+    "stepper horizontal",
+    "stepper"
+   ],
+   "ask": [
+    "steps of a process",
+    "which step the user is on",
+    "form in several steps",
+    "progress through a wizard",
+    "how many steps are left"
+   ],
+   "pt": [
+    "passos de um processo",
+    "em que passo está a pessoa",
+    "formulário em vários passos"
+   ]
+  },
+  {
+   "names": [
+    "card progress",
+    "progress bar",
+    "progress"
+   ],
+   "ask": [
+    "how much is complete",
+    "progress towards a goal",
+    "percentage done",
+    "savings goal progress"
+   ],
+   "pt": [
+    "quanto já está feito",
+    "progresso de um objetivo",
+    "progresso de uma poupança",
+    "percentagem concluída"
+   ]
+  },
+  {
+   "names": [
+    "breadcrumb"
+   ],
+   "ask": [
+    "where the user is in the site",
+    "path back to the previous pages",
+    "page hierarchy",
+    "links to the parent pages"
+   ],
+   "pt": [
+    "onde está a pessoa no site",
+    "caminho de volta às páginas anteriores"
+   ]
+  },
+  {
+   "names": [
+    "carousel"
+   ],
+   "ask": [
+    "slides people swipe through",
+    "several banners one at a time",
+    "horizontal set of slides",
+    "gallery with arrows"
+   ],
+   "pt": [
+    "vários banners a passar",
+    "imagens que deslizam"
+   ]
+  },
+  {
+   "names": [
+    "chart pie",
+    "pie"
+   ],
+   "ask": [
+    "parts of a whole as a circle",
+    "share of each category",
+    "spending by category",
+    "percentages in a circle",
+    "pie chart",
+    "donut"
+   ],
+   "pt": [
+    "partes de um todo em círculo",
+    "gastos por categoria",
+    "gráfico circular"
+   ]
+  },
+  {
+   "names": [
+    "chart bar",
+    "chart column"
+   ],
+   "ask": [
+    "compare months as bars",
+    "bars side by side",
+    "spending per month as bars",
+    "compare totals between categories",
+    "monthly spend in bars",
+    "bar chart"
+   ],
+   "pt": [
+    "comparar meses em barras",
+    "gráfico de barras",
+    "gastos por mês"
+   ]
+  },
+  {
+   "names": [
+    "chart column line",
+    "line chart"
+   ],
+   "ask": [
+    "evolution over time as a line",
+    "trend over months",
+    "how a value went up and down"
+   ],
+   "pt": [
+    "evolução ao longo do tempo",
+    "gráfico de linhas"
+   ]
+  },
+  {
+   "names": [
+    "map general",
+    "map"
+   ],
+   "ask": [
+    "show a place",
+    "where the branches are",
+    "shops near me",
+    "location on a map"
+   ],
+   "pt": [
+    "mostrar um local",
+    "onde ficam as lojas",
+    "mostrar um mapa"
+   ]
+  },
+  {
+   "names": [
+    "document viewer",
+    "pdf"
+   ],
+   "ask": [
+    "preview a pdf",
+    "read a document on screen",
+    "show a receipt before downloading"
+   ],
+   "pt": [
+    "ver um pdf",
+    "pré-visualizar um documento"
+   ]
+  },
+  {
+   "names": [
+    "code snippet",
+    "code"
+   ],
+   "ask": [
+    "show code",
+    "display xml or json",
+    "text people copy with a button",
+    "sample request"
+   ],
+   "pt": [
+    "mostrar código",
+    "texto para copiar com um botão"
+   ]
+  },
+  {
+   "names": [
+    "divider line",
+    "divider"
+   ],
+   "ask": [
+    "separate two sections",
+    "line between blocks",
+    "split content visually"
+   ],
+   "pt": [
+    "separar duas secções"
+   ]
+  },
+  {
+   "names": [
+    "signature image",
+    "signature"
+   ],
+   "ask": [
+    "show a signature",
+    "sign a document"
+   ],
+   "pt": [
+    "mostrar uma assinatura"
+   ]
+  },
+  {
+   "names": [
+    "picture edit",
+    "avatar",
+    "profile picture"
+   ],
+   "ask": [
+    "change the profile photo",
+    "crop a picture",
+    "upload or replace a photo of the person"
+   ],
+   "pt": [
+    "mudar a foto de perfil",
+    "recortar uma foto"
+   ]
+  },
+  {
+   "names": [
+    "avatar"
+   ],
+   "ask": [
+    "photo of the user in the corner",
+    "initials of a person in a circle"
+   ],
+   "pt": [
+    "fotografia do utilizador no canto",
+    "iniciais de uma pessoa num círculo"
+   ]
+  },
+  {
+   "names": [
+    "button primary",
+    "action button",
+    "button"
+   ],
+   "ask": [
+    "main action of a page",
+    "most important button",
+    "button to submit",
+    "save the form",
+    "continue button"
+   ],
+   "pt": [
+    "ação principal da página",
+    "botão mais importante",
+    "botão para guardar"
+   ]
+  },
+  {
+   "names": [
+    "button secondary",
+    "button"
+   ],
+   "ask": [
+    "less important action next to the main one",
+    "cancel next to save",
+    "second action"
+   ],
+   "pt": [
+    "ação secundária ao lado da principal",
+    "botão de cancelar"
+   ]
+  },
+  {
+   "names": [
+    "button negative",
+    "danger button",
+    "button"
+   ],
+   "ask": [
+    "button that deletes",
+    "destructive action",
+    "remove an account",
+    "button for something that can not be undone"
+   ],
+   "pt": [
+    "botão que apaga",
+    "ação destrutiva"
+   ]
+  },
+  {
+   "names": [
+    "button link",
+    "link"
+   ],
+   "ask": [
+    "go to another page inside a text",
+    "link in a sentence",
+    "text people click"
+   ],
+   "pt": [
+    "ligação dentro de um texto",
+    "ir para outra página"
+   ]
+  },
+  {
+   "names": [
+    "button floating primary",
+    "floating"
+   ],
+   "ask": [
+    "button that floats over the page",
+    "round button always visible"
+   ],
+   "pt": [
+    "botão que flutua sobre a página",
+    "botão redondo sempre visível"
+   ]
+  },
+  {
+   "names": [
+    "button drop down",
+    "menu"
+   ],
+   "ask": [
+    "more actions behind one button",
+    "three dots with options",
+    "menu that opens from a button"
+   ],
+   "pt": [
+    "mais ações num só botão"
+   ]
+  },
+  {
+   "names": [
+    "action bar",
+    "footer"
+   ],
+   "ask": [
+    "buttons fixed at the bottom of the page",
+    "save and cancel at the end of a form",
+    "bar with the actions"
+   ],
+   "pt": [
+    "botões fixos no fundo da página"
+   ]
+  },
+  {
+   "names": [
+    "modal send",
+    "send",
+    "share"
+   ],
+   "ask": [
+    "send by email or sms",
+    "share a receipt",
+    "send proof to someone"
+   ],
+   "pt": [
+    "enviar por email ou sms",
+    "partilhar um comprovativo"
+   ]
+  },
+  {
+   "names": [
+    "main menu primary",
+    "main menu",
+    "navigation"
+   ],
+   "ask": [
+    "menu at the side",
+    "navigation of the app",
+    "main navigation"
+   ],
+   "pt": [
+    "menu ao lado",
+    "navegação da aplicação"
+   ]
+  },
+  {
+   "names": [
+    "chat message",
+    "chat"
+   ],
+   "ask": [
+    "conversation bubbles",
+    "messages between two people",
+    "chat with support"
+   ],
+   "pt": [
+    "balões de conversa",
+    "mensagens entre duas pessoas",
+    "conversa com o apoio"
+   ]
+  }
+ ]
+}
