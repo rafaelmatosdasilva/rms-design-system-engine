@@ -43,7 +43,7 @@
       link: D + 'audit.md#differences-you-keep-on-purpose'
     },
     {
-      q: ['is anything sent anywhere', 'is any of my data sent anywhere', 'os meus dados saem da minha maquina', 'is my figma file stored on your servers', 'is anything sent to an external server', 'does my data leave my computer', 'is it safe for our code', 'does the engine have telemetry', 'where does it run', 'does it collect telemetry or usage analytics', 'does it track usage'],
+      q: ['is anything sent anywhere', 'is my code sent anywhere', 'does the engine need an account', 'do i need an account', 'does my code leave my computer', 'is our code uploaded', 'is any of my data sent anywhere', 'os meus dados saem da minha maquina', 'is my figma file stored on your servers', 'is anything sent to an external server', 'does my data leave my computer', 'is it safe for our code', 'does the engine have telemetry', 'where does it run', 'does it collect telemetry or usage analytics', 'does it track usage'],
       a: 'No. The engine runs on your computer or your CI runner, with no server, no account and no telemetry.',
       more: ['It talks only to the tools you use (Figma, your code host, Notion), with your own sign-ins. Your tokens stay in your own .env file.', 'What the AI reads goes to your agent’s provider, under your own account.'],
       link: D + 'security.md#at-a-glance'
@@ -122,7 +122,7 @@
       link: D + 'features.md#what-you-can-count-on'
     },
     {
-      q: ['does it work with cursor', 'how do i connect it to cursor', 'ask it questions from my editor', 'can other ai tools use it', 'does it work outside claude code', 'can i use it through mcp'],
+      q: ['does it work with cursor', 'is there an api for the engine', 'does the engine have an api', 'how do i connect it to cursor', 'ask it questions from my editor', 'can other ai tools use it', 'does it work outside claude code', 'can i use it through mcp'],
       a: 'Yes. Cursor, Codex and other tools with a terminal use the same commands.',
       more: ['Tools with no terminal, such as prototyping tools, reach it through MCP.'],
       link: D + 'setup.md#in-other-ai-tools'
@@ -148,6 +148,7 @@
     },
     {
       q: ["how do i create a component", "how do i make a new component", "how do i add a new component", "how do i build a new component", "how do i create a new component"],
+      need: /\b(creat\w*|mak\w*|made|build\w*|add\w*|new|start\w*)\b/i,
       a: "Build it the way your system already builds components, then ask the engine to check it.",
       more: ["Ask how your system builds a component, in Figma or in the code, to get its rules.", "Having AI build it for you is coming soon."],
       askAfter: "Your agent explains the steps your system follows, from your own components.",
@@ -276,7 +277,7 @@
     },
     {
       q: ['does it need internet', 'does it work offline'],
-      a: 'Only to reach the tools you use: Figma, your code host, Notion, and its daily update. The checks run on your computer.',
+      a: 'The checks run on your computer. It needs the internet only to reach the tools you use: Figma, your code host, Notion, and its daily update.',
       link: D + 'security.md#what-goes-over-the-network'
     },
     {
@@ -426,6 +427,35 @@
       ask: "rms-design-system-engine check everything",
       askAfter: "That runs every check now and refreshes the control center.",
       link: D + "audit.md#a-commit-warns-a-push-refuses"
+    },
+    {
+      q: ["is it free", "is the engine free", "do i need to pay for it", "how much does it cost", "what does the engine cost", "is it open source", "what licence does it have"],
+      need: /^(?!.*\b(team|designer|developer|salary|year|month|component|seat|figma)\b).*\b(free|pay|paid|open source|licen[cs]e|price|pricing|costs?)\b/i,
+      a: "Nothing. The engine is open source, under the MIT License.",
+      more: ["Figma and your AI agent have their own plans."],
+      link: "https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/LICENSE"
+    },
+    {
+      q: ["which frameworks does it support", "what frameworks does it work with", "does it work with react", "does it work with angular", "does it work with vue", "does it support web components", "does it support lit"],
+      need: /\b(frameworks?|react|angular|vue|lit|web components?)\b/i,
+      a: "Vue, React, Angular and Web Components (Lit and plain custom elements).",
+      more: ["Props, slots and events are read the same way, whichever framework wrote them."],
+      link: D + "README.md"
+    },
+    {
+      q: ["can i run it in github actions", "does it run in gitlab ci", "can it run in ci", "does it run in our pipeline"],
+      need: /\b(actions|ci|pipelines?)\b/i,
+      a: "Yes. It runs in GitHub Actions, GitLab CI or any runner with Node.js.",
+      more: ["Ask your agent to set the job up: each pull or merge request is then checked."],
+      ask: "rms-design-system-engine check every pull request in CI",
+      askAfter: "Your agent writes the CI job for you to review.",
+      link: D + "audit.md#a-commit-warns-a-push-refuses"
+    },
+    {
+      q: ["who built this engine", "who made this engine", "who made the engine", "who is behind the engine", "who maintains the engine"],
+      need: /\bwho\b.*\b(built|made|makes|created|behind|maintains?|wrote)\b.*\b(engine|tool)\b/i,
+      a: "Rafael Matos da Silva built it, as open source.",
+      link: "https://github.com/rafaelmatosdasilva/rms-design-system-engine"
     }
   ];
 })();

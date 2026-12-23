@@ -209,7 +209,15 @@
       "components pass an accessibility check",
       "components passing accessibility",
       "accessibility pass",
-      "pass an accessibility check"
+      "pass an accessibility check",
+      "contrast",
+      "colour contrast",
+      "color contrast",
+      "keyboard focus",
+      "focus ring",
+      "keyboard use",
+      "keyboard",
+      "touch targets"
     ]
   },
   "Decisions still open": {
@@ -263,7 +271,9 @@
       "time to fix",
       "reflected in the docs",
       "shared decisions",
-      "close the loop"
+      "close the loop",
+      "how long does it take to fix",
+      "long to fix a finding"
     ]
   },
   "Tokens and components only in the code": {

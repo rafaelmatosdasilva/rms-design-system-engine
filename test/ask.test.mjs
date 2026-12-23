@@ -18,6 +18,7 @@ import { templateText } from '../lib/control-center-template.mjs';
 import { machineFiles } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
 import { dataQuestions } from './fixtures/ask/data-questions.mjs';
+import { newQuestions, NONE } from './fixtures/ask/new-questions.mjs';
 import { fjordQuestions } from './fixtures/ask/fjord-questions.mjs';
 import { FJORD } from './fixtures/ask/fjord.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -108,6 +109,8 @@ test('the Portuguese answers line up with the English ones', () => {
   for (const f of ['40-ask-answers.js', '41-ask-portuguese.js']) new Function('window', readFileSync(join(JS, f), 'utf8'))(window);
   assert.ok(window.CC_ASK_ANSWERS.length > 50, 'the written answers');
   assert.equal(window.CC_ASK_PT.answers.length, window.CC_ASK_ANSWERS.length);
+  const measured = Object.keys(window.CC_ASK_PT.reach);
+  assert.deepEqual(measured.sort(), A.reach.rows.map((r) => r.check).sort(), 'every row of what is measured, in Portuguese');
   for (const [i, pt] of window.CC_ASK_PT.answers.entries()) assert.ok(pt && pt.a, `answer ${i} (${window.CC_ASK_ANSWERS[i].q[0]}) has its Portuguese`);
 });
 
@@ -242,6 +245,71 @@ test('in a built control center: Ask is in the search, and answers what people a
       const res = await ask([...fjordQuestions(FJORD), ...dataQuestions(FJORD)]);
       assert.deepEqual(held(res), []);
       assert.deepEqual(res.filter((x) => x.words > 25).map((x) => `${x.q} (${x.words} words)`), []);
+    });
+
+    // Rules every answer keeps, whatever the question. The questions are ones nobody prepared Ask for (new-questions.mjs).
+    const answers = async (qs) => ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q);
+      const lead = d.querySelector('.cc-ask-lead'), own = lead && lead.cloneNode(true); if (own) own.querySelectorAll('code, .cc-ask-fact, .cc-ask-pill, [data-ask-go]').forEach((x) => x.replaceWith('·'));
+      return { q, text: d.textContent, lead: lead ? lead.textContent.trim() : '', own: own ? own.textContent.trim() : '', none: !!d.querySelector('.cc-ask-none, .cc-ask-near'),
+        names: [...d.querySelectorAll('[data-ask-go]')].map((x) => x.getAttribute('data-ask-go')) }; }); })(${asCode(qs)})`);
+    const banks = Object.entries(newQuestions(FJORD)), told = [];
+    await t.test('questions nobody prepared it for: right, or an honest "I don\'t know", never a wrong answer', async () => {
+      const wrong = [], unknown = [];
+      for (const [, bank] of banks) {
+        const res = await answers(bank.map(([q]) => q)); told.push(...res);
+        for (const [i, a] of res.entries()) {
+          const right = bank[i][1];
+          if (right === NONE ? !a.none : !a.none && !right.test(a.text)) wrong.push(`${a.q} → ${a.text.slice(0, 160)}`);
+          else if (right !== NONE && a.none) unknown.push(a.q);
+        }
+      }
+      assert.deepEqual(wrong, []);
+      assert.ok(unknown.length / told.length <= 0.05, `${unknown.length} of ${told.length} it could have known: ${unknown.join(' | ')}`);
+    });
+
+    await t.test('every component, token and value an answer names is one the system has', () => {
+      const comps = new Set(FJORD.components.map((c) => c.name)), vars = new Set(FJORD.allVars.map((v) => v.var));
+      const held = JSON.stringify(FJORD).toLowerCase(), made = [];
+      for (const a of told) {
+        for (const x of a.names) if (!comps.has(x) && !vars.has(x)) made.push(`${a.q}: component ${x}`);
+        for (const [x] of a.text.matchAll(/--fj-[a-z-]*[a-z]/g)) if (![...vars].some((v) => x.startsWith(v))) made.push(`${a.q}: token ${x}`);
+        for (const [x] of a.text.toLowerCase().matchAll(/#[0-9a-f]{6}/g)) if (!held.includes(x)) made.push(`${a.q}: colour ${x}`);
+      }
+      assert.ok(told.length > 300, 'the answers of the test before this one are what is read');
+      assert.deepEqual(made, []);
+    });
+
+    await t.test('asked in Portuguese, answered in Portuguese', async () => {
+      const written = JSON.stringify([FJORD.components, FJORD.decisions, FJORD.allVars]);
+      const res = (await answers(banks.filter(([k]) => k.startsWith('pt')).flatMap(([, b]) => b.map(([q]) => q))));
+      const english = res.filter((a) => !written.includes(a.lead) && /\b(the|is|are|has|with|your|does|not|this|and|of|about|don.t)\b/i.test(a.own));
+      assert.deepEqual(english.map((a) => `${a.q} → ${a.lead}`), []);
+    });
+
+    // One question said in other words, in another order, with a slip or in Portuguese has one answer.
+    await t.test('the same question said another way names the same facts', async () => {
+      const SAME = [
+        ['which components use actionButton', 'What components contain actionButton?', 'which components are built with the action button', 'which componets use actionButton', 'Que componentes usam o actionButton?'],
+        ['which products use toggleSwitch', 'Which apps have the toggle switch?', 'which product uses toggleSwitch', 'Que produtos usam o toggleSwitch?'],
+        ['what tones does snackbar have', 'snackbar: which tone options are there?', 'which tones can a snackbar have', 'Que tons tem o snackbar?'],
+        ['which token is 24px', 'what token has the value 24px?', 'is there a token for 24px', 'Que token tem 24px?'],
+        ['which components fail focus', 'what components have no focus state', 'Que componentes falham no foco?'],
+        ['what do I use to upload a file', 'which component lets people attach a document', 'I need to let people upload files', 'Que componente uso para carregar um ficheiro?'],
+      ];
+      // The components (the first one alone where a job is asked: the others are alternatives), products and values it names.
+      const facts = (a, first) => JSON.stringify([first ? a.names.slice(0, 1) : [...new Set(a.names)].sort(), [...FJORD.productList.map((p) => p.name), 'info', 'success', 'error', '24px'].filter((x) => a.text.includes(x))]);
+      const apart = [];
+      for (const [i, group] of SAME.entries()) {
+        const res = await answers(group), want = facts(res[0], i === 5);
+        for (const a of res) if (a.none || facts(a, i === 5) !== want) apart.push(`${a.q} → ${a.text.slice(0, 140)} (${facts(a, i === 5)}, not ${want})`);
+      }
+      assert.deepEqual(apart, []);
+    });
+
+    await t.test('what is not about the system or the engine gets "I don\'t know", in both languages', async () => {
+      const res = await answers(['what time is it in Tokyo', 'recommend me a film', 'who wrote Hamlet', 'how do I fix my car', 'what is the best pizza in town', 'how much is a bitcoin worth',
+        'Que horas são em Tóquio?', 'Recomenda-me um filme', 'Quem escreveu Os Lusíadas?', 'Como arranjo o meu carro?', 'Quanto vale uma bitcoin?']);
+      assert.deepEqual(res.filter((a) => !a.none).map((a) => `${a.q} → ${a.text.slice(0, 160)}`), []);
     });
 
     // "How do I use X?" asked in the box: where to use it and where not stay under the title, as the box shows them, never
