@@ -417,7 +417,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 *Today: it answers from what the control center holds and from the engine's own docs. A question neither answers, it says so rather than guess.*
 
 - Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
-- Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it, from the control center's own data.
+- Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history, whether it is being retired and what replaces it, and the products and components that use it, from the control center's own data.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
 - Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
 - Short answers: a title, then three sentences at most. A list of names or values is never cut, and an answer from your data says when that data was read.

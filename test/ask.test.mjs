@@ -18,7 +18,7 @@ import { templateText } from '../lib/control-center-template.mjs';
 import { machineFiles } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
 import { dataQuestions } from './fixtures/ask/data-questions.mjs';
-import { fjordQuestions } from './fixtures/ask/fjord-questions.mjs';
+import { fjordQuestions, retiredQuestions, withRetired } from './fixtures/ask/fjord-questions.mjs';
 import { FJORD } from './fixtures/ask/fjord.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
@@ -244,6 +244,23 @@ test('in a built control center: Ask is in the search, and answers what people a
       const res = await ask([...fjordQuestions(FJORD), ...dataQuestions(FJORD)]);
       assert.deepEqual(held(res), []);
       assert.deepEqual(res.filter((x) => x.words > 25).map((x) => `${x.q} (${x.words} words)`), []);
+    });
+
+    // A component being retired was called safe to use, and "which are deprecated" said none (23 December 2026).
+    await t.test('a component being retired: said so, with what replaces it when that is known, and never called safe', async () => {
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(withRetired(FJORD))}; })()`);
+      assert.deepEqual(held(await ask(retiredQuestions())), []);
+      // As the panel shows them: it keeps only what is marked as part of the answer, and the names went without their
+      // heading, or were left out.
+      for (const q of ['Is spinner deprecated?', 'Where is spinner used?', 'Which components are built from actionButton?']) {
+        const shown = await ev(`(async () => { CC_ASK._reset(); CC_ASK.ask(${asCode(q)});
+          for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+          const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
+          return { heads: [...a.querySelectorAll('h4')].map((h) => h.textContent), text: a.textContent }; })()`);
+        assert.deepEqual(shown.heads, ['Components built from it'], q);
+        assert.match(shown.text, /dataGrid/, q);
+      }
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
     });
 
     // "How do I use X?" asked in the box: where to use it and where not stay under the title, as the box shows them, never

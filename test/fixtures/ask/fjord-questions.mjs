@@ -54,7 +54,14 @@ export function fjordQuestions(D) {
     ['What is dataGrid built from?', { comp: ['dataGrid'], lead: new RegExp(`dataGrid is built from ${byName.dataGrid.uses.length} of`), has: new RegExp(byName.dataGrid.uses.join('.*')) }],
     ['What is summaryCard built from?', { lead: new RegExp(`summaryCard is built from ${byName.summaryCard.uses.length} of`), has: new RegExp(byName.summaryCard.uses.join('.*')) }],
     ['What is actionButton built from?', { lead: /actionButton is built from none/ }],
-    ['Where is actionButton used?', { comp: ['actionButton'], lead: new RegExp(`\\b${byName.actionButton.usage.length} products? uses? actionButton`), not: /is built from/ }],
+    // Where it is used: the products and the components built from it, and only the products when only they are asked for
+    ['Where is actionButton used?', { comp: ['actionButton'], lead: new RegExp(`^${byName.actionButton.usage.length} products and ${mostUsedBy.actionButton} components use actionButton`), has: /Atlas Portal[\s\S]*Components built from it[\s\S]*dataGrid[\s\S]*dialogBox[\s\S]*summaryCard/, not: /is built from/ }],
+    ['Onde é usado o actionButton?', { lead: new RegExp(`^${byName.actionButton.usage.length} produtos e ${mostUsedBy.actionButton} componentes usam actionButton`), has: /Componentes construídos com ele[\s\S]*dataGrid/ }],
+    ['Which products use actionButton?', { lead: new RegExp(`^${byName.actionButton.usage.length} products use actionButton`), not: /component/ }],
+    ['Is noResults used?', { lead: /^No product uses noResults yet\.$/ }],
+    // Nothing retired: said plainly, for one component and for all
+    ['Is actionButton deprecated?', { lead: /^No\. actionButton is not marked deprecated/ }],
+    ['Which components are deprecated?', { lead: /^No component in Fjord is marked deprecated/ }],
     ['Which components are built from actionButton?', { lead: new RegExp(`${mostUsedBy.actionButton} components? of the system`), has: /dataGrid/, not: /is built from/ }],
     ['What is built from searchField?', { lead: /1 component of the system/, has: /dataGrid/ }],
     ['Where is actionButton in Figma?', { lead: /actionButton is in the Figma library/ }],
@@ -94,5 +101,51 @@ export function fjordQuestions(D) {
     // Nothing to guess
     ['How do I make a pizza?', { lead: /won’t guess/ }],
     ['Conta-me uma piada', { lead: /não vou adivinhar/ }],
+  ];
+}
+
+// The same system with three components being retired: one the code says and names a replacement for, one Figma says
+// with none, one nothing uses but another component. As the build writes them (control-center-data.mjs deprecationOf).
+export function withRetired(D) {
+  const d = structuredClone(D), by = (n) => d.components.find((c) => c.name === n), stage = (from) => ({ status: 'Deprecated', kind: 'deprecated', from });
+  Object.assign(by('spinner'), { status: stage('the code'), retiring: { from: 'the code', instead: 'noResults' } });
+  Object.assign(by('tabStrip'), { status: stage('Figma'), retiring: { from: 'Figma', instead: null } });
+  Object.assign(by('searchField'), { status: null, retiring: { from: 'a release', instead: 'searchField' }, usage: [] });
+  by('snackbar').description = 'Deprecated. Use a dialog for anything that needs an answer.';   // said in words alone, with no mark
+  return d;
+}
+export function retiredQuestions() {
+  const never = /not marked|Nothing in|passed its accessibility/;
+  return [
+    ['Is spinner deprecated?', { comp: ['spinner'], lead: /^Yes\. spinner is deprecated, as the code says\. Use noResults instead\.$/, has: /still uses it: Atlas Portal[\s\S]*Components built from it[\s\S]*dataGrid/ }],
+    ['Is spinner retired?', { lead: /^Yes\. spinner is deprecated/ }],
+    ['Is spinner still supported?', { lead: /^spinner is deprecated/, not: never }],
+    ['Is it safe to use spinner?', { lead: /^spinner is deprecated.*Use noResults/, not: never }],
+    ['Can I still use tabStrip?', { lead: /^tabStrip is deprecated, as Figma says/, not: never }],
+    ['What replaces spinner?', { lead: /^spinner is replaced by noResults\.$/ }],
+    ['What should I use instead of spinner?', { lead: /^spinner is replaced by noResults\.$/ }],
+    // No replacement known: said so, and none offered. Its own name read as its replacement is none.
+    ['Is tabStrip being removed?', { lead: /^Yes\. tabStrip is deprecated, as Figma says\. No replacement is recorded for it\.$/, not: /Use / }],
+    ['What replaces tabStrip?', { lead: /No replacement is recorded/ }],
+    ['Is searchField deprecated?', { lead: /^Yes\. searchField is deprecated, as a release says\. No replacement is recorded for it\.$/, not: /Use searchField/ }],
+    ['Where is searchField used?', { lead: /^No product uses searchField yet, and 1 component is built from it\.$/, has: /dataGrid/ }],
+    // One that is not retired, in a system where others are
+    ['Is dataGrid deprecated?', { lead: /^No\. dataGrid is not marked deprecated/ }],
+    ['What replaces dataGrid?', { lead: /^dataGrid is not deprecated, so nothing replaces it/ }],
+    ['Is it safe to use actionButton?', { lead: /^Yes\. actionButton is built/ }],
+    // Called deprecated in the text alone: the text is quoted, never a plain no nor a yes
+    ['Is snackbar deprecated?', { lead: /^snackbar is not marked deprecated, but the system’s own text calls it so\.$/, has: /“Deprecated\. Use a dialog for anything that needs an answer\.”/ }],
+    ['Is it safe to use snackbar?', { lead: /^snackbar is not marked deprecated, but/, not: /passed its accessibility/ }],
+    // Which ones, each with what to use instead when known
+    ['Which components are deprecated?', { lead: /^3 components are deprecated\.$/, has: /spinner: use noResults instead/ }],
+    ['Anything deprecated?', { lead: /^3 components are deprecated\.$/ }],
+    // About something else: not answered as if it were about the component
+    ['How do I deprecate a component?', { lead: /Mark it deprecated/ }],
+    ['Is the size prop of actionButton deprecated?', { not: /actionButton is (not marked )?deprecated/ }],
+    ['Should I use tabStrip or summaryCard?', { lead: /side by side/ }],
+    // In Portuguese
+    ['O spinner está obsoleto?', { lead: /^spinner está descontinuado, segundo o código\. Usa noResults em vez dele\.$/ }],
+    ['O que substitui o spinner?', { lead: /^spinner é substituído por noResults\.$/ }],
+    ['Que componentes estão descontinuados?', { lead: /^3 componentes estão descontinuados\.$/ }],
   ];
 }

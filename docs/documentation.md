@@ -905,6 +905,14 @@ Each of these is a finding with the decision it is about, gives the same answer 
 - **Guidance that sends people to a retired component.** A live component whose guidance says to use a deprecated one instead.
 - **A component built on a retired one.** A live component that still composes a deprecated one.
 
+### When a component is being retired
+
+A component's stage is read once, the same way everywhere: its page in the control center, the text published beside it, Ask, the contracts, `llms.txt`, `--query` and the MCP server never tell two stories.
+
+- **Where it is read, first to last.** `status` and `supersededBy` in `contract.authored.json`, then Figma's description and annotations (a tag such as `@deprecated` and `@use-instead`, or a line such as `Status: deprecated`), then the comment on the component itself in its code, then its Storybook tags. Each piece comes from the first place that says it.
+- **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component.
+- **What replaces it.** Named by `supersededBy` or `@use-instead`, or by a line that names one of your components: "use chip instead", "replaced by chip", "in favour of chip", "migrate to chip", a linked `{@link Chip}` or a tag `<Chip />`. A name your system does not have is never guessed, and none is said only when none is written.
+
 ### What the team already decided
 
 Every decision somebody makes is recorded where it is made: a difference kept on purpose with its reason, a proposal answered yes or no, a difference accepted for now, a component checked by hand, a need nothing in the system fitted with what was looked at and why. Nothing gathered them, so a decision was only ever seen by whoever ran the command that made it.
