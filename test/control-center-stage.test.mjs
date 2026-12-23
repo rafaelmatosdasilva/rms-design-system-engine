@@ -14,15 +14,21 @@ import { budget, tempDir } from './helpers.mjs';
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
 
-test('what replaces a component being retired: a release that retired it, else a line of Figma or the code naming one the system has', () => {
-  const names = ['button', 'iconButton', 'cardTile'];
-  assert.deepEqual(deprecationOf({ migration: { toName: 'cardTile' }, names }), { from: 'a release', instead: 'cardTile' });
-  const fromCode = statusView({ text: '<!-- @deprecated Use button instead. -->' });
-  assert.deepEqual(deprecationOf({ status: fromCode, text: '<!-- @deprecated Use button instead. -->', names }), { from: 'the code', instead: 'button' });
-  assert.deepEqual(deprecationOf({ status: { kind: 'deprecated', from: 'Figma' }, description: 'Status: deprecated. Replaced by tiles.', names }).instead, null, 'a name the system does not have as written is not guessed');
-  assert.deepEqual(deprecationOf({ status: { kind: 'deprecated', from: 'Figma' }, description: 'Status: deprecated. Replaced by cardTile.', names }), { from: 'Figma', instead: 'cardTile' });
-  assert.deepEqual(deprecationOf({ status: { kind: 'deprecated', from: 'Figma' }, description: 'Status: deprecated.', names }), { from: 'Figma', instead: null });
-  assert.equal(deprecationOf({ status: { kind: 'beta' }, description: 'Use button instead of a link.', names }), null, 'only a component being retired');
+test('what replaces a component being retired: what the team recorded, else a tag or a line of Figma or the code naming one the system has', () => {
+  const names = ['button', 'iconButton', 'listRow'];
+  // A release only says what the contracts say: what it retired that is still in use, never who retired it.
+  assert.deepEqual(deprecationOf({ migration: { toName: 'listRow' } }), { from: null, instead: 'listRow' });
+  const fromCode = statusView({ text: '<!-- @deprecated Use button instead. -->', names });
+  assert.deepEqual(deprecationOf({ status: fromCode }), { from: 'the code', instead: 'button' });
+  assert.equal(deprecationOf({ status: statusView({ description: 'Status: deprecated. Replaced by tiles.', names }) }).instead, null, 'a name the system does not have as written is not guessed');
+  assert.deepEqual(deprecationOf({ status: statusView({ description: 'Status: deprecated. Replaced by listRow.', names }) }), { from: 'Figma', instead: 'listRow' });
+  assert.deepEqual(deprecationOf({ status: statusView({ description: 'Status: deprecated.', names }) }), { from: 'Figma', instead: null });
+  assert.equal(deprecationOf({ status: statusView({ description: 'Status: beta. Use button instead of a link.', names }) }), null, 'only a component being retired');
+  // What the team recorded, and Figma's own tags, are read as the contracts read them.
+  assert.deepEqual(deprecationOf({ status: statusView({ authored: { status: 'deprecated', supersededBy: 'listRow' }, names }) }), { from: 'contract.authored.json', instead: 'listRow' });
+  assert.deepEqual(deprecationOf({ status: statusView({ description: 'The first tile. @deprecated two tiles confused people @use-instead listRow', names }) }), { from: 'Figma', instead: 'listRow' });
+  // A prop the code retires leaves the component as it is: only the comment on the component itself is read.
+  assert.equal(statusView({ code: [], description: 'A field.', names }), null);
 });
 
 test('in the browser: no stage in a component\'s header, and the stage the page measures a task on the Tasks page', { timeout: budget(300000) }, async (t) => {
