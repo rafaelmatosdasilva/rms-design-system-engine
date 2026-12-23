@@ -552,8 +552,15 @@
       link: D + "security.md#compliance"
     },
     {
+      q: ["how do I refresh from Figma even when the file has not changed", "force a refresh from Figma", "the Figma file did not change but I want to refresh anyway", "refresh the snapshots again without waiting", "it skips the refresh, how do I force it", "make it read Figma again"],
+      need: /\b(anyway|forc\w*|again|skip\w*|(has|have|did|does|is|was) ?(not|n.?t) (been )?chang\w*|unchanged|even (if|when|though))\b/i,
+      a: "Run FIGMA_REFRESH=force rms-design-system-engine. It reads Figma again even when the file has not changed.",
+      more: ["Without it, a refresh is skipped while the file is the same as at the last complete one."],
+      link: D + "setup.md#figma-quota"
+    },
+    {
       q: ["what is the keyboard shortcut for search", "keyboard shortcut to open the search", "which keys open the search", "is there a shortcut for search", "search hotkey", "what key opens the search", "shortcut to search the control center"],
-      need: /\b(shortcuts?|hotkeys?|keys?|ctrl|cmd)\b/i,
+      need: /^(?![\s\S]*\b(figma|sketch|photoshop|excel|vs ?code)\b)[\s\S]*\b(shortcuts?|hotkeys?|keys?|ctrl|cmd)\b/i,
       a: "Press /, or Ctrl K (Cmd K on a Mac). It opens the search from any page.",
       more: ["The whole control center is reachable without a pointer."],
       link: D + "collaboration.md#the-keyboard"

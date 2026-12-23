@@ -593,6 +593,52 @@
    "stand out",
    "summary",
    "key figure"
+  ],
+  [
+   "tier",
+   "tiers",
+   "layer",
+   "layers",
+   "level of token"
+  ],
+  [
+   "typography",
+   "text style",
+   "text styles",
+   "type style",
+   "type styles",
+   "type scale",
+   "text scale",
+   "font style"
+  ],
+  [
+   "clickable",
+   "click",
+   "clicked",
+   "tappable",
+   "interactive",
+   "interaction",
+   "pressable",
+   "selectable"
+  ],
+  [
+   "multiline",
+   "multi line",
+   "multiple lines",
+   "several lines",
+   "many lines",
+   "long text",
+   "long free",
+   "free form text"
+  ],
+  [
+   "missing",
+   "no value",
+   "without a value",
+   "without value",
+   "absent",
+   "not filled",
+   "fallback"
   ]
  ],
  "props": [

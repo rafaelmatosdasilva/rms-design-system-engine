@@ -170,6 +170,12 @@
   var ADJ = 'primári[oa]s?|secundári[oa]s?|terciári[oa]s?|principa(?:l|is)|escur[oa]s?|clar[oa]s?|vazi[oa]s?|obrigatóri[oa]s?|bancári[oa]s?|múltipl[oa]s?|nov[oa]s?|vertical|horizontal|positiv[oa]s?|negativ[oa]s?|flutuantes?|móve(?:l|is)';
   function turned(q) {
     return String(q).toLowerCase()
+      .replace(/^\s*o que (?:é que )?(?:tem|têm|há|ha|leva|contém|contem) (?:lá )?(?:dentro )?(?:d?[oa] |n[oa] )?(\S+?)(?: (?:l[áa]|por))? dentro\s*\??$/, 'what is \u0001inside\u0001 $1?')
+      .replace(/^\s*o que (?:é que )?(?:há|ha|existe|está|esta|vem|vai) (?:l[áa] )?dentro d[oa] (\S+?)\s*\??$/, 'what is \u0001inside\u0001 $1?')
+      .replace(/^\s*o que (?:é|e|são|sao) feit[oa]s? (?:a partir d[oa]s?|com (?:o|a|os|as)|d[oa]s?) (\S+?)\s*\??$/, 'which \u0001components\u0001 are built from $1?')
+      .replace(/^\s*(?:que|quais) componentes (?:é que )?(?:são|sao|foram) (?:feit|construíd|construid)[oa]s (?:a partir d[oa]s?|com (?:o|a|os|as)?|d[oa]s?) ?(\S+?)\s*\??$/, 'which \u0001components\u0001 are built from $1?')
+      .replace(/\bcomo (?:é que )?se (escreve|formata|abrevia|usa)m?\b/, function (m, v) { return 'how to \u0001' + { escreve: 'write', formata: 'format', abrevia: 'abbreviate', usa: 'use' }[v] + '\u0001'; })
+      .replace(/^\s*qual (?:é |e )?o formato (?:d[oae]s?|para)(?: [oa]s?)?(?=\s)/, 'which \u0001format\u0001 for')
       .replace(/^\s*de que (?:é|são|e|sao) feit[oa]s? (?:o|a|os|as) (\S+?)(\s*\??)$/, 'what is $1 made of$2')
       .replace(/^\s*(?:de )?que componentes? (?:é|são) feit[oa]s? (?:o|a|os|as) (\S+?)(\s*\??)$/, 'what is $1 made of$2')
       .replace(/(\S\s+(?:um|uma|o|a|os|as)?\s*\S+\s+)como(\s+(?:um |uma |o |a )?\S+)/, function (m, a, b) { return /\b(saber|explica|ver|diz|dizer|sei)\s+$/.test(a) ? m : a + '\u0001as\u0001' + b; })
@@ -194,6 +200,92 @@
     var have = {}; WORDS.forEach(function (w) { have[fold(w[0])] = 1; });
     [['primário', 'primary'], ['primária', 'primary'], ['primários', 'primary'], ['primárias', 'primary'], ['secundário', 'secondary'], ['secundária', 'secondary'], ['secundários', 'secondary'], ['secundárias', 'secondary'], ['terciário', 'tertiary'], ['terciária', 'tertiary'], ['terciários', 'tertiary'], ['terciárias', 'tertiary'], ['vazio', 'empty'], ['vazia', 'empty'], ['vazios', 'empty'], ['vazias', 'empty'], ['obrigatório', 'required'], ['obrigatória', 'required'], ['obrigatórios', 'required'], ['obrigatórias', 'required'], ['escuro', 'dark'], ['escura', 'dark'], ['escuros', 'dark'], ['escuras', 'dark'], ['claro', 'light'], ['clara', 'light'], ['claros', 'light'], ['claras', 'light'], ['bancário', 'bank'], ['bancária', 'bank'], ['bancários', 'bank'], ['bancárias', 'bank'], ['múltiplo', 'multiple'], ['múltipla', 'multiple'], ['múltiplos', 'multiple'], ['múltiplas', 'multiple'], ['novo', 'new'], ['nova', 'new'], ['novos', 'new'], ['novas', 'new'], ['positivo', 'positive'], ['positiva', 'positive'], ['positivos', 'positive'], ['positivas', 'positive'], ['negativo', 'negative'], ['negativa', 'negative'], ['negativos', 'negative'], ['negativas', 'negative'], ['pequeno', 'small'], ['pequena', 'small'], ['pequenos', 'small'], ['pequenas', 'small'], ['largo', 'wide'], ['larga', 'wide'], ['largos', 'wide'], ['largas', 'wide'], ['curto', 'short'], ['curta', 'short'], ['curtos', 'short'], ['curtas', 'short'], ['completo', 'full'], ['completa', 'full'], ['completos', 'full'], ['completas', 'full'], ['destrutivo', 'destructive'], ['destrutiva', 'destructive'], ['destrutivos', 'destructive'], ['destrutivas', 'destructive'], ['perigoso', 'dangerous'], ['perigosa', 'dangerous'], ['perigosos', 'dangerous'], ['perigosas', 'dangerous'], ['rápido', 'quick'], ['rápida', 'quick'], ['rápidos', 'quick'], ['rápidas', 'quick'], ['arredondado', 'rounded'], ['arredondada', 'rounded'], ['arredondados', 'rounded'], ['arredondadas', 'rounded'], ['fixo', 'fixed'], ['fixa', 'fixed'], ['fixos', 'fixed'], ['fixas', 'fixed'], ['principal', 'main'], ['principais', 'main'], ['flutuante', 'floating'], ['grande', 'large'], ['grandes', 'large'], ['móvel', 'mobile'], ['simples', 'simple'], ['disponível', 'available'], ['disponíveis', 'available'], ['diferente', 'different'], ['diferentes', 'different'], ['ficheiro', 'file'], ['ficheiros', 'files'], ['documento', 'document'], ['documentos', 'documents'], ['imagem', 'image'], ['imagens', 'images'], ['fotografia', 'photo'], ['fotografias', 'photos'], ['vídeo', 'video'], ['vídeos', 'videos'], ['morada', 'address'], ['moradas', 'addresses'], ['telefone', 'phone number'], ['telefones', 'phone numbers'], ['data', 'date'], ['datas', 'dates'], ['hora', 'time'], ['horas', 'times'], ['palavra-passe', 'password'], ['palavra-passes', 'passwords'], ['senha', 'password'], ['senhas', 'passwords'], ['código', 'code'], ['códigos', 'codes'], ['pesquisa', 'search'], ['pesquisas', 'searches'], ['filtro', 'filter'], ['filtros', 'filters'], ['resultado', 'result'], ['resultados', 'results'], ['utilizador', 'user'], ['utilizadores', 'users'], ['cliente', 'customer'], ['clientes', 'customers'], ['pessoa', 'person'], ['pessoas', 'people'], ['mensagem', 'message'], ['mensagens', 'messages'], ['notificação', 'notification'], ['notificações', 'notifications'], ['alerta', 'alert'], ['alertas', 'alerts'], ['erro', 'error'], ['erros', 'errors'], ['sucesso', 'success'], ['sucessos', 'success'], ['progresso', 'progress'], ['progressos', 'progress'], ['passo', 'step'], ['passos', 'steps'], ['etapa', 'step'], ['etapas', 'steps'], ['página', 'page'], ['páginas', 'pages'], ['ecrã', 'screen'], ['ecrãs', 'screens'], ['cabeçalho', 'header'], ['cabeçalhos', 'headers'], ['rodapé', 'footer'], ['rodapés', 'footers'], ['painel', 'panel'], ['paineis', 'panels'], ['janela', 'modal'], ['janelas', 'modals'], ['lista', 'list'], ['listas', 'lists'], ['tabela', 'table'], ['tabelas', 'tables'], ['linha', 'row'], ['linhas', 'rows'], ['coluna', 'column'], ['colunas', 'columns'], ['célula', 'cell'], ['células', 'cells'], ['gráfico', 'chart'], ['gráficos', 'charts'], ['mapa', 'map'], ['mapas', 'maps'], ['montante', 'amount'], ['montantes', 'amounts'], ['valor', 'value'], ['valores', 'values'], ['moeda', 'currency'], ['moedas', 'currencies'], ['conta', 'account'], ['contas', 'accounts'], ['transferência', 'transfer'], ['transferências', 'transfers'], ['pagamento', 'payment'], ['pagamentos', 'payments'], ['detalhe', 'detail'], ['detalhes', 'details'], ['resumo', 'summary'], ['resumos', 'summaries'], ['categoria', 'category'], ['categorias', 'categories'], ['etiqueta', 'tag'], ['etiquetas', 'tags'], ['opção', 'option'], ['opções', 'options'], ['escolha', 'choice'], ['escolhas', 'choices'], ['resposta', 'answer'], ['respostas', 'answers'], ['pergunta', 'question'], ['perguntas', 'questions'], ['ajuda', 'help'], ['ajudas', 'help'], ['dica', 'tooltip'], ['dicas', 'tooltips'], ['explicação', 'explanation'], ['explicações', 'explanations'], ['ligação', 'link'], ['ligações', 'links'], ['endereço', 'address'], ['endereços', 'addresses'], ['grupo', 'group'], ['grupos', 'groups'], ['secção', 'section'], ['secções', 'sections'], ['título', 'title'], ['títulos', 'titles'], ['descrição', 'description'], ['descrições', 'descriptions'], ['parágrafo', 'paragraph'], ['parágrafos', 'paragraphs'], ['canto', 'corner'], ['cantos', 'corners'], ['contorno', 'border'], ['contornos', 'borders'], ['margem', 'margin'], ['margens', 'margins'], ['produto', 'product'], ['produtos', 'products'], ['projeto', 'project'], ['projetos', 'projects'], ['equipa', 'team'], ['equipas', 'teams'], ['semana', 'week'], ['semanas', 'weeks'], ['mês', 'month'], ['mêses', 'months'], ['ano', 'year'], ['anos', 'years'], ['dia', 'day'], ['dias', 'days'], ['período', 'period'], ['períodos', 'periods'], ['intervalo', 'range'], ['intervalos', 'ranges'], ['formulário', 'form'], ['formulários', 'forms'], ['confirmação', 'confirmation'], ['confirmações', 'confirmations'], ['decisão', 'decision'], ['decisões', 'decisions'], ['saldo', 'balance'], ['saldos', 'balances'], ['logótipo', 'logo'], ['logótipos', 'logos'], ['navegação', 'navigation'], ['navegações', 'navigation'], ['seta', 'arrow'], ['setas', 'arrows'], ['calendário', 'calendar'], ['calendários', 'calendars'], ['telemóvel', 'phone'], ['telemóveis', 'phones'], ['computador', 'desktop'], ['computadores', 'desktop']].forEach(function (w) { if (!have[fold(w[0])]) { have[fold(w[0])] = 1; WORDS.push(w); } });
   })();
+  // The rest of what people say about a screen, one word for one word, only where nothing above has it already. They never
+  // decide whether a question is Portuguese: some of them are words in English too.
+  (function () {
+    var have = {}; WORDS.forEach(function (w) { have[fold(w[0])] = 1; });
+    ('numero de telefone=phone number|formato=format|dois=two|duas=two|tres=three|quatro=four|cinco=five|ter=have|ler=read|le=reads|ver=see|ve=sees|por num=put in|dizer=say|diz=says|dar=give|da-me=give me|vir=come|ir=go|vai=goes|formatos=formats|numero=number|numeros=numbers|telemovel=phone|hora=time|horas=time|montante=amount|' +
+      'montantes=amounts|quantia=amount|valor=value|valores=values|moeda=currency|moedas=currencies|noutra=in another|' +
+      'noutro=in another|noutras=in other|noutros=in other|outra=another|outro=another|outras=other|outros=other|' +
+      'converter=convert|conversao=conversion|conta=account|contas=accounts|cartao=card|cartoes=cards|saldo=balance|' +
+      'saldos=balances|transferencia=transfer|transferencias=transfers|pagamento=payment|pagamentos=payments|' +
+      'beneficiario=beneficiary|cliente=customer|clientes=customers|utilizador=user|utilizadores=users|pessoa=person|' +
+      'pessoas=people|morada=address|moradas=addresses|palavra=word|palavras=words|palavra-passe=password|senha=password|' +
+      'campo=field|campos=fields|formulario=form|formularios=forms|ecra=screen|ecras=screens|linha=row|linhas=rows|' +
+      'coluna=column|colunas=columns|celula=cell|celulas=cells|cabecalho=header|cabecalhos=headers|rodape=footer|titulo=title|' +
+      'titulos=titles|subtitulo=subtitle|etiqueta=label|etiquetas=labels|rotulo=label|rotulos=labels|texto=text|textos=texts|' +
+      'mensagem=message|mensagens=messages|aviso=warning|avisos=warnings|sucesso=success|dica=hint|dicas=hints|imagem=image|' +
+      'imagens=images|ilustracao=illustration|fundo=background|contorno=border|borda=border|sombra=shadow|sombras=shadows|' +
+      'canto=corner|cantos=corners|espaco=space|margem=margin|margens=margins|largura=width|altura=height|letra=font|' +
+      'tipografia=typography|peso=weight|negrito=bold|escolha=choice|marcado=checked|marcada=checked|desligado=off|' +
+      'desligada=off|ligado=on|ligada=on|ativo=active|ativa=active|inativo=inactive|inativa=inactive|desativado=disabled|' +
+      'desativada=disabled|desativados=disabled|bloqueado=locked|bloqueada=locked|escondido=hidden|escondida=hidden|' +
+      'oculto=hidden|oculta=hidden|visivel=visible|visiveis=visible|opcional=optional|opcionais=optional|cheio=full|' +
+      'cheia=full|clicavel=clickable|clicaveis=clickable|arrastar=drag|deslizar=swipe|imprimir=print|copiar=copy|colar=paste|' +
+      'gravar=save|cancelar=cancel|confirmacao=confirmation|aprovar=approve|aprovado=approved|aprovada=approved|' +
+      'aprovados=approved|recusar=reject|recusado=rejected|recusada=rejected|rejeitado=rejected|rejeitada=rejected|' +
+      'pendente=pending|pendentes=pending|concluido=completed|concluida=completed|etapa=step|etapas=steps|progresso=progress|' +
+      'percentagem=percentage|grafico=chart|graficos=charts|navegacao=navigation|aba=tab|abas=tabs|janela=window|' +
+      'janelas=windows|painel=panel|paineis=panels|lateral=side|cima=top|topo=top|baixo=bottom|esquerda=left|direita=right|' +
+      'centro=center|meio=middle|fora=outside|entre=between|perto=near|lado=side|ao lado de=next to|lado a lado=side by side|' +
+      'mais do que um=more than one|mais do que uma=more than one|mais de um=more than one|mais de uma=more than one|' +
+      'ao mesmo tempo=at the same time|de uma vez=at once|varias=several|varios=several|muitas=many|muitos=many|poucos=few|' +
+      'poucas=few|cada=each|ambos=both|ambas=both|mesmo=same|mesma=same|diferente=different|diferentes=different|' +
+      'parecido=similar|parecida=similar|parecidos=similar|maior=larger|menor=smaller|minimo=minimum|minima=minimum|' +
+      'maximo=maximum|maxima=maximum|limite=limit|limites=limits|caracteres=characters|maiuscula=capital letter|' +
+      'maiusculas=capital letters|minusculas=lowercase|minuscula=lowercase|pontuacao=punctuation|ponto final=full stop|' +
+      'abreviatura=abbreviation|abreviaturas=abbreviations|abreviar=abbreviate|sigla=acronym|siglas=acronyms|frase=sentence|' +
+      'frases=sentences|tom=tone|linguagem=language|lingua=language|idioma=language|idiomas=languages|traduzir=translate|' +
+      'traducao=translation|traducoes=translations|acessivel=accessible|acessiveis=accessible|leitor de ecra=screen reader|' +
+      'leitores de ecra=screen readers|foco=focus|toque=touch|rato=mouse|aparecer=appear|aparece=appears|aparecem=appear|' +
+      'desaparecer=disappear|desaparece=disappears|desaparecem=disappear|demora=takes|demorar=take|segundo=second|' +
+      'segundos=seconds|animacao=animation|animacoes=animations|transicao=transition|transicoes=transitions|rapido=fast|' +
+      'rapida=fast|lento=slow|lenta=slow|fica=stays|ficam=stay|ficar=stay|seguir=follow|segue=follows|seguinte=next|' +
+      'seguintes=next|proximo=next|proxima=next|anterior=previous|anteriores=previous|primeiro=first|primeira=first|' +
+      'recente=recent|recentes=recent|antigo=old|antiga=old|antigos=old|antigas=old|a partir de=from|a partir do=from|' +
+      'a partir da=from|a partir dos=from|a partir das=from|feito=made|feita=made|feitos=made|feitas=made|construido=built|' +
+      'construida=built|construidos=built|construidas=built|construir=build|utilizado=used|utilizada=used|utilizados=used|' +
+      'utilizadas=used|utilizar=use|utilizacao=usage|utilizam=use|utiliza=uses|aplicacao=app|aplicacoes=apps|equipa=team|' +
+      'equipas=teams|decidido=decided|decidida=decided|decidiu=decided|decidimos=we decided|boas praticas=best practices|' +
+      'boa pratica=best practice|evitar=avoid|nunca=never|sempre=always|precisa=needs|precisam=need|precisamos=we need|' +
+      'quero=i want|queremos=we want|gostava de=i want to|permite=allows|permitem=allow|permitir=allow|permitido=allowed|' +
+      'permitida=allowed|deixa=lets|aceita=accepts|aceitam=accept|aceitar=accept|aceite=accepted|aceites=accepted|' +
+      'suporta=supports|suportam=support|recebe=takes|emite=emits|chama-se=is called|chamado=called|chamada=called|' +
+      'significa=means|significado=meaning|instalacao=install|instalar=install|instalado=installed|instalada=installed|' +
+      'atualizado=up to date|atualizada=up to date|comando=command|comandos=commands|ficheiro=file|ficheiros=files|' +
+      'pasta=folder|pastas=folders|correr=run|corre=runs|corro=run|executar=run|executa=runs|verificacao=check|' +
+      'verificacoes=checks|testar=test|testa=tests|teste=test|testes=tests|comparar=compare|compara=compares|' +
+      'hiperligacao=link|hiperligacoes=links|sessao=session|carregamento=loading|a carregar=loading|espera=wait|esperar=wait|' +
+      'envio=upload|anexar=attach|anexo=attachment|anexos=attachments|descarregar=download|descarga=download|partilha=share|' +
+      'cidade=city|calendario=calendar|dia=day|dias=days|mes=month|meses=months|ano=year|anos=years|semana=week|semanas=weeks|' +
+      'hoje=today|ontem=yesterday|amanha=tomorrow|agora=now|intervalo=range|intervalos=ranges|periodo=period|digito=digit|' +
+      'digitos=digits|decimais=decimals|casas decimais=decimal places|simbolo=symbol|simbolos=symbols|em vez de=instead of|' +
+      'em vez do=instead of|em vez da=instead of|substituir=replace|substitui=replaces|substituto=replacement|grupo=group|' +
+      'grupos=groups|sitio=place|sitios=places|lugar=place|que tipo de=what kind of|tipo=type|tipos=types|exemplo=example|' +
+      'exemplos=examples|resumo=summary|resumir=summarize|destaque=highlight|destacar=highlight|realcar=highlight|' +
+      'notificacao=notification|notificacoes=notifications|alerta=alert|alertas=alerts|sensivel=sensitive|sensiveis=sensitive|' +
+      'mascarado=masked|mascarada=masked|mascarados=masked|so de leitura=read only|apenas de leitura=read only|' +
+      'apenas leitura=read only|editavel=edit|editaveis=edit|escrever=write|escrito=written|escrita=written|' +
+      'escritos=written|escritas=written|digitar=type|inserir=enter|preencher=fill in|preenchido=filled in|validar=validate|' +
+      'validacao=validation|validacoes=validations|varias linhas=multiple lines|uma so linha=single line|interruptor=switch|' +
+      'caixa=box|caixas=boxes|caixa de dialogo=dialog|pergunta=question|perguntas=questions|resposta=answer|respostas=answers|' +
+      'objetivo=purpose|proposito=purpose|motivo=reason|motivos=reasons|razao=reason|casos=cases|caso=case|situacao=situation|' +
+      'situacoes=situations|posicao=position|posicoes=positions|relacao=relation|elemento=element|elementos=elements|' +
+      'biblioteca=library|bibliotecas=libraries|consegue=can|conseguem=can|deve=should|devem=should|comentario=comment|' +
+      'comentarios=comments|arvore=tree|peca=piece|pecas=pieces|origem=source|melhor=best|possivel=possible|' +
+      'possiveis=possible|recomenda=recommends|recomendado=recommended|recomendada=recommended|recolhido=collapsed|' +
+      'recolhida=collapsed|expandido=expanded|expandida=expanded|alinhamento=alignment|alinhar=align|alinhado=aligned|' +
+      'agrupar=group|juntar=combine|separar=separate|repetir=repeat|repetido=repeated|telas=screens|seta=arrow|setas=arrows|' +
+      'barra=bar|barras=bars|barra lateral=sidebar|barra de progresso=progress bar|passo a passo=step by step|' +
+      'assistente=wizard|assinatura=signature|assinaturas=signatures|fotografia=photo|foto=photo|fotos=photos|avatar=avatar|' +
+      'bandeira=flag|bandeiras=flags|pais=country|paises=countries|preco=price|precos=prices|desconto=discount|total=total|' +
+      'soma=sum|juros=interest|taxa=rate|taxas=rates|emprestimo=loan|emprestimos=loans|credito=credit|debito=debit|' +
+      'poupanca=savings|movimento=transaction|movimentos=transactions|transacao=transaction|transacoes=transactions|' +
+      'operacao=operation|operacoes=operations|empresa=company|empresas=companies|documento=document|documentos=documents|' +
+      'recibo=receipt|recibos=receipts|comprovativo=receipt|fatura=invoice|faturas=invoices|sair=leave|entrar=sign in|' +
+      'registar=register|registo=record|registos=records|em ordem=fine|vezes=times|vez=time|coisa=thing|coisas=things|' +
+      'falta=missing|faltam=missing|partir=start').split('|').forEach(function (x) { var p = x.split('='); if (!have[p[0]]) { have[p[0]] = 1; WORDS.push(p); } });
+  })();
   var SORTED = WORDS.slice().sort(function (a, b) { return b[0].length - a[0].length; });
   function toEnglish(q) {
     q = turned(q);
@@ -202,6 +294,7 @@
     var put = function (src, pass) {
       SORTED.forEach(function (w) {
         var k = pass ? fold(w[0]) : w[0]; if (pass ? w[0] !== fold(w[0]) && w[0].length <= 2 : k === fold(k)) return;
+        if (src.indexOf(' ' + k + ' ') < 0) return;   // most words are not in the question
         src = src.replace(new RegExp('(\\s)' + esc(k) + '(?=\\s)', 'g'), '$1' + (w[1] ? '\u0001' + w[1].replace(/ /g, '\u0002') + '\u0001' : ''));
       });
       return src;
