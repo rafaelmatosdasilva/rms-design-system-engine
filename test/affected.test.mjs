@@ -76,6 +76,18 @@ test('the run before a push leaves the browser tests to GitHub, but for one the 
   assert.deepEqual(withoutBrowser(['a.test.mjs', 'b.test.mjs', 'c.test.mjs'], ['test/b.test.mjs'], texts), ['b.test.mjs', 'c.test.mjs']);
 });
 
+test('a test that drives Chrome through a module of the test folder is left to GitHub too', () => {
+  const text = {
+    'test/one.test.mjs': "import './suite.mjs';", 'test/suite.mjs': 'const chrome = findChrome();',
+    'test/two.test.mjs': "import '../lib/cdp.mjs';", 'lib/cdp.mjs': 'export function launchChrome() {}',
+  };
+  const texts = (p) => text[p] ?? '';
+  const closures = (p) => new Set([p, ...(p === 'test/one.test.mjs' ? ['test/suite.mjs'] : ['lib/cdp.mjs'])]);
+  // The engine's own code defines the browser calls, so reaching it is not driving Chrome.
+  assert.deepEqual(withoutBrowser(['one.test.mjs', 'two.test.mjs'], [], texts, closures), ['two.test.mjs']);
+  assert.deepEqual(withoutBrowser(['one.test.mjs', 'two.test.mjs'], ['test/one.test.mjs'], texts, closures), ['one.test.mjs', 'two.test.mjs']);
+});
+
 test('references and names are read as the code writes them', () => {
   assert.deepEqual(relativeRefs("import a from './a.mjs'; await import(\"../lib/b.mjs\"); const c = `./c.json`;"), ['./a.mjs', '../lib/b.mjs', './c.json']);
   assert.equal(names("join(ROOT, 'docs')", 'docs/setup.md'), true);
