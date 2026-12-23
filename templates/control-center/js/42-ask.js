@@ -894,7 +894,7 @@
     (c.a11yFindings || []).forEach(function (e) { if (e.plain || e.what) add('a11y', e.plain || e.what, esc(e.plain || e.what) + (e.todo ? ' ' + esc(e.todo) : '')); });
     (((c.a11y || {}).checked || {}).issues || []).forEach(function (e) { add('a11y', [e.title, e.kind, e.wcag, e.fix].concat(e.details || []).join(' '), esc(String(e.title || '').replace(/^./, function (x) { return x.toUpperCase(); })) + ': ' + esc((e.details || []).slice(0, 2).join(' · ')) + '. ' + esc(e.wcag || '') + '. ' + esc(e.fix || '')); });
     // What its page says beyond the usual parts, what Figma notes on it, and what the team decided about it
-    (L.sections || []).forEach(function (s) { textLines(s.text).forEach(function (t) { if (/\bcommit [0-9a-f]{7,}/i.test(t)) return; add('part', (s.title || '') + ' ' + t, inline(t)); }); });
+    (L.sections || []).forEach(function (s) { textLines(s.text).forEach(function (t) { add('part', (s.title || '') + ' ' + t, inline(t)); }); });
     ((c.guidance || {}).sections || []).forEach(function (s) { if (/intent layer/i.test(s.from || '')) return; (s.text || []).forEach(function (t) { add(/not/i.test(s.key) ? 'not' : 'use', t, inline(t)); }); });
     ((c.partOf || {}).docs || []).forEach(function (t) { if (String(t).length >= 12) add(/^(do not|don't|never|as a replacement)/i.test(t) ? 'not' : 'part', t, inline(t)); });
     (c.annotations || []).forEach(function (t) { t = typeof t === 'string' ? t : t && t.text || ''; if (t) add('part', t, inline(t)); });
@@ -905,7 +905,7 @@
     ((D.motion || {}).transitions || []).forEach(function (m) { if (m.component === name && m.ms != null) add('motion', m.change + ' ' + m.trigger + ' animation transition duration ms ' + m.easing, pillLink(name) + ' moves from ' + esc(m.change) + ' on ' + esc(m.trigger) + ' in ' + code(m.ms + 'ms') + (m.easing ? ', ' + esc(m.easing) : '') + (m.code ? '. The code ' + esc(m.code) : '') + '.'); });
     (((D.construction || {}).rules) || []).forEach(function (u) { (u.toFix || []).forEach(function (x) { if (x.component === name) add('differ', u.says + ' ' + x.value, esc(u.says) + ': not on ' + pillLink(name) + '. ' + esc((x.fix || {}).say || '')); }); });
     if (c.contract && (c.contract.props || []).length) add('contract', 'contract props ' + c.contract.props.join(' '), 'The contract of ' + pillLink(name) + ' holds ' + c.contract.props.length + ' props: ' + c.contract.props.map(code).join(', ') + '.' + (c.contract.href ? ' <a href="' + esc(c.contract.href) + '" target="_blank" rel="noopener">Open the contract</a>' : ''));
-    var had = Object.create(null); return out.filter(function (x) { var k2 = x.k + String(x.text).toLowerCase().replace(/\W+/g, ''); if (had[k2]) return false; had[k2] = 1; return true; });
+    var had = Object.create(null); return out.filter(function (x) { if (x.k !== 'change' && /\bcommit `?[0-9a-f]{7,}/i.test(x.text)) return false; var k2 = x.k + String(x.text).toLowerCase().replace(/\W+/g, ''); if (had[k2]) return false; had[k2] = 1; return true; });
   }
   function textLines(t) {
     return String(t || '').replace(/```[\s\S]*?(```|$)/g, '\n').split('\n').map(function (l) { return /^\s*#{1,6}\s|^\s*\|?[\s:|-]+\|?\s*$|\*\*draft/i.test(l) ? '' : (/^\s*\|.*\|\s*$/.test(l) ? l.split('|').map(function (x) { return x.trim(); }).filter(Boolean).join(': ') : l).replace(/^\s*(?:[-*+]|\d+\.)\s+/, '').trim(); }).filter(function (l) { return l.length >= 12; }).map(function (l) { return l.length > 420 ? l.slice(0, 420).replace(/\s+\S*$/, '') + '…' : l; });
@@ -1328,7 +1328,7 @@
     var c = compByName(name); if (!c || PASTISH.test(q)) return '';
     var P = askParts(q), ownW = Object.create(null); splitName(name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').forEach(function (w) { ownW[stemW(w)] = 1; });
     var us = P.units.filter(function (u) { return u.w > 0 && !u.own && !u.stems.every(function (s) { return ownW[s]; }); }); if (us.length < 2) return '';
-    var facts = factsOf(name).filter(function (x) { return x.k !== 'change' && x.k !== 'contract' && !/\bcommit [0-9a-f]{7,}/i.test(x.text); }), pur = (c.intentLayer || {}).purpose; if (pur) facts.push({ k: 'purpose', text: String(pur), html: inline(String(pur)) }); if (!/\b(figma|layers?|structure|tokens?|variables?)\b/i.test(q)) facts = facts.filter(function (x) { return !/^.{0,48}\b(token descriptions|figma structure)\b/i.test(x.text); }); if (!facts.length) return '';
+    var facts = factsOf(name).filter(function (x) { return x.k !== 'change' && x.k !== 'contract' && !/\bcommit `?[0-9a-f]{7,}/i.test(x.text); }), pur = (c.intentLayer || {}).purpose; if (pur) facts.push({ k: 'purpose', text: String(pur), html: inline(String(pur)) }); if (!/\b(figma|layers?|structure|tokens?|variables?)\b/i.test(q)) facts = facts.filter(function (x) { return !/^.{0,48}\b(token descriptions|figma structure)\b/i.test(x.text); }); if (!facts.length) return '';
     facts.forEach(function (x) { x.ev = saidIn(x.text); });
     var vb = (String(q).match(VERBQ) || [])[1], vs = vb && vb.length > 3 ? stemW(vb.toLowerCase()) : '', verbal = vs ? facts.filter(function (x) { return x.k !== 'purpose' && x.ev.stems[vs]; }) : []; if (verbal.length) facts = verbal;
     us.forEach(function (u) { var df = facts.filter(function (x) { return coveredBy(u, x.ev) > 0; }).length; u.wc = u.w * (df ? Math.log(1.6 + facts.length / df) : 1.2); });
@@ -1399,7 +1399,7 @@
   // point clearly at one
   function describedAs(q) {
     if (ASKSFOR.test(q) || CHOOSY.test(q) || !/\b(which|what|how|when|who|why|can|does|do|is|are|should|may|will)\b/i.test(q) || /\b(tokens|components|variables|products|decisions|pages|modes|brands|versions)\b/i.test(q) || /^\s*what('?s| is| are)\b/i.test(q)) return ''; var nh = needHits(q), a = nh && nh.hits[0], b = nh && nh.hits[1];
-    return a && a.d && a.s >= 0.38 && a.s - (b ? b.s : 0) >= 0.095 ? a.d.name : '';
+    return a && a.d && a.s >= 0.38 && a.s - (b ? b.s : 0) >= 0.09 ? a.d.name : '';
   }
   // The line of a component's guidance, or of one of its family, that says the very words asked: a prop or a value the
   // question names ("its indeterminate state", "overlay", "icon size") has to be in it.
@@ -1414,7 +1414,7 @@
     var lead = saidIn(plainAnswer(html).slice(0, 220)); if (html && !/no (approved|written) guidance|^\s*About |in Figma and in the code|^Token descriptions|^Figma structure| has \S+ , an? (string|number|boolean|object|array|function)\b/.test(plainAnswer(html)) && key.every(function (u) { return coveredBy(u, lead); })) return '';
     var when = /\b(when|for|meant|turn(ed)? on)\b/i.test(q), no = /\b(not|never|avoid|can'?t|cannot)\b/i.test(q), rows = [];
     [c].concat(kin).map(function (x) { return x.name; }).forEach(function (n, i) { factsOf(n).forEach(function (x) {
-      if (!/^(use|not|rule|part)$/.test(x.k) || /^\W*(token descriptions|figma structure)|\bcommit [0-9a-f]{7,}/i.test(x.text)) return; var ev = saidIn(x.text), got = 0, all = 0, miss = false;
+      if (!/^(use|not|rule|part)$/.test(x.k) || /^\W*(token descriptions|figma structure)|\bcommit `?[0-9a-f]{7,}/i.test(x.text)) return; var ev = saidIn(x.text), got = 0, all = 0, miss = false;
       us.forEach(function (u) { var cv = coveredBy(u, ev) || (/^siz/.test(u.stems[0]) && SIZED.test(x.text) ? 1 : 0); all += u.w; got += u.w * cv; if (!cv && key.indexOf(u) >= 0) miss = true; });
       if (!miss) rows.push({ x: x, s: got / all * (i ? 0.93 : 1) * (when ? x.k !== 'not' && /\b(when|if|while)\b/i.test(x.text) ? 1.25 : 0.85 : 1) * (x.k === 'not' && !no ? 0.9 : 1) * (0.9 + 0.1 * Math.min(1, 14 / (ev.list.length || 1))), n: n });
     }); });
