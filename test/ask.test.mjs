@@ -263,6 +263,22 @@ test('in a built control center: Ask is in the search, and answers what people a
       await load(); await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
     });
 
+    // The panel keeps only what is marked as part of the answer: the count stood alone, its names left out.
+    await t.test('"what is X built from" in the box names each one, and says why when the list may be short', async () => {
+      const grid = FJORD.components.find((x) => x.name === 'dataGrid');
+      const shown = async (more) => ev(`(async () => { Object.assign(CC_DATA.components.find((x) => x.name === 'dataGrid'), ${asCode(more)});
+        await CC_ASK._ready(); CC_ASK._reset(); CC_ASK.ask('What is dataGrid built from?');
+        for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+        const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
+        return { names: [...a.querySelectorAll('.cc-ask-pills > *')].map((x) => x.textContent), text: a.textContent }; })()`);
+      const whole = await shown({}), part = await shown({ usesUnread: 'its template was not found' }), none = await shown({ uses: [], usesUnread: 'its template was not found' });
+      assert.deepEqual(whole.names, grid.uses.map((u) => u.name ?? u));
+      assert.ok(!/There may be more/.test(whole.text));
+      assert.deepEqual(part.names, whole.names); assert.match(part.text, /There may be more: its template was not found\./);
+      assert.match(none.text, /what it is built from is not known\.Why: its template was not found\./);
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(FJORD)}; })()`);
+    });
+
     // "How do I use X?" asked in the box: where to use it and where not stay under the title, as the box shows them, never
     // the title alone (16 December 2026: the display kept only the title).
     await t.test('"how do I use X" in the box says where to use it and where not, not the title alone', async () => {
