@@ -935,9 +935,13 @@
       }
       return out + from(c, section);
     }
-    if (has(q, /\bmade of\b|\bcompos|\binside\b|\bcontains?\b|\buses which\b|\bbuilt from\b/)) {
-      section = 'What it is used in';
-      var u = c.bullets('What it is used in');
+    // "Which components are built from X?" asks for the ones that hold it, never for what it holds.
+    var holdIt = has(q, /^\s*(what|which)(\s+(other|system))?(\s+(components?|parts?|things?))?(\s+(is|are|gets?))?\s+(built|made|composed)\s+(from|of|with|out of)\s+\w/i);
+    if (!holdIt && has(q, /\bmade of\b|\bcompos|\binside\b|\bcontains?\b|\buses which\b|\bbuilt from\b/)) {
+      section = 'What it is built from';
+      // Asked of the page's own data, never of the file's heading: a page built before 23 December 2026 lists the same
+      // components under another heading, and one opened from disk has no file to read.
+      var u = (comp.uses || []).map(function (x) { return x && typeof x === 'object' ? x.name : x; }).filter(Boolean);
       out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : ' is built from none of the system’s components.') + '</p>';
       if (u.length) out += '<div class="cc-ask-pills">' + u.map(pillLink).join('') + '</div>';
       return out + from(c, section);
@@ -954,7 +958,7 @@
     // a question nobody asked (the owner's, 15 December 2026).
     var usesOf = (comp.usage || []), ctrls = (comp.controls || []), ownT = (comp.allTokens || comp.tokens || []);
     // How much it is used, and where: the products whose code has it, and the components built from it.
-    if (has(q, /\b(instances?|used|usage|uses|who uses|appears?|appear in|how many times|how often|depends? on|depend|rely|relies|breaks? if|delete|remove|risky|risk of|affects?|impact)\b/) && !has(q, /\bhow (do|should) i use\b|\bwhen (to|should)\b|\bnot to use\b/)) {
+    if (holdIt || has(q, /\b(instances?|used|usage|uses|who uses|appears?|appear in|how many times|how often|depends? on|depend|rely|relies|breaks? if|delete|remove|risky|risk of|affects?|impact)\b/) && !has(q, /\bhow (do|should) i use\b|\bwhen (to|should)\b|\bnot to use\b/)) {
       var inner = (D.components || []).filter(function (x) { return (x.uses || []).indexOf(c.name) >= 0; }).map(function (x) { return x.name; });
       var nProd = usesOf.length, nIn = inner.length;
       section = 'Where it is used';
