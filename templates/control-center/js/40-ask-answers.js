@@ -355,6 +355,7 @@
     },
     {
       q: ["how will i know if i am following the rules of my system", "am i following our rules", "how do i know we follow the rules", "how do i check my rules", "where are the rules"],
+      not: /\b(add|write|create|make) /i,
       a: "The Rules page shows each rule and how many components follow it.",
       more: ["While you work, each edit is checked as it is made, and again at each commit and pull request."]
     },
@@ -552,14 +553,14 @@
       link: D + "security.md#compliance"
     },
     {
-      q: ["how do I refresh from Figma even when the file has not changed", "force a refresh from Figma", "the Figma file did not change but I want to refresh anyway", "refresh the snapshots again without waiting", "it skips the refresh, how do I force it", "make it read Figma again"],
+      q: ["how do I refresh from Figma even when the file has not changed", "force a refresh from Figma", "the Figma file did not change but I want to refresh anyway", "refresh the snapshots again without waiting", "it skips the refresh, how do I force it", "make it read Figma again", "how do I force a new read of Figma"],
       need: /\b(anyway|forc\w*|again|skip\w*|(has|have|did|does|is|was) ?(not|n.?t) (been )?chang\w*|unchanged|even (if|when|though))\b/i,
       a: "Run FIGMA_REFRESH=force rms-design-system-engine. It reads Figma again even when the file has not changed.",
       more: ["Without it, a refresh is skipped while the file is the same as at the last complete one."],
       link: D + "setup.md#figma-quota"
     },
     {
-      q: ["what is the keyboard shortcut for search", "keyboard shortcut to open the search", "which keys open the search", "is there a shortcut for search", "search hotkey", "what key opens the search", "shortcut to search the control center"],
+      q: ["what is the keyboard shortcut for search", "keyboard shortcut to open the search", "which keys open the search", "is there a shortcut for search", "search hotkey", "how do i open search with keyboard", "what key opens the search", "shortcut to search the control center"],
       need: /^(?![\s\S]*\b(figma|sketch|photoshop|excel|vs ?code)\b)[\s\S]*\b(shortcuts?|hotkeys?|keys?|ctrl|cmd)\b/i,
       a: "Press /, or Ctrl K (Cmd K on a Mac). It opens the search from any page.",
       more: ["The whole control center is reachable without a pointer."],
@@ -629,6 +630,12 @@
       a: "Set DESIGN_SYSTEM_ENGINE_NO_COUNT=1 when you install. The install is then not counted, and is the same in every other way.",
       more: ["Counting is one anonymous download of a small public file, made once by the installer. It carries nothing about you or your project.", "An install on CI is never counted."],
       link: D + "security.md#counting-installs"
+    },
+    {
+      q: ['how do i add my own rule', 'how do i add a rule', 'how do we add our own rules', 'can i write my own rules', 'where do i write a rule', 'how do i create a new rule', 'can we add custom rules', 'how do i make the engine check our own rule'],
+      a: 'Write it as a line on the component’s page in your guidelines. The next build reads it.',
+      more: ['Mark it must and name exactly what it holds (“do not put a tile inside a panel”), and it becomes a check by itself. A looser rule, or one marked should, is asked about first.', 'The Rules page then shows it, with how many components follow it.'],
+      link: D + 'documentation.md#what-the-team-already-decided'
     }
   ];
 })();

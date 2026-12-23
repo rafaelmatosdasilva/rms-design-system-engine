@@ -639,6 +639,14 @@
    "absent",
    "not filled",
    "fallback"
+  ],
+  [
+   "accessible",
+   "assistive technology",
+   "assistive tech",
+   "screen reader",
+   "screen readers",
+   "blind users"
   ]
  ],
  "props": [

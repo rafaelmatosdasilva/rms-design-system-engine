@@ -2046,11 +2046,19 @@
    ],
    "ask": [
     "the payment went through",
-    "say that the request is done, on a page of its own"
+    "say that the request is done, on a page of its own",
+    "result screen shown after an operation",
+    "screen at the end of an operation",
+    "outcome of an operation on its own page",
+    "screen that tells how the operation went",
+    "final step of an operation"
    ],
    "pt": [
     "o pagamento foi feito",
-    "dizer que o pedido está concluído, numa página própria"
+    "dizer que o pedido está concluído, numa página própria",
+    "ecrã de resultado mostrado depois de uma operação",
+    "ecrã no fim de uma operação",
+    "ecrã que diz como correu a operação"
    ]
   },
   {
@@ -2075,6 +2083,71 @@
     "procurar e escolher mais do que um",
     "escrever para pesquisar e selecionar vários",
     "adicionar vários destinatários"
+   ]
+  },
+  {
+   "names": [
+    "text restricted field",
+    "restricted field",
+    "masked field",
+    "sensitive value"
+   ],
+   "ask": [
+    "hide a sensitive value until people ask to see it",
+    "masked value people can reveal",
+    "account number with hidden digits",
+    "show or hide a balance",
+    "private information shown only on request",
+    "value that stays hidden until someone chooses to see it",
+    "sensitive data people are not allowed to see",
+    "number that stays masked until it is revealed",
+    "reveal a masked number",
+    "hidden until the person asks to see it"
+   ],
+   "pt": [
+    "esconder um valor sensível até pedirem para o ver",
+    "valor mascarado que se pode revelar",
+    "número de conta com dígitos escondidos",
+    "mostrar ou esconder um saldo",
+    "informação privada mostrada só a pedido"
+   ]
+  },
+  {
+   "names": [
+    "modal link",
+    "link modal",
+    "share link"
+   ],
+   "ask": [
+    "share a link",
+    "window with a link people can copy",
+    "copy a link to send to someone",
+    "give people the address to share"
+   ],
+   "pt": [
+    "partilhar um link",
+    "janela com um link para copiar",
+    "copiar um link para enviar a alguém"
+   ]
+  },
+  {
+   "names": [
+    "card bank",
+    "bank card",
+    "credit card"
+   ],
+   "ask": [
+    "show a bank card with its number and balance",
+    "card number and balance",
+    "picture of a debit or credit card",
+    "the customer’s cards with their numbers",
+    "a card people pay with"
+   ],
+   "pt": [
+    "mostrar um cartão bancário com o número e o saldo",
+    "número do cartão e saldo",
+    "imagem de um cartão de débito ou crédito",
+    "os cartões do cliente com os números"
    ]
   }
  ]
