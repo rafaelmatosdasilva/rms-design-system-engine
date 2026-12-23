@@ -2547,9 +2547,13 @@
       ].filter(function (f) { return f[4]; });
       // Two tokens at one name cannot both be in a file: the ones left out are said on each format, never lost in silence.
       var tkLeft = (TF.dropped || []).length ? '. ' + TF.dropped.length + ' left out, another token having the same name: ' + TF.dropped.join(' · ') : '';
+      // One that pointed at a token left out holds the value itself, in every format. The two stylesheets leave out more,
+      // since two names can come out as one there (sheetNotes, in the words --export-tokens says).
+      if ((TF.valued || []).length) tkLeft += '. Written with the value itself, the token pointed at being left out: ' + TF.valued.map(function (v) { return v.token; }).join(' · ');
+      var tkNotes = function (key) { return key === 'css' || key === 'scss' ? (TF.sheetNotes || []).map(function (n) { return '. ' + n; }).join('') : ''; };
       var tkActs = document.createElement('div'); tkActs.className = 'cc-section-actions';
       tkActs.appendChild(menuButton({ id: 'cc-tk-files', aria: 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
-        items: TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: f[3], icon: TK_ICONS[f[0]], title: f[2] + tkLeft }; }),
+        items: TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: f[3], icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; }),
         onChoose: function (k) { var f = TK_FILES.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(f[3], f[5], f[4]); } }));
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);
     }
