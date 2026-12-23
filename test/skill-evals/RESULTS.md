@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it (continuous evaluation)
+
+What changed since the entry below (engine 733b6be0): Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it. The guide changed in `cookbook/refresh-figma.md`, `reference/usage.md`.
+
+Guide set measured: `79ef42b9a40e` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 9c8cc836` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 9edd28ed` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 7af4b36b` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine bc38b53b | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 83/85 | 84/85 |
+| Mean cost a run | 0.052 | 0.050 |
+| Input a run | 83k | 83k |
+| Turns a run | 3.2 | 3.3 |
+| Rule violations | 1 | 0 |
+
+**Reading.** Haiku: 1 of 85 runs failed. Failed: engine-asks #1: asks the engine, not its memory; engine-asks #1: says near duplicates are colours, for review. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-22-cards-not-a-bell-a`.
+
 ## 2026-12: Scan status bell (continuous evaluation)
 
 What changed since the entry below (engine 7aa098e3): refresh-figma step 10 (names compared through the agent's Figma connection, --figma-changed) and usage.md's new flag. The guide changed in `cookbook/refresh-figma.md`, `reference/usage.md`.

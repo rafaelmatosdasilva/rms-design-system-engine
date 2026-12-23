@@ -154,7 +154,8 @@
     // Read in the order a person meets them, never A to Z: what things are called, what a component takes, how it is
     // built, what it binds, what says what it is for.
     var AREA_ORDER = ['Naming', 'Properties', 'Structure', 'Tokens', 'Documentation'];
-    var ST = { fix: ['differs', 'Fix'], decide: ['figma', 'Decide'], notrun: ['figma', 'Not run'], rule: ['match', 'Done'] };
+    // Not run is grey, never Decide's amber: a check that has not run asks nothing of anyone yet (the owner's, 23 December 2026).
+    var ST = { fix: ['differs', 'Fix'], decide: ['figma', 'Decide'], notrun: ['none', 'Not run'], rule: ['match', 'Done'] };
     var ORDER = { fix: 0, decide: 1, notrun: 2, rule: 3 };
     // Where each rule is, and who fixes it, as the Status page's To do says it.
     var SIDE = { figma: 'Figma', code: 'Code' };   // where a rule was read from, as the column head and the crumbs say it
@@ -390,8 +391,8 @@
       // why, with the request the Figma card's button sends too (doneCard). Nothing else is known, so nothing else is said.
       if (r.status === 'notrun') {
         lead = '<p class="cc-il-line">' + esc('Read Figma again to run this check. It looks at ' + r.waits + ', which the last scan did not include.') + '</p>';
-        actions = '<div class="cc-il-group-actions" role="group" aria-label="Scan">' + copyAction('Send to your agent', ENGINE + ' refresh the Figma data', 'approve') + SAID + '</div>';
-        list = ''; see = ''; follow = 'Not run yet.';
+        actions = '<div class="cc-il-group-actions" role="group" aria-label="Scan">' + copyAction('Rescan with your agent', ENGINE + ' refresh the Figma data', 'approve') + SAID + '</div>';
+        list = ''; see = ''; follow = 'Not checked yet';
       }
       var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions, see ? { see: see } : null) + placesCard
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */

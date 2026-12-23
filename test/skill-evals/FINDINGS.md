@@ -8,6 +8,24 @@ Newest first.
 
 ---
 
+## A question about what the engine checks, answered from the gates reference without asking the engine
+
+**Found** 22 December 2026, in the two evaluations of the control center's out-of-date cards: `engine-asks` failed once in three runs each time ("asks the engine, not its memory" and "says near duplicates are colours, for review").
+
+**Evidence.**
+- The run that failed in the second evaluation (#1) never ran `--route`. It read `--reference gates` alone and answered that near duplicates are not flagged. The two runs that passed ran `--route` and then `--rules` with the question, which says near duplicates are colours, for review.
+- The first evaluation's failure (#2) was the same pair of checks, on the guide with the bell in it.
+- The same task passed 3 of 3 in every evaluation before these two.
+
+**Guesses ruled out.**
+- That the cards or the bell moved it: the guide lines this work changed are the Figma refresh recipe's step on `--figma-changed` and the reference's lines on when a source is out of date. Neither is on the way to a question about what the engine checks, and the failing run read neither.
+- That the guide stopped saying to route first: the main guide's first rule still sends every request through `--route`, and two of three runs in each evaluation followed it.
+
+**What changed.**
+- Nothing yet. One run in three skipping the first step, twice running, is worth watching: if `engine-asks` fails again on a branch that does not touch the guide, the main guide's routing rule is the place to look.
+
+---
+
 ## A page asked for in other words was built by hand beside the control center
 
 **Found** 18 December 2026, in a person's own session, not in a measured run: they asked the skill for a styleguide and ended with a page built by hand beside the control center. **Evidence.** The router sent "styleguide" to the control center, but not "style-guide", "storybook", "pattern library", "documentation site" or "documentação visual": those fell to a plain audit or to building from Figma, which name no page, so an agent made one itself. The guide only said that a request *naming* the control center gets it. **Ruled out.** That the router missed "styleguide" itself: it matched. **Changed.** One list of words (`CC_WORDS` in `lib/route.mjs`, #1089) reaches the control center for every phrasing above, its publish and its watch too. The guide now says any request for a page that shows the system gets it, whatever it is called, and never a page built by hand beside it. Measured 21 December 2026: 85/85 on Haiku. **Gap left.** No task yet measures such a request in other words: the router's tests hold the phrasings, the evaluation holds none.
