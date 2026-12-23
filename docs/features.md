@@ -19,7 +19,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Write component specs](#write-component-specs) | One contract per component, its props, states, tokens and decisions, that developers and AI agents build from without guessing. | Ready to use |
 | [Maintain usage guidelines](#maintain-usage-guidelines) | The intent layer, why each component exists and when to use it, kept current where your docs live, with drafts for the gaps. | Ready to use |
-| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, kept in your docs and shown where people and agents look. | Early development |
+| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, checked for being still true, followed and without contradiction, and shown where people and agents look. | Ready to use |
 
 ### Collaboration
 
@@ -329,7 +329,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 ## Record design decisions
 
-**Early development** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+**Ready to use** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
 
 [22 deterministic checks](documentation.md#what-it-checks)
 
@@ -342,6 +342,11 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Agents read every decision before they build.
 - A value with a recorded reason is held before an agent changes it: the hook shows the decisions that name it, its description in Figma and the last change to it, and the edit waits for your yes.
 - The reasons left in commits, merged pull requests, Figma comments and named Figma versions, each offered for you to accept as a decision, so what somebody once explained stops living only in the history.
+- Two decisions that contradict each other are shown together, for you to keep one or say that both hold.
+- A choice that Figma, the code or a product does not follow says where, with the change to make.
+- A reason with a number in it (a contrast, a size, a count of uses) is measured again, and says when it stopped being true.
+- A correction you keep says where it holds and where it does not, and one that asks the opposite of another is caught before either is used.
+- A decision that names nothing the engine can check says so, and is never guessed.
 
 ### What to ask
 
