@@ -468,7 +468,10 @@
     "from date and to date",
     "date range",
     "schedule for a day",
-    "when should it happen"
+    "when should it happen",
+    "pick a period with a first and a last day",
+    "choose a start and an end day",
+    "between two dates"
    ],
    "pt": [
     "escolher uma data",
@@ -809,7 +812,10 @@
     "spending by category",
     "percentages in a circle",
     "pie chart",
-    "donut"
+    "donut",
+    "how the total splits between categories",
+    "where the money goes",
+    "how a total is divided"
    ],
    "pt": [
     "partes de um todo em círculo",

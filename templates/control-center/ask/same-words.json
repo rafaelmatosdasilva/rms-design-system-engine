@@ -621,8 +621,7 @@
    "underneath",
    "below",
    "beside",
-   "above",
-   "where"
+   "above"
   ],
   [
    "max",
@@ -649,7 +648,9 @@
    "compact",
    "bigger",
    "smaller",
-   "dimension"
+   "dimension",
+   "heavy",
+   "weight"
   ],
   [
    "type",
@@ -947,6 +948,18 @@
   [
    "height",
    "tall"
+  ],
+  [
+   "cluster",
+   "group",
+   "grouped",
+   "groups"
+  ],
+  [
+   "radius",
+   "how close",
+   "distance",
+   "nearby"
   ]
  ]
 }
