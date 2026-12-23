@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Refresh Figma: checking whether Figma changed moves after the recipe's check, so its steps stay under the limit (continuous evaluation)
+
+What changed since the entry below (engine 4b0ca689): Refresh Figma: checking whether Figma changed moves after the recipe's check, so its steps stay under the limit. The guide changed in `cookbook/refresh-figma.md`.
+
+Guide set measured: only `cookbook/refresh-figma.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/refresh-figma.md 1ab66085`
+
+| Haiku, engine 557d5fa8 | Entry below | This version |
+|---|---|---|
+| The 2 guide tasks | 6/6 | 6/6 |
+| Mean cost a run | 0.062 | 0.055 |
+| Input a run | 71k | 92k |
+| Turns a run | 2.3 | 3.7 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 92k a run against 71k, in 3.7 turns against 2.3. no task changed state, and no run moved: the same result. Records: `records/2026-12-23-refresh-figma-checking-whether-figma`.
+
 ## 2026-12: Merge remote-tracking branch 'origin/main' into feat/scan-status-bell (continuous evaluation)
 
 What changed since the entry below (engine bc38b53b): Overrides: only the copies an advisory reaches move, never a copy it does not (#1121); test-tools: patched versions for what no update reaches (#1122); An edit held to what the request names (#1123); A failing colour is offered through a token and measured as it is drawn (#1127); A new component is held for a sign-off beside the system's components that overlap it and the states its kind owes (#1124); The team's own contract file held to a closed shape, every slip said with its path (#1128); Colours keep to their job in the code too, with places kept on purpose (#1129); Colours in every form, text over gradients and photos, and token files read as their formats say (#1130); A var() fallback is held to its token in every mode (#1125); A colour proposal tries the component's own, then semantic, then borrowed, then a raw colour, and a component binds no primitive unless its team says so (#1131); The published package read as a product receives it, and options typed wider than their code (#1132); A failing contrast pair shown before and after, its fix split between Figma and code (#1133); Built token files edited by hand: each value held to what its source gives (#1126); Rules: Not run is grey, its panel says Not checked yet and its button Rescan with your agent. The guide changed in `reference/config.md`, `reference/usage.md`.
