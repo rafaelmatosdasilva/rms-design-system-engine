@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { askData, askScript, askQuestions, sectionKey, MAINTAINER_DOCS, REACH_WORDS, REACH_HEADING } from '../lib/ask-data.mjs';
+import { askPages } from '../lib/ask-pages.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { machineFiles } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
@@ -315,6 +316,40 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.deepEqual(english.map((a) => `${a.q} → ${a.lead}`), []);
     });
 
+    // Every plain question a component's own data can answer is asked of every component, and answered about it.
+    await t.test('every question made from a component\'s own data has an answer about that component', async () => {
+      const made = await ev(`(async () => { await CC_ASK._ready(); return CC_DATA.components.flatMap((c) => CC_ASK._questionsOf(c.name).map((x) => ({ name: c.name, id: x.id, en: x.q, pt: x.pt }))); })()`);
+      assert.ok(made.length > FJORD.components.length * 4, `several questions a component (${made.length})`);
+      for (const lang of ['en', 'pt']) {
+        const res = await answers(made.map((x) => x[lang]));
+        const bad = res.filter((a, i) => a.none || (!/^(purpose|when)$/.test(made[i].id) && !a.text.toLowerCase().includes(made[i].name.toLowerCase())));
+        assert.deepEqual(bad.map((a) => `${a.q} → ${a.text.slice(0, 140)}`), []);
+      }
+    });
+
+    // What is offered while a person types: plain questions about the component they name, each asked as it is written.
+    await t.test('typing offers up to four questions, each with an answer, asked with one click', async () => {
+      const typed = async (text) => ev(`(async () => { await CC_ASK._ready(); const q = document.querySelector('#cc-search input'); q.focus(); q.value = ${asCode(text)}; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
+        const rows = [...document.querySelectorAll('#cc-results .cc-ask-row')]; return { first: rows[0] ? rows[0].className : '', offered: rows.slice(1).map((x) => x.dataset.askText) }; })()`);
+      const en = await typed('when should i use actionB'), pt = await typed('quando devo usar o actionB'), none = await typed('zzqx');
+      assert.equal(en.first, 'cc-ask-row', 'asking what was typed stays first');
+      assert.ok(en.offered.length > 0 && en.offered.length <= 4 && en.offered[0].includes('actionButton'), en.offered.join(' | '));
+      assert.ok(pt.offered.length > 0 && /^Quando/.test(pt.offered[0]), 'in Portuguese: ' + pt.offered.join(' | '));
+      assert.deepEqual(none.offered, [], 'nothing is offered for a name the system does not have');
+      assert.deepEqual((await answers([...en.offered, ...pt.offered])).filter((a) => a.none).map((a) => a.q), []);
+      const asked = await ev(`(async () => { const q = document.querySelector('#cc-search input'); q.value = 'when should i use actionB'; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
+        const b = document.querySelector('#cc-results .cc-ask-sugg'), t = b.dataset.askText; b.click(); for (let i = 0; i < 60 && !document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+        const text = document.querySelector('.cc-ask.is-open').innerText; document.querySelector('.cc-ask.is-open .cc-ask-close, .cc-ask.is-open [data-ask-close]')?.click(); return { t, text }; })()`);
+      assert.ok(asked.text.includes(asked.t), 'the question it wrote is the one asked: ' + asked.text.slice(0, 200));
+    });
+
+    // The guidance of no one component (writing, loading, colours), told with the page it stands on.
+    await t.test('a rule written on no component\'s page is told, with where it stands', async () => {
+      const [a, b] = await answers(['how should an invoice number be separated in tables', 'which rule covers lighthouse opening hours']);
+      assert.ok(!a.none && /thin space/.test(a.text) && /Writing/.test(a.text), a.text.slice(0, 240));
+      assert.ok(b.none, 'a rule nobody wrote is not made up: ' + b.text.slice(0, 200));
+    });
+
     // One question said in other words, in another order, with a slip or in Portuguese has one answer.
     await t.test('the same question said another way names the same facts', async () => {
       const SAME = [
@@ -425,5 +460,26 @@ test('in a built control center: Ask is in the search, and answers what people a
   } finally {
     c.kill();
     srv.close();
+  }
+});
+
+test('the guidance of no one component: approved lines only, with no drafts and no code', () => {
+  const page = (over) => ({ kind: 'entry', layer: 'patterns', name: 'Writing', file: 'writing.json', url: 'https://example.com/writing', purpose: ['Keep the product\u2019s words clear and short.'], whenToUse: [], whenNotToUse: [], mistakes: ['Do not use title case for labels.'], limitations: [], rules: [{ text: 'End every sentence with a full stop.', level: 'should' }], sections: [{ title: 'Numbers', text: '- Separate thousands with a thin space.\n- **Draft:** Never write numbers as words.\n```html\n<b>1 000 000</b>\n```' }], facts: [], ...over });
+  const own = page({ layer: 'components', name: 'actionButton', kind: 'component' });
+  const got = askPages({ entities: [page(), own, page({ kind: 'token', name: '--fj-gap' })], _source: {} }, { taken: new Set([own]) });
+  assert.deepEqual(got.map((p) => p.name), ['Writing'], 'neither a component\u2019s page nor a token');
+  const lines = got[0].lines.map((l) => l[2]).join('\n');
+  for (const said of ['clear and short', 'title case', 'full stop', 'thin space']) assert.ok(lines.includes(said), said);
+  assert.doesNotMatch(lines, /Draft|numbers as words|<b>/);
+  assert.deepEqual(askPages(null), []);
+});
+
+test('the words that mean the same: plain, lower case, and never twice in one group', () => {
+  const { groups } = JSON.parse(read('templates/control-center/ask/same-words.json'));
+  assert.ok(groups.length > 40);
+  for (const g of groups) {
+    assert.ok(g.length > 1, g.join());
+    assert.equal(new Set(g).size, g.length, `said twice: ${g.join(', ')}`);
+    for (const w of g) assert.match(w, /^[a-z0-9][a-z0-9 -]*$/, w);
   }
 });

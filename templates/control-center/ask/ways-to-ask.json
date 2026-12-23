@@ -19,7 +19,11 @@
     "show me everything X accepts",
     "what goes into X",
     "X api",
-    "what inputs does X take"
+    "what inputs does X take",
+    "how do i set up X",
+    "X settings",
+    "what do i set on X",
+    "which knobs does X have"
    ],
    "pt": [
     "que props tem o X",
@@ -76,7 +80,11 @@
     "what do i listen to when somebody closes X",
     "what event does X emit when it changes",
     "which event tells me X was closed",
-    "event when the user picks something in X"
+    "event when the user picks something in X",
+    "what fires when something happens in X",
+    "X tells me when what happens",
+    "which event should i listen to on X",
+    "X what does it emit"
    ],
    "pt": [
     "que eventos emite o X",
@@ -134,7 +142,18 @@
     "what is baked into X",
     "which parts make up X",
     "what else is inside X",
-    "the building blocks of X"
+    "the building blocks of X",
+    "X is put together with what",
+    "which pieces are in X",
+    "X has a button in it which one",
+    "X which ds pieces are in there",
+    "what do we need to build X",
+    "which building blocks does X rely on",
+    "X comes with which parts",
+    "X consists of what",
+    "parts of X",
+    "what is X put together from",
+    "X pieces"
    ],
    "pt": [
     "de que é feito o X",
@@ -145,7 +164,12 @@
     "do que é composto o X",
     "quais são as partes do X",
     "que partes tem o X",
-    "o que está dentro do X"
+    "o que está dentro do X",
+    "que peças traz o X",
+    "X é feito de quê",
+    "de que é composto o X",
+    "peças do X",
+    "partes do X"
    ]
   },
   {
@@ -180,7 +204,20 @@
     "who is pulling in X",
     "what breaks when X changes",
     "which components rely on X",
-    "who has X inside"
+    "who has X inside",
+    "if i swap out X which components notice",
+    "who notices if X changes",
+    "what is affected by a change to X",
+    "if we remove X what stops working",
+    "what would a new X reach",
+    "where does X show up",
+    "does X appear inside another component",
+    "which ones are built on X",
+    "blast radius of X",
+    "going to change X what else gets hit",
+    "if we redesign X which component feels it",
+    "X lives where",
+    "what else moves when X changes"
    ],
    "pt": [
     "que componentes usam o X",
@@ -193,7 +230,10 @@
     "em que componentes aparece o X",
     "que componentes incluem o X",
     "quem depende do X",
-    "quem leva com a mudança se eu mexer no X"
+    "quem leva com a mudança se eu mexer no X",
+    "quem é afetado se o X mudar",
+    "onde é que o X aparece",
+    "o que parte se eu mexer no X"
    ]
   },
   {
@@ -236,7 +276,11 @@
     "X when is it legit",
     "X when is it ok",
     "when does X make sense",
-    "is X right for this"
+    "is X right for this",
+    "X when do i reach for it",
+    "when is X the right button",
+    "in which situations does X fit",
+    "X good for what"
    ],
    "pt": [
     "quando devo usar o X",
@@ -273,7 +317,12 @@
     "when is X the wrong call",
     "X when is it wrong",
     "where should X never go",
-    "when is X the wrong choice"
+    "when is X the wrong choice",
+    "X where does it not belong",
+    "X when should we skip it",
+    "situations where X is not appropriate",
+    "X no go cases",
+    "what is X not good for"
    ],
    "pt": [
     "quando não devo usar o X",
@@ -386,7 +435,12 @@
     "X changes",
     "what have they done to X",
     "when was the last time X was touched",
-    "did anything change in X"
+    "did anything change in X",
+    "X what was done lately",
+    "latest news on X",
+    "what happened to X recently",
+    "X most recent commit",
+    "who touched X last"
    ],
    "pt": [
     "qual foi a última alteração ao X",
@@ -397,7 +451,8 @@
     "quem foi a última pessoa a mexer no X",
     "há novidades no X",
     "quando foi alterado o X",
-    "quando é que mexeram no X pela última vez"
+    "quando é que mexeram no X pela última vez",
+    "o que mudou por último no X"
    ]
   },
   {
@@ -416,7 +471,9 @@
     "X parity",
     "does the code of X follow the design",
     "is X correct compared to figma",
-    "how many mismatches does X have"
+    "how many mismatches does X have",
+    "figma says one thing and code another on X",
+    "X figma versus code"
    ],
    "pt": [
     "o X está igual ao figma",
@@ -449,7 +506,12 @@
     "anything wrong a11y wise with X",
     "is X ok for accessibility",
     "X accessibility trouble",
-    "does X have open accessibility findings"
+    "does X have open accessibility findings",
+    "can you use X with the keyboard whats the problem",
+    "X contrast problem",
+    "is X readable",
+    "what fails accessibility on X",
+    "X screen reader trouble"
    ],
    "pt": [
     "que problemas de acessibilidade tem o X",
@@ -517,7 +579,12 @@
     "how does X differ from Y",
     "X and Y are they not the same",
     "what sets X apart from Y",
-    "X against Y"
+    "X against Y",
+    "X vs Y when which",
+    "X or Y what is the difference",
+    "how do X and Y differ in purpose",
+    "choose between X and Y",
+    "X compared with Y"
    ],
    "pt": [
     "qual é a diferença entre o X e o Y",
@@ -526,7 +593,9 @@
     "quando uso o X e quando uso o Y",
     "uso o X ou o Y",
     "quando devo usar o X em vez do Y",
-    "o que distingue o X do Y"
+    "o que distingue o X do Y",
+    "X ou Y qual uso",
+    "quando X e quando Y"
    ]
   },
   {
@@ -582,7 +651,14 @@
     "what P comes in X",
     "P for X",
     "which P exist for X",
-    "X in which P"
+    "X in which P",
+    "what can P be on X",
+    "which P are available in X",
+    "what types of P can X render",
+    "X P options",
+    "P choices for X",
+    "possible P for X",
+    "allowed P in X"
    ],
    "pt": [
     "que P tem o X",
@@ -615,13 +691,21 @@
     "what P is X unless i change it",
     "what P does X get if we pass nothing",
     "X P if nobody sets it",
-    "by default which P is X"
+    "by default which P is X",
+    "X P starts at what",
+    "X P when i leave it empty",
+    "P on X if i do not touch it",
+    "what does X assume for P if i do not set one",
+    "out of the box P in X",
+    "which P do we get in X by default"
    ],
    "pt": [
     "qual é o P do X por omissão",
     "qual é o P por defeito do X",
     "que P tem o X se eu não disser nada",
-    "o P do X aparece por omissão"
+    "o P do X aparece por omissão",
+    "qual é o P do X se eu não disser nada",
+    "P do X por defeito"
    ]
   },
   {
@@ -902,13 +986,20 @@
     "which devices are supported",
     "at what width does it switch to tablet",
     "breakpoints of the system",
-    "does it work on small screens"
+    "does it work on small screens",
+    "tablet starts at how many px",
+    "at which widths does the design change from phone to tablet",
+    "desktop starts at what width",
+    "from what width is it a laptop",
+    "phone width in px"
    ],
    "pt": [
     "que breakpoints há",
     "o sistema suporta tablets",
     "funciona no telemóvel",
-    "que tamanhos de ecrã suportamos"
+    "que tamanhos de ecrã suportamos",
+    "a partir de que largura é tablet",
+    "largura do telemóvel no sistema"
    ]
   },
   {
@@ -990,7 +1081,16 @@
     "X came out when",
     "when did X land",
     "how old is X",
-    "when was X first released"
+    "when was X first released",
+    "X first showed up when",
+    "when did we get X",
+    "X since when do we have it",
+    "how long has X existed",
+    "X birth date",
+    "who did X",
+    "who made X",
+    "who built X",
+    "on what date did X arrive"
    ],
    "pt": [
     "quando foi criado o X",
@@ -998,7 +1098,9 @@
     "quando apareceu o X",
     "quando foi adicionado o X",
     "quem criou o X",
-    "há quanto tempo existe o X"
+    "há quanto tempo existe o X",
+    "quem fez o X",
+    "em que data foi acrescentado o X"
    ]
   },
   {
