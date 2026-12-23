@@ -482,7 +482,7 @@
       link: D + "setup.md#staying-up-to-date"
     },
     {
-      q: ["how do i install the engine", "how to install the engine", "how do i install it", "what is the install command", "how do i install it on a mac", "how do i install it on linux", "install command", "where do i download the engine"],
+      q: ["how do i install the engine", "how to install the engine", "how do i install it", "how do i get the engine installed on my machine", "how do i set the engine up on my computer", "what is the install command", "how do i install it on a mac", "how do i install it on linux", "install command", "where do i download the engine"],
       need: /\binstall\w*\b|\bdownload\w*\b/i,
       a: "Run the installer in a terminal. It needs Git and Node.js {{node}} or newer.",
       more: ["On a Mac or Linux: curl -fsSL https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/main/install.sh | bash", "On Windows, install from PowerShell instead.", "Then ask your agent to set up your project."],
@@ -594,7 +594,7 @@
       link: D + "setup.md#from-the-terminal"
     },
     {
-      q: ["does it test with voiceover", "can the engine check a component with a real screen reader", "does it test with nvda", "can it listen with a real screen reader", "does it use a real screen reader", "can it run voiceover on our components"],
+      q: ["does it test with voiceover", "does it work with voiceover", "can the engine check a component with a real screen reader", "does it test with nvda", "can it listen with a real screen reader", "does it use a real screen reader", "can it run voiceover on our components"],
       need: /\b(voiceover|nvda|jaws|real screen ?readers?|listen\w*)\b/i,
       a: "Yes, when you ask. VoiceOver on a Mac or NVDA on Windows is moved through each control of each component.",
       more: ["What it said is held against the name, role and states the browser gives.", "It is a measurement of one reader, shown on the 4.1.2 row."],

@@ -1539,7 +1539,8 @@
   }
   function answerPick(q0) {
     q0 = plainAsk1(q0);
-    var jq = String(q0).toLowerCase(); if (jobAsked(jq) && !ctx.engine && !/\b(differ\w*|issues?|tokens?|figma|props?)\b/.test(jq) && !compsNamed(q0).some(function (x) { return DOCS[x.c.name] && DOCS[x.c.name].forWhat; })) { var jr0 = rankComponents(q0); if (jr0.length && jr0[0].s >= 4) return whichAnswer(q0, jr0); }
+    // Whether something is being retired, and what to use in its place, is never a job to find a component for
+    var jq = String(q0).toLowerCase(); if (jobAsked(jq) && !ctx.engine && !retiredAnswer(jq, q0) && !/\b(differ\w*|issues?|tokens?|figma|props?)\b/.test(jq) && !compsNamed(q0).some(function (x) { return DOCS[x.c.name] && DOCS[x.c.name].forWhat; })) { var jr0 = rankComponents(q0); if (jr0.length && jr0[0].s >= 4) return whichAnswer(q0, jr0); }
     ctx.none = false;   // set where the data itself says nothing here knows: the docs are not asked to guess instead
     var html = answerCore(q0), lq = String(q0).toLowerCase();
     var guess = /won’t guess|don’t have a written answer/.test(html) || (/^(<p class="cc-ask-sub[^>]*>[\s\S]*?<\/p>)?<p class="cc-ask-lead">Use <a /.test(html) && !/\b(which|what) (component|one|button|card|input|field|chip|tab)\b|\bcomponents? (for|to)\b|\bshould i use\b|\bwhat do i use\b|\bshow\b|\bdisplay\b|\bpick\b|\bchoose\b/.test(lq));
@@ -1708,7 +1709,8 @@
           '<div class="cc-ask-pills cc-ask-key">' + readers2.map(pillLink).join('') + '</div>';
       }
     }
-    var ra = retiredAnswer(lqa, q); if (ra) return note + ra;
+    // Answered in one place, from the record: no reader after this one takes the question for another
+    var ra = retiredAnswer(lqa, q); if (ra) { ctx.written = ctx.exact = true; return note + ra; }
     var xa = extraAnswer(lqa, q); if (xa) return note + xa;
     var ct = countAnswer(lqa); if (ct) return note + ct;
     var df = dataFactAnswer(lqa, q); if (df) return note + df;
@@ -3615,21 +3617,38 @@
     DIDX = { items: items, df: df, N: items.length, avg: avg }; return DIDX;
   }
   // A written answer: said once by a person, checked against the docs. It wins when most of one of its questions is in what was asked.
+  // The names the written answers say (TypeScript, NVDA, llms.txt), and each answer's own words.
+  var WNAMES = null;
+  function writtenNames(list) {
+    if (WNAMES) return; WNAMES = Object.create(null);
+    list.forEach(function (e) {
+      var own = [e.a].concat(e.more || []).join(' . '); e.says = Object.create(null); e.asks = Object.create(null);
+      terms(phrases(e.q.join(' . '))).forEach(function (w) { e.asks[w] = 1; });
+      terms(phrases((own + ' . ' + e.q.join(' . ')).toLowerCase())).forEach(function (w) { e.says[w] = 1; });
+      (own.match(/\b\w*[A-Z]\w*[A-Z]\w*\b|\b[a-z]\w*\.[a-z]{2,4}\b/g) || []).forEach(function (n) { if (!/_/.test(n)) terms(n.toLowerCase()).forEach(function (w) { if (w.length > 2 && !/^(config|json|index|html|com|org|install|figma|txt)$/.test(w)) WNAMES[w] = 1; }); });
+    });
+  }
   function writtenAnswer(q, strict) {
-    var list = window.CC_ASK_ANSWERS || []; if (!list.length) return '';
+    var list = window.CC_ASK_ANSWERS || []; if (!list.length) return ''; writtenNames(list);
+    // A name in capitals is one word here ("TypeScript"), where a component's name is several
+    q = String(q).replace(/\b[A-Z]\w*[a-z][A-Z]\w*\b/g, function (n) { return WNAMES[n.toLowerCase()] ? n.toLowerCase() : n; });
     var qs = {}; terms(phrases(q)).forEach(function (w) { qs[w] = 1; });
     var best = null, howTo = /\bhow (do|can|should) (i|we)\b|\bhow to\b/i.test(q), WH = /\bwhere\b|\bwhich (folder|directory|file|path)\b|\bonde\b/i, asksWhere = WH.test(q);
     // A question that asks for the opposite (uninstall, undo, remove) never takes an answer written for the thing itself.
     var OPP = /\b(uninstall\w*|undo\w*|remov\w*|delet\w*|revert\w*|disabl\w*|stop\w*|prevent\w*|turn(ing)? off|switch(ing)? off|renam\w*)\b/i, opp = (q.match(OPP) || [])[0];
+    // A name the question says ("NVDA", "llms.txt") is answered by an answer that says it too, never by another that only
+    // shares its common words.
+    var said = Object.keys(qs).filter(function (w) { return WNAMES[w]; });
     list.forEach(function (e) {
       if (e.need && !e.need.test(q)) return;   // an answer only for questions that ask for that action
+      if (said.length && !said.some(function (w) { return e.says[w]; })) return;
       e.q.forEach(function (v) {
         if (opp && !OPP.test(v)) return;
         var vt = Array.from(new Set(terms(phrases(v)))).filter(function (w) { return !/^(engine|system|design|tool|it)$/.test(w); }); if (!vt.length || (vt.length === 1 && /^(check|work|run|use|find)$/.test(vt[0]) && Object.keys(qs).length > 1)) return;   // "check" alone never picks an answer either
-        var m = vt.filter(function (w) { return qs[w] && !/^(engine|system|design|tool|it)$/.test(w); }).length,   /* "engine" alone never picks an answer */ r = (vt.length >= 3 && m === vt.length - 1 ? 0.75 : m / vt.length) * (asksWhere && !WH.test(v) ? 0.8 : 1), bn = howTo === !!e.ask ? 1 : 0;
+        var nm = said.some(function (w) { return e.asks[w]; }) ? 1 : 0, m = vt.filter(function (w) { return qs[w] && !/^(engine|system|design|tool|it)$/.test(w); }).length,   /* "engine" alone never picks an answer */ r = (vt.length >= 3 && m === vt.length - 1 ? 0.75 : m / vt.length) * (asksWhere && !WH.test(v) ? 0.8 : 1), bn = howTo === !!e.ask ? 1 : 0;
         // A partial match gives way when the question has a subject of its own the answer never mentions ("a script", where the answer is about pushes).
         if (m < vt.length) { var own = e.own || (e.own = terms(phrases([e.a].concat(e.q, e.more || []).join(' ')))); if (Object.keys(qs).some(function (w) { return w.length >= 5 && own.indexOf(w) < 0 && /^(script|scripts|hook|hooks|webhook|webhooks|notes|sbom|playwright|installer|region|cache)$/.test(w); })) r = 0; }
-        if ((m >= 2 || (m === vt.length && Object.keys(qs).length <= 3)) && r >= 0.75 && (!best || r > best.r || (r === best.r && (m > best.m || (m === best.m && bn > best.bn))))) best = { e: e, r: r, m: m, bn: bn };
+        if ((m >= 2 || (m === vt.length && Object.keys(qs).length <= 3)) && r >= 0.75 && (!best || nm > best.nm || (nm === best.nm && (r > best.r || (r === best.r && (m > best.m || (m === best.m && bn > best.bn))))))) best = { e: e, r: r, m: m, bn: bn, nm: nm };
       });
     });
     // Asked in exactly a written answer's words: that answer, however common the words are
