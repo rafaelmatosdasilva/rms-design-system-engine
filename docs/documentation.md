@@ -654,7 +654,7 @@ A component with no page gives agents nothing to read. The engine ranks those co
 
 Some components exist only as pieces of another: a dropdown's row, a table's cell, a chart's legend. Figma and the code keep each one as a component, but nobody places one on its own. Listed beside the others, they read as more components to choose from, and each asks for documentation of its own.
 
-The engine finds them when two things agree. Either the name sits under the other's in Figma (`grid/Row`), or the name carries the other's and the other holds it. A part is shown inside its root, in a Parts area, and leaves the menu and the counts. Its documentation goes in the root's page, under Parts, one section per part, so it can say how that piece is used. Agents are told to place the root.
+The engine finds them when two things agree. Either the name sits under the other's in Figma (`grid/Row`), or the name carries the other's and the other holds it. One that components across the system hold is a component of its own, whatever its name begins with. A part is shown inside its root, in a Parts area, and leaves the menu and the counts. Its documentation goes in the root's page, under Parts, one section per part, so it can say how that piece is used. Agents are told to place the root.
 
 When only one thing agrees, the engine asks instead of guessing: a card on the component with an answer to send to your agent. [Tell Claude](features.md#maintain-usage-guidelines) and it records the answer in your intent layer, so it is never asked again.
 

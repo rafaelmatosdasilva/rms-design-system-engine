@@ -29,6 +29,13 @@ test('a system named by its tags: x-list-row is x-list\'s part, and the prefix e
   assert.deepEqual([joined['data-table-row']?.root, joined['tile_list_row']?.root], ['data-table-head', 'tile_list'], 'no shared prefix: every word counts, however the name joins them');
 });
 
+test('one that components all over the system hold is a component of its own, whatever its name begins with', () => {
+  const names = ['tile', 'tileMark', 'card', 'chip', 'field', 'menu', 'tab'];
+  const held = (by) => partsOf({ names, uses: Object.fromEntries(by.map((n) => [n, ['tileMark']])) });
+  assert.deepEqual(held(['tile', 'card', 'chip', 'field', 'menu']), { partOf: {}, partsByRoot: {}, questions: [] });
+  assert.equal(held(['tile', 'card', 'chip']).partOf.tileMark.root, 'tile', 'one or two others change nothing');
+});
+
 test('never from one thing alone: a shared first word, nesting alone or a group of it are components', () => {
   const { partOf } = partsOf({ names: NAMES, uses: USES });
   assert.equal(partOf.buttonQuiet, undefined, 'button alone is no stem: buttonPromo holding it makes nothing');

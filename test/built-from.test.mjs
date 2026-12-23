@@ -2,17 +2,17 @@
 // Lit and a plain custom element, nothing counted that places nothing, and a gap said where a file cannot be read whole.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { builtFromReader, builtFromAll, namesPlaced, classesDrawn, codeOf } from '../lib/built-from.mjs';
 import { SYSTEMS, vue, lit, ng } from './fixtures/built-from.mjs';
+import { tempDir } from './helpers.mjs';
 
 const stem = (f) => f.split('/').pop().replace(/(\.component)?\.\w+$/, '');
 // files: { path: text } · names: { path: name } where a file's name is not the component's, or null for one the system
 // does not list. → (name) => { uses, unread }
 const project = (files) => {
-  const dir = mkdtempSync(join(tmpdir(), 'built-from-'));
+  const dir = tempDir('built-from-');
   for (const [f, t] of Object.entries({ 'package.json': '{"name":"acme-ds"}', ...files })) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), t); }
   return dir;
 };
@@ -168,7 +168,7 @@ test('a script is read as code: words, comments and types open nothing', () => {
 });
 
 test('a whole system: its code first, then the markup it is drawn with, then Figma for one the code does not have', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'built-all-'));
+  const dir = tempDir('built-all-');
   writeFileSync(join(dir, 'Card.jsx'), "import { Badge } from './Badge';\nexport const Card = () => <div><Badge /></div>;\n");
   writeFileSync(join(dir, 'Badge.jsx'), 'export const Badge = () => <b />;\n');
   const components = [{ name: 'card', file: 'Card.jsx', cls: 'card' }, { name: 'badge', file: 'Badge.jsx' }, { name: 'tile', cls: '.tile', markup: '<div class="tile"><b class="mark"></b></div>' }, { name: 'mark', cls: '.mark', markup: '<b class="mark"></b>' },
