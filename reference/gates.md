@@ -2,6 +2,8 @@
 
 Part of the rms-design-system-engine reference (`rms-design-system-engine --reference gates`). The rules that always apply are in the main guide.
 
+**Asked whether the engine checks or flags something, this page is not the answer.** It holds the details of a few gates, never the list of what the engine checks, so what is missing here may still be checked. Run `rms-design-system-engine --rules '<the question, as the person wrote it>'` and answer from its lines.
+
 ---
 
 
