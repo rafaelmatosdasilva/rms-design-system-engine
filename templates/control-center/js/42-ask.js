@@ -522,6 +522,67 @@
     }
     return '<p class="cc-ask-lead">' + leadT + '</p>' + body + res + (R.url ? '<div class="cc-ask-from"><a href="' + esc(R.url) + '" target="_blank" rel="noopener">' + T('Read more in the docs', 'Ler mais na documentação') + '</a></div>' : '');
   }
+  // Whether a component is being retired, and what replaces it: the field its own page and its published text read
+  // (retiring, control-center-data.mjs deprecationOf), else its stage. A replacement only when the system names one,
+  // and never the component itself. → { from, instead } | null
+  function retiredOf(c) {
+    var r = c && c.retiring, s = c && c.status; if (!r && !(s && s.kind === 'deprecated')) return null;
+    var to = r && r.instead;
+    return { from: (r ? r.from : s.from) || '', instead: to && to !== c.name ? to : '' };
+  }
+  // The components whose own list of what they hold names this one.
+  function builtFrom(name) {
+    return (sysData().components || []).filter(function (x) { return x.name !== name && (x.uses || []).some(function (u) { return (u && u.name || u) === name; }); }).map(function (x) { return x.name; });
+  }
+  // A component with no such mark whose own text, or another's, still calls it deprecated: that sentence, to be quoted.
+  function saidRetired(c) {
+    var nm = c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), named = new RegExp('[^.]*\\b' + nm + '\\b[^.]*deprecat[^.]*|[^.]*deprecat[^.]*\\b' + nm + '\\b[^.]*', 'i'), hit = '';
+    [c].concat(sysData().components || []).some(function (x) {
+      var texts = [x.description, x.note, (x.intentLayer || {}).purpose].filter(Boolean).map(String);
+      return texts.some(function (t) { var m = named.exec(t) || (x === c && /^\s*\W*deprecated\b[^.]*(\.[^.]*)?/i.exec(t)); if (m) hit = m[0].trim(); return !!m; });
+    });
+    return hit;
+  }
+  // Every question about retirement, answered in one place: whether a component is deprecated or still safe to use, what
+  // replaces it, and which ones are. '' when the question is about something else (a prop, a token, how to retire one).
+  var RETIRED = /\bdeprecat(ed|ion)\b|\bretir(ed|ing)\b|\bsuperseded\b|\bobsolete\b|\bbeing removed\b|\bphased out\b|\bstill supported\b/;
+  var REPLACES = /\bwhat (replaces|replaced)\b|\breplacement (for|of)\b|\b(use|using) instead of\b|\bsuperseded by\b/;
+  var SAFE = /\b(safe to use|(can|should|may) (i|we) (still |keep )?(use|using)|still (use|using))\b/;
+  function retiredAnswer(lq, q) {
+    if (!RETIRED.test(lq) && !REPLACES.test(lq) && !SAFE.test(lq)) return '';
+    if (/\bhow (do|can|should|to)\b|\bprocess\b|\b(when|who|where)\b|\bwhich products\b|\b(prop|propert|token|variable|variant|option|slot|event|icon)(s|y|ies)?\b/.test(lq)) return '';
+    var pt = LANG === 'pt', T = function (en, p) { return pt ? p : en; }, comps = sysData().components || [];
+    var link = function (n) { return compByName(n) ? pillLink(n) : pill(n); }, lead = function (h) { return '<p class="cc-ask-lead">' + h + '</p>'; };
+    // The component it names: a name of one plain word too (button), which a question about anything else leaves alone.
+    var ds = findComponents(phrases(q)), d = ds[0], words = q.toLowerCase().match(/[\w/-]+/g) || [];
+    var c = d ? compByName(d.name) : comps.filter(function (x) { return words.indexOf(String(x.name).toLowerCase()) >= 0; })[0];
+    if (ds.length > 1 && !RETIRED.test(lq) && !REPLACES.test(lq)) return '';   // one or the other: compared elsewhere
+    if (!c && /\b(it|this one|this component)\b/.test(lq) && ctx.comp) c = compByName(ctx.comp.name);
+    if (!c) {
+      if (!RETIRED.test(lq) || !/\bcomponents?\b|\banything\b|\bwhat(’s|'s| is| are)\b|^\s*(is|are)\b/.test(lq) || /\b(release|recent|recently|last|lately|new|code|docs?|engine|checks?)\b/.test(lq)) return '';
+      var dep = comps.filter(retiredOf);
+      if (!dep.length) return lead(T('No component in ' + esc(SYS) + ' is marked deprecated.', 'Nenhum componente do ' + esc(SYS) + ' está marcado como descontinuado.'));
+      return lead(T(dep.length + (dep.length === 1 ? ' component is' : ' components are') + ' deprecated.', dep.length + (dep.length === 1 ? ' componente está descontinuado.' : ' componentes estão descontinuados.'))) +
+        '<ul class="cc-ask-key">' + dep.map(function (x) { var to = retiredOf(x).instead; return '<li>' + pillLink(x.name) + (to ? T(': use ', ': usa ') + link(to) + T(' instead', ' em vez dele') : '') + '</li>'; }).join('') + '</ul>';
+    }
+    var r = retiredOf(c), n = pillLink(c.name);
+    if (!r) {
+      var said = saidRetired(c);
+      if (said) { ctx.comp = c; return lead(T(n + ' is not marked deprecated, but the system’s own text calls it so.', n + ' não está marcado como descontinuado, mas o texto do próprio sistema diz que sim.')) + '<p class="cc-ask-key">“' + esc(said) + '.”</p>'; }
+      if (REPLACES.test(lq)) { ctx.comp = c; return lead(T(n + ' is not deprecated, so nothing replaces it.', n + ' não está descontinuado, por isso nada o substitui.')); }
+      if (!RETIRED.test(lq)) return '';   // safe to use, and not retired: what else is known of it answers that
+      ctx.comp = c; return lead(T('No. ' + n + ' is not marked deprecated.', 'Não. ' + n + ' não está marcado como descontinuado.'));
+    }
+    ctx.comp = c;
+    var none = T('No replacement is recorded for it.', 'Não há um substituto registado.');
+    if (REPLACES.test(lq)) return lead(r.instead ? T(n + ' is replaced by ' + link(r.instead) + '.', n + ' é substituído por ' + link(r.instead) + '.') : T(n + ' is deprecated. ', n + ' está descontinuado. ') + none);
+    var yes = /^\s*(is|are|was)\b/.test(lq) && RETIRED.test(lq) && !/\bstill supported\b/.test(lq) ? T('Yes. ', 'Sim. ') : '';
+    var by = !r.from ? '' : T(', as ' + esc(r.from) + ' says', ', segundo ' + esc({ 'the code': 'o código', Figma: 'o Figma', 'a release': 'uma versão' }[r.from] || r.from));
+    var us = (c.usage || []).map(function (u) { return esc(typeof u === 'string' ? u : u.name || u.key); }), inner = builtFrom(c.name);
+    return lead(yes + n + T(' is deprecated', ' está descontinuado') + by + '. ' + (r.instead ? T('Use ' + link(r.instead) + ' instead.', 'Usa ' + link(r.instead) + ' em vez dele.') : none)) +
+      (us.length ? '<p class="cc-ask-key">' + T(us.length === 1 ? 'One product still uses it: ' : us.length + ' products still use it: ', us.length === 1 ? 'Um produto ainda o usa: ' : us.length + ' produtos ainda o usam: ') + us.join(', ') + '.</p>' : '') +
+      (inner.length ? '<h4 class="cc-ask-key">' + T('Components built from it', 'Componentes construídos com ele') + '</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(pillLink).join('') + '</div>' : '');
+  }
   function answerPick(q0) {
     var html = answerCore(q0), lq = String(q0).toLowerCase();
     var guess = /won’t guess|don’t have a written answer/.test(html) || (/^(<p class="cc-ask-sub[^>]*>[\s\S]*?<\/p>)?<p class="cc-ask-lead">Use <a /.test(html) && !/\b(which|what) (component|one|button|card|input|field|chip|tab)\b|\bcomponents? (for|to)\b|\bshould i use\b|\bwhat do i use\b|\bshow\b|\bdisplay\b|\bpick\b|\bchoose\b/.test(lq));
@@ -672,16 +733,7 @@
           '<div class="cc-ask-pills cc-ask-key">' + readers2.map(pillLink).join('') + '</div>';
       }
     }
-    // What replaces a component: only a retired one has a replacement, and saying so beats its written guidance.
-    if (/\bwhat replaces\b|\breplacement for\b|\bwhat (do|should) i use instead of\b|\bsuperseded by\b/.test(lqa)) {
-      var repC = findComponents(phrases(q))[0], repRaw = repC && compByName(repC.name);
-      if (repRaw) {
-        var sup = repRaw.supersededBy || (repRaw.status && /deprecat|retired|superseded/i.test(String(repRaw.status)) ? null : undefined);
-        if (sup) return note + '<p class="cc-ask-lead">' + pillLink(repC.name) + ' is replaced by ' + pillLink(sup) + '.</p>';
-        if (sup === null) return note + '<p class="cc-ask-lead">' + pillLink(repC.name) + ' is retired, and no replacement is recorded for it.</p>';
-        return note + '<p class="cc-ask-lead">' + pillLink(repC.name) + ' is not retired, so nothing replaces it.</p>';
-      }
-    }
+    var ra = retiredAnswer(lqa, q); if (ra) return note + ra;
     var xa = extraAnswer(lqa, q); if (xa) return note + xa;
     var ct = countAnswer(lqa); if (ct) return note + ct;
     var df = dataFactAnswer(lqa, q); if (df) return note + df;
@@ -726,7 +778,7 @@
       var rd = recentDecisions(); if (rd) return note + rd;
       if (D.decisions) return note + '<p class="cc-ask-lead">No decision is recorded in ' + esc(SYS) + ' yet.</p><div class="cc-about-links cc-ask-key"><a class="cc-btn" href="#decisions" data-ask-go-page>Open the Decisions page</a></div>';   // in English, as the latest decisions are
     }
-    if (/\bdeprecat/.test(lqa) && /\b(release|recent|recently|last|lately|new|anything)\b/.test(lqa) && !/\btokens?\b/.test(lqa)) return note + deprecationsAnswer();
+    if (/\bdeprecat/.test(lqa) && /\b(release|recent|recently|last|lately|new)\b/.test(lqa) && !/\btokens?\b/.test(lqa)) return note + deprecationsAnswer();
     // How many checks the engine runs: the counts its features page gives each part
     // The system's version, however it is asked
     if (/\b(what|which) (system )?version\b.*\b(system|we|our|ds|library|product|run|runs)\b|\bversion (are|do) we\b|\bversion does (my|our|the) product\b/.test(lqa) && !/\b(node|engine|git|npm|figma)\b/.test(lqa)) { var sv = systemDataAnswer('what is the latest version', 'what is the latest version', []); if (sv) return note + sv; }
@@ -970,7 +1022,7 @@
         if (nIn) bits.push(nIn + (nIn === 1 ? ' component' : ' components') + ' of the system');
         out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' is used by ' + bits.join(' and ') + '.</p>';
         if (nProd) out += key('<div class="cc-ask-pills">' + usesOf.map(function (u) { return pill(typeof u === 'string' ? u : (u.name || u.product || String(u))); }).join('') + '</div>');
-        if (nIn) out += '<h4>Components built from it</h4><div class="cc-ask-pills">' + inner.map(pillLink).join('') + '</div>';
+        if (nIn) out += '<h4 class="cc-ask-key">Components built from it</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(pillLink).join('') + '</div>';
       }
       return out + from(c, section);
     }
@@ -1168,13 +1220,6 @@
           chartUl(pr.slice(0, nP > 1 ? nP : 6).map(function (x) { return { h: code(x.name), n: x.n }; }));
       }
       return '<p class="cc-ask-lead">' + T('No component here has props recorded.', 'Nenhum componente tem props registados.') + '</p>';
-    }
-    // Which components the team retired, read from each one's status.
-    if (/\bdeprecat\w*|\bretired?\b|\bsuperseded\b|\bobsolet\w*/.test(lq) && /\bcomponents?\b/.test(lq) && !/\bhow (do|can) i\b|\bhow to\b|\bprocess\b/.test(lq)) {
-      var dep = (D.components || []).filter(function (c) { return /deprecat|retired|superseded/i.test(String(c.status || '')); });
-      if (!dep.length) return '<p class="cc-ask-lead">' + T('No component in ' + esc(SYS) + ' is marked deprecated.', 'Nenhum componente do ' + esc(SYS) + ' está marcado como descontinuado.') + '</p>';
-      return '<p class="cc-ask-lead">' + T(dep.length + (dep.length === 1 ? ' component is' : ' components are') + ' deprecated.', dep.length + (dep.length === 1 ? ' componente está descontinuado' : ' componentes estão descontinuados') + '.') + '</p>' +
-        '<div class="cc-ask-pills cc-ask-key">' + dep.map(function (c) { return pillLink(c.name); }).join('') + '</div>';
     }
     if (!USE.test(lq) || !(MOST.test(lq) || LEAST.test(lq))) return '';
     // "When should I not use X?" asks for X's guidance, never which components nothing uses (16 December 2026).
@@ -1550,14 +1595,6 @@
     if (capP && (/\b\d{2,}\b/.test(lq) || /\b(too many|more than|cap|caps|limit|maximum|max)\b/.test(lq))) return lead(T(code(c.name) + ' caps at ' + esc(capP.default) + ': a higher number shows as ' + esc(capP.default) + '+.', code(c.name) + ' vai até ' + esc(capP.default) + ': um número maior aparece como ' + esc(capP.default) + '+.')) + key(T('Change it with the ' + code(capP.name) + ' prop.', 'Muda-o com a prop ' + code(capP.name) + '.'));
     // "Do we have one": the component the question describes by name
     if (/\b(do we have|is there|have we got|got one)\b/.test(lq) && !/\b(prop|props|token|tokens|slot|slots|state|states|variant|variants|size|sizes|option|options|issue|issues|decision|rule|icons?|flags?|colou?rs?|fonts?|illustrations?|logos?)\b/.test(lq) && !/\b\d{2,}\b/.test(lq)) { var rk0 = rankComponents(phrases(q))[0], dc = (rk0 && rk0.d && compByName(rk0.d.name)) || c; if ((dc.intentLayer || {}).purpose) return lead(T('Yes: ', 'Sim: ') + code(dc.name) + '.') + key(esc(dc.intentLayer.purpose)); }
-    // Deprecated: what the system's own text says, and who still uses it
-    if (/\bdeprecat\w*\b|\bbeing removed\b|\bremoval\b/.test(lq)) {
-      var nm = c.name.toLowerCase(), said = '';
-      (D.components || []).some(function (x) { var t = [x.description, x.note, (x.intentLayer || {}).purpose].join(' '); var m = t.match(new RegExp('[^.]*\\b' + nm + '\\b[^.]*deprecat[^.]*\\.?|[^.]*deprecat[^.]*\\b' + nm + '\\b[^.]*\\.?', 'i')); if (m) { said = m[0].trim() + (x.name !== c.name ? ' (' + x.name + ')' : ''); return true; } return false; });
-      var us = (c.usage || []).map(function (u) { return esc(u.name) + (u.copied ? T(', a changed copy', ', uma cópia alterada') : ''); });
-      if (said) return lead(T('Yes: the system marks ' + code(c.name) + ' as deprecated.', 'Sim: o sistema marca ' + code(c.name) + ' como obsoleto.')) + key(esc(said)) +
-        key(us.length ? T(us.length + ' product' + (us.length === 1 ? '' : 's') + ' still use' + (us.length === 1 ? 's' : '') + ' it: ' + us.join(', ') + '.', us.length + (us.length === 1 ? ' produto ainda o usa: ' : ' produtos ainda o usam: ') + us.join(', ') + '.') : T('No product uses it.', 'Nenhum produto o usa.'));
-    }
     var props = ((c.api || {}).props || []);
     // A prop's default value
     if (/\bdefault\w*\b|\bfalls? back\b|\bnot passed\b|\bno \w+ passed\b|\bwithout passing\b/.test(lq) && props.length) {
@@ -1900,10 +1937,6 @@
     if (c && /\bvariant or (its own|a separate|a) component\b|\b(its own|separate) component or (a )?variant\b/.test(lq)) { ctx.comp = c; return lead(T('It’s its own component: ' + code(c.name) + '.', 'É um componente próprio: ' + code(c.name) + '.')) + (c.description ? para(inline(sentence1(c.description))) : ''); }
     if (!c && typeof familyPick === 'function') { var fm = familyPick(lq); if (fm) c = comps.filter(function (x) { return x.name === fm.d.name; })[0] || fm.d; }
     if (!c) return '';
-    if (/\bis (it|this|\S+) deprecated\b|\bdeprecated\?|\bstill supported\b/.test(lq)) {
-      var dep = comps.filter(function (x) { return x.deprecated || x.status === 'deprecated'; });
-      if (!dep.length) { ctx.comp = c; return lead(T('No. Nothing in ' + name + ' is marked deprecated.', 'Não. Nada no ' + name + ' está marcado como obsoleto.')); }
-    }
     if (/\bwho (owns|is responsible for|maintains|looks after)\b|\bowner of\b/.test(lq)) {
       ctx.comp = c; var fa = fieldAnswer(c, 'who made the latest change to ' + c.name);
       return lead(T(name + ' doesn’t record who owns a component.', name + ' não regista quem é dono de um componente.')) + (fa ? fa.replace(/class="cc-ask-lead"/, 'class="cc-ask-key"') : '');
@@ -2659,15 +2692,17 @@
     if (one && USAGE.test(lq)) {
       var c = compOf(one); if (!c) return '';
       ctx.comp = one;
-      var u = c.usage || [];
-      if (!u.length) return '<p class="cc-ask-lead">No product uses ' + pillLink(c.name) + ' yet.</p>' + foot('From the Products page');
-      var file = c.api && c.api.file, out = '<p class="cc-ask-lead">' + (u.length === 1 ? '1 product uses ' : u.length + ' products use ') + pillLink(c.name) + '.</p><ul class="cc-ask-key">';
+      // The products whose code has it, then the components built from it, unless only the products are asked for.
+      var u = c.usage || [], inner = /\b(products?|teams?)\b/.test(lq) ? [] : builtFrom(c.name), nI = inner.length, U = function (en, p) { return LANG === 'pt' ? p : en; };
+      var held = nI ? '<h4 class="cc-ask-key">Components built from it</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(pillLink).join('') + '</div>' : '';
+      if (!u.length) return '<p class="cc-ask-lead">No product uses ' + pillLink(c.name) + (nI ? U(' yet, and ' + nI + (nI === 1 ? ' component is' : ' components are') + ' built from it.', ', e ' + nI + (nI === 1 ? ' componente é construído' : ' componentes são construídos') + ' com ele.') : ' yet.') + '</p>' + held + foot('From the Products page');
+      var file = c.api && c.api.file, out = '<p class="cc-ask-lead">' + (nI ? U(u.length + (u.length === 1 ? ' product' : ' products') + ' and ' + nI + (nI === 1 ? ' component' : ' components') + ' use ', u.length + (u.length === 1 ? ' produto' : ' produtos') + ' e ' + nI + (nI === 1 ? ' componente' : ' componentes') + ' usam ') : u.length === 1 ? '1 product uses ' : u.length + ' products use ') + pillLink(c.name) + '.</p><ul class="cc-ask-key"' + (nI ? ' data-list' : '') + '>';   // kept a list beside the components, so neither is cut for the other
       out += u.map(function (x) {
         var p = prods.find(function (y) { return y.key === x.key; }) || {}, cp = p.copy || {};
         var note2 = x.copied ? ((cp.changedFiles || []).indexOf(file) >= 0 ? 'It carries its own copy of the file, and has changed it.' : 'It carries its own copy of the file, unchanged.') : 'It installs the system.';
         return '<li><strong>' + esc(x.name) + '</strong>. ' + note2 + '</li>';
       }).join('') + '</ul>';
-      return out + foot('From the Products page');
+      return out + held + foot('From the Products page');
     }
     // Which products use the system - never when the question names one of its components, which is a question about
     // that component: "how many products use <component>" was answered "2 products use <the system>", a different
