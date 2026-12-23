@@ -1340,7 +1340,18 @@
     ctx.guess = false; ctx.none = false; ctx.comp = c;
     return '<p class="cc-ask-lead">' + t.html + '</p>' + more.map(function (x) { return '<p class="cc-ask-key">' + x.html + '</p>'; }).join('') + '<p class="cc-ask-key cc-ask-sub">' + (LANG === 'pt' ? 'Do que está registado sobre ' : 'From what is recorded about ') + pillLink(name) + '.</p>';
   }
+  // "Can I use the password field for a one-time code?": the one the words describe is asked by its name, and its guidance says yes or no
+  var USEFOR = /^\s*(?:can|could|may|should) (?:i|we|you|people) use (?:an? |the |our )?([\w -]+?) (?:for|to|as|when|with|inside|in) (.+?)\??\s*$/i;
+  // "Which slot do I put the buttons of the dialog in": of two named, the one that has a slot at all
+  function slotOwner(q) { return whoIsIt(q).concat((D.components || []).filter(function (c) { return new RegExp('\\b' + reEsc(splitName(c.name).toLowerCase().trim().split(/\s+/)[0]) + '\\b').test(q.toLowerCase()); }).map(function (c) { return c.name; })).filter(function (n) { var c = compByName(n); return c && ((c.api || {}).slots || []).length; })[0] || ''; }
   function settle(q, html, comp0) {
+    var uf = String(q).match(USEFOR); if (uf && !namedIn(q).length && !/^\s*(yes|no)\b/i.test(plainAnswer(html))) {
+      var un = (plainAnswer(html).match(/^\s*Use ([A-Za-z]\w*)/) || [])[1] || ((needHits(uf[1]) || { hits: [] }).hits[0] || { d: {} }).d.name, uw = un ? jobWords(uf[1]) : [], ut = un && jobWords(un + ' ' + ((compByName(un) || {}).description || ''));
+      if (un && uw.length && uw.every(function (w) { return ut.indexOf(w) >= 0; })) { var uo = aside(function () { return answerPick('can I use ' + un + ' for ' + uf[2] + '?'); }); if (uo && /^\s*(yes|no)\b/i.test(plainAnswer(uo.html))) return took(uo); }
+    }
+    if (/\bslot\b/i.test(q) && /has no slots|no approved/.test(html)) { var so = slotOwner(String(q)), sl = so && aside(function () { return answerPick('which slots does ' + so + ' have?'); }); if (sl) return took(sl); }
+    // Asked for one prop by what it would do, and nothing of that component speaks of it: no list of what it has instead
+    if (/^\s*(which|what) prop\b/i.test(q) && /^\s*\w+ takes \d+ props?\b/.test(plainAnswer(html))) { var pn = namedIn(q)[0] || whoIsIt(q)[0], pv = pn && saidIn(factsOf(pn).map(function (x) { return x.text; }).join(' ')); if (pv && askParts(q).units.filter(function (u) { return u.w >= 0.9 && !u.own; }).some(function (u) { return !coveredBy(u, pv); })) return noneAnswer(q, []); }
     if (POINTSQ.test(String(q).toLowerCase())) { var vn = (plainAnswer(html).slice(0, 120).match(/--[\w-]+/) || [])[0], vt = vn && (D.allVars || []).filter(function (v) { return v.var === vn && (v.aliases || []).filter(Boolean).length; })[0]; if (vt && !/points to|aponta para/.test(html)) return pointsTo(vt); }
     var S = subjectOf(q, html, comp0), bad = S.bad, cur = S.cur, ids = S.ids;
     if (ids.length === 1 && !compByName(ids[0]) && /\b(built|coded|code|developed|implemented|ready|figma|exist\w*|available|status)\b/i.test(q) && (bad || !speaksOf(html, ids[0]))) { ctx.guess = false; ctx.none = false; return notBuiltYet(waitingName(ids[0])); }
@@ -2735,6 +2746,7 @@
       var ctlD = {}; (c.controls || []).forEach(function (k) { if (k.prop && k.default != null && k.default !== '') ctlD[k.prop] = k.default; });
       props = props.map(function (p) { return p.default == null && ctlD[p.name] != null ? Object.assign({}, p, { default: ctlD[p.name] }) : p; });
       var pb = null; props.forEach(function (p) { if (p.default == null) return; var b = bag(p.name), m = words.filter(function (w) { return b[w] || b[sing(w)]; }).length + (words.indexOf(p.name.toLowerCase()) >= 0 ? 2 : 0) + (new RegExp('\\b(no|without|not passing|missing) ' + p.name.toLowerCase() + '\\b').test(lq) ? 1 : 0); if (m && (!pb || m > pb.m)) pb = { p: p, m: m }; });
+      if (pb && (pb.p.values || []).length > 1 && /\b(values|options|choices|sizes|which are)\b/.test(lq)) return lead(T(code(c.name) + ' takes ', code(c.name) + ' aceita ') + pb.p.values.map(function (x) { return code(x); }).join(', ') + T(' with ', ' com ') + code(pb.p.name) + ', ' + code(pb.p.default) + T(' by default.', ' por omissão.'));
       if (pb) return lead(code(pb.p.name) + T(' defaults to ', ' tem por omissão ') + '<span class="cc-ask-fact">' + esc(pb.p.default) + '</span>' + T(' on ', ' em ') + code(c.name) + '.');
     }
     // What changed in the contract: a removed or breaking prop
