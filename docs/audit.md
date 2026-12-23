@@ -347,6 +347,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Finds a component that writes its own focus trap, outside-click dismissal, placement beside its control or arrow keys where a library your project already installs gives it, with the name to use and the lines to drop.
+- Reads the package you publish as a product receives it: import paths that open nothing, missing types, styles or custom elements a build would drop, a second copy of the framework, and anything only your repository has, each with the setting that fixes it.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
@@ -408,6 +409,11 @@ A colour that borrows another job's on purpose (a badge's icon drawn in the badg
 - A component that closes itself on a click outside by hand where a library the project installs gives it.
 - A component that places a panel beside its control by hand where a library the project installs gives it.
 - A component that moves the focus with the arrow keys by hand where a library the project installs gives it.
+- An import path the published package or its docs name that opens no file in the package.
+- An import path of a published package written in TypeScript that has no types beside it.
+- A stylesheet or a custom element's registration of the published package that a product's build may drop.
+- A framework the published package brings itself, so a product runs two copies of it.
+- A file, a short path or a package the published package reaches for that only the system's repository has.
 
 ### How your system builds a component in the code
 
@@ -786,6 +792,18 @@ A build turns your token source into files for each platform: CSS custom propert
 - **Left alone.** A name no source token has, a value the build computed, a composite such as a typography, an alias built as an alias (the token it names is said on its own line), and a value any of the source's files gives, since a theme's file gives a mode's value.
 - **Where it shows.** Every full check gives the total as advice, and `--token-files` lists each line. It fails no run. `"tokenFiles": false` leaves both out.
 - **The engine's own exports.** When `--export-tokens` finds a file it wrote changed by hand since, it still writes nothing, and now names each value changed with its line and the value the export writes there.
+
+#### The package you publish, as a product receives it
+
+In your repository every file is there. A product gets only what the package holds, so a break between the two shows after the release, in someone else's project. Every full check lists the package as npm would pack it, publishing and running nothing, and follows what a product can import.
+
+- **Import paths.** Each path in `exports` (or `main`, `module`, `style`), and each one your docs tell people to import, opens a file in the package.
+- **Types.** In a package written in TypeScript, each path has its types beside it. `types` outside `exports` is not read once `exports` is there.
+- **Styles and custom elements.** `sideEffects` tells a build what it may drop. A stylesheet, a Vue component with styles or a file that registers a custom element has to be listed there, or it can vanish from a product.
+- **One framework.** Vue, React or Angular is asked of the product (`peerDependencies`), never brought along or built in, so a product never runs two copies. Lit is meant to be a dependency, and is left alone.
+- **Nothing left behind.** No file the package leaves out, no short path only your build knows (`@/utils`), no package listed for development only, and no private package of the repository.
+
+Each finding says the setting that fixes it. It is advice and fails no run, in the full check (`📦`) and on the control center's Rules page. A package marked `private` is never checked, a workspace's published packages each are, and Angular's is the folder its build writes. When the build is not there, it says so instead of passing. `"packageCheck": false` in `ds-config.json` leaves it out.
 
 ### How far a change to the tokens reaches
 
