@@ -817,7 +817,15 @@
    "seconds",
    "delay",
    "timeout",
-   "how long"
+   "how long",
+   "milliseconds",
+   "millisecond",
+   "ms",
+   "stays up",
+   "stay up",
+   "stays on screen",
+   "stay on screen",
+   "time"
   ],
   [
    "loading",
@@ -971,6 +979,239 @@
    "arrows",
    "chevron",
    "chevrons"
+  ]
+ ],
+ "more": [
+  [
+   "punctuation",
+   "punctuate",
+   "full stop",
+   "period at the end",
+   "dot at the end",
+   "comma",
+   "exclamation mark",
+   "question mark",
+   "colon",
+   "semicolon"
+  ],
+  [
+   "capitalize",
+   "capitalise",
+   "capitalized",
+   "capitalised",
+   "capital",
+   "capitals",
+   "capital letter",
+   "capital letters",
+   "uppercase",
+   "upper case",
+   "title case",
+   "sentence case",
+   "all caps"
+  ],
+  [
+   "abbreviation",
+   "abbreviations",
+   "abbreviate",
+   "abbreviated",
+   "short form",
+   "shortened",
+   "acronym",
+   "acronyms"
+  ],
+  [
+   "order",
+   "ordering",
+   "sequence",
+   "first",
+   "then",
+   "follow",
+   "follows",
+   "next",
+   "priority",
+   "precedence",
+   "comes before",
+   "comes after"
+  ],
+  [
+   "fetch",
+   "fetches",
+   "fetching",
+   "request",
+   "requests",
+   "async",
+   "asynchronous",
+   "loads",
+   "load",
+   "being loaded",
+   "retrieve",
+   "retrieves"
+  ],
+  [
+   "maximum",
+   "max",
+   "at most",
+   "no more than",
+   "not more than",
+   "limit",
+   "limited",
+   "up to",
+   "upper limit",
+   "cap"
+  ],
+  [
+   "minimum",
+   "min",
+   "at least",
+   "no less than",
+   "not less than",
+   "lower limit"
+  ],
+  [
+   "format",
+   "formats",
+   "formatting",
+   "formatted",
+   "pattern",
+   "notation",
+   "mask"
+  ],
+  [
+   "placeholder",
+   "placeholders",
+   "example text",
+   "hint text",
+   "ghost text"
+  ],
+  [
+   "title",
+   "titles",
+   "heading",
+   "headings",
+   "headline"
+  ],
+  [
+   "description",
+   "descriptions",
+   "body text",
+   "supporting text",
+   "subtitle",
+   "subtitles"
+  ],
+  [
+   "currency",
+   "currencies",
+   "money",
+   "monetary",
+   "amount",
+   "amounts"
+  ],
+  [
+   "phone",
+   "telephone",
+   "mobile number",
+   "phone number"
+  ],
+  [
+   "date",
+   "dates",
+   "day",
+   "days"
+  ],
+  [
+   "time",
+   "times",
+   "hour",
+   "hours",
+   "minute",
+   "minutes",
+   "clock"
+  ],
+  [
+   "char",
+   "chars",
+   "character",
+   "characters"
+  ],
+  [
+   "btn",
+   "btns",
+   "button",
+   "buttons"
+  ],
+  [
+   "msg",
+   "msgs",
+   "message",
+   "messages"
+  ],
+  [
+   "desc",
+   "description",
+   "descriptions"
+  ],
+  [
+   "img",
+   "imgs",
+   "image",
+   "images"
+  ],
+  [
+   "pic",
+   "pics",
+   "picture",
+   "pictures"
+  ],
+  [
+   "num",
+   "number",
+   "numbers"
+  ],
+  [
+   "pwd",
+   "password",
+   "passwords"
+  ],
+  [
+   "err",
+   "error",
+   "errors"
+  ],
+  [
+   "info",
+   "information"
+  ],
+  [
+   "param",
+   "params",
+   "parameter",
+   "parameters"
+  ],
+  [
+   "nav",
+   "navigation"
+  ],
+  [
+   "doc",
+   "docs",
+   "documentation"
+  ],
+  [
+   "px",
+   "pixel",
+   "pixels"
+  ],
+  [
+   "sec",
+   "secs",
+   "second",
+   "seconds"
+  ],
+  [
+   "config",
+   "configure",
+   "configuration",
+   "configurable"
   ]
  ]
 }
