@@ -441,6 +441,24 @@
    "feature requests"
   ]
  },
+ "docs/audit.md#what-the-products-ask-of-the-system": {
+  "q": [
+   "What do our products need from the design system?",
+   "What should the system's team build next?",
+   "Which needs do most products share?",
+   "How do I decide a need once for every list?",
+   "When are two needs counted as one?"
+  ],
+  "syn": [
+   "needs",
+   "priorities",
+   "demand",
+   "backlog",
+   "most requested",
+   "requests",
+   "proposals"
+  ]
+ },
  "docs/audit.md#system-health-report": {
   "q": [
    "How healthy is my design system?",
