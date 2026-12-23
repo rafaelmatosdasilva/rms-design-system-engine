@@ -406,7 +406,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 [8 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
-*Today: each prop is a control read from Figma and the code. The controls are still being tuned, so some props are missing or not shown well.*
+*Today: a component your project's own build cannot run is drawn from the markup its source holds, so an icon or a slot there may say it has no place to go.*
 
 - Draws each component from your own markup and CSS, with Figma's props as its controls.
 - Every prop has a control or says why not: an icon is chosen from your system's icons, and a slot is filled with sample text or one of your components.
