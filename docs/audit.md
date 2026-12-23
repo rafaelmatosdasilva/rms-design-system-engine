@@ -375,6 +375,8 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
 
+A control center or a Storybook build kept in your project is passed over, whatever its folder is called. Only your own code is counted.
+
 ### Each value, patch, loop, token file and behaviour check
 
 Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format, and behaviour an installed library gives.
