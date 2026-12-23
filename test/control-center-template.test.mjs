@@ -1474,8 +1474,11 @@ test('built with: said in its Parts, each component the overview\'s card with it
   // Each is a tile of the component grid (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).
   const src = tpl.slice(tpl.indexOf('function tileOf'), tpl.indexOf('function builtThumbs'));
   const tile = (o) => '<tile href="' + o.href + '" cls="' + o.cls + '" stage="' + o.stageCls + o.stageAttrs + '">' + o.name + '</tile>';
-  const html = new Function('cgridItemHTML', 'esc', 'cid', src + 'return builtWithHTML;')(tile, (x) => String(x), (n) => 'c-' + n)({ uses: ['buttonPrimary', 'buttonSecondary'] });
+  const built = new Function('cgridItemHTML', 'esc', 'cid', 'COMPONENTS', src + 'return builtWithHTML;')(tile, (x) => String(x), (n) => 'c-' + n, [{ name: 'buttonPrimary' }, { name: 'buttonSecondary' }]);
+  const html = built({ uses: ['buttonPrimary', 'buttonSecondary'] });
   assert.equal(html, '<div class="cc-card-grid cc-cgrid"><tile href="#c-buttonPrimary" cls="cc-card" stage="cc-thumb aria-hidden="true" data-thumb="buttonPrimary"">buttonPrimary</tile><tile href="#c-buttonSecondary" cls="cc-card" stage="cc-thumb aria-hidden="true" data-thumb="buttonSecondary"">buttonSecondary</tile></div>', 'the component grid\'s own tiles, each with its drawing and its name, linked to its page');
+  // One with no page here is named, never a tile that opens nothing, and a list that may be short says so.
+  assert.equal(built({ uses: ['far'], usesUnread: 'why' }), '<p class="pg-par-sum"><code class="cc-name">far</code>, which has no page here.</p><p class="pg-par-sum">This list may be short: its code was not read whole (why).</p>');
   assert.doesNotMatch(tpl.slice(tpl.indexOf('function importHTML'), tpl.indexOf('function builtWithHTML')), /pg-usage-label">Built with/, 'no longer a row of buttons under the import line');
   assert.match(tpl, /if \(!sec\.querySelector\('\.pg-area\[data-area="' \+ v \+ '"\]'\)\) v = 'play';/, 'a component without it opens on the playground');
 });

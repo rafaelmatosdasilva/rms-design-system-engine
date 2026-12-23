@@ -11,9 +11,13 @@ import { SYSTEMS, vue, lit, ng } from './fixtures/built-from.mjs';
 const stem = (f) => f.split('/').pop().replace(/(\.component)?\.\w+$/, '');
 // files: { path: text } · names: { path: name } where a file's name is not the component's, or null for one the system
 // does not list. → (name) => { uses, unread }
-function reader(files, { names = {}, extra = [] } = {}) {
+const project = (files) => {
   const dir = mkdtempSync(join(tmpdir(), 'built-from-'));
   for (const [f, t] of Object.entries({ 'package.json': '{"name":"acme-ds"}', ...files })) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), t); }
+  return dir;
+};
+function reader(files, { names = {}, extra = [] } = {}) {
+  const dir = project(files);
   const components = Object.keys(files).filter((f) => /^src\/.*\.(vue|jsx|tsx|ts|js)$/.test(f) && names[f] !== null).flatMap((file) => [names[file] ?? stem(file)].flat().map((name) => ({ name, file })));
   const r = builtFromReader(dir, {}, { components: [...components, ...extra] });
   return (n) => r.of(n);
@@ -174,4 +178,63 @@ test('a whole system: its code first, then the markup it is drawn with, then Fig
   assert.deepEqual(all.tile, { uses: ['mark'], from: 'drawn' });
   assert.deepEqual(all.panel, { uses: ['badge'], from: 'figma' });
   assert.deepEqual(all.strip, { uses: ['mark'], from: 'drawn' }, 'kept from the last drawn markup, less what the system no longer has');
+});
+
+// ── What only the code of a whole system shows ─────────────────────────────────────────────────────────────────────
+const KIT = {
+  Vue: { ext: 'vue', of: (body, script = '') => vue(body, script), lazy: "import { defineAsyncComponent } from 'vue';", wrap: 'defineAsyncComponent', put: (n) => `<component :is="${n}" />` },
+  React: { ext: 'jsx', of: (body, script = '') => `${script}\nexport default function It() { return <div>${body}</div>; }\n`, lazy: "import { lazy, createElement } from 'react';", wrap: 'lazy', put: (n) => `{createElement(${n})}` },
+};
+for (const [fw, k] of Object.entries(KIT)) {
+  const f = (n) => `src/${n}.${k.ext}`, names = (l) => Object.fromEntries(l.map((n) => [f(n), n]));
+  const badge = k.of('<b />'), all = { [f('Badge')]: badge, [f('Chip')]: badge, [f('Tag')]: badge };
+  test(`${fw}: a map of components brought in when they are needed holds each of them`, () => {
+    const files = { ...all, [f('Cell')]: k.of(k.put('MAP.one'), `${k.lazy}\nconst MAP = { one: ${k.wrap}(() => import('./Badge.${k.ext}')), two: ${k.wrap}(() => import('./Chip.${k.ext}')) };`) };
+    assert.deepEqual(reader(files, { names: names(['Badge', 'Chip', 'Tag', 'Cell']) })('Cell'), { uses: ['Badge', 'Chip'], picks: [], unread: null });
+  });
+  test(`${fw}: one picked by name when it runs is said, and only the ones drawn count`, () => {
+    const files = { [`src/kinds/Badge.${k.ext}`]: badge, [`src/kinds/Chip.${k.ext}`]: badge, [f('Bar')]: k.of(k.put('Kind'), `${k.lazy}\nconst Kind = ${k.wrap}(() => import(\`./kinds/\${window.kind}.${k.ext}\`));`) };
+    const dir = project(files), components = [{ name: 'Badge', file: `src/kinds/Badge.${k.ext}`, cls: 'badge' }, { name: 'Chip', file: `src/kinds/Chip.${k.ext}`, cls: 'chip' }, { name: 'Bar', file: f('Bar'), cls: 'bar' }];
+    const why = 'which of src/kinds it places is only known when it runs';
+    assert.deepEqual(builtFromReader(dir, {}, { components }).of('Bar'), { uses: [], picks: ['Badge', 'Chip'], unread: why });
+    const drawn = '<div class="bar"><b class="chip"></b></div>';
+    assert.deepEqual(builtFromAll(dir, {}, { components: components.map((c) => (c.name === 'Bar' ? { ...c, markup: drawn } : c)) }).Bar, { uses: ['Chip'], from: 'code', unread: why, drawn: ['Chip'] });
+    assert.deepEqual(builtFromAll(dir, {}, { components: components.map((c) => (c.name === 'Bar' ? { ...c, kept: ['Chip'] } : c)) }).Bar.uses, ['Chip'], 'the same from what the last page kept');
+  });
+  test(`${fw}: a piece of its own hands on what it places, and a helper that draws nothing hands on nothing`, () => {
+    const files = { ...all, [f('Field')]: k.of('<Badge />', `import Badge from './Badge.${k.ext}';`), 'src/words.js': "import Tag from './Tag';\nexport const WORDS = ['Tag'];\n",
+      [f('Input')]: k.of('<Field />', `import Field from './Field.${k.ext}';\nimport { WORDS } from './words.js';`) };
+    assert.deepEqual(reader(files, { names: { ...names(['Badge', 'Chip', 'Tag', 'Input']), [f('Field')]: null, 'src/words.js': null } })('Input'), { uses: ['Badge'], picks: [], unread: null });
+  });
+  test(`${fw}: a component a function returns, one way or the other`, () => {
+    const files = { ...all, [f('Cell')]: k.of(k.put('pick(1)'), `${k.lazy}\nimport Badge from './Badge.${k.ext}';\nimport Chip from './Chip.${k.ext}';\nimport Tag from './Tag.${k.ext}';\nconst pick = (n) => (n ? Badge : Chip);\nconst same = (n) => n === Tag;`) };
+    assert.deepEqual(reader(files, { names: names(['Badge', 'Chip', 'Tag', 'Cell']) })('Cell').uses, ['Badge', 'Chip'], 'one only compared is not placed');
+  });
+}
+
+test('Angular and Web Components: a piece of its own hands on what it places', () => {
+  const angular = { 'src/x-badge.component.ts': ng('x-badge', 'XBadge', '<b></b>'), 'src/x-field.component.ts': ng('x-field', 'XField', '<x-badge></x-badge>', { head: "import { XBadge } from './x-badge.component';", imports: 'XBadge' }),
+    'src/x-input.component.ts': ng('x-input', 'XInput', '<x-field></x-field>', { head: "import { XField } from './x-field.component';", imports: 'XField' }) };
+  assert.deepEqual(reader(angular, { names: { 'src/x-badge.component.ts': 'badge', 'src/x-input.component.ts': 'input', 'src/x-field.component.ts': null } })('input'), { uses: ['badge'], picks: [], unread: null });
+  const web = { 'src/x-badge.ts': lit('x-badge', 'XBadge', '<b></b>'), 'src/x-field.ts': lit('x-field', 'XField', '<x-badge></x-badge>', "import './x-badge.js';"), 'src/x-input.ts': lit('x-input', 'XInput', '<x-field></x-field>', "import './x-field.js';") };
+  assert.deepEqual(reader(web, { names: { 'src/x-badge.ts': 'badge', 'src/x-input.ts': 'input', 'src/x-field.ts': null } })('input'), { uses: ['badge'], picks: [], unread: null });
+});
+
+test('Vue: a whole folder taken in, a lowercase tag of an import, and one file that is two components in Figma', () => {
+  const files = { 'src/icons/Up.vue': vue('<i />'), 'src/icons/Down.vue': vue('<i />'), 'src/icons/Old.vue': vue('<i />'), 'src/Tip.vue': vue('<i />'),
+    'src/Icon.vue': vue('<component :is="all[name]" />', "const all = import.meta.glob(['./icons/*.vue', '!./icons/Old.vue']);"),
+    'src/Calendar.vue': vue('<div><button /><picker /><Tip /></div>', "import Picker from './icons/Up.vue';\nimport Button from './icons/Down.vue';\nimport Tip from './Tip.vue';") };
+  const components = [['up', 'src/icons/Up.vue'], ['down', 'src/icons/Down.vue'], ['old', 'src/icons/Old.vue'], ['tip/Open', 'src/Tip.vue'], ['tip/Closed', 'src/Tip.vue'], ['icon', 'src/Icon.vue'], ['calendar', 'src/Calendar.vue']].map(([name, file]) => ({ name, file }));
+  const { of } = builtFromReader(project(files), {}, { components });
+  assert.deepEqual(of('icon').picks, ['up', 'down'], 'the one left out is not there');
+  assert.deepEqual(of('calendar').uses, ['up', 'tip/Open', 'tip/Closed'], "a browser's button is not the imported Button");
+  assert.deepEqual(of('tip/Open').uses, []);
+});
+
+test('a product fetched whole: its copy of a file and the system\'s own are one component', () => {
+  const at = '.design-system-engine-out/products/shop/src/';
+  const files = { 'src/Badge.vue': vue('<b />'), [`${at}Badge.vue`]: vue('<b />'), 'src/Chip.vue': vue('<b />'), [`${at}Chip.vue`]: vue('<b />'),
+    [`${at}Panel.vue`]: vue('<Badge />', "import Badge from './Badge.vue';"), 'src/Card.vue': vue('<Chip />', "import Chip from './Chip.vue';") };
+  const { of } = builtFromReader(project(files), {}, { components: [['badge', 'src/Badge.vue'], ['chip', `${at}Chip.vue`], ['panel', `${at}Panel.vue`], ['card', 'src/Card.vue']].map(([name, file]) => ({ name, file })) });
+  assert.deepEqual([of('panel').uses, of('card').uses], [['badge'], ['chip']]);
 });
