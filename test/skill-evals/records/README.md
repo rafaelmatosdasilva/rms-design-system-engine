@@ -400,5 +400,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-21-the-guide-sends-any-request` | The 26 guide tasks on Haiku (engine 7aa098e3) | "Any request for a page that shows the system is the control center" |
 | `2026-12-22-rules-a-check-that-has` | The 26 guide tasks on Haiku (engine 733b6be0) | "Scan status bell" |
 | `2026-12-22-cards-not-a-bell-a` | The 26 guide tasks on Haiku (engine bc38b53b) | "Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it" |
+| `2026-12-21-built-token-files-edited-by` | The 26 guide tasks on Haiku (engine dda7a734) | "Built token files edited by hand" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

@@ -61,7 +61,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
-[135 deterministic checks](audit.md#what-the-library-is-checked-for)
+[136 deterministic checks](audit.md#what-the-library-is-checked-for)
 
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
@@ -84,7 +84,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[48 deterministic checks](audit.md#what-it-finds)
+[51 deterministic checks](audit.md#what-it-finds)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -100,6 +100,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
+- Finds the token files your build writes that were edited by hand, each value with its line, the value the source gives and the source line to change instead.
 - A health number per area on the control center's Status page.
 
 **In your apps' code**
@@ -116,11 +117,13 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
 - Finds a component that writes its own focus trap, outside-click dismissal, placement beside its control or arrow keys where a library your project already installs gives it, with the name to use and the lines to drop.
+- Reads the package you publish as a product receives it: import paths that open nothing, missing types, styles or custom elements a build would drop, a second copy of the framework, and anything only your repository has, each with the setting that fixes it.
 - Draws each prototype and product page at each width, in light and dark, and finds what only a browser shows: a shadow or focus ring an ancestor cuts, content past a rounded corner, one text over another, a font the browser stood in for, and the errors a page reports. Each check first finds its own fault on a planted page, or is left out of that run.
 - Measures alignment on each prototype and product page as drawn: a block a few pixels off the layout grid the tokens name, the same part of each card in a row at a different height, and a panel's content off its title's edge or its close button's. Advice only, and only a near miss, never a block placed far from the grid on purpose.
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
 - Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
+- Holds each `var()` fallback to its token in every mode, and names the value to write or no fallback at all, in Vue, React, Angular and Web Components alike.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
 - Draws a product's screens from the system's components, each region marked the system's, the product's own or a stand-in, and says which screens drifted.
@@ -252,7 +255,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Developers and AI tools build from the same spec, and nobody keeps it up to date by hand.
 
-[16 deterministic checks](documentation.md#what-the-specs-are-checked-for)
+[20 deterministic checks](documentation.md#what-the-specs-are-checked-for)
 
 *Today: contracts are rewritten on every run. A component with no description is listed, since a description is what an agent reads first.*
 
@@ -268,6 +271,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Records each breaking change as a release of the system, so products know what moved.
 - Shows on a merge request or pull request what it changes in each contract, what breaks and which products use the component.
 - Checks your Figma Code Connect mappings against the contracts.
+- Finds an option typed as any text where the component only answers to a few values, and offers the closed list to write, in Vue, React, Angular and Web Components alike.
 - Drafts a Figma Code Connect file for each component that has none, from what its contract pairs. A person checks it and publishes it.
 
 ### What to ask

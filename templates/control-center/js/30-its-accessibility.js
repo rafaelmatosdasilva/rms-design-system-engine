@@ -81,7 +81,11 @@
       // A difference found against Figma says where it is fixed (figma, code, both); in the Accessibility area that is
       // said as the person who does it, so the whole area speaks of people and not of places.
       var side = { figma: 'designer', code: 'developer' };
-      add(x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : ''), 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', x.todo ? pillNamesIn(doWhat(x.todo)) : '', x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '', x.new);
+      var who = x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '';
+      // A contrast task names each token as the person who acts names it, as its pairs below do (pairNamesIn).
+      var todo = x.todo ? doWhat(x.todo) : '';
+      var label = x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : '');
+      add(label, 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', todo ? pillNamesIn(PAIR_KINDS[scOfLabel(label)] ? pairNamesIn(todo, pairDev({ who: who })) : todo) + pairMark(x.pair) : '', who, x.new);
     });
     if (ran) ch.issues.forEach(function (i) { add(i.wcag, 'todo', onWhat(c, i.title + '.') + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]); });
     var stat = {};
@@ -604,6 +608,89 @@
     tableNone(e.table, 'criteria');
     labelCells(e.scope);
     return true;
+  }
+  // ── Each failing contrast pair on its own, before and after ───────────────────────────────────────────────────────
+  // A contrast task can hold several pairs, each with its own tokens, and its words alone cannot show the colours. So
+  // its panel draws each pair the engine found (DATA.contrastSwaps, contrast-swaps.mjs) in a card of its own: the text,
+  // icon or edge on its background in each mode, as it is now and with the colour proposed at its opacity, the contrast
+  // under each, and one short line naming the token to use, in the name the person who acts uses (Figma's for a
+  // designer, the code's for a developer). A pair no colour of the system passes says so, with no picture of a proposal.
+  // The table keeps one row per criterion, which its counts rest on: the pairs are only in the panel.
+  var PAIR_KINDS = { '1.4.3': ['text'], '1.4.11': ['icon', 'edge'] };
+  // The pairs a task's panel shows: its component's, of its criterion, read in Figma or measured in the browser. A pair
+  // found on both sides is shown once, as the side whose person acts on it found it.
+  var pairDev = function (r) { var who = (r && r.who) || ''; return who.indexOf(WHO.developer) === 0 || who.indexOf(WHO.code) === 0; };
+  function pairsOf(comp, r) {
+    var kinds = r && r.k && PAIR_KINDS[r.k.sc]; if (!kinds || !comp) return [];
+    var mine = pairDev(r) ? 'browser' : 'figma', seen = {};
+    return (DATA.contrastSwaps || []).filter(function (x) { return kinds.indexOf(x.kind) >= 0 && (x.reaches || []).indexOf(comp) >= 0; })
+      .sort(function (a, b) { return (a.from === mine ? 0 : 1) - (b.from === mine ? 0 : 1); })
+      .filter(function (x) { var k = x.kind + '|' + (x.now.token || x.now.value) + '|' + (x.on.token || x.on.value); if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+  // A token in the name of whoever acts: a developer reads the code's variable for a Figma variable the code holds.
+  function pairName(t, dev) {
+    if (!t || !dev || TOKEN_INFO[t]) return t;
+    var hit = Object.keys(TOKEN_INFO).filter(function (v) { return TOKEN_INFO[v].figma === t; })[0] || ((DATA.allVars || []).filter(function (v) { return v.figma === t; })[0] || {}).var;
+    return hit || t;
+  }
+  // A sentence's `names` said as pairName says them: the code's variable for a developer, Figma's name for a designer.
+  function pairNamesIn(s, dev) { return String(s || '').replace(/`([^`]+)`/g, function (m, t) { return '`' + pairName(t, dev) + '`'; }); }
+  // One tile: the text, icon or edge drawn in its colour on its background, in the system's own font.
+  function pairTile(kind, fg, bg) {
+    var ink = kind === 'icon' ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21.2l1.6-7L2 9.5l7.1-.6z"/></svg>'
+      : kind === 'edge' ? '<i class="cc-pair-edge" aria-hidden="true"></i>' : '<span aria-hidden="true">Aa</span>';
+    return '<span class="cc-pair-tile" style="--pair-fg:' + esc(fg) + ';--pair-bg:' + esc(bg) + '">' + ink + '</span>';
+  }
+  var pairRatio = function (r, need) { var ok = r + 1e-9 >= need; return '<span class="cc-pair-ratio' + (ok ? '' : ' is-fail') + '">' + esc(r + ':1') + '<span class="cc-hidden-text">' + (ok ? ' passes' : ' fails') + '</span></span>'; };
+  var modeWord = function (m) { return String(m).replace(/^\w/, function (k) { return k.toUpperCase(); }); };
+  // Each line of What to do is one pair's change, drawn as the change itself (the owner's, 22 December 2026): Now over
+  // the colour in use and After over the one to use, each named once, then each mode's picture under them with its
+  // contrast, now and after side by side on one row so the two read as one change. Where no colour of the system
+  // passes, After says so. A colour another component lends says it under them, once.
+  var pairKey = function (fg, bg) { return fg + '|' + bg; };
+  function pairPictures(x, dev) {
+    // The colour to use, the same in every mode or each mode its own (a proposal per mode, contrast-fix.mjs).
+    var pm = x.proposed && x.proposed.perMode, modes = Object.keys(x.colours || {});
+    var useIn = function (m) { return pm ? pm[m] : x.proposed; };
+    var to = !x.gap && !!(pm || (x.proposed && x.proposed.token));
+    // A mode that already passes keeps its colour (kept): only the failing modes change.
+    var changed = pm ? modes.filter(function (m) { return pm[m]; }) : modes;
+    var same = to && (!pm || changed.every(function (m) { return pm[m].token === pm[changed[0]].token && (pm[m].opacity || 1) === (pm[changed[0]].opacity || 1); }));
+    // The opacity sits beside the token's name, as one thing: the token, at that opacity.
+    // A long name may break only after a slash, never inside a word.
+    var pill = function (t) { return namePill(pairName(t, dev)).replace(/>([^<]*)</g, function (all, w) { return '>' + w.replace(/\//g, '/<wbr>') + '<'; }); };
+    // At the system's own opacity token when it has one, its pill and its value: at `opacity/medium` 45%.
+    var atPct = function (u) { return u && u.opacity != null ? '<span class="cc-pair-at-pct">' + esc('at') + (u.opacityToken ? ' ' + pill(u.opacityToken) : '') + ' ' + esc(Math.round(u.opacity * 100) + '%') + '</span>' : ''; };
+    var tokAt = function (t, u) { return '<span class="cc-pair-tok">' + pill(t) + atPct(u) + '</span>'; };
+    var named = function (word, t, u) { return '<span class="cc-pair-name"><span class="cc-pair-when">' + word + '</span>' + (t ? tokAt(t, u) : '') + '</span>'; };
+    var side = function (fg, bg, ratio, u) { return '<span class="cc-pair-side">' + pairTile(x.kind, fg, bg) + (u ? tokAt(u.token, u) : '') + (ratio != null ? pairRatio(ratio, x.threshold) : '') + '</span>'; };
+    var u0 = to ? useIn(changed[0]) : null;
+    var head = '<span></span>' + named('Now', x.now.token || x.now.value) + (to ? '<span></span>' + (same ? named('After', u0.token, u0) : named('After, in each mode', null)) : '<span class="cc-pair-none">' + esc('No colour in the system is readable here.') + '</span>');
+    var rows = modes.map(function (m) {
+      var c = x.colours[m];
+      return '<span class="cc-pair-mode-name">' + esc(modeWord(m)) + '</span>' + side(c.now, c.on, (x.contrast || {})[m]) +
+        (to && c.to ? '<span class="cc-pair-to" aria-hidden="true">\u2192</span>' + side(c.to, c.on, (x.after || {})[m], same ? null : useIn(m))
+          : to && pm && !pm[m] ? '<span></span><span class="cc-pair-kept">' + esc('Stays as it is') + '</span>' : '<span></span><span></span>');
+    }).join('');
+    var lentBy = to ? modes.map(function (m) { return (useIn(m) || {}).borrowed; }).filter(function (b, i, all) { return b && all.indexOf(b) === i; }) : [];
+    var lent = lentBy.length ? '<p class="cc-pair-note">' + esc('Borrowed from ') + lentBy.map(namePill).join(esc(' and ')) + esc(lentBy.length > 1 ? ', so it changes when those components do.' : ', so it changes when that component does.') + '</p>' : '';
+    return '<div class="cc-pair' + (to ? '' : ' cc-pair--none') + '">' + head + rows + lent + '</div>';
+  }
+  // A line of What to do about one pair carries a mark (pairMark) where it ends. pairsShown draws the line as that pair,
+  // shown at once, and keeps the line's words where the page has no colours for its pair.
+  var pairMark = function (pair) { return pair && pair.length === 2 ? '<span class="cc-pair-at" data-pair="' + esc(pairKey(pair[0], pair[1])) + '"></span>' : ''; };
+  function pairsShown(html, comp, r) {
+    if (String(html || '').indexOf('cc-pair-at') < 0) return html;
+    var at = {}, box = document.createElement('div');
+    pairsOf(comp, r).forEach(function (x) { if (x.now.token && x.on.token) at[pairKey(x.now.token, x.on.token)] = x; });
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('.cc-pair-at'), function (m) {
+      var x = at[m.getAttribute('data-pair')], line = m.parentNode;
+      m.remove();
+      // The pair says the change, so its sentence gives way to it.
+      if (x && line) line.innerHTML = pairPictures(x, pairDev(r));
+    });
+    return box.innerHTML;
   }
   // A component's Accessibility area: the page's table limited to it, then what the page leaves out of its own rows.
   function a11yArea(box, c) {

@@ -30,6 +30,11 @@ test('a component: the names as the code writes them, Figma\'s where they differ
   assert.match(answerLines(answer('.hb-button', { catalog, tokens, varOf })).join('\n'), /size: Small \| Large   default Small\n  never contains: button/);
 });
 
+test('an option typed as any text says the values its code answers to, so none is guessed', () => {
+  const chip = { selector: '.hb-chip', props: { density: { type: 'text', codeName: 'density', default: 'cosy', answersTo: ['cosy', 'tight'] } } };
+  assert.match(answerLines(answer('chip', { catalog: { components: { chip } }, tokens: [], varOf })).join('\n'), /density: cosy \| tight {3}\(typed as text, but the code answers only to these\)/);
+});
+
 test('a token by its path or its CSS variable; anything else names the closest', () => {
   assert.deepEqual(answerLines(answer('radius/control', { catalog, tokens, varOf })), ['radius/control  →  var(--hb-radius-control)  6px']);
   assert.deepEqual(answerLines(answer('--hb-surface-base', { catalog, tokens, varOf })), ['surface/base/color  →  var(--hb-surface-base)  light #fff · dark #000']);

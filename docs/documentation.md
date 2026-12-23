@@ -514,6 +514,27 @@ A free input hands one of the system's decisions to every place that uses the co
 
 `llms.txt` and `--query` name each component's free inputs and tell an agent to prefer its named options.
 
+### Options typed wider than the code
+
+`size: string` accepts `"medium"` in a component that only knows `s`, `m` and `l`: nothing refuses it, and nothing is drawn for it. The full check reads what the code does with each such option, in Vue, React, Angular and Web Components alike, and offers the closed list to write.
+
+- **Where the list comes from:** the map the value is looked up in, the values it is compared with, and the classes and attribute selectors the styles have for it.
+- **Said with it:** a value a story or Figma uses that the code has nothing for.
+- **Left alone:** an option shown as text, handed to a plain element (`href`, `placeholder`), used as a measure, or passed on when the map has no entry for it. One you keep open on purpose goes in `freeInputs`, with its reason.
+- **Where it shows:** as advice in the full check (`🎚️`) and on the control center's Rules page. The catalog an agent reads, and `--query`, give the values the code answers to, so an agent never guesses one. `"openOptions": false` in `ds-config.json` leaves it out.
+
+### Your contract file, held to its shape
+
+`contract.authored.json` is the one file of the contracts your team writes by hand. A slip in it used to switch a rule off without a word: `useInsted` was read as nothing, so the component it named was never offered instead. Every run now holds the whole file to one closed shape.
+
+- **A key it has no place for.** Said with the key it was most likely meant to be (`unknown key "useInsted" (did you mean "useInstead"?)`). This holds at every level: the top of the file, each component, a binding, `guidance`, a `neverTogether` pair, a guard.
+- **A value of the wrong kind.** A list where one sentence goes, a word where a list goes.
+- **A name that points at nothing.** A component the system does not have, in a component's own name, `useInstead`, `neverCombineWith`, `onlyInside` or `useFor`'s `instead`. A Figma property or option that component does not have, in `bindings`, `propDescriptions`, `holds`, `declinedPairs` or `neverTogether`. A purpose `useFor` cannot read, or a behaviour `behaviourExceptions` does not know.
+
+What counts as a name is what the run read: components from Figma and the code alike (Vue, React, Angular and Web Components), each one's Figma properties and options. A name the run had no way to read is never guessed at.
+
+Every problem is said in one run, each with the place of its key (`components.acmePanel.bindings.Size`), right after the contracts are built. Nothing stops the audit for it: each one is read as nothing until it is fixed, so the rule it carries is off until then.
+
 ### What the specs are checked for
 
 Each of these is a finding that gives the same answer every time, and is tested with a mistake planted on purpose:
@@ -534,6 +555,10 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - An option a Storybook lists for a prop that the code or Figma does not have.
 - An option the code or Figma has for a prop that its Storybook does not list.
 - A default a Storybook gives a prop that is not the code's, or Figma's where the code gives none.
+- A key in the team's contract file that it has no place for, with the known key it was most likely meant to be.
+- A value in the team's contract file of the wrong kind, such as a list where one name goes.
+- A name the team's contract file points at that the system does not have: a component, a Figma property or option, a purpose or a behaviour.
+- An option typed as any text, or not typed, in a component whose code only answers to a few values, with the closed list to write.
 
 ## Maintain usage guidelines
 

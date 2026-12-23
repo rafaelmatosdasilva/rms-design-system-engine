@@ -51,6 +51,22 @@ test('Figma\'s tokens from the capture: each in its own collection, every mode, 
   assert.equal(page.find((x) => x.figma === 'edge/left').type, 'border', 'what it styles: Figma\'s scope first');
 });
 
+test('a colour with an opacity of its own is read drawn at it, its colour an alias or not, its opacity a number or a variable', async () => {
+  const { tokensFromItems, primitivesFromItems } = await import('../lib/figma-capture.mjs');
+  const items = [
+    { k: 'collection', id: 'c1', v: { id: 'c1', name: 'Theme', modes: [{ modeId: 'l', name: 'Light' }, { modeId: 'd', name: 'Dark' }] } },
+    { k: 'var', id: 'p1', v: { id: 'p1', name: 'primitives/grey', resolvedType: 'COLOR', variableCollectionId: 'c1', valuesByMode: { l: { r: 0, g: 0, b: 0, a: 1 }, d: { r: 1, g: 1, b: 1, a: 1 } } } },
+    { k: 'var', id: 'o1', v: { id: 'o1', name: 'opacity/medium', resolvedType: 'FLOAT', variableCollectionId: 'c1', valuesByMode: { l: 50, d: 50 }, scopes: ['COLOR_OPACITY'] } },
+    // Pointed at a primitive at 24%, as Figma's variables show it, and at the same with its opacity a variable.
+    { k: 'var', id: 'v1', v: { id: 'v1', name: 'card/border', resolvedType: 'COLOR', variableCollectionId: 'c1', valuesByMode: { l: { color: { type: 'VARIABLE_ALIAS', id: 'p1' }, opacity: 24 }, d: { color: { type: 'VARIABLE_ALIAS', id: 'p1' }, opacity: { type: 'VARIABLE_ALIAS', id: 'o1' } } } } },
+    { k: 'var', id: 'v2', v: { id: 'v2', name: 'primitives/veil', resolvedType: 'COLOR', variableCollectionId: 'c1', valuesByMode: { l: { color: { r: 1, g: 0, b: 0, a: 1 }, opacity: { type: 'VARIABLE_ALIAS', id: 'o1' } }, d: { color: { type: 'VARIABLE_ALIAS', id: 'p1' }, opacity: 10 } } } },
+  ];
+  const of = (n) => tokensFromItems(items).tokens.find((x) => x.name === n);
+  assert.deepEqual(of('card/border').values, { Light: '#0000003d', Dark: '#ffffff80' }, 'the colour drawn at its opacity, never its colour alone');
+  assert.deepEqual(of('card/border').aliases, { Light: 'primitives/grey', Dark: 'primitives/grey' });
+  assert.deepEqual(primitivesFromItems(items).theme ?? Object.values(primitivesFromItems(items))[0], { 'primitives/grey': '#000000', 'primitives/veil': '#ff000080' });
+});
+
 // A token linked to its code variable, the way the page reads a theme's value through it: by the capture's own name
 // with dashes, else by the system's naming convention, else, a token of fixed colours, by the variable with its colours
 // whose name says the same, and a token that points at another through that one.

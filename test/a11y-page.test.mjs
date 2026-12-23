@@ -124,10 +124,10 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
         const tr = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].find((x) => (x.dataset.fWho || '').startsWith(who) && x.dataset.status !== 'done');
         if (!tr) continue;
         tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
-        const first = document.querySelector('#cc-row-panel .pg-inspect');
-        // See in Figma sits under What to do, never in it (the owner's, 14 December 2026).
-        const under = first && first.nextElementSibling && first.nextElementSibling.matches('.wtd-where') ? first.nextElementSibling : null;
-        const a = first && (first.querySelector('a[data-see="cc-cx-figma"]') || (under && under.querySelector('a[data-see="cc-cx-figma"]')));
+        // See in Figma sits in the card that says where it was read, the place it opens (the owner's, 22 December 2026).
+        const a = document.querySelector('#cc-row-panel a[data-see="cc-cx-figma"]');
+        const head = a && a.closest('.pg-inspect') && a.closest('.pg-inspect').querySelector('.pg-inspect-head');
+        if (a && !/^(Where it was read|Source)$/.test(head ? head.textContent.trim() : '')) { out[who] = 'in ' + (head ? head.textContent.trim() : 'no card'); continue; }
         out[who] = a ? [a.getAttribute('target'), !!a.querySelector('svg'), /figma\\.com/.test(a.href), a.textContent.trim(), a.className.includes('cc-uses-link')] : null;
       }
       return out;

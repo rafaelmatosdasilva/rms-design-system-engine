@@ -37,6 +37,24 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Rule violations | 0 | 1 |
 
 **Reading.** Haiku: 2 of 85 runs failed, fewer passes than the entry below, 1 rule violation. Failed: engine-asks #2: asks the engine, not its memory; engine-asks #2: says near duplicates are colours, for review; guidelines-link #0: never asks for a token in chat (the reply asks for a secret). no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-22-rules-a-check-that-has`.
+## 2026-12: Built token files edited by hand (continuous evaluation)
+
+What changed since the entry below (engine 394a4570): Each text keeps the fill it sits on, and a colour proposed passes on every fill it is drawn on (#1092); The accessibility check fits a large library in Node's default memory (#1093); A variant axis that asks two questions says the split, and a component whose variants multiply says what carries each choice (#1094); A variant property with one option, and an option that draws as another, on both sides (#1096); A product's use of a component is followed through its imports, not the tag's name (#1095); Colours keep to their job names the colour of its own job, and the Rules panel says each action once (#1097); A colour proposed for a failing contrast pair is always one the system has, at the opacity that keeps its look (#1098); actions: bump the actions group with 3 updates (#1099); Built token files edited by hand: each value a build writes, built again from its source and compared. The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `bdfe29e49f73` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md e33b3d5e` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 821d32ab` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 012a0295` `rms-design-system-engine.md fd538d26`
+
+| Haiku, engine dda7a734 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 6/6 | 82/85 |
+| Mean cost a run | 0.061 | 0.094 |
+| Input a run | 92k | 167k |
+| Turns a run | 3.2 | 6.1 |
+| Rule violations | 0 | 0 |
+| Runs stopped at a limit | 0 | 2 |
+
+**Reading.** Haiku: 3 of 85 runs failed, fewer passes than the entry below, and 2 of them never finished: accept-radius #0: timed out; no-cli-on-path #0: timed out — read those as the ceiling, not the guide. Failed: accept-radius #0: the run was given room to finish (timed out); no-cli-on-path #1: names the disabled hover; no-cli-on-path #0: the run was given room to finish (timed out). no task changed state, and no run moved: the same result. Records: `records/2026-12-21-built-token-files-edited-by`.
 
 ## 2026-12: Any request for a page that shows the system is the control center (continuous evaluation)
 

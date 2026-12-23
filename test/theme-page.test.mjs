@@ -60,3 +60,16 @@ test('live page: a page that paints no background is read on the theme\'s own in
   const out2 = run(dir2, ['--url', pathToFileURL(join(dir2, 'page.html')).href]);
   assert.ok(contrastIn(out2, 'Dark').length >= 1, out2);
 });
+
+test('control center: a page background named by no page word is found by what the system paints its page with', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
+  // An elevation names the page here, and the system's own html rule paints it: the stage takes it in each mode.
+  const theme = `:root { --elevation-mid: #ffffff; --ink-main: #1a1a1a; }
+    [data-theme="dark"] { --elevation-mid: #121212; --ink-main: #e5e5e5; }
+    html { background: var(--elevation-mid); } .card { color: var(--ink-main); padding: 8px; }`;
+  const page = `<!doctype html><html lang="en"><head><style>${theme} .pg-preview { background: #ffffff; padding: 16px; }</style></head>
+    <body><main><h1>Control center</h1><section id="c-card"><div class="pg-preview"><div class="card">Readable in both themes</div></div></section></main></body></html>`;
+  const dir = makeFixture({ 'cc/index.html': page, 'ds-config.json': { figma: { modes: MODES }, controlCenter: { out: 'cc/index.html' }, componentSelectors: { card: '.card' } } });
+  const out = run(dir, []);
+  assert.deepEqual(contrastIn(out, 'Dark'), [], out);
+  assert.deepEqual(contrastIn(out, 'Light'), [], out);
+});

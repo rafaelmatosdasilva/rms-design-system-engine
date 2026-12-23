@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DTCG_VERSION, colorValue, dimensionValue, typographyValue, tokenText } from '../lib/dtcg.mjs';
+import { parseColorWide } from '../lib/css-values.mjs';
 import { styleDictionary } from '../lib/token-exports.mjs';
 
 test('the official version, 2025.10, is the one written', () => {
@@ -37,7 +38,17 @@ test('whatever the engine shows reads the value back as CSS writes it', () => {
   assert.equal(tokenText(dimensionValue('24px')), '24px');
   assert.deepEqual(tokenText(typographyValue({ size: '16px', weight: '600', lh: '24px' })), { fontSize: '16px', fontWeight: 600, lineHeight: 1.5 });
   assert.equal(tokenText('#abc'), '#abc');
-  assert.equal(tokenText({ colorSpace: 'oklch', components: [0.7, 0.1, 200] }), 'color(oklch 0.7 0.1 200)');
+  assert.equal(tokenText({ colorSpace: 'oklch', components: [0.7, 0.1, 200] }), 'oklch(0.7 0.1 200)');
+  // Every space the format names is written as a colour a browser reads, a channel left out and an alpha included.
+  const of = (colorSpace, components, rest) => tokenText({ colorSpace, components, ...rest });
+  assert.equal(of('hsl', [210, 50, 40]), 'hsl(210 50% 40%)');
+  assert.equal(of('hwb', [194, 'none', 0], { alpha: 0.5 }), 'hwb(194 none 0% / 0.5)');
+  assert.equal(of('display-p3', [1, 0, 0], { alpha: 0.5 }), 'color(display-p3 1 0 0 / 0.5)');
+  assert.equal(of('oklch', [0.7, 0.1, 200], { hex: '#00b0c0', alpha: 0.5 }), '#00b0c080', 'its fallback keeps the alpha');
+  assert.equal(of('srgb', [0.2, 'none', 0]), '#330000');
+  for (const s of ['srgb', 'srgb-linear', 'hsl', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'display-p3', 'a98-rgb', 'prophoto-rgb', 'rec2020', 'xyz-d65', 'xyz-d50']) {
+    for (const parts of [[0.2, 0.1, 0.1], ['none', 0.1, 'none']]) assert.ok(parseColorWide(of(s, parts)), `${s}: ${of(s, parts)}`);
+  }
   // Another tool's export carries the text its format has always held.
   assert.deepEqual(styleDictionary({ radii: { button: { $type: 'dimension', $value: { value: 24, unit: 'px' } } } }), { radii: { button: { value: '24px', type: 'dimension' } } });
 });

@@ -134,7 +134,7 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   assert.match(page, /data-f data-f-area="' \+ esc\(AREA\[r\.area\] \|\| capital\(r\.area\)\)/, 'every row says its values to the filter');
   // One What to do at the top: what is asked, why, every component it changes with its change, then the buttons (the
   // owner's, 15 December 2026). Then each of the table's columns, a card by its name (the owner's rule, 29 November 2026).
-  assert.match(page, /var body = card\('What to do', lead \+ \(r\.detail \? '<p class="cc-cx-why-line">' \+ esc\('Why\? ' \+ r\.detail\) \+ '<\/p>' : ''\) \+ \(r\.status === 'rule' \|\| r\.saidWhole \? '' : list\) \+ actions, see \? \{ see: see \} : null\) \+ placesCard\s*\+ card\('Area'[^\n]*card\('Source'[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, its why under it, holding what it changes, then each column of the table');
+  assert.match(page, /var body = card\('What to do', lead \+ \(r\.detail \? '<p class="cc-cx-why-line">' \+ esc\('Why\? ' \+ r\.detail\) \+ '<\/p>' : ''\) \+ \(r\.status === 'rule' \|\| r\.saidWhole \? '' : list\) \+ actions\) \+ placesCard\s*\+ card\('Area'[^\n]*card\('Source', [^\n]*see \? \{ see: see \} : null\)[^\n]*card\('Follow it'[^\n]*\n\s*\+ card\('Owned by'[^\n]*card\('Status'/, 'What to do first, its why under it, holding what it changes, then each column of the table');
   assert.ok(!/card\('Description'|'Components it changes \('/.test(page), 'never a Description or a list of components apart from What to do');
   assert.match(page, /Hand each change back as a patch for a person to apply, and change no code yourself\./, 'the code\'s change is handed back, never written over the code people wrote');
   const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
@@ -156,4 +156,16 @@ test('a Figma check that waits on a fresh scan is Not run, with what it waits fo
   assert.deepEqual(only.rules.map((r) => [r.id, r.side, r.status, r.waits]), [['opacity-bound', 'figma', 'notrun', 'each layer\'s opacity and border'], ['border-bound', 'figma', 'notrun', 'each layer\'s opacity and border']]);
   assert.ok(only.rules.every((r) => r.says && r.area && r.of === 0));
   assert.equal(v.rules.filter((r) => r.id === 'opacity-bound' && r.side === 'figma').length, 1, 'never a second row beside the rule that stands for it');
+});
+
+test('in the code: the published package and the options typed wider than the code, each line with what to write', () => {
+  const packages = { packages: [{ name: '@acme/ds', files: 3 }], findings: [{ kind: 'pack-own-copy', package: '@acme/ds', path: 'vue', says: 'Vue is one of its "dependencies"', fix: 'move vue to "peerDependencies"' }] };
+  const p = byId(codeRules({ packages }), 'code-package-whole');
+  assert.deepEqual([p.status, p.toFix[0].where], ['fix', 'vue']);
+  assert.match(p.toFix[0].value, /To fix it, move vue to "peerDependencies"/);
+  assert.equal(byId(codeRules({ packages: { ...packages, findings: [] } }), 'code-package-whole').status, 'rule', 'nothing broken: a rule kept');
+  assert.ok(!byId(codeRules({ packages: { packages: [{ name: '@acme/ds', notBuilt: ['dist'] }], findings: [] } }), 'code-package-whole'), 'not built here: never said as passed');
+  const o = byId(codeRules({ openOptions: [{ component: 'chip', file: 'src/Chip.tsx', line: 4, says: 'size takes any text', fix: "size: 's' | 'm'" }] }), 'code-options-closed');
+  assert.deepEqual([o.toFix[0].component, o.toFix[0].where], ['chip', 'src/Chip.tsx:4']);
+  assert.ok(!byId(codeRules({}), 'code-options-closed'), 'not read: nothing said');
 });

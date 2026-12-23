@@ -183,9 +183,13 @@
     // handed back as a patch, never written over the code people wrote.
     // A change the team does not make: each component keeps its own, on purpose and with the reason the person gives in
     // their own words (--keep), and the advice leaves it out from then on. Never a reason written for them.
+    // A place no component owns (a custom property in the theme) is kept by its name alone, all of them in one run.
     var keepAll = function (r) {
-      return 'Keep ' + r.keep.map(function (k) { return k.component; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
-        + r.keep.map(function (k) { return cmd + ' --keep --component ' + k.component + (k.match ? ' --match "' + k.match + '"' : '') + ' --reason "<my words>"'; }).join(' and ') + '.';
+      var owned = r.keep.filter(function (k) { return k.component; }), loose = r.keep.filter(function (k) { return !k.component && k.match; });
+      var runs = owned.map(function (k) { return cmd + ' --keep --component ' + k.component + (k.match ? ' --match "' + k.match + '"' : '') + ' --reason "<my words>"'; });
+      if (loose.length) runs.push(cmd + ' --keep --match "' + loose.map(function (k) { return k.match; }).join(',') + '" --reason "<my words>"');
+      return 'Keep ' + r.keep.map(function (k) { return k.component || k.match; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
+        + runs.join(' and ') + '.';
     };
     var applyAll = function (r) {
       var cs = comps(r), n = cs.length, f = (r.toFix[0] || {}).fix || {};
@@ -306,13 +310,12 @@
         if (hs.length === 1 && hs[0] !== '\u0000' && !(r.kind === 'break' && r.todo)) { sharedHead = hs[0]; one = sharedHead; }
         var orLine = sharedIf && sharedOr ? 'Only ' + sharedIf.replace(/^if /, 'where ') + '. Otherwise ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : sharedOr ? 'If that does not fit, ' + sharedOr.replace(/^(Or|Otherwise) /, '').replace(/\.?$/, '.') : '';
         lead = wtd(pillNamesIn(r.kind === 'break' && r.todo ? r.todo : one ? one.replace(/\.?$/, '.') : 'Change the ' + n + ' ' + u + ' that don\'t follow it, as listed below.', allNames), orLine ? pillNamesIn(orLine, allNames) : '')
-          // Nothing is written in Figma (the owner's, 16 November 2026): a Figma task has no button to apply it, only See
-          // in Figma, as a designer's task on the Issues page has (22-one-table-for-every-issue.js): the component's node
-          // when it is one, else the file, each component's own link listed below. A person makes the change there. The
-          // code's change is handed back as a patch, so its task keeps the button that asks for one.
+          // The page never writes in Figma itself: a Figma task sends its fix to the person's agent, who shows each change
+          // and asks before writing there, beside See in Figma (the owner's, 21 December 2026). The code's change is
+          // handed back as a patch, so its task keeps the button that asks for one.
           ;
         // A Figma task is sent to the person's agent, who shows the change and asks before writing anything there.
-        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
+        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.every(function (k) { return !k.component; }) ? (r.keep.length === 1 ? 'Keep it as it is' : 'Keep them as they are') : r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
           : '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + copyAction('Send to your agent', 'In Figma, make ' + (n === 1 ? 'this component' : 'these ' + n + ' ' + u) + ' follow the construction rule "' + r.says + '": ' + r.toFix.map(function (t) { return atOf(t) + ': ' + ((t.fix && t.fix.say) || t.value); }).join('. ') + '. Use the figma-edits recipe of rms-design-system-engine: show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the task to your agent') + SAID + '</div>';
         see = r.side === 'code' ? '' : seeInFigma(r);
       }
@@ -394,8 +397,8 @@
         actions = '<div class="cc-il-group-actions" role="group" aria-label="Scan">' + copyAction('Rescan with your agent', ENGINE + ' refresh the Figma data', 'approve') + SAID + '</div>';
         list = ''; see = ''; follow = 'Not checked yet';
       }
-      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions, see ? { see: see } : null) + placesCard
-        + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>') + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
+      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions) + placesCard
+        + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>', see ? { see: see } : null) + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)
         + (fam ? card('How the ' + fam.components + ' in the family are built', ways) : '');
@@ -507,9 +510,9 @@
       // Activity's columns, each a card by its name (the owner's rule, 29 November 2026): Date, Source, Affects and Done
       // by, What being the title and its steps.
       var who = fcWho(x);
-      var body = card('What to do', fcTodo ? '<p class="cc-il-line">' + esc(fcTodo) + '</p>' : '', { see: fcSee })
+      var body = card('What to do', fcTodo ? '<p class="cc-il-line">' + esc(fcTodo) + '</p>' : '')
         + card('Date', x.at ? '<p class="cc-il-line">' + esc(when(x.at)) + '</p>' : '')
-        + card('Source', lines(['Figma']))
+        + card('Source', lines(['Figma']), { see: fcSee })
         + card('Affects', '<p class="cc-il-line">' + (HAS_PAGE[x.component] ? '<a class="cc-uses-link" href="#' + esc(cid(x.component)) + '">' + esc(x.component) + '</a>' : esc(x.component)) + '</p>')
         + card('Done by', who.length ? lines(who) : '<p class="cc-il-line"><span class="pg-dim">Not known</span></p>')
         + card('Its steps', lines(x.steps))

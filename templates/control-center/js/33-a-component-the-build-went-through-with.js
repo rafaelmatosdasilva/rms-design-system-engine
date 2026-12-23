@@ -237,6 +237,29 @@ var pgSelN = 0;
   // what the criterion asks); who acts; its status; when and where it was read. To fix first, then to check, then done;
   // what goes beyond WCAG 2.2 A and AA last, apart. Each row keeps its criterion, items and note (k, its, note) for the
   // Status page.
+  // A colour task's way to fix it: its change sent to the person's agent (copyAction, the page's one way to hand work
+  // to the agent the person chose), in Figma, in the code, or both when one task holds both sides (the owner's, 21
+  // December 2026). The agent shows each change in Figma and asks before writing there, and hands the code's back as a
+  // patch for a person to apply, as the Rules page's own fixes do. side: figma, code or both.
+  function colourFix(c, sc, todoHTML, side) {
+    // Its words as the person reads them: the title, then each change, each a sentence of its own.
+    var box = document.createElement('div'); box.innerHTML = todoHTML;
+    var clean = function (n) { return String(n.textContent || '').replace(/\s+/g, ' ').trim(); };
+    var head = box.querySelector('.wtd-head'), lines = Array.prototype.map.call(box.querySelectorAll('.wtd-text'), clean);
+    var said = (head ? clean(head) + ': ' + lines.join(' ') : clean(box)).replace(/\.?$/, '.');
+    var about = c.name + ' (WCAG ' + sc + '): ' + said;
+    // Fixed or not, the choice is the person's and is kept as a decision, with who and when (--decision, decisions.mjs),
+    // so a task turned down is never offered as if nobody had read it (the owner's, 22 December 2026).
+    var where = side === 'figma' ? 'in Figma' : side === 'code' ? 'in the code' : 'in Figma and in the code';
+    var record = function (what, why) { return ENGINE + ' --decision ' + c.name + ' "' + what + '"' + why; };
+    var kept = 'The colours of ' + c.name + ' ' + where + ' stay as they are, though WCAG ' + sc + ' fails';
+    var done = 'The colours of ' + c.name + ' ' + where + ' change so WCAG ' + sc + ' passes';
+    var after = ' Once I approve the change, record it: run ' + record(done, ' --ruled-out "' + kept + '" --why "WCAG ' + sc + '"') + '.';
+    var figma = copyAction('Fix in Figma', 'In Figma, fix the colour contrast of ' + about + ' Use the figma-edits recipe of rms-design-system-engine: bind each variable it names on the component\'s layers, show me each change and ask me before writing anything in Figma.' + after, 'approve', 'Sends the fix to your agent');
+    var code = copyAction('Fix in code', 'In the code, fix the colour contrast of ' + about + ' Hand each change back as a patch for a person to apply, and change no code yourself.' + after, 'approve', 'Sends the fix to your agent');
+    var skip = copyAction('Don\'t fix', 'Don\'t fix the colour contrast of ' + c.name + ' (WCAG ' + sc + ') ' + where + ', on purpose. Ask me why, in my own words, then run ' + record(kept, ' --ruled-out "' + said.replace(/"/g, '\'') + '" --why "<my words>"') + '.', 'drop', 'Records that it stays as it is');
+    return '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + (side === 'figma' ? figma : side === 'code' ? code : figma + code) + skip + SAID + '</div>';
+  }
   function a11yIssueRows(c, items, live) {
     var rows = a11yStatus(c, items, live), ch = c.a11y && c.a11y.checked;
     var order = { todo: 0, check: 1, done: 2 }, num = function (sc) { return sc.split('.').map(function (x) { return ('000' + x).slice(-3); }).join('.'); };
@@ -292,10 +315,13 @@ var pgSelN = 0;
           (heard.apart.length ? '<ul class="pg-a11y-listed-list">' + heard.apart.map(function (l) { return '<li>' + esc(l.desc + ': the browser says "' + l.want + '" and ' + heard.reader + ' said "' + (l.said || 'nothing') + '"' + (l.why ? ', ' + l.why : '')) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
       }
       var open = r.its.filter(function (it) { return it.st !== 'done'; });
-      // Who acts: the code's when the code fails it (a role not stated in Figma beside it waits its turn), else the first
-      // finding's own, else how the criterion is known.
+      // Who acts: a designer for a colour pair Figma found (below), else the code's when the code fails it (a role not
+      // stated in Figma beside it waits its turn), else the first finding's own, else how the criterion is known.
       var failed = open.some(function (it) { return it.st === 'todo' && !it.who; });
-      var own = failed ? null : r.its.map(function (it) { return it.who; }).filter(Boolean)[0];
+      // A colour pair found in Figma's variables is the designer's to fix, even where the browser measured it too: the
+      // code's colours come from those variables (the owner's, 21 December 2026).
+      var fromFigma = COLOUR_SC.test(r.k.sc) ? open.filter(function (it) { return it.who === WHO.designer; }).map(function (it) { return it.who; })[0] : null;
+      var own = fromFigma || (failed ? null : r.its.map(function (it) { return it.who; }).filter(Boolean)[0]);
       // The people this criterion owes work to, each with their own steps: a finding can owe two of them a step each
       // (a colour pair picked in Figma, then used in the code), so one criterion becomes one row per person. A row
       // with nothing of its own keeps the single answer a11yWho gives.
@@ -331,7 +357,10 @@ var pgSelN = 0;
       // Several colours to change on one criterion: one title over them, each change a line of its own under it (the
       // owner's, 20 December 2026), never a heading each. Anything else, a block each.
       var todoOf = function (sc, list) {
-        if (COLOUR_SC.test(sc) && list.length > 1 && list.every(function (x) { return !/<(p|div|ul|ol)\b/.test(x); })) return '<div class="cc-wtd"><span class="wtd-head">' + esc('Change ' + list.length + ' colours to ones the system already has') + '</span>' + list.map(function (x) { return '<span class="wtd-part"><span class="wtd-text">' + x + '</span></span>'; }).join('') + '</div>';
+        // The title counts only the colours the system can give: a pair no colour of the system passes is said apart.
+        var none = list.filter(function (x) { return /^\s*no colour (in the system is readable|the system has passes)/i.test(plainText(x)); }).length, can = list.length - none;
+        var title = (can ? 'Change ' + (can === 1 ? 'one colour' : can + ' colours') + ' to ' + (can === 1 ? 'one' : 'ones') + ' the system already has' : 'No colour the system has passes here') + (can && none ? '. ' + (none === 1 ? 'One has' : none + ' have') + ' none that passes' : '');
+        if (COLOUR_SC.test(sc) && list.length > 1 && list.every(function (x) { return !/<(p|div|ul|ol)\b/.test(x); })) return '<div class="cc-wtd"><span class="wtd-head">' + esc(title) + '</span>' + list.map(function (x) { return '<span class="wtd-part"><span class="wtd-text">' + x + '</span></span>'; }).join('') + '</div>';
         return list.map(function (x) { return '<div>' + x + '</div>'; }).join('');
       };
       var base = { key: c.name + '\u0000a:' + r.k.sc, area: 'Accessibility', kind: name, kindHTML: ALL ? esc(name) : tipHTML((r.k.beyond ? '' : 'WCAG ') + name, '', { label: name, parts: [['What it means', r.k.says], ['How it is checked', r.how]] }),
@@ -339,6 +368,22 @@ var pgSelN = 0;
         who: r.st === 'todo' || r.st === 'check' ? (own || a11yWho(r.k.sc, r.k.how, open, r.note)) : '', st: r.st, at: rowAt, src: src, extra: !!r.k.extra, said: !!r.said, fresh: open.some(function (it) { return it.fresh; }), k: r.k, its: r.its, note: r.note,
         // To check only because its check has not run yet (no audit, not reached, not built, not opened): not a check that ran.
         unrun: r.st === 'check' && (/^(Run the audit|Build .* in the code: the audit|The last audit did not|Tried on .* when its Accessibility area is open|Read once the audit runs)/.test(act || r.note || '') || r.its.some(function (it) { return /Tried once the audit runs/.test(it.html); })) };
+      // A colour criterion that fails in the code of a system that has Figma is fixed in two stages, each a task of its
+      // own (the owner's, 21 December 2026): the colours in Figma first, by a designer, then in the code, by a
+      // developer, each with only its own side's What to do and its own way to send the fix to the person's agent.
+      if (COLOUR_SC.test(r.k.sc) && r.st === 'todo' && HAS_FIGMA && failed) {
+        var says = r.k.says.replace(/^\w/, function (k) { return k.toLowerCase(); });
+        var inFigma = []; open.forEach(function (it) { if (it.who === WHO.designer && it.todo && inFigma.indexOf(it.todo) < 0) inFigma.push(it.todo); });
+        if (!inFigma.length) inFigma.push(esc('Change the colours in Figma so ' + says));
+        // The code's side is the same change in the code's own variables, once Figma's is made: each name said as a
+        // developer says it (pairName), so neither task names the other side's tokens.
+        var inCode = inFigma[0] === esc('Change the colours in Figma so ' + says) ? [esc('Change the colours in the code so ' + says)]
+          : inFigma.map(function (x) { return x.replace(/(<code class="cc-name"[^>]*>)([^<]+)(<\/code>)/g, function (m, a, n, b) { return a + esc(pairName(unescapeHTML(n), true)) + b; }); });
+        return [['designer', 1, todoOf(r.k.sc, inFigma), 'figma'], ['developer', 2, todoOf(r.k.sc, inCode), 'code']].map(function (s) {
+          return Object.assign({}, base, { key: base.key + '\u0000' + s[0], whoKey: s[0], who: WHO[s[0]], step: s[1], steps: 2, todo: s[2], decide: colourFix(c, r.k.sc, s[2], s[3]) });
+        });
+      }
+      if (COLOUR_SC.test(r.k.sc) && r.st === 'todo') base.decide = colourFix(c, r.k.sc, base.todo, base.who === WHO.designer ? 'figma' : HAS_FIGMA && base.who !== WHO.developer ? 'both' : 'code');
       // Owed to one person, or to nobody yet: the row as it was. Owed to several: one row each, with that person's
       // steps alone, and the step said (1 of 2) so a row read on its own still says it follows another's.
       // Nothing open to split (a row that is done, or one with no task of its own): one row, carrying every person it

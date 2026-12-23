@@ -185,11 +185,15 @@
     // Every panel's one order (panelCard, 00-start.js): what to do (and, for something still to write, where), what it
     // affects and the component it is on, its status, then the rest in its table's order, why, where it was read and when
     // it was last checked (the owner's, 12 and 16 November 2026). Who acts is a card of its own where the table has its column.
+    // Where it was read: its See button alone when it has one, which says the place and opens it (the owner's,
+    // 22 December 2026), else the words.
+    var readAt = function () { return see && !r.writeTo ? see : srcLines() || ''; };
     var cols = colsOf(d.area).filter(function (col) { return ['no', 'kind'].indexOf(col[1]) < 0; });
     var colCard = function (col) {
       var k = col[1];
       // Its source, said once: what it was read from, or, still to write, nothing yet and where it belongs.
-      if (k === 'source') return r.writeTo ? '' : card(col[0], srcLines() || '');   // still to write: where is in What to do
+      // See in Figma or See in code sits with where it was read, the place it opens (the owner's, 22 December 2026).
+      if (k === 'source') return r.writeTo ? '' : card(col[0], readAt());   // still to write: where is in What to do
       // Written in two places: what each says, apart, under where it was read.
       if (k === 'written' && (r.writtenParts || []).length > 1) return r.writtenParts.map(function (p) { return card(col[0] + ' · ' + p.where.replace(/\s*\([^()]*\)$/, ''), p.html); }).join('');
       // A criterion's level and the WCAG principle it is under, the Accessibility page's Level and Principle filters, said
@@ -197,7 +201,7 @@
       // Level is the Accessibility page's column, a card of its own by that name (the owner's, 29 November 2026), and the
       // principle a card beside it.
       if (k === 'whoCell') return (r.k && r.k.sc ? card('Level', '<p>' + esc(r.k.beyond || !r.k.level ? 'Beyond A and AA' : r.k.level) + '</p>') + (/^(\d)\./.test(r.k.sc) ? card('Principle', '<p>' + esc(A11Y_PRINCIPLE[r.k.sc.charAt(0)]) + '</p>') : '') : '') + card(col[0], r.who ? '<p><span class="cc-todo-who">' + esc(r.who) + '</span></p>' : '');
-      if (k === 'todo') return card(col[0], (r.todo ? '<div class="cc-il-line">' + ((r.notes || []).length ? '<span class="cc-il-label">Points to cover</span><ul class="cc-il-points">' + r.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul><span class="cc-il-label">How to write it</span><span class="cc-il-text">' + esc(r.how) + '</span>' : (r.writeTo && srcLines() ? '<span class="cc-il-label">What to do</span>' : '') + '<span class="cc-il-text">' + r.todo + '</span>') + (r.writeTo && srcLines() ? '<span class="cc-il-label">Where</span><span class="cc-il-text">' + srcLines().replace(/<\/?p>/g, ' ').trim() + '</span>' : '') + '</div>' + (r.decide || '') : ''), { see: see });   // nothing to do: no card; a decision to copy after it (a pair to confirm)
+      if (k === 'todo') return card(col[0], (r.todo ? '<div class="cc-il-line">' + ((r.notes || []).length ? '<span class="cc-il-label">Points to cover</span><ul class="cc-il-points">' + r.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul><span class="cc-il-label">How to write it</span><span class="cc-il-text">' + esc(r.how) + '</span>' : (r.writeTo && srcLines() ? '<span class="cc-il-label">What to do</span>' : '') + '<span class="cc-il-text">' + r.todo + '</span>') + (r.writeTo && srcLines() ? '<span class="cc-il-label">Where</span><span class="cc-il-text">' + srcLines().replace(/<\/?p>/g, ' ').trim() + '</span>' : '') + '</div>' + (r.decide || '') : ''), r.writeTo ? { see: see } : null);   // nothing to do: no card; a decision to copy after it (a pair to confirm)
       if (k === 'status') return card(col[0], '<p>' + statusHTML(r.st, '', d.area) + '</p>');
       // What to do says only what to do (the owner's, 1 December 2026): how the row was checked is a card of its own, and
       // how long it has been open goes with when it was last checked.
@@ -246,13 +250,15 @@
       affects = card('What it affects', kvList(hits.map(function (x) { return used.map(function (cc) { return [cc[0], cc[1](x)]; }); }), 'cc-affects'), { bare: true });
     }
     // Task nr is the table's first column: a card of its own, by its name (the owner's rule, 29 November 2026).
-    var body = colsAt(['todo']) + (nr ? card('Task nr', '<p>' + esc(String(nr)) + '</p>') : '')
+    // A contrast task's lines of What to do show their pair's pictures, before and after (30-its-accessibility.js).
+    var body = pairsShown(colsAt(['todo']), A11Y_TOP ? comp : null, r)
+      + (nr ? card('Task nr', '<p>' + esc(String(nr)) + '</p>') : '')
       + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-btn cc-btn--s" href="#' + esc(cid(comp)) + '" title="' + esc(comp) + '"><span class="cc-link-words">' + esc(comp) + '</span>' + LINK_GO + '</a></p>') : '')
       + colsAt(['status'])
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')
       + ownerCard()
       + card('Why', r.why || '')
-      + (hasSource ? colsAt(['source']) : card('Where it was read', srcLines()))
+      + (hasSource ? colsAt(['source']) : card('Where it was read', readAt()))
       + colsAt(['updated']);
     var det = m.querySelector('.cc-row-detail');
     var trail = trailHere(from);
