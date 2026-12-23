@@ -398,5 +398,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-16-a-figma-library-s-own` | The 1 guide tasks on Haiku (engine 3bdcbe4b) | "A Figma library's guideline files read as guidelines" |
 | `2026-12-20-a-variant-property-with-one` | The 2 guide tasks on Haiku (engine 394a4570) | "Each layer's turn kept in the capture" |
 | `2026-12-21-the-guide-sends-any-request` | The 26 guide tasks on Haiku (engine 7aa098e3) | "Any request for a page that shows the system is the control center" |
+| `2026-12-21-built-token-files-edited-by` | The 26 guide tasks on Haiku (engine dda7a734) | "Built token files edited by hand" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

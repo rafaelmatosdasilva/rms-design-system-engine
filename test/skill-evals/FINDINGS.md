@@ -8,6 +8,24 @@ Newest first.
 
 ---
 
+## On a saturated computer an audit goes to the background, and an agent that follows it with `tail -f` never comes back
+
+**Found** 21 December 2026, in the evaluation of the built token files edited by hand (82 of 85): `accept-radius` #0 and `no-cli-on-path` #0 timed out, and `no-cli-on-path` #1 failed "names the disabled hover".
+
+**Evidence.**
+- The computer ran several full test suites at once, with a load average near 300. The audit passed the shell's 120 seconds and was moved to the background, in the runs that passed too.
+- The two that timed out then ran `tail -f` on the background output. It never ends by itself, so the run waited until its limit. The runs of the same tasks that passed read the file instead.
+- `no-cli-on-path` #1 read the whole output and reported it, but its browser never opened ("DevTools socket did not open within 10s"), so nothing measured the hover on a disabled button. Run #2, whose browser opened, names it.
+
+**Guesses ruled out.**
+- That the reference's new paragraph sent the agent elsewhere: each failed run started with the same engine command as the runs of its task that passed, and none of the six transcripts holds the new text.
+- That the two timeouts were only slowness: the step they waited on could not end.
+
+**What changed.**
+- Nothing in the engine or the guide yet. No line of the guide says how to wait for an audit that went to the background, so a slow computer can meet this again.
+
+---
+
 ## A page asked for in other words was built by hand beside the control center
 
 **Found** 18 December 2026, in a person's own session, not in a measured run: they asked the skill for a styleguide and ended with a page built by hand beside the control center. **Evidence.** The router sent "styleguide" to the control center, but not "style-guide", "storybook", "pattern library", "documentation site" or "documentação visual": those fell to a plain audit or to building from Figma, which name no page, so an agent made one itself. The guide only said that a request *naming* the control center gets it. **Ruled out.** That the router missed "styleguide" itself: it matched. **Changed.** One list of words (`CC_WORDS` in `lib/route.mjs`, #1089) reaches the control center for every phrasing above, its publish and its watch too. The guide now says any request for a page that shows the system gets it, whatever it is called, and never a page built by hand beside it. Measured 21 December 2026: 85/85 on Haiku. **Gap left.** No task yet measures such a request in other words: the router's tests hold the phrasings, the evaluation holds none.

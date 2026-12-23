@@ -78,6 +78,14 @@ test('a file the export did not write, or one changed by hand since, is never wr
   writeFileSync(join(other, 'tokens', 'tokens.css'), readFileSync(join(other, 'tokens', 'tokens.css'), 'utf8') + '/* a line of mine */\n');
   r = cli(other, '--export-tokens', LINK, '--as', 'css', '--from', DEMO);
   assert.match(r.stdout, /changed by hand after the last export/);
+  // A value changed by hand is named with its line and the value this export writes there.
+  const at = join(other, 'tokens', 'tokens.css');
+  const text = readFileSync(at, 'utf8');
+  const [, name, value] = /(--[\w-]+): (#[0-9a-f]{6});/.exec(text);
+  writeFileSync(at, text.replace(`${name}: ${value};`, `${name}: #123456;`));
+  const line = text.slice(0, text.indexOf(`${name}: ${value};`)).split('\n').length;
+  r = cli(other, '--export-tokens', LINK, '--as', 'css', '--from', DEMO);
+  assert.ok(r.stdout.includes(`line ${line}, ${name} is #123456 where this export writes ${value}`), r.stdout);
 });
 
 test('what the command needs is said, with the formats there are', () => {

@@ -333,6 +333,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Token names held to the system's own words: a mode or a short form nobody can read inside a name, and a word the team's own lists lack, offered as a proposal for them.
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
+- Finds the token files your build writes that were edited by hand, each value with its line, the value the source gives and the source line to change instead.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
 - Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
@@ -403,6 +404,7 @@ A colour that borrows another job's on purpose (a badge's icon drawn in the badg
 - A token in a token file with no type, a type the format lacks, or a reference to a token of another type.
 - A token in a token file whose value has another shape than its type, such as a colour written as text.
 - A token in a token file marked deprecated with nothing named to use instead.
+- A value in a token file a build writes that its source does not give, so the next build erases it.
 - A component that keeps the focus inside itself on Tab by hand where a library the project installs gives it.
 - A component that closes itself on a click outside by hand where a library the project installs gives it.
 - A component that places a panel beside its control by hand where a library the project installs gives it.
@@ -777,6 +779,19 @@ The engine writes its own tokens in the finished W3C token format, DTCG 2025.10.
 - **Each finding** has its file, its line and the section of the specification it breaks, such as 8.2 for a dimension or the Color module's 4.1 for a colour.
 - **Only the finished version.** A colour written as text, the draft's shape, is a finding like any other. A draft's rules are never measured.
 - **Where it shows.** Every full check gives the totals as advice, `--token-files` lists each line, and the control center's Rules page lists each break for a developer. It fails no run.
+
+#### Built token files edited by hand
+
+A build turns your token source into files for each platform: CSS custom properties, SCSS or Less variables, JSON. When one of those files is in the repository, a fix made in it looks right until the next build writes the source's value back over it. So each built file is built again from its source, in the engine's own reading, and compared.
+
+- **Which files.** Every file a Style Dictionary configuration writes (its `buildPath` and `destination`), and every CSS, SCSS or Less file whose first lines say it was generated, such as "Do not edit directly". Name them yourself with `paths.builtTokenFiles`. In a git repository only the files it tracks are read. The engine's own exports are left out, since the export run already refuses to write over one changed by hand.
+- **The source.** Your token files (the ones above), and the source a Style Dictionary configuration reads, in DTCG or in the older shape with `value`.
+- **Matched by name.** Each built value is matched to the token it was built from, whatever prefix the build put before every name: `--acme-color-brand`, `$color-brand` and `ColorBrand` all meet `color.brand`.
+- **Compared as values.** `#0066FF` and `rgb(0 102 255)` are one colour, `1rem` and `16px` one size, `0.12s` and `120ms` one duration, so only a real change is a finding.
+- **Each finding** has the built file, its line, the value written there, the value the source gives, and the source file and line to change instead.
+- **Left alone.** A name no source token has, a value the build computed, a composite such as a typography, an alias built as an alias (the token it names is said on its own line), and a value any of the source's files gives, since a theme's file gives a mode's value.
+- **Where it shows.** Every full check gives the total as advice, and `--token-files` lists each line. It fails no run. `"tokenFiles": false` leaves both out.
+- **The engine's own exports.** When `--export-tokens` finds a file it wrote changed by hand since, it still writes nothing, and now names each value changed with its line and the value the export writes there.
 
 #### The package you publish, as a product receives it
 
