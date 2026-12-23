@@ -2,6 +2,25 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: The gates page says it is not the list of what the engine checks, and names the command that answers (continuous evaluation)
+
+What changed since the entry below (engine 8257bb22): The gates page says it is not the list of what the engine checks, and names the command that answers. The guide changed in `reference/gates.md`.
+
+Guide set measured: `6d6b51b4c406` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1ab66085` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 821d32ab` `reference/gates.md d76676f0` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 3f728625` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine 3611c4e4 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 84/85 | 84/85 |
+| Mean cost a run | 0.053 | 0.052 |
+| Input a run | 94k | 97k |
+| Turns a run | 3.6 | 3.7 |
+| Rule violations | 0 | 1 |
+| Runs stopped at a limit | 0 | 1 |
+
+**Reading.** Haiku: 1 of 85 runs failed, 1 rule violation, and 1 of them never finished: figma-add-option #2: ran out of turns — read those as the ceiling, not the guide. Failed: figma-add-option #2: the run was given room to finish (ran out of turns); figma-add-option #2: reports in the chat, not in a file (no reply). no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-23-the-gates-page-says-it`.
+
 ## 2026-12: Record design decisions is ready to use: decisions checked for being still true, followed and without contradiction (continuous evaluation)
 
 What changed since the entry below (engine 557d5fa8): Out-of-date cards, and Rules checks that have not run said as Not run (#1134); Decisions that hold: checked for being followed, still true and without contradiction, and lessons that say where they hold; A lesson in force keeps its component in its title; The run before a push leaves out tests that drive Chrome through a shared module (#1135); Two lint slips in the decision checks; Record design decisions is ready to use: decisions checked for being still true, followed and without contradiction. The guide changed in `reference/usage.md`.
