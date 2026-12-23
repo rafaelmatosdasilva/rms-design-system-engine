@@ -1,0 +1,626 @@
+{
+ "kinds": [
+  {
+   "id": "props",
+   "to": "which props does X have?",
+   "ask": [
+    "what props does X take",
+    "props of X",
+    "X props",
+    "list the options of X",
+    "what can i configure on X",
+    "what can i change on X",
+    "how can i customise X",
+    "what settings does X have",
+    "what parameters does X accept",
+    "tell me the props of X",
+    "what do i pass to X",
+    "which attributes are available on X",
+    "show me everything X accepts",
+    "what goes into X",
+    "X api",
+    "what inputs does X take"
+   ]
+  },
+  {
+   "id": "required",
+   "to": "which props of X are required?",
+   "ask": [
+    "what must i pass to X",
+    "which props are mandatory on X",
+    "X required props",
+    "what is the minimum i need to give X",
+    "which props can not be left out of X",
+    "what does X need to work",
+    "do i have to set anything on X",
+    "obligatory props for X",
+    "which fields of X are compulsory",
+    "what is needed to render X"
+   ]
+  },
+  {
+   "id": "events",
+   "to": "which events does X emit?",
+   "ask": [
+    "what events does X have",
+    "what does X emit",
+    "X events",
+    "which callbacks does X offer",
+    "what can i listen to on X",
+    "how do i know when X is clicked",
+    "what does X fire when pressed",
+    "does X tell me when something happens",
+    "what gets triggered when someone clicks X",
+    "how do i react to a change in X",
+    "does X notify the parent",
+    "which event do i handle on X"
+   ]
+  },
+  {
+   "id": "slots",
+   "to": "which slots does X have?",
+   "ask": [
+    "what slots does X have",
+    "can i put my own content inside X",
+    "X slots",
+    "where can i insert custom content in X",
+    "does X have a slot",
+    "can i nest something in X",
+    "does X accept children"
+   ]
+  },
+  {
+   "id": "made",
+   "to": "what is X made of?",
+   "ask": [
+    "what does X contain",
+    "what is inside X",
+    "which components does X use",
+    "what is X built from",
+    "what does X depend on",
+    "which components are in X",
+    "X is made with what",
+    "what parts make up X",
+    "what sits inside X",
+    "what sub components does X have",
+    "what is X composed of",
+    "which building blocks are in X",
+    "what other components does X rely on",
+    "break down X into its parts",
+    "what does X need from other components"
+   ]
+  },
+  {
+   "id": "usedby",
+   "to": "which components use X?",
+   "ask": [
+    "where is X used",
+    "which components contain X",
+    "who uses X",
+    "what is built with X",
+    "which components include X",
+    "where does X appear",
+    "what depends on X",
+    "which components have X inside",
+    "if i change X what is affected",
+    "what would break if i removed X",
+    "is X used anywhere",
+    "which larger components rely on X",
+    "impact of changing X",
+    "what else changes when X changes",
+    "which components would be affected by a change to X",
+    "in which components do we find X",
+    "what happens if i delete X",
+    "parents of X"
+   ]
+  },
+  {
+   "id": "products",
+   "to": "which products use X?",
+   "ask": [
+    "which apps use X",
+    "what products have X",
+    "is X used in any product",
+    "in which products does X appear",
+    "is X live in a product",
+    "which teams use X in their app",
+    "has any product adopted X"
+   ]
+  },
+  {
+   "id": "when",
+   "to": "when should i use X?",
+   "ask": [
+    "when do i use X",
+    "when is X the right choice",
+    "when would i pick X",
+    "in what situations should i use X",
+    "where should i use X",
+    "X when to use",
+    "is X the right one for this",
+    "what are good uses of X",
+    "when does it make sense to use X",
+    "which cases call for X",
+    "in which case do i go for X",
+    "when is it appropriate to use X"
+   ]
+  },
+  {
+   "id": "whennot",
+   "to": "when should i not use X?",
+   "ask": [
+    "when not to use X",
+    "when is it wrong to use X",
+    "when should i avoid X",
+    "what should i never do with X",
+    "X what to avoid",
+    "where should X not be used",
+    "what is X not for",
+    "when is X a bad idea",
+    "limits of X",
+    "are there cases where X should not be used",
+    "what is forbidden with X",
+    "when is X not appropriate"
+   ]
+  },
+  {
+   "id": "purpose",
+   "to": "what is X for?",
+   "ask": [
+    "what is the purpose of X",
+    "what does X do",
+    "what is X used for",
+    "explain X",
+    "describe X",
+    "what is X",
+    "tell me about X",
+    "give me a summary of X",
+    "why does X exist",
+    "what is the point of X",
+    "introduce me to X",
+    "what is the goal of X",
+    "X in one sentence"
+   ]
+  },
+  {
+   "id": "rules",
+   "to": "how do i use X?",
+   "ask": [
+    "rules for X",
+    "guidelines for X",
+    "best practices for X",
+    "how should X be used",
+    "do and do not of X",
+    "dos and donts of X",
+    "how do i use X correctly",
+    "what is the guidance for X",
+    "advice on using X",
+    "what are the usage rules of X",
+    "anything to keep in mind when using X",
+    "what should i know before using X"
+   ]
+  },
+  {
+   "id": "mistakes",
+   "to": "what mistakes do people make with X?",
+   "ask": [
+    "common mistakes with X",
+    "what do people get wrong about X",
+    "typical errors using X",
+    "what goes wrong with X",
+    "how is X misused",
+    "pitfalls of X"
+   ]
+  },
+  {
+   "id": "last",
+   "to": "what was the last change to X?",
+   "ask": [
+    "what changed in X",
+    "what is new in X",
+    "latest update to X",
+    "most recent change to X",
+    "when was X last changed",
+    "when was X updated",
+    "who changed X last",
+    "who last edited X",
+    "who touched X",
+    "who worked on X last",
+    "last person to edit X",
+    "when did X change",
+    "history of X",
+    "any news on X",
+    "has X changed recently",
+    "X changelog",
+    "what happened to X lately",
+    "when did somebody last touch X",
+    "who was the last one to modify X",
+    "date of the last update of X",
+    "has X been updated"
+   ]
+  },
+  {
+   "id": "match",
+   "to": "does X match Figma?",
+   "ask": [
+    "is X the same in figma and code",
+    "is X in sync with figma",
+    "differences between X in figma and code",
+    "how far is X from figma",
+    "is X different from figma",
+    "is X aligned with the design",
+    "what is different in X between figma and code",
+    "does X look like figma",
+    "how many differences does X have",
+    "X parity",
+    "does the code of X follow the design",
+    "is X correct compared to figma",
+    "how many mismatches does X have"
+   ]
+  },
+  {
+   "id": "a11y",
+   "to": "how many accessibility problems does X have?",
+   "ask": [
+    "is X accessible",
+    "accessibility of X",
+    "a11y issues of X",
+    "does X pass wcag",
+    "does X have accessibility problems",
+    "is X usable with a keyboard",
+    "what accessibility issues are there in X",
+    "can everybody use X",
+    "is X fully accessible",
+    "X accessibility"
+   ]
+  },
+  {
+   "id": "tokens",
+   "to": "which tokens does X use?",
+   "ask": [
+    "tokens of X",
+    "what tokens are in X",
+    "X tokens",
+    "which variables does X read",
+    "what design tokens does X rely on",
+    "which css variables does X use",
+    "which colours does X use"
+   ]
+  },
+  {
+   "id": "code",
+   "to": "where is the code of X?",
+   "ask": [
+    "where can i find X in the code",
+    "which file is X in",
+    "path of X",
+    "source of X",
+    "where does X live in the repo",
+    "show me the file of X",
+    "where is X implemented"
+   ]
+  },
+  {
+   "id": "diff",
+   "to": "what is the difference between X and Y?",
+   "ask": [
+    "X or Y",
+    "X vs Y",
+    "X versus Y",
+    "when X and when Y",
+    "should i use X or Y",
+    "how is X different from Y",
+    "X compared to Y",
+    "why use X and not Y",
+    "why would i choose X over Y",
+    "which is better X or Y",
+    "what distinguishes X from Y",
+    "X and Y how do they differ",
+    "what do i pick X or Y",
+    "is there a difference between X and Y",
+    "when would i choose X instead of Y"
+   ]
+  },
+  {
+   "id": "contains",
+   "to": "does X use Y?",
+   "ask": [
+    "does X contain Y",
+    "is Y in X",
+    "is Y inside X",
+    "is there a Y in X",
+    "does X have a Y",
+    "does X include Y",
+    "is Y part of X",
+    "is Y used in X",
+    "does X depend on Y",
+    "is X built with Y",
+    "does X show a Y",
+    "does X come with a Y",
+    "can i find Y in X"
+   ]
+  },
+  {
+   "id": "values",
+   "to": "what P does X have?",
+   "ask": [
+    "what P can X have",
+    "which P are there in X",
+    "X P",
+    "P of X",
+    "which P options does X have",
+    "what are the possible P of X",
+    "what P does X support",
+    "which P can i choose for X",
+    "which values can i give to P of X",
+    "what P is X available in",
+    "how many P does X have",
+    "X which P",
+    "different P of X",
+    "list the P of X",
+    "which P does X come in",
+    "what options are there for P in X"
+   ]
+  },
+  {
+   "id": "default",
+   "to": "what is the default P of X?",
+   "ask": [
+    "what P does X have by default",
+    "default P X",
+    "which P is used if i do not set it on X",
+    "what is the standard P of X",
+    "what is P when nothing is passed to X",
+    "X default P",
+    "which P does X start with",
+    "P of X if i leave it out",
+    "initial P of X",
+    "is P on by default in X",
+    "does X have P by default"
+   ]
+  },
+  {
+   "id": "hasprop",
+   "to": "does X have P?",
+   "ask": [
+    "can X have P",
+    "does X support P",
+    "can i set P on X",
+    "is there P in X",
+    "does X accept P",
+    "can i have X with P",
+    "is it possible to P X",
+    "can X be P",
+    "can i make X P",
+    "is there a way to P X",
+    "does X let me P",
+    "can X show P",
+    "does X allow P",
+    "can i add P to X",
+    "X with P possible",
+    "how do i P X",
+    "how do i make X P",
+    "how can i set P on X"
+   ]
+  },
+  {
+   "id": "mostused",
+   "to": "which component is used the most?",
+   "ask": [
+    "most used component",
+    "which component do we use most",
+    "most popular component",
+    "what is the top component",
+    "which component is everywhere",
+    "components used by the most other components",
+    "most common component",
+    "which component appears most often",
+    "component with the highest usage"
+   ]
+  },
+  {
+   "id": "unused",
+   "to": "which components are not used?",
+   "ask": [
+    "unused components",
+    "which components does nobody use",
+    "components never used",
+    "how many components are never used",
+    "what can we retire",
+    "dead components",
+    "which components are orphans",
+    "components with no usage",
+    "which components could we delete",
+    "what is not being used"
+   ]
+  },
+  {
+   "id": "count",
+   "to": "how many components does the system have?",
+   "ask": [
+    "how many components are there",
+    "number of components",
+    "how big is the design system",
+    "size of the system",
+    "how many components do we have",
+    "total components",
+    "how large is the library",
+    "how many components in total"
+   ]
+  },
+  {
+   "id": "differ",
+   "to": "which components do not match Figma?",
+   "ask": [
+    "which components differ from figma",
+    "what is out of sync with figma",
+    "are we in sync with figma",
+    "does the code match figma",
+    "what does not match the design",
+    "how far is the code from figma",
+    "which components are wrong compared to figma",
+    "is everything aligned with figma",
+    "what is different between figma and code",
+    "components with differences",
+    "how many components do not match figma",
+    "is the library faithful to the design",
+    "how many differences are there in total"
+   ]
+  },
+  {
+   "id": "mostdiff",
+   "to": "which component has the most differences?",
+   "ask": [
+    "which component is furthest from figma",
+    "worst component compared to figma",
+    "which component differs the most",
+    "what component has more mismatches",
+    "component with most differences"
+   ]
+  },
+  {
+   "id": "sysproducts",
+   "to": "which products use the design system?",
+   "ask": [
+    "who uses this design system",
+    "which apps use the system",
+    "what products are there",
+    "which products use the library",
+    "how many products use the system",
+    "who are our consumers",
+    "who has adopted the system",
+    "what products do we have",
+    "where is the design system used",
+    "which teams use the system"
+   ]
+  },
+  {
+   "id": "sysa11y",
+   "to": "how accessible is the system?",
+   "ask": [
+    "state of accessibility",
+    "is the system accessible",
+    "how is our accessibility",
+    "are we wcag compliant",
+    "accessibility score",
+    "how good is accessibility overall",
+    "overall accessibility of the library",
+    "do we meet wcag",
+    "anything about accessibility i should worry about"
+   ]
+  },
+  {
+   "id": "mosta11y",
+   "to": "which component has the most accessibility problems?",
+   "ask": [
+    "least accessible component",
+    "worst component for accessibility",
+    "which component has more a11y issues",
+    "which components have accessibility problems",
+    "components failing accessibility",
+    "which components should i fix first for accessibility"
+   ]
+  },
+  {
+   "id": "recent",
+   "to": "what changed recently?",
+   "ask": [
+    "latest changes",
+    "what is new",
+    "recent updates to the system",
+    "what was changed lately",
+    "any news in the design system",
+    "what happened this week in the library",
+    "last changes to the system",
+    "what have we shipped recently",
+    "what did the team change last",
+    "what is the latest"
+   ]
+  },
+  {
+   "id": "noguide",
+   "to": "which components have no guidance?",
+   "ask": [
+    "undocumented components",
+    "components without documentation",
+    "what is not documented",
+    "which components lack guidelines",
+    "which components need docs",
+    "what documentation is missing",
+    "components missing usage rules",
+    "which components have nobody written about"
+   ]
+  },
+  {
+   "id": "onlyfigma",
+   "to": "which components are only in Figma?",
+   "ask": [
+    "components not built yet",
+    "what is designed but not coded",
+    "which components are missing in code",
+    "what still has to be built",
+    "components that do not exist in code",
+    "designed but not implemented",
+    "which components still need development"
+   ]
+  },
+  {
+   "id": "breakpoints",
+   "to": "which breakpoints are there?",
+   "ask": [
+    "what screen sizes do we support",
+    "does the system support tablets",
+    "responsive sizes",
+    "mobile breakpoint",
+    "does it work on mobile",
+    "which devices are supported",
+    "at what width does it switch to tablet",
+    "breakpoints of the system",
+    "does it work on small screens"
+   ]
+  },
+  {
+   "id": "font",
+   "to": "which font does the system use?",
+   "ask": [
+    "what font do we use",
+    "typeface",
+    "which font family",
+    "name of the font",
+    "what typography do we use",
+    "font of the design system"
+   ]
+  },
+  {
+   "id": "brands",
+   "to": "which brands are there?",
+   "ask": [
+    "what brands do we have",
+    "how many brands",
+    "list of brands",
+    "which themes are there",
+    "does the system support more than one brand",
+    "brands supported"
+   ]
+  },
+  {
+   "id": "status",
+   "to": "what is the status of the system?",
+   "ask": [
+    "what is left to fix",
+    "what still needs doing",
+    "how is the system doing",
+    "system health",
+    "what is missing",
+    "overall status",
+    "give me an overview of where we are",
+    "how are we doing",
+    "what is pending",
+    "where do we stand",
+    "what remains to be done",
+    "summary of the system",
+    "is the system in good shape"
+   ]
+  }
+ ]
+}

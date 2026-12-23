@@ -483,9 +483,60 @@
     var cov = function (ws) { return ws.length ? ws.filter(function (w) { return has2[stemW(w)] || flat.indexOf(w.slice(0, 5)) >= 0; }).length / ws.length : 1; };
     return Math.max(cov(asked(q)), cov(asked(phrases(q)))) >= (ctx.guess === 'docs' ? 0.6 : 0.34);
   }
+  // ---------- what kind of question it is ----------
+  // Whatever the words, most questions about a system are one of a few dozen (ways-to-ask.json): what a component is made
+  // of, who uses it, what changed. Each kind has one plain form Ask answers from the data, and many ways people say it. A
+  // question the rules are unsure of is compared with all of them, its names set aside, and read as the nearest kind when it is
+  // near enough. No model and no request: words, the rare ones weighing most, compared in the page.
+  var WAYS = null;
+  function wayWords(t) {
+    var w = String(t).toLowerCase().replace(/[’']/g, "'").replace(/\b(do|does|did|is|are|can|should|would|could|was|were|has|have)n't\b/g, '$1 not').replace(/\bcan ?not\b|\bcan't\b/g, 'can not').replace(/\bnever\b/g, 'not never').replace(/\bcolou?rs?\b/g, 'color').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (x) { return x && !/^(a|an|the|of|to|please|me|our|this|that|it|its|s|just|really|so|and|we|you|i|my|there)$/.test(x); })
+      .map(function (x) { return /^(xcomp|ycomp|pprop)$/.test(x) ? x : stemW(x); });
+    return w.concat(w.slice(1).map(function (x, i) { return w[i] + ' ' + x; }));
+  }
+  function waysReady() {
+    if (WAYS) return WAYS;
+    var kinds = (window.CC_ASK_WAYS || {}).kinds || [], rows = [], df = Object.create(null), mark = function (t) { return t.replace(/\bX\b/g, 'xcomp').replace(/\bY\b/g, 'ycomp').replace(/\bP\b/g, 'pprop'); };
+    kinds.forEach(function (k) { [k.to].concat(k.ask).forEach(function (t) { var w = Array.from(new Set(wayWords(mark(t)))); rows.push({ k: k, w: w, two: /\bY\b/.test(k.to), one: /\bX\b/.test(k.to), prop: /\bP\b/.test(k.to) }); w.forEach(function (x) { df[x] = (df[x] || 0) + 1; }); }); });
+    var weigh = function (x) { return (x.indexOf(' ') > 0 ? 0.6 : 1) * Math.log(1 + rows.length / (df[x] || 0.5)); };
+    rows.forEach(function (r) { r.n = Math.sqrt(r.w.reduce(function (s, x) { var v = weigh(x); return s + v * v; }, 0)); r.has = Object.create(null); r.w.forEach(function (x) { r.has[x] = 1; }); });
+    return (WAYS = { rows: rows, weigh: weigh, df: df });
+  }
+  // The kind a question is, as its plain form with the names it says put back; '' when nothing is near.
+  function readAs(q) {
+    var W = waysReady(); if (!W.rows.length) return null;
+    var cs = compsNamed(q).map(function (x) { return x.c; }).filter(function (c, i, a) { return a.indexOf(c) === i; }).slice(0, 2), t = ' ' + String(q).replace(/[?!.,;:()"]+/g, ' ') + ' ', low = function (n) { return splitName(n).replace(/[^a-z0-9]+/g, ' ').trim(); };
+    cs.forEach(function (c, i) {
+      var s = low(c.name), two = s.split(' '), forms = [reEsc(c.name), s.replace(/ /g, '[ -]?')].concat(two.length === 2 ? [two[1] + '[ -]?' + two[0]] : []);
+      t = t.replace(new RegExp('(^|[^A-Za-z0-9])(' + forms.join('|') + ')(s|es)?(?![A-Za-z0-9])', 'gi'), '$1 ' + (i ? 'ycomp' : 'xcomp') + ' ');
+    });
+    // The prop it says, by its whole name, by the word its name ends in ("size" is buttonSize) or by one of its values
+    var prop = null, said = '';
+    if (cs.length === 1) {
+      var tw = t.toLowerCase().replace(/[^a-z0-9]+/g, ' '), ps = ((cs[0].api || {}).props || []).slice().sort(function (a, b) { return b.name.length - a.name.length; });
+      ps.some(function (p) { var s = low(p.name), own = low(cs[0].name).split(' '); return [s].concat(s.split(' ').length > 1 ? [s.split(' ').slice(-1)[0], s.split(' ').filter(function (w) { return own.indexOf(w) < 0; }).join(' ')] : []).some(function (f) {
+        if (f.length < 3 || /^(text|name|type|value|state|content|label|list|item|items|data|icon|show|id)$/.test(f) && f !== s) return false; var m = new RegExp(' ' + reEsc(f) + '(s|es)? ').exec(tw); if (!m) return false; prop = p.name; said = m[0].trim(); return true; }); });
+      if (prop) t = tw.replace(new RegExp(' ' + reEsc(said) + ' '), ' pprop ');
+    }
+    var ws = Array.from(new Set(wayWords(t))), n = Math.sqrt(ws.reduce(function (s, x) { var v = W.weigh(x); return s + v * v; }, 0)), by = [];
+    if (!n) return null;
+    W.rows.forEach(function (r) {
+      if (r.k.id === 'hasprop' && /^\s*(how many|how much|what|which|who|when)\b/i.test(q)) return;   // a yes is no answer to these
+      if (r.two !== (cs.length === 2) || (r.one && !cs.length) || (!r.one && cs.length) || (r.prop && !prop)) return;
+      var dot = 0; ws.forEach(function (x) { if (r.has[x]) { var v = W.weigh(x); dot += v * v; } });
+      var s = dot / (n * r.n), b = by.filter(function (y) { return y.k === r.k; })[0]; if (b) b.all.push(s); else by.push({ k: r.k, all: [s] });
+    });
+    by.forEach(function (b) { b.all.sort(function (x, y) { return y - x; }); b.s = b.all[0] * 0.75 + ((b.all[0] + (b.all[1] || 0) + (b.all[2] || 0)) / 3) * 0.25; });
+    by.sort(function (a, b) { return b.s - a.s; }); if (!by.length) return null;
+    var b0 = by[0], put = function (x) { return x.replace(/\bX\b/g, cs[0] ? cs[0].name : '').replace(/\bY\b/g, cs[1] ? cs[1].name : '').replace(/\bP\b/g, prop || ''); };
+    return { id: b0.k.id, q: put(b0.k.to), s: b0.s, next: by[1] ? by[1].s : 0, nextId: by[1] ? by[1].k.id : '' };
+  }
   function answer(q0) {
     if (!String(q0 == null ? '' : q0).trim()) return '';
     ctx.written = false; ctx.guess = false; var html = answerPick(q0);
+    // The rules are unsure (nothing found, or an answer picked by likeness): the nearest kind of question, when near enough
+    var unsure = /cc-ask-none|cc-ask-near/.test(html) || ctx.guess;
+    if (!ctx.clarify && !ctx.engine) { var ra = readAs(q0); if (ra && ra.s >= (unsure ? 0.42 : 0.72)) { ctx.none = false; var g0 = ctx.guess; ctx.guess = false; var h2 = answerPick(ra.q); if (h2 && !/cc-ask-none|cc-ask-near/.test(h2)) html = h2; else ctx.guess = g0; } }
     if (ctx.guess && !ctx.written && !ctx.clarify && !/cc-ask-none|cc-ask-near/.test(html) && !aboutIt(q0, html)) html = noneAnswer(q0, []);
     return stampWhen(capText(shape(prose(html)), q0));
   }
@@ -3462,5 +3513,5 @@
   })();
   // Open it from another part of the page, or ask it something (a link's ?ask=). The three with a line before them are
   // for test/ask.test.mjs, which answers its questions without drawing the panel.
-  window.CC_ASK = { open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
+  window.CC_ASK = { _readAs: readAs, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
 })();
