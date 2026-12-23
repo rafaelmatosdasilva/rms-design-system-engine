@@ -1387,6 +1387,53 @@
     if (off) { ctx.guess = false; return noneAnswer(q, []); }
     return html;
   }
+  // What a question asks for, and what an answer to it must then hold. A line of what a component is made of answers no
+  // "may I", no "which one" and no "what was it called": those are told from the guidance, or handed over.
+  var ASPART = /^\S+ (has no slots|has \S+ ?, an? |takes \d+ props|is built from|is not built|is used by|last changed|in Figma and in the code|is in the Figma)|^The last check found|^On \d+ \w+ \d{4}, by|^The first recorded|^They differ|^The control center was|^Yes\. \S+ (has|takes) \S+ ?, an? /;
+  var ASKSIF = /^\s*(can|could|may|should|must|is it|are we|do (i|we) (have|need) to) |\b(ok|okay|allowed|acceptable|fine|a good idea|make sense)\b\s*\??\s*$/i;
+  var ASKSONE = /\b(which|what) (component|one|field|card|control)\b|\bwhich one\b|\bwhat should i (use|put|give|show)\b|\bwhat do i use\b/i;
+  // "Is there a gantt chart?": the word that tells it from every other is written nowhere here, so a near one is no answer
+  function unheardOf(q, told) {
+    if (namedIn(q).length) return false;
+    var m = String(q).match(/^\s*(?:is there|are there|do (?:we|you) have|have (?:we|you) got|does (?:the|this) (?:design )?system have|any)?\s*(?:an? |the |any |some )?([a-z][a-z-]+(?: [a-z][a-z-]+){0,3}?)(?: components?)?\s*(?:\?|, *(?:which|wich|what)( one)?\s*\??$|$)/i); if (!m) return false;
+    var asked = /^\s*(is there|are there|do (we|you) have|have (we|you)|does (the|this)|any)\b|\bcomponents?\s*\??\s*$|, *(which|wich|what)\b/i.test(q); if (!asked) return false;
+    var B = theBook(), S = sameWords(), ws = recordWords(m[1]).filter(function (w) { return !/^(compon|design|system|ready|avail|new)/.test(w); }); if (!ws.length) return false;
+    var names = Object.create(null); (D.components || []).forEach(function (c) { recordWords(c.name + ' ' + (c.figmaName || '')).forEach(function (w) { names[w] = 1; }); });
+    var said = recordWords(told); return ws.some(function (w) { return said.indexOf(w) < 0 && !names[w] && !B.df[w] && !(S.of[w] || []).length; });
+  }
+  function lineOwner(html) {
+    var d = document.createElement('div'); d.innerHTML = html; var n = Array.prototype.map.call(d.querySelectorAll('.cc-ask-sub [data-ask-go], .cc-ask-sub a'), function (a) { return a.getAttribute('data-ask-go') || a.textContent.trim(); }).filter(compByName);
+    if (!n.length) n = Array.prototype.map.call(d.querySelectorAll('.cc-ask-lead code'), function (a) { return a.textContent.trim(); }).filter(compByName);
+    return n.filter(function (x, i) { return n.indexOf(x) === i; }).length === 1 ? n[0] : '';
+  }
+  function wrongSort(q, html) {
+    var t = plainAnswer(html).replace(/\s+/g, ' ').replace(/ ,/g, ',').replace(/Latest check:.*/, '').replace(/^Read “[^”]*” as [^.]*\. /, '').trim();
+    if (ASPART.test(t)) {
+      if (ASKSIF.test(q) && !/\b(have|has|built|made|contain|limit|pick|reach|key|keyboard|accessib\w*|contrast|size|used)\b/i.test(q)) return 'may';
+      if (ASKSONE.test(q) && !/\b(built|made|contain\w*|inside|wrap\w*|chang\w*|uses?|used by|differ\w*|issues?|has|have|match\w*|fail\w*|prop|before|first|last|do not say|default)\b/i.test(q.replace(/\b(should|do|can) (i|we) use\b/gi, ''))) return 'one';
+    }
+    // The guidance that says it, without the name of the component it belongs to
+    if (/^Use (it )?for /.test(t) && !namedIn(q).length && (ASKSONE.test(q) || /^\s*(which component|choose|pick|select|component (to|for))\b/i.test(q)) && lineOwner(html)) return 'owner';
+    if (/\b(which|what)( \w+)? hex\b|\bhex (value|code)\b|\bexact (colou?r|green|red|blue|grey|yellow)\b|\bin hex\b|, hex\b/i.test(q) && !/#[0-9a-f]{3,8}\b/i.test(t)) return 'value';
+    if (/\b(which|what) (colou?r|green|red|blue|grey|yellow)\b/i.test(q) && !/#[0-9a-f]{3,8}\b|--|colou?r/i.test(t)) return 'value';
+    if (/\bhow many (milliseconds|seconds|options|items|characters|digits|lines|levels|steps)\b/i.test(q) && !/\d|\b(no|none|one|two|three|four|five|six|seven|eight|limit|maximum|minimum|unlimited)\b/i.test(t)) return 'number';
+    if (/\bhow many [^?]*\b(before|need|until|at most|at least)\b|\bfrom how many\b/i.test(q) && /^Use \S+ ?\. /.test(t)) return 'number';
+    if (/\b(old|previous|former|earlier) name\b|\bname before\b|\b(once|used to be|previously|formerly) called\b/i.test(q) && !/renam|called|former|old name|previous|used to be|→/i.test(t)) return 'name';
+    if (/\b(in )?(what|which) order\b/i.test(q) && !/\b(first|then|order|before|after|next|last)\b/i.test(t)) return 'order';
+    if (/\b(by default|default)\b/i.test(q) && /\b(prop|value|text|texts|type|defaults? (to|of|is))\b/i.test(q) && /^Use \S+ ?\. /.test(t)) return 'default';
+    if (/^Use \S+ ?\. |^\S+[’']s guidance (says|speaks)|^The guidance of /.test(t) && unheardOf(q, t)) return 'unheard';
+    if (/^About \S+, the main /.test(t) && !/\babout\b/i.test(q) && q.trim().split(/\s+/).length > 3) return 'about';
+    return '';
+  }
+  // The same question answered from what can answer it: the guidance for "may I", the component whose guidance says it for "which one"
+  function rightSort(q, html, sort) {
+    var got = ''; ctx.guess = false; ctx.none = false;
+    if (sort === 'owner') { var lo = compByName(lineOwner(html)); return whichAnswer(q, [{ d: DOCS[lo.name] || { name: lo.name }, s: 100, need: true }]); }
+    if (sort === 'may') got = mayAnswer(q, true) || pageFirst(q) || bookAnswer(q);
+    else if (sort === 'one' || sort === 'about') { var n = needHits(q); if (n && (n.hits[0].need || 0) >= 0.45 && n.s >= 0.3) got = whichAnswer(q, n.hits.map(function (x, i) { return { d: x.d, s: 100 - i, need: true }; })); if (!got) got = pageFirst(q) || bookAnswer(q); }
+    else got = pageFirst(q) || bookAnswer(q);
+    return got && !/cc-ask-none|cc-ask-near/.test(got) && !wrongSort(q, got) ? got : noneAnswer(q, []);
+  }
   // An answer about the engine taken by likeness has to say most of what the question asks: "kwanza currency code" shares
   // only its last word with an answer about the code's history.
   function strays(q) {
@@ -1433,6 +1480,7 @@
     if (ctx.clarify && PASTISH.test(q0)) { var pc = pastRead(q0, whoIsIt(q0)); if (pc && pc.s >= 0.5) { html = pastTold(pc); took2 = true; ctx.clarify = null; ctx.guess = false; ctx.none = false; return stampWhen(capText(shape(prose(html)), q0)); } }
     if (!exact0 && !ctx.clarify && (CMDQ.test(q0) || DOINGQ.test(q0)) && !namedIn(q0).length) { var cm = commandAnswer(q0, CMDQ.test(q0) && !/\bcomponents?\b.*\bfor\b/i.test(q0)); if (cm) { ctx.written = true; ctx.guess = false; ctx.none = false; return shape(prose(cm)); } }
     // A sum is no question for a design system, and another system's button is not this one's
+    if (/^\s*how much money\b/i.test(q0) && !/\b(show|display|type|enter|field|component|spent|sen[dt])\b/i.test(q0)) { ctx.clarify = null; return shape(prose(noneAnswer(q0, []))); }
     if (/^\s*(how much|what|quanto)('?s| is| are| é)? \d+ ?([-+*x\/]|times|plus|minus|divided by|vezes|mais|menos) ?\d+/i.test(q0)) { ctx.clarify = null; return shape(prose(noneAnswer(q0, []))); }
     if (/\b(short ?cuts?|hot ?keys?)\b/i.test(q0) && /\b(figma|sketch|photoshop|excel|vs ?code|chrome|safari)\b/i.test(q0)) { ctx.clarify = null; return shape(prose(noneAnswer(q0, []))); }
     if (/\b(exchange|interest|eur|usd|euros?|dollars?|bitcoin|crypto|mortgage)\b.*\brates?\b.*\b(today|now|current|currently|this (week|month))\b|\brates?\b.*\b(today|right now)\b|\b(weather|horoscope|lottery|stock price|football)\b/i.test(q0) && !namedIn(q0).length) { ctx.clarify = null; return shape(prose(noneAnswer(q0, []))); }
@@ -1498,6 +1546,7 @@
     // Nothing knew, and a plainer question is about to be offered: first, what the component's own guidance says of it
     if (ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written && /cc-ask-(none|near)/.test(html)) { var S0 = subjectOf(q0, html, comp0), ol0 = S0.name && S0.ids.length < 2 ? ownLine(q0, S0.name) : ''; if (ol0) { html = ol0; ctx.clarify = null; } }
     if (!ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written) html = settle(q0, html, comp0);
+    if (!ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written && !bad.test(html)) { var ws = wrongSort(q0, html); if (ws) html = rightSort(q0, html, ws); }
     var out = stampWhen(capText(shape(prose(html)), q0));
     return ctx.clarify || ctx.engine ? out : bad.test(out) ? out + meanBlock(q0) : !took2 && !ctx.meaning && doubts(ra2) ? out + meanBlock(q0, gist(out)) : out;
   }
@@ -1997,7 +2046,7 @@
   // Portuguese (or another language with a word list): read the question into the lookup's words, answer, then put the answer's own wording back.
   function answerAny(q0, lang) {
     var P = window.CC_ASK_PT, pt = !!P && (lang === 'pt' || (lang !== 'en' && P.isPT(q0)));
-    LANG = ctx.lang = pt ? 'pt' : 'en'; ctx.asked = String(q0).trim();
+    LANG = ctx.lang = pt ? 'pt' : 'en'; if (pt) q0 = P.longhand(q0); ctx.asked = String(q0).trim();
     if (!pt) return answer(q0);
     return P.toPT(answer(P.toEnglish(q0)), writtenBySystem());
   }

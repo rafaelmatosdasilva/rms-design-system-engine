@@ -456,6 +456,20 @@ export function newQuestions(D) {
       ['what is 12 times 14', NONE],
       ['how do I group layers in Photoshop', NONE],
     ],
+    // An answer of another sort than the question asks for is handed over; short forms are read as they are typed
+    en8: [
+      ['is there a gantt chart?', all(/no gantt/i)],
+      ['what was the old name of actionButton?', NONE],
+      ['what is the exact green in hex for a positive result?', NONE],
+      ['how many options before the snackbar scrolls?', NONE],
+      ['how much money do I have?', NONE],
+    ],
+    pt7: [
+      ['snackbar, q tons tem', all('info', 'success', 'error')],
+      ['escolher um ficheiro p/ carregar, qual uso?', all(/^usa fileDrop/i)],
+      ['faz sentido um toggleSwitch so com texto?', NONE],
+      ['qd foi feito o actionButton', all(/2 (Oct|out)/i, /mira\.holt/)],
+    ],
     pt6: [
       ['que componente uso para confirmar antes de eliminar?', all(/dangerButton|dialogBox/)],
       ['quais são os valores do tone do snackbar?', all('info', 'success', 'error')],
