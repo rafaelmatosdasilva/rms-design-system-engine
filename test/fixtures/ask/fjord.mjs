@@ -158,5 +158,5 @@ export const FJORD = {
   builtAt: AT,
   built: { at: AT },
   releaseLog: [{ tag: 'v3.2.0', at: '2026-11-25T10:00:00.000Z' }],
-  links: [],
+  links: [{ label: 'Figma file', url: FIGMA.split('?')[0] }, { label: 'Code repository', url: CODE.split('/-/')[0] }],
 };

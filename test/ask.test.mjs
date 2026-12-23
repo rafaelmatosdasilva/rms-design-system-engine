@@ -289,6 +289,13 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(pt.offered.every((x) => !/^(What|Which|When|Who|How|Does|Is|Where)\b/.test(x)), 'offered in Portuguese: ' + pt.offered.join(' | '));
     });
 
+    // An answer of the wrong sort is refused, whatever picked it: "when" is told a day, and "which" is never told yes or no.
+    await t.test('the answer is of the sort the question asks for, or it says it does not know', () => {
+      const known = told.filter((a) => !a.none), day = /\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|20\d\d-\d\d|no (recorded|change)|not recorded/i;
+      assert.deepEqual(known.filter((a) => /^when (did|was|were)\b|since when/i.test(a.q) && !day.test(a.text)).map((a) => `${a.q} → ${a.lead}`), []);
+      assert.deepEqual(known.filter((a) => /^(which|who|when|where)\b/i.test(a.q) && /^(yes|no)[.,](\s|$)/i.test(a.lead) && !/here is what/i.test(a.lead)).map((a) => `${a.q} → ${a.lead}`), []);
+    });
+
     await t.test('every component, token and value an answer names is one the system has', () => {
       const comps = new Set(FJORD.components.map((c) => c.name)), vars = new Set(FJORD.allVars.map((v) => v.var));
       const held = JSON.stringify(FJORD).toLowerCase(), made = [];

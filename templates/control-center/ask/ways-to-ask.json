@@ -43,7 +43,11 @@
     "do i have to set anything on X",
     "obligatory props for X",
     "which fields of X are compulsory",
-    "what is needed to render X"
+    "what is needed to render X",
+    "name the required props of X",
+    "X must have which props",
+    "which props can X not do without",
+    "X minimum props to pass"
    ],
    "pt": [
     "que props são obrigatórias no X",
@@ -124,7 +128,13 @@
     "pieces of X",
     "buttons inside X",
     "which icon does X show",
-    "X internals"
+    "X internals",
+    "break X down for me what is in it",
+    "what other components are in X",
+    "what is baked into X",
+    "which parts make up X",
+    "what else is inside X",
+    "the building blocks of X"
    ],
    "pt": [
     "de que é feito o X",
@@ -133,7 +143,9 @@
     "que componentes usa o X",
     "que componentes estão dentro do X",
     "do que é composto o X",
-    "quais são as partes do X"
+    "quais são as partes do X",
+    "que partes tem o X",
+    "o que está dentro do X"
    ]
   },
   {
@@ -163,7 +175,12 @@
     "who uses X inside",
     "if i edit X which components are affected",
     "what else do i need to test when i change X",
-    "is X inside anything"
+    "is X inside anything",
+    "if X changes who gets hit",
+    "who is pulling in X",
+    "what breaks when X changes",
+    "which components rely on X",
+    "who has X inside"
    ],
    "pt": [
     "que componentes usam o X",
@@ -174,7 +191,9 @@
     "se eu mudar o X o que é afetado",
     "o que se parte se tirar o X",
     "em que componentes aparece o X",
-    "que componentes incluem o X"
+    "que componentes incluem o X",
+    "quem depende do X",
+    "quem leva com a mudança se eu mexer no X"
    ]
   },
   {
@@ -213,7 +232,11 @@
     "when is it appropriate to use X",
     "what is X good for",
     "good moments for X",
-    "X when"
+    "X when",
+    "X when is it legit",
+    "X when is it ok",
+    "when does X make sense",
+    "is X right for this"
    ],
    "pt": [
     "quando devo usar o X",
@@ -245,7 +268,12 @@
     "i do not get when X is wrong",
     "when is X a bad choice",
     "reasons not to use X",
-    "situations where X is not ok"
+    "situations where X is not ok",
+    "what should X not be used for",
+    "when is X the wrong call",
+    "X when is it wrong",
+    "where should X never go",
+    "when is X the wrong choice"
    ],
    "pt": [
     "quando não devo usar o X",
@@ -253,7 +281,9 @@
     "quando devo evitar o X",
     "em que situações devo evitar o X",
     "em que casos o X é má ideia",
-    "o que não devo fazer com o X"
+    "o que não devo fazer com o X",
+    "em que casos não se deve usar o X",
+    "quando é que o X não serve"
    ]
   },
   {
@@ -415,7 +445,11 @@
     "is X ok for screen readers",
     "does X fail any wcag criteria",
     "accessibility findings on X",
-    "contrast of X"
+    "contrast of X",
+    "anything wrong a11y wise with X",
+    "is X ok for accessibility",
+    "X accessibility trouble",
+    "does X have open accessibility findings"
    ],
    "pt": [
     "que problemas de acessibilidade tem o X",
@@ -479,7 +513,11 @@
     "X and Y how do they differ",
     "what do i pick X or Y",
     "is there a difference between X and Y",
-    "when would i choose X instead of Y"
+    "when would i choose X instead of Y",
+    "how does X differ from Y",
+    "X and Y are they not the same",
+    "what sets X apart from Y",
+    "X against Y"
    ],
    "pt": [
     "qual é a diferença entre o X e o Y",
@@ -574,7 +612,10 @@
     "how many P does X show if i do not set anything",
     "P of X when not set",
     "X P by default",
-    "what P is X unless i change it"
+    "what P is X unless i change it",
+    "what P does X get if we pass nothing",
+    "X P if nobody sets it",
+    "by default which P is X"
    ],
    "pt": [
     "qual é o P do X por omissão",
@@ -719,7 +760,9 @@
     "worst component compared to figma",
     "which component differs the most",
     "what component has more mismatches",
-    "component with most differences"
+    "component with most differences",
+    "on which component do figma and the code disagree the most",
+    "which component is most out of step"
    ],
    "pt": [
     "que componente tem mais diferenças",
@@ -894,7 +937,9 @@
     "list of brands",
     "which themes are there",
     "does the system support more than one brand",
-    "brands supported"
+    "brands supported",
+    "which brands does this design system cover",
+    "which brands are supported"
    ],
    "pt": [
     "que marcas há",
@@ -941,7 +986,11 @@
     "how long have we had X",
     "when did X join the system",
     "first version of X",
-    "when was X born"
+    "when was X born",
+    "X came out when",
+    "when did X land",
+    "how old is X",
+    "when was X first released"
    ],
    "pt": [
     "quando foi criado o X",

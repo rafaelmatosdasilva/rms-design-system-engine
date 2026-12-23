@@ -420,5 +420,18 @@ export function newQuestions(D) {
       ['Que horas são?', NONE],
       ['Quanto dinheiro tenho na conta?', NONE],
     ],
+    // What is recorded about one component, asked loosely, and answers of the wrong sort (a yes to "when", a count to "what").
+    en6: [
+      ['When did the action button get its full width option?', all(/2 Oct/)],
+      ['Who added the full width option to the action button?', all('mira.holt')],
+      ['full width option on actionButton, since when', all(/2 Oct/)],
+      ['Which event tells me the dialog box was closed?', all('close')],
+      ['got the link to the figma file?', all('figma.com')],
+      ['where is the code repository of the system', all('git.example.com')],
+      ['if actionButton changes who gets hit', all('dataGrid', 'dialogBox')],
+      ['break dialogBox down for me, what is in it', all('actionButton', 'dangerButton')],
+      ['Suggest a component that irons shirts', NONE],
+      ['When did the dialog box learn to fly?', NONE],
+    ],
   };
 }
