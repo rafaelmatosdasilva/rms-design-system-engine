@@ -401,5 +401,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-22-rules-a-check-that-has` | The 26 guide tasks on Haiku (engine 733b6be0) | "Scan status bell" |
 | `2026-12-22-cards-not-a-bell-a` | The 26 guide tasks on Haiku (engine bc38b53b) | "Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it" |
 | `2026-12-21-built-token-files-edited-by` | The 26 guide tasks on Haiku (engine dda7a734) | "Built token files edited by hand" |
+| `2026-12-23-merge-remote-tracking-branch-origin` | The 26 guide tasks on Haiku (engine 4b0ca689) | "Merge remote-tracking branch 'origin/main' into feat/scan-status-bell" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

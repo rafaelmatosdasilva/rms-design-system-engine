@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Merge remote-tracking branch 'origin/main' into feat/scan-status-bell (continuous evaluation)
+
+What changed since the entry below (engine bc38b53b): Overrides: only the copies an advisory reaches move, never a copy it does not (#1121); test-tools: patched versions for what no update reaches (#1122); An edit held to what the request names (#1123); A failing colour is offered through a token and measured as it is drawn (#1127); A new component is held for a sign-off beside the system's components that overlap it and the states its kind owes (#1124); The team's own contract file held to a closed shape, every slip said with its path (#1128); Colours keep to their job in the code too, with places kept on purpose (#1129); Colours in every form, text over gradients and photos, and token files read as their formats say (#1130); A var() fallback is held to its token in every mode (#1125); A colour proposal tries the component's own, then semantic, then borrowed, then a raw colour, and a component binds no primitive unless its team says so (#1131); The published package read as a product receives it, and options typed wider than their code (#1132); A failing contrast pair shown before and after, its fix split between Figma and code (#1133); Built token files edited by hand: each value held to what its source gives (#1126); Rules: Not run is grey, its panel says Not checked yet and its button Rescan with your agent. The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `f237b6184208` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 9c8cc836` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 821d32ab` `reference/gates.md a8e75b2a` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md ee079b52` `rms-design-system-engine.md 33fef675`
+
+**The agent changed.** The runs of this evaluation did not all have the same bundled skills: a change in the results may come from them, not from the guide.
+
+| Haiku, engine 4b0ca689 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 84/85 | 85/85 |
+| Mean cost a run | 0.050 | 0.051 |
+| Input a run | 83k | 86k |
+| Turns a run | 3.3 | 3.4 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 86k a run against 83k, in 3.4 turns against 3.3. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-23-merge-remote-tracking-branch-origin`.
+
 ## 2026-12: Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it (continuous evaluation)
 
 What changed since the entry below (engine 733b6be0): Cards, not a bell: a card counted from an out-of-date source says so, with the rescan beside it. The guide changed in `cookbook/refresh-figma.md`, `reference/usage.md`.
