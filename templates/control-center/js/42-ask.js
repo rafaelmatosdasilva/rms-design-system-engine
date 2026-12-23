@@ -2240,7 +2240,8 @@
     if (rel && !engineAsk && !ps.length && (/\b(which|what) version\b.*\b(out|live|released|published|latest|current|available|now)\b|\b(last|latest|newest) (version|release)\b/.test(lq))) return lead(T('Version ', 'Versão ') + pill(String(rel.tag).replace(/^v(?=\d)/, '')) + (rel.at ? T(', released on ', ', publicada a ') + esc(dayOf(rel.at)) : '') + '.');
     if (/\b(when|how (old|recent|fresh))\b/.test(lq) && !/\bdo\b|\bdoes\b|\bshould\b/.test(lq)) {
       var reads = (D.components || []).map(function (k) { return (k.updated || {}).figmaRead; }).filter(Boolean).sort();
-      if (/\bfigma\b/.test(lq) && /\b(read|refresh\w*|pull\w*|sync\w*|captur\w*|data|snapshots?)\b/.test(lq) && reads.length) return lead(T('Figma was last read on ', 'O Figma foi lido pela última vez a ') + esc(whenOf(reads[reads.length - 1])) + '.');
+      if ((D.built || {}).figmaRead) reads = [D.built.figmaRead];   // the run's own record of the read, where it has one
+      if (/\bfigma\b/.test(lq) && /\b(read|refresh\w*|pull\w*|sync\w*|captur\w*|data|snapshots?)\b/.test(lq) && reads.length && !((D.built || {}).figmaRead && /\b(last|latest|recent)\b/.test(lq))) return lead(T('Figma was last read on ', 'O Figma foi lido pela última vez a ') + esc(whenOf(reads[reads.length - 1])) + '.');
       if (/\b(checks?|audit|checked|run)\b/.test(lq) && /\b(last|latest|did|was|recent)\b/.test(lq) && D.builtAt) return lead(T('The last check ran on ', 'A última verificação correu a ') + esc(whenOf(D.builtAt)) + '.');
     }
     if (/\b(screen sizes?|breakpoints?|viewports?|device sizes?)\b/.test(lq) && !/\b(how do|why|check|tokens?)\b/.test(lq)) {
