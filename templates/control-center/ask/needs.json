@@ -779,7 +779,8 @@
     "where the user is in the site",
     "path back to the previous pages",
     "page hierarchy",
-    "links to the parent pages"
+    "links to the parent pages",
+    "where they are in the site hierarchy"
    ],
    "pt": [
     "onde está a pessoa no site",
@@ -825,8 +826,10 @@
   },
   {
    "names": [
-    "chart bar",
-    "chart column"
+    "chart column",
+    "column chart",
+    "bar chart",
+    "chart bar"
    ],
    "ask": [
     "compare months as bars",
@@ -834,7 +837,9 @@
     "spending per month as bars",
     "compare totals between categories",
     "monthly spend in bars",
-    "bar chart"
+    "bar chart",
+    "compare income month by month",
+    "month by month"
    ],
    "pt": [
     "comparar meses em barras",
