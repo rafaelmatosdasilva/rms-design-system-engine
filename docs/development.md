@@ -183,8 +183,29 @@ and the README's tests badge, red for the macOS Playwright job alone.
 - The same holds for a job cut off from the internet while it was being set up: it failed in GitHub's own setup or in an
   action's `uses:` step, and its log says the network failed (apt's "Connection failed", curl's "Could not resolve host",
   npm's `ECONNRESET`). A step of ours that fails is still a result, whatever its log says.
-- A job that ran and failed is a result, and is never run again here. A run that still gets no machine on its fourth
-  attempt stays red, and the main-red watcher above counts it.
+- A job that ran and failed is a result, and is never run again here.
+
+A shortage can outlast four attempts, as it did on 23 December 2026. So the same workflow also sweeps, every half hour
+and whenever a suite passes:
+
+- It reads the newest Tests and Windows run of every open pull request that is not a draft, and of main.
+- One that is red only for jobs that never started has its failed jobs run again, for as long as the pull request is open.
+- It leaves a run for the next sweep when it finished less than 30 minutes ago, or when other jobs have already waited
+  five minutes for the same kind of machine. One sweep starts three runs at most, the longest waiting first.
+- GitHub runs one run again at most 50 times, within 30 days. After 15 attempts the tries go 18 hours apart, so they
+  last about that long. A run past either limit needs a new commit, and the sweep says so.
+
+`gh workflow run rerun-unstarted.yml` starts a sweep by hand.
+
+### When Dependabot's description is trimmed
+
+Dependabot quotes release notes that name people, so `.github/workflows/dependabot-auto-merge.yml` trims its description
+to its own words. The privacy check may have read the quotes first, and an edit made by a workflow starts no new check.
+
+- `.github/workflows/privacy.yml` reads the title and description as they are now, never as they were when it started.
+- A check that failed before the trim is run again by the trim's last step. One that fails after it is run again by
+  `.github/workflows/privacy-again.yml`. Both use `lib/privacy-again.mjs`, and neither holds a machine waiting.
+- It is run again once. A second failure is a result, and stays red.
 
 ## Coding standards
 

@@ -1,0 +1,38 @@
+# A Dependabot pull request's privacy check may read the description before dependabot-auto-merge.yml has trimmed the
+# quoted release notes out of it, and then fails on a name in them. The trim is made with GITHUB_TOKEN, which starts no
+# new check, so when that check ends failing this runs it again, once: it reads the description as it is now
+# (lib/privacy-again.mjs). When the check ended before the trim did, the trim's own last step does this instead.
+#
+# It checks out main and never the pull request, and no check is passed over: what runs again is the whole check.
+name: Privacy again
+
+on:
+  workflow_run:
+    workflows: [Privacy]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.run_attempt == 1 && startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Run the privacy check again on the trimmed description
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node lib/privacy-again.mjs "$HEAD_SHA" "$BRANCH"

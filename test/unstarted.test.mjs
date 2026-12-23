@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unstartedOnly, inSetup, cutOff, run, MAX_ATTEMPTS, PAUSE_MINUTES } from '../lib/unstarted.mjs';
+import { unstartedOnly, inSetup, cutOff, run, sweep, sweepVerdict, waitingFor, MAX_ATTEMPTS, PAUSE_MINUTES, SWEEP_MOST, SLOW_AFTER, GITHUB_RERUNS } from '../lib/unstarted.mjs';
 
 const job = (name, conclusion, steps = 3) => ({ name, conclusion, steps: Array.from({ length: steps }, (_, i) => ({ number: i + 1 })) });
 // The run of 24 November 2026: every quarter and two Playwright jobs passed, the macOS one never started.
@@ -87,4 +87,77 @@ test('the WSL job asks apt for nothing the image already has, and retries what i
   assert.match(wsl, /azure\.archive\.ubuntu\.com/);
   assert.match(wsl, /Acquire::Retries=/);
   for (const c of wsl.match(/curl -fsSL[^\n]*nodejs\.org[^\n]*/g) ?? []) assert.match(c, /--retry \d+ --retry-all-errors/, c);
+});
+
+// 23 December 2026: the shortage of macOS machines outlasted the four tries, and two pull requests stayed red.
+const NOW = new Date('2026-12-23T20:00:00Z');
+const ago = (minutes) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+const MAC = NO_MACHINE.map((j) => ({ ...j, labels: [j.name === 'playwright macos-latest' ? 'macos-latest' : 'ubuntu-latest'] }));
+const RED = { status: 'completed', conclusion: 'failure', attempt: 4, createdAt: ago(300), updatedAt: ago(90) };
+
+test('the sweep takes a run the four tries gave up on, and never one that ran and failed', () => {
+  assert.equal(sweepVerdict(RED, MAC, new Set(), NOW).rerun, true);
+  assert.equal(sweepVerdict(RED, [...MAC, job('suite 3/4', 'failure')], new Set(), NOW).rerun, false);
+  for (const r of [{ status: 'in_progress', conclusion: null }, { conclusion: 'success' }, { conclusion: 'cancelled' }]) assert.equal(sweepVerdict({ ...RED, ...r }, MAC, new Set(), NOW).rerun, false);
+  assert.equal(sweepVerdict({ ...RED, updatedAt: ago(PAUSE_MINUTES) }, MAC, new Set(), NOW).rerun, false, 'one the quick tries may still hold');
+});
+
+test('the sweep adds nothing to a queue already waiting for the same machines', () => {
+  const waiting = waitingFor([{ status: 'queued', created_at: ago(12), labels: ['macos-latest'] }, { status: 'queued', created_at: ago(1), labels: ['ubuntu-latest'] },
+    { status: 'completed', created_at: ago(60), labels: ['windows-latest'] }], NOW);
+  assert.deepEqual([...waiting], ['macos-latest'], 'a job queued a moment ago is no shortage');
+  assert.equal(sweepVerdict(RED, MAC, waiting, NOW).rerun, false);
+  assert.equal(sweepVerdict(RED, MAC, new Set(['ubuntu-latest']), NOW).rerun, true, 'only the kind the lost job needs');
+});
+
+test('GitHub\'s own limits: 50 runs again within 30 days, spread so that they last', () => {
+  const at = (attempt, hours, days = 1) => sweepVerdict({ ...RED, attempt, createdAt: ago(days * 1440), updatedAt: ago(hours * 60) }, MAC, new Set(), NOW);
+  assert.equal(at(SLOW_AFTER - 1, 1).rerun, true);
+  assert.equal(at(SLOW_AFTER, 1).rerun, false);
+  assert.equal(at(SLOW_AFTER, 19).rerun, true);
+  assert.equal(at(GITHUB_RERUNS, 19).rerun, true, 'attempt 51 is the fiftieth run again');
+  assert.deepEqual([at(GITHUB_RERUNS + 1, 19).rerun, at(GITHUB_RERUNS + 1, 19).spent], [false, true]);
+  assert.deepEqual([at(20, 19, 31).rerun, at(20, 19, 31).spent], [false, true]);
+});
+
+// GitHub as the sweep asks it: each pull request's newest run, and what is queued.
+const github = (prs, main = null, queued = []) => (path) => {
+  if (path.startsWith('pulls?')) return prs.map((p) => ({ number: p.number, draft: Boolean(p.draft), head: { sha: `sha${p.number}` } }));
+  if (path.includes('/jobs?')) return { jobs: queued };
+  if (path.startsWith('actions/runs?')) return { workflow_runs: queued.length && path.includes('status=queued') ? [{ id: 999 }] : [] };
+  assert.match(path, /&per_page=1$/, 'only the newest run');
+  if (path.includes('windows.yml')) return { workflow_runs: [] };
+  if (path.includes('branch=main&event=push')) return { workflow_runs: main ? [main] : [] };
+  const n = Number(path.match(/head_sha=sha(\d+)&event=pull_request/)[1]);
+  const p = prs.find((o) => o.number === n);
+  assert.ok(!p.draft, 'a draft is never asked about');
+  return { workflow_runs: [{ id: n, name: 'Tests', status: 'completed', conclusion: 'failure', run_attempt: 4, created_at: ago(300), updated_at: ago(p.idle ?? 90) }] };
+};
+
+test('the sweep reads every open pull request that is no draft, and main, the longest waiting first', () => {
+  const asked = [];
+  const opts = { now: NOW, jobs: () => MAC, rerun: (id) => asked.push(id) };
+  const main = { id: 500, name: 'Tests', status: 'completed', conclusion: 'failure', run_attempt: 4, created_at: ago(400), updated_at: ago(200) };
+  assert.deepEqual(sweep({ ...opts, ask: github([{ number: 1 }, { number: 2, draft: true }, { number: 3, idle: 120 }], main) }).ran, [500, 3, 1]);
+  assert.deepEqual(asked, [500, 3, 1]);
+  const many = Array.from({ length: SWEEP_MOST + 2 }, (_, i) => ({ number: i + 1 }));
+  assert.equal(sweep({ ...opts, ask: github(many) }).ran.length, SWEEP_MOST);
+  assert.deepEqual(sweep({ ...opts, ask: github([{ number: 1 }], null, [{ status: 'queued', created_at: ago(9), labels: ['macos-latest'] }]) }).ran, []);
+});
+
+test('one run GitHub refuses costs the others nothing, and is said', () => {
+  const refuse = (id) => { if (id === 1) throw new Error('HTTP 403'); if (id === 2) throw new Error('This workflow is already running'); };
+  const got = sweep({ now: NOW, jobs: () => MAC, rerun: refuse, ask: github([{ number: 1 }, { number: 2 }, { number: 3 }]) });
+  assert.deepEqual(got, { ran: [3], refused: [1] });
+});
+
+test('the sweep runs on a schedule, by hand and after a suite passes, one at a time', () => {
+  const wf = readFileSync(new URL('../.github/workflows/rerun-unstarted.yml', import.meta.url), 'utf8');
+  assert.match(wf, /schedule:\n\s+- cron: '\d+,\d+ \* \* \* \*'/);
+  assert.match(wf, /^ {2}workflow_dispatch:/m);
+  const job = wf.slice(wf.indexOf('\n  sweep:'));
+  assert.match(job, /if: github\.event_name != 'workflow_run' \|\| github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(job, /concurrency:\n\s+group: rerun-unstarted-sweep/);
+  assert.match(job, /actions: write\n\s+pull-requests: read/);
+  assert.match(job, /node lib\/unstarted\.mjs sweep/);
 });
