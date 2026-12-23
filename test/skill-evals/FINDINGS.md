@@ -23,6 +23,7 @@ Newest first.
 
 **What changed.**
 - Nothing yet. One run in three skipping the first step, twice running, is worth watching: if `engine-asks` fails again on a branch that does not touch the guide, the main guide's routing rule is the place to look.
+- 23 December 2026: it failed a third time (#1 of 3, the same two checks), in the evaluation of the decisions that hold. The run skipped `--route`, read `--reference gates`, searched the reference for "duplicate", and answered that near duplicates are out of scope because it found none there. The page it read lists a few gates and never said it was not the whole list, so its silence was taken for a no. It now opens by saying so, with the command that answers (`--rules` and the question), which reaches an agent that skipped the router where it lands. The routing rule itself is unchanged: two of three runs follow it, and the miss is in what the others read next.
 
 ---
 

@@ -403,5 +403,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-21-built-token-files-edited-by` | The 26 guide tasks on Haiku (engine dda7a734) | "Built token files edited by hand" |
 | `2026-12-23-merge-remote-tracking-branch-origin` | The 26 guide tasks on Haiku (engine 4b0ca689) | "Merge remote-tracking branch 'origin/main' into feat/scan-status-bell" |
 | `2026-12-23-refresh-figma-checking-whether-figma` | The 2 guide tasks on Haiku (engine 557d5fa8) | "Refresh Figma: checking whether Figma changed moves after the recipe's check, so its steps stay under the limit" |
+| `2026-12-23-record-design-decisions-is-ready` | The 26 guide tasks on Haiku (engine 8257bb22) | "Record design decisions is ready to use: decisions checked for being still true, followed and without contradiction" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.
