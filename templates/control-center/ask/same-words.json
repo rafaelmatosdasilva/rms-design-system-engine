@@ -606,7 +606,10 @@
    "side by side",
    "across",
    "down",
-   "on top of each other"
+   "on top of each other",
+   "one above the other",
+   "one under the other",
+   "above each other"
   ],
   [
    "position",
@@ -621,7 +624,8 @@
    "underneath",
    "below",
    "beside",
-   "above"
+   "above",
+   "aligned"
   ],
   [
    "max",

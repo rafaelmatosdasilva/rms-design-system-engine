@@ -19,7 +19,9 @@
     "first time with no content",
     "a search finds nothing",
     "search without results",
-    "the list came back empty"
+    "the list came back empty",
+    "a new customer has nothing yet",
+    "no transactions yet"
    ],
    "pt": [
     "não há nada para mostrar",
@@ -162,7 +164,10 @@
     "destructive confirmation",
     "warn before removing something",
     "confirm a dangerous action",
-    "double check before deleting"
+    "double check before deleting",
+    "about to delete and must confirm it first",
+    "make them confirm before it is removed",
+    "are you sure"
    ],
    "pt": [
     "confirmar antes de apagar",
@@ -177,7 +182,9 @@
    "ask": [
     "session expired",
     "logged out for being inactive",
-    "time ran out and must sign in again"
+    "time ran out and must sign in again",
+    "logged out for being away too long",
+    "ask for the password again after being away"
    ],
    "pt": [
     "a sessão expirou"
@@ -247,7 +254,9 @@
     "short help next to an icon",
     "explain an icon when hovering",
     "extra help when you point at something",
-    "full text of something cut off"
+    "full text of something cut off",
+    "explain an icon when the mouse is over it",
+    "what an icon means"
    ],
    "pt": [
     "dica ao passar o rato",
@@ -556,7 +565,8 @@
    "ask": [
     "convert currencies",
     "exchange one currency for another",
-    "how much is this in dollars"
+    "how much is this in dollars",
+    "type euros and see dollars"
    ],
    "pt": [
     "converter moedas"
@@ -648,7 +658,8 @@
     "sort and compare records",
     "show lots of transactions",
     "a list of records with many fields",
-    "sort by column"
+    "sort by column",
+    "many transactions to compare and sort"
    ],
    "pt": [
     "comparar muitas linhas",
@@ -744,7 +755,11 @@
     "which step the user is on",
     "form in several steps",
     "progress through a wizard",
-    "how many steps are left"
+    "how many steps are left",
+    "show the steps so people know where they are",
+    "the steps of a transfer",
+    "step two of four",
+    "steps from start to end"
    ],
    "pt": [
     "passos de um processo",
@@ -762,7 +777,9 @@
     "how much is complete",
     "progress towards a goal",
     "percentage done",
-    "savings goal progress"
+    "savings goal progress",
+    "how far from reaching a goal in percent",
+    "how much is left to reach a goal"
    ],
    "pt": [
     "quanto já está feito",
@@ -931,7 +948,9 @@
    ],
    "ask": [
     "show a signature",
-    "sign a document"
+    "sign a document",
+    "show who signed with a picture of their handwriting",
+    "signed an approval"
    ],
    "pt": [
     "mostrar uma assinatura"
@@ -946,7 +965,9 @@
    "ask": [
     "change the profile photo",
     "crop a picture",
-    "upload or replace a photo of the person"
+    "upload or replace a photo of the person",
+    "change their avatar",
+    "change profile photo"
    ],
    "pt": [
     "mudar a foto de perfil",
