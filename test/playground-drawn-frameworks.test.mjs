@@ -104,7 +104,8 @@ for (const [kind, s] of Object.entries(SYSTEMS)) {
     const mark = c.fills.find((f) => f.slot === 'mark');
     const seen = await asked(file, s.name, `(play) => {
       const root = (r) => r.el.shadowRoot || r.el, at = (r) => ({ html: root(r).innerHTML, light: r.el.innerHTML, code: r.code });
-      return { both: at(play.at({ size: 'l', on: true })), text: at(play.at({}, { ${JSON.stringify(c.fills.find((f) => f.slot === 'default').label)}: 'text' })), named: ${mark ? `at(play.at({}, { ${JSON.stringify(mark.label)}: 'text' }))` : 'null'} };
+      const filled = (slot) => { const f = play.fills.find((x) => x.slot === slot); return f ? at(play.at({}, { [f.label]: 'text' })) : null; };
+      return { both: at(play.at({ size: 'l', on: true })), text: filled('default'), named: filled('mark') };
     }`);
     assert.match(`${seen.both.html}${JSON.stringify(c.pairs[0].markup)}`, /acmeNote--l/); assert.match(c.pairs[0].markup, /acmeNote--on/);
     assert.match(seen.text.light, /Sample text/); assert.match(seen.text.code, />\s*Sample text\s*</);
