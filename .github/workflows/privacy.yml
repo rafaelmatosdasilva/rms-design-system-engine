@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   privacy:
@@ -31,14 +32,22 @@ jobs:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'workflow_dispatch' && 'origin/main' || github.event.before }}
           AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: node .githooks/private-check.mjs --range "$BEFORE..$AFTER"
+      # Read from GitHub as they are now, not from the event: they are what a squash merge writes into the commit, and a
+      # run started again carries its first event, so it would read a description corrected since as it was. When GitHub
+      # does not answer, the check fails rather than pass on words nobody read.
       - name: The pull request's title and description
         if: github.event_name == 'pull_request'
         shell: bash
         env:
-          TITLE: ${{ github.event.pull_request.title }}
-          BODY: ${{ github.event.pull_request.body }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          printf '%s\n\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr.txt"
+          read=no
+          for wait in 5 15 0; do
+            if gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json title,body --jq '.title + "\n\n" + .body' > "$RUNNER_TEMP/pr.txt"; then read=yes; break; fi
+            sleep "$wait"
+          done
+          if [ "$read" != yes ] || [ ! -s "$RUNNER_TEMP/pr.txt" ]; then echo "::error::GitHub did not give the title and description, so nothing vouches for them"; exit 1; fi
           node .githooks/private-check.mjs --text "$RUNNER_TEMP/pr.txt"
       # The evaluation records (test/skill-evals/records/, 56 MB of what agents replied, word for word) take three and a
       # half of this job's seven minutes, and they are read again only where they can have changed: on main, so main is
