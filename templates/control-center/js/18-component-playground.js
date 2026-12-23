@@ -46,10 +46,13 @@
     return d;
   }
   function sameInside(a, b) { return a.innerHTML === b.innerHTML; }
-  function renderFor(c, state) {
-    if (!c.renders || !c.renders.length || !state) return null;
+  function renderFor(c, state) { return drawFor(c, state).markup; }
+  // The same, with whether the component itself drew this mix (one case, or a pair of options its build drew together) or
+  // it was put together from each option's own drawing (added), so the page can say which it shows.
+  function drawFor(c, state) {
+    if (!c.renders || !c.renders.length || !state) return { markup: null };
     var base = c.renders[0], baseRoot = rootOf(base.markup);
-    if (!baseRoot) return base.markup;
+    if (!baseRoot) return { markup: base.markup };
     // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
     // with one spelling is the case the other names.
     var eq = function (x, y) { return String(x).toLowerCase() === String(y).toLowerCase(); };
@@ -65,12 +68,12 @@
     // The case its build drew with the most of the chosen values together (alignment centred with full width on), and
     // nothing else changed: drawn as it is, the props it does not cover added one by one as below.
     var best = null, covered = [];
-    c.renders.forEach(function (r) {
+    c.renders.concat(c.pairs || []).forEach(function (r) {
       if (!(c.controls || []).every(function (k) { var v = at(r, k); return eq(v, state[k.label]) || eq(v, at(base, k)); })) return;
       var n = away.filter(function (k) { return eq(at(r, k), state[k.label]); });
       if (n.length > covered.length) { best = r; covered = n; }
     });
-    if (best && covered.length === away.length) return best.markup;
+    if (best && covered.length === away.length) return { markup: best.markup };
     var from = best && covered.length > 1 ? rootOf(best.markup) : null;
     if (from) away = away.filter(function (k) { return covered.indexOf(k) < 0; });
     var cases = away.map(function (k) { return { k: k, r: caseFor(k) }; }).filter(function (x) { return x.r; });
@@ -84,19 +87,22 @@
       d.remove.forEach(function (k) { start.classList.remove(k); }); d.add.forEach(function (k) { start.classList.add(k); });
       d.drop.forEach(function (a) { start.removeAttribute(a); }); Object.keys(d.attrs).forEach(function (a) { start.setAttribute(a, d.attrs[a]); });
     });
-    return start.outerHTML;
+    // One option alone, or one that its build drew nothing for, is no mix.
+    return { markup: start.outerHTML, added: (from ? 1 : 0) + cases.length > 1 };
   }
   function squashKey(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
   // Whether its own build drew it with this value of the prop (a Vue component's every case): then the preview shows it.
   function renderedWith(c, p, v) { return (c.renders || []).some(function (r) { return p.label in r.props && String(r.props[p.label]).toLowerCase() === String(v).toLowerCase(); }); }
   function baseElement(c, markup) {
+    var built = !!markup || !!c.built;   // drawn by its own build: its root is the component's own, whatever it carries
     markup = markup || c.markup;
     if (markup) {
       var t = document.createElement('template'); t.innerHTML = markup.trim(); var first = t.content.firstElementChild;
       // The instance as the component is at rest: a state, a hidden flag or a layout the product gave this one copy is
       // dropped, so the props decide (a Disabled option puts disabled back).
       if (first) {
-        ['disabled', 'aria-disabled', 'hidden', 'style'].forEach(function (a) { first.removeAttribute(a); }); uniqueIds(first);
+        if (!built) ['disabled', 'aria-disabled', 'hidden', 'style'].forEach(function (a) { first.removeAttribute(a); });
+        uniqueIds(first);
         // Its text props' own default words, as the playground draws it at rest: a probe written to measure a text style
         // holds one letter (checkBoxGroup's "L"), and a card or the token editor would show that letter for its label.
         (c.controls || []).forEach(function (k) {
@@ -122,6 +128,55 @@
     // Its name as the words only when no text prop fills it.
     if (e.tagName !== 'INPUT' && !(c.controls || []).some(function (k) { return k.type === 'TEXT'; })) e.textContent = c.name.charAt(0).toUpperCase() + c.name.slice(1);
     return e;
+  }
+  // ── What goes in a component: its icon, its slots ────────────────────────────────────────────────────────────────
+  // An icon of the system's, as its own pages draw one: its sheet's symbol, at its icon size.
+  function iconNode(id, cls) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), use = document.createElementNS(ns, 'use');
+    var size = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cc-icon'), 10) || 16;
+    svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
+    (cls || []).forEach(function (k) { svg.classList.add(k); });
+    use.setAttribute('href', '#' + id); svg.appendChild(use);
+    return svg;
+  }
+  // Where a slot sits, from the drawing its build made with a mark in each one: the steps from the root to the element
+  // that holds it, and the nodes before and after the slots in it. A slot drawn nowhere has no place.
+  function slotPlace(c, name) {
+    var root = rootOf(c.slotsDrawn), mark = root && root.querySelector('[data-dse-slot="' + name + '"]');
+    if (!mark) return null;
+    var box = mark.parentElement, kids = Array.prototype.slice.call(box.childNodes), steps = [];
+    var isMark = function (k) { return k.nodeType === 1 && k.hasAttribute('data-dse-slot'); };
+    for (var n = box; n && n !== root; n = n.parentElement) steps.unshift(Array.prototype.indexOf.call(n.parentElement.children, n));
+    var marks = kids.filter(isMark), first = kids.indexOf(marks[0]), last = kids.indexOf(marks[marks.length - 1]);
+    return { steps: steps, before: first, after: kids.length - 1 - last, names: marks.map(function (k) { return k.getAttribute('data-dse-slot'); }) };
+  }
+  // What the slots of one element hold now, each its own nodes: an icon's slot has the icons, the rest is the default's.
+  function slotNodes(e, place) {
+    var box = place.steps.reduce(function (n, i) { return n && n.children[i]; }, e);
+    if (!box) return null;
+    var kids = Array.prototype.slice.call(box.childNodes), mid = kids.slice(place.before, Math.max(place.before, kids.length - place.after)), held = {};
+    var main = place.names.indexOf('default') >= 0 ? 'default' : place.names[0], pic = place.names.filter(function (n) { return /icon|glyph|symbol/i.test(n); })[0];
+    place.names.forEach(function (n) { held[n] = []; });
+    mid.forEach(function (k) { var own = k.nodeType === 1 && k.getAttribute('slot'); held[own && held[own] ? own : place.names.length > 1 && pic && k.nodeType === 1 && /^(svg|img)$/i.test(k.tagName) ? pic : main].push(k); });
+    return { box: box, held: held, end: kids[Math.max(place.before, kids.length - place.after)] || null };
+  }
+  // Content put in a slot of a component its build drew, where the component itself puts it.
+  function fillSlot(c, e, name, nodes) {
+    var place = slotPlace(c, name), at = place && slotNodes(e, place);
+    if (!at) return false;
+    // A custom element takes each piece by the slot it is marked for.
+    var host = at.box === e && e.querySelector(':scope > template[shadowrootmode]') || e.shadowRoot && at.box === e;
+    if (host && name !== 'default') nodes = nodes.map(function (k) { if (k.nodeType !== 1) { var s = document.createElement('span'); s.textContent = k.textContent; k = s; } k.setAttribute('slot', name); return k; });
+    at.held[name].forEach(function (k) { k.remove(); });
+    var later = place.names.slice(place.names.indexOf(name) + 1).map(function (n) { return at.held[n][0]; }).filter(Boolean)[0] || at.end;
+    nodes.forEach(function (k) { at.box.insertBefore(k, later && later.parentNode === at.box ? later : null); });
+    return true;
+  }
+  // The component one of the choices of a slot names, as its Playground opens.
+  function specimenOf(name) {
+    var o = COMPONENTS.filter(function (x) { return x.name === name; })[0]; if (!o) return null;
+    var st = {}; (o.controls || []).forEach(function (p) { st[p.label] = p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); });
+    return baseElement(o, renderFor(o, st));
   }
   // A component the system defines by id: its rules copied for the class that stands for it in a preview.
   (function idAliasRules() {
@@ -164,12 +219,28 @@
     Array.prototype.forEach.call(document.styleSheets, function (sh) { try { walk(sh.cssRules); } catch (x) {} });
     var st = document.createElement('style'); st.id = 'cc-live-states'; st.textContent = out.join('\n'); document.head.appendChild(st);
   })();
+  // A state the code writes on the component itself as a class of its own (.toast.toast-error): named as the option's
+  // place while no instance on a page has it, so it is put on the component, not looked for inside it.
+  var ROOT_STATE = {};
+  function rootState(e, sel) {
+    if (!/^\.[\w-]+$/.test(sel || '') || !e.classList.length) return null;
+    var key = e.classList[0] + sel;
+    if (!(key in ROOT_STATE)) {
+      var name = '\\' + sel, both = Array.prototype.map.call(e.classList, function (k) { return '\\.' + k + name + '(?![\\w-])|' + name + '\\.' + k + '(?![\\w-])'; }).join('|'), re = new RegExp(both), found = false;
+      var walk = function (rules) { Array.prototype.forEach.call(rules || [], function (r) { if (found) return; if (r.selectorText && re.test(r.selectorText)) found = true; else if (r.cssRules) walk(r.cssRules); }); };
+      Array.prototype.forEach.call(document.styleSheets, function (sh) { try { walk(sh.cssRules); } catch (x) { /* a sheet the page cannot read */ } });
+      ROOT_STATE[key] = found;
+    }
+    return ROOT_STATE[key] ? sel.slice(1) : null;
+  }
   function applyEffect(e, effect, on) {
     if (!effect) return;
     // A state the page cannot hold by itself (hover, focus, pressed): the system's own rules for it, copied onto a class.
     if (effect.state) e.classList.toggle('cc-is-' + effect.state, on);
     // The part the state is set on (a checkbox's input), else the component itself.
-    var t = effect.target ? (e.matches(effect.target) ? e : e.querySelector(effect.target)) : e;
+    var own = effect.target && !e.querySelector(effect.target) ? rootState(e, effect.target) : null;
+    if (own) e.classList.toggle(own, on);
+    var t = own ? e : effect.target ? (e.matches(effect.target) ? e : e.querySelector(effect.target)) : e;
     if (!t) return;
     // A class that names one of the component's own parts is that part, not a state to add to the whole.
     (effect.add || []).forEach(function (k) { if (!effect.target && e.querySelector(clsSel(k))) return; t.classList.toggle(k, on); });

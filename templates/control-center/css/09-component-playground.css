@@ -338,6 +338,10 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .pg-controls > .pg-ctl > .cc-select > select, .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { min-height: var(--pg-row-ctl); padding-block: 0; }   /* every control in a property's row one height (32px), the switch too */
 .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { flex: 0 1 55%; min-width: 0; width: auto; }
 .pg-ctl-none { font-size: var(--cc-xs); color: var(--cc-muted); }
+.pg-mix { margin: 0; padding: var(--cc-space-m) var(--cc-cell-x) 0; }
+.cc-dd-pic { flex: none; width: 16px; height: 16px; margin-right: var(--cc-space-s); vertical-align: middle; }   /* an icon beside its name in a list of icons */
+.cc-select-trigger > .cc-dd-pic { margin-right: 0; }   /* the one chosen: the control's own gap, its name right after it */
+.cc-dd-pic + .cc-dd-value { margin-right: auto; }
 .pg-ctl.pg-width { gap: var(--cc-space-xs); }
 /* A boolean's switch: a track the text's colour faintly, its knob moving across and the track filling when on. */
 .pg-switch { position: relative; flex: none; box-sizing: border-box; width: calc(var(--pg-row-ctl) * 1.75); height: var(--pg-row-ctl); margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-a3); cursor: pointer; transition: background-color var(--cc-fast), border-color var(--cc-fast); }   /* the segmented control's corners */
@@ -431,6 +435,9 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .pg-slots-shown .pg-slot-area.pg-slot-over { display: block; }   /* while its button is pressed, on the stage and in Inspect */
 .pg-slots-hidden .pg-slot-area:not(.pg-slot-over) { outline: none; background: none; }   /* its button off: the room kept, unmarked */
 .pg-slots-hidden .pg-slot-area:not(.pg-slot-over)::after { content: none; }
+.pg-slot-area.pg-slot-filled { min-width: 0; min-height: 0; background: none; outline-offset: 2px; }   /* a slot filled from its control: what was chosen shows, the slot marked around it */
+.pg-slot-area.pg-slot-filled > * { visibility: visible; }
+.pg-slot-area.pg-slot-filled::after { content: none; }   /* its control names it */
 .pg-slot-area.pg-slot-over::after { inset: auto auto 100% 0; margin-bottom: var(--cc-space-xs); font-size: var(--cc-xs); }
 .pg-still, .pg-still * { transition: none !important; }   /* while its colours are measured */
 /* The system's modes inside the playground: the colour mode top left, a sizing collection top right, over the stage. */

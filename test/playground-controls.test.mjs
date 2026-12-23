@@ -1,0 +1,84 @@
+// Every prop of a component has a control in its Playground, or the page says why it has none (playground-controls.mjs):
+// an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { playgroundFills, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
+import { codeControls } from '../lib/control-center-data.mjs';
+import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
+import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
+
+const ICONS = ['icon-spark', 'icon-shut'];
+
+test('markup and CSS: an icon in the part its switch shows, a slot where the page marks it', () => {
+  const c = { name: 'acmeTile', markup: '<div class="acmeTile"><span class="acmeTile-icon"><svg><use href="#icon-spark"/></svg></span><p>Text</p></div>',
+    controls: [{ label: 'Show Icon', type: 'BOOLEAN', default: true, part: '.acmeTile-icon' }], slots: [{ name: 'Main Content', preferred: ['chip'], preferredOnly: true }] };
+  const defs = { 'Show Icon#1:0': { type: 'BOOLEAN' }, 'Icon Content#1:1': { type: 'INSTANCE_SWAP' }, 'Main Content#1:2': { type: 'SLOT' } };
+  const { fills, noControl } = playgroundFills(c, { defs, icons: ICONS });
+  assert.deepEqual(fills.map((f) => [f.label, f.kind, f.part, f.show]), [['Icon Content', 'icon', '.acmeTile-icon', 'Show Icon'], ['Main Content', 'slot', undefined, undefined]]);
+  assert.deepEqual([fills[1].preferred, fills[1].only], [['chip'], true], 'what Figma says may go there');
+  assert.deepEqual(noControl, []);
+  // With no icon sheet to choose from, it says so instead of leaving the prop out.
+  const none = playgroundFills(c, { defs, icons: [] });
+  assert.deepEqual(none.noControl.map((n) => [n.label, n.short]), [['Icon Content', 'No icons read']]);
+  assert.ok(propsAnswered({ ...c, ...none }, { defs }).every((p) => p.control || p.why));
+});
+
+test("a framework's slot is found where its build drew the mark, and one its build left out says so", () => {
+  const c = { name: 'AcmeCard', renders: [{}], markup: '<div></div>', controls: [], api: { slots: ['default', 'footer', 'icon'], props: [{ name: 'items', type: 'array' }, { name: 'onPick', type: 'function' }, { name: 'columns', type: 'number' }] } };
+  const { fills, noControl } = playgroundFills(c, { icons: ICONS, drawn: `<div>${slotMark('icon')}<p>${slotMark('default')}</p></div>` });
+  assert.deepEqual(fills.map((f) => [f.label, f.kind, f.slot]), [['Content', 'slot', 'default'], ['icon', 'icon', 'icon']]);
+  assert.deepEqual(noControl.map((n) => [n.label, n.short]), [['footer', 'Not shown'], ['items', 'A list'], ['onPick', 'Behaviour'], ['columns', 'A number']]);
+  assert.ok(noControl.every((n) => n.why.length > 20 && !n.why.includes(';')), 'each in words a person reads');
+});
+
+test('an icon the code names by a word is a control, written as the code writes it', () => {
+  assert.deepEqual(iconNamed('<b><svg><use href="#icon-spark"></use></svg></b>', 'spark', ICONS), { was: 'icon-spark', prefix: 'icon-' });
+  assert.equal(iconNamed('<b><svg><path/></svg></b>', 'spark', ICONS), null, 'an icon drawn from the code\'s own files is none of the page\'s');
+  const c = { name: 'AcmeButton', renders: [{}], markup: '<button><svg><use href="#icon-spark"></use></svg></button>', controls: [], api: { slots: [], props: [{ name: 'icon', type: 'string' }] } };
+  const { fills } = playgroundFills(c, { icons: ICONS, given: { props: { icon: 'spark' } } });
+  assert.deepEqual([fills[0].prop, fills[0].prefix], ['icon', 'icon-']);
+});
+
+test('slotFor pairs a Figma slot with the code\'s by name, and never guesses between two', () => {
+  assert.equal(slotFor('Icon Content', ['default', 'icon']), 'icon');
+  assert.equal(slotFor('Content', ['default', 'icon']), 'default');
+  assert.equal(slotFor('Avatar', ['header', 'footer']), null);
+});
+
+test('a prop with no type written is read from its default: false is an on/off one, words the drawing shows are a text', () => {
+  const api = { props: [{ name: 'disabled', default: 'false' }, { name: 'heading', default: 'A tile' }, { name: 'note', default: 'Never shown' }] };
+  const out = codeControls([], api, {}, [], { markup: '<h3>A tile</h3>' });
+  assert.deepEqual(out.map((k) => [k.label, k.type, k.default]), [['disabled', 'BOOLEAN', false], ['heading', 'TEXT', 'A tile']]);
+});
+
+test('each option is in a pair before any pair is added only to have more, and a large library gets fewer each', () => {
+  const base = { size: 's', tone: 'a', on: false }, one = (label, p) => ({ label, props: { ...base, ...p } });
+  const cases = [one('default', {}), one('size=m', { size: 'm' }), one('size=l', { size: 'l' }), one('tone=b', { tone: 'b' }), one('on=true', { on: true })];
+  const all = pairCases(cases);
+  assert.equal(all.of, 5, 'two sizes are never set together');
+  assert.deepEqual(all.cases.find((c) => c.label === 'size=l + on=true').props, { size: 'l', tone: 'a', on: true });
+  const few = pairCases(cases, 3);
+  assert.deepEqual([...new Set(few.cases.flatMap((c) => c.pair))].sort(), ['on=true', 'size=l', 'size=m', 'tone=b']);
+  assert.deepEqual([pairLimit(10), pairLimit(100), pairLimit(5000)], [24, 6, 2]);
+});
+
+test('what the Playground asks for beside the component\'s own cases never counts as one of them', () => {
+  const cases = [{ label: 'default', props: { on: false } }];
+  const asked = playgroundCases(cases, { slots: { default: true, named: ['icon'] } });
+  assert.deepEqual([asked.cases[0].label, Object.keys(asked.cases[0].slots)], [SLOT_CASE, ['default', 'icon']]);
+  const r = asideOut({ cases: { chip: [{ label: 'default', markup: '<i></i>' }] }, failed: [{ component: 'chip', case: SLOT_CASE, of: 2, why: 'x' }] }, [{ name: 'chip', cases: [...cases, ...asked.cases] }]);
+  assert.deepEqual([r.cases.chip.length, r.failed.length, r.notAside.length], [1, 0, 1]);
+});
+
+test('Figma\'s names and spellings are given to the component as its code declares them', () => {
+  assert.deepEqual(asCode({ 'Size': 'Large', 'Show Icon': true }, { props: { size: { options: ['small', 'large'] } } }).size, 'large');
+});
+
+test('the build says how many components each check read, and what it could not', () => {
+  const k = { label: 'size', type: 'VARIANT', default: 's', options: [{ label: 's' }, { label: 'l' }] };
+  const r = playgroundRead([{ name: 'chip', controls: [k] }, { name: 'tile', controls: [k], renders: [{ label: 'default', props: { size: 's' }, markup: '<i></i>' }, { label: 'l', props: { size: 'l' }, markup: '<b></b>' }], pairs: [{}], pairsOf: 3 }], { defsOf: () => ({ Avatar: { type: 'INSTANCE_SWAP' } }) });
+  const text = playgroundLines(r).join('\n');
+  assert.match(text, /the options of 1 of 2 components held to what their own build drew\. The other 1 is read on the page itself/);
+  assert.match(text, /1 of 3 pairs of options drawn together by the component itself, in 1 component\. The other 2 are put together/);
+  assert.equal(r.findings.filter((f) => f.kind === 'prop-no-control').length, 2);
+});

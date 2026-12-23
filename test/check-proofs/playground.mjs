@@ -12,7 +12,14 @@ const SELECTED = { label: 'selected', type: 'BOOLEAN', default: false };
 const chip = (controls, renders = CASES) => [{ name: 'chip', controls, renders }];
 const kinds = (components) => playgroundFindings(components).map((f) => f.kind);
 
+// Figma gives the chip a component swap: no control for it and no word about it, and the same chip saying why.
+const swap = (extra) => playgroundFindings([{ ...chip([SIZE(), SELECTED])[0], ...extra }], { defsOf: () => ({ size: { type: 'VARIANT' }, 'Avatar#1:2': { type: 'INSTANCE_SWAP' } }) }).map((f) => f.kind);
+
 export const proofs = {
+  'playground-check.mjs:prop-no-control': {
+    planted: () => swap({}),
+    clean: () => swap({ noControl: [{ label: 'Avatar', side: 'Figma', short: 'No place in code', why: 'The code names no part that holds it' }] }),
+  },
   'playground-check.mjs:option-not-drawn': {
     planted: () => kinds(chip([SIZE({ options: [{ label: 's' }, { label: 'l' }, { label: 'xl' }] }), SELECTED])),
     clean: () => kinds(chip([SIZE(), SELECTED])),

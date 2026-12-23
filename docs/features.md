@@ -404,11 +404,13 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Early development** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
 
-[5 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
+[8 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
 *Today: each prop is a control read from Figma and the code. The controls are still being tuned, so some props are missing or not shown well.*
 
 - Draws each component from your own markup and CSS, with Figma's props as its controls.
+- Every prop has a control or says why not: an icon is chosen from your system's icons, and a slot is filled with sample text or one of your components.
+- Two options set together are drawn by the component itself, and the code beside the preview is drawn again to prove it gives the same.
 - A Vue, React, Lit, Angular, Svelte or Web Component is drawn by your project's own build, every variant as it renders: its hooks, context, portals and shadow roots run, a custom element written with no library is drawn as Lit's are and needs no Lit, and an Angular one is compiled by your own Angular compiler first (`controlCenter.renderVue`, `controlCenter.renderReact`, `controlCenter.renderLit`, `controlCenter.renderAngular` or `controlCenter.renderSvelte: false` reads the source instead).
 - A component whose build cannot run is still shown, from the markup its own source holds: a Vue template, a React return, or a Lit, Angular or plain custom element's own template. The run says which components it could not draw and why.
 - Every state, every theme and every breakpoint your Figma file gives.

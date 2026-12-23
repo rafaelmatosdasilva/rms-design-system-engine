@@ -1,0 +1,43 @@
+// The code a Playground shows is read as its framework reads it, drawn again by that framework, and held to the preview
+// (playground-drawn.mjs).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { codeCase, codeCases, literal, drawnLines, drawnLine } from '../lib/playground-drawn.mjs';
+
+test('a literal is read as code writes it, and anything else is refused', () => {
+  assert.deepEqual(literal("[{ label: 'It\\'s', selected: true, n: -1.5 }, null]"), [{ label: "It's", selected: true, n: -1.5 }, null]);
+  assert.throws(() => literal('…'));
+  assert.throws(() => literal('alert(1)'));
+});
+
+test('each framework reads its own tag: a bare name, a bound value, and what goes in a slot', () => {
+  assert.deepEqual(codeCase('<Chip size="l" selected count={2} icon={<svg className="i"><use href="#a" /></svg>} />', 'jsx'),
+    { tag: 'Chip', props: { size: 'l', selected: true, count: 2 }, attrs: {}, slots: { icon: '<svg class="i"><use href="#a"></use></svg>' } });
+  assert.deepEqual(codeCase('<Chip size="l" selected :count="2">\n  <template #icon>\n    <b>x</b>\n  </template>\n</Chip>', 'vue'),
+    { tag: 'Chip', props: { count: 2 }, attrs: { size: 'l', selected: '' }, slots: { icon: '<b>x</b>' } });
+  assert.deepEqual(codeCase('<acme-chip size="l" [selected]="true">Words</acme-chip>', 'angular'),
+    { tag: 'acme-chip', props: { selected: true }, attrs: { size: 'l' }, slots: { default: 'Words' } });
+  assert.deepEqual(codeCase("<acme-chip .tabs=${[{ label: 'A > B' }]}><span slot=\"icon\">x</span></acme-chip>", 'lit'),
+    { tag: 'acme-chip', props: { tabs: [{ label: 'A > B' }] }, attrs: {}, slots: { icon: '<span>x</span>' } });
+  assert.deepEqual(codeCase('<acme-chip>\n  <span mark><b>x</b></span>\n  Words\n</acme-chip>', 'angular').slots, { mark: '<span><b>x</b></span>', default: 'Words' });
+  assert.equal(codeCase('<Chip title="Say &quot;hi&quot;" />', 'jsx').props.title, 'Say "hi"');
+});
+
+test('a bare name in an Angular tag is the empty string Angular gives it, never true', () => {
+  assert.deepEqual(codeCase('<acme-chip selected></acme-chip>', 'angular').attrs, { selected: '' });
+});
+
+test('a tag that leaves a value for the product to give is said as not drawn, never as a fault', () => {
+  const r = codeCases([{ label: 'as it opens', code: '<Chip icon={…} />' }, { label: 'size l', code: '<Chip size="l" />' }], 'jsx');
+  assert.deepEqual([r.cases.length, r.unread[0].why], [1, 'it leaves a value for the product to give']);
+  assert.equal(codeCase('<Chip', 'jsx').why != null, true);
+});
+
+test('what each check read is said, and what it could not', () => {
+  const p = { name: 'chip', by: 'markup', options: 2, asked: 1, pairs: 0, asHtml: 3, codes: [], findings: [] };
+  const lines = drawnLines([p, { ...p, name: 'gone', by: 'none', options: 0, asked: 0, asHtml: 0 }, { ...p, name: 'tab', asHtml: 0, syntax: 'jsx' }], { unread: 2, drawn: { components: 0, codes: 0, unread: [], why: null } }).join('\n');
+  assert.match(lines, /1 component with no markup in the code, so not read \(gone\)\. 2 components not read in the time this step has\./);
+  assert.match(lines, /1 component as HTML on the page\./);
+  assert.match(lines, /the code of 1 component not drawn again: its own build did not draw it\./);
+  assert.match(drawnLine({ kind: 'pair-not-as-drawn', control: 'a + b', was: '<b>', now: '<i>' }), /it drew <b>, and the preview has <i>/);
+});

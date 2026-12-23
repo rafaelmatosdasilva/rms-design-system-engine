@@ -640,16 +640,28 @@ Early development. Each component's page opens on its Playground: the component 
 - **A stage you can size.** The component is drawn on a stage of a fixed height. Drag the grip at its foot to make it taller or shorter.
 - **It works as in your products.** Your system's own scripts run (`systemScripts` in `ds-config.json`), a selection moves when you click it, and an overlay opens with its own animation.
 - **Every framework's own motion.** A Vue component enters and leaves with its `<transition>`, an Angular one with the classes its `animate.enter` and `animate.leave` name, and a Lit component or a plain custom element with the animations on its `:host`. Hide, Show, Play entry and Play exit play each one.
+- **A control for every prop, or why not.** Beside each option, on/off prop and text, two kinds have a control of their own:
+  - **An icon.** Any of your system's icons, each shown beside its name, put where the component draws its own.
+  - **A slot.** Sample text, nothing, or one of your system's components. The ones Figma prefers for that slot come first, and only those are offered when Figma says so. What you choose lands where your component puts it, and the code writes it as your framework takes it (`<template #icon>`, `icon={…}`, `slot="icon"`).
+  - **A prop with no control** keeps its row, with a word or two and the reason in its i: it changes behaviour only, it takes a list or an object, your build left it out of the drawing.
+- **Two options together, as the component draws them.** Your own build draws each pair of options (a large size that is also disabled), in Vue, React, Angular, Lit and plain Web Components alike, up to 24 pairs a component and about 600 in all, so a large library's build stays short. Every option is in one pair before any gets a second. A mix your build did not draw is put together from each option's own drawing, and a line under the controls says so.
 - **The lists a case needs.** A bar's tabs, a list's items: read from the component's own loop (Vue's `v-for`, Angular's `@for` and `*ngFor`, a Lit template's `map`), so it is never drawn empty. Its code writes them as that framework binds them (`:tabs`, `[tabs]`, `.tabs=${…}`, `tabs={…}`).
 
 ### What the Playground is checked for
 
 Each of these is said when the control center is built, gives the same answer every time, and is tested with a mistake planted on purpose:
 
+- A prop Figma or the code gives a component that its Playground has no control for, and no reason why.
 - An option of a Playground control that its build drew other options of, never this one, so choosing it shows nothing new.
 - A Playground control that opens on a value that is none of its own options.
 - Two options of one Playground control that draw the same markup, so the code does nothing with the choice.
+- Two options set together that the Playground does not show as the component itself draws them.
+- Code the Playground shows that, drawn by the component, is not what the preview beside it shows.
 - A token the Playground lists behind its drawing that, given another value, moves nothing the drawing shows.
 - A value the Playground lists as bare that a token sets, so changing that token changes it.
 
-The last two are read in Chrome, on each component's page as it opens, with the control center's own page checks: a full `--control-center` build runs them, and `"a11y": { "controlCenter": false }` turns them off with those. Each token listed is given another value on every element of the drawing, and something drawn must change. A bare value that a variable holds is tried the same way: when it changes, the list should have named that token.
+The first four are read from the controls and from what your build drew. An option of a component drawn from its own markup and CSS is set on the page itself, in Chrome, and so is every icon and slot control. Two options are said to draw the same only when they look alike at rest, under the pointer, with the focus and with each other option on.
+
+The code beside the preview is drawn again and compared: a component's tag by your own framework, given what the tag says and nothing else, and HTML on the page. A tag that leaves a value for your product to give (`icon={…}`) cannot be drawn, so it is counted apart and never called a fault. The build says how many components each check read, how many pairs were drawn and what was left out.
+
+The last two are about the tokens listed. With the options set on the page, the pairs and the code, they are read in Chrome, on each component's page as it opens, with the control center's own page checks: a full `--control-center` build runs them, and `"a11y": { "controlCenter": false }` turns them off with those. Each token listed is given another value on every element of the drawing, and something drawn must change. A bare value that a variable holds is tried the same way: when it changes, the list should have named that token.
