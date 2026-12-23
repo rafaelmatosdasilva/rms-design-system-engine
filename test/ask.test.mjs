@@ -307,7 +307,7 @@ test('in a built control center: Ask is in the search, and answers what people a
     });
 
     await t.test('what is not about the system or the engine gets "I don\'t know", in both languages', async () => {
-      const res = await answers(['what time is it in Tokyo', 'recommend me a film', 'who wrote Hamlet', 'how do I fix my car', 'what is the best pizza in town', 'how much is a bitcoin worth',
+      const res = await answers(['what time is it in Tokyo', 'recommend me a film', 'who wrote Hamlet', 'how do I fix my car', 'what is the best pizza in town', 'how much is a bitcoin worth', 'which constructor do I call for a holiday',
         'Que horas são em Tóquio?', 'Recomenda-me um filme', 'Quem escreveu Os Lusíadas?', 'Como arranjo o meu carro?', 'Quanto vale uma bitcoin?']);
       assert.deepEqual(res.filter((a) => !a.none).map((a) => `${a.q} → ${a.text.slice(0, 160)}`), []);
     });

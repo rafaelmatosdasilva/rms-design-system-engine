@@ -4,7 +4,8 @@
 // Fjord fixture's data (fjord.mjs) and the engine's docs alone, each before Ask was asked any of it. Each question has
 // what a right answer holds: a fact worked out from the data, never a sentence of Ask's. An answer that says it does not
 // know is honest; a wrong one said with confidence is the fault that matters, and test/ask.test.mjs allows none.
-// First runs, before any fix (23 December 2026): 35% of the first set wrong, then 20%, 23% and 16%. To measure again,
+// First runs, before any fix (23 December 2026): 35% of the first set wrong, then 20%, 23% and 16%. The
+// fifth set is not one of them: it holds one plain question for each way of asking that failed on a real, larger system. To measure again,
 // write a new set the same way: a set already asked only shows that nothing went back.
 //
 // [words, right]: right is matched against the whole answer; NONE means the only right answer is "I don't know".
@@ -364,6 +365,60 @@ export function newQuestions(D) {
       ['Como se faz arroz?', NONE],
       ['Quanto dinheiro faz o Tern Mobile?', NONE],
       ['Qual é o país com mais pessoas?', NONE],
+    ],
+    // One question for each way of asking that failed on a real, much larger system: who is inside whom, whether it may be
+    // used for something, the component for a job, one of a kind, counts and the most of them, and a prop said without
+    // repeating its component's name.
+    en5: [
+      ['What does the data grid depend on?', all('searchField', 'spinner')],
+      ['Which components have actionButton inside?', all('dataGrid', 'dialogBox', 'summaryCard')],
+      ['Does dialogBox rely on dangerButton?', all(/^yes/)],
+      ['Does tooltip use any other component?', all(/^no/)],
+      ['What parts make up dialogBox?', all('actionButton', 'dangerButton')],
+      ['Is actionButton used in dataGrid?', all(/^yes/)],
+      ['How many props does fileDrop have?', all(/\b2\b/)],
+      ['How many components does dataGrid use?', all(/\b3\b/)],
+      ['Does actionButton come in large?', all(/^yes/)],
+      ['What tones can snackbar have?', all('info', 'success', 'error')],
+      ['Can secretField be used for a one-time code?', all(/^no/)],
+      ['Is it ok to use summaryCard as a button?', all(/^no/)],
+      ['When is dialogBox the right choice?', all(/needs an answer/)],
+      ['Which component shows a hint on hover?', all('tooltip')],
+      ['Which component for a yes or no setting?', all(/use toggleSwitch/)],
+      ['What do I use to upload a file?', all(/use fileDrop/)],
+      ['Which component has the most props?', all(/actionButton|dangerButton|dataGrid/, /\d/)],
+      ['What was the last change to dataGrid?', all(/sticky header/)],
+      ['Who changed actionButton last?', all('developer.two')],
+      ['Does summaryCard match Figma?', all(/^no/)],
+      ['Does tooltip match Figma?', all(/^yes/)],
+      ['Does the engine check animations?', all(/^yes/)],
+      ['Does the engine use AI?', all(/\bno\b/)],
+      ['actionButton sizes', /\bs\b.*\bm\b.*\bl\b/],
+      ['Which bigger components include spinner?', all('dataGrid')],
+      ['Is there anything I should never do with secretField?', all(/one-time code/)],
+      ['Why use actionButton and not dangerButton?', all('actionButton', 'dangerButton')],
+      ['Which parts still do not match Figma?', all('summaryCard')],
+      ['Who uses this design system?', all('Atlas Portal')],
+      ['Is there a way to disable toggleSwitch?', all('disabled')],
+      ['What would break if I removed spinner?', all('dataGrid')],
+      ['Are we in sync with Figma?', all('summaryCard')],
+      ['How many of our components are never used?', all('fileDrop')],
+      ['How do I open a savings account?', NONE],
+      ['How much money is in my account?', NONE],
+      ['Which component plays a film backwards?', NONE],
+    ],
+    pt5: [
+      ['O dialogBox usa o dangerButton?', all(/^sim/i)],
+      ['Quais são os componentes que usam o actionButton?', all('dataGrid', 'dialogBox')],
+      ['Posso usar o summaryCard como botão?', all(/^não/i)],
+      ['Que componente uso para carregar um ficheiro?', all('fileDrop')],
+      ['Que componente uso para confirmar antes de apagar?', all(/dangerButton|dialogBox/)],
+      ['Quem alterou o actionButton?', all('developer.two')],
+      ['Quantas props tem o fileDrop?', all(/\b2\b/)],
+      ['O tooltip está igual ao Figma?', all(/^sim/i)],
+      ['O motor verifica animações?', all(/^sim/i)],
+      ['Que horas são?', NONE],
+      ['Quanto dinheiro tenho na conta?', NONE],
     ],
   };
 }

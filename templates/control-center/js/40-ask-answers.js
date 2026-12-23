@@ -16,7 +16,7 @@
       link: D + 'audit.md#which-one-is-right'
     },
     {
-      q: ['does the engine change my code', 'does it rewrite my components automatically', 'will it edit my code', 'does it write to my project', 'can it modify my files'],
+      q: ['does the engine change my code', 'does it rewrite my components automatically', 'can the engine fix the code for me', 'does the engine fix my code by itself', 'will it edit my code', 'does it write to my project', 'can it modify my files'],
       a: 'No. It never changes code people wrote. What it finds comes back as a patch for a person to apply.',
       more: ['It may write to Figma, generated code, its own files and your issue tracker, only where your project’s settings allow it.', 'Your agent asks before a commit, a push or a setting change.'],
       link: D + 'security.md#what-it-may-change'
@@ -43,7 +43,7 @@
       link: D + 'audit.md#differences-you-keep-on-purpose'
     },
     {
-      q: ['is anything sent anywhere', 'is my code sent anywhere', 'does the engine need an account', 'do i need an account', 'does my code leave my computer', 'is our code uploaded', 'is any of my data sent anywhere', 'os meus dados saem da minha maquina', 'is my figma file stored on your servers', 'is anything sent to an external server', 'does my data leave my computer', 'is it safe for our code', 'does the engine have telemetry', 'where does it run', 'does it collect telemetry or usage analytics', 'does it track usage'],
+      q: ['is anything sent anywhere', 'is my code sent anywhere', 'does my code leave my computer', 'where does my data go', 'where is my data stored', 'who can see my data', 'is our code uploaded', 'is any of my data sent anywhere', 'os meus dados saem da minha maquina', 'is my figma file stored on your servers', 'is anything sent to an external server', 'does my data leave my computer', 'is it safe for our code', 'does the engine have telemetry', 'where does it run', 'does it collect telemetry or usage analytics', 'does it track usage'],
       a: 'No. The engine runs on your computer or your CI runner, with no server, no account and no telemetry.',
       more: ['It talks only to the tools you use (Figma, your code host, Notion), with your own sign-ins. Your tokens stay in your own .env file.', 'What the AI reads goes to your agent’s provider, under your own account.'],
       link: D + 'security.md#at-a-glance'
@@ -184,7 +184,7 @@
       link: D + "features.md#what-to-ask"
     },
     {
-      q: ["how do i run an audit", "how do i check everything", "how do i run a check", "how to audit the system", "how do i audit our system"],
+      q: ["how do i run an audit", "how do i check everything", "how do i run a check", "how to audit the system", "how do i audit our system", "how do i run the audit"],
       a: "See the last check in the control center. To check again, ask your agent to check everything, or one component by name.",
       more: ["Every difference is listed, with which side changes."],
       askAfter: "Your agent checks Figma, the code and the docs, and updates the control center.",
@@ -270,7 +270,7 @@
       link: D + 'features.md#test-accessibility'
     },
     {
-      q: ['how do i update the engine', 'how do i update it when a new version comes out', 'does it update itself'],
+      q: ['how do i update the engine', 'how do i update it when a new version comes out', 'does it update itself', 'how often does it update', 'how often does the engine update'],
       a: 'It updates itself: once a day it pulls the latest version.',
       more: ['Setting DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1 turns that off.'],
       link: D + 'security.md#what-goes-over-the-network'
@@ -400,7 +400,7 @@
       link: D + "features.md#turn-code-into-figma"
     },
     {
-      q: ["does the audit use ai or spend tokens", "can i run the audit without spending any tokens", "does the audit cost ai tokens", "is the audit done by ai", "does it need an llm to run the checks"],
+      q: ["does the audit use ai or spend tokens", "does the audit use ai", "does it use ai", "is there ai in the checks", "can i run the audit without spending any tokens", "does the audit cost ai tokens", "is the audit done by ai", "does it need an llm to run the checks"],
       need: /\b(ai|tokens?|llm|models?|credits?|ia)\b/i,
       a: "No. The audit is the engine's own code: run from a terminal, a git hook or CI, it spends no AI tokens.",
       more: ["Asked through Claude Code or another agent, the agent only spends tokens to start it and tell you the result.", "With a Figma token in your .env, reading Figma is the engine's own code too."],
@@ -429,7 +429,7 @@
       link: D + "audit.md#a-commit-warns-a-push-refuses"
     },
     {
-      q: ["is it free", "is the engine free", "do i need to pay for it", "how much does it cost", "what does the engine cost", "is it open source", "what licence does it have"],
+      q: ["is it free", "is the engine free", "do i need to pay for it", "how much does it cost", "how much does the engine cost", "what does the engine cost", "is it open source", "what licence does it have"],
       need: /^(?!.*\b(team|designer|developer|salary|year|month|component|seat|figma)\b).*\b(free|pay|paid|open source|licen[cs]e|price|pricing|costs?)\b/i,
       a: "Nothing. The engine is open source, under the MIT License.",
       more: ["Figma and your AI agent have their own plans."],
@@ -456,6 +456,13 @@
       need: /\bwho\b.*\b(built|made|makes|created|behind|maintains?|wrote)\b.*\b(engine|tool)\b/i,
       a: "Rafael Matos da Silva built it, as open source.",
       link: "https://github.com/rafaelmatosdasilva/rms-design-system-engine"
+    },
+    {
+      q: ["does the engine need an account", "do i need an account", "do i have to sign up", "do i need to log in to the engine"],
+      need: /\b(need|needs|require[sd]?|create|have to|must|without)\b.*\b(account|sign ?up|log ?in|register)\b/i,
+      a: "No. The engine has no account and no server.",
+      more: ["It uses the sign-ins you already have for Figma, your code host and Notion."],
+      link: D + "governance.md"
     }
   ];
 })();

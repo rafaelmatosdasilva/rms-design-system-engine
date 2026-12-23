@@ -295,5 +295,14 @@
       "push tokens to figma",
       "sync tokens back to figma"
     ]
+  },
+  "Motion and animations": {
+    "words": [
+      "animations",
+      "animation",
+      "motion",
+      "transitions",
+      "easing"
+    ]
   }
 }
