@@ -1434,7 +1434,7 @@
     else got = pageFirst(q) || bookAnswer(q);
     return got && !/cc-ask-none|cc-ask-near/.test(got) && !wrongSort(q, got) ? got : noneAnswer(q, []);
   }
-  // An answer about the engine taken by likeness has to say most of what the question asks: "kwanza currency code" shares
+  // An answer about the engine taken by likeness has to say most of what the question asks: "dollar currency code" shares
   // only its last word with an answer about the code's history.
   function strays(q) {
     var e = ctx.entry; if (!e || ctx.exact || LANG === 'pt' || ENGINEISH.test(String(q).toLowerCase())) return false;
