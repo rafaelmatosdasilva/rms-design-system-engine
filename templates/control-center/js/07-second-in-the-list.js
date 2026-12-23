@@ -40,7 +40,7 @@
   // A decision a person declined is a Ruled out one, and its kind already says so: the old "Declined:" its title once
   // carried is left off, so the page uses one word for it (the owner's, 1 December 2026).
   // A title that opens on a name of the system, or on a code name its check uses, keeps that name as it is written.
-  var titleOf = function (d) { var t = String(withoutComp(d.title || d.what, d) || '').replace(/^Declined:\s*/i, function () { return ''; }), w = t.split(/\s/)[0]; return NAMES[w] || (d.part && (w === d.part.name || w === d.part.component)) ? t : t.replace(/^./, function (c) { return c.toUpperCase(); }); };
+  var titleOf = function (d) { var t = String((d.lesson && d.title ? d.title : withoutComp(d.title || d.what, d)) || '').replace(/^Declined:\s*/i, function () { return ''; }), w = t.split(/\s/)[0]; return NAMES[w] || (d.part && (w === d.part.name || w === d.part.component)) ? t : t.replace(/^./, function (c) { return c.toUpperCase(); }); };
   // A decision's name, short enough to read as a title (the owner's, 1 December 2026): a quoted rule is named by its
   // first words (its name, before its colon), and the detail after the quote's last colon is left to the panel, which
   // says the whole decision. A short one is said as written.
