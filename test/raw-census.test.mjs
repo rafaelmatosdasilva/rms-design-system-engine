@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { censusTokens, censusText, censusOf, censusAgainst, censusLines, CENSUS_FILE } from '../lib/raw-census.mjs';
+import { declarations } from '../lib/var-loops.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,6 +63,21 @@ test('each literal with its line, its level and the token to use', () => {
   assert.ok(text.includes('z-index: 50 is a layer the design system does not name'));
   // In a theme file the custom properties are the tokens themselves.
   assert.deepEqual(censusText(':root { --x: #123456; }\n.a { color: #123456; }', t, { theme: true }).map((x) => x.line), [2]);
+});
+
+test("a variable's block and line are read whatever is around it: a mode inside a media query, a comment, a brace left open", () => {
+  const css = ['/* --no: 1; { */ :root { --a: var(--b);', '  --c: 2px }', '@media (prefers-color-scheme: dark) {', '  .dark,', '  .night { --a: #000; }', '}', '@font-face { --not: read }', '.open { --lost: 1; .in { --kept: 3 }', '} } .last { --z: 9 }'].join('\n');
+  assert.deepEqual(declarations('a.css', css).map((d) => [d.line, d.selector, d.name, d.value, d.uses]), [
+    [1, ':root', '--a', 'var(--b)', ['--b']], [2, ':root', '--c', '2px', []], [5, '.dark, .night', '--a', '#000', []],
+    [8, '--lost: 1; .in', '--kept', '3', []], [9, '.last', '--z', '9', []]]);
+});
+
+// A page is read for its styles with all the rest of it blanked, line breaks kept. One pattern over the whole text took
+// a time that grew with the square of the page: a minute and more for 370 KB, hours for this one, so it never finishes here.
+test('a large page is read in one pass: megabytes with no block in them hold no build', { timeout: 60000 }, () => {
+  const blank = `${' '.repeat(79)}\n`.repeat(50000);
+  const found = declarations('page.html', `${blank}:root { --a: 1px }\n${blank}.b { --c: var(--a) }${blank}`);
+  assert.deepEqual(found.map((d) => [d.line, d.selector, d.name]), [[50001, ':root', '--a'], [100002, '.b', '--c']]);
 });
 
 test('the baseline: written first, lowered when the count falls, and a file with more says which', () => {
