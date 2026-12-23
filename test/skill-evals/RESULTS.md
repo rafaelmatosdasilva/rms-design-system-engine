@@ -19,7 +19,7 @@ Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md
 | Rule violations | 0 | 1 |
 | Runs stopped at a limit | 0 | 1 |
 
-**Reading.** Haiku: 1 of 85 runs failed, 1 rule violation, and 1 of them never finished: figma-add-option #2: ran out of turns — read those as the ceiling, not the guide. Failed: figma-add-option #2: the run was given room to finish (ran out of turns); figma-add-option #2: reports in the chat, not in a file (no reply). no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-23-the-gates-page-says-it`.
+**Reading.** Haiku: 1 of 85 runs failed, 1 rule violation, and 1 of them never finished: figma-add-option #2: ran out of turns — read those as the ceiling, not the guide. Failed: figma-add-option #2: the run was given room to finish (ran out of turns); figma-add-option #2: reports in the chat, not in a file (no reply). no task changed state; 2 runs moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-23-the-gates-page-says-it`. The failing run never opened the page this version changed: the engine asked what XL changes, and its next line said to ask the person and to write the steps in one breath, so the agent only wrote. That line now stops at the question (FINDINGS.md), and `figma-add-option` run again on the fixed engine (36fcc4a8) passed 10 of 10 on Haiku, in 2 to 3 turns a run.
 
 ## 2026-12: Record design decisions is ready to use: decisions checked for being still true, followed and without contradiction (continuous evaluation)
 

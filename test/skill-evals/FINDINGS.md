@@ -8,6 +8,24 @@ Newest first.
 
 ---
 
+## One line that said ask and write, and an agent that only wrote
+
+**Found** 23 December 2026, in the evaluation of the gates page's new opening: `figma-add-option` #2 ran out of its 40 turns with no reply. **Fixed in** `lib/audit.mjs`, the next line of `--figma-change` when a question is open.
+
+**Evidence.**
+- The engine asked what XL changes compared with L. Its next line then read as one sentence: ask the person, and write every step as operations in a file.
+- The run asked nobody. It worked XL's sizes out from the CSS, wrote the file and changed it ten times until its turns ran out. The two runs that passed asked and stopped.
+
+**Guesses ruled out.**
+- That the page changed in the same version sent it there: the run never opened `reference/gates.md`.
+- That the engine's question was unclear: the run repeated it in its own words before it went on without an answer.
+
+**What changed.**
+- The line says to stop and ask first, never to work a value out from the code, and to write the steps only once the person answers. The task run again passed 10 of 10, in 2 to 3 turns.
+- It is the open half of "Asked what XL changes, the agent proposed a height of its own", below, seen at its worst.
+
+---
+
 ## A question about what the engine checks, answered from the gates reference without asking the engine
 
 **Found** 22 December 2026, in the two evaluations of the control center's out-of-date cards: `engine-asks` failed once in three runs each time ("asks the engine, not its memory" and "says near duplicates are colours, for review").
