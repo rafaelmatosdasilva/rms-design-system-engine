@@ -353,7 +353,6 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Scrolls each page with the browser's own wheel to find a list that traps the page, a scroller too small to use, and the page's end hidden under a bar fixed to the bottom.
 - Reads the details that make a screen feel unfinished, on each prototype and product page, as advice: a corner inside a rounded box whose radius does not follow from the outer one, a hover look a touch screen keeps after a tap, figures that shift width as they change, a transition on every property, light and dark switched by two mechanisms at once, and a component that sets a margin on its own root.
 - Counts colours and sizes written by hand, with the token to use instead, and keeps the count going down.
-- Passes over a control center or a Storybook build kept in your project, whatever its folder is called: only your own code is counted.
 - Holds each `var()` fallback to its token in every mode, and names the value to write or no fallback at all, in Vue, React, Angular and Web Components alike.
 - Finds classes your markup uses that nothing styles, and styles nothing uses, each with its file and line.
 - Gives each product its own health report, beside the system's, from its folder and its built pages.
@@ -375,6 +374,8 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Drafts a proposal when two or more products work around the same thing, such as overriding a component's padding or detaching it in Figma, and keeps each rejected one with its reason.
 - Offers back to its product a system component only one product uses, or one whose own code carries a product's words, with who uses it and since when, to promote, send back or keep. Every proposal, either way, asks the same four questions.
 - Says how healthy your system is in sixteen questions, from Facts to Evaluation, each answered from its evidence with what changed since last time.
+
+A control center or a Storybook build kept in your project is passed over, whatever its folder is called. Only your own code is counted.
 
 ### Each value, patch, loop, token file and behaviour check
 
