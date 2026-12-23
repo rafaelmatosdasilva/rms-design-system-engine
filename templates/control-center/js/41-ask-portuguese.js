@@ -140,12 +140,13 @@
   var fold = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   function isPT(q) {
     var s = String(q).toLowerCase();
+    var en = s.replace(/(\p{L}{3,}) do (?!i\b|we\b|you\b|they\b|the\b|it\b|not\b|people\b|users?\b)/gu, '$1 ');   // "eventos do botão": that "do" is no English word
     if (/[ãõç]/.test(s)) return true;
     if (/\p{L}{3,}-(me|nos|lhe|lhes)(?![\p{L}-])/u.test(s) && !/\bread-me\b/.test(s) && !EN.test(s)) return true;   // "mostra-me", "diz-nos"
     var hits = {}; s.replace(MARK, function (_, pre, w) { hits[fold(w)] = 1; return _; });
     s.split(/[^\p{L}-]+/u).forEach(function (w) { w = fold(w); if (w.length >= 4 && PTWORD[w]) hits[w] = 1; });
     var n = Object.keys(hits).length;
-    return EN.test(s) ? n >= 2 : (n >= 1 || /[êôáíúóé]/.test(s));
+    return EN.test(en) ? n >= 2 : (n >= 1 || /[êôáíúóé]/.test(s));
   }
   var SAME = { modal: 1, table: 1, figma: 1, token: 1, tokens: 1, react: 1, site: 1, internet: 1, motor: 1, toast: 1, banner: 1, design: 1, system: 1, dropdown: 1, props: 1, status: 1, card: 1, spinner: 1, cursor: 1, tela: 0, data: 1, uso: 1, para: 1 };
   var PTWORD = {}; WORDS.forEach(function (w) { var k = fold(w[0]); if (k.indexOf(' ') < 0 && !SAME[k]) PTWORD[k] = 1; });
