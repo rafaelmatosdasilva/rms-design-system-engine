@@ -87,9 +87,12 @@ export const COMMON_DIRS = ['.github/', 'docs/'];
 const common = (c) => COMMON.has(basename(c)) || COMMON_DIRS.some((d) => c.startsWith(d));
 
 // The run before a push: the chosen files less those that drive Chrome, but for a browser test the change adds or edits.
-export function withoutBrowser(files, changed, texts) {
+// A test file drives Chrome by its own code or by a module of this folder it imports: a suite split over several files
+// keeps its tests in one shared module (storybook-real-suite.mjs), and the files that import it name no browser call.
+export function withoutBrowser(files, changed, texts, closures = (p) => new Set([p])) {
   const own = new Set(changed);
-  return files.filter((t) => own.has(`test/${t}`) || !BROWSER.test(texts(`test/${t}`)));
+  const drives = (path) => [...closures(path)].some((f) => (f === path || (/^test\/.*\.m?js$/.test(f) && !f.endsWith('.test.mjs'))) && BROWSER.test(texts(f)));
+  return files.filter((t) => own.has(`test/${t}`) || !drives(`test/${t}`));
 }
 
 // The choice itself, from what changed. → { files, full, why: { file: reason } }
@@ -153,7 +156,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       : `affected: ${changed.length} changed file(s) → ${r.files.length} of ${tests.length} test files (${min(r.seconds)} of ${min(r.total)} of test time). GitHub runs the whole suite on the pull request.`);
     if (argv.includes('--why')) for (const [t, w] of Object.entries(r.why)) if (w !== 'quick') say(`  ${t}: ${w}`);
     if (local) {
-      const kept = withoutBrowser(r.files, changed, texts);
+      const kept = withoutBrowser(r.files, changed, texts, closures);
       say(`affected --no-browser: ${r.files.length - kept.length} file(s) that drive Chrome left to GitHub; ${kept.length} run here`);
       r.files = kept;
     }
