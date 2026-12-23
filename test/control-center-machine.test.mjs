@@ -202,6 +202,77 @@ test('what a component expects is said in its own words, each with its WCAG refe
   const text = componentPage(c, { components: [c] });
   assert.doesNotMatch(text, /\[object Object\]/);
   assert.match(text, /It expects:\n- a name a screen reader reads \(WCAG 4\.1\.2\)\n- a visible focus\n- words kept from an older page/);
-  assert.match(text, /## What it is used in\n\n- icon/);
+  assert.match(text, /## What it is built from\n\n- icon/);
   assert.match(text, /## When to use it\n\n- For a filter\./);
+});
+
+// Each component's relationships, both ways: what it holds, and what holds it. Written once under one heading as the
+// places it appears, the list of what it holds told an agent a button sits inside its own icon.
+const NEST = { components: [
+  { name: 'actionButton', uses: ['icon', 'spinner'] },
+  { name: 'icon' },
+  { name: 'spinner', uses: [{ name: 'icon' }] },
+  { name: 'dataGrid', uses: ['actionButton', 'dataGridRow'] },
+  { name: 'dataGridRow', partOf: { root: 'dataGrid', by: 'name' } },
+  { name: 'divider', uses: [] },
+] };
+const nestPage = (name) => componentPage(NEST.components.find((c) => c.name === name), NEST);
+
+test('a component\'s file says what it is built from and what is built from it, each under its own heading', () => {
+  const button = nestPage('actionButton');
+  assert.match(button, /## What it is built from\n\n- icon\n- spinner\n\n## What is built from it\n\n- dataGrid\n/);
+  // Only one of the two known: only that heading.
+  const icon = nestPage('icon');
+  assert.match(icon, /## What is built from it\n\n- actionButton\n- spinner\n/, 'a list kept as records is read too');
+  assert.doesNotMatch(icon, /## What it is built from/);
+  assert.doesNotMatch(nestPage('dataGrid'), /## What is built from it/);
+  // Neither: no heading at all.
+  assert.doesNotMatch(nestPage('divider'), /built from/);
+  // The heading that said it backwards is gone from every file.
+  for (const text of machineFiles(NEST).values()) assert.doesNotMatch(text, /What it is used in/);
+});
+
+test('a part says whose part it is, and that it is never placed on its own', () => {
+  const row = nestPage('dataGridRow');
+  assert.match(row, /^Placed only inside dataGrid, never on its own\.$/m);
+  assert.match(row, /## What is built from it\n\n- dataGrid\n/);
+  assert.doesNotMatch(row, /\n\n\n/);
+  assert.match(componentPage({ name: 'acmePanelTitle', partOf: 'acmePanel' }, {}), /^Placed only inside acmePanel, never on its own\.$/m, 'an older page kept the root as a word');
+  assert.doesNotMatch(nestPage('actionButton'), /Placed only inside/);
+});
+
+const RETIRED = { components: [
+  { name: 'oldButton', description: 'The first button.', retiring: { from: 'the code', instead: 'actionButton' } },
+  { name: 'oldLink', description: 'The first link.', retiring: { from: null, instead: null } },
+  { name: 'oldMenu', retiring: { from: 'a release', instead: 'acmeMenu' } },   // replaced by one this page does not hold
+  { name: 'actionButton', description: 'Starts an action.' },
+  { name: 'oldLabel', partOf: { root: 'actionButton' }, retiring: { from: 'Figma', instead: null } },
+] };
+
+test('a component being retired says so first in its file and on its line in the index, with what to use instead when it is known', () => {
+  const file = (name) => componentPage(RETIRED.components.find((c) => c.name === name), RETIRED);
+  const index = machineIndex(RETIRED);
+  assert.match(file('oldButton'), /^# oldButton\n\n\*\*Being retired, as the code says\.\*\* Use \[actionButton\]\(\.\/actionButton\.md\) instead\.\n\nThe first button\./);
+  assert.match(index, /^- \[oldButton\]\(\.\/c\/oldButton\.md\) - \*\*being retired, use actionButton instead\*\* - The first button\.$/m);
+  // No replacement known: it is being retired, and nothing is offered in its place.
+  assert.match(file('oldLink'), /^# oldLink\n\n\*\*Being retired\.\*\* No replacement is recorded\.\n\nThe first link\./);
+  assert.match(index, /^- \[oldLink\]\(\.\/c\/oldLink\.md\) - \*\*being retired\*\* - The first link\.$/m);
+  // A replacement with no file here is named, never linked to a file that is not there.
+  assert.match(file('oldMenu'), /\*\*Being retired, as a release says\.\*\* Use acmeMenu instead\./);
+  // A part has no line of its own: it is said beside its name, under its root.
+  assert.match(index, /never on their own\): oldLabel \(being retired\)$/m);
+  // One not being retired says nothing of it.
+  assert.doesNotMatch(file('actionButton'), /retired/);
+  assert.match(index, /^- \[actionButton\]\(\.\/c\/actionButton\.md\) - Starts an action\.$/m);
+  // Its own name read as its replacement is no replacement.
+  assert.doesNotMatch(componentPage({ name: 'chip', retiring: { from: 'Figma', instead: 'chip' } }, {}), /Use chip/);
+});
+
+test('a success criterion is named once, whether the data holds its number or its whole name', () => {
+  const text = componentPage({ name: 'chip', a11y: { expects: [{ says: 'a spoken name', wcag: 'WCAG 4.1.2 Name, Role, Value (A)' }], notes: [{ text: 'Pressed or not.', sc: '4.1.2' }] },
+    a11yFindings: [{ plain: 'No focus state.', wcag: 'WCAG 2.4.7 Focus Visible (AA)' }] }, {});
+  assert.match(text, /- a spoken name \(WCAG 4\.1\.2 Name, Role, Value \(A\)\)/);
+  assert.match(text, /- Pressed or not\. \(WCAG 4\.1\.2\)/);
+  assert.match(text, /- No focus state\. \(WCAG 2\.4\.7 Focus Visible \(AA\)\)/);
+  assert.doesNotMatch(text, /WCAG WCAG/);
 });
