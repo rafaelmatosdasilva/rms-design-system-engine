@@ -1345,15 +1345,19 @@ capture with the browser.
 - **Cached by content.** A hash of every input; an unchanged project reuses the snapshot instantly
   (`--force` recaptures). `ds-config.json → codeReading: { browser: "auto" | "off", pages: [...], out }`.
   Without Chrome every fact is `single-source` from the static reading and says why.
-- **Component APIs (props).** Read from the best source the project already has, never a new dependency:
-  a Custom Elements Manifest (`custom-elements.json`), react-docgen or vue-docgen JSON
-  (`codeReading.docgen`), the project's own TypeScript compiler when installed (the `Props` type read by
-  syntax: allowed values, booleans, defaults, Vue `defineProps`/`withDefaults`), then text patterns. A
-  Storybook index (`storybook-static/index.json`, or `codeReading.storybookIndex`) and committed Figma
-  Code Connect files (`*.figma.tsx`, joined to the Figma component by node id) only say which file is
-  which component and which code prop a Figma property maps to; they never supply values. Each prop is
-  `verified` when two sources agree, `uncertain` when they disagree. With `frameworkComponents: false` no
-  props are read (the components are markup and CSS).
+- **Component APIs (props).** Read from what the project already has, never a new dependency. The code comes
+  first: the project's own TypeScript compiler when installed (the `Props` type read by syntax: allowed
+  values, booleans, defaults, Vue `defineProps`/`withDefaults`), then text patterns. A file generated from
+  the code, a Custom Elements Manifest (`custom-elements.json`) or react-docgen or vue-docgen JSON
+  (`codeReading.docgen`), fills what the code does not say (descriptions, events, a component whose source
+  is not here). Where the two disagree the code's value is used, and the run names both values and the file
+  to generate again. What the code could not be read for (a mixin, a type from another file) is kept from
+  the generated file, and the run says why. A Storybook index (`storybook-static/index.json`, or
+  `codeReading.storybookIndex`) and committed Figma Code Connect files (`*.figma.tsx`, joined to the Figma
+  component by node id) only say which file is which component and which code prop a Figma property maps
+  to; they never supply values. Each prop is `verified` when two sources agree, `single-source` when one
+  says it, and `uncertain` when the code could not settle a disagreement. With `frameworkComponents: false`
+  no props are read (the components are markup and CSS).
 - **Icons.** Every sprite `<symbol>` with its file and line, `viewBox`, path data and fill/stroke flags,
   and every literal use (`file:line`).
 - **Markup.** Each app's fingerprint, the same one Gate [18] (Markup) compares.
