@@ -150,6 +150,30 @@ test('through the Figma tool: the scripts to run, then the same command again wr
   assert.ok(again.next?.some((s) => /vars-sums\.js$/.test(s.script)), 'a second export asks Figma what changed');
 });
 
+// Two Figma names can come out as one in a stylesheet, or sit at one path in every format: the run says what was left
+// out and which tokens hold a value because of it, once for the two stylesheets, and Sass compiles the result.
+test('a token left out, and one that pointed at it, are named by the run, and the colour is in both stylesheets', async () => {
+  const dir = tempDir('export-clash-'), colours = (light, dark) => ({ light, dark });
+  writeFileSync(join(dir, 'vars.json'), JSON.stringify({ color: colours({ 'Text Default': '#111111', 'text-default': '#ff0000', action: '#ff0000', 'ink/soft': '#333333', ink: '#222222', label: '#222222' },
+    { 'Text Default': '#eeeeee', 'text-default': '#ff8888', action: '#ff8888', 'ink/soft': '#cccccc', ink: '#dddddd', label: '#dddddd' }),
+  aliases: colours({ action: 'text-default', label: 'ink' }, { action: 'text-default', label: 'ink' }) }));
+  const r = await exportTokens({ as: 'css,scss,json', cwd: dir, from: 'vars.json' });
+  assert.ok(r.ok, JSON.stringify(r));
+  const said = r.lines.join('\n'), read = (f) => readFileSync(join(dir, 'tokens', f), 'utf8');
+  assert.match(said, /⚠️ {2}1 token left out: two have one name \(ink\)/);
+  assert.match(said, /⚠️ {2}1 token pointing at one left out, written with the value Figma gives instead: label \(pointed at ink\)/);
+  assert.match(said, /⚠️ {2}tokens\.css and _tokens\.scss: 1 token left out: another token has the same name in the code \(text-default\)/);
+  assert.match(said, /⚠️ {2}tokens\.css and _tokens\.scss: 1 token pointing at one left out takes what it holds instead: action \(pointed at text-default\)/);
+  assert.match(read('tokens.css'), /:root \{[^}]*--action: #ff0000;[^}]*--label: #222222;[\s\S]*\[data-mode="dark"\] \{[^}]*--action: #ff8888;[^}]*--label: #dddddd;/);
+  assert.match(read('tokens.json'), /"\{text-default\}"/, 'the DTCG file holds both names, so its reference stays');
+  const json = await exportTokens({ as: 'json', cwd: dir, from: 'vars.json', out: 'json' });
+  assert.doesNotMatch(json.lines.join('\n'), /same name in the code/, 'a format that keeps both names says nothing of it');
+  if (!existsSync(SASS)) return;
+  const sass = await import(pathToFileURL(SASS).href);
+  const { css } = sass.compileString("@use 'sass:map';\n@use 'tokens' as t;\n.a { color: t.$action; background: map.get(t.$mode-modes, dark, action); }\n", { loadPaths: [join(dir, 'tokens')] });
+  assert.match(css, /color: #ff0000;\n {2}background: #ff8888;/);
+});
+
 // The files say which Figma they are: the file, and its version and the day it was saved when Figma's API says them.
 // An export of tokens that did not change is the same file, so it is no change in a team's history.
 test('each file says which Figma it is from, and an export of the same tokens is the same file', async () => {

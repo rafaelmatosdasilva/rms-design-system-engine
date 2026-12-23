@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exportFindings } from '../lib/export-check.mjs';
-import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
+import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, stylesheetModel, sheetNotes, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
 
 const DICT = {
   $description: 'Design-system tokens (W3C DTCG). Auto-generated — do not edit by hand.',
@@ -306,6 +306,107 @@ test('SCSS: a variable after the ones it refers to, a font stack still bare in t
   assert.match(r.scss, /\$theme-modes: \(\n {2}light: \(\n {4}color-text-primary: #1a1a33,\n {2}\),\n {2}dark: \(\n {4}color-text-primary: #fafafa,\n {2}\),\n\);/, 'a map holds each value read through its references in that mode');
   assert.deepEqual(r.maps, ['$theme-modes']);
   assert.equal(r.count, cssVariables(SHEET).count, 'the same variables in both');
+});
+
+// A reference is written as one only when the token it names is written too. Every stylesheet below is also read back by
+// the export check, and none holds the words of a reference.
+const colour = (value, modes, collection = 'Theme') => ({ $type: 'color', $value: value, ...(modes ? { $extensions: { [NS]: { collection, modes } } } : {}) });
+const sheets = (tokens) => {
+  const css = cssVariables(tokens), scss = scssVariables(tokens);
+  for (const text of [css.css, scss.scss]) assert.doesNotMatch(text, /"\{/, 'no reference is ever written as its words');
+  const other = exportFindings(tokens, [{ format: 'css', file: 'tokens.css', text: css.css }, { format: 'scss', file: '_tokens.scss', text: scss.scss }]).filter((f) => !/^has no variable/.test(f.says));
+  assert.deepEqual(other, [], 'the files read back into the dictionary');
+  assert.deepEqual([scss.dropped, scss.left, scss.valued], [css.dropped, css.left, css.valued], 'CSS and SCSS leave out the same tokens');
+  return { ...css, scss: scss.scss };
+};
+
+test('a token that points at one left out takes what that one holds, a value or a reference, along a chain', () => {
+  const r = sheets({ Color: { 'Text Default': colour('#111111'), 'text-default': colour('#ff0000'), action: colour('{Color.text-default}'), link: colour('{Color.action}'),
+    'Edge': colour('#222222'), 'edge': colour('{Color.Text Default}'), line: colour('{Color.edge}') } });
+  assert.match(r.css, /--color-action: #ff0000;/);
+  assert.match(r.scss, /\$color-action: #ff0000;/);
+  assert.match(r.css, /--color-link: var\(--color-action\);/, 'a token that points at a written one stays a reference');
+  assert.match(r.css, /--color-line: var\(--color-text-default\);/, 'the one left out was a reference itself: the token takes that reference');
+  assert.match(r.scss, /\$color-line: \$color-text-default;/);
+  assert.deepEqual(r.dropped, ['Color.text-default', 'Color.edge']);
+  assert.deepEqual(r.valued, [{ token: 'Color.action', target: 'Color.text-default' }, { token: 'Color.line', target: 'Color.edge' }]);
+  assert.deepEqual(r.left, []);
+});
+
+test('a token that points at one left out follows its modes, whatever collection it is in', () => {
+  const r = sheets({ Color: { 'Text Default': colour('#111111'), 'text-default': colour('#ff0000', { Light: '#ff0000', Dark: '#ff8888' }), action: colour('{Color.text-default}'),
+    own: colour('{Color.text-default}', { Light: '{Color.text-default}', Dark: '#00ff00' }) } });
+  assert.match(r.css, /:root \{[^}]*--color-action: #ff0000;/);
+  assert.match(r.css, /\[data-theme="dark"\] \{\n {2}--color-action: #ff8888;\n {2}--color-own: #00ff00;\n\}/, 'a token with no modes of its own has a line in the other mode');
+  assert.match(r.css, /:root:not\(\[data-theme\]\) \{\n {4}--color-action: #ff8888;/, 'the reader\'s own setting too');
+  assert.match(r.scss, /light: \(\n {4}color-action: #ff0000,\n {4}color-own: #ff0000,\n {2}\),\n {2}dark: \(\n {4}color-action: #ff8888,\n {4}color-own: #00ff00,/);
+});
+
+test('a value two collections change at once has a block for both modes together', () => {
+  const r = sheets({ Color: { 'Text Default': colour('#111111'), 'text-default': colour('#ff0000', { Light: '#ff0000', Dark: '#ff8888' }),
+    action: colour('{Color.text-default}', { Acme: '{Color.text-default}', Beta: '#0000ff' }, 'Brand') } });
+  assert.match(r.css, /\n\[data-theme="dark"\] \{\n {2}--color-action: #ff8888;/);
+  assert.match(r.css, /\n\[data-brand="beta"\] \{\n {2}--color-action: #0000ff;/);
+  assert.match(r.css, /\n\[data-theme="dark"\]\[data-brand="beta"\] \{\n {2}--color-action: #0000ff;/, 'Beta is blue in the dark too, whichever block comes last');
+  assert.match(r.css, /:root\[data-brand="beta"\]:not\(\[data-theme\]\) \{\n {4}--color-action: #0000ff;|:root:not\(\[data-theme\]\)\[data-brand="beta"\] \{\n {4}--color-action: #0000ff;/);
+  assert.deepEqual(r.modes.map((m) => m.selector), ['[data-theme="dark"]', '[data-brand="beta"]']);
+});
+
+test('a reference that ends nowhere leaves its token out, and every token that points at it, each with why', () => {
+  const r = sheets({ Color: { ink: colour('#111111'), lost: colour('{Color.gone}'), next: colour('{Color.lost}'), a: colour('{Color.b}'), b: colour('{Color.a}'), group: colour('{Color}'),
+    night: colour('#ffffff', { Light: '#ffffff', Dark: '{Color.gone}' }), 'Lost': colour('#333333') } });
+  assert.deepEqual([...r.css.matchAll(/^ {2}(--[\w-]+):/gm)].map((m) => m[1]), ['--color-ink', '--color-lost'], 'a token left out takes no name from one that has a value');
+  assert.match(r.css, /--color-lost: #333333;/);
+  assert.deepEqual(r.left, [
+    { token: 'Color.lost', why: 'it refers to {Color.gone}, which is no token of the file' },
+    { token: 'Color.next', why: 'its references end at {Color.gone}, which is no token of the file' },
+    { token: 'Color.a', why: 'its references go round in a loop through {Color.a}' },
+    { token: 'Color.b', why: 'its references go round in a loop through {Color.b}' },
+    { token: 'Color.group', why: 'it refers to {Color}, which is no token of the file' },
+    { token: 'Color.night', why: 'in Dark, it refers to {Color.gone}, which is no token of the file' },
+  ]);
+  assert.deepEqual(r.dropped, []);
+});
+
+test('a reference to a whole composite is a variable per part, each a reference to that part', () => {
+  const body = { fontFamily: 'Acme Sans', fontSize: { value: 14, unit: 'px' } };
+  const r = sheets({ type: { body: { $type: 'typography', $value: body }, caption: { $type: 'typography', $value: '{type.body}' }, 'Small Print': { $type: 'typography', $value: body }, 'small-print': { $type: 'typography', $value: { ...body, fontSize: { value: 10, unit: 'px' } } },
+    legal: { $type: 'typography', $value: '{type.small-print}' } }, size: { label: { $type: 'dimension', $value: '{type.caption.fontSize}' } } });
+  assert.match(r.css, /--type-caption-font-family: var\(--type-body-font-family\);\n {2}--type-caption-font-size: var\(--type-body-font-size\);/);
+  assert.match(r.scss, /\$type-caption-font-size: \$type-body-font-size;/);
+  assert.match(r.css, /--type-legal-font-size: 10px;/, 'a composite left out: its parts\' values');
+  assert.match(r.css, /--size-label: var\(--type-caption-font-size\);/);
+  assert.deepEqual(r.left, []);
+});
+
+test('a name that holds a dot is found by a reference to it', () => {
+  const tokens = { space: { 1.5: { $type: 'dimension', $value: '6px' }, gap: { $type: 'dimension', $value: '{space.1.5}' } } };
+  assert.equal(resolveValue(tokens, '{space.1.5}'), '6px');
+  assert.equal(resolveValue(tokens, '{space.2.5}'), '{space.2.5}', 'one no token has stays as it is');
+  assert.match(sheets(tokens).css, /--space-gap: var\(--space-1-5\);/);
+});
+
+test('an alias of a Figma variable left out of the dictionary takes the value Figma gives, in each mode, in every format', () => {
+  const { tokens, dropped, valued } = fromVariables([
+    { figma: 'ink/soft', type: 'colour', values: ['#111111'] },
+    { figma: 'ink', type: 'colour', collection: 'Theme', modes: ['Light', 'Dark'], values: ['#222222', '#eeeeee'] },
+    { figma: 'text', type: 'colour', collection: 'Theme', modes: ['Light', 'Dark'], values: ['#222222', '#111111'], aliases: ['ink', 'ink/soft'] },
+  ]);
+  assert.deepEqual(dropped, ['ink']);
+  assert.deepEqual(valued, [{ token: 'text', target: 'ink' }]);
+  assert.equal(tokens.text.$value.hex, '#222222');
+  assert.equal(modesOf(tokens.text).Dark, '{ink.soft}', 'its alias of a token that is there stays one');
+  assert.match(sheets(tokens).css, /--text: #222222;[\s\S]*\[data-theme="dark"\] \{\n {2}--text: var\(--ink-soft\);/);
+});
+
+test('what the stylesheets leave out is said in plain words, a few names and no more', () => {
+  const many = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((k) => [k, colour('{Color.gone}')]));
+  const notes = sheetNotes(stylesheetModel({ Color: { 'Text Default': colour('#111111'), 'text-default': colour('#ff0000'), action: colour('{Color.text-default}') }, many, '文字': colour('#000000') }));
+  assert.equal(notes[0], '1 token left out: another token has the same name in the code (Color.text-default)');
+  assert.equal(notes[1], '1 token left out: nothing in the name can be written in the code (文字)');
+  assert.match(notes[2], /^6 tokens left out: many\.a \(it refers to \{Color\.gone\}, which is no token of the file\), .*many\.e \([^)]*\), …$/);
+  assert.equal(notes[3], '1 token pointing at one left out takes what it holds instead: Color.action (pointed at Color.text-default)');
+  assert.deepEqual(sheetNotes(stylesheetModel(DICT)), [], 'nothing left out, nothing said');
 });
 
 // Where the tokens came from: the Figma file and its version, said in every format, and never the day of the export,
