@@ -2,7 +2,7 @@
 // clean page has none, and a check that misses its planted fault is said as not proved, its findings left out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, DETAIL_KINDS, PLANTED, prove, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
+import { KINDS, DETAIL_KINDS, PLANTED, prove, readScroll, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
 import { findChrome, launchChrome, connectCDP } from '../lib/cdp.mjs';
 
 const chrome = findChrome({ playwright: true });
@@ -60,6 +60,21 @@ test('the planted page names each fault where it is', { skip, timeout: 120000 },
     assert.ok(at > 0, lines.join('\n'));
     assert.ok(lines.slice(at + 1, at + 10).every((l) => l.startsWith('   ')), 'the details are indented under their line, after the faults');
     assert.match(lines.slice(at + 1, at + 10).find((l) => /\.inner rounds/.test(l)) ?? '', /\.inner rounds its top left corner 12px inside \.nest, whose 16px corner is 12px away: a corner inside a corner follows the outer one less the gap, 4px here/);
+  });
+});
+
+// The control center's menu slides off a narrow screen as its page is read: picked while it was still there, it was gone
+// at the first turn of the wheel, and every turn left went to the page behind it. Counted, never timed.
+test('a scroller that leaves from under the pointer is no trap, and the wheel stops at the first turn the page takes', { skip, timeout: 120000 }, async () => {
+  const html = `<style>body{margin:0;height:3000px}.menu{position:fixed;left:0;top:0;width:300px;height:400px;overflow-y:auto}.menu.gone{left:-400px}</style>
+    <div class="menu"><p style="height:9000px;margin:0">Menu</p></div>`;
+  await withPage(html, async (send, sessionId) => {
+    await send('Runtime.evaluate', { expression: "addEventListener('mousemove', () => document.querySelector('.menu').classList.add('gone'))" }, sessionId);
+    let turns = 0;
+    const counted = (method, params, session) => { if (params?.type === 'mouseWheel') turns++; return send(method, params, session); };
+    const found = await readScroll(counted, sessionId);
+    assert.deepEqual(found.filter((f) => f.kind === 'scrolltrap'), []);
+    assert.ok(turns >= 1 && turns <= 5, `${turns} turns of the wheel: one the page takes is the answer, and it was tried 43 times`);
   });
 });
 

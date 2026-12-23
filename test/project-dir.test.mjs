@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hasCode, projectFor, POINTER, codeCheckedLine } from '../lib/project-dir.mjs';
-import { budget, tempDir } from './helpers.mjs';
+import { budget, tempDir, NO_NETWORK_GIT } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -42,17 +42,30 @@ test('told where the project is, the engine works there and remembers it for the
   assert.ok(existsSync(join(project, 'ds-config.json')), 'set up in the project');
   assert.ok(!existsSync(join(from, 'ds-config.json')), 'not where it ran from');
   assert.equal(readFileSync(join(from, POINTER), 'utf8').trim(), project);
-  const again = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--version'], { cwd: from, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const again = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--version'], { cwd: from, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', ...NO_NETWORK_GIT } });
   assert.match(again.stderr, new RegExp(`Project: ${project.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 });
 
 test('a profile that cannot be read is said, and the run carries on with the setup already there', { timeout: budget(60000) }, () => {
   const project = tempDir('pd-prof-');
   mkdirSync(join(project, 'src'), { recursive: true }); writeFileSync(join(project, 'src', 'theme.css'), ':root { --a: #fff; }');
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--version', `--profile=${join(project, 'not-here.json')}`], { cwd: project, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--version', `--profile=${join(project, 'not-here.json')}`], { cwd: project, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', ...NO_NETWORK_GIT } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stderr, /Profile not read: no file at/);
   assert.doesNotMatch(r.stdout + r.stderr, /TypeError/, 'a profile with nothing in it is never read for where the project is');
+});
+
+test('asked for its version with no answer from the remote, it says the one installed and ends well, and fails only when it has none to say', { timeout: budget(60000) }, () => {
+  const run = (flag, env) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), flag], { cwd: tempDir('pd-ver-'), encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1', ...env } });
+  const here = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ENGINE, encoding: 'utf8' }).slice(0, 7);
+  for (const flag of ['--version', '--check-update']) {
+    const r = run(flag, NO_NETWORK_GIT);
+    assert.match(r.stdout, new RegExp(`Could not reach the remote to check for updates \\(offline\\?\\)\\. You are on ${here}\\.`), flag);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  }
+  const none = run('--version', { GIT_DIR: join(tempDir('pd-nogit-'), 'none') });
+  assert.match(none.stdout, /Version check unavailable/);
+  assert.equal(none.status, 1);
 });
 
 // The summary closes on the commit it checked, under the host it was read from: a GitHub project once said GitLab.
