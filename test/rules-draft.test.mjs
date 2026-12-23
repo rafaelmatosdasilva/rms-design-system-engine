@@ -48,8 +48,8 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
     const draftOf = (rule) => run(`(() => { const tr = [...document.querySelectorAll('#rules tr.cc-row-open')][${Number(rules.indexOf(rule))}]; if (!tr) return null; tr.cells[0].click();
       const d = document.querySelector('#cc-cx-panel .cc-cx-changes'); if (!d) return { none: true };
       const boxed = [d, ...d.querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].every((k) => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none'); }).length;
-      // See in Figma sits under What to do, never in it (the owner's, 14 December 2026).
-      const lead = document.querySelector('#cc-cx-panel .cc-lead-card'), under = lead && lead.nextElementSibling && lead.nextElementSibling.matches('.wtd-where') ? lead.nextElementSibling : null, see = lead && (lead.querySelector('[data-see="cc-cx-figma"]') || (under && under.querySelector('[data-see="cc-cx-figma"]')));
+      // See in Figma sits in the Source card, with where it was read (the owner's, 22 December 2026).
+      const lead = document.querySelector('#cc-cx-panel .cc-lead-card'), src = [...document.querySelectorAll('#cc-cx-panel .pg-inspect')].find((c) => c.querySelector('.pg-inspect-head')?.textContent.trim() === 'Source'), see = src && src.querySelector('[data-see="cc-cx-figma"]');
       const rows = [...d.querySelectorAll('.cc-cx-rows > li.cc-cx-row:not(.cc-cx-row--head)')];
       return { tables: d.querySelectorAll('table').length, boxed, head: [...d.querySelectorAll('.cc-cx-row--head > span')].map((s) => s.textContent),
         lined: rows.slice(1).every((li) => parseFloat(getComputedStyle(li).borderTopWidth) > 0),
@@ -69,7 +69,7 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
       assert.deepEqual(draft.rows.map(([n]) => n).sort(), comps, `${rule}: every component it changes, once`);
       // Nothing is written in Figma: no Apply, only See in Figma, the component's node when it is one, else the file.
       assert.equal(draft.apply, false, `${rule}: no button that applies it`);
-      assert.equal(draft.see?.[0], 'See in Figma', `${rule}: See in Figma under What to do`);
+      assert.equal(draft.see?.[0], 'See in Figma', `${rule}: See in Figma with its Source`);
       assert.match(draft.see[1], comps.length === 1 ? /^https:\/\/www\.figma\.com\/design\/AbCd1234\?node-id=\d+-\d+$/ : /^https:\/\/www\.figma\.com\/design\/AbCd1234$/, `${rule}: its node, else the file`);
       assert.equal(draft.see[2], '_blank', 'in a tab of its own');
       for (const [n, href, target, mark] of draft.rows) {

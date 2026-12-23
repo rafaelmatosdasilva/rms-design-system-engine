@@ -105,6 +105,10 @@ test('findings that share a pair are one swap, with the contrast now and after i
   assert.deepEqual(r.reaches, ['Badge', 'Card']);
   assert.equal(r.count, 3);
   assert.equal(r.ticked, true);
+  // What each mode draws, so the page shows the pair before and after: the colour now, its background, and the
+  // proposed token's own colour at its opacity.
+  assert.deepEqual(r.colours.Light, { now: '#8a8a8a', on: '#ffffff', to: 'rgba(17, 17, 17, 0.6)' });
+  assert.deepEqual(r.colours.Dark, { now: '#6b6b6b', on: '#121212', to: 'rgba(245, 245, 245, 0.6)' });
 });
 
 test('a colour no token holds is kept as its value, and still answered with a token of the job it does', () => {
@@ -128,6 +132,7 @@ test("an edge or icon is held at 3:1 under WCAG 1.4.11, and a row no colour pass
   assert.equal(r.gap, true);
   assert.equal(r.ticked, false);
   assert.equal(r.choices, undefined, 'nothing to pick or have made');
+  assert.deepEqual(r.colours, { Light: { now: '#dddddd', on: '#ffffff' } }, 'drawn as it is now, with no colour after');
   assert.match(r.words, /^no colour the system has passes here in every mode, at any opacity/);
 });
 
@@ -142,6 +147,22 @@ test('the Figma colour pairs come as swaps too, named by their variables', () =>
   assert.equal(r.now.token, 'text/secondary');
   assert.equal(r.proposed.token, 'text/primary');
   assert.deepEqual(r.reaches, ['Badge']);
+});
+
+test('a see-through fill is shown as Figma draws it, and its pair is measured there, never on its solid colour', () => {
+  // A badge's tint: a bright yellow drawn at 8% over the page, an icon of that same yellow on it.
+  const vars = { color: { light: { 'badge/icon': '#cf9e00', 'badge/tint': '#cf9e00', 'text/primary': '#0a0a0a', 'surface/page': '#e8e8e8' } } };
+  const structure = { Badge: { fillOpacity: 0.08, drawnOn: [{ fg: 'badge/icon', on: 'badge/tint', icon: true }] } };
+  const surfaces = { light: [{ token: 'surface/page', value: '#e8e8e8' }] };
+  const found = designContrastFindings(vars, structure, { derive: false, surfaces });
+  const f = found.find((x) => x.textToken === 'badge/icon');
+  assert.ok(f, 'the icon on the tint fails');
+  assert.ok(f.ratio > 1.5, `measured on the tint as drawn, not on the solid yellow (${f.ratio}:1)`);
+  const [r] = swapRows(figmaFindings(found), { palette: vars.color, components });
+  // What the page draws behind it is the tint over the page, never the solid yellow, and Now is that measure.
+  assert.notEqual(r.colours.light.on, '#cf9e00');
+  assert.equal(r.contrast.light, f.ratio);
+  assert.equal(r.after.light, f.useRatios?.light ?? r.after.light);
 });
 
 test("with no Figma variables, the code's own tokens are the palette, in every mode the capture read", () => {

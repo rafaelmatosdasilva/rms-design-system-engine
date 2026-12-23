@@ -661,9 +661,10 @@
       '<div class="cc-panel-body">' + o.body + '</div>';
   }
   // A card of a side panel, the one way every panel draws one: its head, then what it holds, nothing when it holds
-  // nothing. What to do is the panel's lead card. Every panel says its cards in one order: What to do (its See in Figma
-  // or See in code under it, opts.see), what it changes or where (the components, the places), its Status, then the
-  // rest (who, why, where it was read, when it was last checked).
+  // nothing. What to do is the panel's lead card. Every panel says its cards in one order: What to do, what it changes or where (the components, the places), its Status, then the
+  // rest (who, why, where it was read, when it was last checked). See in Figma or See in code sits in the card that
+  // says where it was read, the place it opens (the owner's, 22 December 2026), and under What to do only for something
+  // still to write, which has no such card.
   // opts.see: the See button's markup, under what it holds. opts.bare: what it holds is a block of its own (a list of
   // labelled values), set straight under the head.
   function panelCard(head, html, opts) {
