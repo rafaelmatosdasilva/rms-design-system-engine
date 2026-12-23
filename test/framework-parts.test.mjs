@@ -127,7 +127,7 @@ test('a Lit system and a plain Web Component: their contracts, their pages and t
   const seen = await opened(file, 'acme-note', (inPage) => inPage(`(() => { const el = document.querySelector('#c-acme-note .pg-preview acme-note');
     return { drawn: !!el?.shadowRoot?.querySelector('p.acmeNote'), code: document.querySelector('#c-acme-note .pg-code code')?.textContent ?? '' }; })()`));
   assert.equal(seen.drawn, true, 'drawn by its own code, inside its shadow root');
-  assert.match(seen.code, /^<acme-note[\s\S]*><\/acme-note>$/, `its own tag, closed by its end tag: ${seen.code}`);
+  assert.match(seen.code, /^<acme-note\b[^>]*>Acme Note<\/acme-note>$/, `its own tag with the words the preview shows, closed by its end tag: ${seen.code}`);
 });
 
 // ── Angular ───────────────────────────────────────────────────────────────────────────────────────────────────────────
