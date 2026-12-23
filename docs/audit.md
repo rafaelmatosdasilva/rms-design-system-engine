@@ -572,7 +572,7 @@ A component only the code has is written to `handback/figma-to-build.md` with it
 
 What two or more products work around is the system asking for a change (`rms-design-system-engine --proposals`).
 
-- **Overrides in the code:** a rule of a product's own that styles a system component's class, or an inline style on its tag. A product's own class is not one, and neither is a custom property.
+- **Overrides in the code:** a rule of a product's own that styles a system component's class or its element (`acme-button`), or an inline style on its tag, read in Vue, React, Angular and Web Components alike, their styles written in a script included. A product's own class is not one, and neither is a custom property. A product may be a folder beside the system or an app inside its repository.
 - **Detaches in Figma:** a frame in a product's screen detached from a system component, read from the screens capture (`--figma-screens`).
 - When the same override (one component's one property) or the same detach repeats in two or more products, it becomes a proposal: what to change, where it was seen (file and line, or the screen) and the products that use the component, which the change would reach.
 - A person decides each one: `--proposal <id> --accept`, `--reject "<why>"` or `--research`, always with `--by "<who>"`. A rejection needs its reason.
@@ -582,6 +582,25 @@ What two or more products work around is the system asking for a change (`rms-de
 - The full check says in one line, under the drift check, how many are open, and in a second line how many components serve one product. The proposals are written to `handback/proposals.md`.
 
 **The components people go around, ranked.** A component that is imported and then overridden is adopted in name only, and nothing in the adoption figure shows it. The full check joins every way of going around a component into one ranking per component: the overrides above, the detaches above, a near-copy of its styles in a product, a component a product built beside it, and a wrapper that only changes how it looks (a product's own component whose template is the system's component with a class, a style or a style block of its own, and nothing it does itself). Each component says how many of the products that use it go around it, by which of these, what they change (the properties overridden or set, what a copy differs in: Figma keeps no diff of a detach), and its trend against the run a week or more earlier, kept run by run in `gone-around-history.json`. The ranking is written to `gone-around.json` and shown under the Products page's list. It directs the system's attention to the component whose option, slot or default the products reach for most. It ranks components, never product teams: a product is named only as the place a sign was seen. `"goneAround": false` turns it off.
+
+#### What the products ask of the system
+
+Three lists say what the system owes its products: the [requests](collaboration.md#requests) from prototypes and pages, the [proposals](#proposals-from-how-the-system-is-used), and the lines an [adoption plan](#a-products-way-onto-the-system) answers **Ask the system**. `rms-design-system-engine --needs` gathers them, one entry a need.
+
+- Each need says which products have it, whether it was seen in their design or their code, and in how many places.
+- The need most products share comes first, then the one with the most places. Decided needs come last.
+- Two lists are joined only on something the engine can name, and the entry says what it was:
+  - **A value:** the same colour, spacing, corner radius, font size or duration, however it is written. 13px of padding and a 13px corner are two needs.
+  - **An option:** the same property of the same component.
+  - **A detach:** the same component taken apart in the screens.
+  - **A token:** the same variable name.
+  - **A duplicate:** your tracker says one request repeats another.
+- An override joins a value only when every product that makes it sets that same value, and a request or a plan already asks for it.
+- Anything else stays apart. Words that only sound alike are never joined, and nobody is asked to settle it.
+- A product that has a need in too few places to ask for it is still named under it, once another product asks.
+- `--need "<id>" --decide out|product|for-now|system --by "<who>"` answers a need in all three lists at once, and answers whatever joins it later. Keeping one out needs `--why`, and accepting one for now needs `--look-again <date>`.
+- A decision on a request counts for its need. One on a proposal that only shares a need's value answers that proposal alone.
+- Decisions are kept in `design-system-engine-requests.json`, and agents are told them. The list is written to `.design-system-engine-out/handback/needs.md`.
 
 #### System health report
 
@@ -674,9 +693,10 @@ Ask for an adoption plan and the engine turns what it found about a product into
 
 - Every finding gets one of four answers, each with who acts:
   - **Use the system's**: the system has the token or component. The product's team switches.
-  - **Ask the system**: the system lacks it, such as a value used in three places with no token. The system's team answers, in Figma first and then in code.
+  - **Ask the system**: the system lacks it, such as a value used in three places with no token. The system's team answers, in Figma first and then in code. Once it has, the plan says its answer and no longer asks.
   - **Keep, with a reason**: a person decides it stays.
   - **Move up a version**: the product runs an older version.
+- Values are read from the product's style files and from the styles its scripts write, such as an Angular component's or a Lit component's.
 - Each item lists its places, file and line, and a size from how many places it touches (S, M or L).
 - The steps put what needs no decision first, so the product's count falls at once.
 - Each step ends on the engine check that goes quiet once it is done, such as the census listing no value a token says.
