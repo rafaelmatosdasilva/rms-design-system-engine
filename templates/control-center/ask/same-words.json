@@ -1,0 +1,1271 @@
+{
+ "groups": [
+  [
+   "message",
+   "notification",
+   "notice",
+   "heads up",
+   "alert",
+   "announcement",
+   "note",
+   "feedback",
+   "banner",
+   "notify",
+   "tell",
+   "inform"
+  ],
+  [
+   "temporary",
+   "transient",
+   "brief",
+   "short-lived",
+   "disappear",
+   "goes away",
+   "go away",
+   "vanish",
+   "fade",
+   "by itself",
+   "automatically",
+   "auto dismiss",
+   "non blocking",
+   "passing"
+  ],
+  [
+   "persistent",
+   "permanent",
+   "stay",
+   "always visible",
+   "remain",
+   "sticky",
+   "fixed",
+   "pinned"
+  ],
+  [
+   "loading",
+   "wait",
+   "pending",
+   "fetch",
+   "progress",
+   "busy",
+   "still loading",
+   "in the meantime",
+   "being fetched",
+   "spinner",
+   "processing"
+  ],
+  [
+   "empty",
+   "nothing",
+   "no data",
+   "no results",
+   "no content",
+   "blank"
+  ],
+  [
+   "error",
+   "fail",
+   "failure",
+   "went wrong",
+   "wrong",
+   "problem",
+   "crash",
+   "broken",
+   "invalid"
+  ],
+  [
+   "success",
+   "successful",
+   "went fine",
+   "went well",
+   "done",
+   "completed",
+   "good news",
+   "positive",
+   "worked"
+  ],
+  [
+   "warning",
+   "caution",
+   "risky",
+   "attention"
+  ],
+  [
+   "delete",
+   "remove",
+   "destructive",
+   "erase",
+   "irreversible",
+   "negative",
+   "discard",
+   "clear",
+   "get rid"
+  ],
+  [
+   "confirm",
+   "confirmation",
+   "approve",
+   "accept",
+   "ok first",
+   "are you sure",
+   "agree",
+   "consent"
+  ],
+  [
+   "choose",
+   "select",
+   "pick",
+   "option",
+   "choice",
+   "decide"
+  ],
+  [
+   "one",
+   "single",
+   "only one",
+   "exactly one",
+   "mutually exclusive"
+  ],
+  [
+   "multiple",
+   "several",
+   "many",
+   "more than one",
+   "few",
+   "multi"
+  ],
+  [
+   "search",
+   "find",
+   "look up",
+   "look for",
+   "typing part",
+   "query",
+   "type ahead",
+   "autocomplete"
+  ],
+  [
+   "filter",
+   "narrow",
+   "refine"
+  ],
+  [
+   "date",
+   "day",
+   "calendar",
+   "birth date",
+   "birthday",
+   "deadline"
+  ],
+  [
+   "time",
+   "hour",
+   "minute",
+   "clock",
+   "hours and minutes"
+  ],
+  [
+   "range",
+   "between two",
+   "from to",
+   "start and end",
+   "period"
+  ],
+  [
+   "upload",
+   "attach",
+   "attachment",
+   "file",
+   "drop files",
+   "drag and drop"
+  ],
+  [
+   "picture",
+   "photo",
+   "image",
+   "avatar",
+   "portrait"
+  ],
+  [
+   "video",
+   "clip",
+   "movie",
+   "media",
+   "player"
+  ],
+  [
+   "chart",
+   "graph",
+   "plot",
+   "visualization",
+   "diagram"
+  ],
+  [
+   "trend",
+   "over time",
+   "evolution",
+   "monthly",
+   "by month",
+   "time series",
+   "growth"
+  ],
+  [
+   "share",
+   "percentage",
+   "proportion",
+   "part of a whole",
+   "parts of a whole",
+   "breakdown",
+   "distribution",
+   "split"
+  ],
+  [
+   "compare",
+   "comparison",
+   "versus",
+   "side by side",
+   "against"
+  ],
+  [
+   "table",
+   "rows and columns",
+   "grid",
+   "records",
+   "spreadsheet",
+   "tabular"
+  ],
+  [
+   "list",
+   "items",
+   "entries",
+   "collection"
+  ],
+  [
+   "expand",
+   "collapse",
+   "open up",
+   "opens up",
+   "accordion",
+   "fold",
+   "unfold",
+   "reveal",
+   "show more",
+   "disclosure"
+  ],
+  [
+   "hide",
+   "mask",
+   "masked",
+   "restricted",
+   "secret",
+   "sensitive",
+   "hidden",
+   "private"
+  ],
+  [
+   "navigate",
+   "navigation",
+   "go to",
+   "move between",
+   "sections",
+   "destination",
+   "another page",
+   "other page"
+  ],
+  [
+   "path",
+   "where they are",
+   "hierarchy",
+   "trail",
+   "breadcrumb"
+  ],
+  [
+   "step",
+   "stage",
+   "phase",
+   "sequence",
+   "ordered",
+   "wizard",
+   "multi step"
+  ],
+  [
+   "guide",
+   "tour",
+   "walk through",
+   "bit by bit",
+   "onboarding",
+   "introduce"
+  ],
+  [
+   "popup",
+   "modal",
+   "dialog",
+   "overlay",
+   "over the page",
+   "on top of the page",
+   "window"
+  ],
+  [
+   "side",
+   "panel",
+   "drawer",
+   "slide in",
+   "sidebar"
+  ],
+  [
+   "hint",
+   "tooltip",
+   "short explanation",
+   "hover",
+   "mouse is over",
+   "mouse over",
+   "extra info"
+  ],
+  [
+   "contextual",
+   "inline",
+   "next to",
+   "related content",
+   "in place"
+  ],
+  [
+   "toggle",
+   "switch",
+   "on off",
+   "on or off",
+   "turn on",
+   "enable",
+   "yes no"
+  ],
+  [
+   "view",
+   "mode",
+   "layout",
+   "representation"
+  ],
+  [
+   "phone",
+   "telephone",
+   "mobile number",
+   "country code",
+   "prefix"
+  ],
+  [
+   "password",
+   "credential",
+   "login",
+   "log in",
+   "sign in",
+   "passcode"
+  ],
+  [
+   "code",
+   "otp",
+   "one time code",
+   "sms code",
+   "token",
+   "verification code",
+   "authenticate",
+   "verify identity",
+   "authentication"
+  ],
+  [
+   "fingerprint",
+   "face id",
+   "biometric",
+   "biometry"
+  ],
+  [
+   "session",
+   "expired",
+   "timed out",
+   "times out",
+   "log in again",
+   "signed out"
+  ],
+  [
+   "money",
+   "amount",
+   "currency",
+   "price",
+   "euro",
+   "dollar",
+   "euros",
+   "dollars"
+  ],
+  [
+   "convert",
+   "conversion",
+   "exchange",
+   "converter",
+   "exchange rate"
+  ],
+  [
+   "card",
+   "tile",
+   "box",
+   "widget"
+  ],
+  [
+   "shortcut",
+   "quick action",
+   "quick tile",
+   "quick tiles",
+   "quick access",
+   "dashboard action"
+  ],
+  [
+   "status",
+   "state",
+   "label",
+   "badge",
+   "tag",
+   "pill",
+   "marker"
+  ],
+  [
+   "count",
+   "number of",
+   "unread",
+   "counter",
+   "how many new"
+  ],
+  [
+   "category",
+   "kind",
+   "group",
+   "type"
+  ],
+  [
+   "separate",
+   "divide",
+   "divider",
+   "separator",
+   "split a page",
+   "line between"
+  ],
+  [
+   "heading",
+   "title",
+   "header",
+   "top of the page",
+   "top of the app",
+   "very top"
+  ],
+  [
+   "brand",
+   "logo",
+   "app bar"
+  ],
+  [
+   "bottom",
+   "footer",
+   "end of the page"
+  ],
+  [
+   "bullet",
+   "marker in front",
+   "markers in front",
+   "requirements",
+   "points"
+  ],
+  [
+   "readonly",
+   "read only",
+   "display value",
+   "static value",
+   "value with its label",
+   "view only"
+  ],
+  [
+   "text",
+   "paragraph",
+   "copy",
+   "words",
+   "long text",
+   "description"
+  ],
+  [
+   "edit",
+   "change",
+   "modify",
+   "update",
+   "replace"
+  ],
+  [
+   "map",
+   "location",
+   "place",
+   "branch",
+   "address",
+   "nearby"
+  ],
+  [
+   "print",
+   "pdf",
+   "receipt",
+   "document",
+   "proof",
+   "statement",
+   "download"
+  ],
+  [
+   "send",
+   "email",
+   "sms",
+   "forward"
+  ],
+  [
+   "link",
+   "url",
+   "share a link"
+  ],
+  [
+   "scan",
+   "qr",
+   "qr code",
+   "camera"
+  ],
+  [
+   "signature",
+   "sign",
+   "signed",
+   "who signed"
+  ],
+  [
+   "swipe",
+   "carousel",
+   "slide",
+   "slideshow",
+   "gallery"
+  ],
+  [
+   "tree",
+   "nested",
+   "hierarchical",
+   "parent and child",
+   "levels"
+  ],
+  [
+   "timeline",
+   "history",
+   "events",
+   "chronological",
+   "over the days"
+  ],
+  [
+   "primary",
+   "main",
+   "most important",
+   "dominant",
+   "key"
+  ],
+  [
+   "secondary",
+   "alternative",
+   "less important",
+   "other"
+  ],
+  [
+   "page",
+   "pagination",
+   "next page",
+   "previous page",
+   "paging"
+  ],
+  [
+   "keyboard",
+   "keypad",
+   "numeric",
+   "numbers only",
+   "digits"
+  ],
+  [
+   "promotion",
+   "advertise",
+   "advertising",
+   "promote",
+   "campaign",
+   "ad"
+  ],
+  [
+   "highlight",
+   "emphasize",
+   "stand out",
+   "summary",
+   "key figure"
+  ],
+  [
+   "tier",
+   "tiers",
+   "layer",
+   "layers",
+   "level of token"
+  ],
+  [
+   "typography",
+   "text style",
+   "text styles",
+   "type style",
+   "type styles",
+   "type scale",
+   "text scale",
+   "font style"
+  ],
+  [
+   "clickable",
+   "click",
+   "clicked",
+   "tappable",
+   "interactive",
+   "interaction",
+   "pressable",
+   "selectable"
+  ],
+  [
+   "multiline",
+   "multi line",
+   "multiple lines",
+   "several lines",
+   "many lines",
+   "long text",
+   "long free",
+   "free form text"
+  ],
+  [
+   "missing",
+   "no value",
+   "without a value",
+   "without value",
+   "absent",
+   "not filled",
+   "fallback"
+  ],
+  [
+   "accessible",
+   "assistive technology",
+   "assistive tech",
+   "screen reader",
+   "screen readers",
+   "blind users"
+  ]
+ ],
+ "props": [
+  [
+   "orientation",
+   "direction",
+   "stack",
+   "stacked",
+   "vertical",
+   "horizontal",
+   "side by side",
+   "across",
+   "down",
+   "on top of each other",
+   "one above the other",
+   "one under the other",
+   "above each other"
+  ],
+  [
+   "position",
+   "placement",
+   "align",
+   "alignment",
+   "side",
+   "left",
+   "right",
+   "top",
+   "bottom",
+   "underneath",
+   "below",
+   "beside",
+   "above",
+   "aligned"
+  ],
+  [
+   "max",
+   "maximum",
+   "cap",
+   "caps",
+   "limit",
+   "highest",
+   "at most",
+   "up to",
+   "how many"
+  ],
+  [
+   "min",
+   "minimum",
+   "lowest",
+   "at least"
+  ],
+  [
+   "size",
+   "small",
+   "large",
+   "big",
+   "compact",
+   "bigger",
+   "smaller",
+   "dimension",
+   "heavy",
+   "weight"
+  ],
+  [
+   "type",
+   "variant",
+   "kind",
+   "style",
+   "mode",
+   "look",
+   "flavour",
+   "version",
+   "markers",
+   "dots",
+   "bullets",
+   "letters"
+  ],
+  [
+   "color",
+   "colour",
+   "tone",
+   "hue"
+  ],
+  [
+   "label",
+   "text",
+   "wording",
+   "caption",
+   "say",
+   "title",
+   "name",
+   "called"
+  ],
+  [
+   "disabled",
+   "disable",
+   "kill",
+   "block",
+   "prevent",
+   "turn off",
+   "greyed out",
+   "inactive",
+   "lock"
+  ],
+  [
+   "zoom",
+   "zoom level",
+   "level"
+  ],
+  [
+   "status",
+   "state",
+   "phase",
+   "condition"
+  ],
+  [
+   "error",
+   "invalid",
+   "fails",
+   "failure",
+   "wrong"
+  ],
+  [
+   "required",
+   "mandatory",
+   "compulsory",
+   "optional"
+  ],
+  [
+   "checked",
+   "indeterminate",
+   "partially",
+   "half selected",
+   "selected",
+   "partial",
+   "preselected"
+  ],
+  [
+   "clear",
+   "reset",
+   "empty it",
+   "x button"
+  ],
+  [
+   "image",
+   "picture",
+   "photo",
+   "logo",
+   "avatar"
+  ],
+  [
+   "icon",
+   "symbol",
+   "glyph"
+  ],
+  [
+   "items",
+   "options",
+   "entries",
+   "rows",
+   "elements",
+   "list"
+  ],
+  [
+   "amount",
+   "balance",
+   "money",
+   "value",
+   "total"
+  ],
+  [
+   "drag",
+   "drop",
+   "drag and drop",
+   "dropzone"
+  ],
+  [
+   "format",
+   "formatted",
+   "pattern"
+  ],
+  [
+   "hour",
+   "hours",
+   "12 hour",
+   "24 hour",
+   "seconds",
+   "minutes",
+   "time"
+  ],
+  [
+   "month",
+   "months",
+   "day",
+   "days",
+   "year",
+   "years",
+   "date"
+  ],
+  [
+   "week",
+   "monday",
+   "sunday",
+   "first day"
+  ],
+  [
+   "language",
+   "syntax",
+   "locale"
+  ],
+  [
+   "close",
+   "closes",
+   "dismiss",
+   "closable",
+   "goes away",
+   "by itself",
+   "automatically"
+  ],
+  [
+   "duration",
+   "seconds",
+   "delay",
+   "timeout",
+   "how long",
+   "milliseconds",
+   "millisecond",
+   "ms",
+   "stays up",
+   "stay up",
+   "stays on screen",
+   "stay on screen",
+   "time"
+  ],
+  [
+   "loading",
+   "loader",
+   "spinner",
+   "busy"
+  ],
+  [
+   "full",
+   "whole",
+   "entire",
+   "block",
+   "overlay",
+   "screen"
+  ],
+  [
+   "striped",
+   "stripy",
+   "zebra",
+   "alternate",
+   "alternating"
+  ],
+  [
+   "expanded",
+   "open",
+   "collapsed",
+   "closed",
+   "folded"
+  ],
+  [
+   "link",
+   "url",
+   "href",
+   "address"
+  ],
+  [
+   "legend",
+   "key"
+  ],
+  [
+   "tooltip",
+   "hint",
+   "popover"
+  ],
+  [
+   "placeholder",
+   "hint text",
+   "example text"
+  ],
+  [
+   "password",
+   "reveal",
+   "eye",
+   "masked"
+  ],
+  [
+   "qr",
+   "qrcode",
+   "code"
+  ],
+  [
+   "biometric",
+   "fingerprint",
+   "face",
+   "touch id",
+   "face id"
+  ],
+  [
+   "play",
+   "video",
+   "media"
+  ],
+  [
+   "multiple",
+   "several",
+   "many",
+   "more than one"
+  ],
+  [
+   "readonly",
+   "read only",
+   "view only"
+  ],
+  [
+   "counter",
+   "count",
+   "number"
+  ],
+  [
+   "skip",
+   "jump"
+  ],
+  [
+   "step",
+   "steps",
+   "stepper"
+  ],
+  [
+   "border",
+   "divider",
+   "line",
+   "outline"
+  ],
+  [
+   "background",
+   "fill",
+   "backdrop"
+  ],
+  [
+   "search",
+   "filter",
+   "find"
+  ],
+  [
+   "sort",
+   "sorting",
+   "order",
+   "ordered"
+  ],
+  [
+   "page",
+   "pagination",
+   "pages"
+  ],
+  [
+   "width",
+   "wide",
+   "fluid",
+   "stretch",
+   "full width"
+  ],
+  [
+   "height",
+   "tall"
+  ],
+  [
+   "cluster",
+   "group",
+   "grouped",
+   "groups"
+  ],
+  [
+   "radius",
+   "how close",
+   "distance",
+   "nearby"
+  ],
+  [
+   "navigation",
+   "arrow",
+   "arrows",
+   "chevron",
+   "chevrons"
+  ]
+ ],
+ "more": [
+  [
+   "punctuation",
+   "punctuate",
+   "full stop",
+   "period at the end",
+   "dot at the end",
+   "comma",
+   "exclamation mark",
+   "question mark",
+   "colon",
+   "semicolon"
+  ],
+  [
+   "capitalize",
+   "capitalise",
+   "capitalized",
+   "capitalised",
+   "capital",
+   "capitals",
+   "capital letter",
+   "capital letters",
+   "uppercase",
+   "upper case",
+   "title case",
+   "sentence case",
+   "all caps"
+  ],
+  [
+   "abbreviation",
+   "abbreviations",
+   "abbreviate",
+   "abbreviated",
+   "short form",
+   "shortened",
+   "acronym",
+   "acronyms"
+  ],
+  [
+   "order",
+   "ordering",
+   "sequence",
+   "first",
+   "then",
+   "follow",
+   "follows",
+   "next",
+   "priority",
+   "precedence",
+   "comes before",
+   "comes after"
+  ],
+  [
+   "fetch",
+   "fetches",
+   "fetching",
+   "request",
+   "requests",
+   "async",
+   "asynchronous",
+   "loads",
+   "load",
+   "being loaded",
+   "retrieve",
+   "retrieves"
+  ],
+  [
+   "maximum",
+   "max",
+   "at most",
+   "no more than",
+   "not more than",
+   "limit",
+   "limited",
+   "up to",
+   "upper limit",
+   "cap"
+  ],
+  [
+   "minimum",
+   "min",
+   "at least",
+   "no less than",
+   "not less than",
+   "lower limit"
+  ],
+  [
+   "format",
+   "formats",
+   "formatting",
+   "formatted",
+   "pattern",
+   "notation",
+   "mask"
+  ],
+  [
+   "placeholder",
+   "placeholders",
+   "example text",
+   "hint text",
+   "ghost text"
+  ],
+  [
+   "title",
+   "titles",
+   "heading",
+   "headings",
+   "headline"
+  ],
+  [
+   "description",
+   "descriptions",
+   "body text",
+   "supporting text",
+   "subtitle",
+   "subtitles"
+  ],
+  [
+   "currency",
+   "currencies",
+   "money",
+   "monetary",
+   "amount",
+   "amounts"
+  ],
+  [
+   "phone",
+   "telephone",
+   "mobile number",
+   "phone number"
+  ],
+  [
+   "date",
+   "dates",
+   "day",
+   "days"
+  ],
+  [
+   "time",
+   "times",
+   "hour",
+   "hours",
+   "minute",
+   "minutes",
+   "clock"
+  ],
+  [
+   "char",
+   "chars",
+   "character",
+   "characters"
+  ],
+  [
+   "btn",
+   "btns",
+   "button",
+   "buttons"
+  ],
+  [
+   "msg",
+   "msgs",
+   "message",
+   "messages"
+  ],
+  [
+   "desc",
+   "description",
+   "descriptions"
+  ],
+  [
+   "img",
+   "imgs",
+   "image",
+   "images"
+  ],
+  [
+   "pic",
+   "pics",
+   "picture",
+   "pictures"
+  ],
+  [
+   "num",
+   "number",
+   "numbers"
+  ],
+  [
+   "pwd",
+   "password",
+   "passwords"
+  ],
+  [
+   "err",
+   "error",
+   "errors"
+  ],
+  [
+   "info",
+   "information"
+  ],
+  [
+   "param",
+   "params",
+   "parameter",
+   "parameters"
+  ],
+  [
+   "nav",
+   "navigation"
+  ],
+  [
+   "doc",
+   "docs",
+   "documentation"
+  ],
+  [
+   "px",
+   "pixel",
+   "pixels"
+  ],
+  [
+   "sec",
+   "secs",
+   "second",
+   "seconds"
+  ],
+  [
+   "config",
+   "configure",
+   "configuration",
+   "configurable"
+  ]
+ ]
+}
