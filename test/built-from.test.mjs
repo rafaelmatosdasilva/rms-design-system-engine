@@ -235,6 +235,6 @@ test('a product fetched whole: its copy of a file and the system\'s own are one 
   const at = '.design-system-engine-out/products/shop/src/';
   const files = { 'src/Badge.vue': vue('<b />'), [`${at}Badge.vue`]: vue('<b />'), 'src/Chip.vue': vue('<b />'), [`${at}Chip.vue`]: vue('<b />'),
     [`${at}Panel.vue`]: vue('<Badge />', "import Badge from './Badge.vue';"), 'src/Card.vue': vue('<Chip />', "import Chip from './Chip.vue';") };
-  const { of } = builtFromReader(project(files), {}, { components: [['badge', 'src/Badge.vue'], ['chip', `${at}Chip.vue`], ['panel', `${at}Panel.vue`], ['card', 'src/Card.vue']].map(([name, file]) => ({ name, file })) });
-  assert.deepEqual([of('panel').uses, of('card').uses], [['badge'], ['chip']]);
+  const { of } = builtFromReader(project(files), {}, { components: [['badge', 'src/Badge.vue'], ['chip', `${at}Chip.vue`], ['panel', `${at}Panel.vue`], ['card', 'src/Card.vue'], ['Badge2', `${at}Badge.vue`]].map(([name, file]) => ({ name, file })) });
+  assert.deepEqual([of('panel').uses, of('card').uses], [['badge'], ['chip']], 'never the name the copy was listed under');
 });

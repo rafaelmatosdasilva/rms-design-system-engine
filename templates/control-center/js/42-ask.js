@@ -994,9 +994,9 @@
       // Asked of the page's own data, never of the file's heading: a page built before 23 December 2026 lists the same
       // components under another heading, and one opened from disk has no file to read.
       var u = (comp.uses || []).map(function (x) { return x && typeof x === 'object' ? x.name : x; }).filter(Boolean);
-      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : comp.usesUnread ? '’s code was not read whole, so what it is built from is not known.' : ' is built from none of the system’s components.') + '</p>';
+      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : comp.usesUnread ? ': what it is built from is not known.' : ' is built from none of the system’s components.') + '</p>';
       if (u.length) out += '<div class="cc-ask-pills">' + u.map(function (n) { return (D.components || []).some(function (x) { return x.name === n; }) ? pillLink(n) : pill(n); }).join('') + '</div>';
-      if (comp.usesUnread) out += '<p class="cc-ask-key cc-ask-sub">' + (u.length ? 'There may be more: its code was not read whole' : 'Why') + ' (' + esc(comp.usesUnread) + ').</p>';
+      if (comp.usesUnread) out += '<p class="cc-ask-key cc-ask-sub">' + (u.length ? 'There may be more: ' : 'Why: ') + esc(comp.usesUnread) + '.</p>';
       return out + from(c, section);
     }
     if (has(q, /\bchanged?\b|\bhistory\b|\bwho\b|\blast\b|\brecent/)) {

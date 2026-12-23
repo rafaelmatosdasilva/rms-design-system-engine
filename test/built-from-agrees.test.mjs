@@ -44,7 +44,7 @@ async function answers(files, cfg, { twice = false, names = NAMES } = {}) {
   const data = JSON.parse(readPage(join(cc, 'index.html')).match(/<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/)?.[1] ?? 'null');
   assert.ok(data, said);
   const catalog = JSON.parse(readFileSync(join(dir, 'contracts', 'catalog.json'), 'utf8')).components;
-  const query = (text) => { const out = {}; let at = null; for (const l of text.split('\n')) { const h = names.find((n) => new RegExp(`^(?:component\\s+)?${n}\\b`).test(l)); if (h) at = h; const m = /^\s+holds: (.*?)(?: \(its code was not read whole: (.*)\))?$/.exec(l); if (at && m) out[at] = { uses: m[1] === 'not known' ? [] : m[1].split(', ').sort(), unread: m[2] ?? null }; } return out; };
+  const query = (text) => { const out = {}; let at = null; for (const l of text.split('\n')) { const h = names.find((n) => new RegExp(`^(?:component\\s+)?${n}\\b`).test(l)); if (h) at = h; const m = /^\s+holds: (.*?)(?: \(may be short: (.*)\))?$/.exec(l); if (at && m) out[at] = { uses: m[1] === 'not known' ? [] : m[1].split(', ').sort(), unread: m[2] ?? null }; } return out; };
   const [asked, mcp] = await Promise.all([
     node(dir, [join(ENGINE, 'lib', 'query.mjs'), ...names]),
     node(dir, [join(ENGINE, 'mcp.mjs')], JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'query', arguments: { terms: names } } }) + '\n'),
@@ -61,7 +61,7 @@ async function answers(files, cfg, { twice = false, names = NAMES } = {}) {
     const lives = (l) => ({ uses: [...(l?.holds ?? [])].sort(), unread: l?.holdsUnread ?? null });
     out[n] = {
       page: { uses: [...(page?.uses ?? [])].sort(), unread: page?.usesUnread ?? null },
-      published: { uses: [...part.matchAll(/^- (.+)$/gm)].map((m) => m[1]).sort(), unread: /This list may be short: its code was not read whole: (.*)\.$/m.exec(part)?.[1] ?? null },
+      published: { uses: [...part.matchAll(/^- (.+)$/gm)].map((m) => m[1]).sort(), unread: /This list may be short: (.*)\.$/m.exec(part)?.[1] ?? null },
       contract: lives(contracts[n]?.livesIn), catalog: lives(catalog[n]?.livesIn),
       query: byQuery[n] ?? { uses: [], unread: null }, mcp: byMcp[n] ?? { uses: [], unread: null },
     };

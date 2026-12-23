@@ -8,7 +8,7 @@
     // One the code has and this page does not is named, never a tile that opens nothing. A list that may be short says so.
     return (on.length ? '<div class="cc-card-grid cc-cgrid">' + on.map(tileOf).join('') + '</div>' : '')
       + (off.length ? '<p class="pg-par-sum">' + (on.length ? 'And ' : '') + off.map(function (n) { return '<code class="cc-name">' + esc(n) + '</code>'; }).join(', ') + ', which ' + (off.length === 1 ? 'has' : 'have') + ' no page here.</p>' : '')
-      + (c.usesUnread ? '<p class="pg-par-sum">This list may be short: its code was not read whole (' + esc(c.usesUnread) + ').</p>' : '');
+      + (c.usesUnread ? '<p class="pg-par-sum">This list may be short: ' + esc(c.usesUnread) + '.</p>' : '');
   }
   function hasBuilt(c) { return builtUses(c).length > 0 || !!c.usesUnread; }
   // What it is built with: the system's components it holds, its own parts aside (they have the Parts area).

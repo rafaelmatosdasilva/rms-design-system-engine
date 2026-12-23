@@ -1478,7 +1478,7 @@ test('built with: said in its Parts, each component the overview\'s card with it
   const html = built({ uses: ['buttonPrimary', 'buttonSecondary'] });
   assert.equal(html, '<div class="cc-card-grid cc-cgrid"><tile href="#c-buttonPrimary" cls="cc-card" stage="cc-thumb aria-hidden="true" data-thumb="buttonPrimary"">buttonPrimary</tile><tile href="#c-buttonSecondary" cls="cc-card" stage="cc-thumb aria-hidden="true" data-thumb="buttonSecondary"">buttonSecondary</tile></div>', 'the component grid\'s own tiles, each with its drawing and its name, linked to its page');
   // One with no page here is named, never a tile that opens nothing, and a list that may be short says so.
-  assert.equal(built({ uses: ['far'], usesUnread: 'why' }), '<p class="pg-par-sum"><code class="cc-name">far</code>, which has no page here.</p><p class="pg-par-sum">This list may be short: its code was not read whole (why).</p>');
+  assert.equal(built({ uses: ['far'], usesUnread: 'why' }), '<p class="pg-par-sum"><code class="cc-name">far</code>, which has no page here.</p><p class="pg-par-sum">This list may be short: why.</p>');
   assert.doesNotMatch(tpl.slice(tpl.indexOf('function importHTML'), tpl.indexOf('function builtWithHTML')), /pg-usage-label">Built with/, 'no longer a row of buttons under the import line');
   assert.match(tpl, /if \(!sec\.querySelector\('\.pg-area\[data-area="' \+ v \+ '"\]'\)\) v = 'play';/, 'a component without it opens on the playground');
 });
