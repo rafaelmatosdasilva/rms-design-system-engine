@@ -75,5 +75,6 @@ test('each prop only the code\'s API takes is a Playground control and a case dr
 test('each prop is independent: props set together show together, and an option its build drew is never greyed out', () => {
   const tpl = templateText();
   assert.match(tpl, /function rootChange\(a, b\)/);
-  assert.match(tpl, /off: !p\.on && !p\.off && !p\.part && !renderedWith\(c, p, true\)/);
+  assert.match(tpl, /var onOff = function \(p\) \{ return !p\.on && !p\.off && !p\.part && !renderedWith\(c, p, true\); \};/);
+  assert.match(tpl, /\{ v: 'true', off: onOff\(p\)/, 'the switch is off by that rule and no other');
 });

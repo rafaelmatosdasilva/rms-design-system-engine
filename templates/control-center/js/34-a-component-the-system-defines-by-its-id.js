@@ -250,6 +250,7 @@
       list.innerHTML = '';
       Array.prototype.forEach.call(sel.options, function (o, i) {
         var opt = document.createElement('div'); opt.className = 'cc-dd-option'; opt.id = id + '-' + i; opt.setAttribute('role', 'option'); opt.dataset.v = o.value; opt.textContent = o.textContent;
+        if (o.dataset.icon) opt.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(o.dataset.icon) + '"/></svg>');   // an icon shown beside its name
         // An option the select has off is off here too: listed, never chosen, its reason under it when it has a short one.
         if (o.disabled) { opt.setAttribute('aria-disabled', 'true'); if (o.title) opt.title = o.title; if (o.dataset.note) { opt.textContent = ''; var nm = document.createElement('span'); nm.className = 'cc-dd-name'; nm.textContent = o.textContent; opt.appendChild(nm); var nt = document.createElement('span'); nt.className = 'cc-dd-note'; nt.textContent = o.dataset.note; opt.appendChild(nt); } }
         list.appendChild(opt);
@@ -260,7 +261,7 @@
     var lab = document.getElementById(labelId); if (lab) { lab.removeAttribute('for'); lab.addEventListener('click', function () { btn.focus(); }); }
     var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('[role="option"]')); }, active = -1;
     var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
-    var sync = function () { var cur = sel.value; btn.querySelector('.cc-dd-value').textContent = (sel.options[sel.selectedIndex] || {}).textContent || ''; opts().forEach(function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
+    var sync = function () { var cur = sel.value; btn.querySelector('.cc-dd-value').textContent = (sel.options[sel.selectedIndex] || {}).textContent || ''; var on = sel.options[sel.selectedIndex], mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); opts().forEach(function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
     var open = function () { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(sel.selectedIndex); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
     var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };

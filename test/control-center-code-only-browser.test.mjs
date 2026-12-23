@@ -84,7 +84,10 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
       assert.equal(await run(`!!document.querySelector('${first} .pg-area[data-area="${gone}"]')`), false, `no ${gone} area`);
     }
     assert.ok(tabs.includes('play') && tabs.includes('api'), tabs.join(' '));
-    assert.match(await run(`document.querySelector('${first} .pg-controls').textContent`), /Its props are under Code|Its code declares no props/);
+    // Nothing here draws its options, so each prop says why it has no control, or the component says it has none.
+    const said = JSON.parse(await run(`(() => { const p = document.querySelector('${first} .pg-controls'); return JSON.stringify({ text: p.textContent, rows: [...p.querySelectorAll('.pg-ctl')].map((r) => [!!r.querySelector('select, input, .pg-switch'), r.querySelector('.pg-ctl-none')?.textContent ?? '', r.querySelector('.cc-tip-bubble')?.textContent ?? '']) }); })()`));
+    if (!said.rows.length) assert.match(said.text, /Its props are under Code|Its code declares no props/);
+    for (const [control, short, why] of said.rows) assert.ok(control || (short && why.length > 20), JSON.stringify(said.rows));
     assert.doesNotMatch(await run(`document.querySelector('${first}').textContent`), /none in Figma/);
     assert.deepEqual(errors, []);
     close();

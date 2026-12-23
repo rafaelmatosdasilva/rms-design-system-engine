@@ -17,7 +17,10 @@
     }
     return out + e(text.slice(at));
   }
-  function callCode(c, props, state) {
+  var indent = function (t) { return String(t).split('\n').map(function (l) { return '  ' + l; }).join('\n'); };
+  // HTML as JSX writes it: class as className, for as htmlFor, every empty element closed.
+  var jsxText = function (t) { return String(t).replace(/(\s)class=/g, '$1className=').replace(/(\s)for=/g, '$1htmlFor=').replace(/<(use|img|input|br|hr|path)\b([^>]*?)\/?>(?:<\/\1>)?/g, '<$1$2 />'); };
+  function callCode(c, props, state, put) {
     var api = c.api, syn = api.framework === 'lit' ? 'lit' : api.syntax, attrs = [];
     // A value bound as each framework writes it: Vue's :name="…", Angular's [name]="…", Lit's .name=${…}, React's
     // name={…}. Plain HTML takes text only, so a value that is not text is left out there.
@@ -31,7 +34,8 @@
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       // Every prop the Playground sets, at its value now, the defaults too: the code draws what the preview shows.
       if (p.type === 'BOOLEAN') {
-        attrs.push(v ? name : bind(name, 'false'));
+        // An Angular input takes the value written as it is: a bare name gives it an empty string, which is not true.
+        attrs.push(!v ? bind(name, 'false') : syn === 'angular' ? bind(name, 'true') : name);
       } else if (p.type === 'VARIANT') {
         var val = q && q.values ? (q.values.find(function (x) { return low(x) === low(v); }) || v) : v;
         if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
@@ -52,10 +56,27 @@
       };
       attrs.push(bind(k, lit(c.codeLists[k])));
     });
+    // An icon the code names by a word, and what is put in each slot, as this framework takes it.
+    var inside = [];
+    (put || []).forEach(function (x) {
+      if (x.f.prop) { attrs = attrs.filter(function (a) { return !a || low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) !== low(x.f.prop); }); attrs.push(x.f.prop + '="' + attrText(x.v.slice((x.f.prefix || '').length)) + '"'); return; }
+      if (!x.f.slot) return;
+      var name = x.f.slot, comp = /^c:/.test(x.v) ? COMPONENTS.filter(function (o) { return o.name === x.v.slice(2); })[0] : null, named = name !== 'default';
+      var mark = !named ? '' : syn === 'html' || syn === 'lit' ? ' slot="' + name + '"' : syn === 'angular' ? ' ' + name : '';
+      var text = comp && comp.api && comp.api.tag ? (function () { var st = {}; (comp.controls || []).forEach(function (p) { st[p.label] = p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }); return callCode(comp, comp.controls || [], st); })()
+        : x.nodes.map(function (n) { return n.nodeType === 3 ? n.textContent : htmlCode(n); }).join('\n');
+      if (!text) return;
+      if (mark) text = /^</.test(text) ? text.replace(/^<[\w-]+/, function (m) { return m + mark; }) : '<span' + mark + '>' + text + '</span>';
+      if (syn === 'jsx' && named) attrs.push(name + '={' + (/^</.test(text) ? jsxText(text) : "'" + text + "'") + '}');
+      else inside.push(syn === 'vue' && named ? '<template #' + name + '>\n' + indent(text) + '\n</template>' : syn === 'jsx' ? jsxText(text) : text);
+    });
+    // Words its build put inside it so it says something (an element that holds text), as the preview has them.
+    if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
     attrs = attrs.filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';
     var open = '<' + api.tag + (one.length > 60 ? '\n  ' + attrs.join('\n  ') + '\n' : one);
     // A custom element is never self-closed (HTML, Lit and Angular templates alike): it is closed by its own end tag.
+    if (inside.length) { var body = inside.join('\n'); return open + '>' + (/[\n<]/.test(body) ? '\n' + indent(body) + '\n' : body) + '</' + api.tag + '>'; }
     return /^(html|lit|angular)$/.test(syn) ? open + '></' + api.tag + '>' : open + (one.length > 60 ? '/>' : ' />');
   }
   // The HTML the preview draws, indented, without what the page itself set on it (its centring margin).
