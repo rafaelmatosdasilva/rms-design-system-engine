@@ -26,8 +26,8 @@ What the engine does for design and product teams. Every part reads the same kno
 | Feature | What it does | Status |
 |---|---|---|
 | [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
+| [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Ready to use |
 | [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Early development |
-| [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Early development |
 
 ### Creation
 
@@ -359,7 +359,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 *Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
 
 - One site with every token and component of your system.
-- For each component: its specs, every variant, parity, accessibility and history. Its playground is a part of its own, [still in early development](#try-components-in-a-playground).
+- For each component: its specs, every variant, parity, accessibility and history. Its playground is [a part of its own](#try-components-in-a-playground).
 - A status page: how far each component is in Figma, code, accessibility and documentation.
 - An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and who acts, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
 - A task list that says who acts and which team owns each component or token layer.
@@ -386,23 +386,9 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine rebuild my control center` | Your own copy built again, only the parts the change reached |
 | `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
 
-## Ask your system in plain language
-
-**Early development** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
-
-*Today: it answers from what the control center holds and from the engine's own docs. A question neither answers, it says so rather than guess.*
-
-- Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
-- Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it, from the control center's own data.
-- How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
-- Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
-- Short answers: a title, then three sentences at most. A list of names or values is never cut, and an answer from your data says when that data was read.
-- In English and in Portuguese, as you type it.
-- Runs in the page, with no model and no account: nothing you ask leaves your computer. The questions it could not answer stay in your browser, for you to clear.
-
 ## Try components in a playground
 
-**Early development** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
+**Ready to use** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
 
 [8 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
@@ -417,6 +403,20 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Inspect outlines each part, its padding and gap, with the token behind each value.
 - It behaves as in your products: your system's own scripts run, a selection moves when you click it, and an overlay opens with its own animation.
 - A link keeps what you set, so it opens that exact variant.
+
+## Ask your system in plain language
+
+**Early development** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
+
+*Today: it answers from what the control center holds and from the engine's own docs. A question neither answers, it says so rather than guess.*
+
+- Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
+- Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it, from the control center's own data.
+- How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
+- Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
+- Short answers: a title, then three sentences at most. A list of names or values is never cut, and an answer from your data says when that data was read.
+- In English and in Portuguese, as you type it.
+- Runs in the page, with no model and no account: nothing you ask leaves your computer. The questions it could not answer stay in your browser, for you to clear.
 
 ## Design themes over your system
 

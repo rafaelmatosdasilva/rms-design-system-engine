@@ -5,8 +5,8 @@ How the engine publishes the living control center and the playground. What each
 **On this page**
 
 - [Publish a living control center](#publish-a-living-control-center)
-- [Ask your system in plain language](#ask-your-system-in-plain-language)
 - [Try components in a playground](#try-components-in-a-playground)
+- [Ask your system in plain language](#ask-your-system-in-plain-language)
 
 ## Publish a living control center
 
@@ -296,7 +296,7 @@ At the top, the component's name and how a product imports it, with buttons to c
 
 Each area has its own link (`#c-chip/accessibility`). The address also keeps what you set in the Playground (`#c-chip?Size=L&width=phone`), so a link opens that exact variant.
 
-The Playground is its own part, still in early development: see [Try components in a playground](#try-components-in-a-playground).
+The Playground is its own part: see [Try components in a playground](#try-components-in-a-playground).
 
 Also on each component.
 
@@ -611,22 +611,9 @@ Each of these is a finding that gives the same answer every time, and is tested 
 
 The last nine are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
-## Ask your system in plain language
-
-Early development. The control center's search answers questions as well as finding names. Type a question and its first row is Ask, with Enter beside it. Enter opens the answer in a panel beside the page, where a follow-up can be asked. A name that is not a question still opens its page.
-
-- **In the page, with nothing sent.** It runs no model, downloads nothing and calls no server. It matches the question's words against what the page already holds, so it works offline and on a page opened from disk. The questions it could not answer are kept in that browser alone (its local storage), for the person to clear.
-- **The system, from the page's own data.** Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it. What only a component's file holds (what it is for, its rules, its mistakes) is read from the page's text twin beside it ([Read by machines too](#read-by-machines-too)). A browser lets a page opened from disk read no file beside it, so there those answers say less than on the published page.
-- **The engine, from its own docs as the build read them.** Each build reads the README and every page under `docs/`, by heading, with the features page's parts, their stages and their checks, and the setup and audit pages' lists (what the engine needs, the gates it runs, the ways it reads Figma). It writes them into the page (`lib/ask-data.mjs`), so a count or a step it gives is what the docs said that day, and each answer links to the section it comes from.
-- **Questions written for each section.** `templates/control-center/ask/section-questions.json` holds, for each heading of the docs, the questions people ask of it in their own words. A heading renamed or removed leaves its questions pointing at nothing, and `node lib/ask-data.mjs` lists them. A few answers are written by hand (`templates/control-center/js/40-ask-answers.js`), each linking to the docs that say the same.
-- **The checks that fire most.** When the page's data counts how often each check fired, every feature is ranked from those counts. Otherwise the four it can count from the page are: parity, accessibility, the codebase rules and the Figma library rules. It is drawn with the page's own bars and counts.
-- **Short answers.** A title of 25 words at most, then three sentences at most, as one paragraph or as bullets. A list of names, values or counts is never cut. An answer from the system's data ends with the date that data was read.
-- **English and Portuguese.** A question in Portuguese is answered in Portuguese, its names and values as the data writes them.
-- **For any system.** Nothing in it names one system: the components, tokens and words it knows are the page's own. `test/ask.test.mjs` asks a built control center the engine's questions and questions made from the system's own data, and a larger invented system's data its own questions.
-
 ## Try components in a playground
 
-Early development. Each component's page opens on its Playground: the component drawn from your own markup and CSS, with Figma's props as dropdowns, every state and your modes. Its properties are at the left, with Variant above them. The stage's tools run down its left side (the size mode, Resize, Inspect, Slots where there are any), its own actions (Open, Play) sit at its top right, the colour mode at its bottom left and the zoom at its bottom right. Each tool is an icon named on hover. At the right, one at a time, the tokens behind what is drawn (open at first), its layers and the code to copy.
+Each component's page opens on its Playground: the component drawn from your own markup and CSS, with Figma's props as dropdowns, every state and your modes. Its properties are at the left, with Variant above them. The stage's tools run down its left side (the size mode, Resize, Inspect, Slots where there are any), its own actions (Open, Play) sit at its top right, the colour mode at its bottom left and the zoom at its bottom right. Each tool is an icon named on hover. At the right, one at a time, the tokens behind what is drawn (open at first), its layers and the code to copy.
 
 - **Live from your Storybook.** With a Storybook built to files, the Playground draws each component as its story does, its own script running: a disclosure opens, a menu drops down, a switch switches. The controls set the story's args through Storybook itself, so the story is never reloaded and nothing flickers. The Storybook is published beside the control center, in its `storybook/` folder.
 - **Or from where you host it.** With no build beside the code, `storybook.url` in `ds-config.json` names the address your Storybook is published at. The Playground draws each story from there, its controls still setting the story's args through Storybook's own channel. Inspect reads the control center's own copy of the component there, since a page at another address cannot be read.
@@ -665,3 +652,16 @@ The first four are read from the controls and from what your build drew. An opti
 The code beside the preview is drawn again and compared: a component's tag by your own framework, given what the tag says and nothing else, and HTML on the page. A tag that leaves a value for your product to give (`icon={…}`) cannot be drawn, so it is counted apart and never called a fault. The build says how many components each check read, how many pairs were drawn and what was left out.
 
 The last two are about the tokens listed. With the options set on the page, the pairs and the code, they are read in Chrome, on each component's page as it opens, with the control center's own page checks: a full `--control-center` build runs them, and `"a11y": { "controlCenter": false }` turns them off with those. Each token listed is given another value on every element of the drawing, and something drawn must change. A bare value that a variable holds is tried the same way: when it changes, the list should have named that token.
+
+## Ask your system in plain language
+
+Early development. The control center's search answers questions as well as finding names. Type a question and its first row is Ask, with Enter beside it. Enter opens the answer in a panel beside the page, where a follow-up can be asked. A name that is not a question still opens its page.
+
+- **In the page, with nothing sent.** It runs no model, downloads nothing and calls no server. It matches the question's words against what the page already holds, so it works offline and on a page opened from disk. The questions it could not answer are kept in that browser alone (its local storage), for the person to clear.
+- **The system, from the page's own data.** Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history and the products that use it. What only a component's file holds (what it is for, its rules, its mistakes) is read from the page's text twin beside it ([Read by machines too](#read-by-machines-too)). A browser lets a page opened from disk read no file beside it, so there those answers say less than on the published page.
+- **The engine, from its own docs as the build read them.** Each build reads the README and every page under `docs/`, by heading, with the features page's parts, their stages and their checks, and the setup and audit pages' lists (what the engine needs, the gates it runs, the ways it reads Figma). It writes them into the page (`lib/ask-data.mjs`), so a count or a step it gives is what the docs said that day, and each answer links to the section it comes from.
+- **Questions written for each section.** `templates/control-center/ask/section-questions.json` holds, for each heading of the docs, the questions people ask of it in their own words. A heading renamed or removed leaves its questions pointing at nothing, and `node lib/ask-data.mjs` lists them. A few answers are written by hand (`templates/control-center/js/40-ask-answers.js`), each linking to the docs that say the same.
+- **The checks that fire most.** When the page's data counts how often each check fired, every feature is ranked from those counts. Otherwise the four it can count from the page are: parity, accessibility, the codebase rules and the Figma library rules. It is drawn with the page's own bars and counts.
+- **Short answers.** A title of 25 words at most, then three sentences at most, as one paragraph or as bullets. A list of names, values or counts is never cut. An answer from the system's data ends with the date that data was read.
+- **English and Portuguese.** A question in Portuguese is answered in Portuguese, its names and values as the data writes them.
+- **For any system.** Nothing in it names one system: the components, tokens and words it knows are the page's own. `test/ask.test.mjs` asks a built control center the engine's questions and questions made from the system's own data, and a larger invented system's data its own questions.
