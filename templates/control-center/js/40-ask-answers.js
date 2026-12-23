@@ -16,7 +16,7 @@
       link: D + 'audit.md#which-one-is-right'
     },
     {
-      q: ['does the engine change my code', 'does it rewrite my components automatically', 'can the engine fix the code for me', 'does the engine fix my code by itself', 'will it edit my code', 'does it write to my project', 'can it modify my files'],
+      q: ['does the engine change my code', 'does the engine ever change our product code', 'does it ever change product code', 'will the engine touch our code', 'does it rewrite my components automatically', 'can the engine fix the code for me', 'does the engine fix my code by itself', 'will it edit my code', 'does it write to my project', 'can it modify my files'],
       a: 'No. It never changes code people wrote. What it finds comes back as a patch for a person to apply.',
       more: ['It may write to Figma, generated code, its own files and your issue tracker, only where your project’s settings allow it.', 'Your agent asks before a commit, a push or a setting change.'],
       link: D + 'security.md#what-it-may-change'
@@ -57,17 +57,17 @@
       link: D + 'features.md#prototype-with-your-real-components'
     },
     {
-      q: ['how do i set up the engine', 'how do i get started', 'how do we start', 'where do i start', 'how do i install it and get it running', 'set this up for my own design system', 'how do i install it', 'what does the engine need', 'set up a new project'],
+      q: ['how do i set up the engine', 'how do i get started', 'how do we start', 'where do i start', 'how do i install it and get it running', 'set this up for my own design system', 'what does the engine need', 'set up a new project', 'command to set up a new project', 'what is the setup command'],
       a: 'Install needs Git and Node.js {{node}} or newer. Then ask your agent to set up your project.',
-      more: ['It asks where your code and Figma are, and writes your ds-config.json.'],
+      more: ['It asks where your code and Figma are, and writes your ds-config.json.', 'From a terminal: rms-design-system-engine --init.'],
       askAfter: "Your agent asks where your Figma, code and docs are, then builds your first control center.",
       ask: 'rms-design-system-engine set up this project',
       link: D + 'setup.md#set-up-a-project'
     },
     {
-      q: ['how do i check a component against figma', 'compare a component with figma', 'does the code match figma', 'run the parity check'],
+      q: ['how do i check a component against figma', 'how do i check just one component', 'how do i check one component with the engine', 'can i audit a single component', 'check a single component', 'compare a component with figma', 'does the code match figma', 'run the parity check'],
       a: 'Open its page in the control center: its Parity area shows every difference. To check it again, ask your agent, by its name.',
-      more: ['It draws the component in a real browser and compares colours, sizes, spacing, states and options with Figma, in every mode.', 'Each difference is listed with who fixes it: the designer in Figma or a developer in the code.'],
+      more: ['It draws the component in a real browser and compares colours, sizes, spacing, states and options with Figma, in every mode.', 'Each difference is listed with who fixes it: the designer in Figma or a developer in the code.', 'From a terminal: rms-design-system-engine --component input (or a few: input,button).'],
       askAfter: "Your agent compares it with Figma and lists each difference, with the side to change.",
       ask: 'rms-design-system-engine check the button',
       link: D + 'features.md#measure-figma-code-parity'
@@ -87,13 +87,14 @@
       link: D + 'features.md#test-accessibility'
     },
     {
-      q: ['how is accessibility tested', 'does it check accessibility', 'which wcag level', 'is the system accessible'],
+      q: ['how is accessibility tested', 'does it check accessibility', 'which wcag level', 'which wcag version does the engine test', 'what version of wcag does it check', 'which version of wcag', 'is the system accessible'],
       a: 'Against WCAG 2.2 A and AA, with each component tried in a real browser, in every state and colour mode.',
       more: ['Contrast, keyboard focus, touch targets, zoom and reading needs. Each failure names its criterion and who fixes it.', 'Automated checks can’t prove full WCAG conformance, so what only a person can judge comes with short steps to check by hand.'],
       link: D + 'features.md#test-accessibility'
     },
     {
       q: ['how do i publish the control center', 'how to publish the docs site', 'como publico o site de documentacao', 'put the site on our own domain', 'share the control center with the team', 'host the control center'],
+      need: /\bpublish\w*|\bpublic\w*|\bdeploy\w*|\bhost\w*|\bshar\w*|\bdomain\b|\bonline\b|\bpages\b|\blive\b|\bteam\b|\blink\b|\burl\b/i,
       a: 'Ask your agent to publish it. It goes to GitHub Pages or GitLab Pages on every push.',
       more: ['It also updates on its own when your docs change.'],
       askAfter: "Your agent publishes it and gives you the link to share.",
@@ -102,6 +103,7 @@
     },
     {
       q: ['how do i rebuild the control center', 'get the site running locally', 'build the control center', 'update the control center', 'refresh this page'],
+      need: /\b(re)?buil[dt]\w*|\bregenerat\w*|\brefresh\w*|\brunning\b|\brun\b|\blocal\w*|\bupdat\w*|\bgenerat\w*|\bmake\b|\bcreat\w*|\bstale\b|\bout of date\b|\bold\b/i,
       a: 'Ask your agent to rebuild it. Only the parts your change reached are built again.',
       more: ['Once you have built it, your own copy also rebuilds after each commit and each pull.'],
       askAfter: "Your agent rebuilds the parts your change reached.",
@@ -270,9 +272,9 @@
       link: D + 'features.md#test-accessibility'
     },
     {
-      q: ['how do i update the engine', 'how do i update it when a new version comes out', 'does it update itself', 'how often does it update', 'how often does the engine update'],
+      q: ['how do i update the engine', 'how do i update it when a new version comes out', 'does it update itself', 'how often does it update', 'how often does the engine update', 'how does the engine keep itself up to date', 'how does it stay up to date', 'is the engine always on the latest version'],
       a: 'It updates itself: once a day it pulls the latest version.',
-      more: ['Setting DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1 turns that off.'],
+      more: ['To update it by hand: rms-design-system-engine --update.', 'Setting DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1 turns that off.'],
       link: D + 'security.md#what-goes-over-the-network'
     },
     {
@@ -323,7 +325,7 @@
       link: 'https://github.com/rafaelmatosdasilva/rms-design-system-engine#who-its-for'
     },
     {
-      q: ["what tech stack do you use", "what technologies does it use", "what web technologies does it use", "what does the engine run on", "what do i need to install", "what are the requirements", "which frameworks does it support", "does the engine work with react", "does the engine read vue"],
+      q: ["what tech stack do you use", "what technologies does it use", "what web technologies does it use", "what does the engine run on", "what do i need to install", "what are the requirements", "what does the engine need to run", "which version of node does the engine need", "which version of node does the engine need to run", "what node version does it need", "minimum node version", "what node do i need", "which node do i need", "node version", "which frameworks does it support", "does the engine work with react", "does the engine read vue"],
       a: "It runs on Node.js {{node}} or newer, with Git, on your own computer.",
       more: ["Chrome and Firefox are optional: with them it measures components as a browser draws them.", "It reads Vue, React, Lit, Angular and plain HTML or web components, and shadcn/ui projects.", "Accessibility is tested with axe-core, in a real browser."],
       link: D + "setup.md#what-the-engine-needs-on-your-machine"
@@ -400,14 +402,14 @@
       link: D + "features.md#turn-code-into-figma"
     },
     {
-      q: ["does the audit use ai or spend tokens", "does the audit use ai", "does it use ai", "is there ai in the checks", "can i run the audit without spending any tokens", "does the audit cost ai tokens", "is the audit done by ai", "does it need an llm to run the checks"],
+      q: ["does the audit use ai or spend tokens", "does the audit use ai", "does it use ai", "is there ai in the checks", "can i run the audit without spending any tokens", "does the audit cost ai tokens", "is the audit done by ai", "does it need an llm to run the checks", "does running the engine burn ai tokens", "does the engine burn tokens when it runs", "does a run spend ai tokens"],
       need: /\b(ai|tokens?|llm|models?|credits?|ia)\b/i,
       a: "No. The audit is the engine's own code: run from a terminal, a git hook or CI, it spends no AI tokens.",
       more: ["Asked through Claude Code or another agent, the agent only spends tokens to start it and tell you the result.", "With a Figma token in your .env, reading Figma is the engine's own code too."],
       link: D + "setup.md#from-the-terminal"
     },
     {
-      q: ["how does the audit work", "what does the audit do", "how does an audit run", "what happens in an audit"],
+      q: ["how does the audit work", "what does the audit do", "how does an audit run", "what happens in an audit", "how does it compare figma and code", "how does the engine compare figma and the code", "how does it know figma and code differ"],
       a: "It reads Figma and your code, compares them, and runs its checks on both.",
       more: ["Every difference says which side should change.", "See the last result on the Status page."],
       link: D + "audit.md"
@@ -436,7 +438,7 @@
       link: "https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/LICENSE"
     },
     {
-      q: ["which frameworks does it support", "what frameworks does it work with", "does it work with react", "does it work with angular", "does it work with vue", "does it support web components", "does it support lit"],
+      q: ["which frameworks does it support", "which frameworks can the engine read", "what frameworks does the engine read", "which frameworks does the engine understand", "does it work with react and angular or only vue", "does it only work with vue", "what frameworks does it work with", "does it work with react", "does it work with angular", "does it work with vue", "does it support web components", "does it support lit"],
       need: /\b(frameworks?|react|angular|vue|lit|web components?)\b/i,
       a: "Vue, React, Angular and Web Components (Lit and plain custom elements).",
       more: ["Props, slots and events are read the same way, whichever framework wrote them."],
@@ -452,9 +454,10 @@
       link: D + "audit.md#a-commit-warns-a-push-refuses"
     },
     {
-      q: ["who built this engine", "who made this engine", "who made the engine", "who is behind the engine", "who maintains the engine"],
-      need: /\bwho\b.*\b(built|made|makes|created|behind|maintains?|wrote)\b.*\b(engine|tool)\b/i,
+      q: ["who built this engine", "who made this engine", "who made the engine", "who is behind the engine", "who maintains the engine", "who maintains the engine and decides what gets built", "who decides what gets built in the engine", "who is the maintainer"],
+      need: /\bwho\b.*\b(built|made|makes|created|behind|maintains?|wrote|decides?|owns)\b.*\b(engine|tool|built)\b|\bmaintainers?\b/i,
       a: "Rafael Matos da Silva built it, as open source.",
+      more: ["He is its one maintainer: he decides what is built, reviews every change and publishes the releases."],
       link: "https://github.com/rafaelmatosdasilva/rms-design-system-engine"
     },
     {
@@ -463,6 +466,162 @@
       a: "No. The engine has no account and no server.",
       more: ["It uses the sign-ins you already have for Figma, your code host and Notion."],
       link: D + "governance.md"
+    },
+    {
+      q: ["how do i stop the engine updating itself", "how do i turn off the self update", "how do i disable the automatic update", "stop the engine from updating automatically", "stop the daily update", "turn off auto update", "disable auto update", "how can i stop it from updating itself every day", "prevent the engine from updating itself", "switch off the daily update", "can i switch off the daily update", "turn off the daily update", "stop auto updates"],
+      need: /\bupdat\w*|\bupgrad\w*|\bversion\b/i,
+      a: "Set DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1. That turns the daily self-update off.",
+      more: ["To update by hand when you choose: rms-design-system-engine --update.", "It never updates itself on CI, or when the install has local changes."],
+      link: D + "setup.md#staying-up-to-date"
+    },
+    {
+      q: ["how do i check the install", "is the engine installed correctly", "how do i check my engine install is healthy", "how do i know the install works", "check the installation", "is my install broken", "verify the installation", "which command checks the install"],
+      need: /\binstall\w*\b|\bdoctor\b/i,
+      a: "Run rms-design-system-engine --doctor. It checks the install, axe-core included.",
+      more: ["In a project it also says how many layers of the agent harness are on.", "rms-design-system-engine --version tells you if you are behind."],
+      link: D + "setup.md#staying-up-to-date"
+    },
+    {
+      q: ["how do i install the engine", "how to install the engine", "how do i install it", "what is the install command", "how do i install it on a mac", "how do i install it on linux", "install command", "where do i download the engine"],
+      need: /\binstall\w*\b|\bdownload\w*\b/i,
+      a: "Run the installer in a terminal. It needs Git and Node.js {{node}} or newer.",
+      more: ["On a Mac or Linux: curl -fsSL https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/main/install.sh | bash", "On Windows, install from PowerShell instead.", "Then ask your agent to set up your project."],
+      link: "https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/README.md"
+    },
+    {
+      q: ["does the engine work on windows", "does it run on windows", "how do i install it on windows", "install the engine on windows", "is windows supported", "can i use it on windows", "does it work with wsl", "windows install command"],
+      need: /\bwindows\b|\bpowershell\b|\bwsl\b/i,
+      a: "Yes. On Windows, install it from PowerShell, with no administrator needed.",
+      more: ["irm https://raw.githubusercontent.com/rafaelmatosdasilva/rms-design-system-engine/main/install.ps1 | iex", "It finds Chrome or Edge where Windows installs them.", "WSL is Linux: inside it, use the bash installer."],
+      link: D + "setup.md#on-windows"
+    },
+    {
+      q: ["what do i lose without chrome", "do i need chrome", "does the engine need chrome", "what happens if chrome is not installed", "no chrome on my machine what do i lose", "can it run without chrome", "can it run without a browser", "is chrome required", "what if google chrome is not on my computer"],
+      need: /\bchrome\b|\bchromium\b|\bbrowsers?\b/i,
+      a: "Chrome is optional. Without it, nothing is measured as a browser draws it.",
+      more: ["Rendered parity, the accessibility check and every picture are skipped.", "The code is still read, with no browser.", "To use a Chrome you already keep, point CHROME_PATH at it."],
+      link: D + "setup.md#what-the-engine-needs-on-your-machine"
+    },
+    {
+      q: ["which browsers does it check in", "which browsers does the engine support", "does it test in firefox", "does it test in safari", "browsers the engine can check in", "does it check firefox and safari", "which browsers are tested", "does it work in edge", "does the engine support safari", "does it support firefox", "is safari supported", "is firefox supported", "safari support"],
+      need: /\b(browsers?|firefox|safari|webkit|edge)\b/i,
+      a: "Chrome, and Firefox and Safari as well when they are there.",
+      more: ["Each value is drawn again in Firefox whenever it is installed, and in WebKit, Safari’s engine.", "Chrome stays the browser the contract is held to: a difference in another browser is advisory, yours to decide.", "On Windows, Edge draws pages with the same engine as Chrome."],
+      link: D + "audit.md#in-the-browser"
+    },
+    {
+      q: ["which typescript version does the engine need", "typescript version the engine wants", "does it need typescript", "what version of typescript", "is typescript required", "does it work with typescript 7"],
+      need: /\btypescript\b|\btsx?\b|\bjsx\b/i,
+      a: "TypeScript 5, and it is optional.",
+      more: ["Without it, your components’ JSX and props are read from their text alone, so fewer components are understood.", "A project with its own typescript 5 is already fine. Otherwise: npm i -g typescript@5.", "Ask for version 5 by name: a plain install gives version 7, which reads no JSX."],
+      link: D + "setup.md#what-the-engine-needs-on-your-machine"
+    },
+    {
+      q: ["where does the engine write its output", "which folder does the engine write to", "where is the control center file", "where is the control center html written", "where are the engine’s output files", "which folder does the engine dump its output in", "where is the output folder", "where do i find the control center on disk", "where is the control center", "where are the results saved", "where are the results stored", "where do the results go", "where does it save its files"],
+      need: /\b(where|folders?|director(y|ies)|paths?|disk)\b/i,
+      a: "In .design-system-engine-out, in your project. The control center is .design-system-engine-out/control-center/index.html.",
+      more: ["Its logs and the open requests are written there too."],
+      link: D + "collaboration.md"
+    },
+    {
+      q: ["how do i export the tokens", "can i export the tokens as scss", "export the tokens to css", "tokens out as scss what do i ask", "can i get the tokens as css variables", "how do i download the tokens", "export tokens for style dictionary", "export tokens for tokens studio", "can i get the tokens as json"],
+      need: /\b(export\w*|download\w*|scss|sass|css|style dictionary|tokens studio|dtcg|json|wordpress)\b/i,
+      a: "The Tokens page’s Export button gives them as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or WordPress.",
+      more: ["From a terminal, with no project: rms-design-system-engine --export-tokens \"<Figma link>\" --as scss.", "That writes _tokens.scss in ./tokens/: a $variable per token, in its first mode."],
+      link: D + "documentation.md#the-tokens-straight-from-figma-with-no-project"
+    },
+    {
+      q: ["where do i put my figma token", "where does the engine keep my api tokens", "where is the figma token stored", "where do i put the gitlab token", "where are my credentials stored", "does the engine store my access token", "how are api keys kept", "where does my figma api key go"],
+      need: /^(?=.*\b(where|stor\w*|keeps?|kept|sav\w*|put)\b)(?=.*\b(api|figma|gitlab|github|notion|access|personal|secrets?|credentials?|passwords?|keys?)\b)/i,
+      a: "In a .env file in the folder you run the engine from, kept out of git.",
+      more: ["Each token is sent only to its own host and never printed.", "The least each needs: GITLAB_TOKEN with read_api to read, and a Figma token that reads files.", "None is required: your own git access reads your code host, and figma-cli or your agent’s Figma tool reads Figma."],
+      link: D + "security.md#tokens"
+    },
+    {
+      q: ["how do i take back a change in figma", "can i undo a change the engine made in figma", "it changed something in figma how do i go back", "revert what the engine wrote to figma", "undo a figma change", "how do i roll back a change in figma", "can a figma change be undone", "how do i undo what it did in figma"],
+      need: /^(?=.*\bfigma\b)(?=.*\b(undo\w*|undone|revert\w*|tak\w* back|go(ing)? back|roll\w* back|restor\w*|put back)\b)/i,
+      a: "Every change the engine writes to Figma records what it replaced, so it can be taken back.",
+      more: ["It lists what the way back puts back, step by step, and runs it only after you say yes.", "If part of a change cannot be put back, the way back changes nothing and says why."],
+      link: D + "audit.md#taking-a-change-in-figma-back"
+    },
+    {
+      q: ["is the engine soc 2 certified", "is it iso 27001 certified", "does it have soc 2", "is it gdpr compliant", "what compliance does the engine have", "is it hipaa compliant", "which security certifications does it hold", "soc2"],
+      need: /\b(soc ?2|iso ?27001|gdpr|hipaa|complian\w*|certif\w*)\b/i,
+      a: "No certificate is held: there is no service to certify.",
+      more: ["SOC 2 and ISO 27001: the engine is software you run, so your own controls apply to it as to any tool on your machines.", "GDPR: it collects and processes no personal data of its own.", "HIPAA: not applicable, it is not built to read or store health data."],
+      link: D + "security.md#compliance"
+    },
+    {
+      q: ["what is the keyboard shortcut for search", "keyboard shortcut to open the search", "which keys open the search", "is there a shortcut for search", "search hotkey", "what key opens the search", "shortcut to search the control center"],
+      need: /\b(shortcuts?|hotkeys?|keys?|ctrl|cmd)\b/i,
+      a: "Press /, or Ctrl K (Cmd K on a Mac). It opens the search from any page.",
+      more: ["The whole control center is reachable without a pointer."],
+      link: D + "collaboration.md#the-keyboard"
+    },
+    {
+      q: ["which hosts does the engine need", "what do i allow through the firewall", "which domains does the engine call", "our firewall is strict which hosts does it need", "which host does axe-core come from", "which urls should our proxy allow", "what is the allowlist for the engine", "does it work behind a firewall"],
+      need: /\b(firewalls?|hosts?|domains?|allow ?list\w*|whitelist\w*|prox(y|ies)|urls?)\b/i,
+      a: "Only the hosts of the services you use: Figma, your code host, Notion, and GitHub for the install and the daily update.",
+      more: ["Figma: api.figma.com and www.figma.com.", "Your GitLab host, or github.com, api.github.com and raw.githubusercontent.com.", "axe-core, once: cdnjs.cloudflare.com, with registry.npmjs.org as its fallback.", "The docs list every host for an IT team to allow, the web fonts’ included."],
+      link: D + "security.md#allow-it-through-a-firewall"
+    },
+    {
+      q: ["can i install the control center as an app", "install the control center as an app", "is there a desktop app", "can i add the control center to my dock", "can it be installed like an app", "does the control center work as a pwa", "add the control center to my taskbar", "pin the control center to the taskbar", "control center on my desktop", "open the control center from the dock"],
+      need: /\b(apps?|pwa|dock|taskbar|desktop)\b/i,
+      a: "Yes. Install it from Chrome: Install in the address bar, or the menu’s Cast, save and share.",
+      more: ["It then opens from your Dock or taskbar like any app, under your system’s name.", "It installs from the published page or localhost, never from a file opened from disk."],
+      link: D + "collaboration.md#install-it-as-an-app"
+    },
+    {
+      q: ["is there an llms.txt", "which file should ai tools read to learn about our system", "does it write an llms.txt", "what do i give an ai agent to read", "how does an ai agent read the control center", "is there a machine readable version of the control center", "can an agent read the control center", "where is llms.txt"],
+      need: /\b(llms?|agents?|ai|machines?|claude|cursor|copilot|codex|chatgpt)\b/i,
+      a: "llms.txt, beside the control center’s index.html, with one file per component in c/.",
+      more: ["Every build writes them from the same data the page is drawn from, so they cannot drift from it.", "A component’s file holds how to write it, its props, its rules, the tokens it uses and its accessibility."],
+      link: D + "collaboration.md#read-by-machines-too"
+    },
+    {
+      q: ["what is a contract", "what does a component contract hold", "what is in a contract", "what is a component contract", "what does a contract contain", "what are contracts for", "what is the contract of a component"],
+      need: /^(?!.*\bwhich component\b)(?=.*\b(what|explain|define|meaning|mean)\b).*\bcontracts?\b/i,
+      a: "One contract per component: its props, variants, states, tokens and the components it nests, from Figma and the code.",
+      more: ["Developers and AI agents build from it without guessing.", "Contracts are rewritten on every run."],
+      link: D + "features.md#write-component-specs"
+    },
+    {
+      q: ["can i run the engine without an ai agent", "can i run the engine with no ai agent at all", "does it work without claude", "do i need an ai agent to use it", "can i use it without ai", "does it need claude code", "can i use the engine without an agent", "do i need claude to run the engine", "do i need claude to run it", "can i run it without claude", "does the engine run without an agent"],
+      need: /\b(without|with no|no|needs?|requires?|required)\b.*\b(agents?|ai|claude|llm|models?)\b/i,
+      a: "It runs with no agent: the engine’s own command works from any terminal, and then nothing spends AI tokens.",
+      more: ["Every check, every answer and the control center are the engine’s own code.", "An agent is needed only to apply a fix beyond the patch the engine offers, or to generate something new."],
+      link: D + "setup.md#from-the-terminal"
+    },
+    {
+      q: ["does it test with voiceover", "can the engine check a component with a real screen reader", "does it test with nvda", "can it listen with a real screen reader", "does it use a real screen reader", "can it run voiceover on our components"],
+      need: /\b(voiceover|nvda|jaws|real screen ?readers?|listen\w*)\b/i,
+      a: "Yes, when you ask. VoiceOver on a Mac or NVDA on Windows is moved through each control of each component.",
+      more: ["What it said is held against the name, role and states the browser gives.", "It is a measurement of one reader, shown on the 4.1.2 row."],
+      askAfter: "You get what VoiceOver said on each control.",
+      ask: "rms-design-system-engine listen to our components with VoiceOver",
+      link: D + "features.md#test-accessibility"
+    },
+    {
+      q: ["what is the intent layer", "what is an intent layer", "what do they mean by intent layer", "intent layer meaning", "explain the intent layer", "what does intent layer mean"],
+      need: /\bintent\b/i,
+      a: "Your intent layer says why each piece exists and how to use it.",
+      more: ["It is read on every run: DSDS or Markdown pages in GitLab, GitHub or a folder of your project, pages in Notion or Confluence, or your Figma library’s guideline files.", "When the layer changes, the control center follows."],
+      link: D + "collaboration.md#the-intent-layer"
+    },
+    {
+      q: ["how do i pin a figma component to its code file", "which setting pins a figma component to its code file by hand", "how do i tell the engine which code file a figma component is", "how do i map a figma component to a code file by hand", "the engine paired a component with the wrong file how do i fix it", "how do i pair a figma component with its code file myself"],
+      need: /\bcomponentfiles\b|\b(pin|pins|pinned|pair|pairs|paired|pairing|map|maps|mapped|mapping)\b[\s\S]*\bfiles?\b/i,
+      a: "Set componentFiles in ds-config.json. It pins a Figma component to its code file by hand, and it always wins over the pair the engine finds by itself.",
+      more: ["Without it, the engine pairs each Figma component with a code file by its name and other signs, and shows a weak pair as proposed, for you to confirm or pin."],
+      link: D + "README.md#which-code-file-is-each-figma-component"
+    },
+    {
+      q: ["how do i turn off the install count", "how do i stop my install from being counted", "does the engine count installs", "is my install counted", "how do i opt out of the install count", "how do i disable the install counter"],
+      need: /\bcount\w*\b[\s\S]*\binstall\w*|\binstall\w*[\s\S]*\bcount\w*/i,
+      a: "Set DESIGN_SYSTEM_ENGINE_NO_COUNT=1 when you install. The install is then not counted, and is the same in every other way.",
+      more: ["Counting is one anonymous download of a small public file, made once by the installer. It carries nothing about you or your project.", "An install on CI is never counted."],
+      link: D + "security.md#counting-installs"
     }
   ];
 })();

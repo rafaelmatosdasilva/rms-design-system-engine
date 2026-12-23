@@ -1224,7 +1224,8 @@
     "how does it know that figma and code differ",
     "how does the check work inside",
     "how are figma and the code compared",
-    "how does it work under the hood"
+    "how does it work under the hood",
+    "how does it compare figma and code"
    ],
    "pt": [
     "como funciona a auditoria",
@@ -1275,7 +1276,8 @@
     "how often does the engine update itself",
     "is the engine always on the latest version",
     "do i have to update it by hand",
-    "how do i get the newest engine"
+    "how do i get the newest engine",
+    "how does the engine keep itself up to date"
    ],
    "pt": [
     "como atualizo o motor",
@@ -1288,11 +1290,11 @@
    "engine": true,
    "to": "how do i set up the engine",
    "ask": [
-    "how do i install it",
     "how do i start using the engine",
     "what do i need to install",
     "get the engine running in my project",
-    "first steps with the engine"
+    "first steps with the engine",
+    "command to set up a new project"
    ],
    "pt": [
     "como instalo o motor",
@@ -1325,7 +1327,9 @@
     "does the engine use ai",
     "does the audit cost tokens",
     "is there a language model behind the checks",
-    "is the result made by ai"
+    "is the result made by ai",
+    "does running the engine burn ai tokens",
+    "does the engine burn tokens when it runs"
    ],
    "pt": [
     "o motor usa ia",
@@ -1340,7 +1344,9 @@
    "ask": [
     "which wcag level does the engine check",
     "how does it test accessibility",
-    "what accessibility standard is used by the engine"
+    "what accessibility standard is used by the engine",
+    "which wcag version does the engine test",
+    "what version of wcag does the engine check"
    ],
    "pt": [
     "como é testada a acessibilidade",
@@ -1435,6 +1441,383 @@
    "pt": [
     "o que é a camada de intenção",
     "o que é o intent layer"
+   ]
+  },
+  {
+   "id": "e-stopupdate",
+   "engine": true,
+   "to": "how do i stop the engine updating itself",
+   "ask": [
+    "how can i stop the engine from updating automatically",
+    "how do i stop the engine from updating itself every day",
+    "turn off the daily self update of the engine",
+    "i do not want the engine to update itself",
+    "disable the auto update of the engine",
+    "keep the engine from updating on its own"
+   ],
+   "pt": [
+    "como desligo a atualização automática do motor",
+    "como impeço o motor de se atualizar sozinho",
+    "não quero que o motor se atualize sozinho",
+    "desligar a atualização diária do motor"
+   ]
+  },
+  {
+   "id": "e-doctor",
+   "engine": true,
+   "to": "how do i check the install",
+   "ask": [
+    "how do i check my engine install is healthy",
+    "is the engine installed properly",
+    "how do i know the engine is installed right",
+    "something is wrong with my install how do i check it",
+    "command to check the installation of the engine"
+   ],
+   "pt": [
+    "como verifico a instalação do motor",
+    "o motor está bem instalado",
+    "como sei se a instalação do motor está boa"
+   ]
+  },
+  {
+   "id": "e-install",
+   "engine": true,
+   "to": "how do i install the engine",
+   "ask": [
+    "how to install the engine",
+    "what is the command to install the engine",
+    "where do i get the engine from",
+    "install the engine on my mac",
+    "how do we install this tool"
+   ],
+   "pt": [
+    "como instalo o motor",
+    "qual é o comando para instalar o motor",
+    "onde descarrego o motor"
+   ]
+  },
+  {
+   "id": "e-windows",
+   "engine": true,
+   "to": "does the engine work on windows",
+   "ask": [
+    "engine works on windows",
+    "install the engine on windows how",
+    "can we run the engine on a windows laptop",
+    "is there a windows version of the engine",
+    "does the engine run in wsl"
+   ],
+   "pt": [
+    "o motor funciona em windows",
+    "como instalo o motor no windows",
+    "dá para usar o motor no windows"
+   ]
+  },
+  {
+   "id": "e-chrome",
+   "engine": true,
+   "to": "what do i lose without chrome",
+   "ask": [
+    "no chrome on my machine what do i lose with the engine",
+    "what do i lose if google chrome is not on my computer when the engine runs",
+    "does the engine need chrome installed",
+    "can the engine run with no browser",
+    "is chrome mandatory for the engine"
+   ],
+   "pt": [
+    "o que perco sem o chrome",
+    "o motor precisa do chrome",
+    "o motor corre sem browser"
+   ]
+  },
+  {
+   "id": "e-browsers",
+   "engine": true,
+   "to": "which browsers does it check in",
+   "ask": [
+    "browsers the engine can check in",
+    "which browsers does the engine test",
+    "does the engine check firefox and safari too",
+    "is safari covered by the engine",
+    "what browsers are covered by the checks"
+   ],
+   "pt": [
+    "em que browsers verifica o motor",
+    "o motor testa no firefox e no safari",
+    "que browsers são testados pelo motor"
+   ]
+  },
+  {
+   "id": "e-ts",
+   "engine": true,
+   "to": "which typescript version does the engine need",
+   "ask": [
+    "typescript version engine wants",
+    "what typescript does the engine need",
+    "do i need typescript for the engine",
+    "does the engine work with typescript 7"
+   ],
+   "pt": [
+    "que versão do typescript precisa o motor",
+    "o motor precisa de typescript"
+   ]
+  },
+  {
+   "id": "e-out",
+   "engine": true,
+   "to": "where does the engine write its output",
+   "ask": [
+    "which folder does the engine dump its output in",
+    "where is the control center html written",
+    "where are the engine files saved",
+    "what folder do the engine results go in",
+    "where on disk is the control center"
+   ],
+   "pt": [
+    "onde escreve o motor os resultados",
+    "em que pasta fica o centro de controlo",
+    "onde está o ficheiro do centro de controlo"
+   ]
+  },
+  {
+   "id": "e-export",
+   "engine": true,
+   "to": "how do i export the tokens",
+   "ask": [
+    "tokens out as scss what do i ask",
+    "can i get our tokens as scss",
+    "how do i get the tokens as css variables",
+    "download the tokens as json",
+    "export the tokens for style dictionary"
+   ],
+   "pt": [
+    "como exporto os tokens",
+    "posso exportar os tokens em scss",
+    "como obtenho os tokens em css"
+   ]
+  },
+  {
+   "id": "e-secrets",
+   "engine": true,
+   "to": "where do i put my figma token",
+   "ask": [
+    "where does the engine keep my api tokens",
+    "where is my figma token stored",
+    "where do the access tokens go",
+    "does the engine save my gitlab token somewhere",
+    "where do i set the api keys for the engine"
+   ],
+   "pt": [
+    "onde ponho o token do figma",
+    "onde guarda o motor os meus tokens de acesso",
+    "onde ficam as chaves de api do motor"
+   ]
+  },
+  {
+   "id": "e-undo",
+   "engine": true,
+   "to": "how do i take back a change in figma",
+   "ask": [
+    "it changed something in figma how do i go back",
+    "can i undo what the engine did in figma",
+    "how do i revert a figma change made by the engine",
+    "roll back the engine’s change in figma"
+   ],
+   "pt": [
+    "como desfaço uma alteração no figma",
+    "o motor mudou algo no figma como volto atrás",
+    "posso reverter o que o motor fez no figma"
+   ]
+  },
+  {
+   "id": "e-compliance",
+   "engine": true,
+   "to": "is the engine soc 2 certified",
+   "ask": [
+    "does the engine have soc 2",
+    "is the engine iso 27001 certified",
+    "is the engine gdpr compliant",
+    "what certifications does the engine have"
+   ],
+   "pt": [
+    "o motor tem soc 2",
+    "o motor tem certificação iso 27001",
+    "o motor cumpre o rgpd"
+   ]
+  },
+  {
+   "id": "e-shortcut",
+   "engine": true,
+   "to": "what is the keyboard shortcut for search",
+   "ask": [
+    "keyboard shortcut to open the search",
+    "which key opens the search",
+    "is there a hotkey for the search box",
+    "shortcut for searching the control center"
+   ],
+   "pt": [
+    "qual é o atalho de teclado para a pesquisa",
+    "que tecla abre a pesquisa",
+    "há um atalho para pesquisar"
+   ]
+  },
+  {
+   "id": "e-firewall",
+   "engine": true,
+   "to": "which hosts does the engine need",
+   "ask": [
+    "our firewall is strict which host does axe-core come from",
+    "what should our firewall allow for the engine",
+    "which domains does the engine reach",
+    "list of urls the engine needs",
+    "can the engine work behind a company firewall"
+   ],
+   "pt": [
+    "que endereços precisa o motor",
+    "o que deve a firewall autorizar para o motor",
+    "a que domínios liga o motor"
+   ]
+  },
+  {
+   "id": "e-app",
+   "engine": true,
+   "to": "can i install the control center as an app",
+   "ask": [
+    "install control center as an app",
+    "can the control center be an app on my computer",
+    "put the control center in my dock",
+    "is the control center a pwa"
+   ],
+   "pt": [
+    "posso instalar o centro de controlo como aplicação",
+    "dá para instalar o centro de controlo como app",
+    "pôr o centro de controlo na dock"
+   ]
+  },
+  {
+   "id": "e-llms",
+   "engine": true,
+   "to": "is there an llms.txt",
+   "ask": [
+    "which file should ai tools read to learn about our system",
+    "what file do i point an agent at",
+    "does the engine write an llms.txt",
+    "is there a text version of the control center for agents"
+   ],
+   "pt": [
+    "há um llms.txt",
+    "que ficheiro devem ler os agentes de ia",
+    "o motor escreve um llms.txt"
+   ]
+  },
+  {
+   "id": "e-contract",
+   "engine": true,
+   "to": "what is a contract",
+   "ask": [
+    "what does a component contract hold",
+    "what is inside a contract",
+    "what is a component contract in the engine",
+    "what goes in a contract"
+   ],
+   "pt": [
+    "o que é um contrato",
+    "o que tem o contrato de um componente",
+    "para que servem os contratos"
+   ]
+  },
+  {
+   "id": "e-noagent",
+   "engine": true,
+   "to": "can i run the engine without an ai agent",
+   "ask": [
+    "can i run the engine with no ai agent at all",
+    "does the engine work without claude",
+    "do i need an ai agent to use the engine",
+    "can we use the engine with no ai"
+   ],
+   "pt": [
+    "posso correr o motor sem agente de ia",
+    "o motor funciona sem o claude",
+    "preciso de um agente para usar o motor"
+   ]
+  },
+  {
+   "id": "e-reader",
+   "engine": true,
+   "to": "does it test with voiceover",
+   "ask": [
+    "can the engine check a component with a real screen reader",
+    "does the engine use a real screen reader",
+    "can the engine listen with nvda",
+    "does it run voiceover on the components"
+   ],
+   "pt": [
+    "o motor testa com o voiceover",
+    "o motor usa um leitor de ecrã a sério",
+    "o motor testa com o nvda"
+   ]
+  },
+  {
+   "id": "e-pin",
+   "engine": true,
+   "to": "how do i pin a figma component to its code file",
+   "ask": [
+    "which setting lets me pin a figma component to its code file",
+    "how do i pin a component to a code file by hand",
+    "how can i map a figma component to its code file manually",
+    "tell the engine which file is the code of a figma component"
+   ],
+   "pt": [
+    "como fixo um componente do figma ao seu ficheiro de código",
+    "como digo ao motor qual é o ficheiro de código de um componente do figma"
+   ]
+  },
+  {
+   "id": "e-count",
+   "engine": true,
+   "to": "how do i turn off the install count",
+   "ask": [
+    "how do i turn off the install count",
+    "can i stop the engine counting my install",
+    "is there a way to opt out of the install counter",
+    "turn off the install count"
+   ],
+   "pt": [
+    "como desligo a contagem de instalações",
+    "o motor conta as instalações"
+   ]
+  },
+  {
+   "id": "e-maker",
+   "engine": true,
+   "to": "who maintains the engine",
+   "ask": [
+    "who maintains the engine and decides what gets built",
+    "who is behind the engine",
+    "who decides what the engine builds",
+    "who is the maintainer of the engine"
+   ],
+   "pt": [
+    "quem mantém o motor",
+    "quem fez o motor",
+    "quem decide o que o motor faz"
+   ]
+  },
+  {
+   "id": "e-node",
+   "engine": true,
+   "to": "which version of node does the engine need",
+   "ask": [
+    "which version of node does the engine need to run",
+    "what node version do i need for the engine",
+    "minimum node for the engine",
+    "what does the engine need to run"
+   ],
+   "pt": [
+    "que versão do node precisa o motor",
+    "de que node preciso para o motor",
+    "o que precisa o motor para correr"
    ]
   }
  ]
