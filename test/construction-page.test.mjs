@@ -140,3 +140,15 @@ test('the page: in the menu by default, one table whose heads sort, chips for wh
   const gen = readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /const constructionShow = controlCenterOf\(cfg\)\?\.construction \?\? 'listed';/, 'in the menu unless the team leaves it out');
 });
+
+test('in the code: the published package and the options typed wider than the code, each line with what to write', () => {
+  const packages = { packages: [{ name: '@acme/ds', files: 3 }], findings: [{ kind: 'pack-own-copy', package: '@acme/ds', path: 'vue', says: 'Vue is one of its "dependencies"', fix: 'move vue to "peerDependencies"' }] };
+  const p = byId(codeRules({ packages }), 'code-package-whole');
+  assert.deepEqual([p.status, p.toFix[0].where], ['fix', 'vue']);
+  assert.match(p.toFix[0].value, /To fix it, move vue to "peerDependencies"/);
+  assert.equal(byId(codeRules({ packages: { ...packages, findings: [] } }), 'code-package-whole').status, 'rule', 'nothing broken: a rule kept');
+  assert.ok(!byId(codeRules({ packages: { packages: [{ name: '@acme/ds', notBuilt: ['dist'] }], findings: [] } }), 'code-package-whole'), 'not built here: never said as passed');
+  const o = byId(codeRules({ openOptions: [{ component: 'chip', file: 'src/Chip.tsx', line: 4, says: 'size takes any text', fix: "size: 's' | 'm'" }] }), 'code-options-closed');
+  assert.deepEqual([o.toFix[0].component, o.toFix[0].where], ['chip', 'src/Chip.tsx:4']);
+  assert.ok(!byId(codeRules({}), 'code-options-closed'), 'not read: nothing said');
+});

@@ -806,6 +806,8 @@
       var eng0 = engineAnswer(q, [], true); if (eng0) return note + eng0;
       return note + (docsAnswer(q) || docsPointer(q));
     }
+    // A summary asked for by itself is the system's, never a page of the docs that happens to use the word.
+    if (!all.length && /^(please |can you |could you )*((give|show|write|get) (me|us) )?(an? |the )?(quick |short |brief )?(summary|overview)( of (the|our|this) (design )?system)?( please)?\s*[?.!]*$/.test(String(lq0).trim())) return note + statusAnswer(q);
     if (!JOB && !TOKENISH.test(lq0) && (!all.length || nw > 14)) { var DR1 = docsRetrieve(q), DS1 = docsStrong(DR1); var wa = writtenAnswer(q, DS1 ? DR1.top.cov : 0); if (wa) return note + wa; if (DS1 && !all.length && !(ctx.comp && /\b(it|its|this|that|they|them)\b|^(and|what about|also)\b/.test(lq0))) { var dr1 = docsRetrieve(q); return note + renderSection(dr1, dr1.top); } }
     if (!JOB && !all.length && !TOKENISH.test(lq0) && !(ctx.comp && /\b(it|its|this|that|they|them)\b|^(and|what about|also)\b/.test(lq0))) { var sure1 = docsAnswer(q, true); if (sure1) return note + sure1; }
     if (!JOB && !all.length && (nw > 14 || DEEP.test(lq0))) { var dz = docsAnswer(q); if (dz) return note + dz; }
