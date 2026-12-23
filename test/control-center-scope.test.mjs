@@ -6,7 +6,8 @@ import { cpSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { scopeView, nestedComponents } from '../lib/control-center-data.mjs';
+import { scopeView } from '../lib/control-center-data.mjs';
+import { builtFromAll, classesDrawn } from '../lib/built-from.mjs';
 import { budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 
@@ -25,11 +26,12 @@ test('the components asked for, in any case, and every one they nest, followed i
   assert.deepEqual(scopeView(comps, ['btn'], (c) => nests[c.name]).scope.asked, ['button'], 'by its class too');
 });
 
-test('a nested component is found by the tag its own file gives it (HbBadge for Figma\'s badge)', () => {
-  const names = [{ name: 'button', cls: 'hb-button' }, { name: 'badge', cls: 'hb-badge' }];
-  const text = '<script setup>import HbBadge from \'./HbBadge.vue\'</script><template><button class="hb-button"><HbBadge /></button></template>';
-  assert.deepEqual(nestedComponents({ name: 'button', cls: 'hb-button', text, names }), [], 'its Figma name alone does not find it');
-  assert.deepEqual(nestedComponents({ name: 'button', cls: 'hb-button', text, names, tags: { badge: ['HbBadge'] } }), ['badge']);
+test('a nested component is found by the file its tag leads to (HbBadge for Figma\'s badge)', () => {
+  const dir = tempDir('cc-nest-');
+  writeFileSync(join(dir, 'HbBadge.vue'), '<template><b class="hb-badge" /></template>');
+  writeFileSync(join(dir, 'HbButton.vue'), '<script setup>import HbBadge from \'./HbBadge.vue\'</script><template><button class="hb-button"><HbBadge /></button></template>');
+  const components = [{ name: 'button', cls: 'hb-button', file: 'HbButton.vue' }, { name: 'badge', cls: 'hb-badge', file: 'HbBadge.vue' }];
+  assert.deepEqual(builtFromAll(dir, {}, { components }).button, { uses: ['badge'], from: 'code' });
 });
 
 test('--component X --control-center builds X and what it nests, beside the whole system\'s page', { timeout: budget(300000) }, () => {
@@ -59,5 +61,5 @@ withDefaults(defineProps<{ variant?: 'Primary' | 'Secondary'; size?: 'Small' | '
 test('a Vue component is built with the components whose roots its markup holds, never one a shared class names', () => {
   const m = '<div data-v-aa class="modal"><div data-v-aa class="title secondary">T</div><button data-v-bb data-v-aa class="button-success m"><span data-v-bb class="label">Ok</span></button><button data-v-cc data-v-aa class="button-secondary">No</button></div>';
   const names = [{ name: 'buttonSuccess', cls: 'button-success' }, { name: 'buttonSecondary', cls: 'button-secondary' }, { name: 'checkboxAlt', cls: 'secondary' }, { name: 'textLabel', cls: 'label' }];
-  assert.deepEqual(nestedComponents({ name: 'modalSuccess', cls: 'modal', markup: m, names }), ['buttonSuccess', 'buttonSecondary']);
+  assert.deepEqual(classesDrawn(m, 'modal', names, 'modalSuccess'), ['buttonSuccess', 'buttonSecondary']);
 });

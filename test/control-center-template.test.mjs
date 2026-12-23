@@ -1347,7 +1347,8 @@ test('a Figma slot the code holds in a part of its own is paired with that part,
 });
 
 test('import line and nesting: as a product writes the import, and the system\'s components it is built with', async () => {
-  const { importOf, nestedComponents, stylesheetImport, scriptUses } = await import('../lib/control-center-data.mjs');
+  const { importOf, stylesheetImport, scriptUses } = await import('../lib/control-center-data.mjs');
+  const { classesDrawn } = await import('../lib/built-from.mjs');
   // Its own functions in the system's script: named after it and naming its class, never one that only uses it inside
   // something else; exported when the script is a module.
   const script = "function showToast(msg) { const t = document.createElement('div'); t.className = 'toast'; }\nfunction showProgress() { el.classList.add('toast'); }\nfunction esc(s) { return s; }\nexport function createChip() { return '<span class=\"chip\"></span>'; }";
@@ -1364,8 +1365,7 @@ test('import line and nesting: as a product writes the import, and the system\'s
   assert.equal(importOf({ tag: 'Chip', syntax: 'jsx', file: 'lib/Chip.jsx', template: '~/ui/{path}' }).line, "import Chip from '~/ui/lib/Chip';");
   assert.equal(importOf({ tag: 'ds-chip', syntax: 'html', file: 'x.js' }), null, 'a custom element is used by its tag, not imported by name');
   const names = [{ name: 'buttonSecondary', cls: 'buttonSecondary' }, { name: 'buttonPrimary', cls: 'buttonPrimary' }, { name: 'modal', cls: 'modal-card' }, { name: 'modalHeader', cls: 'modal-card-header' }];
-  assert.deepEqual(nestedComponents({ name: 'modal', cls: 'modal-card', markup: '<div class="modal-card"><div class="modal-card-header"></div><button class="buttonSecondary modal-close">x</button></div>', names }), ['buttonSecondary'], 'its own parts never count');
-  assert.deepEqual(nestedComponents({ name: 'Dialog', text: "import { ButtonPrimary } from './ButtonPrimary';\nexport const Dialog = () => <ButtonPrimary />;", names }), ['buttonPrimary']);
+  assert.deepEqual(classesDrawn('<div class="modal-card"><div class="modal-card-header"></div><button class="buttonSecondary modal-close">x</button></div>', 'modal-card', names, 'modal'), ['buttonSecondary'], 'its own parts never count');
 });
 
 test('product pictures: a product\'s own picture first, its window from its code, a picture of the page otherwise', async () => {

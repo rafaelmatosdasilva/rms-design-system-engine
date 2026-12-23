@@ -19,6 +19,16 @@ test('a part: under another component\'s Figma path, or named after the root tha
   assert.deepEqual(partsByRoot, { tileList: ['tileListRow'], grid: ['grid/Cell/text', 'grid/Row'] });
 });
 
+test('a system named by its tags: x-list-row is x-list\'s part, and the prefix every name opens with links nothing', () => {
+  const names = ['x-list', 'x-list-row', 'x-card', 'x-button', 'x-menu-item', 'x-menu-group', 'x-row'];
+  const uses = { 'x-list': ['x-list-row'], 'x-card': ['x-button', 'x-list-row'], 'x-menu-group': ['x-menu-item'] };
+  const { partOf, questions } = partsOf({ names, uses });
+  assert.deepEqual(partOf, { 'x-list-row': { root: 'x-list', by: 'name and nesting' } }, 'x-menu-item and x-menu-group share one word of their own, no stem');
+  assert.ok(!questions.some((q) => q.part === 'x-row'), 'x- and row are one word of its own, not a piece of something');
+  const joined = partsOf({ names: ['data-table-row', 'data-table-head', 'chip', 'tile_list', 'tile_list_row'], uses: { 'data-table-head': ['data-table-row'], tile_list: ['tile_list_row'] } }).partOf;
+  assert.deepEqual([joined['data-table-row']?.root, joined['tile_list_row']?.root], ['data-table-head', 'tile_list'], 'no shared prefix: every word counts, however the name joins them');
+});
+
 test('never from one thing alone: a shared first word, nesting alone or a group of it are components', () => {
   const { partOf } = partsOf({ names: NAMES, uses: USES });
   assert.equal(partOf.buttonQuiet, undefined, 'button alone is no stem: buttonPromo holding it makes nothing');

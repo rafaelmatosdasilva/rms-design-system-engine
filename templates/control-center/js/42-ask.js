@@ -942,8 +942,9 @@
       // Asked of the page's own data, never of the file's heading: a page built before 23 December 2026 lists the same
       // components under another heading, and one opened from disk has no file to read.
       var u = (comp.uses || []).map(function (x) { return x && typeof x === 'object' ? x.name : x; }).filter(Boolean);
-      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : ' is built from none of the system’s components.') + '</p>';
-      if (u.length) out += '<div class="cc-ask-pills">' + u.map(pillLink).join('') + '</div>';
+      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : comp.usesUnread ? '’s code was not read whole, so what it is built from is not known.' : ' is built from none of the system’s components.') + '</p>';
+      if (u.length) out += '<div class="cc-ask-pills">' + u.map(function (n) { return (D.components || []).some(function (x) { return x.name === n; }) ? pillLink(n) : pill(n); }).join('') + '</div>';
+      if (comp.usesUnread) out += '<p class="cc-ask-key cc-ask-sub">' + (u.length ? 'There may be more: its code was not read whole' : 'Why') + ' (' + esc(comp.usesUnread) + ').</p>';
       return out + from(c, section);
     }
     if (has(q, /\bchanged?\b|\bhistory\b|\bwho\b|\blast\b|\brecent/)) {
@@ -959,7 +960,7 @@
     var usesOf = (comp.usage || []), ctrls = (comp.controls || []), ownT = (comp.allTokens || comp.tokens || []);
     // How much it is used, and where: the products whose code has it, and the components built from it.
     if (holdIt || has(q, /\b(instances?|used|usage|uses|who uses|appears?|appear in|how many times|how often|depends? on|depend|rely|relies|breaks? if|delete|remove|risky|risk of|affects?|impact)\b/) && !has(q, /\bhow (do|should) i use\b|\bwhen (to|should)\b|\bnot to use\b/)) {
-      var inner = (D.components || []).filter(function (x) { return (x.uses || []).indexOf(c.name) >= 0; }).map(function (x) { return x.name; });
+      var inner = (D.components || []).concat(D.notInFigma || []).filter(function (x) { return (x.uses || []).indexOf(c.name) >= 0; }).map(function (x) { return x.name; });
       var nProd = usesOf.length, nIn = inner.length;
       section = 'Where it is used';
       if (!nProd && !nIn) out += '<p class="cc-ask-lead">No use of ' + pillLink(c.name) + ' is recorded here.</p>'
@@ -970,7 +971,7 @@
         if (nIn) bits.push(nIn + (nIn === 1 ? ' component' : ' components') + ' of the system');
         out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' is used by ' + bits.join(' and ') + '.</p>';
         if (nProd) out += key('<div class="cc-ask-pills">' + usesOf.map(function (u) { return pill(typeof u === 'string' ? u : (u.name || u.product || String(u))); }).join('') + '</div>');
-        if (nIn) out += '<h4>Components built from it</h4><div class="cc-ask-pills">' + inner.map(pillLink).join('') + '</div>';
+        if (nIn) out += '<h4>Components built from it</h4><div class="cc-ask-pills">' + inner.map(function (n) { return (D.components || []).some(function (x) { return x.name === n; }) ? pillLink(n) : pill(n); }).join('') + '</div>';
       }
       return out + from(c, section);
     }

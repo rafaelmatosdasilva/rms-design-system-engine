@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { makeFixture, typescriptRoot } from './helpers.mjs';
-import { resolveComponentFile, textComponentApi, componentSourceFiles, textReader, usedComponents, norm } from '../lib/component-source.mjs';
+import { resolveComponentFile, textComponentApi, componentSourceFiles, textReader } from '../lib/component-source.mjs';
 import { cemComponents, docgenComponents, storybookFiles, codeConnectPairs, mergeApiReadings, createApiReader, loadTypeScript, typescriptComponentApi, callName } from '../lib/component-api.mjs';
 import { symbolsIn, iconRefs, iconUsage } from '../lib/icon-source.mjs';
 import { fingerprint, markupClassSet, stripScripts, stripStyles } from '../lib/markup-source.mjs';
@@ -46,13 +46,7 @@ export function Chip({ size = 'md', label, icon }: ChipProps) { return children;
   assert.equal(api.slots.default, true);
 });
 
-test('source: nesting by selector or by tag / import', () => {
-  const uni = [{ name: 'Badge', selNorm: norm('.badge') }, { name: 'Icon', selNorm: norm('.icon') }, { name: 'Avatar', selNorm: norm('.avatar') }];
-  const used = usedComponents('import { Icon } from "./Icon";\n<div class="badge"><Icon /></div>', uni);
-  assert.deepEqual([...used].sort(), ['Badge', 'Icon']);
-});
 
-// ── Standard files ────────────────────────────────────────────────────────────
 test('api: Custom Elements Manifest attributes, fields, defaults, unions and slots', () => {
   const [c] = cemComponents({ modules: [{ path: 'src/ds-chip.ts', declarations: [{
     kind: 'class', name: 'DsChip', tagName: 'ds-chip', customElement: true,
@@ -281,7 +275,7 @@ test('nesting: rendered and source readings merge with confidence', () => {
 test('nesting: source reading uses the component file the API reader found', () => {
   const dir = makeFixture({ 'src/Card.tsx': "import { Badge } from './Badge';\nexport function Card() { return <div className=\"card\"><Badge /></div>; }\n", 'src/Badge.tsx': 'export function Badge() { return <i className="badge" />; }\n' });
   const reader = apiReaderFor(dir, {}, { classFor: (n) => '.' + n.toLowerCase() });
-  const s = sourceNesting([{ name: 'Card' }, { name: 'Badge' }], reader, (n) => '.' + n.toLowerCase());
+  const s = sourceNesting([{ name: 'Card' }, { name: 'Badge' }], reader, (n) => '.' + n.toLowerCase(), { ROOT: dir });
   assert.deepEqual([...s.Card], ['Badge']);
   assert.deepEqual([...s.Badge], []);
 });

@@ -84,6 +84,10 @@ A use is followed to the component it really is, never taken from the tag's name
 
 - **A tag no import names** (one registered once for the whole app) is counted by its name, as before.
 - **A use that cannot be followed** (a package not installed, an import that leads to no file, a component passed in from outside) is listed under `livesIn.unfollowed` with why. It is still counted by its name, so a gap never reads as no use.
+- **What it is made of.** `livesIn.holds` lists the system's components this one places, and `livesIn.inside` the ones that place it. Both are read from its own code the same way: by its tags and its imports, with a template in its own file. A browser's own `<button>`, a comment, a string or a name that only begins the same never counts.
+- **No code of its own.** A component written as CSS classes is read from its drawn markup, and one the code does not have from Figma. Where Figma nests a component and the code does not, it is listed under `livesIn.insideInFigma`.
+- **When its code cannot be read whole** (a template that is not there, an import that leads to no file), `livesIn.holdsUnread` says why, so a short list never reads as a complete one.
+- **One answer everywhere.** The control center, the text it publishes, Ask, the contracts, the catalog, `--query` and the MCP server all give this one.
 - **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
 
 ### Contracts of components that are gone
