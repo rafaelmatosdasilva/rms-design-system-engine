@@ -342,7 +342,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Says which layer each finding belongs to (a rule, guidance a model read, or taste), and what is left for the reviewer.
 - Names who may sign off each kind of change, from your config or your `CODEOWNERS`, and refuses anyone else.
 - Holds every component to one name and one set of values for one idea, in Figma and in the code, and answers a guessed prop name with the system's.
-- Finds an option of a component's prop that changes nothing, or draws exactly as another of its options, with the option it repeats, in Vue, React, Angular and Web Components alike.
+- Finds an option of a component's prop that changes nothing, draws exactly as another of its options, or was never given its styles (a danger button that draws an ordinary one), in Vue, React, Angular and Web Components alike.
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
@@ -423,6 +423,7 @@ What it reads, as rules:
 
 - **The framework and the files.** What a component is written in (a Vue file, a React one, a Lit or an Angular class), where its file sits (`src/components/<family>/`) and how the file is named.
 - **The props.** How each kind of prop is named (a yes/no, a choice of options, a text, a number), the word a yes/no begins or ends with (`is…`, `show…`), and how an option is written (`in-progress` or `inProgress`).
+- **Options that do something.** Each option of a prop has styles of its own. One left with none while most of its siblings have theirs is named with what a person gets for choosing it: the bare component, or the same as choosing nothing. One plain on purpose is left alone: Figma draws it as the bare component, or the prop's description says so ("quiet is the bare component"), in the code or in `contract.authored.json` (`propDescriptions`).
 - **What says what it is for.** A comment on each component and on each prop.
 - **The way to Figma.** Each component Figma has, joined to it by a Code Connect file, and each Figma property mapped to a prop or a slot.
 - **Stories that still hold.** Each value a component's stories and examples set is one its prop still takes: a story's args (`args: { size: 'xs' }`) and each call of the component written in a story or examples file (`<Button size="xs" />`), its literal values only. Both ways Storybook lays a story file out are read alike: the older one, where the file's own args are its `export default` and each story is an exported object, and the factory form Storybook now recommends, where the meta comes from `preview.meta({ … })` and each story from `meta.story({ … })`. A story builds whatever it sets, so a size the system dropped keeps showing in every story that used it, and everyone who copies the story copies it. This one is a rule from the first component with stories, not a habit most follow: every break is to fix, with its file, line and story, and `--construction-check` fails on it unless your team says no.

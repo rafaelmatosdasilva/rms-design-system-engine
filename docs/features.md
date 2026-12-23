@@ -112,7 +112,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Says which layer each finding belongs to (a rule, guidance a model read, or taste), and what is left for the reviewer.
 - Names who may sign off each kind of change, from your config or your `CODEOWNERS`, and refuses anyone else.
 - Holds every component to one name and one set of values for one idea, in Figma and in the code, and answers a guessed prop name with the system's.
-- Finds an option of a component's prop that changes nothing, or draws exactly as another of its options, with the option it repeats, in Vue, React, Angular and Web Components alike.
+- Finds an option of a component's prop that changes nothing, draws exactly as another of its options, or was never given its styles (a danger button that draws an ordinary one), in Vue, React, Angular and Web Components alike.
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
