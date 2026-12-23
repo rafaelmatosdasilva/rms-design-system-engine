@@ -6,24 +6,27 @@ name: Dependabot auto-merge
 # anything itself: GitHub merges when the required checks (the full suite among them) pass, and a red one holds it.
 on:
   pull_request:
-    types: [opened, reopened, synchronize]
+    # edited: Dependabot rewrites its own description when it rebases or moves a bump on, quotes and all.
+    types: [opened, reopened, synchronize, edited]
 
 permissions: read-all
 
 jobs:
   auto-merge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Dependabot quotes each package's release notes and commits, which name people, and a squash merge writes the
       # description into the commit message, so the privacy check refused the bump (lib/dependabot-body.mjs says why).
-      # Its own lines, what it bumps and to which version, are kept; editing the description re-runs that check.
+      # Its own lines, what it bumps and to which version, are kept. The edit starts no check, since GitHub starts no
+      # run from an edit made with GITHUB_TOKEN: the last step runs again a check that read the quotes and failed.
       - name: Keep Dependabot's own words in the description
         env:
           PR: ${{ github.event.pull_request.number }}
@@ -38,3 +41,11 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A privacy check that started before the trim read the quotes and failed (#1139 sat red on 23 December 2026). It
+      # reads the description as it is now, so run again it judges what will be merged (lib/privacy-again.mjs). One still going is left to privacy-again.yml.
+      - name: Run again a privacy check that read the description before it was trimmed
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node lib/privacy-again.mjs "$HEAD_SHA"

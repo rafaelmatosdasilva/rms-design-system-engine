@@ -4,19 +4,27 @@
 # every test passing; on 29 November the WSL job's apt could not reach Ubuntu's archive). A job that ran and failed is
 # a result and is never run again. Up to four attempts in all, the later ones after a pause (lib/unstarted.mjs): once
 # was not enough when GitHub was short of macOS machines for an evening (21 December 2026).
+#
+# Four were not enough on 23 December, and two pull requests sat red with no test failed. So the second job sweeps:
+# every half hour, and whenever a suite passes (GitHub's schedules can run hours late), it finds every open pull
+# request, and main, whose newest run is red for this alone, and runs its failed jobs again for as long as the pull
+# request is open, never while other jobs already wait for the same machines.
 name: rerun unstarted
 
 on:
   workflow_run:
     workflows: [Tests, Windows]
     types: [completed]
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   rerun:
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -33,3 +41,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node lib/unstarted.mjs "${{ github.event.workflow_run.id }}" "${{ github.event.workflow_run.run_attempt }}"
+
+  sweep:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: rerun-unstarted-sweep
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Run again what still never started, for as long as its pull request is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node lib/unstarted.mjs sweep
