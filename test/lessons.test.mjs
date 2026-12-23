@@ -85,7 +85,7 @@ test('a yes to a pairing writes neverCombineWith, and the edit check holds it fr
   // Before the yes, the check knows nothing of it.
   const page = '<CardTile>\n  <ButtonClock />\n</CardTile>';
   assert.deepEqual(editFindings(['  <ButtonClock />'], page, editTruth(d, {})).filter((f) => f.kind === 'nesting'), []);
-  const r = answerProposal(d, lesson.id, 'yes', { components: COMPONENTS, by: 'QA', at: T(3) });
+  const r = answerProposal(d, lesson.id, 'yes', { components: COMPONENTS, by: 'QA', at: T(3), except: 'a tile being edited' });
   assert.deepEqual(r.wrote, ['contract.authored.json']);
   const authored = JSON.parse(readFileSync(join(d, 'contract.authored.json'), 'utf8'));
   assert.deepEqual(authored.components.cardTile, { notes: 'kept as it was', neverCombineWith: ['buttonClock'] }, 'added beside what a person wrote, never over it');
@@ -98,7 +98,7 @@ test('a yes to a pairing writes neverCombineWith, and the edit check holds it fr
   // Where the project does not let the engine write its own files, the yes is kept and the guard is a task.
   const e = dir();
   recordLesson(e, { what: 'Put a buttonClock inside a cardTile', why: 'a tile holds one action' });
-  const blocked = answerProposal(e, 'L1', 'yes', { components: COMPONENTS, may: 'no' });
+  const blocked = answerProposal(e, 'L1', 'yes', { components: COMPONENTS, may: 'no', except: 'a tile being edited' });
   assert.deepEqual(blocked.wrote, []);
   assert.match(blocked.blocked, /writes\.engine/);
   assert.equal(existsSync(join(e, 'contract.authored.json')), false);
@@ -150,7 +150,7 @@ test('a line an agent wrote that somebody else changed is a correction to confir
   const c = takeCorrection(d, 1);
   const { lesson } = recordLesson(d, { what: 'Wrote padding: 16px on the card', why: 'spacing comes from the tokens', edit: { file: c.file, text: c.text, now: c.now } });
   assert.equal(pendingCorrections(d).length, 0);
-  answerProposal(d, lesson.id, 'yes', { at: T(5) });
+  answerProposal(d, lesson.id, 'yes', { at: T(5), except: 'a card in print' });
   // The agent writing the corrected line again is the lesson coming back.
   noteAgentEdit(d, { tool_name: 'Edit', tool_input: { file_path: file, old_string: 'x', new_string: 'y' } }, ['  <div class="card" style="padding: 16px">Hi</div>'], { now: T(6) });
   const l = lessonsView(d, { components: [] }).lessons.find((x) => x.id === lesson.id);
@@ -189,7 +189,7 @@ test('a page-review finding on three screens becomes a proposed rule; a judgemen
   noteReview(d, [{ place: 'Orders', kinds: ['primary'] }], { now: T(5) });
   assert.equal(proposedRules(d)[0].times, 4);
   // Answered yes, then found again: it came back, and the rule did not hold.
-  answerProposal(d, 'R-page-primary', 'yes', { at: T(6) });
+  answerProposal(d, 'R-page-primary', 'yes', { at: T(6), except: 'a comparison screen' });
   assert.deepEqual(proposedRules(d), [], 'answered, never proposed again');
   noteReview(d, [{ place: 'Orders', kinds: [] }], { now: T(7) });
   noteReview(d, [{ place: 'Orders', kinds: ['primary'] }], { now: T(8) });
@@ -213,15 +213,15 @@ test('an edit-check finding made in three edits becomes a proposed agent step; t
   const p = proposedRules(d);
   assert.deepEqual(p.map((x) => [x.id, x.form, x.times]), [['R-edit-colour', 'agent', 3]]);
   // A yes: a step the agent reads before it works, with every request and in the engine's section of its rules.
-  answerProposal(d, 'R-edit-colour', 'yes', { at: T(4) });
-  assert.deepEqual(agentSteps(d), [p[0].text]);
+  answerProposal(d, 'R-edit-colour', 'yes', { at: T(4), except: 'the logo' });
+  assert.deepEqual(agentSteps(d), [`${p[0].text} It does not hold in the logo.`]);
   assert.ok(rulesSection(agentSteps(d)).includes(`- ${p[0].text}`));
   writeFileSync(join(d, 'AGENTS.md'), '# Team notes\n');
   writeRules(d, 'AGENTS.md', { steps: agentSteps(d) });
   assert.match(readFileSync(join(d, 'AGENTS.md'), 'utf8'), /Learned in this project, each from a correction a person said yes to:\n\n- Write every colour/);
   // A guard of a lesson seen by the check is that lesson coming back, caught.
   recordLesson(d, { what: 'Used <Button tone="danger" variant="primary">', why: 'the safe action must be the primary one' });
-  answerProposal(d, 'L1', 'yes', { components: COMPONENTS, at: T(5) });
+  answerProposal(d, 'L1', 'yes', { components: COMPONENTS, at: T(5), except: 'a tile being edited' });
   noteEdit(d, 'd.vue', [{ line: 2, kind: 'lesson', lesson: 'L1', text: 'Button with tone="danger" and variant="primary" is what a lesson ruled out' }], { now: T(6) });
   const l = lessonsView(d, { components: COMPONENTS }).lessons.find((x) => x.id === 'L1');
   assert.match(backSaid(l), /a check \(contract\.authored\.json → guards\) held and caught it; the agent was not told before it wrote/);
@@ -257,7 +257,7 @@ test('the hooks: a lesson\'s answer is the person\'s, and the steps lessons beca
   const d = dir();
   writeFileSync(join(d, 'ds-config.json'), '{}');
   noteEdit(d, 'a.css', [1, 2, 3].map((i) => ({ text: `#00000${i} is not a design-system colour; use one of its colour tokens` })));
-  answerProposal(d, 'R-edit-colour', 'yes');
+  answerProposal(d, 'R-edit-colour', 'yes', { except: 'the logo' });
   const ctx = routePrompt({ prompt: '/rms-design-system-engine check the chip' }, { root: d, engineDir: ENGINE, cfg: {}, env: { PATH: process.env.PATH } });
   assert.match(ctx, /Learned in this project \(each a correction a person said yes to holding as a step; follow them\):\n- Write every colour as one of the system's colour tokens/);
 });
@@ -282,7 +282,9 @@ test('--lesson keeps a correction and proposes its guard; --lesson-answer yes wr
   assert.match(kept.stdout, /Lesson L1 kept/);
   assert.match(kept.stdout, /The strongest form that holds it: a check\. cardTile never contains buttonClock\./);
   assert.match(kept.stdout, /--lesson-answer L1 yes\|no/);
-  const yes = run('--lesson-answer', 'L1', 'yes', '--by', 'QA');
+  assert.match(kept.stdout, /It starts where it was said: in \w+/);
+  assert.match(run('--lesson-answer', 'L1', 'yes').stdout, /cannot be approved yet[\s\S]*--except/, 'a yes with no exception is refused');
+  const yes = run('--lesson-answer', 'L1', 'yes', '--except', 'a tile being edited', '--by', 'QA');
   assert.equal(yes.status, 0, yes.stdout + yes.stderr);
   assert.match(yes.stdout, /written into contract\.authored\.json/);
   assert.deepEqual(JSON.parse(readFileSync(join(d, 'contract.authored.json'), 'utf8')).components.cardTile.neverCombineWith, ['buttonClock']);

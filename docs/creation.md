@@ -867,6 +867,20 @@ When you correct what an AI made, the correction is usually said once, in a chat
 
 Answer with `--lesson-answer <id> yes` or `no`. `--rule "<sentence>"` gives a step or a rule in your own words. Only your answer writes anything: the hooks ask you first.
 
+**Each one says where it holds.** A rule with no place is followed where it should not be. So a yes needs two things, in your words:
+
+- **Where it holds** (`--where`, more than once for more places): a component, inside another component, a width ("below 600px"), a theme, a file or folder, a screen, a product, or `everywhere`. A lesson starts where it was said, so one about a component already has its place.
+- **The nearest case where it must not** (`--except`). A yes without it is refused, and the engine says what is missing.
+
+The edit check holds a guard only in its place, and leaves its exceptions. Where a place is something the code cannot show ("when a person is in a hurry"), the finding says to check the place first.
+
+- **Tried before you answer.** A guard is run on the screens and prototypes already built, and the proposal lists what it would have flagged.
+- **Two that disagree are caught.** A lesson that asks the opposite of one already kept for the same place, or of a decision, is not written. Both are shown side by side with who and when, and you choose: keep the new one (`--instead-of <id>`), keep the one kept, narrow one, or join them into one rule (`--join <id> --rule "<both>"`). A check the engine turns on by itself follows the same rule and stays a question.
+- **A one-off guards nothing.** `--lesson-answer <id> no --one-off` keeps it as the exception it was.
+- **A step for one place stays there.** Every agent is given it once the same case comes back, or when you widen it.
+- **Change its place later.** `--lesson-place <id> --where "<place>" --except "<case>"`. A new exception is added to the ones it has.
+- **Retired, never lost.** A lesson nothing matched for 180 days is offered for retirement. `--retire <id>` takes it out of use and keeps it, and `--retire <id> no` keeps it on. When the case of a retired one comes back, it is offered for a second look.
+
 **Write where a component goes yourself.** A composition rule needs no lesson first. In `contract.authored.json`, under the component:
 
 - `"neverCombineWith": ["Card"]`: it is never put inside a Card.

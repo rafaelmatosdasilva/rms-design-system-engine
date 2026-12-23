@@ -30,7 +30,7 @@ test('a proposal lists its evidence and the guard it would write', () => {
   assert.match(lines, /seen in: Orders \(2026-10-01\) · Cart \(2026-10-01\) · Profile \(2026-10-01\)/);
   assert.match(lines, /a written rule for the guidelines, in the intent layer/);
   // A yes keeps the evidence it was given on.
-  const r = answerProposal(d, 'R-page-primary', 'yes', { at: T(2) });
+  const r = answerProposal(d, 'R-page-primary', 'yes', { at: T(2), except: 'a comparison screen' });
   assert.equal(r.evidence.count, 3);
   assert.deepEqual(readLessonsFile(d).answers['R-page-primary'].evidence.wheres, ['Orders', 'Cart', 'Profile']);
   // A lesson rests on the correction itself.
@@ -106,7 +106,7 @@ test('with more cases, or a case of a new kind, it is proposed again and says wh
   assert.match(lines, /changed since: 1 more case since it was turned down/);
   assert.equal(lessonsView(d, { components: [] }).lessons.filter((l) => l.id === 'R-page-primary').length, 0, 'shown once, as a proposal');
   // A yes now keeps the no it answers.
-  answerProposal(d, 'R-page-primary', 'yes', { at: T(5) });
+  answerProposal(d, 'R-page-primary', 'yes', { at: T(5), except: 'a comparison screen' });
   assert.equal(readLessonsFile(d).answers['R-page-primary'].turnedDown.wouldAccept.need, 'more');
 
   // A new kind: a .tsx file beside cases in .vue files.

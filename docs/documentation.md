@@ -876,6 +876,11 @@ Each of these is a finding with the decision it is about, gives the same answer 
 - **A ruled-out option that is back.** An option, prop, component or token a standing decision ruled out that is back in Figma or the code.
 - **A ruled-out option written back in an edit.** An edit that writes a value or token back that a standing decision ruled out.
 - **A decision about something gone.** A standing decision about a component the system no longer has.
+- **A choice nobody follows.** A choice a standing decision made that Figma, the code or a product does not follow.
+- **Another token than the one chosen.** An edit that gives a component a token other than the one a standing decision chose for it.
+- **A reason that stopped being true.** A decision whose reason states a contrast, a size or a count of uses that is no longer true.
+- **Two decisions that contradict.** Two standing decisions about the same thing that contradict each other.
+- **A correction against another.** A correction about to be kept that asks the opposite of one already kept for the same place.
 - **A decision to look at again.** An answered proposal whose component changed since it was decided, marked to look at again.
 - **An option already ruled out, asked for.** A component asked about whose option a decision ruled out, shown that decision.
 - **A record edited in place.** An accepted decision record whose decision was edited in place after the first release.
@@ -990,6 +995,22 @@ A decision only shown on a page is overruled by the next edit that never opened 
 - **Precise before complete.** A name counts only as whole words of what was ruled out, and a word as common as `on` or `none` never on its own. A replaced decision rules nothing out.
 
 The audit says them under the log of decisions, and `rms-design-system-engine --decisions` after the list. Nothing is taken out or retired for you.
+
+### Still true, followed and without contradiction
+
+A decision can fail in other ways than an option coming back. Every run also asks three things of each decision in force, with no model:
+
+- **Is it followed?** A choice that names something the system has is held against Figma, the code and the products that use the system. The token chosen for a part, a default, a size, an option, or a component kept out of another: where one side does something else, the line says the decision, who made it, and what each side does now.
+- **Is its reason still true?** A reason often states a fact: "only 3.2:1", "its height is 24px", "no product uses it". Contrast, sizes and counts of uses are measured again, and one that stopped being true is said with the number then and the number now. The decision still stands until somebody decides again, and agents are told both.
+- **Does another decision say the opposite?** Two decisions in force on the same thing, one choosing what the other rules out or each choosing a different value, are shown side by side with who and when. An exception that says where it holds never contradicts the rule it leaves.
+
+How they read:
+
+- **Precise before complete.** Only what a component draws at rest is compared, never a state or an option of it. Each side is judged only where it can be read. Uses are counted in your products, never in a prototype.
+- **Never guessed.** A decision that names nothing the engine can check is counted as that, and its card says a person has to say whether it is followed.
+- **While an edit is made.** The [edit check](setup.md#every-ui-edit-is-checked-as-it-is-made) says it when an edit gives a component a token other than the one chosen for it.
+- **On the Decisions page.** A quiet line under the decision says what was found. Its card opens on what to do, with buttons to fix it, decide again or keep it as it is.
+- **Kept as it is, on purpose.** `--keep --match <its id> --reason "<why>"` records that somebody looked and decided to leave it, with who and when. It is open again when what was measured changes.
 
 ### Who decided
 
