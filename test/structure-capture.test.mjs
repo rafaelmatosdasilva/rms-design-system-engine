@@ -98,14 +98,19 @@ figma.connect(Chip, 'https://figma.com/design/k?node-id=12-34', { props: { tone:
   assert.deepEqual(p.propMap, { Tone: 'tone', Label: 'label' });
 });
 
-test('api: merge marks agreement verified, one source single-source, a disagreement uncertain', () => {
+test('api: merge marks agreement verified, one source single-source, and keeps the code\'s value where a generated file says another', () => {
   const m = mergeApiReadings([
     { source: 'custom-elements', props: { size: { options: ['sm', 'md'], default: 'md' }, tone: { default: 'info' } } },
     { source: 'text', props: { size: { options: ['md', 'sm'] }, tone: { default: 'warn' }, extra: {} }, slots: { named: ['icon'], default: false } },
   ]);
   assert.equal(m.props.size.confidence, 'verified');
-  assert.equal(m.props.tone.confidence, 'uncertain');
-  assert.deepEqual(m.props.tone.readings, { 'custom-elements': { default: 'info' }, text: { default: 'warn' } });
+  assert.equal(m.props.tone.default, 'warn');
+  assert.equal(m.props.tone.confidence, 'single-source');
+  assert.deepEqual(m.differs.map((d) => [d.fact, d.name, d.code, d.said, d.sure]), [['default', 'tone', 'warn', 'info', true]]);
+  // Two generated files that disagree, with no code to settle it, stay uncertain.
+  const two = mergeApiReadings([{ source: 'custom-elements', props: { tone: { default: 'info' } } }, { source: 'docgen', props: { tone: { default: 'warn' } } }]);
+  assert.equal(two.props.tone.confidence, 'uncertain');
+  assert.deepEqual(two.props.tone.readings, { 'custom-elements': { default: 'info' }, docgen: { default: 'warn' } });
   assert.equal(m.props.extra.confidence, 'single-source');
   assert.deepEqual(m.slots.named, ['icon']);
 });

@@ -342,7 +342,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Says which layer each finding belongs to (a rule, guidance a model read, or taste), and what is left for the reviewer.
 - Names who may sign off each kind of change, from your config or your `CODEOWNERS`, and refuses anyone else.
 - Holds every component to one name and one set of values for one idea, in Figma and in the code, and answers a guessed prop name with the system's.
-- Finds an option of a component's prop that changes nothing, or draws exactly as another of its options, with the option it repeats, in Vue, React, Angular and Web Components alike.
+- Finds an option of a component's prop that changes nothing, draws exactly as another of its options, or was never given its styles (a danger button that draws an ordinary one), in Vue, React, Angular and Web Components alike.
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
@@ -423,6 +423,7 @@ What it reads, as rules:
 
 - **The framework and the files.** What a component is written in (a Vue file, a React one, a Lit or an Angular class), where its file sits (`src/components/<family>/`) and how the file is named.
 - **The props.** How each kind of prop is named (a yes/no, a choice of options, a text, a number), the word a yes/no begins or ends with (`is…`, `show…`), and how an option is written (`in-progress` or `inProgress`).
+- **Options that do something.** Each option of a prop has styles of its own. One left with none while most of its siblings have theirs is named with what a person gets for choosing it: the bare component, or the same as choosing nothing. One plain on purpose is left alone: Figma draws it as the bare component, or the prop's description says so ("quiet is the bare component"), in the code or in `contract.authored.json` (`propDescriptions`).
 - **What says what it is for.** A comment on each component and on each prop.
 - **The way to Figma.** Each component Figma has, joined to it by a Code Connect file, and each Figma property mapped to a prop or a slot.
 - **Stories that still hold.** Each value a component's stories and examples set is one its prop still takes: a story's args (`args: { size: 'xs' }`) and each call of the component written in a story or examples file (`<Button size="xs" />`), its literal values only. Both ways Storybook lays a story file out are read alike: the older one, where the file's own args are its `export default` and each story is an exported object, and the factory form Storybook now recommends, where the meta comes from `preview.meta({ … })` and each story from `meta.story({ … })`. A story builds whatever it sets, so a size the system dropped keeps showing in every story that used it, and everyone who copies the story copies it. This one is a rule from the first component with stories, not a habit most follow: every break is to fix, with its file, line and story, and `--construction-check` fails on it unless your team says no.
@@ -572,7 +573,7 @@ A component only the code has is written to `handback/figma-to-build.md` with it
 
 What two or more products work around is the system asking for a change (`rms-design-system-engine --proposals`).
 
-- **Overrides in the code:** a rule of a product's own that styles a system component's class, or an inline style on its tag. A product's own class is not one, and neither is a custom property.
+- **Overrides in the code:** a rule of a product's own that styles a system component's class or its element (`acme-button`), or an inline style on its tag, read in Vue, React, Angular and Web Components alike, their styles written in a script included. A product's own class is not one, and neither is a custom property. A product may be a folder beside the system or an app inside its repository.
 - **Detaches in Figma:** a frame in a product's screen detached from a system component, read from the screens capture (`--figma-screens`).
 - When the same override (one component's one property) or the same detach repeats in two or more products, it becomes a proposal: what to change, where it was seen (file and line, or the screen) and the products that use the component, which the change would reach.
 - A person decides each one: `--proposal <id> --accept`, `--reject "<why>"` or `--research`, always with `--by "<who>"`. A rejection needs its reason.
@@ -582,6 +583,25 @@ What two or more products work around is the system asking for a change (`rms-de
 - The full check says in one line, under the drift check, how many are open, and in a second line how many components serve one product. The proposals are written to `handback/proposals.md`.
 
 **The components people go around, ranked.** A component that is imported and then overridden is adopted in name only, and nothing in the adoption figure shows it. The full check joins every way of going around a component into one ranking per component: the overrides above, the detaches above, a near-copy of its styles in a product, a component a product built beside it, and a wrapper that only changes how it looks (a product's own component whose template is the system's component with a class, a style or a style block of its own, and nothing it does itself). Each component says how many of the products that use it go around it, by which of these, what they change (the properties overridden or set, what a copy differs in: Figma keeps no diff of a detach), and its trend against the run a week or more earlier, kept run by run in `gone-around-history.json`. The ranking is written to `gone-around.json` and shown under the Products page's list. It directs the system's attention to the component whose option, slot or default the products reach for most. It ranks components, never product teams: a product is named only as the place a sign was seen. `"goneAround": false` turns it off.
+
+#### What the products ask of the system
+
+Three lists say what the system owes its products: the [requests](collaboration.md#requests) from prototypes and pages, the [proposals](#proposals-from-how-the-system-is-used), and the lines an [adoption plan](#a-products-way-onto-the-system) answers **Ask the system**. `rms-design-system-engine --needs` gathers them, one entry a need.
+
+- Each need says which products have it, whether it was seen in their design or their code, and in how many places.
+- The need most products share comes first, then the one with the most places. Decided needs come last.
+- Two lists are joined only on something the engine can name, and the entry says what it was:
+  - **A value:** the same colour, spacing, corner radius, font size or duration, however it is written. 13px of padding and a 13px corner are two needs.
+  - **An option:** the same property of the same component.
+  - **A detach:** the same component taken apart in the screens.
+  - **A token:** the same variable name.
+  - **A duplicate:** your tracker says one request repeats another.
+- An override joins a value only when every product that makes it sets that same value, and a request or a plan already asks for it.
+- Anything else stays apart. Words that only sound alike are never joined, and nobody is asked to settle it.
+- A product that has a need in too few places to ask for it is still named under it, once another product asks.
+- `--need "<id>" --decide out|product|for-now|system --by "<who>"` answers a need in all three lists at once, and answers whatever joins it later. Keeping one out needs `--why`, and accepting one for now needs `--look-again <date>`.
+- A decision on a request counts for its need. One on a proposal that only shares a need's value answers that proposal alone.
+- Decisions are kept in `design-system-engine-requests.json`, and agents are told them. The list is written to `.design-system-engine-out/handback/needs.md`.
 
 #### System health report
 
@@ -674,9 +694,10 @@ Ask for an adoption plan and the engine turns what it found about a product into
 
 - Every finding gets one of four answers, each with who acts:
   - **Use the system's**: the system has the token or component. The product's team switches.
-  - **Ask the system**: the system lacks it, such as a value used in three places with no token. The system's team answers, in Figma first and then in code.
+  - **Ask the system**: the system lacks it, such as a value used in three places with no token. The system's team answers, in Figma first and then in code. Once it has, the plan says its answer and no longer asks.
   - **Keep, with a reason**: a person decides it stays.
   - **Move up a version**: the product runs an older version.
+- Values are read from the product's style files and from the styles its scripts write, such as an Angular component's or a Lit component's.
 - Each item lists its places, file and line, and a size from how many places it touches (S, M or L).
 - The steps put what needs no decision first, so the product's count falls at once.
 - Each step ends on the engine check that goes quiet once it is done, such as the census listing no value a token says.
@@ -959,7 +980,12 @@ check, the control center, the playground, Code Connect drafts, contracts and st
 - **What it holds.** Lit's `<slot>`, and those its doc comment names (`@slot`). Angular's `<ng-content>`, named by the attribute its `select` asks for (`[icon]`, `[slot=icon]`), else its class (`.icon`). What a select rules out (`:not(…)`) never names it. An Angular template in its own file (`templateUrl`) is read too.
 - **Its class.** An Angular component's `host` class, else the first class its template's first element carries, a `<slot>` aside. Lit's `classMap({ menu: true, … })` gives the class it always sets. A class written with `${…}` is a modifier, never the component's name.
 - **Used by its tag.** A component another one puts in its template as a custom element (`<acme-icon-button>`) counts as used.
-- **A manifest first.** A system of Web Components that ships a Custom Elements Manifest is read from it, Lit or not, and from its files where it says nothing.
+- **The code first, a generated file for the rest.** A Custom Elements Manifest or a docgen report (`react-docgen`, `vue-docgen-api`) is written from the code, and goes out of date when the code changes.
+  - What a component takes comes from its code: each prop, its default, its options, its type, whether it is required, and its slots.
+  - The generated file fills what the code does not say: descriptions, events, and a component whose source is not in the repository.
+  - Each place the two disagree is listed, with both values and the file to generate again. The prop check, the contracts and the code capture all say it. It never fails a run.
+  - What the code could not be read for (a mixin, a base class or a type from another file) is kept from the generated file, and the run says why.
+  - A default its own type cannot hold (a yes or no whose default is a word) is listed too.
 - **A Web Component with no library.** A class of the platform's own elements (`extends HTMLElement`) that `customElements.define` names is a component too. Its props are the attributes it watches (`observedAttributes`), a yes or no where its accessor asks `hasAttribute`, and its public accessors. Its events, its slots and its tag are read as Lit's are, from what it writes into itself (`innerHTML`). It is drawn the way Lit's are, by your own Vite with no Lit needed, each watched attribute set by its own name, its class found by its tag where it exports none.
 - **In the codebase rules too.** A Lit component's styles are read where it keeps them, in its own file or in the module it imports them from (`./button.styles.js`). An Angular component's are read from its `styles` and from the files its `styleUrl` or `styleUrls` name, a `.css` its build compiles read from the `.scss` of the same name. A Web Component written without a library has its styles read from the `<style>` in the template it writes into its shadow root (`template.innerHTML`), where they stand. One with no styles at all is said to have none, since the page it sits in styles it. Where the styles reach the component's own element through `:host`, that element is the root: `:host([disabled])` and `:host(:hover)` are its states, `::slotted()` reaches inside it, and `::ng-deep` is looked through. Its parts are read from its template only, so the code around it is never taken for elements.
 - **Proven on real code.** A public Lit library of 58 components and a public Angular library of 77 were read this way: 42 and 67 of them with their class (the rest draw no element of their own), with their options, defaults, descriptions, events and slots.

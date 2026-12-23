@@ -176,7 +176,9 @@ test('in a built control center: Ask is in the search, and answers what people a
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const site = join(dir, '.design-system-engine-out', 'control-center');
   // Fjord's text twin beside harbor's, for the answers that read a component's own file.
-  for (const [rel, text] of machineFiles(FJORD)) if (rel !== 'llms.txt') writeFileSync(join(site, rel), text);
+  // One of them as an older engine wrote it, what it is built from under the heading it had then: answered the same.
+  const older = (rel, text) => (rel === 'c/summaryCard.md' ? text.replace('## What it is built from', '## What it is used in') : text);
+  for (const [rel, text] of machineFiles(FJORD)) if (rel !== 'llms.txt') writeFileSync(join(site, rel), older(rel, text));
   // Ask reads c/<name>.md, which a page opened from disk cannot fetch: served, as a team's published page is.
   const srv = await serve(site);
   const c = await launchChrome(chromePath);

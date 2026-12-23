@@ -22,7 +22,7 @@ import { join, dirname } from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { availableParallelism, homedir } from 'node:os';
-import { budget, tempDir } from './helpers.mjs';
+import { budget, tempDir, NO_NETWORK_GIT } from './helpers.mjs';
 import { axeCachePath } from '../lib/a11y-check.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -65,7 +65,7 @@ if (existsSync(axeCachePath(homedir()))) { mkdirSync(dirname(axeCachePath(HOME))
 const runOne = (command) => new Promise((done) => {
   const dir = tempDir('cmd-run-');
   cpSync(DEMO, dir, { recursive: true });
-  execFile(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...command.split(' ').filter(Boolean)], { cwd: dir, encoding: 'utf8', timeout: budget(90000), maxBuffer: 1 << 26, env: { ...process.env, HOME, DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none' } },
+  execFile(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...command.split(' ').filter(Boolean)], { cwd: dir, encoding: 'utf8', timeout: budget(90000), maxBuffer: 1 << 26, env: { ...process.env, HOME, DESIGN_SYSTEM_ENGINE_FIGMA_CLI: 'none', ...NO_NETWORK_GIT } },
     (err, stdout, stderr) => done({ command, out: `${stdout ?? ''}${stderr ?? ''}`, timedOut: err?.killed === true }));
 });
 

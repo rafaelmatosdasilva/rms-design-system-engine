@@ -49,6 +49,23 @@ test('DTCG 2025.10: a token is read as a type it has, a reference names a token,
     ['export-format', 'color.brand'], ['export-broken-ref', 'color.link'], ['export-format', 'space.s'], ['export-format', 'flag']]);
 });
 
+test('a stylesheet that holds the words of a reference, in a rule or a map, is said, and so is a token left out for one', () => {
+  const at = (v, modes) => ({ $type: 'color', $value: v, ...(modes ? { $extensions: { 'com.rms.design-system-engine': { collection: 'Theme', modes } } } : {}) });
+  const tokens = { Color: { 'Text Default': at('#111111'), 'text-default': at('#ff0000', { Light: '#ff0000', Dark: '#ff8888' }), action: at('{Color.text-default}') } };
+  const made = filesFor(['css', 'scss'], tokens).files, says = (files) => exportFindings(tokens, files).filter((f) => f.token !== 'Color.text-default').map((f) => [f.kind, f.file, f.token]);
+  assert.deepEqual(says(made), []);
+  // The files as they were once written: the reference's words where its value belongs.
+  const words = made.map((f) => ({ ...f, text: f.text.replace(/color-action: #ff0000/g, 'color-action: "{Color.text-default}"') }));
+  assert.deepEqual(says(words).filter(([kind]) => kind === 'export-broken-ref'), [['export-broken-ref', 'tokens.css', '--color-action'], ['export-broken-ref', '_tokens.scss', '$color-action'], ['export-broken-ref', '_tokens.scss', 'color-action']]);
+  assert.ok(!says(words).some(([kind, file]) => kind === 'export-lost' && file === 'tokens.css'), 'the braces in the words hide no other token of the file');
+  // A mode's value lost or changed, in the block and in the map.
+  const other = made.map((f) => ({ ...f, text: f.text.replace(/#ff8888/g, '#123456') }));
+  assert.deepEqual(says(other), [['export-changed', 'tokens.css', 'Color.action'], ['export-changed', '_tokens.scss', 'Color.action']]);
+  tokens.Color.lost = at('{Color.gone}');
+  const left = exportFindings(tokens, filesFor(['css', 'scss'], tokens).files).filter((f) => f.token === 'Color.lost');
+  assert.deepEqual(left.map((f) => [f.kind, f.says]), Array(2).fill(['export-broken-ref', 'has no variable: it refers to {Color.gone}, which is no token of the file']));
+});
+
 test('a colour in a newer space is written as one a browser reads, and one that is not is said', () => {
   const tokens = { color: { $type: 'color', brand: { $value: { colorSpace: 'oklch', components: [0.6, 0.2, 40] } }, sky: { $value: { colorSpace: 'hsl', components: [210, 50, 'none'], alpha: 0.5 } } } };
   const files = filesFor(['css', 'scss'], tokens, { name: 'Acme DS' }).files;

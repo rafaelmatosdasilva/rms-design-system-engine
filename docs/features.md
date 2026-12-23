@@ -112,7 +112,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Says which layer each finding belongs to (a rule, guidance a model read, or taste), and what is left for the reviewer.
 - Names who may sign off each kind of change, from your config or your `CODEOWNERS`, and refuses anyone else.
 - Holds every component to one name and one set of values for one idea, in Figma and in the code, and answers a guessed prop name with the system's.
-- Finds an option of a component's prop that changes nothing, or draws exactly as another of its options, with the option it repeats, in Vue, React, Angular and Web Components alike.
+- Finds an option of a component's prop that changes nothing, draws exactly as another of its options, or was never given its styles (a danger button that draws an ordinary one), in Vue, React, Angular and Web Components alike.
 - Checks that each state uses the system's state token, in every mode, in Figma, in the code and as an agent edits.
 - Names the token for each value written by hand (the exact one, else the nearest), and writes the fix for you to apply, in the code and in Figma.
 - Spots a product screen or an AI edit that builds its own copy of a system component.
@@ -162,6 +162,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine does the engine flag tokens nothing uses, or near duplicates?` | A short, plain answer for each, from what the engine keeps written down: what is checked, what is left alone, whether it fails a check or is only advice, and the page that says it in full |
 | `/rms-design-system-engine write the generated UI to ui.json and check it against the design system` | Each component, prop or value the generated UI uses that your system does not have |
 | `/rms-design-system-engine what do our products keep working around?` | Each override or detach that repeats in two or more products, drafted as a proposal with where it was seen and what it would reach, for a person to accept, reject or send to research |
+| `/rms-design-system-engine what do our products need from the design system?` | Everything your products ask of the system in one list, from the requests, the shared workarounds and the adoption plans: each need once, with the products that have it, whether it is in their design or their code and in how many places, the one most products share first. A decision on a need answers it everywhere |
 | `/rms-design-system-engine how healthy is our design system?` | An answer to each of sixteen questions (is the data current, do Figma and the code agree, is each component explained, do the corrections you make stay fixed, do agents build with it well and more), with its evidence, the command for any it could not answer, and what changed since the last report |
 | `/rms-design-system-engine how is shop doing?` | The shop product's own health: nine questions (built from the system, pages in order, pages drawn whole, other hosts, accessibility, tests, release, page weight, measuring), each with its evidence and what was not seen |
 | `/rms-design-system-engine draw shop's screens from the system` | Each of shop's built pages drawn from the system's components, each region's parts marked the system's, the product's own or a stand-in, and the screens that drifted since last time |

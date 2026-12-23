@@ -82,6 +82,10 @@ export function sweepTempRoots(base = tmpdir()) {
   return swept;
 }
 
+// Git with no way out, for a test that must answer the same with no network: every transport refused at once, whatever
+// the remote is, so nothing waits on a server. What git reads on this computer still works.
+export const NO_NETWORK_GIT = { GIT_ALLOW_PROTOCOL: 'none' };
+
 export function tempDir(prefix = 'tmp-') {
   if (!tempRoot) {
     const base = tmpdir();

@@ -50,6 +50,13 @@ export function fjordQuestions(D) {
     ['How do I make the actionButton full width?', { lead: /fullWidth/ }],
     ['Is there a loading state for the actionButton?', { lead: /no prop for a loading state/ }],
     ['dataGrid events', { lead: new RegExp(byName.dataGrid.api.events.join('.*')) }],
+    // What it is built from and what is built from it: two answers, never one for the other
+    ['What is dataGrid built from?', { comp: ['dataGrid'], lead: new RegExp(`dataGrid is built from ${byName.dataGrid.uses.length} of`), has: new RegExp(byName.dataGrid.uses.join('.*')) }],
+    ['What is summaryCard built from?', { lead: new RegExp(`summaryCard is built from ${byName.summaryCard.uses.length} of`), has: new RegExp(byName.summaryCard.uses.join('.*')) }],
+    ['What is actionButton built from?', { lead: /actionButton is built from none/ }],
+    ['Where is actionButton used?', { comp: ['actionButton'], lead: new RegExp(`\\b${byName.actionButton.usage.length} products? uses? actionButton`), not: /is built from/ }],
+    ['Which components are built from actionButton?', { lead: new RegExp(`${mostUsedBy.actionButton} components? of the system`), has: /dataGrid/, not: /is built from/ }],
+    ['What is built from searchField?', { lead: /1 component of the system/, has: /dataGrid/ }],
     ['Where is actionButton in Figma?', { lead: /actionButton is in the Figma library/ }],
     ['Where is actionButton in the code?', { lead: /actionButton is in src.components/ }],
     ['Common mistakes with summaryCard', { lead: /mistakes/ }],
