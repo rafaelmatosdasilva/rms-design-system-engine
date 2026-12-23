@@ -455,6 +455,50 @@ var pgSelN = 0;
     var state = {};
     function byDefault(p) { return p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : String(p.default)); }
     props.forEach(function (p) { state[p.label] = byDefault(p); });
+    // What a person puts in it: an icon of the system's, a slot's content (playground-controls.mjs). Kept apart from the
+    // props' values, which Figma and the code compare. Nothing chosen: as the component is drawn.
+    var fills = c.fills || [], put = {}, kept = null;   // kept: the choices set aside while a check reads the drawing (sec._play)
+    fills.forEach(function (f) { put[f.label] = ''; });
+    function fillChoices(f) {
+      if (f.kind === 'icon') return [{ v: '', name: 'As drawn' }].concat((DATA.icons || []).map(function (id) { return { v: id, name: id, icon: id }; }));
+      var can = COMPONENTS.filter(function (x) { return x.name !== c.name && x.markup && !(x.uses || []).some(function (u) { return (u.name || u) === c.name; }); }).map(function (x) { return x.name; });
+      var liked = (f.preferred || []).filter(function (n) { return can.indexOf(n) >= 0; });
+      return [{ v: '', name: 'As drawn' }, { v: 'empty', name: 'Empty' }, { v: 'text', name: 'Sample text' }]
+        .concat((f.only && liked.length ? liked : liked.concat(can.filter(function (n) { return liked.indexOf(n) < 0; }))).map(function (n) { return { v: 'c:' + n, name: n }; }));
+    }
+    // The nodes a choice puts in a slot.
+    function fillNodes(f, v) {
+      if (f.kind === 'icon') return [iconNode(v)];
+      if (v === 'empty') return [];
+      // A named slot of a custom element or an Angular component takes an element marked for it, never bare words.
+      if (v === 'text') { if (c.api && (f.slot === 'default' || /^(jsx|vue)$/.test(c.api.syntax))) return [document.createTextNode('Sample text')]; var s = document.createElement('span'); s.textContent = 'Sample text'; return [s]; }
+      var el = specimenOf(v.slice(2)); return el ? [el] : [];
+    }
+    function applyFills(e) {
+      fills.forEach(function (f) {
+        var v = put[f.label]; if (!v) return;
+        if (f.slot) { fillSlot(c, e, f.slot, fillNodes(f, v)); return; }
+        if (f.prop) { Array.prototype.some.call(e.querySelectorAll('use'), function (u) { if ((u.getAttribute('href') || u.getAttribute('xlink:href')) !== '#' + f.was) return false; u.setAttribute('href', '#' + v); return true; }); return; }
+        // Drawn from its own markup: the part that holds it, else the component's own icon or its content.
+        var at = f.part ? partsOf(e, f.part).filter(function (k) { return k !== e; })[0] : e;
+        if (!at) return;
+        if (f.kind === 'icon') {
+          var svg = /^svg$/i.test(at.tagName) ? at : f.part ? at.querySelector('svg') : Array.prototype.filter.call(at.querySelectorAll('svg'), function (k) { return !inOther(e, k, 'svg'); })[0];
+          if (!svg) { at.appendChild(iconNode(v)); return; }
+          var use = svg.querySelector('use');
+          if (use) { use.removeAttribute('xlink:href'); use.setAttribute('href', '#' + v); }
+          else { svg.innerHTML = ''; svg.appendChild(iconNode(v).firstChild); }
+          return;
+        }
+        var row = SLOTS.filter(function (r) { return low(r.figma.name) === low(f.label); })[0], own = row && /^[.#]/.test(row.code.name) && row.code.name;
+        if (own) { try { at = e.matches(own) ? e : e.querySelector(own) || at; } catch (x) { /* not a selector */ } }
+        // Straight inside the component: what is there and is no part of its own goes, the new content in its place.
+        var old = f.part || own ? Array.prototype.slice.call(at.childNodes) : slotKids(at);
+        var next = old.length ? old[old.length - 1].nextSibling : null;
+        old.forEach(function (k) { k.remove(); });
+        fillNodes(f, v).forEach(function (k) { at.insertBefore(k, next); });
+      });
+    }
     // A link to the variant shown: the props set away from their defaults and the width, read when it opens, so a
     // shared link opens exactly that variant. A value the component does not have is left at its default.
     function fromLink(q) {
@@ -466,12 +510,14 @@ var pgSelN = 0;
         else state[p.label] = v;
         any = true;
       });
+      fills.forEach(function (f) { if (q.has(f.label) && fillChoices(f).some(function (o) { return o.v === q.get(f.label); })) { put[f.label] = q.get(f.label); any = true; } });
       if (q.has('width') && WIDTHS.some(function (w) { return w[0] === q.get('width'); })) { WIDTH = q.get('width'); any = true; }
       else if (/^\d{2,4}$/.test(q.get('width') || '')) { WIDTH = 'custom'; CUSTOM_W[2] = +q.get('width'); any = true; }   // a width dragged to, in pixels
       return any;
     }
     function linkFor() {
       var q = props.filter(function (p) { return state[p.label] !== byDefault(p); }).map(function (p) { return encodeURIComponent(p.label) + '=' + encodeURIComponent(String(state[p.label])); });
+      fills.forEach(function (f) { if (put[f.label]) q.push(encodeURIComponent(f.label) + '=' + encodeURIComponent(put[f.label])); });
       if (WIDTH !== 'fit') q.push('width=' + (WIDTH === 'custom' ? CUSTOM_W[2] : WIDTH));
       // The props set are the Playground's: only its address carries them; another area's address is the area alone.
       var onPlay = !areaNow || areaNow === 'play';
@@ -646,7 +692,7 @@ var pgSelN = 0;
         queued = false;
         if (props && props.offsetParent) {
           var most = 0;
-          Array.prototype.forEach.call(props.querySelectorAll('.pg-props-head > span:first-child, .pg-controls > .pg-ctl > .pg-ctl-label'), function (l) { most = Math.max(most, textW(l)); });
+          Array.prototype.forEach.call(props.querySelectorAll('.pg-props-head > span:first-child, .pg-controls > .pg-ctl > .pg-ctl-label'), function (l) { var why = l.querySelector('.cc-mx-why'); most = Math.max(most, why ? why.getBoundingClientRect().width : textW(l)); });   // beside its "i", never with the words of its bubble
           if (most) props.style.setProperty('--pg-name-fit', Math.ceil(most) + 'px');
         }
         // The tokens' first column: its words and the cell's own room on both sides.
@@ -1073,7 +1119,9 @@ var pgSelN = 0;
     // each value as the code spells it; a prop the code requires and the playground does not set is written with …),
     // else the HTML the preview draws. Copied by the system's own button.
     var codeEl = sec.querySelector('.pg-code code'), copyBtn = sec.querySelector('.pg-code [data-copy]'), copySaid = sec.querySelector('.pg-code [role="status"]');
-    function showCode(e) { codeEl.innerHTML = codeColours(c.api && c.api.tag ? callCode(c, props, state) : htmlCode(e)); }
+    function showCode(e) { codeEl.innerHTML = codeColours(c.api && c.api.tag ? callCode(c, props, state, putNow()) : htmlCode(e)); }
+    // What is put in it now, for its code: each fill's place in the code with what a product writes there.
+    function putNow() { return fills.filter(function (f) { return put[f.label]; }).map(function (f) { return { f: f, v: put[f.label], nodes: f.prop ? [] : fillNodes(f, put[f.label]) }; }); }
     copyBtn.addEventListener('click', function () { copyText(codeEl.textContent, copyBtn, copySaid); });
     Array.prototype.forEach.call(sec.querySelectorAll('[data-copy-text]'), function (b) { b.addEventListener('click', function () { copyText(b.getAttribute('data-copy-text'), b, b.parentNode.querySelector('[role="status"]')); }); });
     Array.prototype.forEach.call(sec.querySelectorAll('[data-download]'), function (b) { b.addEventListener('click', function () { download(b.getAttribute('data-download')); }); });
@@ -2283,8 +2331,9 @@ var pgSelN = 0;
       Array.prototype.forEach.call(sec.querySelectorAll('.pg-preview-col > :is(.pg-wsize, .pg-anat-dim, .pg-stage-bar, .pg-stage-corner, .pg-zoom)'), function (n) { n.setAttribute('data-cc-scheme', stageSch); });
       var used = !drawingVariants && !probing && !checking && cur && preview.contains(cur) ? usedState(cur) : null;
       preview.innerHTML = '';
-      var e = baseElement(c, renderFor(c, state));
+      var drawn = drawFor(c, state), e = baseElement(c, drawn.markup);
       preview.appendChild(e);
+      sayMix(!!drawn.added);
       // A component that takes its width from where it is placed (a divider line) draws nothing in a centred stage:
       // it gets the stage's width, as it would in a product's row.
       if (!e.children.length && !e.textContent.trim() && e.getBoundingClientRect().width < 1) e.style.width = '100%';
@@ -2343,6 +2392,7 @@ var pgSelN = 0;
           written.push(leaf); leaves[p.label] = leaf;
         }
       });
+      applyFills(e);
       // A control the instance named by aria-label (an icon-only button in a product) that the props now give visible
       // words: its words name it, as voice control expects (WCAG 2.5.3), so the old name goes.
       [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
@@ -2365,7 +2415,7 @@ var pgSelN = 0;
     // fullWidth on) is disabled while that one is not: nothing it sets would show. Its tooltip says what it waits for.
     function dependents() {
       Array.prototype.forEach.call(controlsEl ? controlsEl.children : [], function (k) {
-        var p = k._prop; if (!p || !(p.onlyWith || []).length) return;
+        var p = k._prop || k._fill; if (!p || !(p.onlyWith || []).length) return;
         var met = p.onlyWith.every(function (w) { var v = state[w.label]; return (v === true || String(v).toLowerCase() === 'true') === !!w.on; });
         k.classList.toggle('is-off', !met);
         Array.prototype.forEach.call(k.querySelectorAll('input, select, textarea, button:not(.cc-btn--info)'), function (x) { x.disabled = !met; });
@@ -2427,19 +2477,24 @@ var pgSelN = 0;
       }
       if (place && !slotPlaceSeen) { slotPlaceSeen = true; slotsShow(true); }
     }
-    function drawSlots() {
-      if (!SLOTS || !SLOTS.length || !cur) return;
-      // The parts that are not the slot's content: the slots the code gives a part of their own, and the parts the
-      // controls show, hide or fill (a title, an icon).
+    // The parts that are not the slot's content: the slots the code gives a part of their own, and the parts the
+    // controls show, hide or fill (a title, an icon). What is left inside the component is what the slot holds.
+    function slotKids(el) {
       var partSel = SLOTS.filter(function (r) { return /^[.#]/.test(r.code.name); }).map(function (r) { return r.code.name; })
         .concat((c.controls || []).map(function (k) { return k.part; }).filter(function (sel) { return sel && /^[.#[]/.test(sel); }));
+      return Array.prototype.filter.call(el.children, function (k) { return !partSel.some(function (sel) { try { return k.matches(sel) || partsOf(el, sel).some(function (p) { return k.contains(p); }); } catch (e) { return false; } }); });
+    }
+    function drawSlots() {
+      if (!SLOTS || !SLOTS.length || !cur || kept) return;   // read for a check: the component alone, no slot marked
       SLOTS.forEach(function (r) {
         var own = /^[.#]/.test(r.code.name), els = [];
         try { els = own ? (cur.matches(r.code.name) ? [cur] : []).concat(Array.prototype.slice.call(cur.querySelectorAll(r.code.name))) : [cur]; } catch (e) { return; }
+        // Filled with what the person chose: that shows as it is, the slot marked around it.
+        var filled = fills.some(function (f) { return put[f.label] && put[f.label] !== 'empty' && f.kind !== 'icon' && (f.slot ? f.slot === r.code.name : low(f.label) === low(r.figma.name)); });
         els.forEach(function (el) {
-          if (el !== cur) { el.classList.add('pg-slot-area'); el.setAttribute('data-slot', slotName(r)); slotButton(true); return; }
+          if (el !== cur) { el.classList.add('pg-slot-area'); el.classList.toggle('pg-slot-filled', filled); el.setAttribute('data-slot', slotName(r)); slotButton(true); return; }
           if (el.querySelector(':scope > .pg-slot-fill')) return;
-          var kids = Array.prototype.filter.call(el.children, function (k) { return !partSel.some(function (sel) { try { return k.matches(sel) || partsOf(el, sel).some(function (p) { return k.contains(p); }); } catch (e) { return false; } }); });
+          var kids = slotKids(el);
           var rs = kids.map(function (k) { return k.getBoundingClientRect(); }).filter(function (q) { return q.width || q.height; });
           var w = rs.length ? Math.max.apply(null, rs.map(function (q) { return q.right; })) - Math.min.apply(null, rs.map(function (q) { return q.left; })) : 0;
           var h = rs.length ? Math.max.apply(null, rs.map(function (q) { return q.bottom; })) - Math.min.apply(null, rs.map(function (q) { return q.top; })) : 0;
@@ -2450,7 +2505,7 @@ var pgSelN = 0;
           // seen only in Inspect (its CSS), never in the flow, and it follows the content when the stage reflows.
           if (rs.length) {
             if (getComputedStyle(el).position === 'static') el.classList.add('pg-slot-host');
-            fill.classList.add('pg-slot-over');
+            fill.classList.add('pg-slot-over'); fill.classList.toggle('pg-slot-filled', filled);
             fill.setAttribute('data-kids', kids.map(function (k) { return Array.prototype.indexOf.call(el.children, k); }).join(','));
             el.appendChild(fill); placeSlot(fill);
             if (window.ResizeObserver) new ResizeObserver(function () { placeSlot(fill); }).observe(el);
@@ -2472,6 +2527,15 @@ var pgSelN = 0;
     // Every change in the Playground passes here (a control, a text typed, the component used in the preview), so the
     // anatomy is drawn again from it, once a frame.
     var anatQueued = false;
+    // A mix of options the component did not draw itself (more than two at once, or a pair past what a build draws): the
+    // page puts it together from each option's own drawing, and says so under the controls.
+    var mixEl = null;
+    function sayMix(added) {
+      if (drawingVariants || probing || checking) return;
+      if (!mixEl) { if (!added || !controlsEl) return; mixEl = document.createElement('p'); mixEl.className = 'pg-ctl-none pg-mix'; mixEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(mixEl, controlsEl.nextSibling); }
+      mixEl.textContent = added ? 'This mix is put together from each option\'s own drawing. The component was not drawn with all of them at once.' : '';
+      mixEl.hidden = !added;
+    }
     function inspect(e) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;
@@ -2515,11 +2579,7 @@ var pgSelN = 0;
       // An icon prop's part is an icon, whatever the selector names it by (.icon-left).
       if (tag === 'svg' || (!/^[a-z]/i.test(simple) && /icon|glyph|symbol/i.test(simple + ' ' + (p.label || '')))) {
         var id = (DATA.icons || [])[0]; if (!id) return;
-        var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), use = document.createElementNS(ns, 'use');
-        var size = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cc-icon'), 10) || 16;
-        svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
-        classes.forEach(function (k) { svg.classList.add(k); });
-        use.setAttribute('href', '#' + id); svg.appendChild(use); e.insertBefore(svg, e.firstChild); return;
+        e.insertBefore(iconNode(id, classes), e.firstChild); return;
       }
       var el = document.createElement(tag);
       classes.forEach(function (k) { el.classList.add(k); });
@@ -2831,6 +2891,38 @@ var pgSelN = 0;
       setTimeout(function () { setTimeout(refresh, 400); }, playTime(src));
     }); });
     sec._refresh = refresh;
+    // An option the page cannot set by itself: one the code does not build, a live state such as :hover.
+    var optionOff = function (o) { return !!(o.unbuilt || (o.live && !o.state && !(o.add || []).length && !Object.keys(o.attrs || {}).length)); };
+    var onOff = function (p) { return !p.on && !p.off && !p.part && !renderedWith(c, p, true); };
+    // What the build asks of the Playground as it checks it (playground-drawn.mjs): some of its props set, what goes in its
+    // slots, and the drawing and its code read back. Nothing is written in the address, and the person's choices come back.
+    var asOpens = function (p) { return byDefault(p); };
+    sec._play = {
+      c: c, props: props, fills: fills, choices: fillChoices, start: asOpens,
+      off: function (p) { return p.type === 'VARIANT' ? (p.options || []).filter(optionOff).map(function (o) { return String(o.label); }) : p.type === 'BOOLEAN' && onOff(p) ? ['true'] : []; },
+      at: function (set, filled) {
+        if (!kept) { kept = { state: {}, put: {} }; Object.keys(state).forEach(function (k) { kept.state[k] = state[k]; }); fills.forEach(function (f) { kept.put[f.label] = put[f.label]; }); }
+        probing = true;
+        props.forEach(function (p) { state[p.label] = set && p.label in set ? set[p.label] : asOpens(p); });
+        fills.forEach(function (f) { put[f.label] = (filled || {})[f.label] || ''; });
+        refresh();
+        var tag = !!(c.api && c.api.tag);
+        return { el: cur, tag: tag, syntax: tag ? (c.api.framework === 'lit' ? 'lit' : c.api.syntax) : 'html', code: tag ? callCode(c, props, state, putNow()) : htmlCode(cur) };
+      },
+      back: function () { if (kept) { Object.keys(kept.state).forEach(function (k) { state[k] = kept.state[k]; }); fills.forEach(function (f) { put[f.label] = kept.put[f.label]; }); } kept = null; probing = false; refresh(); }
+    };
+    // Every prop with options: the page's own select (customSelect), as the Theme one, so it can hold many (the owner's,
+    // 1 December 2026); an option the page cannot draw listed but disabled, its title saying why.
+    function selectRow(ctl, label, opts, now, choose) {
+      var lid = 'pg-p-' + (++pgSelN);
+      ctl.innerHTML = label.replace('class="pg-ctl-label"', 'class="pg-ctl-label" id="' + lid + '"') + '<div class="cc-select-wrap"><select id="' + lid + '-s" hidden>' + opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.icon ? ' data-icon="' + esc(o.icon) + '"' : '') + (o.off ? ' disabled title="' + esc(o.off) + '"' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></div>';
+      var sel = ctl.querySelector('select'), sApi = null;
+      var sync = function () { sel.value = now(); if (sApi) sApi.sync(); };
+      sel.addEventListener('change', function () { choose(sel.value); });
+      ctl._sApi = function () { return sApi; };
+      setTimeout(function () { sApi = customSelect(sel, lid); offs.push(pinList(sel.parentElement) || function () {}); sync(); dependents(); }, 0);
+      return sync;
+    }
     // Every control is one segmented control showing the actual value: a boolean as false/true, a variant by its
     // option names, a text prop as a field. An option the page cannot show (a live state such as :hover, or a
     // markup-only switch) is offered but disabled.
@@ -2865,8 +2957,8 @@ var pgSelN = 0;
         // editable, so a field never seems to do nothing.
         if (!textLands(p)) { field.disabled = true; field.title = 'No part in the code holds this text yet'; }
       } else {
-        var opts = p.type === 'VARIANT' ? (p.options || []).map(function (o) { return { v: o.label, off: o.unbuilt || (o.live && !o.state && !(o.add || []).length && !Object.keys(o.attrs || {}).length), unbuilt: o.unbuilt }; })
-          : [{ v: 'false' }, { v: 'true', off: !p.on && !p.off && !p.part && !renderedWith(c, p, true), drawn: p.part && !hasPart(c, p.part) }];   // a part no instance holds is drawn from the code's CSS
+        var opts = p.type === 'VARIANT' ? (p.options || []).map(function (o) { return { v: o.label, off: optionOff(o), unbuilt: o.unbuilt }; })
+          : [{ v: 'false' }, { v: 'true', off: onOff(p), drawn: p.part && !hasPart(c, p.part) }];   // a part no instance holds is drawn from the code's CSS
         var titleOf = function (o) { return o.drawn ? 'No instance in the products has this part: drawn from the code\'s own CSS for it' : o.unbuilt ? 'Figma has this option, but the code does not build it yet' : o.off ? 'Shown live, not as a style the page can set' : '' ; };
         var choose = function (v) { var next = p.type === 'VARIANT' ? v : v === 'true'; if (next === state[p.label]) return; state[p.label] = next; sync(); refresh(); };
         var sync;
@@ -2878,33 +2970,41 @@ var pgSelN = 0;
           sync = function () { sw.setAttribute('aria-checked', String(state[p.label]) === 'true' ? 'true' : 'false'); };
           sw.addEventListener('click', function () { if (sw.disabled) return; choose(String(state[p.label]) === 'true' ? 'false' : 'true'); });
         } else {
-          // Every prop with options: the page's own select (customSelect), as the Theme one, so it can hold many (the owner's,
-          // 1 December 2026); an option the page cannot draw listed but disabled.
-          var lid = 'pg-p-' + (++pgSelN);
-          ctl.innerHTML = label.replace('class="pg-ctl-label"', 'class="pg-ctl-label" id="' + lid + '"') + '<div class="cc-select-wrap"><select id="' + lid + '-s" hidden>' + opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.off ? ' disabled title="' + esc(titleOf(o)) + '"' : '') + '>' + esc(o.v) + '</option>'; }).join('') + '</select></div>';
-          var sel = ctl.querySelector('select'), sApi = null;
-          sync = function () { sel.value = String(state[p.label]); if (sApi) sApi.sync(); };
-          sel.addEventListener('change', function () { choose(sel.value); });
-          ctl._sApi = function () { return sApi; };
-          setTimeout(function () { sApi = customSelect(sel, lid); offs.push(pinList(sel.parentElement) || function () {}); sync(); dependents(); }, 0);
+          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: o.v, off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
         }
         syncs[p.label] = sync;
         sync();
       }
       controlsEl.appendChild(ctl);
     });
+    // An icon chosen from the system's, a slot filled with sample text or one of the system's components.
+    fills.forEach(function (f) {
+      var ctl = document.createElement('div'); ctl.className = 'pg-ctl'; if (f.at != null) ctl.dataset.at = f.at;
+      if (f.show) ctl._fill = { onlyWith: [{ label: f.show, on: true }] };
+      var tip = [f.fromCode ? 'Only the code has this. Figma doesn\'t yet' : '', f.kind === 'icon' ? 'Any of the system\'s icons' : f.only ? 'What Figma says may go here' : 'Sample text or a component of the system', f.show ? 'Applies only with ' + f.show + ' on' : ''].filter(Boolean).join('. ');
+      var label = '<div class="pg-ctl-label"><span class="cc-mx-why"><span>' + esc(f.label) + '</span>' + tipHTML(tip, 'About ' + f.label) + '</span></div>';
+      var sync = selectRow(ctl, label, fillChoices(f), function () { return put[f.label]; }, function (v) { if (v === put[f.label]) return; put[f.label] = v; sync(); refresh(); });
+      syncs[f.label] = sync;
+      controlsEl.appendChild(ctl);
+    });
+    // A prop with no control says why not, beside its name: never left out as if the component did not have it.
+    function noneRow(label, short, why, at) {
+      var ctl = document.createElement('div'); ctl.className = 'pg-ctl'; if (at != null) ctl.dataset.at = at;
+      ctl.innerHTML = '<div class="pg-ctl-label"><span class="cc-mx-why"><span>' + esc(label) + '</span>' + tipHTML(why, 'Why ' + label + ' has no control') + '</span></div><span class="pg-ctl-none">' + esc(short) + '</span>';
+      controlsEl.appendChild(ctl);
+      return ctl;
+    }
+    (c.noControl || []).forEach(function (n, i) { noneRow(n.label, n.short, n.why, n.at != null ? n.at : 3000 + i); });
     // Figma's props the code does not build yet: listed with the rest, offered but not drawn.
     (c.unbuilt || []).forEach(function (u) {
-      var ctl = document.createElement('div'); ctl.className = 'pg-ctl'; if (u.at != null) ctl.dataset.at = u.at;
-      ctl.innerHTML = '<div class="pg-ctl-label">' + esc(u.label) + '</div><span class="pg-ctl-none" title="Figma has this prop, but the code does not build it yet">Not in code</span>';
-      controlsEl.appendChild(ctl);
+      noneRow(u.label, 'Not in code', 'Figma has this prop, but the code does not build it yet', u.at);
     });
     // In Figma's order (its panel's: variants first, then the rest as Figma lists them), built or not.
     var ordered = Array.prototype.slice.call(controlsEl.children).map(function (k, i) { return { k: k, at: k.dataset.at === undefined ? 1e6 + i : +k.dataset.at }; })
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!props.length && !(c.unbuilt || []).length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
+    if (!controlsEl.children.length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
       else {
         // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
         // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).

@@ -104,6 +104,9 @@ test('a slot its markup already fills shows that content, marked as the slot in 
     assert.equal(m.label, '"Slot Options"', 'its name drawn');
     assert.equal(m.events, 'none', 'never in the way of a click');
     assert.ok(m.covers, 'the mark is the area the content takes, as Inspect lays it out');
+    // A slot with nowhere to put content (no React here to draw it) has no switch that does nothing: its row says why.
+    const row = `(() => { const r = [...document.querySelectorAll('#c-choiceGroup .pg-ctl')].filter((x) => /^(Options|Content)/.test(x.textContent.trim())); return JSON.stringify(r.map((x) => [x.querySelector('.pg-ctl-none')?.textContent, x.querySelectorAll('.pg-switch, select').length])); })()`;
+    assert.deepEqual(JSON.parse((await send('Runtime.evaluate', { expression: row, returnByValue: true }, sessionId)).result.value), [['Not drawn', 0]]);
   } finally { close(); browser.kill(); }
 });
 
@@ -112,5 +115,6 @@ test('only a slot with nothing to show is an empty area in its place', () => {
   assert.match(tpl, /if \(rs\.length\) \{[\s\S]*?fill\.classList\.add\('pg-slot-over'\);[\s\S]*?return;\n {10}\}/, 'content to show: marked over it');
   assert.match(tpl, /\.pg-slot-area\.pg-slot-over \{ display: none;/, 'unseen in the preview and the thumbnails');
   assert.match(tpl, /\.pg-slots-shown \.pg-slot-area\.pg-slot-over \{ display: block; \}/, 'seen while its button is pressed, on the stage and in Inspect alike (the owner\'s, 8 December 2026)');
+  assert.match(tpl, /\.pg-slot-area\.pg-slot-filled > \* \{ visibility: visible; \}/, 'a slot part filled from its control shows what was chosen');
   assert.match(tpl, /el\.insertBefore\(fill, kids\[0\] \|\| null\);\n {10}kids\.forEach\(function \(k\) \{ k\.classList\.add\('pg-slot-gone'\); \}\);/, 'none: the empty area, as before');
 });

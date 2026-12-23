@@ -1098,7 +1098,7 @@ test('the controls follow Figma\'s panel: variants first, then the rest in Figma
   const v = agreedView({ propsSnap: snap, rows, classFor: () => '.card', cssText: '.card{}' });
   assert.deepEqual(v.components[0].controls.map((c) => [c.label, c.at]), [['Size', 0], ['Title', 1], ['Show Icon', 2]]);
   const tpl = templateText();
-  assert.match(tpl, /if \(u\.at != null\) ctl\.dataset\.at = u\.at;/);   // a prop not built yet takes its Figma place too
+  assert.match(tpl, /noneRow\(u\.label, 'Not in code', '[^']+', u\.at\)/);   // a prop not built yet takes its Figma place too
 });
 
 test('a text goes to the part whose own words they are; a shape part stays empty and leads; an overlay opens over the whole window; the documentation sections stand apart', () => {

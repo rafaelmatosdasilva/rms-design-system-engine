@@ -26,8 +26,8 @@ What the engine does for design and product teams. Every part reads the same kno
 | Feature | What it does | Status |
 |---|---|---|
 | [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
+| [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Ready to use |
 | [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Early development |
-| [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Early development |
 
 ### Creation
 
@@ -359,7 +359,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 *Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
 
 - One site with every token and component of your system.
-- For each component: its specs, every variant, parity, accessibility and history. Its playground is a part of its own, [still in early development](#try-components-in-a-playground).
+- For each component: its specs, every variant, parity, accessibility and history. Its playground is [a part of its own](#try-components-in-a-playground).
 - A status page: how far each component is in Figma, code, accessibility and documentation.
 - An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and who acts, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
 - A task list that says who acts and which team owns each component or token layer.
@@ -386,6 +386,24 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine rebuild my control center` | Your own copy built again, only the parts the change reached |
 | `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
 
+## Try components in a playground
+
+**Ready to use** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
+
+[8 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
+
+*Today: a component your project's own build cannot run is drawn from the markup its source holds, so an icon or a slot there may say it has no place to go.*
+
+- Draws each component from your own markup and CSS, with Figma's props as its controls.
+- Every prop has a control or says why not: an icon is chosen from your system's icons, and a slot is filled with sample text or one of your components.
+- Two options set together are drawn by the component itself, and the code beside the preview is drawn again to prove it gives the same.
+- A Vue, React, Lit, Angular, Svelte or Web Component is drawn by your project's own build, every variant as it renders: its hooks, context, portals and shadow roots run, a custom element written with no library is drawn as Lit's are and needs no Lit, and an Angular one is compiled by your own Angular compiler first (`controlCenter.renderVue`, `controlCenter.renderReact`, `controlCenter.renderLit`, `controlCenter.renderAngular` or `controlCenter.renderSvelte: false` reads the source instead).
+- A component whose build cannot run is still shown, from the markup its own source holds: a Vue template, a React return, or a Lit, Angular or plain custom element's own template. The run says which components it could not draw and why.
+- Every state, every theme and every breakpoint your Figma file gives.
+- Inspect outlines each part, its padding and gap, with the token behind each value.
+- It behaves as in your products: your system's own scripts run, a selection moves when you click it, and an overlay opens with its own animation.
+- A link keeps what you set, so it opens that exact variant.
+
 ## Ask your system in plain language
 
 **Early development** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
@@ -399,22 +417,6 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Short answers: a title, then three sentences at most. A list of names or values is never cut, and an answer from your data says when that data was read.
 - In English and in Portuguese, as you type it.
 - Runs in the page, with no model and no account: nothing you ask leaves your computer. The questions it could not answer stay in your browser, for you to clear.
-
-## Try components in a playground
-
-**Early development** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
-
-[5 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
-
-*Today: each prop is a control read from Figma and the code. The controls are still being tuned, so some props are missing or not shown well.*
-
-- Draws each component from your own markup and CSS, with Figma's props as its controls.
-- A Vue, React, Lit, Angular, Svelte or Web Component is drawn by your project's own build, every variant as it renders: its hooks, context, portals and shadow roots run, a custom element written with no library is drawn as Lit's are and needs no Lit, and an Angular one is compiled by your own Angular compiler first (`controlCenter.renderVue`, `controlCenter.renderReact`, `controlCenter.renderLit`, `controlCenter.renderAngular` or `controlCenter.renderSvelte: false` reads the source instead).
-- A component whose build cannot run is still shown, from the markup its own source holds: a Vue template, a React return, or a Lit, Angular or plain custom element's own template. The run says which components it could not draw and why.
-- Every state, every theme and every breakpoint your Figma file gives.
-- Inspect outlines each part, its padding and gap, with the token behind each value.
-- It behaves as in your products: your system's own scripts run, a selection moves when you click it, and an overlay opens with its own animation.
-- A link keeps what you set, so it opens that exact variant.
 
 ## Design themes over your system
 
