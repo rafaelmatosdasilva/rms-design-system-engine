@@ -1005,20 +1005,40 @@
   // In doubt it asks instead of guessing: up to three questions it does answer, the nearest first, each one click away.
   // One that would itself end in "I don't know" is never offered.
   function gist(h) { var d = document.createElement('div'); d.innerHTML = h; var l = d.querySelector('.cc-ask-lead') || d; return l.textContent.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 90); }
-  function nearQuestions(q0, shown) {
+  // "Which one do I use?" and "may I?" are the two that read more than one way: the answer stands, and the next nearest are beside it
+  function maybeOther(q, choice) {
+    if (ENGINEISH.test(String(q).toLowerCase()) || /\b(my|mine|me)\b(?! (users?|customers?|app|page|screen|team|form))/i.test(q)) return false;
+    return ASKSFOR.test(q) || NEEDISH.test(q) || CHOOSY.test(q) || ASKSONE.test(q) || (!choice && ASKSIF.test(q) && whoIsIt(q, true).length > 0);
+  }
+  // Other questions the same words may be asking: another component for the need, another thing of the component they speak of
+  function otherReadings(q0, html) {
+    var PT = LANG === 'pt', out = [], ways = ((window.CC_ASK_WAYS || {}).kinds || []), say = function (id, c, p) { var k = ways.filter(function (x) { return x.id === id; })[0]; if (!k || !c) return ''; return ((PT && (k.pt || [])[0]) || k.to).replace(/\bX\b/g, c).replace(/\bP\b/g, p || ''); };
+    var add = function (t, s) { if (t) out.push({ t: t, s: s }); }, S = subjectOf(q0, html), nh = namedIn(q0).length || !maybeOther(q0, true) ? null : needHits(q0), at = S.name || S.who[0] || '', told = html && /^\s*(Use|Usa) /.test(plainAnswer(html)) ? leadName(html) || (plainAnswer(html).match(/^\s*(?:Use|Usa) (\S+)/) || [])[1] : '';
+    if (nh) nh.hits.slice(0, 5).forEach(function (h, i) { if (h.d.name !== told && h.s >= nh.s * 0.5 && ((h.need || 0) >= 0.15 || h.job)) add(say('when', h.d.name), Math.min(1, h.s / (nh.s || 1)) - i * 0.01); });
+    if (at) {
+      cueKinds(masked(q0, at)).slice(0, 2).forEach(function (k) { add(say(k.k, at), 0.9); });
+      var pr = propRead(q0, [at]); if (pr && pr.s >= 0.3) pr.facts.slice(0, 2).forEach(function (x, i) { if (x.s < 0.3) return; var one = /, one of /.test(x.html), dflt = /default is/.test(x.html); add(one ? say('values', at, x.p) : dflt ? say('default', at, x.p) : say('hasprop', at, x.p), 0.85 * x.s + 0.1 - i * 0.05); });
+      if (ASKSIF.test(q0)) { add(say('whennot', at), 0.8); add(say('when', at), 0.7); }
+    }
+    return out.sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.t; });
+  }
+  function nearQuestions(q0, shown, more) {
     var out = [], PT = LANG === 'pt', add = function (t) { t = String(t || '').trim(); if (!t) return; t = t.replace(/\bi\b/g, PT ? 'i' : 'I'); t = t.charAt(0).toUpperCase() + t.slice(1).replace(/\?*$/, '') + '?'; if (out.indexOf(t) < 0 && t.toLowerCase().replace(/\W/g, '') !== String(ctx.asked || q0).toLowerCase().replace(/\W/g, '')) out.push(t); };
     var ra = readAs(q0), nr = needRead(PT ? ctx.asked || q0 : q0), floor = shown ? 0.34 : 0.2, needs = nr && nr.s >= (shown ? 0.3 : 0.2) && !(ra && ra.c && ra.s > nr.s) ? nr.hits : [];
+    var told = shown && (/^\s*(Use|Usa) /.test(plainAnswer(more || '')) ? leadName(more) || (plainAnswer(more).match(/^\s*(?:Use|Usa) (\S+)/) || [])[1] : '');   // the one just told is not offered again
     needs.slice(0, ra && ra.s >= 0.3 ? 2 : 3).forEach(function (h) { add(PT ? 'quando devo usar o ' + h.d.name : 'when should I use ' + h.d.name); });
     ((ra && ra.tops) || []).filter(function (x) { return x.s >= floor; }).forEach(function (x) { add(x.say); });
+    otherReadings(q0, more || '').slice(0, 6).forEach(add);
     var keep = {}, k; for (k in ctx) keep[k] = ctx[k];
-    out = out.slice(0, 6).filter(function (t) { var h = ''; ctx.none = false; ctx.guess = false; ctx.meaning = true; try { h = PT ? answer(window.CC_ASK_PT.toEnglish(ctx.asked = t)) : answer(ctx.asked = t); } catch (e) {} for (k in ctx) delete ctx[k]; for (k in keep) ctx[k] = keep[k]; return h && !/cc-ask-none|cc-ask-near/.test(h) && !(shown && gist(h) === shown); }).slice(0, 3);
+    if (told) out = out.filter(function (t) { return !/^(when should i use|quando devo usar o) /i.test(t) || t.replace(/\?$/, '').split(' ').pop() !== told; });
+    out = out.slice(0, 9).filter(function (t) { var h = ''; ctx.none = false; ctx.guess = false; ctx.meaning = true; try { h = PT ? answer(window.CC_ASK_PT.toEnglish(ctx.asked = t)) : answer(ctx.asked = t); } catch (e) {} for (k in ctx) delete ctx[k]; for (k in keep) ctx[k] = keep[k]; return h && !/cc-ask-none|cc-ask-near/.test(h) && !(shown && gist(h) === shown); }).slice(0, 3);
     return out;
   }
   // An answer the rules gave while the question reads, as a whole, like one of another kind: kept, with the other reading beside it.
   function doubts(ra) { return !!ra && ra.s >= 0.34; }
-  function meanBlock(q0, shown) {
-    if (ctx.meaning || ctx.refused) return ''; var list = nearQuestions(q0, shown); if (!list.length) return '';
-    return '<div class="cc-ask-mean cc-ask-key"><p class="cc-ask-key">' + (LANG === 'pt' ? 'Querias dizer:' : 'Did you mean:') + '</p>' + follow(list) + '</div>';
+  function meanBlock(q0, shown, more) {
+    if (ctx.meaning || ctx.refused) return ''; var list = nearQuestions(q0, shown, more); if (!list.length) return '';
+    return '<div class="cc-ask-mean cc-ask-key"><p class="cc-ask-key">' + (shown ? (LANG === 'pt' ? 'Não era isto? Pode ser:' : 'Not what you asked? It may be:') : LANG === 'pt' ? 'Querias dizer:' : 'Did you mean:') + '</p>' + follow(list) + '</div>';
   }
   // What an answer opens with, and the words a question must hold for that to be what it asked. An answer that opens on
   // something nobody asked about is no answer: another reading is tried, and failing that an agent is offered.
@@ -1413,7 +1433,7 @@
       if (ASKSONE.test(q) && !/\b(built|made|contain\w*|inside|wrap\w*|chang\w*|uses?|used by|differ\w*|issues?|has|have|match\w*|fail\w*|prop|before|first|last|do not say|default)\b/i.test(q.replace(/\b(should|do|can) (i|we) use\b/gi, ''))) return 'one';
     }
     // The guidance that says it, without the name of the component it belongs to
-    if (/^Use (it )?for /.test(t) && !namedIn(q).length && (ASKSONE.test(q) || /^\s*(which component|choose|pick|select|component (to|for))\b/i.test(q)) && lineOwner(html)) return 'owner';
+    if (/^Use (it )?(for|to|when) /.test(t) && !namedIn(q).length && (ASKSONE.test(q) || /^\s*(which component|choose|pick|select|component (to|for))\b/i.test(q)) && lineOwner(html)) return 'owner';
     if (/\b(which|what)( \w+)? hex\b|\bhex (value|code)\b|\bexact (colou?r|green|red|blue|grey|yellow)\b|\bin hex\b|, hex\b/i.test(q) && !/#[0-9a-f]{3,8}\b/i.test(t)) return 'value';
     if (/\b(which|what) (colou?r|green|red|blue|grey|yellow)\b/i.test(q) && !/#[0-9a-f]{3,8}\b|--|colou?r/i.test(t)) return 'value';
     if (/\bhow many (milliseconds|seconds|options|items|characters|digits|lines|levels|steps)\b/i.test(q) && !/\d|\b(no|none|one|two|three|four|five|six|seven|eight|limit|maximum|minimum|unlimited)\b/i.test(t)) return 'number';
@@ -1548,7 +1568,7 @@
     if (!ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written) html = settle(q0, html, comp0);
     if (!ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written && !bad.test(html)) { var ws = wrongSort(q0, html); if (ws) html = rightSort(q0, html, ws); }
     var out = stampWhen(capText(shape(prose(html)), q0));
-    return ctx.clarify || ctx.engine ? out : bad.test(out) ? out + meanBlock(q0) : !took2 && !ctx.meaning && doubts(ra2) ? out + meanBlock(q0, gist(out)) : out;
+    return ctx.clarify || ctx.engine ? out : bad.test(out) ? out + meanBlock(q0, '', out) : !ctx.meaning && ((!took2 && doubts(ra2)) || (!ctx.written && maybeOther(q0))) ? out + meanBlock(q0, gist(out), out) : out;
   }
   // Whether the engine looks at something at all ("does it check the docs' examples?", "would you count example quality
   // as health?"): answered from the audit page's What is measured, and where it stops (CC_ENGINE_REACH, ask-data.mjs),
