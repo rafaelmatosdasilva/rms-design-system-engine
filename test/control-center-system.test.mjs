@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import assert from 'node:assert/strict';
-import { modeAxes, realizedControls, chromeRoles, segmentedUi, tabsUi, fieldUi, hiddenAtRest, holdsPart, modeRootCSS, ruleLines, entryLines, buttonUi, cardUi, motionUi, primitiveColours, iconButtonUi, tipUi } from '../lib/control-center-data.mjs';
+import { modeAxes, realizedControls, chromeRoles, segmentedUi, tabsUi, fieldUi, hiddenAtRest, holdsPart, atRest, modeRootCSS, ruleLines, entryLines, buttonUi, cardUi, motionUi, primitiveColours, iconButtonUi, tipUi } from '../lib/control-center-data.mjs';
 import { checkControlCenterPage, failures, controlClasses } from '../lib/control-center-check.mjs';
 import { differences, differencesMarkdown, plainDifference, plainAction } from '../lib/run-diff.mjs';
 import { appDir } from '../lib/code-roots.mjs';
@@ -294,4 +294,12 @@ test('the status colours: the template\'s own green, yellow and red, on every sy
   // The system's own status tokens are never the page's: its colours stay the template's.
   const own = chromeRoles({ tokens: { colors: [{ items: ['success', 'warning', 'error'].map((s) => ({ var: `--status-${s}`, figma: `status/${s}`, values: {} })) }] } }).roles;
   assert.deepEqual([own.positive, own.warning, own.negative, own['warning-ink-system']], [undefined, undefined, undefined, undefined]);
+});
+
+test('a switch that starts off never hides what its component draws at rest', () => {
+  const field = '<div class="f"><label class="f-label">Name</label><input class="f-text"></div>', guess = '[class*="label"], [class*="text"], span';
+  const [filled, shown, icon] = atRest([{ label: 'Text filled', type: 'BOOLEAN', default: false, part: guess }, { label: 'Show label', type: 'BOOLEAN', default: true, part: guess }, { label: 'Show icon', type: 'BOOLEAN', default: false, part: 'svg' }], field);
+  assert.equal(filled.part, null, 'its guess of a part is dropped');
+  assert.equal(shown.part, guess, 'one that starts on still hides its part');
+  assert.equal(icon.part, 'svg', 'and so does one whose part is not drawn yet');
 });

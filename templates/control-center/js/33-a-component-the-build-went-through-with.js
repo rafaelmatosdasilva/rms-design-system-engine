@@ -2318,7 +2318,8 @@ var pgSelN = 0;
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
-      var stageBg = sec.querySelector('.pg-preview-col'), stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
+      var stageBg = sec.querySelector('.pg-preview-col'); if (stageBg) stageBg.style.colorScheme = '';   // read as the system says it, never as it was set here before
+      var stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
       if (stageBg) stageBg.style.colorScheme = stageCs;
       // What sits on the stage in the stage's own mode, so it reads on it whatever the page's: its tools, its corners and
       // the zoom too (the owner's, 8 December 2026: a mode changed, the buttons on the stage change with it).
