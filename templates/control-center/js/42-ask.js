@@ -1037,7 +1037,7 @@
     p.forEach(function (x) { if (x['default'] != null && x['default'] !== '') add('default', true, x.name); });
     return out;
   }
-  function sayOf(x, pt) { var k = ((window.CC_ASK_WAYS || {}).kinds || []).filter(function (k) { return k.id === x.id; })[0]; if (!k) return ''; var t = (pt ? (k.pt || [])[0] : '') || k.to; t = t.replace(/\bX\b/g, x.c.name).replace(/\bP\b/g, x.p); return t.charAt(0).toUpperCase() + t.slice(1).replace(/\?*$/, '') + '?'; }
+  function sayOf(x, pt) { var k = ((window.CC_ASK_WAYS || {}).kinds || []).filter(function (k) { return k.id === x.id; })[0]; if (!k) return ''; var t = (pt ? (k.pt || [])[0] : '') || k.to; t = (pt ? t : t.replace(/\bi\b/g, 'I')).replace(/\bX\b/g, x.c.name).replace(/\bP\b/g, x.p); return t.charAt(0).toUpperCase() + t.slice(1).replace(/\?*$/, '') + '?'; }
   // While a person types: the plain questions nearest to the words so far, about the component they name.
   function suggestFor(text) {
     if (!D || !DOCS) return []; var pt = /[ãõçáéíóúâê]|\b(que|qual|quais|como|quando|quem|onde|não|para|uma?|devo|usar|do|da|posso)\b/i.test(text), t = splitName(String(text)).toLowerCase().replace(/[^a-z0-9à-ú]+/g, ' ').trim(); if (t.length < 3) return [];
@@ -1807,6 +1807,7 @@
     var d = document.createElement('div'); d.innerHTML = html; var lead = (d.querySelector('.cc-ask-lead') || d).textContent.toLowerCase();
     if (/ has no |não tem nenhum/.test(lead)) return '';
     var h = needHits(q), m = needRead(LANG === 'pt' ? said : q); if (!h || (m && m.gone) || h.s < (wants ? 0.15 : 0.25)) return '';
+    if (h.hits.length < 2) return '';   // one alone is no choice to offer
     var names = h.hits.slice(0, 3).map(function (x) { return x.d.name; }), shown = /cc-ask-short/.test(html) ? d.textContent.toLowerCase() : lead;
     if (names.some(function (n) { return shown.indexOf(n.toLowerCase()) >= 0; })) return '';
     return shape(prose(shortlist(names)));
@@ -1830,7 +1831,7 @@
     return '<p class="cc-ask-lead">' + lead + '</p><dl class="cc-ask-kv cc-ask-key">' + all.slice(0, 8).map(row).join('') + '</dl>';
   }
   // Words that let a question be about the engine and what it checks, with none of its own names said
-  var ENGINEWORD = /\b(figma|wcag|a11y|accessib\w*|checks?|checked|checking|tests?|tested|testing|verif\w*|measur\w*|compar\w*|browsers?|findings?|issues?|control cent(er|re)|dashboard|(my|our|your|the|source|product) code|codebase|repo\w*|github|gitlab|npm|package|ai|privacy|data)\b/;
+  var ENGINEWORD = /\b(safeguards?|guardrails?|gates?|figma|wcag|a11y|accessib\w*|checks?|checked|checking|tests?|tested|testing|verif\w*|measur\w*|compar\w*|browsers?|findings?|issues?|control cent(er|re)|dashboard|(my|our|your|the|source|product) code|codebase|repo\w*|github|gitlab|npm|package|ai|privacy|data)\b/;
   // The question says the part of a name that belongs to another component of the same family ("primary button", met by a rule of the secondary one)
   function namesSibling(q, n) {
     var parts = function (t) { return String(t).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); };
@@ -2187,7 +2188,7 @@
     var SUBJ = /\b(checks?|gates?|rules?|tokens?|variables?|components?|decisions?|products?|brands?|icons?|props?|themes?|modes?|differences?|verifica\w*|regras?|componentes?|decis\w*|produtos?|marcas?|icones?)\b/;
     var ownSubj = lqa.match(SUBJ), wasSubj = ctx.subject;
     if (ownSubj) ctx.subject = ownSubj[1].replace(/^(check|gate|rule|token|variable|component|decision|product|brand|icon|prop|theme|mode|difference)$/, '$1s');
-    else if (wasSubj && /\b(which ones?|the ones?|those|these|them|they|each one|that one)\b|^\s*(and|what about|how about|e)\b/.test(lqa)) {
+    else if (wasSubj && !namedIn(q).length && /\b(which ones?|the ones?|those|these|them|they|each one|that one)\b|^\s*(and|what about|how about|e)\b/.test(lqa)) {
       lqa = /\bones?\b/.test(lqa) ? lqa.replace(/\bones?\b/, wasSubj) : /\b(those|these|them|they)\b/.test(lqa) ? lqa.replace(/\b(those|these|them|they)\b/, wasSubj) : lqa + ' ' + wasSubj;
       q = lqa;
       note += '<p class="cc-ask-sub cc-ask-read">' + (LANG === 'pt' ? 'Sobre ' + esc(wasSubj) + ', da tua pergunta anterior.' : 'About the ' + esc(wasSubj) + ', from your last question.') + '</p>';
@@ -2470,8 +2471,24 @@
   function answerAny(q0, lang) {
     var P = window.CC_ASK_PT, pt = !!P && (lang === 'pt' || (lang !== 'en' && P.isPT(q0)));
     LANG = ctx.lang = pt ? 'pt' : 'en'; if (pt) q0 = P.longhand(q0); ctx.asked = String(q0).trim();
-    if (!pt) return answer(q0);
-    return P.toPT(answer(P.toEnglish(q0)), writtenBySystem());
+    if (pt) q0 = P.toEnglish(q0);
+    var on = followOn(q0), html = answer(on.q), said = namedIn(on.q);
+    if (said.length) ctx.last = said.length === 1 ? { q: on.q, name: said[0] } : null; else if (!/cc-ask-none/.test(html)) ctx.last = ctx.comp = null;   // one it could not read leaves the subject as it was
+    html = on.note + html;
+    return pt ? P.toPT(html, writtenBySystem()) : html;
+  }
+  // A question that leans on the one just before it, said whole: "which tokens does it use?" is about the component just
+  // asked about, and "and the toast?" is the same question about another one. Only the question right before counts.
+  function followOn(q) {
+    var was = ctx.last, same = { q: q, note: '' }; if (!was) return same;
+    var t = String(q).trim(), named = namedIn(t);
+    if (named.length === 1 && named[0] !== was.name && /^(and|or|what about|how about)\b/i.test(t) && t.split(/\s+/).length <= 5) {
+      var words = was.name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean), at = new RegExp('\\b' + words.join('[^A-Za-z0-9]*') + '(?![A-Za-z0-9])', 'i');
+      return at.test(was.q) ? { q: was.q.replace(at, function () { return named[0]; }), note: '' } : same;
+    }
+    if (!named.length && /^(and |but )?(who|when|where|how|what|which)\b.*\buses?\W*$/i.test(t) && t.split(/\s+/).length <= 8 && !/\bcomponents?\b/i.test(t)) t = t.replace(/\W*$/, ' it?');   // "quem usa?" leaves the "it" out
+    if (named.length || t.split(/\s+/).length > 12 || /\b(is|was|would) it (ok|okay|fine|possible|better|allowed|worth|true)\b/i.test(t) || !/\b(it|its|it[’']s|this one|that one|this component|that component)\b/i.test(t)) return same;
+    return { q: t.replace(/\bits\b/i, was.name + '’s').replace(/\bit[’']s\b/i, was.name + ' is').replace(/\b(it|this one|that one|this component|that component)\b/i, was.name), note: '<p class="cc-ask-sub cc-ask-read">' + (LANG === 'pt' ? 'Sobre ' + pillLink(was.name) + ', da tua pergunta anterior.' : 'About ' + pillLink(was.name) + ', from your last question.') + '</p>' };
   }
   function answerWith(q, c) {
     if (has(q, /--[a-z]|\btokens?\b|\bvariables?\b|\bcolou?r\b|\bspacing\b|\bradius\b|\bradii\b|#[0-9a-f]{3,6}\b|\bfont\b|\btypograph/) && !(c && has(q, /\btokens?\b/) && !has(q, /colou?r|spacing|radius|font|border|shadow|background|gap/))) {
@@ -4292,7 +4309,9 @@
     var norm = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }, nq = norm(q);
     list.forEach(function (e) { if (e.q.some(function (v) { return norm(v) === nq; })) best = { e: e }; });
     if (!best || (strict === 2 && best.r != null) || (strict === 3 && best.r != null && !(best.e.need && best.m >= 2)) || (strict >= 0.8 && strict < 2 && LANG !== 'pt' && best.r != null && best.r < 1)) return '';
-    ctx.written = true; ctx.exact = best.r == null; ctx.entry = best.e;
+    ctx.written = true;
+    // Exact: in its very words, or with nearly all the question's own words in it
+    ctx.exact = best.r == null || (best.r === 1 && best.m >= Object.keys(qs).filter(function (w) { return !/^(engine|system|design|tool|it)$/.test(w); }).length * 0.65); ctx.entry = best.e;
     var e = best.e, P = window.CC_ASK_PT, tr = LANG === 'pt' && P && P.answers[list.indexOf(e)];
     if (tr) e = { a: tr.a, more: tr.more, examples: tr.examples || e.examples, next: tr.next || e.next, ask: e.ask ? (tr.ask || e.ask) : null, askAfter: e.askAfter ? (tr.askAfter || e.askAfter) : null, link: e.link };
     var out = '<p class="cc-ask-lead">' + inline(e.a) + '</p>';
@@ -5139,10 +5158,13 @@
     var q = search.querySelector('input'), results = document.getElementById('cc-results');
     if (!q || !results) return false;
     q.placeholder = 'Search or ask a question'; q.setAttribute('aria-label', 'Search the control center, or ask it a question');
+    var offered = function (s) { var b = document.createElement('a'); b.href = '#'; b.className = 'cc-ask-row cc-ask-sugg'; b.dataset.askKind = 'system'; b.dataset.askText = s; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false'); b.innerHTML = '<span class="cc-result"><span class="cc-ask-row-q"><span>' + esc(s) + '</span></span></span><kbd class="cc-ask-enter" aria-hidden="true">Enter ↵</kbd>'; return b; };
     var row = function () {
       var t = q.value.trim(); results.querySelectorAll('.cc-ask-row').forEach(function (x) { x.remove(); });
       var chips = search.querySelector('.cc-search-flyout .cc-chips');
       if (chips) chips.style.display = t.length >= 2 && (isQuestion(t) || !results.querySelector('a[data-n]')) ? 'none' : '';   // a question, or nothing found by name: nothing to filter
+      // Nothing typed yet, on a component's own page: the questions it can answer
+      if (!t && document.activeElement === q && DOCS && pageComp()) { suggestFor(splitName(pageComp())).forEach(function (s) { results.appendChild(offered(s)); }); var fly = results.closest('.cc-search-flyout'); if (fly && results.querySelector('.cc-ask-row')) { fly.hidden = results.hidden = false; if (chips) chips.style.display = 'none'; } }
       if (t.length < 2) return;
       var none = !results.querySelector('a[data-n]'), first = isQuestion(t) || none;
       // One way to ask, about the system and the engine alike; first and chosen when the words read as a question, so Enter asks.
@@ -5152,7 +5174,7 @@
       var empty = results.querySelector('.cc-empty'); if (empty) empty.remove();
       results.querySelectorAll('.cc-ask-nomatch').forEach(function (x) { x.remove(); });
       // The plain questions nearest to what is typed, each asked as it is written
-      var after = a; suggestFor(t).forEach(function (s) { var b = document.createElement('a'); b.href = '#'; b.className = 'cc-ask-row cc-ask-sugg'; b.dataset.askKind = 'system'; b.dataset.askText = s; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false'); b.innerHTML = '<span class="cc-result"><span class="cc-ask-row-q"><span>' + esc(s) + '</span></span></span><kbd class="cc-ask-enter" aria-hidden="true">Enter ↵</kbd>'; results.insertBefore(b, after.nextSibling); after = b; });
+      var after = a; suggestFor(t).forEach(function (s) { var b = offered(s); results.insertBefore(b, after.nextSibling); after = b; });
       if (none && !isQuestion(t)) { var nm = document.createElement('p'); nm.className = 'cc-ask-nomatch'; nm.textContent = 'Nothing is named “' + t + '”. Press Enter to ask about it instead.'; results.insertBefore(nm, results.firstChild); }
     };
     var pick = function (i) { var rs = results.querySelectorAll('.cc-ask-row'); rs.forEach(function (x, k) { x.setAttribute('aria-selected', k === i ? 'true' : 'false'); }); };
@@ -5164,7 +5186,7 @@
     q.addEventListener('keydown', function (e) {
       var on = chosen();
       if (on && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { var rs = Array.prototype.slice.call(results.querySelectorAll('.cc-ask-row')), i = rs.indexOf(on) + (e.key === 'ArrowDown' ? 1 : -1); if (i >= 0 && i < rs.length) { e.preventDefault(); e.stopImmediatePropagation(); pick(i); return; } if (i < 0) { e.preventDefault(); e.stopImmediatePropagation(); return; } rs.forEach(function (x) { x.setAttribute('aria-selected', 'false'); }); return; }
-      if (e.key !== 'Enter') return; var t = q.value.trim(); if (!t) return;
+      if (e.key !== 'Enter') return; var t = q.value.trim(); if (!t && !on) return;
       if (on) { e.preventDefault(); e.stopImmediatePropagation(); go(on.dataset.askKind, on.dataset.askText); return; }
       if (isQuestion(t) || !results.querySelector('a[data-n]')) { e.preventDefault(); e.stopImmediatePropagation(); go(); }
     }, true);
@@ -5179,5 +5201,5 @@
   })();
   // Open it from another part of the page, or ask it something (a link's ?ask=). The three with a line before them are
   // for test/ask.test.mjs, which answers its questions without drawing the panel.
-  window.CC_ASK = { _facts: allFacts, _needHits: needHits, _find: factSearch, _weigh: WEIGH, _kinds: FACTKINDS, _who: function (q) { return whoIsIt(q, true); }, _partsFor: partsFor, _choosing: choosing, _questionsOf: function (name) { return questionsOf(compByName(name)).map(function (x) { return { id: x.id, p: x.p, q: sayOf(x), pt: sayOf(x, true) }; }); }, _suggest: suggestFor, _jobRead: jobRead, _needHits: needHits, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
+  window.CC_ASK = { _facts: allFacts, _needHits: needHits, _find: factSearch, _weigh: WEIGH, _kinds: FACTKINDS, _who: function (q) { return whoIsIt(q, true); }, _partsFor: partsFor, _choosing: choosing, _questionsOf: function (name) { return questionsOf(compByName(name)).map(function (x) { return { id: x.id, p: x.p, q: sayOf(x), pt: sayOf(x, true) }; }); }, _suggest: suggestFor, _jobRead: jobRead, _needHits: needHits, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; ctx.last = null; } };
 })();
