@@ -47,10 +47,13 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
   capture, your structure contract or your config. A published library often has none of those, and its own code is
   then the list, the same one your control center's pages are built from. A file that draws nothing of its own (a
   context, a provider, a feature-flag holder) is not a component. The run says how many it read that way.
+- **Your tests are never findings.** A test is known by its name (`Card.test.tsx`, `card.spec.ts`, `Card-test.tsx`) or
+  by its folder (`__tests__`, `tests`, `e2e`), and is neither drawn as a component nor read for faults. A component
+  whose own name says test (`speed-test.ts`) stays a component: its code decides, not its name.
 - **Your React, not an imitation of it.** React components are drawn with the React and the build your project has
   installed (its Vite, or its webpack), so a component that keeps state, reads a context or renders through a portal
   behaves here as it does in your product. Without React installed, a smaller stand-in draws what it can and the run
-  says what it left out.
+  says what it left out. A file it cannot read is named, and costs only the components that import it.
 - **Every variant, beside your pages.** Your Vue, React, Lit, Angular or plain Web Components are drawn in each of
   their variants on a page of their own and checked beside your control center and your pages, on every run. A
   variant no page shows is still tried. Before, React, Lit, Angular and Web Components systems had their components
