@@ -6,8 +6,10 @@
   // (the brand kit is drawn when it shows: lazyDraw)
   if (ALL_TOKENS.some(function (t) { return t.modes && t.values; })) {
     hr(); foundationLink('identity');
-    var bk = section('identity', 'Foundations', 'Identity', null);
+    var bk = section('identity', 'Brand', 'Visuals', null);
     var bkOut = document.createElement('div'); bkOut.className = 'cc-bk'; bk.appendChild(bkOut);
+    // Personality, a page of its own beside Visuals: drawn with it, from the same reading.
+    foundationLink('personality'); var persSec = section('personality', 'Brand', 'Personality', null), persOut = document.createElement('div'); persOut.className = 'cc-bk'; persSec.appendChild(persOut);
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
     // A colour is any token whose value is one, whatever Figma scopes it to (a ramp scoped to strokes too is still colour).
     var bkIsCol = function (t) { return (t.values || []).some(function (v) { return /^(#[0-9a-f]{3,8}|rgba?\()/i.test(String(v || '')); }); };
@@ -1706,8 +1708,11 @@
           key + '</div></div>';
       })(); } finally { if (fx && fxL) { if (fxWas == null) bkOut.removeAttribute(fx.attr); else bkOut.setAttribute(fx.attr, fxWas); bkMemo = {}; } }
       })();
-      html += (GEO.length ? '<div class="cc-bk-bento cc-bk-bento--geo">' + GEO.join('') + '</div>' : '') + MORPH + '<div class="cc-bk-bento">' + T.join('') + '</div>' + DEPTH + ICON + PMAP;   /* typography above motion */   // the contrast pairs (PAIRS) and the charts (CHARTS) are built, kept off the page for now   // the numbers (NUMS) are built, kept off the page for now   // motion, then type, icons, surfaces, numbers and charts
+      html += (GEO.length ? '<div class="cc-bk-bento cc-bk-bento--geo">' + GEO.join('') + '</div>' : '') + MORPH + '<div class="cc-bk-bento">' + T.join('') + '</div>' + DEPTH + ICON;   /* typography above motion */   // the contrast pairs (PAIRS) and the charts (CHARTS) are built, kept off the page for now   // the numbers (NUMS) are built, kept off the page for now   // motion, then type, icons, surfaces, numbers and charts
       bkOut.innerHTML = html;
+      // The same look its own page gives: the kit's values and theme.
+      persOut.setAttribute('style', bkOut.getAttribute('style') || ''); if (colAxis) { if (bkOut.hasAttribute(colAxis.attr)) persOut.setAttribute(colAxis.attr, bkOut.getAttribute(colAxis.attr)); else persOut.removeAttribute(colAxis.attr); }
+      persOut.innerHTML = PMAP;
       dpLeadsAll(); setTimeout(dpLeadsAll, 500);
       // The type tile steps through every breakpoint, each in every weight (regular, then strong, then the next
       // breakpoint): the letters, the scale and the bars together. A breakpoint or a weight clicked holds it. Still, with
@@ -1768,7 +1773,7 @@
       if (dpIso && typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { dpPlace(); }).observe(dpIso);
       // The personality chart's poles' names reach past its square: by how much on the right, so they end on the margin.
       var persFit = function () {
-        var persC = document.querySelector('#identity .cc-bk-pers-chart'); if (!persC || !persC.offsetWidth || !persC.querySelector('.cc-bk-pers-l')) return;
+        var persC = document.querySelector('.cc-bk-pers-chart'); if (!persC || !persC.offsetWidth || !persC.querySelector('.cc-bk-pers-l')) return;
         // How far the poles' names reach past the square on each side (above and below, how far short of it they stop too: the square grows into that room), as a share of its width: the square shrinks by that much.
         var host = persC.closest('.cc-bk') || persC; ['--pers-over', '--pers-ol', '--pers-ot', '--pers-ob', '--pers-up', '--pers-down'].forEach(function (k) { host.style.removeProperty(k); });   // on the kit, so a chart drawn again keeps them
         var cr = persC.getBoundingClientRect(), r = -Infinity, l0 = Infinity, t0 = Infinity, b0 = -Infinity;
@@ -1777,7 +1782,7 @@
         if (blk) { var br = blk.getBoundingClientRect(); host.style.setProperty('--pers-up', Math.max(0, Math.floor(bodyR.top - br.top - parseFloat(bs.paddingTop))) + 'px'); host.style.setProperty('--pers-down', Math.max(0, Math.floor(br.bottom - parseFloat(bs.paddingBottom) - bodyR.bottom)) + 'px'); }
         host.style.setProperty('--pers-ot', Math.ceil(cr.top - t0) + 'px'); host.style.setProperty('--pers-ob', Math.ceil(b0 - cr.bottom) + 'px');
       };
-      if (typeof ResizeObserver !== 'undefined' && !bkOut._persRO) { bkOut._persRO = new ResizeObserver(function () { requestAnimationFrame(persFit); }); bkOut._persRO.observe(bkOut); }
+      if (typeof ResizeObserver !== 'undefined' && !bkOut._persRO) { bkOut._persRO = new ResizeObserver(function () { requestAnimationFrame(persFit); }); bkOut._persRO.observe(persOut); }
       requestAnimationFrame(persFit); setTimeout(persFit, 300);
       if (dpIso) {
         var dpFocus = function (z) {
@@ -1870,15 +1875,17 @@
       });
     };
     var bkRun = lazyDraw(bk, bkDraw); DRAWERS.push(bkRun); bkRun();
+    // Opened first, Personality needs the kit measured: it is laid out for as long as it takes to draw.
+    var persRun = lazyDraw(persSec, function () { var was = bk.hidden, y = window.scrollY; bk.hidden = false; try { bkDraw(); } finally { bk.hidden = was; if (window.scrollY !== y) window.scrollTo(0, y); } }); DRAWERS.push(persRun); persRun();
   }
-  if (!document.getElementById('identity')) emptyPage('identity', null, 'Foundations', 'Identity', 'No identity yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
-  // Themes, between Identity and Tokens: coming soon (the owner's, 3 December 2026).
-  // The Themes Coming soon, one for its page and for the side panel each Create new theme… start opens (window.CC.themesSoon).
+  if (!document.getElementById('personality')) emptyPage('personality', null, 'Brand', 'Personality', 'No personality yet', 'What your brand looks and feels like, read from its tokens, shows here once the system has them.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  if (!document.getElementById('identity')) emptyPage('identity', null, 'Brand', 'Visuals', 'No visuals yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
+  // Themes, last in Brand: coming soon (the owner's, 3 December 2026).
+  // What the Themes page says until it is built.
   function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Choose a start|A file, your tokens or blank', 'Change its values|Colours, type, corners, spacing', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
   (function () {
-    // Themes live in the Theme choice only (the owner's, 7 December 2026): no link in the menu; its Create new theme…
-    // opens this page, which says what is coming.
-    hr(); var sec = section('themes', 'Foundations', 'Themes', null);
+    // In the menu again, last in Brand, and opened by the Theme choice's Manage themes: it says what is coming.
+    hr(); foundationLink('themes'); var sec = section('themes', 'Brand', 'Themes', null);
     sec.insertAdjacentHTML('beforeend', themesSoon());
   })();
   // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each

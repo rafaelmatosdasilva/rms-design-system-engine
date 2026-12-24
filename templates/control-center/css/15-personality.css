@@ -1,0 +1,19 @@
+/* Personality, a page of its own. */
+/* Personality on its own page: the chart leads. Its box is square, as wide as its column and as tall as the window lets it, its poles' names inside */
+@media (min-width: 901px) {
+  #personality .cc-bk-t.cc-bk-pers:not(#cc-none):not(#cc-none-2) { height: auto; min-height: calc(100dvh - 140px); box-sizing: border-box; }
+  #personality .cc-bk-bento--fit .cc-bk-pers-body:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  #personality .cc-bk-bento--fit .cc-bk-pers-chart:not(#cc-none):not(#cc-none-2) { width: min(100% - var(--pers-over, 0px) - var(--pers-ol, 0px), 100dvh - 276px); height: auto; max-width: none; aspect-ratio: 1; margin: 0 var(--pers-over, 0px) 0 auto; align-self: center; justify-self: end; }
+}
+/* Every pole's name can be read (4.5:1 at least), and each share stands level with its word */
+#personality .cc-bk-pers-l:not(.is-lead):not(#cc-none) { opacity: .8; }
+#personality .cc-bk-pers-l.is-faint:not(#cc-none):not(#cc-none-2) { opacity: .7; }
+#personality .cc-bk-pers-ev:not(#cc-none) { align-items: start; }
+#personality .cc-bk-pers-ev:not(#cc-none) > b { line-height: var(--cc-line-m); }
+@media (max-width: 560px) {
+  #personality .cc-bk-pers-labs:not(#cc-none) { font-size: var(--cc-xs); }
+}
+#personality .cc-bk-pers-ev:not(#cc-none):not(#cc-none-2) > .cc-count:not(#cc-none-3) { align-self: start; margin-top: calc(var(--cc-space-xxs) + 1px); }
+#cc-brand-select-list .cc-ts-new-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: flex; align-items: center; justify-content: flex-start; gap: var(--cc-space-m); }
+#cc-brand-select-list .cc-ts-new-row > svg { flex: none; }
+#cc-brand-select-list .cc-ts-new-row > svg:not(#cc-none) { width: 16px; height: 16px; margin: 0; color: inherit; opacity: 1; }

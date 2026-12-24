@@ -89,7 +89,8 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   // and its card says what was decided, the rule and what was proposed, each on a line of its own.
   assert.match(tpl, /if \(String\(t\)\.length <= 56 \|\| \(d\.ofRule && d\.rule\)\) return t;/);
   // What was decided, then what it affects, then the rule: the decision and what it touches read together.
-  assert.match(tpl, /var onRule = d\.ofRule && d\.rule \? panelCard\('What was decided', line\(d\.decided \|\| decKind\(d\)\) \+ nothing, \{ lead: true \}\) \+ panelCard\('Affects', affectsHTML\(d\)\) \+ panelCard\(\(d\.also \|\| \[\]\)\.length \? 'The rules' : 'The rule', line\(d\.rule\) \+ ruleOnHTML\(d\) \+ alsoHTML\) : '';/);
+  assert.match(tpl, /logLead\(esc\(onRule \? d\.decided \|\| decKind\(d\) : full\), onRule \? nothing : '', d\.why, d\.by \? \[d\.by\] : \[\], d\.at \? dayShort\(d\.at\) : ''\)/, 'what, why, who and when, on one card at the top');
+  assert.match(tpl, /\+ \(onRule \? panelCard\('Affects', affectsHTML\(d\)\) \+ panelCard\(\(d\.also \|\| \[\]\)\.length \? 'The rules' : 'The rule', line\(d\.rule\) \+ ruleOnHTML\(d\) \+ alsoHTML\)/);
   // Affects names the components a check uses, each linked where the system has a page for it, on one text baseline.
   assert.match(tpl, /var affectsOf = function \(d\) \{ var p = d\.part; return p \? \(p\.type === 'component' \? \[p\.name, p\.component\] : \[p\.component\]\) : \[aboutOf\(d\)\]; \};/);
   assert.match(tpl, /if \(at\.page && at\.file\) return docLink\(n, at\.file\);/);
@@ -122,7 +123,7 @@ test('a decision shows where it applies: a mark beside the prop, the token and t
   assert.match(tpl, /calc\(' \+ n \+ 'ch \+ var\(--cc-space-m\) \* 2\)/);
   assert.match(tpl, /guard: \{ choice: 'Checked on every change', ruledOut: 'Not checked automatically' \}/);
   assert.match(tpl, /data-f-kind="' \+ esc\(decKind\(d\)\)/);
-  assert.match(tpl, /\+ panelCard\('Outcome', line\(decKind\(d\)\)\)/);
+  assert.match(tpl, /\+ panelCard\('Status', '<p class="cc-il-line">' \+ decStateHTML\(d\.key\)/, 'its card says whether it still holds');
   // What was ruled out, cut short, still counts as the decision said: the card never says it twice.
   assert.match(tpl, /indexOf\(String\(withoutComp\(x, d\)\)\.replace\(\/\\u2026\$\/, ''\)\) >= 0/);
   // The mark reaches the page: the page's data keeps it.

@@ -56,7 +56,10 @@
     // intent layer), the Status page's Documentation.
     if (id === 'documentation' || id === 'coverage' || id === 'intent-layer' || id === 'for-agents') { if (!document.getElementById('documentation')) return { id: 'status', area: null, slug: 'documentation', q: null }; id = 'documentation'; }
     if (id === 'overview') return { id: 'index', area: null, slug: '', q: null };   // the index was once Overview
-    if (id === 'brand-kit') id = 'identity';   // Identity was once the brand kit
+    // The Decisions page is part of Activity: its address opens Activity on the decisions, a link to one opens its card.
+    if (id === 'decisions') { var dq = new URLSearchParams(i < 0 ? '' : h.slice(i + 1)), dn = new URLSearchParams(dq.get('panel') ? { panel: dq.get('panel') } : { show: 'decisions' }); history.replaceState(null, '', location.search + '#history?' + dn.toString().replace(/%3A/g, ':')); return hashParts(); }
+    if (id === 'brand-kit' || id === 'visuals' || id === 'brand') id = 'identity';   // the menu's own words open their page too
+    if (id === 'activity') id = 'history';
     if (id === 'icons') id = 'iconography';   // Iconography was once Icons
     if (id === 'construction') id = 'rules';   // Rules was once Construction
     if (id === 'todo' || id === 'tasks' || id === 'health') return { id: 'status', area: null, slug: slug, q: i < 0 ? null : new URLSearchParams(h.slice(i + 1)) };   // the page was once To do, then Tasks and Health
@@ -270,12 +273,12 @@
   function widthNow() { return WIDTH === 'fit' ? null : WIDTH === 'custom' ? CUSTOM_W : WIDTHS.find(function (x) { return x[0] === WIDTH; }) || null; }
   // What it is built with is said in its Parts, and a product's near copies of it are rows of its Rules (the owner's,
   // 12 December 2026): neither is an area of its own now, and an old address to either opens where it went (AREA_MOVED).
-  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['parts', 'Parts'], ['used', 'Products'], ['protos', 'Prototypes'], ['requests', 'Requests'], ['decisions', 'Decisions'], ['log', 'History']], AREA = 'play';
-  var AREA_MOVED = { built: 'parts', products: 'rules' };
+  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['parts', 'Parts'], ['used', 'Products'], ['protos', 'Prototypes'], ['requests', 'Requests'], ['log', 'Activity']], AREA = 'play';
+  var AREA_MOVED = { decisions: 'log', built: 'parts', products: 'rules' };
   // The row over a component's areas: five tabs, each the areas of one kind (the owner's, 12 December 2026), named as the
   // menu's areas where its areas are those pages', each in the order it is read in. A tab whose list holds one area is a
   // plain tab, and one with none is left out.
-  var AREA_GROUPS = [['play', 'Playground', ['play', 'variants']], ['audit', 'Audit', ['parity', 'rules', 'a11y', 'docs']], ['build', 'Build', ['parts', 'motion', 'api']], ['activity', 'Activity', ['decisions', 'log']], ['adoption', 'Adoption', ['used', 'protos', 'requests']]];
+  var AREA_GROUPS = [['play', 'Playground', ['play', 'variants']], ['audit', 'Audit', ['parity', 'rules', 'a11y', 'docs']], ['build', 'Build', ['parts', 'motion', 'api']], ['activity', 'Activity', ['log']], ['adoption', 'Adoption', ['used', 'protos', 'requests']]];
   function areaTabs(items) {
     var by = {}; items.forEach(function (o) { by[o.v] = o; });
     return AREA_GROUPS.map(function (g) {

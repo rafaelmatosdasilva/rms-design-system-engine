@@ -560,7 +560,6 @@ var pgSelN = 0;
     if (!DOC_PAGE && fillDocs) { fillDocs(); fillDocs = null; }
     var compDocs = DOC_PAGE ? DOC_PAGE.of(c.name) : [];
     var compReq = REQ_PAGE ? REQ_PAGE.of(c.name) : [];
-    var compDec = DEC_PAGE ? DEC_PAGE.of(c.name) : [];   // what the team decided about it (the Decisions page's rows)   // what teams ask for that names it (the Requests page's rows)
     // An area is shown only with something to show: Parity once something is compared (built from the code alone,
     // nothing is), Documentation once it has a row or a state, Used in once products' pages are read (USAGE_READ). The
     // Activity area leaves itself out when nothing names the component (fillHistoryArea).
@@ -593,7 +592,7 @@ var pgSelN = 0;
       '</div>' +
       // Each area says where it stands: Parity, Accessibility and Documentation in the Status row's own words and dots
       // (componentStates), Motion with the system's alert icon while something moves otherwise than Figma.
-      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
+      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
         // Parity, Accessibility and Documentation carry their state, the Status row's word (componentStates); Motion,
         // which the Status page does not rate, its alert icon while something is to do.
         // Documentation counts what its table shows, the Documentation page's rows for it in their words, as Rules does
@@ -670,15 +669,11 @@ var pgSelN = 0;
       // Requests: the Requests page's own table, filtered to what teams ask for that names it, with the page's chips, each
       // row opening the same panel (REQ_PAGE, 07-second-in-the-list.js).
       (compReq.length ? '<div class="pg-area" data-area="requests"><div class="pg-footer"><div class="pg-doc pg-par">' + REQ_PAGE.tableHTML(compReq) + '</div></div></div>' : '') +
-      // Decisions: the Decisions page's own table, filtered to what the team decided about it, with the page's chips,
-      // each row opening the same card (DEC_PAGE, 07-second-in-the-list.js).
-      (compDec.length ? '<div class="pg-area" data-area="decisions"><div class="pg-footer"><div class="pg-doc pg-par">' + DEC_PAGE.tableHTML(compDec) + '</div></div></div>' : '') +
       '<div class="pg-area" data-area="log"><div class="pg-footer"><div class="pg-doc"></div></div></div>';
-    // Its Rules, Documentation, Requests, Decisions and Activity areas: the pages' own tables, wired as the pages wire them.
+    // Its Rules, Documentation, Requests and Activity areas: the pages' own tables, wired as the pages wire them.
     if (compRules.length) RULES_PAGE.wire(sec.querySelector('.pg-area[data-area="rules"] .pg-doc'), compRules);
     if (compDocs.length) DOC_PAGE.wire(sec.querySelector('.pg-area[data-area="docs"] .pg-doc'), compDocs);
     if (compReq.length) REQ_PAGE.wire(sec.querySelector('.pg-area[data-area="requests"] .pg-doc'), compReq);
-    if (compDec.length) DEC_PAGE.wire(sec.querySelector('.pg-area[data-area="decisions"] .pg-doc'), compDec);
     fillHistoryArea(sec, c);
     var preview = sec.querySelector('.pg-preview'), controlsEl = sec.querySelector('.pg-controls'), frame = sec.querySelector('.pg-frame');
     // The names as wide as the longest of them (the owner's, 8 December 2026), never more than three fifths of the column

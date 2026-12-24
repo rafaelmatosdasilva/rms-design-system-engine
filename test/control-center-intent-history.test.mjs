@@ -57,12 +57,12 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history tr[data-chip="intent"]')`, { attempts: 200 }), true, 'History has its rows');
     // One table, a row each: its date and time, its source, what it did, what it affects, who did it.
-    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'What', 'Affects', 'Done by']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'What', 'Affects', 'Author', 'Open']);
     const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(rows.length, 2);
     assert.match(rows[0][0], /^3[01] Oct, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort)');
-    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Committed in c2d4e6f8 2 pages changed Also changed: 1 page Saving', 'button', 'Quokka · pushed by Wombat']);
-    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Committed in b0b1b2b3 1 file changed, none of them a page', 'No component', '']);
+    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Updated', 'Updated Committed in c2d4e6f8 2 pages changed Also changed: 1 page Saving', 'button', 'Quokka · pushed by Wombat', '']);
+    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Updated', 'Updated Committed in b0b1b2b3 1 file changed, none of them a page', 'The whole system', '', '']);
     assert.equal(await run(`document.querySelectorAll('#history .pg-par-card').length`), 1, 'one table, never a card per change, in the card every table of the guide has');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href^="https://github.com/acme/guidelines/commit/"]') !== null`), true, 'its commit linked');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
@@ -73,7 +73,7 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     await run(`location.hash = '#c-button/history'`);
     // The History page's own table, its heads and its row, filtered to the button: the change to its page alone.
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#c-button [data-area="log"] table.cc-log tr[data-chip="intent"]')`, { attempts: 200 }), true, 'the button\'s History has its row');
-    assert.deepEqual(await run(`[...document.querySelectorAll('#c-button [data-area="log"] table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'What', 'Affects', 'Done by']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#c-button [data-area="log"] table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'What', 'Affects', 'Author', 'Open']);
     const own = await run(`[...document.querySelectorAll('#c-button [data-area="log"] tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(own.length, 1, 'only the change that affects it');
     assert.deepEqual(own[0].slice(1), rows[0].slice(1), 'the same row as History\'s');
@@ -112,8 +112,8 @@ test('the code on History: a row each commit, the issues it names, how many comm
     const rows = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => [...tr.cells].slice(1).map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     const all = await rows();
     assert.equal(all.length, 3, 'a row each commit');
-    assert.match(all[0][1], /^#11 · 3 commits #12 REV-1 Code review [0-9a-f]{7}$/, 'every issue it names, each with how many commits it has when more than one, then what it says');
-    assert.deepEqual(all.map((x) => x[3]), ['Quokka da Wombat', 'wombat', 'Quokka da Wombat'], 'one person by the name they sign with; a Windows sign-in by its name alone');
+    assert.match(all[0][2], /^Updated #11 · 3 commits #12 REV-1 Code review [0-9a-f]{7}$/, 'every issue it names, each with how many commits it has when more than one, then what it says');
+    assert.deepEqual(all.map((x) => x[4]), ['Quokka da Wombat', 'wombat', 'Quokka da Wombat'], 'one person by the name they sign with; a Windows sign-in by its name alone');
     // The release it shipped in sits under the day it was made, in the page's own version tag, and nowhere else: a
     // commit no release holds yet carries none, and so does everything that ships in no release.
     const when = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.cells[0].innerText.replace(/\\s+/g, ' ').trim())`);
@@ -122,7 +122,7 @@ test('the code on History: a row each commit, the issues it names, how many comm
     assert.equal(await run(`!!document.querySelector('#history .cc-log-release .cc-status')`), true, 'the page\'s own version tag, as beside the system\'s name');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="code"] .cc-log-what').innerText.indexOf('Released in')`), -1, 'no longer a line of its own in What');
     // Sorted by Date, newest first, as the page opens; only the columns rows of one moment share can sort.
-    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log th[data-sort]')].map((th) => th.getAttribute('data-sort'))`), ['Date', 'Source', 'Done by'], 'never What or Affects, which are one row\'s own');
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log th[data-sort]')].map((th) => th.getAttribute('data-sort'))`), ['Date', 'Source', 'Action', 'Author'], 'never What or Affects, which are one row\'s own');
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'descending', 'newest first as it opens, and the head says so');
     await run(`document.querySelector('#history th[data-sort="Date"] .cc-mx-sort').click()`);
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'ascending');

@@ -6,13 +6,13 @@
   // A page opened inside a side panel (?embed) shows the page alone: no menu, no rail.
   if (!side || !nav || side.querySelector('.cc-rail') || document.documentElement.classList.contains('cc-embed')) return;
   var esc = CC.esc;   // the page's own (00-start.js, through window.CC): this script runs outside the page's one scope
-  // The areas (the owner's): Audit, what the engine finds in the system · Foundations, Components and Templates among
-  // them (9 December 2026) · Activity, what changed and what was decided · Adoption, what is made with the system and
-  // what it is asked for.
+  // The areas (the owner's): Governance, how the system stands, what holds it and everything that happened to it ·
+  // Brand, how it looks, what it says of itself and its themes (24 December 2026) · Foundations, Components and
+  // Templates among them (9 December 2026) · Adoption, what is made with the system and what it is asked for.
   var ICON = {
     audit: '<circle cx="12" cy="12" r="9.5" stroke-dasharray="5.1 2.36"/><path d="m8.2 12.2 2.7 2.7 5.1-5.5"/>',   // a check in a dashed ring: every check the system runs; long dashes, so it weighs as the other marks do (eight of them round the ring), 2px wider than the other rings, as it reads smaller (the owner's, 3 December 2026: no shield, that reads as security)
+    brand: '<path d="M5.2 17.6A14 14 0 0 1 3.5 11.5a8.5 8.5 0 0 1 17 0c0 1.5-.1 2.9-.4 4.2M8.7 20.3A18 18 0 0 1 7 11.5a5 5 0 0 1 10 0c0 2.8-.3 5.4-1 7.8M12 11.5c0 3.3.3 6.3 1 9"/>',   // a fingerprint: what makes the system one brand's and no other's
     foundations: '<path d="M3 13.5 12 8.5l9 5-9 5Z"/><path d="M3 13.5V18l9 5 9-5v-4.5M12 18.5V23"/><path d="M7.5 2.5v10M12 2.5v13M16.5 2.5v10"/>',   // a footing with its piles: a slab drawn in depth, three piles down through it, what the system stands on (the owner's, 8 December 2026)
-    activity: '<circle cx="6" cy="6.75" r="2.25"/><circle cx="6" cy="17.25" r="2.25"/><path d="M11.25 6.75h9M11.25 17.25h9M11.25 12h6"/>',   // who changed what: History's mark until 3 December 2026, the area's since (the owner's)
     adoption: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'   // a target: the system reaching the products it is for (the owner's, 3 December 2026)
   };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + '</svg>'; };
