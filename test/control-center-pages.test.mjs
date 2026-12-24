@@ -48,6 +48,16 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.ok(late.unread.length >= r.pages.length, late.unread.join(', '));
   assert.ok(!late.unread[0].startsWith('c-') && late.unread.at(-1).startsWith('c-'), 'the page\'s own pages come before the components\'');
   assert.deepEqual(await pageFaultLines(late), [`⚠️  None of the control center's ${late.unread.length} pages read: the 0 minutes this step has ran out first. The next build starts with them.`], 'never a tick for pages not read');
+  // Out of time part-way through a page: the page begun first is read whole, the one cut is not said as read, and
+  // nothing of it is reported. The step ends there, however long the rest of that page would have taken.
+  let asked = 0;
+  const cutAt = await checkPages(page, { tabs: 1, ended: () => ++asked > 2 });
+  assert.equal(cutAt.pages.length, 1, 'the first page, whole');
+  assert.equal(cutAt.pages[0].page, one.pages[0].page);
+  assert.deepEqual(cutAt.pages[0].findings, one.pages[0].findings, 'read as it is with all the time');
+  assert.equal(cutAt.unread[0], one.pages[1].page, 'the page cut is left for the next build');
+  assert.deepEqual(cutAt.unread, one.pages.slice(1).map((p) => p.page), 'every other page left, in the order they are read');
+  assert.ok(asked <= 3 + cutAt.unread.length, `no width or scheme read once out of time (${asked} looks at the time)`);
   // A library too large for one build: the next starts with the component page read longest ago, so over a few
   // builds every page is read, and the line says since when.
   const comps = late.unread.filter((id) => id.startsWith('c-'));
