@@ -30,6 +30,18 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const faults = r.pages.flatMap((p) => p.findings.map((f) => `#${p.page}: ${faultLine(f)}`));
   assert.deepEqual(faults, [], (await pageFaultLines(r)).join('\n'));
   assert.deepEqual(r.unread, [], 'every page read in the time the step has');
+  // The pages are read a few at a time, each in a window of its own. An error two pages report, planted here, is found
+  // on those two and no other, and every page is said in the same order, whether one window reads them all or three do.
+  const planted = join(dir, '.design-system-engine-out', 'control-center', 'planted.html');
+  const html = readFileSync(page, 'utf8'), end = html.lastIndexOf('</body>');   // the last one: the page's code writes the word too
+  writeFileSync(planted, `${html.slice(0, end)}<script>addEventListener('hashchange', function () { var id = location.hash.slice(1).split(/[/?]/)[0]; if (id === 'tokens' || id === 'rules') console.error('planted on ' + id); });</script>${html.slice(end)}`);
+  const shape = (x) => x.pages.map((p) => [p.page, p.findings.map((f) => faultLine(f))]);
+  const one = await checkPages(planted, { tabs: 1 }), three = await checkPages(planted, { tabs: 3 });
+  assert.ok(!one.why && !three.why, one.why ?? three.why);
+  assert.deepEqual(shape(one).filter(([, f]) => f.length), [['rules', ['the page reported an error: planted on rules']], ['tokens', ['the page reported an error: planted on tokens']]], 'one window finds each page\'s own error');
+  assert.deepEqual(shape(three), shape(one), 'three windows find what one does, said in the same order');
+  assert.deepEqual(three.unread, []);
+  assert.deepEqual(three.played.map((p) => p.page), one.played.map((p) => p.page), 'each Playground tried once, in the same order');
   // Out of time, the rest are named, never read on and on: a library of hundreds of components has as many pages.
   const late = await checkPages(page, { timeoutMs: 1 });
   assert.equal(late.pages.length, 0);

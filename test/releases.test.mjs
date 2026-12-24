@@ -37,8 +37,8 @@ test('each product told what the releases since its version touch in its own fil
   assert.deepEqual(shop.behind.map((b) => [b.version, b.late, b.touched.map((t) => [t.change.name, t.files])]), [['1.4.0', true, [['tileCard', ['src/Cart.vue']]]], ['2.0.0', false, [['kit/old/color', ['src/Cart.vue']]]]], 'a tag in its kebab name, a token by its CSS name; tile-cardigan is not tile-card');
   assert.deepEqual(productImpact(products[1], releases).behind, [], 'on the latest: nothing behind');
   const lines = impactLines([shop]);
-  assert.match(lines[0], /^shop: on 1\.2\.0, 2 releases behind \(latest 2\.0\.0\); 2 changes since touch its files:/);
-  assert.match(lines[1], /1\.4\.0 \(move by 2026-09-30: late\): tileCard: prop "size" removed option\(s\) xl - src\/Cart\.vue/);
+  assert.match(lines[0], /^shop: on 1\.2\.0, 2 releases behind \(latest 2\.0\.0\)\. 2 uses to change:/);
+  assert.match(lines[1], /1\.4\.0 \(move by 2026-09-30: late\): tileCard: prop "size" removed option\(s\) xl - src\/Cart\.vue:1/);
 });
 
 test('a product\'s docs are read with its code: its README and Markdown or MDX pages, the folders it names; never its changelog', () => {
@@ -53,8 +53,9 @@ test('a product\'s docs are read with its code: its README and Markdown or MDX p
   const releases = [{ version: '2.0.0', moveBy: '2026-12-31', changes: [{ kind: 'component', name: 'tileCard', says: 'tileCard: prop "size" removed option(s) xl' }, { kind: 'token', name: 'kit/old/color', says: 'token "kit/old/color" removed' }] }];
   const i = productImpact(shop, releases, { today: '2026-10-29' });
   const [card, color] = i.behind[0].touched;
-  assert.deepEqual(card.files.sort(), ['README.md', 'docs/colors.mdx', 'handbook/shop/cards.md'], 'its tag, its JSX name and its own name; prose and the changelog are not');
-  assert.equal(card.docs, 3);
+  assert.deepEqual(card.files.sort(), ['README.md', 'docs/colors.mdx'], 'its tag and its JSX name in an example; a name in prose and the changelog are no use');
+  assert.deepEqual(card.uses.map((u) => [u.file, u.line]), [['README.md', 1], ['docs/colors.mdx', 3]]);
+  assert.equal(card.docs, 2);
   assert.deepEqual(color.files, ['docs/colors.mdx']);
 });
 
@@ -63,16 +64,16 @@ test('a product still on an older version past a release\'s day is a task on the
     { version: '1.4.0', moveBy: '2026-09-30', changes: [{ kind: 'component', name: 'tileCard', says: 'tileCard: prop "size" removed option(s) xl' }] },
     { version: '2.0.0', moveBy: '2026-12-31', changes: [{ kind: 'token', name: 'kit/old/color', says: 'token "kit/old/color" removed' }] },
   ];
-  const files = [{ file: 'src/Cart.vue', text: '<tile-card size="xl"/>' }, { file: 'README.md', text: '`<tile-card>`', doc: true }];
+  const files = [{ file: 'src/Cart.vue', text: '<template><tile-card size="xl"/></template>' }, { file: 'README.md', text: '`<tile-card size="xl">`', doc: true }];
   const products = [{ name: 'Acme shop', uses: '1.2.0', team: 'Checkout team' }, { name: 'Northwind', uses: '1.0.0' }, { name: 'kiosk', uses: '1.0.0' }, { name: 'atlas', uses: '1.4.0' }, { name: 'nameless', uses: null }];
   const impacts = products.map((p) => productImpact(p, releases, { today: '2026-10-29', files: p.name === 'kiosk' ? [] : files }));
   const tasks = lateTodos(impacts, products, { owners: { Northwind: 'Northwind web team', '*': 'Product teams' } });
   assert.deepEqual(tasks.map((t) => [t.product, t.team]), [['Acme shop', 'Checkout team'], ['Northwind', 'Northwind web team'], ['kiosk', 'kiosk team']], 'its own team, else owners under its name, else its name; one not late yet (atlas) or with no version said is not named');
   const [shop, , kiosk] = tasks;
   assert.deepEqual([shop.area, shop.type, shop.who], ['Products', 'Acme shop, version', 'code']);
-  assert.equal(shop.say, 'Acme shop is still on 1.2.0: 1.4.0 was to be taken by 2026-09-30 (latest 2.0.0). 1 breaking change since touch 2 of its files, docs included: tileCard: prop "size" removed option(s) xl.');
+  assert.equal(shop.say, 'Acme shop is still on 1.2.0: 1.4.0 was to be taken by 2026-09-30 (latest 2.0.0). 1 breaking change since touches 2 uses in 2 of its files, docs included: tileCard: prop "size" removed option(s) xl.');
   assert.equal(shop.todo, 'Move Acme shop to 2.0.0, changing what rms-design-system-engine --products lists for it.');
-  assert.match(kiosk.say, /None of the changes since touch its files\.$/);
+  assert.match(kiosk.say, /The changes since change nothing in it\.$/);
   assert.equal(kiosk.todo, 'Move kiosk to 2.0.0.');
 });
 
