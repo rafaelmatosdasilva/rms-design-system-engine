@@ -445,7 +445,7 @@ The command line reaches every feature. It is how an agent with a terminal, such
 | [Record design decisions](features.md#record-design-decisions) | Yes | Read, with `decisions`; not recorded |
 | [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
 | [Try components in a playground](features.md#try-components-in-a-playground) | Yes | No |
-| [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes, with `--ask` | Yes, with `ask` |
+| [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes | Yes, with `ask` |
 
 `rules` lists, through either way, what the engine checks.
 

@@ -1927,7 +1927,7 @@
       if (gives.length && Math.max.apply(null, gives) < askN && plainAnswer(bare).length > 12) return closest(html, [bare].concat(facts));
       if (lim.length) return closest(html, lim.slice(0, 2).map(factTold).concat(heart, facts)); }
     // A rule against it, holding most of what a yes or no question asked about the one component it names: that settles it
-    if (byName && !ctx.clarify && YESNO.test(q) && !/\b(wrong|avoid|not|never|isn.t|don.t|instead of|or)\b/i.test(q)) {
+    if (byName && !ctx.clarify && YESNO.test(q) && !/\b(wrong|avoid|not|never|isn.t|don.t|instead of|or|possible)\b/i.test(q)) {   // what is possible is not what is allowed
       var bar = hits.slice(0, 2).filter(function (h) { var of = (h.f.text.match(/^\W*(?:do not|don.t|never) use (?:an? |the )?`?([\w\/]+)/i) || [])[1], ofC = of && compByName(of); return h.f.comp && !(ofC && ofC.name !== h.f.comp) && !namesSibling(q, h.f.comp) && h.c >= 0.5 && /^\W*(do not|don.t|never|not for|cannot)\b/i.test(h.f.text); })[0];
       if (bar) return shape(prose('<p class="cc-ask-lead">' + (LANG === 'pt' ? 'Não, segundo as orientações.' : 'No, by the guidance.') + '</p>' + ruleBlock(bar.f.comp, [bar.f.html])));
     }
@@ -1954,7 +1954,7 @@
     // Tokens nobody uses yet, and the text sizes
     if (!named1.length && /\bhow many\b.*\b(tokens?|variables?)\b/i.test(q) && /\b(unused|not used|never used|nobody uses?|no(ne)? (of )?(the )?(components?|one)|without use|not in use|does ?n.t use)\b/i.test(q) && (D.notUsedYet || []).length) return '<p class="cc-ask-lead">' + D.notUsedYet.length + (PTr ? ' tokens ainda não são usados no código.' : ' tokens are not used in the code yet.') + '</p><p class="cc-ask-key">' + D.notUsedYet.slice(0, 20).map(function (n) { return code1(n); }).join(', ') + '</p>';
     var ty = (D.tokens || {}).typography; if (Array.isArray(ty) && ty.length > 1 && !named1.length && /\b(list|all|every|how many|which|what)\b.*\bsizes\b|\bhow many\b/i.test(q) && /\b(text|font|type|typography|letter)( (size|scale|style)s?| ?sizes?)\b/i.test(q) && !/\b(which|what) (size|font)\b.*\b(is|does|for)\b/i.test(q)) return '<p class="cc-ask-lead">' + ty.length + (PTr ? ' tamanhos de texto.' : ' text sizes.') + '</p><p class="cc-ask-key">' + ty.map(function (s) { return esc(s.scale) + ' ' + code1((s.size || {}).value || ''); }).join(', ') + '.</p>';
-    if (!named1.length && /\b(which|what|list)\b.*\bcomponents?\b/i.test(q) && /\b(not|yet|missing|without|aren.t|isn.t|don.t|haven.t|only in figma)\b/i.test(q) && /\b(code|coded|built|developed|figma)\b/i.test(q) && onlyInFigma().length) { var oif = onlyInFigma(); return '<p class="cc-ask-lead">' + oif.length + (PTr ? ' componentes estão no Figma e ainda não no código.' : ' components are in Figma and not in the code yet.') + '</p><p class="cc-ask-key">' + oif.slice(0, 40).map(function (n) { return code1(n); }).join(', ') + '</p>'; }
+    if (!named1.length && /\b(which|what|list|how many)\b.*\bcomponents?\b/i.test(q) && /\b(not|yet|missing|without|aren.t|isn.t|don.t|haven.t|only in figma)\b/i.test(q) && /\b(code|coded|built|developed|figma)\b/i.test(q) && onlyInFigma().length) { var oif = onlyInFigma(); return '<p class="cc-ask-lead">' + oif.length + (PTr ? ' componentes estão no Figma e ainda não no código.' : ' components are in Figma and not in the code yet.') + '</p><p class="cc-ask-key">' + oif.slice(0, 40).map(function (n) { return code1(n); }).join(', ') + '</p>'; }
     // One release by its number, and the screens it is drawn for
     var vn = String(q).match(/\bv?(\d+\.\d+(?:\.\d+)?)\b/), rel = vn && !namedIn(q).length && !/\b(engine|node|wcag|px|rem|ratio|contrast)\b/i.test(q) && (D.releaseLog || []).filter(function (g) { return String(g.release || '').replace(/^v/, '') === vn[1]; })[0];
     if (rel && (rel.commits || []).length) return '<p class="cc-ask-lead">' + (LANG === 'pt' ? 'A versão ' : 'Version ') + esc(vn[1]) + (LANG === 'pt' ? ' trouxe ' : ' brought ') + rel.commits.length + (LANG === 'pt' ? (rel.commits.length === 1 ? ' alteração' : ' alterações') : rel.commits.length === 1 ? ' change' : ' changes') + (rel.releasedAt ? (LANG === 'pt' ? ', a ' : ', on ') + esc(dayOf(rel.releasedAt)) : '') + '.</p><ul class="cc-ask-key">' + rel.commits.map(function (e) { return '<li>' + esc(String(e.says || e.subject).replace(/\s*\(#\d+\)\s*$/, '')) + '</li>'; }).join('') + '</ul>';
@@ -2468,10 +2468,16 @@
     return out.filter(function (x) { return typeof x === 'string'; }).join('\n');
   }
   // Portuguese (or another language with a word list): read the question into the lookup's words, answer, then put the answer's own wording back.
+  // The same question in the words the answers are written for: which cases a component is for is when to use it
+  function plainly(q) {
+    return String(q).replace(/^\s*(in )?(what|which)? ?(cases|situations|circumstances)\b(.*?)\b(should (i|we) use|do (i|we) use|is|are|uses?|to use)\b\s*(the )?/i, 'when should I use ').replace(/^\s*when (is|are) (the |an? )?(.+?) (meant|supposed|intended|made) to be used\b/i, 'when should I use $3')
+      .replace(/^\s*(which|what) (brands|themes|modes) (are there|exist|do (we|you) have)( in)?( the| our)?( design)? system\W*$/i, 'which $2 are there?');
+  }
   function answerAny(q0, lang) {
     var P = window.CC_ASK_PT, pt = !!P && (lang === 'pt' || (lang !== 'en' && P.isPT(q0)));
     LANG = ctx.lang = pt ? 'pt' : 'en'; if (pt) q0 = P.longhand(q0); ctx.asked = String(q0).trim();
     if (pt) q0 = P.toEnglish(q0);
+    q0 = plainly(q0);
     var on = followOn(q0), html = answer(on.q), said = namedIn(on.q);
     if (said.length) ctx.last = said.length === 1 ? { q: on.q, name: said[0] } : null; else if (!/cc-ask-none/.test(html)) ctx.last = ctx.comp = null;   // one it could not read leaves the subject as it was
     html = on.note + html;
@@ -3438,7 +3444,7 @@
       if (f.length) return lead(T('Yes: ' + (f.length === 1 ? code(f[0]) + '.' : f.length + ' of them.'), 'Sim: ' + (f.length === 1 ? code(f[0]) + '.' : f.length + '.'))) + (f.length > 1 ? pills(f) : '');
       // Said back the way it was asked: "no date picker", never "no date" (the owner's, 15 December 2026).
       var asked = w + (m[4] || '');
-      if (/^[a-z]{4,}$/.test(w) && !/^(components?|versions?|something|anything|thing|ones?|options?|way|ways|new|news|updates?|support|plans?|that|this|those|these|them|such)$/.test(w)) return lead(T('No, ' + esc(SYS) + ' has no ' + esc(asked) + '.', 'Não, o ' + esc(SYS) + ' não tem ' + esc(asked) + '.'));
+      if (/^[a-z]{4,}$/.test(w) && !/^(systems?|library|brands?|themes?|components?|versions?|something|anything|thing|ones?|options?|way|ways|new|news|updates?|support|plans?|that|this|those|these|them|such)$/.test(w)) return lead(T('No, ' + esc(SYS) + ' has no ' + esc(asked) + '.', 'Não, o ' + esc(SYS) + ' não tem ' + esc(asked) + '.'));
     }
     // "How many buttons do we have?", "Show me all the input components"
     if ((m = lq.match(/\bhow many ([a-z]+?)s? (do we have|are there|exist)\b/)) && !/^(component|token|icon|product|decision|rule)$/.test(m[1])) {

@@ -35,7 +35,7 @@ test('every config is valid and starts the engine\'s own MCP server', () => {
 });
 
 test('the tools it names are the ones the server lists', async () => {
-  const named = ['query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary'];
+  const named = ['ask', 'query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary'];
   for (const n of named) assert.match(section, new RegExp('`' + n + '`'), `${n} is named`);
   const child = spawn(process.execPath, [join(ENGINE, 'mcp.mjs'), `--project=${ENGINE}`], { stdio: ['pipe', 'pipe', 'ignore'] });
   const lines = [];
@@ -65,7 +65,7 @@ test('the command line and MCP table matches the README\'s ready features and th
   const features = readFileSync(join(ENGINE, 'docs', 'features.md'), 'utf8');
   const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-');
   const headings = [...features.matchAll(/^## (.+)$/gm)].map((m) => slug(m[1]));
-  const tools = ['query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary'];
+  const tools = ['ask', 'query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary'];
   for (const r of rows) {
     assert.ok(headings.includes(r.anchor), `${r.name} links to a heading of features.md`);
     assert.equal(r.cli, 'Yes', `${r.name}: the command line reaches every ready feature`);

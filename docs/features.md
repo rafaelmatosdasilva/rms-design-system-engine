@@ -421,6 +421,11 @@ Name a component the way your system does (button primary, Button Primary and pr
 - The team's written guidance, whole: each component's page and contract, and the pages of no one component (how to write, loading, colours, templates), each line told with the page it stands on. Drafts are left out.
 - Offers up to four questions while you type, made from what is recorded about the component you name, so each one has an answer.
 - When it is not certain, it says so and shows the two to four nearest facts it holds, each with the component it is about, instead of one answer that may be wrong.
+- Offers components with their picture when several could fit a need, so the right one is seen at once.
+- Says no when a written rule settles it, with the rule under it.
+- Keeps the component of the question before, so "which tokens does it use?" needs no name, and on a component's own page the empty search already offers its questions.
+- Says what your documentation lacks for each component: what it is for, when not to use it, its limits, props with no description. Worked out from your own files, never from what people ask.
+- Gives the same answers in a terminal, with `--ask "<question>"`, and to an agent, with the MCP server's `ask` tool, both read from the control center already built.
 - Offers up to two other questions beside an answer that chooses a component, so the right one is a click away when the first is not what you meant.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
 - Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
