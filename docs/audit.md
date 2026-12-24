@@ -971,6 +971,8 @@ A screen that lays its own control over a component (a clear button over a text 
 - `--init` sees a Tailwind theme and sets `"namingConvention": { "preset": "tailwind" }`. Figma's token names are then matched to the theme's own (`surface/base/color` to `--color-surface-base`), and a theme variable used through its utility counts as used.
 - The first capture also reads a CSS whose variables all start with one word (`--acme-…`), and Figma folders that only group (`Edge/edge-calm` is `--acme-edge-calm`). It sets `prefix` and `dropRestatedFolders` in `namingConvention`. A folder the name does not say again is kept, so `Chip/Mint/chip-ink` is never read as `--acme-chip-ink`.
 - Figma's Code Connect files are read in both of their forms. In the newer one, a file may give the selected instance a name, choose a value from two properties, and write one example for loading and another for the component: each Figma property is still paired with the prop it fills.
+- React, Lit, Angular and Vue components are drawn with the props their Code Connect files give Figma's, in the code's own words (Style=Primary as kind="primary"), and a property the code does not take is not handed to it.
+- A prop's values are read from the file's own types and constants, a list written once and used by name included.
 
 #### shadcn/ui
 

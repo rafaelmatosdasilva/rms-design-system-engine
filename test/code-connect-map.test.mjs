@@ -257,3 +257,37 @@ export default createTemplate();
   assert.deepEqual(by('Swap icon').map((p) => p.code), ['icon']);
   assert.deepEqual(by('Tile text').map((p) => [p.code, p.slot]), [['default', true]]);
 });
+
+test('a component is drawn with the props its Code Connect file gives Figma\'s, in the code\'s words', async () => {
+  const { asCode } = await import('../lib/component-harness.mjs');
+  const connect = [
+    { figma: 'Style', code: 'kind', kind: 'enum', role: 'value', values: { Primary: 'primary', Quiet: 'quiet' } },
+    { figma: 'Size', code: 'size', kind: 'enum', role: 'value', values: { Large: 'lg', Small: 'sm' } },
+    { figma: 'State', code: 'invalid', kind: 'enum', role: 'value', values: { Error: 'true' } },
+    { figma: 'State', code: 'invalidText', kind: 'enum', role: 'condition', values: { Error: 'true' } },
+    { figma: 'Error text', code: 'invalidText', kind: 'string', role: 'value' },
+    { figma: 'Tile text', code: 'default', kind: 'string', role: 'value', slot: true },
+  ];
+  const api = { props: { kind: { options: ['primary', 'quiet'] }, size: { options: ['sm', 'lg'] }, invalid: { type: 'boolean' }, invalidText: {}, renderIcon: { holds: { kind: 'component' } } } };
+  const figma = { Style: 'Primary', style: 'Primary', Size: 'Large', size: 'Large', State: 'Enabled', state: 'Enabled', 'Error text': 'Wrong', errorText: 'Wrong', 'Tile text': 'Hello', tileText: 'Hello', Icon: true, icon: true };
+  assert.deepEqual(asCode(figma, api, connect, { children: true }), { kind: 'primary', size: 'lg', children: 'Hello' });
+  assert.deepEqual(asCode({ ...figma, State: 'Error', state: 'Error' }, api, connect), { kind: 'primary', size: 'lg', invalid: true, invalidText: 'Wrong' });
+  assert.equal(asCode({ ...figma, size: 'sm' }, api, connect).size, 'sm', 'a case that says it in the code\'s own words is left so');
+});
+
+test('a component named as an HTML element is still one, and a part of the example written apart is read in it', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=5-6
+// component=Link
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const words = instance.getString('Words');
+const note = instance.getBoolean('Has note') ? instance.getString('Note') : undefined;
+const body = figma.code\`\${figma.helpers.react.renderChildren(words)}\${note ? figma.code\` \${figma.helpers.react.renderChildren(note)}\` : ''}\`;
+export default { example: figma.code\`<Link href="#">
+  \${body}
+</Link>\` };
+`, 'Link.figma.ts');
+  assert.equal(m.tag, 'Link');
+  const of = (figma, role) => m.props.some((p) => p.figma === figma && p.code === 'default' && p.slot && p.role === role);
+  assert.ok(of('Words', 'value') && of('Note', 'value') && of('Has note', 'condition'), JSON.stringify(m.props));
+});
