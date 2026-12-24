@@ -202,6 +202,10 @@
 
 ────────────────────────────────────────────────────────────
 
+  ✅ Files read for the usage counts: all 3
+
+────────────────────────────────────────────────────────────
+
   AUDIT FAILED - not in parity: see the ❌ lines above (fix them only when the person asks)
 
 ────────────────────────────────────────────────────────────
@@ -303,6 +307,8 @@
 
 Burndown, open findings per component: chip 5 · button 2 · field 1 · 3 not tied to a component
 Fix first: chip. Run with --component chip, fix, run again.
+
+**Files read for the usage counts**: all 3.
 
 Every difference between Figma and the code, 9 open, in one list: .design-system-engine-out/differences.md
 

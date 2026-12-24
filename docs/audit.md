@@ -1430,7 +1430,7 @@ Not every finding is right. A check that raises things it should not is the quie
 
 Every check is tried against a fault on purpose: each one passes a clean project and names the mistake in a broken one. That proves a check *works*. It does not tell you what it **is** — and the same finding is advice on one project and a refused merge on the next.
 
-Fourteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
+Fifteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
 
 **Advice until you ask for more.** Off unless you turn them on. The finding prints as `ℹ️` and the run still passes, so an agent may ignore it. Set the key to `true` to make it stop the merge:
 
@@ -1446,6 +1446,7 @@ Fourteen checks change behaviour with a setting in `ds-config.json`, and the two
 | `reimplementationStrict` | a component built by hand where the system has one |
 | `renderedModeStrict` | a rendered assertion that covers some modes and not all |
 | `templateCompositionStrict` | a page missing a component its Figma template composes |
+| `unreadFilesStrict` | a file the usage counts could not read, so a count may miss what it uses (see [The files behind the count](documentation.md#the-files-behind-the-count)) |
 | `versionLockStrict` | a Figma file saved again since its snapshot was taken |
 | `screenElementStrict` | an element on a screen the code never builds |
 

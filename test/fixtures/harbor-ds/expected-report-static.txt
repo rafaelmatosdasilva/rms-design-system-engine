@@ -195,6 +195,10 @@
 
 ────────────────────────────────────────────────────────────
 
+  ✅ Files read for the usage counts: all 4
+
+────────────────────────────────────────────────────────────
+
   AUDIT FAILED - not in parity: see the ❌ lines above (fix them only when the person asks)
 
 ────────────────────────────────────────────────────────────
@@ -309,6 +313,8 @@
 
 Burndown, open findings per component: badge 5 · iconButton 3 · 8 not tied to a component
 Fix first: badge. Run with --component badge, fix, run again.
+
+**Files read for the usage counts**: all 4.
 
 Every difference between Figma and the code, 15 open, in one list: .design-system-engine-out/differences.md
 
