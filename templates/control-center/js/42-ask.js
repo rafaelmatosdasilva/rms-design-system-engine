@@ -1746,7 +1746,7 @@
     });
     (D.releaseLog || []).forEach(function (g) { if (g.release) (g.commits || []).forEach(function (e) { var t = e.says || e.subject; if (t) add('change', '', 'version ' + g.release + ' release', t + ' ' + monthOf(e.date), releaseLine(g, e)); }); });
     (D.productList || []).forEach(function (p) {
-      var cs = (p.components || []).map(function (x) { return x.name || x; }), says = [p.uses ? 'runs on version ' + esc(p.uses) + (p.behind === false ? ', the latest' : p.behind ? ', behind the latest' + (p.latest ? ', ' + esc(p.latest) : '') : '') : '', cs.length ? 'uses ' + cs.slice(0, 12).map(pillLink).join(', ') + (cs.length > 12 ? ' and ' + (cs.length - 12) + ' more' : '') : ''].filter(Boolean);
+      var cs = (p.components || []).map(function (x) { return x.name || x; }), says = [p.uses ? 'runs on version ' + esc(p.uses) + (p.behind === false ? ', the latest' : p.behind ? ', behind the latest' + (p.latest ? ', ' + esc(p.latest) : '') : '') : '', cs.length ? 'uses ' + cs.map(pillLink).join(', ') : ''].filter(Boolean);
       if (says.length) add('part', '', p.name, 'product plugin app version release old latest behind up to date uses ' + cs.join(' '), esc(p.name) + ' ' + says.join('. It ') + '.');
     });
     if ((D.widths || []).length) add('page', '', 'screen sizes', 'screen widths breakpoints supported devices ' + D.widths.map(function (w) { return w.label + ' ' + w.px + 'px'; }).join(' '), widthLine());
@@ -1817,11 +1817,17 @@
   }
   function closest(html, rows) {
     var html0 = html, d = document.createElement('div'); d.innerHTML = html; var mean = d.querySelector('.cc-ask-mean'), had = [];
-    rows = rows.filter(function (x) { var t = plainAnswer(x).toLowerCase().replace(/\W+/g, ''); if (!t || had.some(function (y) { return y.indexOf(t) >= 0 || t.indexOf(y) >= 0; })) return false; had.push(t); return true; }).slice(0, 4);
+    rows = rows.filter(function (x) { var t = plainAnswer(x).toLowerCase().replace(/\W+/g, ''), ws = Object.keys(plainSet(plainAnswer(x)));
+      // The same line twice, or the same rule in nearly the same words, is told once
+      if (!t || had.some(function (y) { var in2 = ws.filter(function (w) { return y.w[w]; }).length; return y.t.indexOf(t) >= 0 || t.indexOf(y.t) >= 0 || (ws.length > 3 && in2 / ws.length >= 0.75); })) return false; had.push({ t: t, w: plainSet(plainAnswer(x)) }); return true; }).slice(0, 4);
     // One thing found is no choice between things: what was there already says it as well
     if (rows.length < 2) return html0;
     ctx.guess = false; ctx.none = false;
-    return '<p class="cc-ask-lead cc-ask-short">' + (LANG === 'pt' ? 'Não tenho a certeza. O mais próximo que encontro:' : 'I’m not certain. The closest I find:') + '</p><ul class="cc-ask-key">' + rows.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + handoff() + (mean ? mean.outerHTML : '');
+    // Every line about the same component: its name is said once, in the title
+    rows = rows.map(function (x) { var p = document.createElement('div'); p.innerHTML = x; return p.innerHTML; });
+    var about = rows.map(function (x) { var p = document.createElement('div'); p.innerHTML = x; var a = p.firstElementChild; return a && a.textContent && x.indexOf(a.outerHTML + ': ') === 0 ? a.outerHTML : ''; }), one = about.filter(Boolean)[0] || '';
+    if (one && about.every(function (a, i) { return a === one || (!a && !/data-ask-go/.test(rows[i])); })) rows = rows.map(function (x, i) { return about[i] ? x.slice(one.length + 2) : x; }); else one = '';
+    return '<p class="cc-ask-lead cc-ask-short">' + (LANG === 'pt' ? 'Não tenho a certeza. ' + (one ? 'O mais próximo sobre ' + one + ':' : 'O mais próximo que encontro:') : 'I’m not certain. ' + (one ? 'The closest on ' + one + ':' : 'The closest I find:')) + '</p><ul class="cc-ask-key">' + rows.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + handoff() + (mean ? mean.outerHTML : '');
   }
   // Who a question is about: the components it names, or every one of the kind it names ("a dropdown", "our modals")
   function aboutWhom(q) {
