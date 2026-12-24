@@ -43,7 +43,8 @@ const WCAG = `
 <div id="switchSeen">${TRACK('#8d8d8d')}</div><div id="switchFaint">${TRACK('#eeeeee')}</div>
 <div id="readOnly"><div role="textbox" tabindex="0" aria-readonly="true" style="border:1px solid #eee" aria-label="Command">npm run tile</div></div>
 <div id="typed"><div role="textbox" tabindex="0" contenteditable="true" style="border:1px solid #eee" aria-label="Command">npm run tile</div></div>
-<div id="tall">${FIELD('outline:2px solid #da1e28;height:300px', '')}</div>
+<div id="tall">${FIELD('outline:2px solid #da1e28;height:700px', '')}</div>
+<div id="below">${FIELD('outline:2px solid #da1e28;padding-top:200px', '')}</div>
 <div id="outlined">${FIELD('outline:2px solid #da1e28', '')}</div><div id="edgeless">${FIELD('', '')}</div>
 <div id="dialog">${DIALOG('row')}</div><div id="dialogBack">${DIALOG('row-reverse')}</div>
 <div id="password"><label for="p">Password</label><input id="p" type="password" autocomplete=""></div>
@@ -74,7 +75,8 @@ test('the checks on a drawn component tell what only looks wrong from what is', 
   assert.equal(await has('readOnly', 'labelname'), false, 'they are its value, never its label');
   assert.equal(await has('typed', 'boundary'), true, 'one a person types in is still held to its edge');
   assert.equal(await has('outlined', 'boundary'), false, 'the line round the field and its message is its edge');
-  assert.equal(await has('tall', 'boundary'), false, 'however long its message');
+  assert.equal(await has('below', 'boundary'), true, 'a box with more above the field is no edge of the field');
+  assert.equal(await has('tall', 'boundary'), false, 'however long its message or its open list');
   assert.equal(await has('edgeless', 'boundary'), true);
   for (const k of ['readorder', 'focusorder']) assert.equal(await has('dialog', k), false, `${k}: scrolled out of the body is no place on the screen`);
   assert.ok((await kinds('dialogBack')).some((k) => /order/.test(k)), 'buttons shown the other way round are still said');
