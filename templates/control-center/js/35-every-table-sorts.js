@@ -134,7 +134,7 @@
     { sel: '.cc-log', title: ['What'], key: ['Date'], order: ['Affects', 'Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Version'], order: ['Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026)
-    { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
     { sel: 'table', title: [], key: [], order: [] }

@@ -240,6 +240,9 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-issues .cc-col-source { width: 16%; }
 .cc-issues .cc-col-status { width: 17%; }
 .cc-issues .cc-col-updated { width: 12%; }
+.cc-issues .cc-col-since { width: 10%; }
+.cc-issues--parity:has(.cc-col-since) .cc-col-kind { width: 10%; }   /* its type is one word: the room goes to Figma and the code */
+.cc-issues--parity:has(.cc-col-since) .cc-col-status { width: 13%; }
 .cc-issues .cc-col-rest { width: auto; }
 .cc-issues [data-empty-col] { display: none; }   /* a column with nothing in any row */
 

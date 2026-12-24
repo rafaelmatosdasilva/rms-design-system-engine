@@ -1276,7 +1276,7 @@ test('an accessibility finding goes to Accessibility, a difference from Figma to
   assert.match(html, /var label = x\.wcag \|\| \(contrast \? 'WCAG 1\.4\.3 Contrast \(Minimum\) \(AA\)' : ''\);\s*add\(label, 'todo'/, 'the Accessibility area lists what to fix, under its criterion');
   assert.match(html, /if \(AREA_STATE\[a\[0\]\]\) return \{ v: a\[0\], label: a\[1\], state: states\[AREA_STATE\[a\[0\]\]\] \};/, 'Parity, Accessibility and Documentation tabs carry their Status state, from componentStates');
   assert.match(html, /if \(o\.icon\) text = WARN_SVG \+ text;/, 'the page\'s own warning mark before the label');
-  assert.match(html, /n \+= \(c\.a11yFindings \|\| \[\]\)\.length/, 'counting what the audit found with what the browser check found');
+  assert.match(html, /n \+= findingsOf\(c\)\.length/, 'counting what the audit found with what the browser check found');
 });
 
 test('parity, one table: every prop, variable and value, Figma beside code, with a status and when', async () => {

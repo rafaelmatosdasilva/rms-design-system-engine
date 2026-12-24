@@ -28,7 +28,7 @@ function pinList(wrap) {
 var pgSelN = 0;
   function useKept(c, k, baked) {
     if (!k || k.sig !== compSig(c) || !(k.live || baked)) return;
-    c.__a11y = { items: (c.a11y ? a11yStaticItems(c) : []).concat(k.items || []), live: k.live || null, liveItems: k.items || [], baked: !!baked };
+    c.__a11y = { items: (c.a11y ? a11yStaticItems(c, k.live) : []).concat(k.items || []), live: k.live || null, liveItems: k.items || [], baked: !!baked };
     if (k.parts) c.__textParts = k.parts;   // its text parts, as drawn when it was tried, named in what a person checks
   }
   // Results kept from an earlier build (the page's own, or saved with the snapshots) count wherever the component is the
@@ -41,13 +41,17 @@ var pgSelN = 0;
     }
   }
   loadA11y();
-  // Another theme chosen: its own results, and what it has not tried yet is tried as it is shown.
-  document.addEventListener('cc-brand', function (e) {
-    var t = themeKey(e.detail); if (t === A11Y_THEME) return;
+  // Another theme chosen (setBrand, before anything is drawn again): its own results, and what it has not tried yet is
+  // tried now where a page waits on it, else when its area is opened. A sweep under way starts over: what it passed was
+  // tried in the theme before.
+  function useA11yTheme(k) {
+    var t = themeKey(k); if (t === A11Y_THEME) return;
     A11Y_THEME = t; A11Y_KEY = A11Y_BASE + ':' + t;
     COMPONENTS.forEach(function (c) { c.__a11y = null; c.__textParts = null; });
-    loadA11y(); fillTodo(); redrawAll();
-  });
+    loadA11y(); fillTodo();
+    if (sweeping) sweepAt = 0;
+    else if (['status', 'accessibility'].some(function (id) { var s = document.getElementById(id); return s && !s.hidden; })) setTimeout(a11ySweep, 300);
+  }
   function keepA11y() {
     if (BAKING) return;
     try {
@@ -1932,7 +1936,7 @@ var pgSelN = 0;
     // page's run finds (a11yArea, 30-its-accessibility.js), with when the last audit ran above it.
     var a11yEl = sec.querySelector('.pg-a11y'), a11yNote = sec.querySelector('.pg-a11y-note');
     // What this browser tried before (kept on the Status page) shows at once, until this page tries it again.
-    var staticItems = c.a11y ? a11yStaticItems(c) : [], liveItems = (c.__a11y && c.__a11y.liveItems) || [], liveNow = (c.__a11y && c.__a11y.live) || null;
+    var liveItems = (c.__a11y && c.__a11y.liveItems) || [], liveNow = (c.__a11y && c.__a11y.live) || null;
     // The parts of what is drawn that hold words (its label, its description), by their own class, for the rows a person
     // checks on its words.
     function textParts() {
@@ -1946,13 +1950,19 @@ var pgSelN = 0;
       });
       return out.slice(0, 4);
     }
+    // The theme these results were found in: once another is chosen they are not its results, so what that theme has of
+    // its own is shown instead, and a try that was under way is let go.
+    var ranIn = A11Y_THEME;
     function a11yRender(live) {
       if (!a11yEl) return;
-      if (live !== undefined) liveNow = live;
+      if (ranIn !== A11Y_THEME) {
+        liveItems = ((c.__a11y && c.__a11y.liveItems) || []).slice(); liveNow = (c.__a11y && c.__a11y.live) || null;
+        if (!checking) ranIn = A11Y_THEME;
+      } else if (live !== undefined) liveNow = live;
       var tp = textParts(); if (tp.length || !c.__textParts) c.__textParts = tp;   // before it is drawn: the parts kept with its results
       if (liveNow && !liveNow.at) liveNow.at = new Date().toISOString();
       var wasLive = c.__a11y && c.__a11y.live;   // what the lists already show for it
-      if (liveNow) c.__a11y = { items: staticItems.concat(liveItems), live: liveNow, liveItems: liveItems.slice(), baked: !!(c.__a11y && c.__a11y.baked && c.__a11y.live === liveNow) };
+      if (liveNow) c.__a11y = { items: (c.a11y ? a11yStaticItems(c, liveNow) : []).concat(liveItems), live: liveNow, liveItems: liveItems.slice(), baked: !!(c.__a11y && c.__a11y.baked && c.__a11y.live === liveNow) };
       a11yArea(a11yEl, c);
       if (liveNow && liveNow !== wasLive) { fillTodoSoon(); if (!checking) keepA11y(); }   // drawn again only when what it found changed   // the Status page and the Accessibility page list what it shows
       // Its tab carries its state, as its Status row says it, once the browser has tried it.
@@ -2011,7 +2021,15 @@ var pgSelN = 0;
       bgRun = cb; liveSig = null; checkLive();
       if (!checking && bgRun) { var f = bgRun; bgRun = null; f(); }   // nothing left running after it
     };
+    // A try that ended in another theme than it began in: nothing of it is kept, and this theme's own is run.
+    function themeLeft() {
+      if (ranIn === A11Y_THEME) return false;
+      a11yRender();
+      if (bgRun) { var f = bgRun; bgRun = null; f(); } else setTimeout(checkLive, 0);
+      return true;
+    }
     function checkLive() {
+      if (!checking && ranIn !== A11Y_THEME) a11yRender();
       if (ALL || !a11yEl || !cur || (areaNow !== 'a11y' && !bgRun)) return;
       if (!bgRun && c.__a11y && c.__a11y.live) return;   // tried already, by the build or in this browser: its results stand
       // Tried once the page has started: the system's scripts, which run after this one, add their own elements, and one
@@ -2027,7 +2045,7 @@ var pgSelN = 0;
       if (checking) return;
       var sig = modesSig();
       if (sig === liveSig) return;
-      setChecking(true); liveSig = sig;
+      setChecking(true); liveSig = sig; ranIn = A11Y_THEME;
       var play = sec.querySelector('[data-area="play"]'), keep = {}, wasPreview = preview.hidden, wasPlay = play.hidden;
       Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
       var colours = AXES.filter(function (a) { return a.scoped && a.attr !== 'data-size' && !a.classes; });
@@ -2149,6 +2167,7 @@ var pgSelN = 0;
           : 'Text at least ' + esc((Math.floor(lowest.ratio * 10) / 10).toFixed(1)) + ':1 in all ' + measured + ' variants and colour modes (the lowest on "' + esc(lowest.words) + '" in ' + esc(lowest.where) + '), needs ' + lowest.need + ':1.' });
         var live = { ran: wran, tried: n };
         if (facts.length) live.facts = facts;
+        if (themeLeft()) return;
         a11yRender(live);
         wcagUse(plan, live);
         if (!checking && bgRun) { var f = bgRun; bgRun = null; f(); }   // nothing left to try after it (no in-page checks)
@@ -2178,6 +2197,7 @@ var pgSelN = 0;
         Object.keys(syncs).forEach(function (k) { syncs[k](); });
         refresh();
         setChecking(false);
+        if (themeLeft()) return;
         order.forEach(function (key) {
           var f = found[key];
           liveItems.push({ sc: f.sc, label: wcagLabelOf(f.sc), st: 'todo', from: FROM_PAGE, html: esc(wcagTitle(f.kind, 1) + '. ' + wcagFix(f.kind) + (f.where.length === combos.length ? (combos.length > 1 ? ' In all ' + combos.length + ' variants tried.' : '') : ' In ')) + (f.where.length === combos.length ? '' : namePills(f.where)) + placesTag([placeOf(f.desc)]) });
