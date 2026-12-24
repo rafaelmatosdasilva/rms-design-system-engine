@@ -50,6 +50,7 @@ const WORDS = `<style>.f{position:relative;color:#000;width:90px}.f::after{${FIL
 <div id="shrunk" class="pg-preview"><span class="f" style="display:block">Second</span></div>
 <div id="filled" class="pg-preview"><span class="f" style="display:block">Second</span></div>
 <div id="svg" class="pg-preview" style="background:#777"><svg width="20" height="20"><title>loading</title></svg></div>
+<div id="clipped" class="pg-preview" style="background:#fff;color:#ccc"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Name</span></div>
 <div id="scrolled" class="pg-preview" style="position:relative;color:#000"><div style="height:40px;overflow:auto"><div style="height:50px"></div><label>Size</label></div><button style="position:absolute;top:40px;left:0;width:200px;height:60px;background:#000;color:#fff">Go</button></div>`;
 
 test('a focus is found where it is drawn, and one that is missing is still said', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false }, async () => {
@@ -91,6 +92,7 @@ test('a focus is found where it is drawn, and one that is missing is still said'
     assert.equal(low.shrunk, 21, 'a fill scaled to nothing is not behind the words');
     assert.equal(low.filled, 1, 'one that is drawn is');
     assert.equal(low.svg, null, 'the title of an image is not drawn');
+    assert.equal(low.clipped, null, 'words kept for a screen reader are not seen');
     assert.equal(low.scrolled, 21, 'a button outside the scrolled box is not behind them');
     close();
   } finally { browser.kill(); }

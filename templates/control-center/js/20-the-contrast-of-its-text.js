@@ -86,6 +86,8 @@
       var cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || +cs.opacity === 0) return;
       if (!el.getClientRects().length && cs.display !== 'contents') return;   // words no one sees: an SVG's <title>
+      // Nor those kept for a screen reader alone, clipped to a pixel (visually hidden, sr-only).
+      for (var h = el; h && h !== root.parentElement; h = h.parentElement) { var hb = h.getBoundingClientRect(); if (hb.width <= 2 && hb.height <= 2 && /hidden|clip/.test(getComputedStyle(h).overflow)) return; }
       for (var up = el; up && up !== root.parentElement; up = up.parentElement) if (up.hidden || getComputedStyle(up).display === 'none') return;   // not drawn in this state
       if (el.closest(':disabled, [aria-disabled="true"]')) return;   // WCAG 1.4.3 exempts a control that cannot be used
       var fg = rgba(cs.color); if (!fg) return;
