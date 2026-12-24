@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { askData, askScript, askQuestions, sectionKey, MAINTAINER_DOCS, REACH_WORDS, REACH_HEADING } from '../lib/ask-data.mjs';
 import { askPages } from '../lib/ask-pages.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
+import { callTool } from '../lib/mcp.mjs';
 import { machineFiles } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
 import { dataQuestions } from './fixtures/ask/data-questions.mjs';
@@ -567,6 +568,54 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(!/pebbleTile/.test(off.text) && (off.none || !off.names.length), 'off the subject: ' + off.text);
       assert.match(hide.text, /Show Caption/); assert.match(cross.text, /Show Close Button/); assert.match(version.text, /4\.2\.0/);
     });
+    await t.test('a rule that says no is told as a no, and a question that leans on the one before keeps its component', async () => {
+      const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready();
+        const ask = (q) => { const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { lead: (d.querySelector('.cc-ask-lead') || {}).textContent || '', text: d.textContent.replace(/\\s+/g, ' ') }; };
+        CC_ASK._reset(); const no = ask('can pebbleTile be used for a whole page?');
+        CC_ASK._reset(); const sibling = ask('can reedTile be used for a whole page?');
+        CC_ASK._reset(); ask('when should I use pebbleTile?'); const last = ask('what was its last change?'), other = ask('and reedTile?');
+        CC_ASK._reset(); const alone = ask('what was its last change?');
+        return JSON.stringify({ no, sibling, last, other, alone }); })()`));
+      assert.match(got.no.lead, /^No\b/); assert.match(got.no.text, /whole page/);
+      assert.doesNotMatch(got.sibling.lead, /^No\b/, 'another component\'s rule never answers for this one: ' + got.sibling.text);
+      assert.match(got.last.text, /Quieter border/, 'the component of the question before');
+      assert.ok(!/Quieter border/.test(got.other.text) && /reedTile/.test(got.other.text), 'the same question about the other one: ' + got.other.text);
+      assert.match(got.last.text, /from your last question/); assert.doesNotMatch(got.alone.text, /from your last question/, 'with nothing asked before, no component is assumed');
+    });
+    await t.test('what the documentation lacks is told from the page\'s own data, and a component offered is drawn or left as its name', async () => {
+      const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset();
+        const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('what documentation is missing?');
+        const at = document.createElement('span');
+        return JSON.stringify({ gaps: d.textContent.replace(/\\s+/g, ' '), unknown: window.CC_PICTURE(at, 'noSuchTile'), empty: at.childNodes.length }); })()`));
+      assert.match(got.gaps, /reedTile/, 'one with only a draft still has its lines to write');
+      assert.equal(got.unknown, false); assert.equal(got.empty, 0);
+    });
+    await t.test('a system with no guidance: its props\' own words, its stages and its kinds answer, and none of it is called guidance', async () => {
+      const prop = (name, description, more = {}) => ({ name, type: 'boolean', description, required: false, ...more });
+      const comp = (name, description, status, props) => tile(name, undefined, { description, status: { status, kind: status === 'Stable' ? 'stable' : 'beta', from: 'the code' }, api: { file: name + '.js', tag: name, props, events: [], slots: [] } });
+      const BARE = { ...FJORD, title: 'Skerry', decisions: [], askPages: [], productList: [], releaseLog: [], components: [
+        comp('mooringLamp', 'A lamp that marks one mooring.', 'Stable', [prop('dimmed', 'Lowers the light while nobody is near.'), prop('linger', 'Milliseconds the light stays on after the boat has left.', { type: 'number', default: '400' }), prop('bearing', 'The side it hangs on.', { type: 'string', values: ['port', 'starboard'] })]),
+        comp('tideLamp', 'A lamp that follows the tide.', 'Experimental', [prop('bearing', 'The side it hangs on.', { type: 'string', values: ['port', 'starboard'] })]),
+      ], allVars: [{ figma: 'color/slate-50', var: '--sk-slate-50', collection: 'Theme', type: 'color', values: ['#f1f2f3', '#101112'], modes: ['Light', 'Dark'] }, ...FJORD.allVars] };
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(BARE)}; })()`);
+      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
+      assert.match(await say('how long does the mooringLamp light stay on after the boat has left?'), /linger[\s\S]*400/);
+      const bare = await say('when should I use mooringLamp?'); assert.match(bare, /marks one mooring/); assert.match(bare, /no approved guidance/i);
+      const early = await say('which components are experimental?'); assert.match(early, /tideLamp/); assert.doesNotMatch(early, /mooringLamp/);
+      const sides = await say('which components can be port or starboard?'); assert.match(sides, /mooringLamp/); assert.match(sides, /tideLamp/);
+      const kinds = await say('what kinds of lamp are there?'); assert.match(kinds, /mooringLamp/); assert.match(kinds, /tideLamp/);
+      assert.match(await say('what is slate 50 in dark mode?'), /#101112/);
+    });
+    await load();
+    await t.test('the terminal and the MCP server give the page\'s own answer', async () => {
+      const q = 'How many components does the system have?';
+      const page = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.querySelector('.cc-ask-lead').textContent.trim(); })()`);
+      const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--ask', ...args], { cwd: dir, encoding: 'utf8', timeout: budget(120000), env: { ...process.env, DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
+      const said = run(q); assert.equal(said.status, 0, said.stdout + said.stderr);
+      assert.ok(said.stdout.replace(/\s+/g, ' ').includes(page), `${said.stdout} holds: ${page}`);
+      const off = run('who won the football last night?', '--json'); assert.equal(off.status, 1, off.stdout); assert.equal(JSON.parse(off.stdout).none, true);
+      const mcp = callTool('ask', { question: q }, { dir }); assert.equal(mcp.isError, false); assert.ok(mcp.content[0].text.replace(/\s+/g, ' ').includes(page), mcp.content[0].text);
+    });
     assert.deepEqual(errors, [], 'no error on the page');
     close();
   } finally {
@@ -594,4 +643,10 @@ test('the words that mean the same: plain, lower case, and never twice in one gr
     assert.equal(new Set(g).size, g.length, `said twice: ${g.join(', ')}`);
     for (const w of g) assert.match(w, /^[a-z0-9][a-z0-9 -]*$/, w);
   }
+});
+
+test('asked in a terminal with no control center built: it says so, and how to build it', async () => {
+  const { askPage, format } = await import('../lib/ask.mjs');
+  const r = await askPage(tempDir('ask-none-'), 'which button?');
+  assert.match(r.why, /--control-center/); assert.match(format(r), /^Not answered/);
 });

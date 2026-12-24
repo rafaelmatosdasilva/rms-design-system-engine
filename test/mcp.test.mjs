@@ -31,7 +31,7 @@ test('MCP: it says what it is and lists its tools, each with a schema', () => {
   assert.deepEqual(init.result.capabilities, { tools: {} });
   assert.equal(handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null, 'a notification gets no answer');
   const list = handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }).result.tools;
-  assert.deepEqual(list.map((t) => t.name), ['query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary']);
+  assert.deepEqual(list.map((t) => t.name), ['ask', 'query', 'catalog', 'check_ui', 'rules', 'decisions', 'check_guidelines', 'audit', 'summary']);
   for (const t of list) assert.equal(t.inputSchema.type, 'object');
   assert.equal(handle({ jsonrpc: '2.0', id: 3, method: 'nope' }).error.code, -32601);
   assert.equal(handle({ id: 4, method: 'x' }).error.code, -32600);
@@ -65,7 +65,7 @@ test('MCP: the summary is the last audit\'s, and says so when there is none; an 
   mkdirSync(join(dir, '.design-system-engine-out'), { recursive: true });
   writeFileSync(join(dir, '.design-system-engine-out', 'summary.md'), '# Parity result\n');
   assert.deepEqual(callTool('summary', {}, { dir }), { content: [{ type: 'text', text: '# Parity result' }], isError: false });
-  assert.match(callTool('draw', {}, { dir }).content[0].text, /no tool named draw: the tools are query, catalog, check_ui, rules, decisions, check_guidelines, audit, summary/);
+  assert.match(callTool('draw', {}, { dir }).content[0].text, /no tool named draw: the tools are ask, query, catalog, check_ui, rules, decisions, check_guidelines, audit, summary/);
   assert.equal(TOOLS.find((t) => t.name === 'check_ui').run({}), null, 'no file: nothing is run');
 });
 

@@ -37,7 +37,9 @@
     "everything is fine and there is nothing to fix",
     "good news in place of the list",
     "nothing is selected yet",
-    "what stands where the rows would be"
+    "what stands where the rows would be",
+    "a project with nothing inside",
+    "brand new folder that is still empty"
    ],
    "pt": [
     "não há nada para mostrar",
@@ -57,7 +59,8 @@
     "boa notícia no lugar da lista",
     "ainda não há nada escolhido",
     "o que aparece no lugar das linhas",
-    "a lista carregou mas não tem nada"
+    "a lista carregou mas não tem nada",
+    "uma pasta nova ainda vazia"
    ]
   },
   {
@@ -185,7 +188,9 @@
     "quick feedback after saving",
     "heads up that goes away",
     "your changes were saved",
-    "show that the email was sent"
+    "show that the email was sent",
+    "saved message in the corner that disappears",
+    "brief confirmation that vanishes by itself"
    ],
    "pt": [
     "mensagem curta depois de uma ação",
@@ -198,7 +203,8 @@
     "avisar que foi guardado",
     "mensagem rápida depois de gravar",
     "mostrar que o email foi enviado",
-    "aviso temporário"
+    "aviso temporário",
+    "mensagem no canto que desaparece sozinha"
    ]
   },
   {
@@ -224,7 +230,10 @@
     "highlighted box with information",
     "message that people cannot miss",
     "warning inside the page",
-    "notice about maintenance"
+    "notice about maintenance",
+    "strip across the page that can be dismissed",
+    "subscription ended notice with a renew button",
+    "announcement along the top that people can close"
    ],
    "pt": [
     "mensagem que fica na página",
@@ -235,7 +244,8 @@
     "nota que as pessoas devem ler",
     "caixa destacada com informação",
     "avisar sobre a manutenção",
-    "chamar a atenção para uma condição"
+    "chamar a atenção para uma condição",
+    "faixa ao longo da página que se pode fechar"
    ]
   },
   {
@@ -1195,7 +1205,8 @@
     "structure with several levels",
     "parent and child items",
     "levels inside levels that open and close",
-    "a company with its departments and teams"
+    "a company with its departments and teams",
+    "levels inside levels that open one by one"
    ],
    "pt": [
     "pastas dentro de pastas",
@@ -1206,7 +1217,8 @@
     "estrutura com vários níveis",
     "itens dentro de itens",
     "níveis dentro de níveis que abrem e fecham",
-    "uma empresa com as suas direções e departamentos"
+    "uma empresa com as suas direções e departamentos",
+    "níveis dentro de níveis que se abrem, como empresa e departamentos"
    ]
   },
   {
@@ -1928,14 +1940,17 @@
     "set the volume",
     "price between a minimum and a maximum",
     "pick an approximate amount",
-    "drag a handle to set a number"
+    "drag a handle to set a number",
+    "move a knob along a line to change a number"
    ],
    "pt": [
     "escolher um valor a arrastar",
     "definir o volume",
     "preço entre um mínimo e um máximo",
     "escolher um valor aproximado",
-    "arrastar para definir um número"
+    "arrastar para definir um número",
+    "arrastar uma bolinha para mudar um número",
+    "arrastar um botão numa linha"
    ]
   },
   {
@@ -2158,11 +2173,14 @@
    ],
    "ask": [
     "scan with the phone to continue",
-    "square code people scan"
+    "square code people scan",
+    "point the camera at it to open a link",
+    "code to open the app with a camera"
    ],
    "pt": [
     "ler com o telemóvel para continuar",
-    "código quadrado para digitalizar"
+    "código quadrado para digitalizar",
+    "apontar a câmara do telemóvel para abrir uma ligação"
    ]
   },
   {
@@ -2569,6 +2587,196 @@
    ],
    "pt": [
     "um mês com as reuniões de cada dia"
+   ]
+  },
+  {
+   "names": [
+    "relative time",
+    "time ago"
+   ],
+   "ask": [
+    "say how long ago something happened",
+    "two minutes ago",
+    "updated yesterday instead of a date",
+    "time since it was posted"
+   ],
+   "pt": [
+    "há quanto tempo aconteceu",
+    "há cinco minutos",
+    "ontem em vez da data"
+   ]
+  },
+  {
+   "names": [
+    "format bytes",
+    "file size"
+   ],
+   "ask": [
+    "size of a file people can read",
+    "turn bytes into megabytes"
+   ],
+   "pt": [
+    "tamanho de um ficheiro legível",
+    "converter bytes em megabytes"
+   ]
+  },
+  {
+   "names": [
+    "toggle button",
+    "toggle icon button"
+   ],
+   "ask": [
+    "button that stays pressed until pressed again",
+    "bold on and off in a toolbar",
+    "pressed and not pressed button"
+   ],
+   "pt": [
+    "botão que fica premido até carregar outra vez",
+    "botão de negrito ligado ou desligado"
+   ]
+  },
+  {
+   "names": [
+    "compound button"
+   ],
+   "ask": [
+    "button with a second line of text",
+    "button with a title and a description"
+   ],
+   "pt": [
+    "botão com título e descrição"
+   ]
+  },
+  {
+   "names": [
+    "form control",
+    "form field",
+    "field"
+   ],
+   "ask": [
+    "label, field and error message kept together",
+    "wrap an input with its label and help text"
+   ],
+   "pt": [
+    "etiqueta, campo e mensagem de erro juntos"
+   ]
+  },
+  {
+   "names": [
+    "avatar stack",
+    "avatar group"
+   ],
+   "ask": [
+    "faces of several people overlapping",
+    "group of people as stacked photos"
+   ],
+   "pt": [
+    "caras de várias pessoas sobrepostas"
+   ]
+  },
+  {
+   "names": [
+    "state label",
+    "status",
+    "status label"
+   ],
+   "ask": [
+    "open or closed state of an item as a small label",
+    "status pill of a ticket"
+   ],
+   "pt": [
+    "etiqueta com o estado aberto ou fechado"
+   ]
+  },
+  {
+   "names": [
+    "truncate",
+    "text truncate"
+   ],
+   "ask": [
+    "cut long text with an ellipsis",
+    "long name on one line with dots at the end"
+   ],
+   "pt": [
+    "cortar um texto comprido com reticências"
+   ]
+  },
+  {
+   "names": [
+    "keybinding hint",
+    "keyboard hint",
+    "shortcut",
+    "kbd"
+   ],
+   "ask": [
+    "show the shortcut keys for an action",
+    "press command and k hint"
+   ],
+   "pt": [
+    "mostrar o atalho de teclado de uma ação"
+   ]
+  },
+  {
+   "names": [
+    "context menu",
+    "menu",
+    "action menu"
+   ],
+   "ask": [
+    "actions on right click",
+    "options that open from a row"
+   ],
+   "pt": [
+    "ações com o botão direito do rato"
+   ]
+  },
+  {
+   "names": [
+    "visually hidden",
+    "screen reader only"
+   ],
+   "ask": [
+    "words only a screen reader reads out",
+    "text hidden from view but spoken aloud"
+   ],
+   "pt": [
+    "texto só para leitores de ecrã"
+   ]
+  },
+  {
+   "names": [
+    "format number"
+   ],
+   "ask": [
+    "show an amount with the separators of a country",
+    "number written with a currency sign"
+   ],
+   "pt": [
+    "número escrito com a moeda e os separadores do país"
+   ]
+  },
+  {
+   "names": [
+    "counter label",
+    "counter badge"
+   ],
+   "ask": [
+    "small count beside a tab title",
+    "how many items there are, in a bubble"
+   ],
+   "pt": [
+    "contagem pequena ao lado de um título"
+   ]
+  },
+  {
+   "names": [
+    "inline message"
+   ],
+   "ask": [
+    "short error text below one field"
+   ],
+   "pt": [
+    "texto curto de erro por baixo de um campo"
    ]
   }
  ]
