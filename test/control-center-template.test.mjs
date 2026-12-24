@@ -1469,8 +1469,8 @@ test('built with: said in its Parts, each component the overview\'s card with it
   // Used in is the Products page's own grid (the owner's, 13 December 2026): a product a tile, never a card of its own.
   assert.match(tpl, /'<div class="cc-card-grid cc-cgrid cc-prod-grid pg-usedin-prods" aria-label="In the products">'/);
   assert.match(tpl, /return cgridItemHTML\(\{ href: href, cls: 'cc-prod-card'/);
-  assert.match(tpl, /function productsView\(sec, LIST\) \{/, 'the Products page\'s view, one implementation');
-  assert.match(tpl, /productsView\(ua, usedProducts\(c\)\)/, 'a component\'s Products area is that view, grid and table');
+  assert.match(tpl, /function productsView\(sec, LIST, comp\) \{/, 'the Products page\'s view, one implementation');
+  assert.match(tpl, /productsView\(ua, usedProducts\(c\), c\.name\)/, 'a component\'s Products area is that view, grid and table');
   // Each is a tile of the component grid (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).
   const src = tpl.slice(tpl.indexOf('function tileOf'), tpl.indexOf('function builtThumbs'));
   const tile = (o) => '<tile href="' + o.href + '" cls="' + o.cls + '" stage="' + o.stageCls + o.stageAttrs + '">' + o.name + '</tile>';

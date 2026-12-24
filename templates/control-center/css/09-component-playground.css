@@ -1129,6 +1129,9 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .cc-btn--l { box-sizing: border-box; min-height: var(--cc-control-h-l); padding: 0 var(--cc-space-l); font-size: var(--cc-control-text); gap: var(--cc-space-s); }   /* the large button: a size of the page's button for whatever it is, a request to copy for the person's agent among them (named for its size, never for one use: the owner's, 30 November 2026) */
 #cc-cx-panel .cc-il-group-actions .cc-btn--l { min-height: var(--cc-control-h); padding: 0 var(--cc-space-m); gap: var(--cc-space-xs); }   /* a rule's answers at the page's usual button size, never the large one (the owner's, 15 December 2026) */
 #cc-cx-panel .cc-il-group-actions { gap: var(--cc-space-s); }
+/* Choices inside a list of pairs (a product's own versions): apart from each other, at the page's usual button size. */
+.cc-kv .cc-il-group-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
+.cc-kv .cc-il-group-actions .cc-btn--l { min-height: var(--cc-control-h); padding: 0 var(--cc-space-m); gap: var(--cc-space-xs); }
 .cc-btn--approve { --cc-decide-hue: #2e7d32; } .cc-btn--change { --cc-decide-hue: #b26a00; } .cc-btn--drop, .cc-btn--off { --cc-decide-hue: var(--cc-danger); }
 :where(:root)[data-cc-scheme="dark"] .cc-btn--approve { --cc-decide-hue: #6fcf75; } :where(:root)[data-cc-scheme="dark"] .cc-btn--change { --cc-decide-hue: #f0b35a; }
 .cc-btn .cc-decide-mark { color: var(--cc-decide-hue); }   /* its mark in its decision's hue, its words the page's */

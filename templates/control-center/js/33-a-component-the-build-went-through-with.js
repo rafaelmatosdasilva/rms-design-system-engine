@@ -1163,7 +1163,7 @@ var pgSelN = 0;
       if (v !== 'a11y' && wcagStop) wcagStop();
       if (v === 'a11y') checkLive();
       if (v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
-      if (v === 'used') { var ua = sec.querySelector('.pg-area[data-area="used"]'); if (ua && !ua._filled && usedProducts(c).length) { ua._filled = true; productsView(ua, usedProducts(c)); } }
+      if (v === 'used') { var ua = sec.querySelector('.pg-area[data-area="used"]'); if (ua && !ua._filled && usedProducts(c).length) { ua._filled = true; productsView(ua, usedProducts(c), c.name); } }
       if (!kept) writeLink();   // the address names the area, to send someone straight to it
       markTaskCols(sec);
       stickHeight(sec);   // its cards' heads, now in view, measured for the table heads under them
