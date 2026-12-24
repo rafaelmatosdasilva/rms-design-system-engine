@@ -264,9 +264,11 @@
     var place = function (o) { var tx = (today.getTime() - G.a) * G.ppm, x = (ago(o.a).getTime() - G.a) * G.ppm, pw = pillW(o.tag), left = false; return { a: left ? x + 16 - pw : x - 16, w: pw, left: left }; };
     // In sight as long as any of it is, not only its day
     var inView = function (o) { var p = place(o), x = S.ms * G.ppm; return p.a + p.w > x + 4 && p.a < x + G.W - 4; };
-    // A row is as tall as what stands in and around the window needs, not as its busiest time ever was
-    var LH = 44, laid = {}, tall = function (c) { var x = S.ms * G.ppm; return (laid[c] || []).reduce(function (m, z) { return z.e > x - G.W * .25 && z.a < x + G.W * 1.25 ? Math.max(m, z.n + 1) : m; }, 1) * LH + 6; };
-    var shape = function (rows) { return rows.map(function (r) { return tall(r.c); }).join(); };
+    // A row is as tall as what stands in the window needs, not as its busiest time ever was
+    // and a line with nothing in sight takes no room between those that have something
+    var LH = 44, laid = {}, used = function (c) { var x = S.ms * G.ppm, u = []; (laid[c] || []).forEach(function (z) { if (z.e > x && z.a < x + G.W && u.indexOf(z.n) < 0) u.push(z.n); }); return u.sort(function (a, b) { return a - b; }); };
+    var tall = function (c) { return Math.max(1, used(c).length) * LH + 6; };
+    var shape = function (rows) { return rows.map(function (r) { return used(r.c).join('.'); }).join(); };
     // Which rows the window leaves, in an order that never depends on the window
     function rowsNow() {
       var f = words(), src = SRC[f.Source], ok = function (o) { return (!src || o.src === src) && byWho(o); };
@@ -399,7 +401,7 @@
       // Each row: its bars, in as many lines as they need so nothing covers anything. The places are the same wherever the
       // window is, so moving never makes anything jump
       var made = rows.map(function (r) {
-        var lanes = [], out = '', last = 0, stands = laid[r.c] = [], ends = -1e9, at = {}, ties = '';
+        var lanes = [], put = [], out = '', last = 0, stands = laid[r.c] = [], ends = -1e9, at = {}, ties = '';
         r.it.slice().sort(function (a, b) { return b.a - a.a; }).forEach(function (o) {
           // Oldest first, from the top: a later one never stands above an earlier one beside it, and past them all it starts at the top again
           // A pill whose mark stands on its day, its words after it, or before it where they would run over today or the edge
@@ -408,6 +410,12 @@
           var full = function (k) { return lanes[k] && lanes[k].some(function (z) { return a < z[1] + 10 && e > z[0] - 10; }); }, n = a >= ends + 10 ? 0 : last;
           while (full(n)) n++; if (n > 5) for (n = 0; full(n);) n++;
           (lanes[n] = lanes[n] || []).push([a, e]); stands.push({ a: a, e: e, n: n }); last = n; ends = Math.max(ends, e);
+          put.push({ o: o, a: a, e: e, n: n, left: left });
+        });
+        // The lines in sight first, in their order, then the others
+        var inSight = used(r.c), order = inSight.concat(lanes.map(function (_, k) { return k; }).filter(function (k) { return inSight.indexOf(k) < 0; }));
+        put.forEach(function (x) {
+          var o = x.o, a = x.a, e = x.e, left = x.left, n = order.indexOf(x.n);
           at[o.i] = spots[o.i] = { c: r.c, a: a, e: e, m: left ? e - 16 : a + 16, y: n * LH + 22 };
           if (near(at[o.i])) out += '<button type="button" class="cc-status tl-pt tl-pt--' + o.src + (isNew(o) ? ' tl-pt--new' : '') + (o.holds && o.holds.k === 'off' ? ' tl-pt--off' : '') + (left ? ' tl-pt--flip' : '') + '" tabindex="-1" data-tl-i="' + o.i + '" data-a="' + a + '" data-e="' + e + '" aria-label="' + esc(o.full) + '" style="left:' + a + 'px;width:' + (e - a) + 'px;top:' + (n * LH + 6) + 'px">' + icon(o) + '<span class="tl-what">' + esc(o.tag) + '</span></button>';
         });

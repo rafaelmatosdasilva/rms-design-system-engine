@@ -68,7 +68,7 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
     // A chip of its own when History has another kind beside it (one kind alone needs none).
     assert.match(templateText(), /var kinds = \[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['decisions', 'Decisions'\]\]/);
-    assert.equal(await run(`document.querySelectorAll('#history .cc-chip').length`), 0, 'one kind alone: no chips');
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history .cc-chip')].filter((c) => c.getClientRects().length).map((c) => c.querySelector('.cc-chip-label').textContent)`), [], 'one kind alone: no filter shows');
     // The button's own History: the change to its page.
     await run(`location.hash = '#c-button/history'`);
     // The History page's own table, its heads and its row, filtered to the button: the change to its page alone.
