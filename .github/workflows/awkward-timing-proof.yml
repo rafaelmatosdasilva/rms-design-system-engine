@@ -1,0 +1,131 @@
+# Proof only, never merged: where the large Vue library's test spends its ten minutes on Windows, on its own and
+# beside the two files the table of 24 December 2026 started with it.
+name: Awkward Vue timing proof
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  timing:
+    name: timing ${{ matrix.mode }}
+    runs-on: windows-latest
+    strategy:
+      # A failing sixth does not stop the others: the run then names every failing test, not just the first ones.
+      fail-fast: false
+      # Six machines, not four: in four, a shard ran up to 17 minutes with dozens of files at once, and a test that
+      # passes every time on its own (12 runs of the ones that failed, 1,116 tests, none failing) failed now and then,
+      # a different one each time: a browser check stopped at its time limit, an answer cut short. A sixth of the
+      # suite is a third less on each machine.
+      matrix:
+        mode: [alone, beside]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Every tool below comes from its folder's committed lockfile (npm ci), so each run installs exactly the versions
+      # last tested, with the runner's own npm (a lockfile needs no peer resolution, so npm 10 is enough for Nuxt). The
+      # build scorer and the component harness read JSX with TypeScript, found as a machine-wide one is (NODE_PATH, tsc
+      # on the PATH).
+      # In bash, as on the other systems: Windows' default shell (PowerShell) reads $GITHUB_PATH and $GITHUB_ENV as its
+      # own empty variables, so neither line reached the runner, and every test that needs TypeScript skipped. Both
+      # paths are written the Windows way (cygpath -w), which is how Node reads them.
+      - name: Install TypeScript
+        shell: bash
+        run: |
+          npm ci --prefix test/.ci-tools --no-audit --no-fund
+          here=$(cygpath -w "$PWD")
+          echo "$here\\test\\.ci-tools\\node_modules\\.bin" >> "$GITHUB_PATH"
+          echo "NODE_PATH=$here\\test\\.ci-tools\\node_modules" >> "$GITHUB_ENV"
+      # The Vue harness renders a Vue project's components with that project's own build (Vite, Vue CLI and webpack,
+      # Nuxt): its tests lay the build tools such a project has in folders of their own (test/vue-harness.test.mjs,
+      # test/vue-builds.test.mjs).
+      # ESLint, which test/lint.test.mjs runs over the engine's own code (docs/development.md#coding-standards).
+      - name: Install ESLint
+        run: npm ci --prefix test/.lint-tools --no-audit --no-fund
+      - name: Install the Vue build tools the Vue tests use
+        run: |
+          npm ci --prefix test/.vue-tools --no-audit --no-fund
+          npm ci --prefix test/.vue-cli-tools --no-audit --no-fund
+          npm ci --prefix test/.nuxt-tools --no-audit --no-fund
+      # The React harness draws a React project's components with that project's own React and Vite
+      # (test/react-harness.test.mjs). Without these its browser tests skip, and a skipped browser test checked
+      # nothing - which is what the skip count below refuses to let pass quietly.
+      - name: Install the React build tools the React tests use
+        # Next.js (15 and 16, side by side) and Create React App (on React 18 and 19, side by side) too: a React system built by either is drawn by the
+        # webpack config its framework makes (test/react-apps.test.mjs).
+        run: |
+          npm ci --prefix test/.react-tools --no-audit --no-fund
+          npm ci --prefix test/.next-tools --no-audit --no-fund
+          npm ci --prefix test/.next16-tools --no-audit --no-fund
+          npm ci --prefix test/.cra-tools --no-audit --no-fund
+          npm ci --prefix test/.cra19-tools --no-audit --no-fund
+      # Lit and the Vite a Lit project builds with (test/lit-harness.test.mjs): without them its browser tests skip.
+      - name: Install the Lit build tools the Lit tests use
+        run: npm ci --prefix test/.lit-tools --no-audit --no-fund
+      # Svelte, its plugin for Vite and the Vite a Svelte project builds with (test/svelte-harness.test.mjs): without them
+      # its browser tests skip.
+      - name: Install the Svelte build tools the Svelte tests use
+        run: npm ci --prefix test/.svelte-tools --no-audit --no-fund
+      # Angular's compiler, its builder (which brings Vite) and Angular itself, as an Angular project installs them
+      # (test/angular-harness.test.mjs): without them its browser tests skip.
+      - name: Install the Angular build tools the Angular tests use
+        run: npm ci --prefix test/.angular-tools --no-audit --no-fund
+      # Storybook, which builds a team's stories into the pages the browser checks run on (test/storybook-real.test.mjs):
+      # real Storybook, never a stand-in, so a story is read as Storybook itself draws it. Storybook 10 and 11, side by
+      # side, the same stories built with each.
+      - name: Install the Storybook a team builds its stories with
+        run: |
+          npm ci --prefix test/.storybook-tools --no-audit --no-fund
+          npm ci --prefix test/.storybook11-tools --no-audit --no-fund
+      # WordPress Playground, the real WordPress the contracts' WordPress view is loaded into (test/wordpress-real.test.mjs):
+      # its presets, style variations and Button block styles read back as WordPress resolves them. It downloads the
+      # pinned WordPress the first time it runs.
+      - name: Install the WordPress the WordPress view is loaded into
+        run: npm ci --prefix test/.wordpress-tools --no-audit --no-fund
+      # Style Dictionary itself, which builds the style-dictionary.json the tokens export writes
+      # (test/style-dictionary-real.test.mjs).
+      - name: Install Style Dictionary
+        run: npm ci --prefix test/.style-dictionary-tools --no-audit --no-fund
+      # DSDS's published schema, suite and examples for the pinned version, and for each older one the engine writes its
+      # view in, which the DSDS tests check against. Fetched, never committed (lib/dsds-release.mjs says why); the
+      # runner's Ruby turns DSDS's YAML examples into JSON.
+      # Kept between runs, keyed by the releases fetched and the code that turns them into the folder: the same releases
+      # every run, so each machine fetched the same files again (51 seconds on Ubuntu, 91 on Windows, ten machines a
+      # pull request). A pull request reads what main kept and writes only for itself, so no branch can change what
+      # another run reads. A new pin, or a change to how they are turned, is a new key and a fresh fetch.
+      - name: Name the DSDS releases the engine writes
+        id: dsds
+        shell: bash
+        run: echo "versions=$(node -e "import('./lib/contract-dsds.mjs').then((m) => console.log(m.DSDS_TRIED.join('-')))")" >> "$GITHUB_OUTPUT"
+      - name: Restore the DSDS releases fetched before
+        id: dsds-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: test/.dsds
+          key: dsds-${{ runner.os }}-${{ steps.dsds.outputs.versions }}-${{ hashFiles('lib/dsds-release.mjs') }}
+      - name: Fetch the DSDS releases the engine writes
+        if: steps.dsds-cache.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node lib/dsds-release.mjs fetch
+      - name: Fetch WordPress's theme.json schema the exports are checked against
+        run: node lib/wp-schema.mjs fetch
+      # The browser tests use the runner's Chrome (found on PATH); one that skips without it fails the run.
+      # Each failing test is also written as an annotation, so its name and first error lines show on the check.
+      - name: Time each part
+        shell: bash
+        timeout-minutes: 40
+        env:
+          RMS_TEST_TIME_SCALE: '3'
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: |
+          git config --global core.autocrlf false
+          if [ "${{ matrix.mode }}" = beside ]; then
+            node --test --test-timeout=900000 test/a11y-complete.test.mjs > beside-1.log 2>&1 &
+            node --test --test-timeout=900000 test/prototype-context.test.mjs > beside-2.log 2>&1 &
+          fi
+          node test/time-awkward.mjs
+          wait || true
+          for f in beside-*.log; do [ -f "$f" ] && grep -E "^# (tests|pass|fail|duration_ms)" "$f"; done; true
