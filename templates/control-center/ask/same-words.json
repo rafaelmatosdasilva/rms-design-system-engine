@@ -683,6 +683,9 @@
   ],
   [
    "max",
+   "above which",
+   "stop at",
+   "stops at",
    "maximum",
    "cap",
    "caps",
@@ -868,6 +871,11 @@
   ],
   [
    "duration",
+   "dismiss time",
+   "close by itself",
+   "closes by itself",
+   "closes itself",
+   "stay on screen",
    "seconds",
    "delay",
    "timeout",
@@ -980,6 +988,7 @@
   [
    "border",
    "divider",
+   "separator",
    "line",
    "outline"
   ],
@@ -1007,6 +1016,9 @@
   [
    "width",
    "wide",
+   "thick",
+   "thickness",
+   "thin",
    "fluid",
    "stretch",
    "full width"
@@ -1020,6 +1032,15 @@
    "group",
    "grouped",
    "groups"
+  ],
+  [
+   "radius",
+   "radii",
+   "rounded",
+   "round",
+   "roundness",
+   "corner",
+   "corners"
   ],
   [
    "radius",

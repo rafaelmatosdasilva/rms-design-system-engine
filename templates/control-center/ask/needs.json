@@ -33,7 +33,11 @@
     "first time someone opens the page and it is empty",
     "no favourites yet",
     "the basket is empty",
-    "page with no content"
+    "page with no content",
+    "everything is fine and there is nothing to fix",
+    "good news in place of the list",
+    "nothing is selected yet",
+    "what stands where the rows would be"
    ],
    "pt": [
     "não há nada para mostrar",
@@ -48,7 +52,12 @@
     "página sem conteúdo",
     "quando não existem resultados",
     "o cliente ainda não tem nada",
-    "o filtro não devolveu nada"
+    "o filtro não devolveu nada",
+    "está tudo bem e não há nada a corrigir",
+    "boa notícia no lugar da lista",
+    "ainda não há nada escolhido",
+    "o que aparece no lugar das linhas",
+    "a lista carregou mas não tem nada"
    ]
   },
   {
@@ -112,7 +121,10 @@
     "the request takes a few seconds",
     "spinning circle",
     "while the data arrives",
-    "waiting for the answer of the server"
+    "waiting for the answer of the server",
+    "an export is running",
+    "keep people waiting while the file is made",
+    "the scan is still running"
    ],
    "pt": [
     "esperar enquanto carrega",
@@ -123,7 +135,10 @@
     "esperar pela resposta do servidor",
     "enquanto os dados chegam",
     "roda a girar",
-    "o pedido demora uns segundos"
+    "o pedido demora uns segundos",
+    "a exportação está a decorrer",
+    "a análise ainda está a correr",
+    "está a processar, espere"
    ]
   },
   {
@@ -242,7 +257,11 @@
     "people must decide before they go on",
     "small window with a question and two buttons",
     "box that opens in the middle of the screen",
-    "ask for confirmation"
+    "ask for confirmation",
+    "stop people until they answer",
+    "make people confirm or cancel first",
+    "a decision before the action runs",
+    "choose the options before exporting"
    ],
    "pt": [
     "janela por cima da página",
@@ -253,7 +272,11 @@
     "as pessoas têm de decidir antes de continuar",
     "pequena janela com uma pergunta",
     "caixa que abre no meio do ecrã",
-    "pedir confirmação"
+    "pedir confirmação",
+    "parar a pessoa até responder",
+    "obrigar a confirmar ou cancelar",
+    "uma decisão antes de a ação correr",
+    "escolher as opções antes de exportar"
    ]
   },
   {
@@ -332,7 +355,10 @@
     "walk people through the screen",
     "first steps in the app",
     "show where things are, one at a time",
-    "welcome screens"
+    "welcome screens",
+    "show people around the first time they open it",
+    "explain a new screen one part at a time",
+    "introduce the main parts of a page one after another"
    ],
    "pt": [
     "visita guiada",
@@ -341,7 +367,10 @@
     "mostrar a aplicação passo a passo",
     "primeiros passos na aplicação",
     "apresentar uma novidade",
-    "ecrãs de boas-vindas"
+    "ecrãs de boas-vindas",
+    "mostrar o ecrã na primeira vez que o abrem",
+    "explicar um ecrã novo parte a parte",
+    "apresentar as partes de uma página uma de cada vez"
    ]
   },
   {
@@ -406,7 +435,8 @@
   {
    "names": [
     "tooltip open",
-    "tooltip"
+    "tooltip",
+    "tooltip popover"
    ],
    "ask": [
     "hint on hover",
@@ -421,7 +451,10 @@
     "extra help when the mouse is over",
     "short explanation of a word",
     "text that shows up on hover",
-    "what this number means, on hover"
+    "what this number means, on hover",
+    "small bubble with a few words over an icon",
+    "tiny explanation when the mouse is over it",
+    "words for an icon with no text"
    ],
    "pt": [
     "dica ao passar o rato",
@@ -430,7 +463,10 @@
     "nome de um botão que só tem ícone",
     "ajuda extra quando o rato passa por cima",
     "explicação curta de uma palavra",
-    "texto que aparece ao passar o rato"
+    "texto que aparece ao passar o rato",
+    "balão pequeno com poucas palavras sobre um ícone",
+    "explicação curtinha ao passar por cima",
+    "texto para um ícone sem palavras"
    ]
   },
   {
@@ -560,7 +596,9 @@
     "a setting that applies at once",
     "turn dark mode on",
     "activate a service without a save button",
-    "yes or no setting"
+    "yes or no setting",
+    "a setting on its own that works the moment it is flipped",
+    "slide it to turn it on"
    ],
    "pt": [
     "ligar ou desligar uma opção",
@@ -571,13 +609,16 @@
     "ligar o modo escuro",
     "ativar um serviço sem botão de guardar",
     "ligar ou desligar",
-    "definição de sim ou não"
+    "definição de sim ou não",
+    "opção que muda na hora",
+    "botãozinho de ligar e desligar com efeito imediato"
    ]
   },
   {
    "names": [
     "checkbox primary",
-    "checkbox"
+    "checkbox",
+    "check box"
    ],
    "ask": [
     "accept the terms",
@@ -589,7 +630,9 @@
     "remember me on this device",
     "select rows in a table",
     "yes or no inside a form",
-    "say that they have read the conditions"
+    "say that they have read the conditions",
+    "one option to include or leave out, sent with the form",
+    "one yes or no answer that counts when the form is sent"
    ],
    "pt": [
     "aceitar os termos",
@@ -599,13 +642,17 @@
     "lembrar-me neste dispositivo",
     "selecionar linhas numa tabela",
     "sim ou não dentro de um formulário",
-    "dizer que leram as condições"
+    "dizer que leram as condições",
+    "uma opção de sim ou não que só conta ao enviar o formulário",
+    "incluir ou não uma coisa num formulário"
    ]
   },
   {
    "names": [
     "checkbox group",
-    "checkbox"
+    "checkbox",
+    "check box group",
+    "check box"
    ],
    "ask": [
     "choose more than one from a short list",
@@ -614,7 +661,10 @@
     "pick every interest that applies",
     "several answers to one question",
     "choose the days of the week",
-    "select more than one topic"
+    "select more than one topic",
+    "tick as many as they like",
+    "one title over several boxes to tick",
+    "several can be on at once"
    ],
    "pt": [
     "escolher várias opções à vista",
@@ -622,7 +672,11 @@
     "várias respostas a uma pergunta",
     "escolher os dias da semana",
     "selecionar mais do que um tema",
-    "escolher várias opções visíveis"
+    "escolher várias opções visíveis",
+    "marcar as que quiser",
+    "várias caixas de seleção com um só título",
+    "juntar caixas de seleção relacionadas",
+    "várias podem estar ligadas ao mesmo tempo"
    ]
   },
   {
@@ -640,7 +694,9 @@
     "one answer to a question with few options",
     "pick a payment method",
     "choose between three plans",
-    "options that exclude each other"
+    "options that exclude each other",
+    "only one of these in a form",
+    "one file format out of three"
    ],
    "pt": [
     "escolher só uma opção de poucas",
@@ -650,7 +706,10 @@
     "escolher o método de pagamento",
     "escolher entre três planos",
     "opções que se excluem",
-    "escolher só uma opção"
+    "escolher só uma opção",
+    "um só formato entre vários",
+    "só uma opção num formulário",
+    "escolher um e só um"
    ]
   },
   {
@@ -665,13 +724,21 @@
     "change between day, week and month",
     "show the same data as a list or a map",
     "compact choice between two or three options",
-    "switch the view of the same content"
+    "switch the view of the same content",
+    "all the options always in view and the view changes at once",
+    "swap between a few previews of the same thing",
+    "two or three tabs of the same content always visible",
+    "change the size of the preview"
    ],
    "pt": [
     "alternar entre duas vistas",
     "mudar entre dia, semana e mês",
     "mostrar os mesmos dados em lista ou mapa",
-    "escolha compacta entre duas ou três opções"
+    "escolha compacta entre duas ou três opções",
+    "trocar entre vistas sempre visíveis",
+    "as opções sempre à vista e a vista muda logo",
+    "mudar o tamanho da pré-visualização",
+    "escolher entre duas ou três vistas iguais em importância"
    ]
   },
   {
@@ -738,13 +805,17 @@
     "choose many from a dropdown",
     "filter by more than one value",
     "choose many tags",
-    "select all the countries that apply"
+    "select all the countries that apply",
+    "tick several in a field that opens",
+    "several choices from a list inside one field"
    ],
    "pt": [
     "escolher vários valores de uma lista",
     "escolher várias etiquetas",
     "selecionar todos os países que se aplicam",
-    "filtrar por mais do que um valor"
+    "filtrar por mais do que um valor",
+    "marcar várias numa lista que abre",
+    "várias escolhas dentro de um só campo"
    ]
   },
   {
@@ -855,7 +926,10 @@
     "reason for the request",
     "text with several paragraphs",
     "write a review",
-    "multi-line text"
+    "multi-line text",
+    "explain why in a few lines",
+    "room for a long answer",
+    "the reason for a complaint"
    ],
    "pt": [
     "escrever um comentário longo",
@@ -866,7 +940,10 @@
     "mensagem para o apoio",
     "motivo do pedido",
     "texto com vários parágrafos",
-    "escrever uma opinião"
+    "escrever uma opinião",
+    "explicar o motivo em várias linhas",
+    "espaço para uma resposta longa",
+    "o motivo de uma reclamação"
    ]
   },
   {
@@ -885,7 +962,9 @@
     "budget for a project",
     "value of an invoice",
     "salary per month",
-    "type euros and cents"
+    "type euros and cents",
+    "how much money goes in the transfer",
+    "type a sum of money"
    ],
    "pt": [
     "escrever um valor em euros",
@@ -896,7 +975,9 @@
     "orçamento de um projeto",
     "valor de uma fatura",
     "salário por mês",
-    "escrever euros e cêntimos"
+    "escrever euros e cêntimos",
+    "quanto dinheiro vai na transferência",
+    "escrever uma quantia"
    ]
   },
   {
@@ -912,14 +993,16 @@
     "type an amount and see it in another currency",
     "euros to dollars as people type",
     "foreign exchange",
-    "exchange rate between two currencies"
+    "exchange rate between two currencies",
+    "type in one currency and see at once how much it is in the other"
    ],
    "pt": [
     "converter moedas",
     "escrever um valor e ver noutra moeda",
     "euros para dólares enquanto se escreve",
     "câmbio entre duas moedas",
-    "converter um montante"
+    "converter um montante",
+    "escrever numa moeda e ver logo quanto dá na outra"
    ]
   },
   {
@@ -1034,7 +1117,8 @@
    "names": [
     "table",
     "data grid",
-    "grid"
+    "grid",
+    "table row"
    ],
    "ask": [
     "compare many rows",
@@ -1050,7 +1134,9 @@
     "see all the transactions",
     "spreadsheet on the page",
     "manage a long list of users",
-    "data in columns"
+    "data in columns",
+    "a row that pairs a name with its value",
+    "names, values and what they turn into, side by side"
    ],
    "pt": [
     "comparar muitas linhas",
@@ -1063,12 +1149,15 @@
     "ver todos os movimentos",
     "folha de cálculo na página",
     "gerir uma longa lista de utilizadores",
-    "dados em colunas"
+    "dados em colunas",
+    "linhas com o nome e o valor",
+    "nome, valor e resultado lado a lado"
    ]
   },
   {
    "names": [
-    "pagination"
+    "pagination",
+    "paginator"
    ],
    "ask": [
     "split results into pages",
@@ -1077,7 +1166,8 @@
     "go to page three",
     "twenty results at a time",
     "move through a long table",
-    "first, previous, next and last"
+    "first, previous, next and last",
+    "component to go to the next page"
    ],
    "pt": [
     "dividir resultados por páginas",
@@ -1085,7 +1175,8 @@
     "vinte resultados de cada vez",
     "percorrer uma tabela longa",
     "primeira, anterior, seguinte e última",
-    "dividir os resultados em páginas"
+    "dividir os resultados em páginas",
+    "componente para ir para a página seguinte"
    ]
   },
   {
@@ -1102,7 +1193,9 @@
     "departments and their teams",
     "categories with subcategories",
     "structure with several levels",
-    "parent and child items"
+    "parent and child items",
+    "levels inside levels that open and close",
+    "a company with its departments and teams"
    ],
    "pt": [
     "pastas dentro de pastas",
@@ -1111,7 +1204,9 @@
     "departamentos e as suas equipas",
     "categorias com subcategorias",
     "estrutura com vários níveis",
-    "itens dentro de itens"
+    "itens dentro de itens",
+    "níveis dentro de níveis que abrem e fecham",
+    "uma empresa com as suas direções e departamentos"
    ]
   },
   {
@@ -1126,7 +1221,8 @@
     "list the benefits",
     "what is included",
     "requirements one per line",
-    "enumerate a few points"
+    "enumerate a few points",
+    "notes one after another"
    ],
    "pt": [
     "lista com marcas",
@@ -1135,7 +1231,8 @@
     "listar as vantagens",
     "o que está incluído",
     "requisitos um por linha",
-    "enumerar alguns pontos"
+    "enumerar alguns pontos",
+    "notas umas a seguir às outras"
    ]
   },
   {
@@ -1207,7 +1304,9 @@
     "checkout with address, payment and review",
     "long form cut into steps",
     "which stage the request is at",
-    "how far along the process they are"
+    "how far along the process they are",
+    "stages of a request across the top",
+    "step two of five"
    ],
    "pt": [
     "passos de um processo",
@@ -1218,7 +1317,9 @@
     "compra com morada, pagamento e revisão",
     "formulário longo dividido em passos",
     "em que fase está o pedido",
-    "em que passo está o utilizador"
+    "em que passo está o utilizador",
+    "fases de um pedido no topo",
+    "passo dois de cinco"
    ]
   },
   {
@@ -1318,7 +1419,9 @@
     "where the money goes, by type",
     "proportion of each option in a survey",
     "donut with percentages",
-    "distribution of a total"
+    "distribution of a total",
+    "slices of a circle",
+    "how a total splits into parts"
    ],
    "pt": [
     "partes de um todo em círculo",
@@ -1328,7 +1431,9 @@
     "proporção de cada opção num inquérito",
     "gráfico circular com percentagens",
     "distribuição de um total",
-    "percentagem de cada categoria"
+    "percentagem de cada categoria",
+    "fatias de um círculo",
+    "como um total se divide em partes"
    ]
   },
   {
@@ -1426,7 +1531,8 @@
     "open a contract without downloading it",
     "see the statement on the page",
     "look through the pages of a file",
-    "preview before printing"
+    "preview before printing",
+    "let people see the file without leaving the page"
    ],
    "pt": [
     "ver um pdf",
@@ -1434,7 +1540,8 @@
     "abrir um contrato sem o descarregar",
     "ver o extrato na página",
     "percorrer as páginas de um ficheiro",
-    "pré-visualizar antes de imprimir"
+    "pré-visualizar antes de imprimir",
+    "ver o ficheiro sem sair da página"
    ]
   },
   {
@@ -1450,7 +1557,8 @@
     "api key people copy",
     "example of a request for developers",
     "command people paste in a terminal",
-    "block of text with a copy button"
+    "block of text with a copy button",
+    "formatted text a developer copies"
    ],
    "pt": [
     "mostrar código",
@@ -1458,7 +1566,8 @@
     "chave de api para copiar",
     "exemplo de um pedido para programadores",
     "comando para colar no terminal",
-    "bloco de texto com botão de copiar"
+    "bloco de texto com botão de copiar",
+    "texto formatado para um programador copiar"
    ]
   },
   {
@@ -1472,13 +1581,16 @@
     "split content visually",
     "thin line between groups",
     "break between two parts of a card",
-    "separate items in a menu"
+    "separate items in a menu",
+    "a thin rule between two blocks"
    ],
    "pt": [
     "separar duas secções",
     "linha fina entre grupos",
     "separação entre duas partes de um cartão",
-    "separar itens de um menu"
+    "separar itens de um menu",
+    "um risco fino entre dois blocos",
+    "linha a separar dois grupos"
    ]
   },
   {
@@ -1517,14 +1629,16 @@
     "change profile photo",
     "choose a photo for the account",
     "cut and rotate an image",
-    "update the logo of a company"
+    "update the logo of a company",
+    "swap my portrait"
    ],
    "pt": [
     "mudar a foto de perfil",
     "recortar uma foto",
     "escolher uma foto para a conta",
     "cortar e rodar uma imagem",
-    "atualizar o logótipo de uma empresa"
+    "atualizar o logótipo de uma empresa",
+    "trocar a fotografia da pessoa"
    ]
   },
   {
@@ -1666,7 +1780,10 @@
   {
    "names": [
     "button drop down",
-    "menu"
+    "menu",
+    "overflow",
+    "overflow menu",
+    "kebab menu"
    ],
    "ask": [
     "more actions behind one button",
@@ -1675,20 +1792,25 @@
     "edit, duplicate and delete in one menu",
     "options for one row of a table",
     "menu with actions",
-    "export as pdf or csv"
+    "export as pdf or csv",
+    "small floating list of actions",
+    "three dots that open a menu"
    ],
    "pt": [
     "mais ações num só botão",
     "editar, duplicar e apagar num só menu",
     "opções de uma linha da tabela",
     "menu com ações",
-    "exportar em pdf ou csv"
+    "exportar em pdf ou csv",
+    "lista pequena de ações a flutuar",
+    "três pontinhos que abrem um menu"
    ]
   },
   {
    "names": [
     "action bar",
-    "footer"
+    "footer",
+    "action save"
    ],
    "ask": [
     "buttons fixed at the bottom of the page",
@@ -1805,13 +1927,15 @@
     "choose a value by dragging",
     "set the volume",
     "price between a minimum and a maximum",
-    "pick an approximate amount"
+    "pick an approximate amount",
+    "drag a handle to set a number"
    ],
    "pt": [
     "escolher um valor a arrastar",
     "definir o volume",
     "preço entre um mínimo e um máximo",
-    "escolher um valor aproximado"
+    "escolher um valor aproximado",
+    "arrastar para definir um número"
    ]
   },
   {
@@ -1823,12 +1947,16 @@
    "ask": [
     "give one to five stars",
     "how happy were you",
-    "score a product"
+    "score a product",
+    "rate a service",
+    "stars to score how it went"
    ],
    "pt": [
     "dar uma a cinco estrelas",
     "quão satisfeito ficou",
-    "avaliar um produto"
+    "avaliar um produto",
+    "dar uma nota ao serviço",
+    "estrelas para avaliar"
    ]
   },
   {
@@ -1836,19 +1964,26 @@
     "number input",
     "counter",
     "quantity",
-    "input number"
+    "input number",
+    "number stepper",
+    "button stepper",
+    "stepper number"
    ],
    "ask": [
     "how many tickets",
     "plus and minus around a number",
     "quantity of a product",
-    "raise or lower a number"
+    "raise or lower a number",
+    "a minus and a plus to change a value in steps",
+    "make the zoom bigger or smaller in steps"
    ],
    "pt": [
     "quantos bilhetes",
     "mais e menos à volta de um número",
     "quantidade de um produto",
-    "aumentar ou diminuir um número"
+    "aumentar ou diminuir um número",
+    "um menos e um mais para mudar um valor aos poucos",
+    "aumentar ou diminuir o zoom por passos"
    ]
   },
   {
@@ -1862,13 +1997,15 @@
     "details that slide in from the side",
     "edit a row while the list stays in view",
     "panel at the right of the page",
-    "filters that open from the side"
+    "filters that open from the side",
+    "a whole area at the side of the app"
    ],
    "pt": [
     "detalhes que entram pelo lado",
     "editar uma linha com a lista à vista",
     "painel à direita da página",
-    "filtros que abrem de lado"
+    "filtros que abrem de lado",
+    "uma zona inteira ao lado da aplicação"
    ]
   },
   {
@@ -1991,10 +2128,15 @@
     "colour picker"
    ],
    "ask": [
-    "choose a colour"
+    "choose a colour",
+    "pick any colour",
+    "a palette to choose from",
+    "colour selector"
    ],
    "pt": [
-    "escolher uma cor"
+    "escolher uma cor",
+    "selector de cores",
+    "paleta para escolher uma cor"
    ]
   },
   {
@@ -2042,7 +2184,9 @@
     "success",
     "card success",
     "result",
-    "confirmation page"
+    "confirmation page",
+    "operation feedback",
+    "feedback"
    ],
    "ask": [
     "the payment went through",
@@ -2051,14 +2195,18 @@
     "screen at the end of an operation",
     "outcome of an operation on its own page",
     "screen that tells how the operation went",
-    "final step of an operation"
+    "final step of an operation",
+    "last screen that says it worked",
+    "final page after paying"
    ],
    "pt": [
     "o pagamento foi feito",
     "dizer que o pedido está concluído, numa página própria",
     "ecrã de resultado mostrado depois de uma operação",
     "ecrã no fim de uma operação",
-    "ecrã que diz como correu a operação"
+    "ecrã que diz como correu a operação",
+    "último ecrã a dizer que correu bem",
+    "página final depois de pagar"
    ]
   },
   {
@@ -2102,14 +2250,16 @@
     "sensitive data people are not allowed to see",
     "number that stays masked until it is revealed",
     "reveal a masked number",
-    "hidden until the person asks to see it"
+    "hidden until the person asks to see it",
+    "read only value covered with asterisks until clicked"
    ],
    "pt": [
     "esconder um valor sensível até pedirem para o ver",
     "valor mascarado que se pode revelar",
     "número de conta com dígitos escondidos",
     "mostrar ou esconder um saldo",
-    "informação privada mostrada só a pedido"
+    "informação privada mostrada só a pedido",
+    "dado só de leitura tapado com asteriscos até carregar"
    ]
   },
   {
@@ -2148,6 +2298,277 @@
     "número do cartão e saldo",
     "imagem de um cartão de débito ou crédito",
     "os cartões do cliente com os números"
+   ]
+  },
+  {
+   "names": [
+    "list item",
+    "list row"
+   ],
+   "ask": [
+    "one row of a list with an icon, a title and a description",
+    "rows that only show information",
+    "name and detail on each line of a list"
+   ],
+   "pt": [
+    "uma linha de uma lista com ícone, título e descrição",
+    "linhas só para ler, sem clicar",
+    "nome e detalhe em cada linha de uma lista"
+   ]
+  },
+  {
+   "names": [
+    "list button",
+    "action list"
+   ],
+   "ask": [
+    "a list where each row can be clicked",
+    "rows that open something"
+   ],
+   "pt": [
+    "uma lista em que cada linha se pode clicar",
+    "linhas que abrem outra coisa"
+   ]
+  },
+  {
+   "names": [
+    "map cluster",
+    "map pin cluster",
+    "cluster"
+   ],
+   "ask": [
+    "many places close together on a map shown as one",
+    "pins that overlap on a map"
+   ],
+   "pt": [
+    "muitos locais juntos num mapa mostrados como um só",
+    "pinos sobrepostos num mapa"
+   ]
+  },
+  {
+   "names": [
+    "button tertiary",
+    "ghost button",
+    "text button",
+    "quiet button"
+   ],
+   "ask": [
+    "a very quiet action inside a row",
+    "a button with no border or fill",
+    "an action that should not call attention"
+   ],
+   "pt": [
+    "uma ação muito discreta dentro de uma linha",
+    "um botão sem contorno nem fundo",
+    "uma ação que não chama a atenção"
+   ]
+  },
+  {
+   "names": [
+    "overlay",
+    "backdrop",
+    "scrim"
+   ],
+   "ask": [
+    "cover the whole view so nobody can touch anything",
+    "dim and block the screen while something runs"
+   ],
+   "pt": [
+    "tapar o ecrã para ninguém mexer em nada",
+    "escurecer e bloquear o ecrã enquanto algo corre"
+   ]
+  },
+  {
+   "names": [
+    "highlight selector",
+    "highlight",
+    "annotation",
+    "marker"
+   ],
+   "ask": [
+    "draw a box around the part with a problem",
+    "mark where on the picture the issue is"
+   ],
+   "pt": [
+    "marcar com uma caixa a zona com o problema",
+    "mostrar na imagem onde está o erro"
+   ]
+  },
+  {
+   "names": [
+    "highlight label",
+    "highlight"
+   ],
+   "ask": [
+    "a red label next to the problem",
+    "a word that names the issue beside it"
+   ],
+   "pt": [
+    "uma etiqueta vermelha ao lado do problema",
+    "uma palavra que diz qual é o erro, ao lado dele"
+   ]
+  },
+  {
+   "names": [
+    "action save",
+    "autosave",
+    "save status",
+    "save bar"
+   ],
+   "ask": [
+    "keep a draft by hand and see when it was last saved",
+    "a long form people save along the way",
+    "show the time of the last save"
+   ],
+   "pt": [
+    "guardar um rascunho e ver quando foi guardado",
+    "um formulário longo que se vai guardando",
+    "mostrar a hora a que foi guardado"
+   ]
+  },
+  {
+   "names": [
+    "kanban",
+    "board",
+    "kanban board"
+   ],
+   "ask": [
+    "columns with cards people drag between them",
+    "move a task from to do to done",
+    "kanban board"
+   ],
+   "pt": [
+    "colunas com cartões que se arrastam",
+    "quadro kanban",
+    "passar uma tarefa de por fazer para feita"
+   ]
+  },
+  {
+   "names": [
+    "gantt",
+    "gantt chart"
+   ],
+   "ask": [
+    "project schedule as bars over time",
+    "gantt chart"
+   ],
+   "pt": [
+    "cronograma de um projeto em barras",
+    "gráfico de gantt"
+   ]
+  },
+  {
+   "names": [
+    "video player",
+    "video",
+    "media player"
+   ],
+   "ask": [
+    "play a video",
+    "film with play and pause"
+   ],
+   "pt": [
+    "ver um vídeo",
+    "leitor de vídeo com play e pausa"
+   ]
+  },
+  {
+   "names": [
+    "audio player",
+    "audio"
+   ],
+   "ask": [
+    "play a sound or a podcast"
+   ],
+   "pt": [
+    "ouvir um áudio ou um podcast"
+   ]
+  },
+  {
+   "names": [
+    "rich text editor",
+    "text editor",
+    "wysiwyg"
+   ],
+   "ask": [
+    "write text with bold, lists and links"
+   ],
+   "pt": [
+    "escrever texto com negrito, listas e ligações"
+   ]
+  },
+  {
+   "names": [
+    "heatmap",
+    "heat map"
+   ],
+   "ask": [
+    "squares darker where there is more"
+   ],
+   "pt": [
+    "quadrados mais escuros onde há mais"
+   ]
+  },
+  {
+   "names": [
+    "scatter",
+    "scatter plot",
+    "bubble chart"
+   ],
+   "ask": [
+    "dots that compare two measures"
+   ],
+   "pt": [
+    "pontos que comparam duas medidas"
+   ]
+  },
+  {
+   "names": [
+    "command palette",
+    "command menu"
+   ],
+   "ask": [
+    "a box to type a command from the keyboard"
+   ],
+   "pt": [
+    "uma caixa para escrever um comando no teclado"
+   ]
+  },
+  {
+   "names": [
+    "transfer list",
+    "dual list"
+   ],
+   "ask": [
+    "move items from one list to another"
+   ],
+   "pt": [
+    "passar itens de uma lista para outra"
+   ]
+  },
+  {
+   "names": [
+    "cookie banner",
+    "cookie"
+   ],
+   "ask": [
+    "ask for consent to cookies"
+   ],
+   "pt": [
+    "pedir consentimento para cookies"
+   ]
+  },
+  {
+   "names": [
+    "event calendar",
+    "agenda",
+    "scheduler"
+   ],
+   "ask": [
+    "a month with the meetings on each day"
+   ],
+   "pt": [
+    "um mês com as reuniões de cada dia"
    ]
   }
  ]
