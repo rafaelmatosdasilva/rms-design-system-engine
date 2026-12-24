@@ -54,12 +54,14 @@
 .cc-ask-sub { font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-ask-swatch { display: inline-block; width: 12px; height: 12px; border-radius: var(--cc-radius-s); border: var(--cc-line); vertical-align: -1px; margin-right: var(--cc-space-xxs); }
 /* Labelled values */
-.cc-ask-kv { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: 0; }   /* a line between its rows leads the eye from the name to its value (the owner's, 24 December 2026) */
+.cc-ask-kv:not(#cc-none) { display: grid; align-items: stretch; grid-template-columns: minmax(96px, max-content) 1fr; gap: 0; }   /* a line between its rows leads the eye from the name to its value (the owner's, 24 December 2026) */
 .cc-ask-kv > :is(dt, dd) { padding: var(--cc-space-s) 0; }
 .cc-ask-kv > dt { padding-right: var(--cc-space-l); }
 .cc-ask-kv > :is(dt, dd):not(:first-of-type) { border-top: var(--cc-line); }
 .cc-ask-kv dt { color: var(--cc-muted); min-width: 0; overflow-wrap: anywhere; }
 .cc-ask-kv dd { margin: 0; min-width: 0; }
+/* The picture of a component offered to choose from, under its name */
+.cc-ask-kv .cc-ask-pic:not(#cc-none) { width: calc(var(--cc-space-xxl) * 5); max-width: 100%; height: calc(var(--cc-space-xxl) * 2.5); margin-top: var(--cc-space-s); border-radius: var(--cc-radius-s); }
 /* Code, and a request for your agent */
 .cc-ask-code, .cc-ask-cmd { margin: 0; padding: var(--cc-space-s) var(--cc-space-m); border-radius: var(--cc-radius); background: color-mix(in srgb, var(--cc-text) 7%, transparent); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh); color: var(--cc-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cc-ask-cmd { display: flex; align-items: flex-start; gap: var(--cc-space-m); white-space: normal; }

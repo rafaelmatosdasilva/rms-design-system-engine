@@ -260,6 +260,12 @@
     var k = live.cloneNode(true); uniqueIds(k); k.style.transform = ''; at.innerHTML = ''; at.appendChild(k);
     if (THUMB_RO) THUMB_RO.observe(at); if (at.clientWidth) fitThumb(at);
   }
+  // A component's picture put anywhere else on the page (an answer that offers a few): a copy of its card's drawing, fitted
+  // to the box given. false when nothing is drawn for it yet.
+  window.CC_PICTURE = function (at, name) {
+    var from = THUMBS[cid(name)], live = from && from.querySelector('.cc-thumb-live'); if (!live || !live.childElementCount && !live.textContent.trim() && !live.offsetHeight) return false;
+    var k = live.cloneNode(true); uniqueIds(k); k.style.transform = ''; at.innerHTML = ''; at.appendChild(k); if (THUMB_RO) THUMB_RO.observe(at); if (at.clientWidth) fitThumb(at); return true;
+  };
   function fitThumb(at) {
     var k = at.querySelector('.cc-thumb-live'); if (!k || !at.clientWidth) return;
     // A still picture: a component's own animation (a modal that scales in) would hold its transform over the fit.
