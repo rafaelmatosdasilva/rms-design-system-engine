@@ -1792,6 +1792,25 @@
   var COUNTEDUP = /\b(is|are) built from\b|\b\d+ (products?|components?|issues?|tokens?|events?|slots?|props?|differences?|things?)\b|\b(uses?|used by) (no|only|\d+)\b|\blast check\b|\b(last|latest|first) (recorded )?change\b|\bmade the last\b|\bin version\b|\bversion \d|\btypeface\b|\bisn.t built\b|é feito com|\b\d+ (produtos?|componentes?)\b|última altera|\bemits\b|\bhas no (slots|events)\b/i;
   var NUMS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
   function numbersIn(t) { var o = []; String(t).toLowerCase().replace(/[a-z]+|\d+/g, function (w) { var n = NUMS[w] || (/^\d+$/.test(w) ? +w : 0); if (n) o.push(n); return w; }); return o; }
+  // A need said in plain words ("I want to show each part of a whole"), where what was found names none of the components
+  // that fit it best (needHits): those are offered, for the reader to choose. Never where the system was said to have none.
+  var WANTSQ = /\b(which|what|que|qual)( is the| é o)? ?(component|componente|one)\b|\bwhat (do|should|can|would) (i|we) (use|show|put|build|pick)\b|\bo que (uso|mostro|ponho|usar)\b|\b(preciso|quero|need|want|let|deixar)\b|^\s*(a|an|um|uma|campo|place|something|algo) /i,
+    ASKSQ = /^\s*(can|could|may|should|is|are|does|do|did|has|have|was|will|would|who|when|why|how (many|much|long|old|big|wide|tall|thick)|posso|podemos|pode|devo|é|são|tem|há|existe|quem|quando|porqu|quant|a que|onde|where)\b/i,
+    ABOUTIT = /\b(tokens?|props?|propriedades?|propert(y|ies)|variants?|events?|slots?|versions?|changed|used by|colou?rs?|hex|px|pixels?|engine|motor|command|comando|differ\w*|versus|vs)\b/i;
+  function needOffer(q, html) {
+    var said = ctx.asked || q, none = /cc-ask-(none|near)/.test(html);
+    var wants = WANTSQ.test(LANG === 'pt' ? said.replace(/^\s*a /i, '') : said) || WANTSQ.test(LANG === 'pt' ? q.replace(/^\s*(a|an) /i, '') : q);
+    if (ASKSQ.test(said) || ASKSQ.test(q) || ABOUTIT.test(q) || !(wants || none)) return '';
+    // One component written by its own name is what the question is about; a day, or something of the person's own, is no need
+    if ((D.components || []).some(function (c) { return /[a-z][A-Z]|\//.test(c.name) && said.toLowerCase().indexOf(c.name.toLowerCase()) >= 0; }) || /\bwhat (date|day|month|year)\b/i.test(q)) return '';
+    if (!wants && /\bmy (?!(users?|customers?|people|app|page|team))|^\s*(how|what.?s|what is|where)\b/i.test(q)) return '';
+    var d = document.createElement('div'); d.innerHTML = html; var lead = (d.querySelector('.cc-ask-lead') || d).textContent.toLowerCase();
+    if (/ has no |não tem nenhum/.test(lead)) return '';
+    var h = needHits(q), m = needRead(LANG === 'pt' ? said : q); if (!h || (m && m.gone) || h.s < (wants ? 0.15 : 0.25)) return '';
+    var names = h.hits.slice(0, 3).map(function (x) { return x.d.name; }), shown = /cc-ask-short/.test(html) ? d.textContent.toLowerCase() : lead;
+    if (names.some(function (n) { return shown.indexOf(n.toLowerCase()) >= 0; })) return '';
+    return shape(prose(shortlist(names)));
+  }
   // Words that let a question be about the engine and what it checks, with none of its own names said
   var ENGINEWORD = /\b(figma|wcag|a11y|accessib\w*|checks?|checked|checking|tests?|tested|testing|verif\w*|measur\w*|compar\w*|browsers?|findings?|issues?|control cent(er|re)|dashboard|(my|our|your|the|source|product) code|codebase|repo\w*|github|gitlab|npm|package|ai|privacy|data)\b/;
   // The question says the part of a name that belongs to another component of the same family ("primary button", met by a rule of the secondary one)
@@ -1851,6 +1870,7 @@
     var lqw = String(q).toLowerCase();
     if (html && ctx.written && !ctx.exact && !ctx.engine && !ENGINEISH.test(lqw) && !TOOLISH.test(lqw) && !ENGINEWORD.test(lqw)) { ctx.written = false; ctx.entry = null; aboutSystem = true; try { html = ruled(q) || noneAnswer(q, []); } finally { aboutSystem = false; } }
     if (!html || ctx.meaning || ctx.clarify || ctx.engine || ctx.written) return html;
+    var offered = needOffer(q, html); if (offered) return offered;
     var none = /cc-ask-(none|near)/.test(html), list = /cc-ask-short/.test(html), who = aboutWhom(q), worked = WORKEDOUT.test(q), may = MAYQ.test(q);
     if (CMDQ.test(q)) return html;
     // A thing to pick with is a component, never a token
@@ -1889,7 +1909,7 @@
       if (lim.length) return closest(html, lim.slice(0, 2).map(factTold).concat(heart, facts)); }
     // A rule against it, holding most of what a yes or no question asked about the one component it names: that settles it
     if (byName && !ctx.clarify && YESNO.test(q) && !/\b(wrong|avoid|not|never|isn.t|don.t|instead of|or)\b/i.test(q)) {
-      var bar = hits.slice(0, 2).filter(function (h) { var of = (h.f.text.match(/^\W*(?:do not|don.t|never) use (?:an? |the )?([\w\/]+)/i) || [])[1], ofC = of && compByName(of); return h.f.comp && !(ofC && ofC.name !== h.f.comp) && !namesSibling(q, h.f.comp) && h.c >= 0.5 && /^\W*(do not|don.t|never|not for|cannot)\b/i.test(h.f.text); })[0];
+      var bar = hits.slice(0, 2).filter(function (h) { var of = (h.f.text.match(/^\W*(?:do not|don.t|never) use (?:an? |the )?`?([\w\/]+)/i) || [])[1], ofC = of && compByName(of); return h.f.comp && !(ofC && ofC.name !== h.f.comp) && !namesSibling(q, h.f.comp) && h.c >= 0.5 && /^\W*(do not|don.t|never|not for|cannot)\b/i.test(h.f.text); })[0];
       if (bar) return shape(prose('<p class="cc-ask-lead">' + (LANG === 'pt' ? 'Não, segundo as orientações.' : 'No, by the guidance.') + '</p>' + ruleBlock(bar.f.comp, [bar.f.html])));
     }
     if (who.length) return top.c >= 0.2 && same < 0.6 ? closest(html, may ? facts.concat(heart) : [heart].concat(facts)) : html;
@@ -4598,10 +4618,11 @@
   }
   // Several could fit and none stands clear of the others: the nearest three, each with what the team wrote it is for,
   // so the reader picks instead of being told a guess.
-  function shortlist(names) {
+  // far: nothing written says it of any of them, so they are only the nearest
+  function shortlist(names, far) {
     ctx.guess = false; ctx.none = false; var PT = LANG === 'pt';
-    return '<p class="cc-ask-lead cc-ask-short">' + (PT ? 'Não tenho a certeza. Deve ser um destes:' : 'I’m not certain. It’s likely one of these:') + '</p><dl class="cc-ask-kv cc-ask-key">' + names.slice(0, 3).map(function (n) {
-      var d = DOCS[n] || {}; return '<dt>' + pillLink(n) + '</dt><dd>' + inline(sentence1(d.forWhat || '') || String((compByName(n) || {}).description || '') || (PT ? 'Sem orientações escritas.' : 'No written guidance yet.')) + '</dd>'; }).join('') + '</dl>' + handoff();
+    return '<p class="cc-ask-lead ' + (far ? 'cc-ask-near' : 'cc-ask-short') + '">' + (far ? (PT ? 'Não encontro um componente com orientações que digam isso. Os mais próximos:' : 'I can’t find a component whose guidance says that. The closest:') : PT ? 'Não tenho a certeza. Deve ser um destes:' : 'I’m not certain. It’s likely one of these:') + '</p><dl class="cc-ask-kv cc-ask-key">' + names.slice(0, 3).map(function (n) {
+      var d = DOCS[n] || {}; return '<dt>' + pillLink(n) + '<span class="cc-thumb cc-ask-pic" data-ask-pic="' + esc(n) + '" aria-hidden="true"></span></dt><dd>' + inline(sentence1(d.forWhat || '') || String((compByName(n) || {}).description || '') || (PT ? 'Sem orientações escritas.' : 'No written guidance yet.')) + '</dd>'; }).join('') + '</dl>' + handoff();
   }
   var ALLOWS = /^\s*(so |and |hey |hi )?((can|could|may|should|must) (i|we|you|it|an?|the)\b|(is|are) (it|we|you|people|users) (ok|okay|fine|allowed|acceptable|right|supposed)\b|does it make sense\b)|\b(allowed|ok|okay|acceptable|possible|yes or no|right|any problem( with (that|this|it))?)\s*\?*\s*$|\b(right|ok|okay|fine|good|suitable) for (an?|the|when)\b|\bworth \w+ing\b|\bwill (an?|the) [\w ]{3,40} do\b/i,
     IDLEYES = /^\s*(yes|sim)\b[.,]? (\S+ (has|tem|matches|coincide)\b|\d+ )/i,
@@ -4684,7 +4705,7 @@
       // Another near the top may say it in its own words; when none does, the nearest are named and nothing is chosen.
       var says = r.slice(1, 6).filter(function (x) { return x.s >= r[0].s * 0.6 && saysJob(q, x.d); })[0];
       if (says) r = [says].concat(r.filter(function (x) { return x !== says; }));
-      else return '<p class="cc-ask-lead cc-ask-near">' + (LANG === 'pt' ? 'Não encontro um componente com orientações que digam isso.' : 'I can’t find a component whose guidance says that.') + '</p><p class="cc-ask-key">' + (LANG === 'pt' ? 'Os mais próximos são:' : 'The closest are:') + '</p><div class="cc-ask-pills cc-ask-key">' + r.slice(0, 4).map(function (x) { return pillLink(x.d.name); }).join('') + '</div>' + handoff();
+      else return shortlist(r.slice(0, 3).map(function (x) { return x.d.name; }), true);
     }
     if (saysJob(q, r[0].d, true)) ctx.guess = false;   // its own guidance says the job: nothing left to check
     var top = r[0].d, alt = r.slice(1, 4).map(function (x) { return x.d.name; });
@@ -5035,6 +5056,8 @@
         }
         var f = null; // no button to copy a link: answers carry only what was asked
         a.querySelectorAll('h4').forEach(function (h) { h.classList.add('cc-about-label'); });
+        // Components offered to choose from show what they look like; one nothing is drawn for keeps its name alone
+        a.querySelectorAll('[data-ask-pic]').forEach(function (p) { if (!window.CC_PICTURE || !window.CC_PICTURE(p, p.getAttribute('data-ask-pic'))) p.remove(); });
         // Under an answer, only a link to the engine's docs on GitHub, when the answer is about how the engine works.
         if (fromEl) {
           fromEl.querySelectorAll('span').forEach(function (x) { x.remove(); });
@@ -5136,5 +5159,5 @@
   })();
   // Open it from another part of the page, or ask it something (a link's ?ask=). The three with a line before them are
   // for test/ask.test.mjs, which answers its questions without drawing the panel.
-  window.CC_ASK = { _facts: allFacts, _find: factSearch, _weigh: WEIGH, _kinds: FACTKINDS, _who: function (q) { return whoIsIt(q, true); }, _partsFor: partsFor, _choosing: choosing, _questionsOf: function (name) { return questionsOf(compByName(name)).map(function (x) { return { id: x.id, p: x.p, q: sayOf(x), pt: sayOf(x, true) }; }); }, _suggest: suggestFor, _jobRead: jobRead, _needHits: needHits, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
+  window.CC_ASK = { _facts: allFacts, _needHits: needHits, _find: factSearch, _weigh: WEIGH, _kinds: FACTKINDS, _who: function (q) { return whoIsIt(q, true); }, _partsFor: partsFor, _choosing: choosing, _questionsOf: function (name) { return questionsOf(compByName(name)).map(function (x) { return { id: x.id, p: x.p, q: sayOf(x), pt: sayOf(x, true) }; }); }, _suggest: suggestFor, _jobRead: jobRead, _needHits: needHits, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; } };
 })();
