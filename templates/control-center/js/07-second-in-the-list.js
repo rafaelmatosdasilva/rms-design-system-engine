@@ -767,6 +767,25 @@
       if (t.undeclared.count) out.push(line(esc(plural(t.undeclared.count, 'custom property its code uses is', 'custom properties its code uses are') + ' not declared by the theme files read. Some are set in scripts or per component, so this is not an error:')) + namePills(t.undeclared.names) + (t.undeclared.count > t.undeclared.names.length ? line(esc('And ' + (t.undeclared.count - t.undeclared.names.length) + ' more.')) : ''));
       return out.join('');
     };
+    // Which of its uses the releases since its version change, release by release (releases.mjs upgradeView): each change
+    // with the places it touches, then the ones it could not tell with why, then the combinations nothing answers.
+    var upgradeLines = function (x) {
+      var u = x.upgrade; if (!u) return '';
+      // Each file with its lines, as labelled values.
+      var places = function (t) { return kvOne(t.places.map(function (p) { return [p[0], esc((p[1].length === 1 ? 'line ' : 'lines ') + p[1].join(', '))]; })) + (t.count > t.shown ? line(esc('And ' + (t.count - t.shown) + ' more.')) : ''); };
+      var what = function (t) { return namePills([t.component || t.token]) + ' ' + esc(t.says + '.'); };
+      if (!u.touched && !u.unsure) return line(esc(u.unread ? 'No use was found that the releases since ' + u.from + ' change, but ' + u.unread + ', so it is not known.' : 'Nothing. No use in its files changes, so it can move to ' + (x.latest || u.to) + ' as it is.'));
+      var out = [line('<strong>' + esc((u.touched ? plural(u.touched, 'use', 'uses') + ' to change' : 'No use to change for certain') + (u.unsure ? ', and ' + plural(u.unsure, 'use', 'uses') + ' to check by hand' : '')) + '</strong>')];
+      if (u.unread) out.push(line(esc('There may be more: ' + u.unread + '.')));
+      u.releases.forEach(function (r) {
+        out.push(line('<strong>' + esc('Release ' + r.version) + '</strong>' + (r.moveBy ? ' <span class="pg-dim">' + esc((r.late ? 'was to be taken by ' : 'to be taken by ') + dayShort(r.moveBy)) + '</span>' : '')));
+        if (!r.touched.length && !r.unsure.length) { out.push(line(esc('Changes nothing here.'))); return; }
+        r.touched.forEach(function (t) { out.push(line(what(t)) + places(t)); });
+        r.unanswered.forEach(function (t) { out.push(line(esc('Nothing says yet what to write instead of') + ' ' + namePills([t.component]) + ' ' + esc('with') + ' ' + namePills([t.given])) + places(t)); });
+        r.unsure.forEach(function (t) { t.whys.forEach(function (w) { out.push(line(esc('Could not tell whether this one matters:') + ' ' + what(t) + ' ' + esc('Here ' + w.why + '.')) + places(w)); }); });
+      });
+      return out.join('');
+    };
     // Its thumbnail, in the page's own words: where it comes from, and when the page did not answer, that and the picture kept.
     var hostedLines = function (x) {
       if (!x.url) { var l = DATA.productPreviews && DATA.productPreviews[x.key]; return line(esc((l && (l.light || l.dark) ? 'Taken from its own web page, built from its source. ' : 'It has no hosted link and no web page of its own to picture, so it has no thumbnail. ') + 'Give the link of the page the team hosts for it as url in products.json, or with --url when adding it, and the thumbnail is taken from that page instead.')); }
@@ -785,7 +804,7 @@
       // owner's, 10 December 2026).
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
       var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.url ? '<p class="cc-prod-panel-open">' + sysButton('a', 'Open prototype', ' href="' + esc(x.url) + '" target="_blank" rel="noopener" data-prod-prototype', '', null, PLAY_SVG) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
-        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
+        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : (x.upgrade && (x.upgrade.touched || x.upgrade.unsure)) ? '' : line(esc('Its code uses none of the system\'s components.')))
         + card('Copy of the system', copyLines(x))
         + card('Theme', themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
@@ -793,6 +812,7 @@
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
         + card('Version', line(versionHTML(x)) + (x.uses || x.copy ? '' : line(esc('Its package.json names no release of the system.'))))
+        + card('What the upgrade changes', upgradeLines(x))
         + card('Last updated', line(updatedHTML(x)))
         + (x.href ? card('Link', line('<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + esc(x.href) + '</a>')) : '');
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });
