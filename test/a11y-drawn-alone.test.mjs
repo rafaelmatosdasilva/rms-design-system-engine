@@ -9,6 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
 import { takesAutocomplete } from '../lib/component-source.mjs';
+import { WCAG21_GUIDE, WCAG21_KIND } from '../lib/wcag21.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -42,6 +43,7 @@ const WCAG = `
 <div id="switchSeen">${TRACK('#8d8d8d')}</div><div id="switchFaint">${TRACK('#eeeeee')}</div>
 <div id="readOnly"><div role="textbox" tabindex="0" aria-readonly="true" style="border:1px solid #eee" aria-label="Command">npm run tile</div></div>
 <div id="typed"><div role="textbox" tabindex="0" contenteditable="true" style="border:1px solid #eee" aria-label="Command">npm run tile</div></div>
+<div id="tall">${FIELD('outline:2px solid #da1e28;height:300px', '')}</div>
 <div id="outlined">${FIELD('outline:2px solid #da1e28', '')}</div><div id="edgeless">${FIELD('', '')}</div>
 <div id="dialog">${DIALOG('row')}</div><div id="dialogBack">${DIALOG('row-reverse')}</div>
 <div id="password"><label for="p">Password</label><input id="p" type="password" autocomplete=""></div>
@@ -72,6 +74,7 @@ test('the checks on a drawn component tell what only looks wrong from what is', 
   assert.equal(await has('readOnly', 'labelname'), false, 'they are its value, never its label');
   assert.equal(await has('typed', 'boundary'), true, 'one a person types in is still held to its edge');
   assert.equal(await has('outlined', 'boundary'), false, 'the line round the field and its message is its edge');
+  assert.equal(await has('tall', 'boundary'), false, 'however long its message');
   assert.equal(await has('edgeless', 'boundary'), true);
   for (const k of ['readorder', 'focusorder']) assert.equal(await has('dialog', k), false, `${k}: scrolled out of the body is no place on the screen`);
   assert.ok((await kinds('dialogBack')).some((k) => /order/.test(k)), 'buttons shown the other way round are still said');
@@ -87,6 +90,7 @@ test('a component set as invalid whose own field never says so is reported, in a
   const said = async (id) => JSON.parse(await run(`JSON.stringify(window.__wcag21.check(document.getElementById('${id}'), { name: 'x', example: true }).findings.map(function (f) { return Object.values(f).join(' '); }))`)).filter((words) => /set as invalid/.test(words));
   for (const id of ['wrapBad', 'shadowBad', 'shadowProp', 'nested']) assert.equal((await said(id)).length, 1, id);
   assert.match((await said('shadowBad'))[0], /in acme-field, which is set as invalid, but the field itself has no aria-invalid="true"/);
+  assert.equal(WCAG21_KIND.invalidfield, '4.1.2'); assert.match(WCAG21_GUIDE.invalidfield.fix, /aria-invalid="true"/);
   for (const id of ['wrapGood', 'wrapFine', 'shadowGood', 'shadowFine', 'tick']) assert.deepEqual(await said(id), [], id);
 }));
 
