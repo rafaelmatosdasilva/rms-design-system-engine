@@ -81,6 +81,11 @@ test('one that draws a component by the system\'s name whose import leads nowher
   assert.deepEqual((await read(p)).rows, []);
 });
 
+test('a test or a story of a product is never a copy, whatever folder it sits in', async () => {
+  const k = KIT.react, own = k.card('shop-card', 'ShopCard');
+  assert.deepEqual((await read(project('react', { 'src/ShopCard.test.tsx': own, 'src/ShopCard.stories.tsx': own, 'tests/ShopCard.tsx': own, 'src/__mocks__/ShopCard.tsx': own }))).rows, []);
+});
+
 test('a file copied under another name is found by its lines, and one with the system\'s own class too', async () => {
   const body = (n) => `<script setup>\ndefineProps({ tone: String, heading: String, raised: Boolean });\nconst shown = ref(true);\nconst close = () => { shown.value = false; };\nwatch(shown, (v) => emit('shown', v));\nonMounted(() => root.value.focus());\n</script>\n<template>\n  <div class="${n}" v-if="shown" ref="root">\n    <h2 class="${n}__title">{{ heading }}</h2>\n    <button @click="close">Close</button>\n    <slot name="footer" />\n  </div>\n</template>\n`;
   const p = project('vue', { 'src/PromoBox.vue': body('promo-box'), 'src/Card.vue': body('card') }, { system: { 'src/components/Card.vue': body('card') } });
