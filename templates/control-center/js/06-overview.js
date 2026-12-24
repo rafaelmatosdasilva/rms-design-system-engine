@@ -1,7 +1,7 @@
   // The page's search and clear marks, one drawing for the page's search and every column's (a column drawn before the page's
   // search, as the token map opened at its address is, has it too: the owner's, 7 December 2026).
   var SEARCH_MARK = '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>';
-  var CLEAR_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  var CLEAR_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2"/></svg>';
   /* ── Overview ─────────────────────────────────────────────────────────────────────────────────────────────── */
   // The menu's first group under its own label, as Foundations and Components are under theirs.
   (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Audit'; nav.appendChild(lab); })();
@@ -44,7 +44,7 @@
     var parity = differ || unbuilt || st.figma || st.code ? { say: [differ ? (differ === 1 ? '1 difference' : differ + ' differences') : '', st.figma ? st.figma + ' only in Figma' : '', st.code ? st.code + ' only in code' : '', unbuilt ? unbuilt + ' not built' : ''].filter(Boolean).join(', '), todo: true }
       : { say: p && p.notCompared ? 'Agrees, ' + p.notCompared + ' not compared' : 'Agrees', todo: false };
     var ch = c.a11y && c.a11y.checked, n = ch && !ch.notRead ? ch.issues.reduce(function (s, i) { return s + ((i.details || []).length || 1); }, 0) : 0;
-    n += (c.a11yFindings || []).length;   // what the audit found (a text's contrast) counts too
+    n += findingsOf(c).length;   // what the audit found (a text's contrast) counts too, in the theme chosen
     var a11y = n ? { say: n === 1 ? '1 problem' : n + ' problems', todo: true } : !ch || ch.notRead ? { say: 'Not checked in a browser yet', todo: false } : { say: 'No problem found', todo: false };
     var used = (c.usage || []).length;
     return { version: rel ? rel.release : log.length ? 'Merged, no release tag yet' : null, changed: log.length ? String(log[0].date).slice(0, 10) : null, changedAt: log.length ? log[0].date : null, parity: parity, a11y: a11y, used: used };

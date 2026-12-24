@@ -337,7 +337,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
 - Saved in your own docs as decision records, one file each, replaced by a newer one and never edited.
-- A Decisions page, and a Decisions area on each component: each decision in one plain sentence, what it affects, its kind, when and who, with what was ruled out leading its card.
+- Every decision in Activity, and in each component's own Activity: each decision in one plain sentence, what it affects, its kind, when and who, with what was ruled out leading its card.
 - The reason shown beside the prop, token or rule it is about.
 - An option already ruled out shows its decision before anyone asks for it again, and is found the moment it comes back in Figma or the code.
 - Agents read every decision before they build.
@@ -353,7 +353,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
-| `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, on the Decisions page and in History, and given to agents |
+| `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, in Activity, and given to agents |
 | `/rms-design-system-engine find the reasons we never wrote down, in the history` | Every reason somebody wrote in a commit, a pull request, a Figma comment or a named Figma version, with what it is about and who wrote it, each for you to accept as a decision |
 
 ## Publish a living control center
@@ -446,7 +446,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 *Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
 
-- Opens from the control center's Theme choice, as **Create new theme…**, beside the system's own themes.
+- Opens from the control center's Theme choice, as **Manage themes**, under the system's own themes.
 - Sets the colours, the font, the corners, the spacing, the borders and the shadows, with the screen on the right taking each change live.
 - Previews every system on a specimen of its own components, as your code renders them, each checked against the catalog so nothing is invented.
 - Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).
@@ -458,7 +458,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
-| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Create new theme… in its Theme choice |
+| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Manage themes in its Theme choice |
 
 ## Turn Figma into code
 

@@ -337,7 +337,7 @@
     return { q: out, used: used };
   }
   function pageComp() {
-    var m = location.hash.match(/^#c-(.+)$/); var n = m && decodeURIComponent(m[1]);
+    var m = location.hash.match(/^#c-([^/?]+)/); var n = m && decodeURIComponent(m[1]);
     if (!n) { var h = document.querySelector('.cc-comp-panel.is-open .cc-panel-head :is(h1,h2)'); n = h && h.textContent.trim(); }
     return n && compByName(n) ? compByName(n).name : null;
   }
@@ -2909,7 +2909,7 @@
       return { id: p.id, name: String(p.label).charAt(0).toUpperCase() + String(p.label).slice(1), about: A.text[p.id], reads: A.reads[p.id] || [], learn: A.learn[p.id] ? A.docs + A.learn[p.id] : null };
     });
   })();
-  var PAGE_WORD = { status: 'status', rules: 'rules?', documentation: 'documentation|docs', decisions: 'decisions?', accessibility: 'accessibility|a11y', requests: 'requests?', history: 'history|changelog', identity: 'identity|brand kit', tokens: 'tokens?|variables', typography: 'typography|type|text styles?', dependencies: 'dependencies|dependency|map', iconography: 'iconography|icons?', components: 'components?', templates: 'templates?', themes: 'themes?|theme editor', products: 'products?', usage: 'usage', prototypes: 'prototypes?', motion: 'motion|animations?' };
+  var PAGE_WORD = { status: 'status', rules: 'rules?', documentation: 'documentation|docs', decisions: 'decisions?', accessibility: 'accessibility|a11y', requests: 'requests?', history: 'activity|history|changelog|timeline', identity: 'visuals?|identity|brand kit', personality: 'personality', voice: 'voice', tokens: 'tokens?|variables', typography: 'typography|type|text styles?', dependencies: 'dependencies|dependency|map', iconography: 'iconography|icons?', components: 'components?', templates: 'templates?', themes: 'themes?|theme editor', products: 'products?', usage: 'usage', prototypes: 'prototypes?', motion: 'motion|animations?' };
   function pageHere() { var id = String(location.hash || '').replace(/^#/, '').split(/[?\/&]/)[0]; return PAGES.filter(function (p) { return p.id === id; })[0] || null; }
   function pageNamed(lq) {
     var ASKS = /\b(what|whats|what's|where|when|how|why|explain|tell me|describe|show)\b/;
@@ -5190,7 +5190,8 @@
     (document.querySelector('.cc-layout') || document.body).appendChild(root); // where the control center's own panels live, so its variables apply
     log = root.querySelector('.cc-ask-log'); input = root.querySelector('input');
     empty();
-    root.addEventListener('click', function (e) {
+    root.addEventListener('click', function (e) { if (!log.contains(e.target) && e.target.closest('[data-ask-close]')) close(); });
+    log.addEventListener('click', function (e) {
       var cp = e.target.closest('[data-ask-copy]');
       if (cp) { var txt = cp.getAttribute('data-ask-copy'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { var lbl = cp.getAttribute('data-label') || cp.textContent; cp.textContent = LANG === 'pt' ? 'Copiado' : 'Copied'; setTimeout(function () { cp.textContent = lbl; }, 1500); }, function () { window.prompt('Copy this', txt); }); return; }
       if (e.target.closest('[data-ask-clear]')) { try { localStorage.removeItem(MISS_KEY); localStorage.removeItem(MEANT_KEY); } catch (x) {} var m = root.querySelector('.cc-ask-missed'); if (m) m.remove(); return; }
@@ -5252,7 +5253,7 @@
     var e = log.querySelector('.cc-ask-empty'); if (e) e.remove();
     var qEl = document.createElement('div'); qEl.className = 'cc-ask-q'; qEl.textContent = label || q; log.appendChild(qEl);
     var a = document.createElement('div'); a.className = 'cc-ask-a cc-row-detail-body'; a.innerHTML = '<span class="cc-ask-dots" aria-label="Looking it up"><i></i><i></i><i></i></span>'; log.appendChild(a);
-    qEl.scrollIntoView({ block: 'start' });
+    toQuestion(qEl);
     load().then(function () { return partsFor(q); }).then(function () {
       setTimeout(function () {
         try { ctx.engine = !!engine; var mt = meants().filter(function (x) { return x.k === meantKey(q); })[0], html9 = answerAny(mt ? mt.to : q, lang); if (mt && /cc-ask-none/.test(html9)) { mt = null; html9 = answerAny(q, lang); } a.innerHTML = html9; lastAsked = q;
@@ -5288,7 +5289,7 @@
           var sp = b.querySelector('span'); if (sp) sp.remove(); b.classList.add('cc-btn--icon'); b.title = 'Copy a link to this answer'; b.setAttribute('aria-label', 'Copy a link to this answer');
           f.appendChild(b);
         }
-        qEl.scrollIntoView({ block: 'start' });
+        toQuestion(qEl);
       }, 350);
     });
   }
@@ -5306,6 +5307,7 @@
   }
   function open() {
     if (!root) build();
+    if (window.CC_FINDER) { load(); if (window.CC_FINDER(log, root)) return; }
     backTo();
     root.hidden = false; load();
     if (log.querySelector('.cc-ask-empty')) empty();
@@ -5315,7 +5317,10 @@
     if (root._locked) { de.style.setProperty('--cc-gutter', Math.max(0, window.innerWidth - de.clientWidth) + 'px'); de.classList.add('cc-panel-open'); }
     requestAnimationFrame(function () { root.classList.add('is-open'); setTimeout(function () { input.focus(); }, 150); });
   }
+  // To the top of what scrolls: the search panel's own body, when the answer is in it.
+  function toQuestion(el) { var sc = el.closest('.cc-finder-body'); if (sc) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 16; else el.scrollIntoView({ block: 'start' }); }
   function close() {
+    if (window.CC_FINDER && root.hidden) return;
     root.classList.remove('is-open'); setTimeout(function () { root.hidden = true; }, 220);
     if (root._locked) { root._locked = false; document.documentElement.classList.remove('cc-panel-open'); }   // a panel it opened over keeps the page held
   }
@@ -5347,11 +5352,11 @@
       results.querySelectorAll('.cc-ask-nomatch').forEach(function (x) { x.remove(); });
       // The plain questions nearest to what is typed, each asked as it is written
       var after = a; suggestFor(t).forEach(function (s) { var b = offered(s); results.insertBefore(b, after.nextSibling); after = b; });
-      if (none && !isQuestion(t)) { var nm = document.createElement('p'); nm.className = 'cc-ask-nomatch'; nm.textContent = 'Nothing is named “' + t + '”. Press Enter to ask about it instead.'; results.insertBefore(nm, results.firstChild); }
+      if (none && !isQuestion(t)) { a.classList.add('cc-fd-none'); a.querySelector('.cc-ask-row-q > span').textContent = 'Ask ' + SYS + ' about “' + t + '”'; a.querySelector('.cc-result-kind').textContent = 'Nothing has this name'; }
     };
     var pick = function (i) { var rs = results.querySelectorAll('.cc-ask-row'); rs.forEach(function (x, k) { x.setAttribute('aria-selected', k === i ? 'true' : 'false'); }); };
     var chosen = function () { return results.querySelector('.cc-ask-row[aria-selected="true"]'); };
-    var go = function (kind, said) { var t = said || q.value.trim(); if (!t) return; kind = kind || (chosen() && chosen().dataset.askKind) || 'system'; q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); open(); ask(t, null, null, kind === 'engine'); };
+    var go = function (kind, said) { var t = said || q.value.trim(); if (!t) return; kind = kind || (chosen() && chosen().dataset.askKind) || 'system'; q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); open(); ask(t, null, null, kind === 'engine'); };
     q.addEventListener('input', row);
     q.addEventListener('focus', function () { setTimeout(row, 0); load().then(function () { if (document.activeElement === q) row(); }); });
     // Enter asks when the words read as a question, or when the search finds nothing; a name still opens its page.
@@ -5373,5 +5378,5 @@
   })();
   // Open it from another part of the page, or ask it something (a link's ?ask=). The three with a line before them are
   // for test/ask.test.mjs, which answers its questions without drawing the panel.
-  window.CC_ASK = { _facts: allFacts, _needHits: needHits, _find: factSearch, _weigh: WEIGH, _kinds: FACTKINDS, _who: function (q) { return whoIsIt(q, true); }, _partsFor: partsFor, _choosing: choosing, _questionsOf: function (name) { return questionsOf(compByName(name)).map(function (x) { return { id: x.id, p: x.p, q: sayOf(x), pt: sayOf(x, true) }; }); }, _suggest: suggestFor, _jobRead: jobRead, _needHits: needHits, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; ctx.last = null; } };
+  window.CC_ASK = { _facts: allFacts, _find: factSearch, _weigh: WEIGH, _kinds: FACTKINDS, _who: function (q) { return whoIsIt(q, true); }, _partsFor: partsFor, _choosing: choosing, _questionsOf: function (name) { return questionsOf(compByName(name)).map(function (x) { return { id: x.id, p: x.p, q: sayOf(x), pt: sayOf(x, true) }; }); }, _suggest: suggestFor, _here: function () { var n = pageComp(); return n && DOCS ? suggestFor(splitName(n)) : []; }, _jobRead: jobRead, _needHits: needHits, open: open, ask: function (q) { open(); ask(q); }, _ready: function () { return load(); }, _try: function (q) { var k = {}, x, h = ''; for (x in ctx) k[x] = ctx[x]; try { h = answerAny(q, 'en'); } catch (e) {} for (x in ctx) delete ctx[x]; for (x in k) ctx[x] = k[x]; return h; }, _fromData: function (name) { var c = compByName(name); return c ? parseDoc(c, docFromData(c)) : null; }, _doc: function (name) { return DOCS && DOCS[name] || null; }, _answer: function (q, lang) { return answerAny(q, lang); }, _reset: function () { ctx.comp = null; ctx.lang = 'en'; ctx.subject = null; ctx.last = null; } };
 })();

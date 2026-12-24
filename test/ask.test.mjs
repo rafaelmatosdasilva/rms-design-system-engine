@@ -235,24 +235,25 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.deepEqual(held(res), []);
     });
 
-    await t.test('a question typed in the search: Ask comes first, Enter opens its answer', async () => {
+    await t.test('a question typed in the search: its button or Enter asks it, answered in the same panel', async () => {
       const typed = await ev(`(async () => {
-        const q = document.querySelector('#cc-search input'); q.focus(); q.value = 'How many components do we have?'; q.dispatchEvent(new Event('input', { bubbles: true }));
-        await new Promise((r) => setTimeout(r, 50));
-        const first = document.querySelector('#cc-results > *');
-        return { cls: first && first.className, text: first && first.textContent, chosen: first && first.getAttribute('aria-selected') };
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+        const q = document.querySelector('#cc-search input'); q.value = 'How many components do we have?'; q.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 120));
+        const send = document.querySelector('.cc-fd-send');
+        return { open: document.documentElement.classList.contains('cc-findering'), title: document.querySelector('.cc-finder h2').textContent, send: send.getAttribute('aria-label'), shown: getComputedStyle(send).display !== 'none' };
       })()`);
-      assert.equal(typed.cls, 'cc-ask-row', 'the first row');
-      assert.match(typed.text, /^Ask Design system.*Enter ↵$/, 'says whom it asks, and that Enter asks');
-      assert.equal(typed.chosen, 'true', 'and is the one Enter picks');
+      assert.deepEqual(typed, { open: true, title: 'Search or ask', send: 'Ask Design system', shown: true }, 'the button says whom it asks');
       await ev(`document.querySelector('#cc-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
-      assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-lead')`, { attempts: 100 }), 'the panel opens with its answer');
-      const panel = await ev(`(() => { const p = document.querySelector('.cc-ask.is-open'); return { title: p.querySelector('#cc-ask-title').textContent, lead: p.querySelector('.cc-ask-a .cc-ask-lead').textContent, when: (p.querySelector('.cc-ask-a .cc-ask-when') || {}).textContent || '', note: p.querySelector('.cc-ask-note').textContent }; })()`);
-      assert.match(panel.title, /^Ask Design system$/);
+      assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-finder .cc-ask-a .cc-ask-lead')`, { attempts: 100 }), 'answered in the panel');
+      const panel = await ev(`(() => { const p = document.querySelector('.cc-finder'); return { asked: document.querySelector('#cc-search input').value, lead: p.querySelector('.cc-ask-a .cc-ask-lead').textContent, when: (p.querySelector('.cc-ask-a .cc-ask-when') || {}).textContent || '', send: getComputedStyle(p.querySelector('.cc-fd-send')).display, side: !!document.querySelector('.cc-ask.is-open'), all: p.textContent }; })()`);
+      assert.equal(panel.asked, 'How many components do we have?', 'the field goes on saying what is answered');
+      assert.equal(panel.send, 'none', 'and is not sent twice');
+      assert.equal(panel.side, false, 'no second panel');
       assert.match(panel.lead, /\b3 components\b/, 'the answer, from the page\'s own data');
       assert.match(panel.when, /^Latest check: /, 'a data answer says when the data was read');
-      assert.match(panel.note, /Nothing you ask leaves your computer/);
-      assert.equal(await ev(`!!document.querySelector('.cc-ask [class*="mic"], .cc-ask [aria-label*="icrophone"]')`), false, 'no microphone');
+      assert.match(panel.all, /Nothing you ask leaves your computer/);
+      assert.equal(await ev(`!!document.querySelector('.cc-finder [class*="mic"], .cc-finder [aria-label*="icrophone"]')`), false, 'no microphone');
     });
 
     // The dim line under a data answer is still read: 4.5:1 against the panel, in both of the page's schemes.
@@ -371,18 +372,17 @@ test('in a built control center: Ask is in the search, and answers what people a
 
     // What is offered while a person types: plain questions about the component they name, each asked as it is written.
     await t.test('typing offers up to four questions, each with an answer, asked with one click', async () => {
-      const typed = async (text) => ev(`(async () => { await CC_ASK._ready(); const q = document.querySelector('#cc-search input'); q.focus(); q.value = ${asCode(text)}; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
-        const rows = [...document.querySelectorAll('#cc-results .cc-ask-row')]; return { first: rows[0] ? rows[0].className : '', offered: rows.slice(1).map((x) => x.dataset.askText) }; })()`);
+      const typed = async (text) => ev(`(async () => { await CC_ASK._ready(); if (!document.documentElement.classList.contains('cc-findering')) document.querySelector('.cc-fd-rail').click(); const q = document.querySelector('#cc-search input'); q.value = ${asCode(text)}; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
+        const rows = [...document.querySelectorAll('#cc-results .cc-ask-sugg')]; return { offered: rows.map((x) => x.dataset.askText) }; })()`);
       const en = await typed('when should i use actionB'), pt = await typed('quando devo usar o actionB'), none = await typed('zzqx');
-      assert.equal(en.first, 'cc-ask-row', 'asking what was typed stays first');
       assert.ok(en.offered.length > 0 && en.offered.length <= 4 && en.offered[0].includes('actionButton'), en.offered.join(' | '));
       assert.ok(pt.offered.length > 0 && /^Quando/.test(pt.offered[0]), 'in Portuguese: ' + pt.offered.join(' | '));
       assert.deepEqual(none.offered, [], 'nothing is offered for a name the system does not have');
       assert.deepEqual((await answers([...en.offered, ...pt.offered])).filter((a) => a.none).map((a) => a.q), []);
       const asked = await ev(`(async () => { const q = document.querySelector('#cc-search input'); q.value = 'when should i use actionB'; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
-        const b = document.querySelector('#cc-results .cc-ask-sugg'), t = b.dataset.askText; b.click(); for (let i = 0; i < 60 && !document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
-        const text = document.querySelector('.cc-ask.is-open').innerText; document.querySelector('.cc-ask.is-open .cc-ask-close, .cc-ask.is-open [data-ask-close]')?.click(); return { t, text }; })()`);
-      assert.ok(asked.text.includes(asked.t), 'the question it wrote is the one asked: ' + asked.text.slice(0, 200));
+        const b = document.querySelector('#cc-results .cc-ask-sugg'), t = b.dataset.askText; b.click(); for (let i = 0; i < 60 && !document.querySelector('.cc-finder .cc-ask-a .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+        const said = document.querySelector('#cc-search input').value; document.querySelector('.cc-finder-x').click(); return { t, said }; })()`);
+      assert.equal(asked.said, asked.t, 'the question it wrote is the one asked, and the field says it');
     });
 
     // The guidance of no one component (writing, loading, colours), told with the page it stands on.
@@ -426,8 +426,8 @@ test('in a built control center: Ask is in the search, and answers what people a
       // heading, or were left out.
       for (const q of ['Is spinner deprecated?', 'Where is spinner used?', 'Which components are built from actionButton?']) {
         const shown = await ev(`(async () => { CC_ASK._reset(); CC_ASK.ask(${asCode(q)});
-          for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
-          const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
+          for (let i = 0; i < 100 && !document.querySelector('.cc-finder .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+          const a = [...document.querySelectorAll('.cc-finder .cc-ask-a')].pop();
           return { heads: [...a.querySelectorAll('h4')].map((h) => h.textContent), text: a.textContent }; })()`);
         assert.deepEqual(shown.heads, ['Components built from it'], q);
         assert.match(shown.text, /dataGrid/, q);
@@ -440,8 +440,8 @@ test('in a built control center: Ask is in the search, and answers what people a
       const grid = FJORD.components.find((x) => x.name === 'dataGrid');
       const shown = async (more) => ev(`(async () => { Object.assign(CC_DATA.components.find((x) => x.name === 'dataGrid'), ${asCode(more)});
         await CC_ASK._ready(); CC_ASK._reset(); CC_ASK.ask('What is dataGrid built from?');
-        for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
-        const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
+        for (let i = 0; i < 100 && !document.querySelector('.cc-finder .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+        const a = [...document.querySelectorAll('.cc-finder .cc-ask-a')].pop();
         return { names: [...a.querySelectorAll('.cc-ask-pills > *')].map((x) => x.textContent), text: a.textContent }; })()`);
       const whole = await shown({}), part = await shown({ usesUnread: 'its template was not found' }), none = await shown({ uses: [], usesUnread: 'its template was not found' });
       assert.deepEqual(whole.names, grid.uses.map((u) => u.name ?? u));
@@ -466,10 +466,10 @@ test('in a built control center: Ask is in the search, and answers what people a
       const c = FJORD.components.find((x) => (x.intentLayer?.whenToUse ?? []).length && (x.intentLayer?.whenNotToUse ?? []).length);
       assert.ok(c, 'a component with both written');
       const shown = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); CC_ASK.ask(${asCode('how to use ' + c.name)});
-        for (let i = 0; i < 100 && !document.querySelector('.cc-ask.is-open .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
-        const a = [...document.querySelectorAll('.cc-ask.is-open .cc-ask-a')].pop();
+        for (let i = 0; i < 100 && !document.querySelector('.cc-finder .cc-ask-a:last-child .cc-ask-lead'); i++) await new Promise((r) => setTimeout(r, 50));
+        const a = [...document.querySelectorAll('.cc-finder .cc-ask-a')].pop();
         const r = { heads: [...a.querySelectorAll('h4')].map((h) => h.textContent), items: a.querySelectorAll('li').length, text: a.innerText };
-        document.querySelector('.cc-ask.is-open .cc-ask-close, .cc-ask.is-open [data-ask-close]')?.click(); return r; })()`);
+        document.querySelector('.cc-finder-x').click(); return r; })()`);
       assert.ok(shown.heads.includes('Use it for') && shown.heads.includes('Not for'), 'its headings: ' + shown.heads.join(', '));
       assert.ok(shown.text.includes(c.intentLayer.whenToUse[0].slice(0, 30)), 'its first use, as written: ' + shown.text.slice(0, 300));
       assert.ok(shown.items >= 2, 'its lines kept');

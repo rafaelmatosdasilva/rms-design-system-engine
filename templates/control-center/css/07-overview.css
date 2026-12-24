@@ -163,7 +163,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 .cc-note--away .cc-note-no { background: transparent; color: var(--cc-muted); box-shadow: inset 0 0 0 1px var(--cc-line-colour); }   /* not on the screen: no pin for it */
 .cc-note[hidden] { display: none; }
 .cc-overview-group { margin-bottom: var(--cc-space-xl); }
-.cc-status { display: inline-flex; align-items: center; padding: var(--cc-space-xxs) var(--cc-space-s); border-radius: var(--cc-radius-pill); font-size: var(--cc-xs); color: var(--cc-text); background: color-mix(in srgb, var(--cc-muted) 14%, transparent); vertical-align: middle; }
+.cc-status { display: inline-flex; align-items: center; padding: var(--cc-space-xxs) var(--cc-space-s); border-radius: var(--cc-radius-pill); font-size: var(--cc-xs); color: var(--cc-text); --cc-status-ground: color-mix(in srgb, var(--cc-muted) 14%, transparent); background: var(--cc-status-ground); vertical-align: middle; }
 .cc-status--beta { background: color-mix(in srgb, var(--cc-accent) 16%, transparent); }
 .cc-status--deprecated { background: color-mix(in srgb, var(--cc-warning) 24%, transparent); }
 .cc-status--stable { background: color-mix(in srgb, var(--cc-positive) 20%, transparent); }

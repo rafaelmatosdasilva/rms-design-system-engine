@@ -553,7 +553,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Built with only where the component is made of others (the chip is not); Used in only once products' pages are
     // read (this system names none). Decisions, since the difference this system kept on the chip is read at last.
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.textContent.split(',')[0]).join()`), 'Playground,Audit,Build,Activity', 'five tabs at most, each the areas of one kind (the owner\'s, 12 December 2026), Adoption left out with nothing in it');
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.label).join('+') : b.textContent.split(',')[0]).join()`), 'Playground,Parity+Rules+Accessibility+Documentation,Motion+Code,Decisions+History', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.label).join('+') : b.textContent.split(',')[0]).join()`), 'Playground,Parity+Rules+Accessibility+Documentation,Motion+Code,Activity', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
     // Audit's tab opens its list, the page's one menu, every area with its dot; choosing Parity shows it and the tab
     // says so as a filter chip does ("Audit Parity"), its dot Parity's own; the list closes.
@@ -862,10 +862,10 @@ test('in the browser: no script error, a control changes the real component, the
     assert.doesNotMatch(btn, /shows no change when it takes the focus/, 'a ring drawn on ::after is a focus that shows');
     // Tried again while a person is in the page's search field: the check waits for them, then tries every variant (one
     // left untried while it waited once never showed its keyboard row).
-    await run(`(() => { window.__tried = false; document.querySelector('#cc-search input').focus(); document.getElementById('c-button')._a11yRun(() => { window.__tried = true; }); })()`);
+    await run(`(() => { window.__tried = false; document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); document.getElementById('c-button')._a11yRun(() => { window.__tried = true; }); })()`);
     await new Promise((r) => setTimeout(r, 1500));
     assert.deepEqual(await run(`[window.__tried, document.activeElement === document.querySelector('#cc-search input')]`), [false, true], 'nothing is tried while they are there');
-    await run(`document.activeElement.blur()`);
+    await run(`document.querySelector('.cc-finder-x').click()`);
     await until(`window.__tried`, (v) => v === true, 'the check once they leave');
     assert.match(await run(ROWS_FULL_OF('#c-button .pg-a11y-rows', '/2\\.1\\.1|Tab reaches/')), /Tab reaches it once: "Save now"/, 'and every variant is tried');
     // A Figma note no check reads is a row of its own on the chip's Accessibility area, with what to do about it.
@@ -1276,7 +1276,7 @@ test('an accessibility finding goes to Accessibility, a difference from Figma to
   assert.match(html, /var label = x\.wcag \|\| \(contrast \? 'WCAG 1\.4\.3 Contrast \(Minimum\) \(AA\)' : ''\);\s*add\(label, 'todo'/, 'the Accessibility area lists what to fix, under its criterion');
   assert.match(html, /if \(AREA_STATE\[a\[0\]\]\) return \{ v: a\[0\], label: a\[1\], state: states\[AREA_STATE\[a\[0\]\]\] \};/, 'Parity, Accessibility and Documentation tabs carry their Status state, from componentStates');
   assert.match(html, /if \(o\.icon\) text = WARN_SVG \+ text;/, 'the page\'s own warning mark before the label');
-  assert.match(html, /n \+= \(c\.a11yFindings \|\| \[\]\)\.length/, 'counting what the audit found with what the browser check found');
+  assert.match(html, /n \+= findingsOf\(c\)\.length/, 'counting what the audit found with what the browser check found');
 });
 
 test('parity, one table: every prop, variable and value, Figma beside code, with a status and when', async () => {
@@ -1464,7 +1464,7 @@ test('usage on every component, from Figma, the code or the authored contract', 
 test('built with: said in its Parts, each component the overview\'s card with its preview, linked to its page', () => {
   const tpl = templateText();
   assert.match(tpl, /\['parts', 'Parts'\], \['used', 'Products'\], \['protos', 'Prototypes'\]/, 'its parts an area, what it is built with no area of its own');
-  assert.match(tpl, /var AREA_MOVED = \{ built: 'parts', products: 'rules' \};/, 'an old address to Built with opens its Parts, one to Products its Rules');
+  assert.match(tpl, /var AREA_MOVED = \{ decisions: 'log', built: 'parts', products: 'rules' \};/, 'an old address to Built with opens its Parts, one to Products its Rules, one to Decisions its Activity');
   assert.match(tpl, /'<h3 class="pg-usedin-title">Also uses<\/h3>' \+ builtWithHTML\(c\)/, 'what it is built with, under Also uses in its Parts');
   // Used in is the Products page's own grid (the owner's, 13 December 2026): a product a tile, never a card of its own.
   assert.match(tpl, /'<div class="cc-card-grid cc-cgrid cc-prod-grid pg-usedin-prods" aria-label="In the products">'/);
@@ -1521,19 +1521,20 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   const logs = changelogs(dir, [{ name: 'badge', files: ['theme.css'], pattern: '\\.badge[^a-zA-Z0-9_-]' }]);
   assert.deepEqual(logs.badge.map((r) => [r.subject, r.release, r.pr]), [['Badge colour', null, '4'], ['Badge and chip', 'v1.0.0', null]]);
   const tpl = templateText();
-  assert.match(tpl, /\['log', 'History'\]/, 'the area is called History in Activity\'s list, its address history');
+  assert.match(tpl, /\['log', 'Activity'\]/, 'the area is called Activity, as the page is, its address history');
   assert.match(tpl, /'<div class="pg-head"><h2>' \+ esc\(c\.name\) \+ '<\/h2>' \+ headLinksHTML\(c\.links\)/, 'its links at the top right, beside its name');
   assert.doesNotMatch(tpl, /<dt>Code last changed<\/dt>/, 'the dates live in the changelog, not the documentation');
   // Changelog: every component's changes by release, newest version first, dated by its tag; one row per ticket (the
   // team's unit of work) with the components its commits touched, each commit a line; a commit for no ticket on its own.
   assert.match(tpl, /navLink\('history'\)/, 'called History again, at its address');
-  assert.match(tpl, /\{ id: 'decisions', label: 'decisions', area: 'activity'[^\n]*\n\s*\{ id: 'history', label: 'history', area: 'activity'/, 'in the Activity area, after Decisions');
+  assert.match(tpl, /\{ id: 'history', label: 'activity', area: 'audit'/, 'Activity, among the pages of Governance');
+  assert.match(tpl, /\{ id: 'decisions', label: 'decisions', area: 'audit', menu: false/, 'its decisions are in it: no page of their own in the menu');
   assert.doesNotMatch(tpl, /Download for (Excel|Claude)|data-il-export/, 'the Documentation page has no downloads');
-  assert.match(tpl, /var logHead = \['Date', 'Source', 'What', 'Affects', 'Done by'\]\.map/, 'when, where it comes from, what was done or decided, what it affects, then who did it, each column named');
-  assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Done by': [^}]+\} \};/, 'the three columns rows of one moment share are the ones that sort, never What or Affects');
+  assert.match(tpl, /var logHead = \['Date', 'Source', 'Action', 'What', 'Affects', 'Author'\]\.map/, 'when, where it comes from, what was done, what it says, what it affects, then who did it, each column named');
+  assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Action': [^}]+\}, 'Author': [^}]+\} \};/, 'the columns rows of one moment share are the ones that sort, never What or Affects');
   assert.match(tpl, /aria-sort="' \+ \(name === 'Date' \? 'descending' : 'none'\)/, 'newest first as the page opens, and the head says which column it is sorted by');
   assert.match(tpl, /var RLOG = DATA\.releaseLog \|\| \[\];/, 'everything the developers did, not only what changed a component');
-  assert.match(tpl, /quiet\('No component'\)/, 'a change to no component says so');
+  assert.match(tpl, /quiet\('The whole system'\)/, 'a change to no component is the whole system\'s');
   // A component's History is the History page's own table, filtered to the changes that affect it.
   assert.match(tpl, /function historyTable\(wn, only, before\) \{/, 'one builder for the page and a component\'s area');
   assert.match(tpl, /if \(!historyTable\(box, c\.name, box\.firstChild\)\)/, 'a component\'s own History is that table, filtered to it');
@@ -1574,7 +1575,7 @@ test('status and coverage: only what the team said (Figma, the code, the authore
   assert.match(tpl, /'<div class="pg-areas-scroll">' \+ tabsHTML\(|<div class="pg-areas-scroll">' \+ tabsHTML\(/, 'the areas are tabs');
   // Five tabs, each the areas of one kind, named as the menu's areas, a tab with a list being the same tab (the owner's,
   // 12 December 2026): its list in the page's one menu, never a control of its own.
-  assert.match(tpl, /var AREA_GROUPS = \[\['play', 'Playground', \['play', 'variants'\]\], \['audit', 'Audit', \['parity', 'rules', 'a11y', 'docs'\]\], \['build', 'Build', \['parts', 'motion', 'api'\]\], \['activity', 'Activity', \['decisions', 'log'\]\], \['adoption', 'Adoption', \['used', 'protos', 'requests'\]\]\];/);
+  assert.match(tpl, /var AREA_GROUPS = \[\['play', 'Playground', \['play', 'variants'\]\], \['audit', 'Audit', \['parity', 'rules', 'a11y', 'docs'\]\], \['build', 'Build', \['parts', 'motion', 'api'\]\], \['activity', 'Activity', \['log'\]\], \['adoption', 'Adoption', \['used', 'protos', 'requests'\]\]\];/);
   assert.match(tpl, /tabsHTML\(areaTabs\(AREAS\.filter\(/, 'the row is the groups, drawn by the one tabs control');
   assert.match(tpl, /if \(list\.length === 1\) return \{ v: list\[0\]\.v, label: g\[1\]/, 'a list of one is a plain tab');
   assert.match(tpl, /one: list\[0\]\.label === g\[1\] \? '' : list\[0\]\.label/, 'its area said after its name once chosen ("Adoption Products")');
@@ -1721,8 +1722,8 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
   assert.match(tpl, /var TK_FILTER = \[\['', 'All'\], \['colour', 'Colors'\], \['typography', 'Typography'\], \['spacing', 'Spacing'\], \['radius', 'Radii'\], \['motion', 'Motion'\]\];/);
   // The brand kit: the system at a glance, first of the foundations, every value through its token's variable (the
   // brand and mode chosen show), its words on a colour the secondary hue or black or white, whichever reads.
-  assert.match(tpl, /foundationLink\('identity'\)/, 'an identity page among the foundations (#brand-kit, its old address, opens it)');
-  assert.ok(tpl.indexOf("foundationLink('identity'") < tpl.indexOf("foundationLink('tokens'"), 'identity first, before the tokens');
+  assert.match(tpl, /foundationLink\('identity'\)/, 'the Visuals page, in Brand, at the address it had as Identity (#brand-kit, its first one, opens it too)');
+  assert.ok(tpl.indexOf("foundationLink('identity'") < tpl.indexOf("foundationLink('tokens'"), 'the brand first, before the tokens');
   // Every page's address is its name in the menu: rename one, and its address follows.
   // Activity keeps the address it had as History, so every link to it still opens it (the owner's, 1 December 2026).
   const KEPT = { activity: 'history' };
@@ -1884,11 +1885,11 @@ test('Status: four cards at the top (Parity, Implementation, Accessibility, Docu
     // Each press is written out, never built from a value: a test that assembles the script it sends is a test that
     // can be made to send something else (CodeQL, on this file).
     assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#cc-search input'); })()`), true, '"/" opens the search from the page');
-    assert.equal(await run(`(() => { document.querySelector('#cc-search input').blur(); return document.activeElement === document.querySelector('#cc-search input'); })()`), false);
+    assert.equal(await run(`(() => { document.querySelector('.cc-finder-x').click(); return document.activeElement === document.querySelector('#cc-search input'); })()`), false, 'its cross closes it');
     assert.equal(await run(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); return document.activeElement === document.querySelector('#cc-search input'); })()`), true, 'Ctrl K opens it too');
     assert.equal(await run(`!!document.querySelector('#cc-search .cc-search-key, #cc-search kbd')`), false, 'the key is not written on the field: the owner\'s, 30 November 2026');
     assert.equal(await run(`(() => { const q = document.querySelector('#cc-search input'); q.focus(); const before = document.activeElement; document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); return document.activeElement === before && q.value === ''; })()`), true, 'a "/" typed in a field stays a "/"');
-    await run(`(() => { document.querySelector('#cc-search input').value = ''; document.querySelector('#cc-search input').blur(); })()`);
+    await run(`(() => { document.querySelector('.cc-finder-x').click(); })()`);
     // Back lands where the person was reading, never at the top of a page they had scrolled down.
     // Waited on by what each step is actually for, never by a count of milliseconds: a page given 900ms to put the
     // scroll back had it on a quiet machine and not on a runner carrying six suites, where the same work takes longer
@@ -2096,12 +2097,12 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   const tpl = templateText();
   // The guide's one list of names and its "N more" pill (00-start.js), then History's own functions.
   const shared = ['var dayOnly =', 'var atOf =', 'var when =', 'var MONTHS', 'var whenShort', 'var dayShort', 'var dayKey =', 'var PILLS_SHOWN', 'var PILLS_CHEV', 'function pillsMore(', 'function namePill(', 'function namePills('].map((k) => tpl.slice(tpl.indexOf('  ' + k), tpl.indexOf('\n', tpl.indexOf('  ' + k)) + 1)).join('');
-  const src = shared + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
+  const src = shared + "var logMark = function () { return ''; };\n" + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   // FCH and the three it reads: the changes made in Figma, which this run has none of (they have their own test).
-  const run = (order, components = [], FCH = []) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(
+  const run = (order, components = [], FCH = []) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', 'DEC_PAGE', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(
     esc, (n) => 'c-' + n, (tag, label, attrs) => `<button${attrs}>${label}</button>`, order, components, (q) => q.label, (r) => esc(r.says || r.subject), () => '', (n, a, b) => n + ' ' + (n === 1 ? a : b), (x) => x[0].toUpperCase() + x.slice(1), {},
-    FCH, (x) => 'doc:fc:' + x.component + ':' + x.at, (x) => esc(x.asked || ''), (x) => [x.by].filter(Boolean));
+    FCH, (x) => 'doc:fc:' + x.component + ':' + x.at, (x) => esc(x.asked || ''), (x) => [x.by].filter(Boolean), null);
   const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const read = { r: { date: '2026-10-27T10:00:00Z', short: '9878c3f', url: 'https://example.test/c/9878c3f', by: 'Done by QA' }, comps: [
     { name: 'navTab', changed: ['property tileSlot added'] }, { name: 'buttonFloat', changed: ['property showLabel added', 'property labelContent added'] },
@@ -2119,7 +2120,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
     ['figma', 'Figma', 'Saved in 9878c3f tileSlot added'],
     ['figma', 'Figma', 'Saved in 9878c3f Read for the first time'],
     ['intent', 'Intent layer', 'Committed in eea0cd0e Drafts reviewed 1 page changed Also changed: 1 page Saving'],
-    ['decisions', 'Decision', 'No large tile Answered'],
+    ['decisions', 'Decision', 'No large tile'],
     ['code', 'Code', '#11 · 2 commits REV-1 the tile'],
   ], 'newest first, whatever the type: an issue a count of its commits; a read of Figma a row a component it changed, the new ones named once');
   // The release a commit shipped in is the row's own, shown under its date: never a line of its own in What, and never
@@ -2253,7 +2254,7 @@ test('History: a contract change is done by the person who ran the build, under 
   const src = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
   assert.match(src, /b\.by \? \['Done by ' \+ b\.by\] : b\.run \? \['Done by the ' \+ b\.run\] : \[\], known/, 'the person, never the engine');
   assert.doesNotMatch(src, /Done by the engine/);
-  assert.match(src, /contracts: 'Contracts'/, 'its source as its chip says it');
+  assert.match(templateText(), /var LOG_SOURCE = \{[^\n]*contracts: 'Contracts'/, 'its source as its filter says it');
 });
 
 // A smaller screen changes nothing on a wider one (the owner's, 29 November 2026): every rule of the small-screen

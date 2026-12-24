@@ -1,0 +1,101 @@
+/* The page's top line: its title, the i beside it and the Theme choice on one line, one gap under it on every page (js/38-b-the-top-line.js). */
+/* One line on top: the page's title, the theme where the page changes with it. */
+.cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { position: sticky; top: var(--cc-top-c, 34px); height: 0; min-height: 0; margin: var(--cc-top-t, (var(--cc-space-xxl) + var(--cc-space-xxs))) 0 calc(-1 * var(--cc-top-t, (var(--cc-space-xxl) + var(--cc-space-xxs)))); padding: 0; border: 0; background: none; flex-wrap: nowrap; justify-content: flex-end; gap: var(--cc-space-s); pointer-events: none; overflow: visible; }
+.cc-controlbar > * { pointer-events: auto; }
+.cc-main:not(#cc-none) { padding-top: var(--cc-space-xl); }
+.cc-section > h2:not(#cc-none), .pg-head:not(#cc-none) { box-sizing: border-box; }
+.cc-controlbar #mode-controls:not(#cc-none):not(#cc-none-2) { flex: none; flex-basis: auto; width: auto; order: 1; }
+html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
+.cc-brand-ctl :is(.cc-dd, .cc-select-trigger):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: auto; max-width: 240px; }
+.cc-brand-ctl .cc-select-trigger { gap: var(--cc-space-s); }
+.cc-brand-ctl .cc-dd-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-brand-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; }
+.cc-controlbar .cc-btn, .cc-brand-ctl .cc-select-trigger, .cc-controlbar #cc-search input { background-color: var(--cc-bg); }
+#cc-search:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { order: 2; margin: 0; flex: none; width: 268px; transition: width .2s ease; }
+.cc-scrolled .cc-brand-ctl .cc-dd-label { display: none; }
+.cc-controlbar #cc-search:not(:focus-within):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: var(--cc-control-h); }
+.cc-controlbar #cc-search:not(:focus-within) input:not(#cc-none) { padding: 0; color: transparent; cursor: pointer; }
+.cc-controlbar #cc-search:not(:focus-within) input::placeholder { color: transparent; }
+.cc-controlbar #cc-search:not(:focus-within) .cc-search-mark:not(#cc-none) { left: 50%; transform: translate(-50%, -50%); }
+.cc-controlbar #cc-search:not(:focus-within) .cc-search-clear { display: none; }
+.cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2) { display: inline-flex; vertical-align: middle; width: 32px; height: 32px; min-height: 0; padding: 0; margin: 0; border-color: transparent; background: none; color: var(--cc-muted); }
+.cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):hover { color: var(--cc-text); background: var(--cc-hover-fill); }
+/* The page's own buttons stop where the theme and the search begin */
+.cc-section > h2 > .cc-section-actions:not(#cc-none), .pg-head > .cc-section-actions:not(#cc-none), .pg-head h2:where(:not(.pg-preview *, .pg-frame *)) > .cc-section-actions:not(#cc-none) { right: calc(var(--cc-top-w, 0px) + 8px); }
+/* The note of a check that runs: at the foot, never in the line */
+.cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { position: fixed; left: calc(var(--cc-top-l, 0px) + 16px); bottom: 16px; width: auto; max-width: 560px; padding: var(--cc-space-m) var(--cc-space-l); margin: 0; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-sizing: border-box; }
+@media (max-width: 1100px) {
+  .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { margin: calc(var(--cc-space-xl) + var(--cc-space-xs)) 0 calc(var(--cc-space-xxl) + var(--cc-space-m) + var(--cc-space-xxs) + .4px); top: 28px; }
+  .cc-main:not(#cc-none) { padding-top: 0; }
+  .cc-controlbar #cc-menu { order: 0; margin-right: auto; }
+  .cc-title-words { translate: var(--cc-top-x, 0px) 0; }
+  .cc-top-in .cc-title-words { max-width: var(--cc-top-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 720px) {
+  .cc-brand-ctl .cc-dd-label { display: none; }
+  .cc-brand-ctl :is(.cc-dd, .cc-select-trigger):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { max-width: 128px; }
+  #cc-search:focus-within:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { position: absolute; top: -20px; left: 0; right: 0; width: auto; z-index: 3; }
+  .cc-section > h2 > .cc-section-actions:not(#cc-none) { right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cc-search { transition: none !important; }
+}
+@media (min-width: 1101px) {
+  .cc-section > h2 > .cc-section-actions:not(#cc-none) { translate: 0 9px; }
+}
+/* The page's line on the menu head's line: 85px both */
+@media (min-width: 1101px) {
+  .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { top: 42px; }
+  .cc-main .cc-section:not([id^="c-"]) > h2:not(#cc-none):not(#cc-none-2) { padding-top: calc(var(--cc-space-xl) + var(--cc-space-xxs) + 1px) !important; padding-bottom: calc(var(--cc-space-s) + var(--cc-space-xxs)) !important; margin-top: calc(-1 * (var(--cc-space-l) + var(--cc-space-xs) + var(--cc-space-xxs) + 1px)); }
+}
+@media (min-width: 1101px) {
+  .cc-top-i.cc-about-btn:not(#cc-none) { position: relative; top: -4px; }
+}
+/* Beside the title the i stays while its panel is open, pressed */
+.cc-main .cc-top-i.cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: 32px; min-width: 32px; margin-left: 0; border-width: 1px; overflow: visible; pointer-events: auto; background: var(--cc-hover-fill); color: var(--cc-text); }
+@media (max-width: 1100px) {
+  .cc-section > h2 .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2) { margin-right: auto; }
+  .cc-section > h2 > .cc-title-words { flex: 0 1 auto !important; }
+}
+.cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: opacity .12s linear, visibility 0s linear 0s !important; }
+.cc-top-off .cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { opacity: 0 !important; visibility: hidden !important; pointer-events: none; transition: opacity .06s linear, visibility 0s linear .06s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: none !important; }
+}
+/* The same gap at every width: 8px from the title to the icon as drawn */
+@media (max-width: 720px) {
+  .cc-main .cc-section > h2 > .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-left: calc(-1 * var(--cc-space-s)); }
+}
+/* Whatever order they are made in: the title, its i, then the page's own buttons */
+@media (max-width: 1100px) {
+  .cc-main .cc-section > h2 > .cc-section-actions:not(#cc-none):not(#cc-none-2) { order: 2; margin-left: 0; }
+}
+/* A menu open in the title raises the title: the theme beside it rises too, never covered. A class, not :has() on the
+   page: that one made every change anywhere restyle the whole page, a table fitted to its width twenty times slower */
+.cc-top-menu .cc-controlbar:not(#cc-none):not(#cc-none-2) { z-index: 42; }
+/* A row under the pointer shows its arrow's own hover, box and all, in every table and list: the arrow is what a click on the row does. Never while another button in the row is the one under the pointer */
+tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon:not(:last-child):hover)) > td > .cc-cell-acts > .cc-btn--icon:last-child:not(#cc-none):not(#cc-none-2), .cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-finder :is(.cc-results > a, .cc-fd-try):is(:hover, :focus-visible) .cc-fd-row-go > .cc-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: var(--cc-switch-hover); color: var(--cc-text); }
+/* One gap, 40px beside the menu and 32px on a narrow window, from what is drawn to what is drawn: the page's top and its label, the title and what follows it, the cards, the filters and the table's head */
+:root { --cc-gap: 32px; }
+@media (min-width: 1101px) {
+  :root { --cc-gap: 40px; }
+}
+.cc-main .cc-section .cc-health-box:not(#cc-none):not(#cc-none-2) { margin-bottom: var(--cc-gap); }
+.cc-main .cc-todo-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-bottom: calc(var(--cc-gap) - (var(--cc-space-l) + var(--cc-space-xxs))); }
+#tokens .cc-tk-main > .cc-todo-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-bottom: calc(var(--cc-gap) - (var(--cc-space-l) + var(--cc-space-xxs)) - var(--cc-card-gap)); }
+.cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { margin-bottom: calc(var(--cc-gap) - (var(--cc-space-l) + .6px)) !important; }
+.cc-main .cc-todo-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3):has(+ .tl:not([hidden])) { margin-bottom: calc(var(--cc-gap) - (var(--cc-space-l) + var(--cc-space-xxs))); }
+.cc-main .pg-areas:not(#cc-none) { margin-bottom: calc(var(--cc-gap) - var(--cc-space-xl)); }
+@media (min-width: 1101px) {
+  .cc-main:not(#cc-none):not(#cc-none-2) { padding-top: calc(var(--cc-gap) - (var(--cc-space-xs) + 1.6px)); }
+  .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * var(--cc-space-m)); }
+}
+@media (max-width: 1100px) {
+  .cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; height: 72px !important; padding-bottom: var(--cc-space-xl) !important; margin-bottom: calc(var(--cc-space-xxs) + .5px) !important; line-height: var(--cc-space-xxl) !important; }
+  .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * (var(--cc-space-m) + var(--cc-space-xxs) + .4px)); }
+}
+/* Every search clears the same way: a cross in a circle, on a 32px outlined button 4px inside the field's end */
+.cc-search-field > .cc-search-clear:not([hidden]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: inline-flex; align-items: center; justify-content: center; right: 4px; width: 32px; min-width: 0; height: 32px; min-height: 0; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); }
+.cc-search-field > .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):is(:hover, :focus-visible) { background: var(--cc-hover-fill); }
+.cc-search-field > .cc-search-clear:not(#cc-none):not(#cc-none-2) > svg { display: block; flex: none; width: 16px; height: 16px; margin: 0; color: inherit; opacity: 1; }
+.cc-search-field > input.cc-input:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-space-xxl) + var(--cc-space-m)); }
