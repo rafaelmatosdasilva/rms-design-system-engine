@@ -15,6 +15,7 @@ const STYLE = `body{margin:0;font:16px sans-serif}nav{padding:8px}section{paddin
 .missing{font-family:"Nowhere Sans Planted";font-size:18px}
 .thin{height:14px;overflow:auto;line-height:20px}.thin div{height:200px}
 .list{height:100vh;overflow:auto;overscroll-behavior:contain}.list div{height:2400px}
+.stuck{position:sticky;top:0}.lost{color:var(--cc-planted-nowhere)}
 .tall{height:1200px}.bar{position:fixed;left:0;right:0;bottom:0;height:120px;background:#fff}`;
 
 const PLANTED = `<div class="clip"><div class="shadowed">Shadowed</div></div>
@@ -24,6 +25,8 @@ const PLANTED = `<div class="clip"><div class="shadowed">Shadowed</div></div>
 <p class="missing">Planted words</p>
 <div class="thin"><div>Squeezed</div></div>
 <div class="list"><div>Long list</div></div>
+<div class="stuck">Stuck words</div>${'<div>Row words</div>'.repeat(200)}
+<p class="lost">Lost</p>
 <div class="tall">Tall</div>
 <p class="last">The last words</p>
 <div class="bar">Bar</div>
@@ -34,6 +37,8 @@ const CLEAN = `<div style="margin:20px"><div class="shadowed">Shadowed</div></di
 <div class="rounded" style="overflow:hidden"><div class="square">Square</div></div>
 <p>First words</p><p>Second words</p>
 <p>Planted words</p>
+<div class="stuck" style="background:#fff">Stuck words</div>${'<div>Row words</div>'.repeat(200)}
+<p class="lost" style="--cc-planted-nowhere:#000">Lost</p>
 <p class="last">The last words</p>`;
 
 const page = (body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Control center</title><style>${STYLE}</style></head>
@@ -48,5 +53,5 @@ const kinds = (which) => (runs[which] ??= (async () => {
   return r.pages.flatMap((p) => p.findings.map((f) => f.kind));
 })());
 
-export const proofs = Object.fromEntries(['clippedshadow', 'clippedring', 'cornerspill', 'textovertext', 'fallbackfont', 'scrollsqueezed', 'scrolltrap', 'endhidden', 'pageerror']
+export const proofs = Object.fromEntries(['clippedshadow', 'clippedring', 'cornerspill', 'textovertext', 'fallbackfont', 'scrollsqueezed', 'scrolltrap', 'endhidden', 'pageerror', 'seenthrough', 'novalue']
   .map((k) => [`control-center-render.mjs:${k}`, { planted: () => kinds('planted'), clean: () => kinds('clean') }]));

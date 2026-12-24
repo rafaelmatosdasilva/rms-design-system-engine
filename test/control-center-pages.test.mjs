@@ -18,10 +18,16 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const dir = tempDir('cc-pages-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
   symlinkSync(join(ENGINE, 'test', '.vue-tools', 'node_modules'), join(dir, 'node_modules'), 'dir');
+  // A theme of the system's own beside the default one, so the pages are read in both.
+  writeFileSync(join(dir, 'Dune.css'), ':root { --hb-action-primary: #b45309; }\n');
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, brands: { css: ['Dune.css'] } }));
+  spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--brands-css'], { cwd: dir, encoding: 'utf8', timeout: 600000 });
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--quick', '--force'], { cwd: dir, encoding: 'utf8', timeout: 600000 });
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
   const r = await checkPages(page);
+  assert.deepEqual(r.themes, { read: ['dune'], left: [] }, 'every page read in the other theme too');
   assert.ok(!r.why, r.why);
   assert.deepEqual(r.missed, [], 'each check found its own planted fault, so what it read is trusted');
   assert.ok(r.pages.length >= 10, `the menu's pages were each opened: ${r.pages.map((p) => p.page).join(', ')}`);
@@ -36,12 +42,21 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const html = readFileSync(page, 'utf8'), end = html.lastIndexOf('</body>');   // the last one: the page's code writes the word too
   writeFileSync(planted, `${html.slice(0, end)}<script>addEventListener('hashchange', function () { var id = location.hash.slice(1).split(/[/?]/)[0]; if (id === 'tokens' || id === 'rules') console.error('planted on ' + id); });</script>${html.slice(end)}`);
   const shape = (x) => x.pages.map((p) => [p.page, p.findings.map((f) => faultLine(f))]);
-  const one = await checkPages(planted, { tabs: 1 }), three = await checkPages(planted, { tabs: 3 });
+  const one = await checkPages(planted, { tabs: 1, themes: [] }), three = await checkPages(planted, { tabs: 3, themes: [] });
   assert.ok(!one.why && !three.why, one.why ?? three.why);
   assert.deepEqual(shape(one).filter(([, f]) => f.length), [['rules', ['the page reported an error: planted on rules']], ['tokens', ['the page reported an error: planted on tokens']]], 'one window finds each page\'s own error');
   assert.deepEqual(shape(three), shape(one), 'three windows find what one does, said in the same order');
   assert.deepEqual(three.unread, []);
   assert.deepEqual(three.played.map((p) => p.page), one.played.map((p) => p.page), 'each Playground tried once, in the same order');
+  // The fault of 24 December 2026, planted: in the theme alone, the page's background read from a variable that exists
+  // nowhere on it. It is said in that theme, by its variable and by what turned see-through, and never of the default.
+  const head = html.indexOf('</head>');
+  writeFileSync(planted, `${html.slice(0, head)}<style>[data-brand="dune"] .cc-layout.cc-layout { --cc-bg: var(--cc-planted-nowhere); }</style>${html.slice(head)}`);
+  const lost = await checkPages(planted, { pages: ['status'], schemes: ['light'] }), found = lost.pages.flatMap((p) => p.findings);
+  assert.ok(found.length && found.every((f) => f.theme === 'dune'), JSON.stringify(found));
+  assert.ok(found.some((f) => f.kind === 'novalue' && f.variable === '--cc-planted-nowhere' && f.property === '--cc-bg'), 'the variable with no value is named');
+  assert.ok(found.some((f) => f.kind === 'seenthrough'), 'and what the rows are read through');
+  assert.match((await pageFaultLines(lost)).join('\n'), /#status, theme dune: .*--cc-planted-nowhere, which has no value there/);
   // Out of time, the rest are named, never read on and on: a library of hundreds of components has as many pages.
   const late = await checkPages(page, { timeoutMs: 1 });
   assert.equal(late.pages.length, 0);

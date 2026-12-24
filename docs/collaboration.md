@@ -619,8 +619,10 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A scrolling box on one of the control center's own pages that keeps the wheel at its end, so the page below cannot be reached.
 - The end of one of the control center's own pages left under a bar fixed to the bottom, however far it is scrolled.
 - An error one of the control center's own pages reports as it opens.
+- A menu, title, filter bar, table head or notice that stays in place while one of the control center's own pages scrolls, and is see-through, so the rows are read through it.
+- A colour or size on one of the control center's own pages taken from a variable that has no value there.
 
-The last nine are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
+The last eleven are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Then it reads them again in each other theme the page offers, at a phone's and a desktop's width, with one component's page for them all. The page is served as your team opens it, never read from the disk. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
 ## Try components in a playground
 

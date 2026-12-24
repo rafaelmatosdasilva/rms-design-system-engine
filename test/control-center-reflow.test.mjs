@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { fixtureProject, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
+import { serveStatic } from '../lib/storybook-stories.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
@@ -21,6 +22,7 @@ test('every page of the control center fits 320px: grids, tab bars and long titl
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const data = JSON.parse(readPage(file).match(/<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/)[1]);
   const pages = ['', ...data.components.map((c) => `#c-${c.name}`), '#tokens', '#identity', '#status'];
+  const served = await serveStatic(dirname(file));   // as a team opens it: from the disk the page cannot read its own stylesheets
   const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-reflow-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
@@ -28,7 +30,7 @@ test('every page of the control center fits 320px: grids, tab bars and long titl
     await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: false }, sessionId);
     const wide = [];
     for (const hash of pages) {
-      await send('Page.navigate', { url: pathToFileURL(file).href + hash }, sessionId);
+      await send('Page.navigate', { url: `${served.url}/` + hash }, sessionId);
       await waitForTrue(send, sessionId, 'document.readyState === "complete"', { attempts: 200, intervalMs: 50 });
       await new Promise((res) => setTimeout(res, 600));
       // A long title, as the page would have for a component named in one long word.
@@ -38,7 +40,7 @@ test('every page of the control center fits 320px: grids, tab bars and long titl
       if (sw > cw) wide.push(`${hash || 'overview'}: ${sw}px in ${cw}px`);
     }
     assert.deepEqual(wide, [], 'pages wider than the screen at 320px');
-  } finally { close(); browser.kill(); }
+  } finally { close(); browser.kill(); await served.close(); }
 });
 
 // Found on a published guide and on Harbor (16 November 2026): on the Identity page the personality's claim was drawn
@@ -50,13 +52,14 @@ test('the Personality, Visuals and Status pages at laptop widths: nothing drawn 
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const served = await serveStatic(dirname(file));   // as a team opens it: from the disk the page cannot read its own stylesheets
   const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-laptop-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
     const { sessionId } = await openPage(send, 'about:blank');
     const look = async (w, h, hash, expression) => {
       await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }, sessionId);
-      await send('Page.navigate', { url: pathToFileURL(file).href + hash }, sessionId);
+      await send('Page.navigate', { url: `${served.url}/` + hash }, sessionId);
       await waitForTrue(send, sessionId, 'document.readyState === "complete"', { attempts: 200, intervalMs: 50 });
       await new Promise((res) => setTimeout(res, 1200));
       return (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
@@ -85,7 +88,7 @@ test('the Personality, Visuals and Status pages at laptop widths: nothing drawn 
       return (spill ? 'spills' : '') + (wrap ? 'wraps' : '') || 'ok';
     }))()`);
     assert.ok(status.length && status.every((s) => s === 'ok'), `every Status card holds its words at 1280: ${status.join(', ')}`);
-  } finally { close(); browser.kill(); }
+  } finally { close(); browser.kill(); await served.close(); }
 });
 
 // Found on the public example (11 December 2026): a rule for every card on every page (no boxed cards) took the
@@ -103,12 +106,13 @@ test('Iconography: each size\'s grid has its line on top and under its last row,
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const served = await serveStatic(dirname(file));   // as a team opens it: from the disk the page cannot read its own stylesheets
   const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-icons-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
     const { sessionId } = await openPage(send, 'about:blank');
     await send('Emulation.setDeviceMetricsOverride', { width: 1380, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
-    await send('Page.navigate', { url: pathToFileURL(file).href + '#iconography' }, sessionId);
+    await send('Page.navigate', { url: `${served.url}/` + '#iconography' }, sessionId);
     await waitForTrue(send, sessionId, 'document.readyState === "complete"', { attempts: 200, intervalMs: 50 });
     await new Promise((res) => setTimeout(res, 1200));
     const cards = (await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
@@ -146,5 +150,5 @@ test('Iconography: each size\'s grid has its line on top and under its last row,
     assert.ok(stuck.stuck, `the label sticks: ${JSON.stringify(stuck)}`);
     assert.equal(stuck.alpha, 1, `the stuck label on the page's colour, the icons never through it: ${JSON.stringify(stuck)}`);
     assert.ok(stuck.line && stuck.onTop, `the stuck label over the icons, its line under it: ${JSON.stringify(stuck)}`);
-  } finally { close(); browser.kill(); }
+  } finally { close(); browser.kill(); await served.close(); }
 });
