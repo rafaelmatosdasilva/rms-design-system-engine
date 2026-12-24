@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tempDir } from './helpers.mjs';
 import { outcomes, readTag, usesOfComponent, changedUses, unansweredOf, replacementsOf, changeDetail, codeBreaks, renamedBreaks, detailOf } from '../lib/release-uses.mjs';
-import { projectImpacts, impactLines, upgradeView, changesOf, productImpact, lateTodos, plainChange } from '../lib/releases.mjs';
+import { useTask, projectImpacts, impactLines, upgradeView, changesOf, productImpact, lateTodos, plainChange } from '../lib/releases.mjs';
 import { diffContract } from '../lib/contract-gen.mjs';
 
 const write = (root, files) => { for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); } };
@@ -210,6 +210,31 @@ test('a late product\'s task counts the uses to change and the ones not told', (
   const i = productImpact({ name: 'shop', uses: '1.0.0' }, [{ version: '2.0.0', moveBy: '2026-01-01', changes: CHANGES.slice(0, 1) }], { files, today: '2026-12-24' });
   assert.match(lateTodos([i], [])[0].say, /1 breaking change since touches 1 use in 1 of its files: .* It could not tell for 1 use\.$/);
   const v = upgradeView(i);
-  assert.deepEqual([v.touched, v.unsure, v.releases[0].touched[0].places], [1, 1, [['a.vue', [2]]]]);
-  assert.equal(v.releases[0].touched[0].says, 'size no longer takes xl');
+  assert.deepEqual([v.touched, v.unsure, v.releases[0].change[0].places, v.releases[0].check[0].places], [1, 1, [['a.vue', [2]]], [['a.vue', [3]]]]);
+  assert.equal(v.releases[0].change[0].do, 'Replace `size="xl"` on `button`');
+  assert.equal(v.releases[0].check[0].do, 'Check that `size` is not xl on `button`');
+});
+
+test('each place is told once what to write there: the team\'s answer, a rename, or that nothing says yet', () => {
+  const gone = (prop, more = {}) => ({ kind: 'component', name: 'button', says: `button: prop "${prop}" removed`, detail: { what: 'prop', prop, code: prop, ...more } });
+  const changes = [gone('look'), gone('weight'), gone('old', { becomes: { from: { old: '*' }, to: { fresh: '*' } } }), CHANGES.find((c) => c.detail?.what === 'default')];
+  const text = '<template><div>\n<Button look="quiet" weight="thin" tone="calm"/>\n<Button look="quiet" tone="calm"/>\n<Button look="quiet" tone="calm"/>\n<Button old="1" tone="calm"/>\n<Button/>\n</div></template>';
+  const answersOf = () => replacementsOf({ replacements: [{ from: { look: 'quiet', weight: 'thin' }, to: { tone: 'soft' }, why: 'one tone says both' }] });
+  const [r] = upgradeView(productImpact({ name: 'shop', uses: '1.0.0' }, [{ version: '2.0.0', changes }], { files: [{ file: 'a.vue', text }], answersOf })).releases;
+  assert.deepEqual(r.change.map((x) => [x.do, x.places]), [
+    ['Write `tone="soft"` instead of `look="quiet" weight="thin"` on `button`', [['a.vue', [2]]]],
+    ['Replace `look="quiet"` on `button`', [['a.vue', [3, 4]]]],
+    ['Write `fresh` instead of `old` on `button`', [['a.vue', [5]]]],
+    ['Write `tone="calm"` on `button` to keep it as it is', [['a.vue', [6]]]],
+  ]);
+  assert.match(r.change[0].why, /One tone says both\./);
+  assert.match(r.change[1].why, /No replacement is decided yet\./);
+  assert.equal(useTask({ kind: 'component', name: 'button', says: 'button: state "Hover" removed', detail: { what: 'state', state: 'Hover' } }, {}).do, 'Check how `button` looks now');
+});
+
+test('a product with files the usage counts could not read is never said to need no change', async () => {
+  const root = project({ 'src/Button.vue': '<template><button/></template>' }, { 'src/Cart.vue': '<script setup>\nimport Panel from "@/nowhere/Panel.vue";\n</script>\n<template><Panel/></template>' });
+  const i = await run(root), said = impactLines([i])[0];
+  assert.match(said, /1 file was not read \(.*src\/Cart\.vue\), so it could not tell\.$/);
+  assert.match(upgradeView(i).unread, /1 file was not read/);
 });

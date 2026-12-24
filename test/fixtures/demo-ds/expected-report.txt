@@ -214,6 +214,10 @@
 
 ────────────────────────────────────────────────────────────
 
+  ✅ Files read for the usage counts: all 3
+
+────────────────────────────────────────────────────────────
+
   AUDIT FAILED - not in parity: see the ❌ lines above (fix them only when the person asks)
 
 ────────────────────────────────────────────────────────────
@@ -355,6 +359,8 @@ Verdict: 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA
 
 Burndown, open findings per component: chip 6 · button 4 · field 1 · 11 not tied to a component
 Fix first: chip. Run with --component chip, fix, run again.
+
+**Files read for the usage counts**: all 3.
 
 **Accessibility.** 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA.
 - Blocker: 1 control does not show where the keyboard is

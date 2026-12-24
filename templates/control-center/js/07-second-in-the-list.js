@@ -701,6 +701,23 @@
     var used = function (x) { return x.components.filter(function (c) { return !c.figmaOnly; }); };
     var releaseHTML = function (x) { var st = stateOf(x); return parDot(RELEASE[st][0], RELEASE[st][1]); };
     var dotOnly = function (x) { var r = RELEASE[stateOf(x)]; return '<span class="pg-par-status pg-par--' + r[0] + '" title="' + esc(r[1]) + '"><span class="pg-par-sign" aria-hidden="true"></span><span class="cc-hidden-text">' + esc(r[1]) + '</span></span>'; };
+    // Its files the usage counts could not read (files-read.mjs), beside every count of what it uses: a product with some
+    // of them unread may use more than the page says.
+    var unreadOf = function (x) { return x.reading && x.reading.unread ? plural(x.reading.unread, 'file', 'files') + ' not read' : ''; };
+    var readLine = function (x) {
+      var r = x.reading; if (!r) return '';
+      var all = r.read + r.unread;
+      return line(esc(r.unread ? r.read + ' of its ' + plural(all, 'file', 'files') + ' that can use a component ' + (r.read === 1 ? 'was' : 'were') + ' read, so it may use more than this.' : all === 1 ? 'Its one file that can use a component was read.' : 'All of its ' + all + ' files that can use a component were read.'));
+    };
+    // What to change for each reason, then the reasons with the files each one keeps out.
+    var readFixes = function (x) { return x.reading ? x.reading.causes.map(function (c) { return c.fixes.map(function (f) { return line(pillNamesIn(f.fix) + '.'); }).join(''); }).join('') : ''; };
+    var readCard = function (x) {
+      var r = x.reading; if (!r || !r.unread) return '';
+      return kvList(r.causes.map(function (c) {
+        var where = [].concat.apply([], c.fixes.map(function (f) { return f.where; }));
+        return [['Why', esc(c.says)], ['Files', namePills(where) + (c.files > where.length ? '<br>' + esc('And ' + (c.files - where.length) + ' more.') : '')]];
+      }));
+    };
     // The release it builds with, and the newest beside it when it is behind.
     var versionHTML = function (x) { return x.uses ? esc(x.uses + (x.latestStale ? ' (from an earlier read of the releases: a newer one may be out)' : x.behind ? ' (newest ' + x.latest + ')' : '')) : '<span class="pg-dim">Not known</span>'; };
     // Open it, as an icon beside the arrow, on a row and on a card alike (the owner's, 9 December 2026).
@@ -733,7 +750,7 @@
     var rowHTML = function (x, i) {
       var n = used(x).length;
       return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
-        '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + '</td>' +
+        '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + (unreadOf(x) ? '<br><span class="pg-dim">' + esc(unreadOf(x)) + '</span>' : '') + '</td>' +
         '<td>' + releaseHTML(x) + '</td>' +
         '<td>' + (x.findings ? esc(plural(x.findings, 'finding', 'findings')) : '<span class="pg-dim">None</span>') + '</td>' +
         '<td>' + versionHTML(x) + '</td>' +
@@ -767,24 +784,27 @@
       if (t.undeclared.count) out.push(line(esc(plural(t.undeclared.count, 'custom property its code uses is', 'custom properties its code uses are') + ' not declared by the theme files read. Some are set in scripts or per component, so this is not an error:')) + namePills(t.undeclared.names) + (t.undeclared.count > t.undeclared.names.length ? line(esc('And ' + (t.undeclared.count - t.undeclared.names.length) + ' more.')) : ''));
       return out.join('');
     };
-    // Which of its uses the releases since its version change, release by release (releases.mjs upgradeView): each change
-    // with the places it touches, then the ones it could not tell with why, then the combinations nothing answers.
+    // What moving it takes, in a sentence after the move itself: how many uses to change and to check, or none.
+    var upgradeCount = function (u) { return u.touched ? plural(u.touched, 'use', 'uses') + ' to change' + (u.unsure ? ' and ' + u.unsure + ' to check by hand' : '') : plural(u.unsure, 'use', 'uses') + ' to check by hand'; };
+    var upgradeSays = function (x) {
+      var u = x.upgrade; if (!u) return '';
+      return u.touched || u.unsure ? ' Its code has ' + upgradeCount(u) + ', listed below.' : u.unread ? '' : ' Nothing in its code has to change.';
+    };
+    // What the releases since its version change in its code, release by release (releases.mjs upgradeView): one row for
+    // each thing to do, why under it, and beside it every place it is for. The ones to check by hand come after.
     var upgradeLines = function (x) {
       var u = x.upgrade; if (!u) return '';
-      // Each file with its lines, as labelled values.
-      var places = function (t) { return kvOne(t.places.map(function (p) { return [p[0], esc((p[1].length === 1 ? 'line ' : 'lines ') + p[1].join(', '))]; })) + (t.count > t.shown ? line(esc('And ' + (t.count - t.shown) + ' more.')) : ''); };
-      var what = function (t) { return namePills([t.component || t.token]) + ' ' + esc(t.says + '.'); };
       if (!u.touched && !u.unsure) return line(esc(u.unread ? 'No use was found that the releases since ' + u.from + ' change, but ' + u.unread + ', so it is not known.' : 'Nothing. No use in its files changes, so it can move to ' + (x.latest || u.to) + ' as it is.'));
-      var out = [line('<strong>' + esc((u.touched ? plural(u.touched, 'use', 'uses') + ' to change' : 'No use to change for certain') + (u.unsure ? ', and ' + plural(u.unsure, 'use', 'uses') + ' to check by hand' : '')) + '</strong>')];
-      if (u.unread) out.push(line(esc('There may be more: ' + u.unread + '.')));
-      u.releases.forEach(function (r) {
-        out.push(line('<strong>' + esc('Release ' + r.version) + '</strong>' + (r.moveBy ? ' <span class="pg-dim">' + esc((r.late ? 'was to be taken by ' : 'to be taken by ') + dayShort(r.moveBy)) + '</span>' : '')));
-        if (!r.touched.length && !r.unsure.length) { out.push(line(esc('Changes nothing here.'))); return; }
-        r.touched.forEach(function (t) { out.push(line(what(t)) + places(t)); });
-        r.unanswered.forEach(function (t) { out.push(line(esc('Nothing says yet what to write instead of') + ' ' + namePills([t.component]) + ' ' + esc('with') + ' ' + namePills([t.given])) + places(t)); });
-        r.unsure.forEach(function (t) { t.whys.forEach(function (w) { out.push(line(esc('Could not tell whether this one matters:') + ' ' + what(t) + ' ' + esc('Here ' + w.why + '.')) + places(w)); }); });
-      });
-      return out.join('');
+      var where = function (t) { return t.places.map(function (p) { return '<span class="cc-cx-say">' + esc(p[0] + ', ' + (p[1].length === 1 ? 'line ' : 'lines ') + p[1].join(', ')) + '</span>'; }).join('') + (t.count > t.shown ? '<span class="cc-cx-say">' + esc('And ' + (t.count - t.shown) + ' more.') + '</span>' : ''); };
+      var rows = function (head, list) {
+        return !list.length ? '' : '<ul class="cc-cx-rows cc-cx-rows--where"><li class="cc-cx-row cc-cx-row--head"><span>' + esc(head) + '</span><span>Where</span></li>' + list.map(function (t) {
+          return '<li class="cc-cx-row"><span><span class="cc-cx-say">' + pillNamesIn(t['do']) + '</span><span class="cc-cx-say cc-cx-why">' + esc(t.why) + '</span></span><span>' + where(t) + '</span></li>';
+        }).join('') + '</ul>';
+      };
+      return (x.behind ? '' : line(esc('Its code has ' + upgradeCount(u) + '.'))) + (u.unread ? line(esc('There may be more: ' + u.unread + '.')) : '') + u.releases.map(function (r) {
+        return '<p class="cc-cx-release"><strong>' + esc('Release ' + r.version) + '</strong>' + (r.moveBy ? esc((r.late ? ', was to be taken by ' : ', to be taken by ') + dayShort(r.moveBy)) : '') + '</p>' +
+          (r.change.length || r.check.length ? rows('To change', r.change) + rows('To check by hand', r.check) : line(esc('Changes nothing here.')));
+      }).join('');
     };
     // Its thumbnail, in the page's own words: where it comes from, and when the page did not answer, that and the picture kept.
     var hostedLines = function (x) {
@@ -799,12 +819,14 @@
       var x = LIST[i]; if (!x) return;
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
       var card = panelCard, comps = used(x), byHand = x.components.filter(function (c) { return c.figmaOnly; });
-      var todo = x.behind ? line('Move it from ' + namePills([x.uses]) + ' to ' + namePills([x.latest]) + '.') : '';
+      var todo = (x.behind ? line(esc('Move it from ' + x.uses + ' to ' + x.latest + '.' + upgradeSays(x))) : '') + readFixes(x);
       // The product itself, by the same Open button as its card and row, first under its name and no picture of it (the
       // owner's, 10 December 2026).
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
       var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.url ? '<p class="cc-prod-panel-open">' + sysButton('a', 'Open prototype', ' href="' + esc(x.url) + '" target="_blank" rel="noopener" data-prod-prototype', '', null, PLAY_SVG) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
-        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : (x.upgrade && (x.upgrade.touched || x.upgrade.unsure)) ? '' : line(esc('Its code uses none of the system\'s components.')))
+        + card('What the upgrade changes', upgradeLines(x))
+        + card('Components', (comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : x.upgrade && (x.upgrade.touched || x.upgrade.unsure) ? '' : line(esc(unreadOf(x) ? 'None found in the files that were read.' : 'Its code uses none of the system\'s components.'))) + readLine(x))
+        + card('Files not read' + (unreadOf(x) ? ' (' + x.reading.unread + ')' : ''), readCard(x))
         + card('Copy of the system', copyLines(x))
         + card('Theme', themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
@@ -812,7 +834,6 @@
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
         + card('Version', line(versionHTML(x)) + (x.uses || x.copy ? '' : line(esc('Its package.json names no release of the system.'))))
-        + card('What the upgrade changes', upgradeLines(x))
         + card('Last updated', line(updatedHTML(x)))
         + (x.href ? card('Link', line('<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + esc(x.href) + '</a>')) : '');
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });
@@ -849,7 +870,7 @@
         stageCls: 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its release's dot, its words kept for the ear and the pointer, then its version.
-        after: '<p class="cc-prod-meta">' + dotOnly(x) + ' <span class="pg-dim">' + esc([x.uses, x.findings ? plural(x.findings, 'finding', 'findings') : null].filter(Boolean).join(' · ')) + '</span></p>'
+        after: '<p class="cc-prod-meta">' + dotOnly(x) + ' <span class="pg-dim">' + esc([x.uses, x.findings ? plural(x.findings, 'finding', 'findings') : null, unreadOf(x) || null].filter(Boolean).join(' · ')) + '</span></p>'
           // Open over its picture's lower right corner, apart from the name's arrow (the owner's, 10 December 2026).
           + (x.page != null ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
     };

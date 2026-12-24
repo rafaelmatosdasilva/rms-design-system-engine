@@ -53,11 +53,14 @@ test('in the browser: a product\'s panel lists the uses a recorded release chang
     const panel = `(document.querySelector('.cc-row-detail')?.innerText ?? '').replace(/\\s+/g, ' ')`;
     await waitForTrue(send, sessionId, `/What the upgrade changes/i.test(${panel})`);
     const shop = await run(panel);
-    assert.match(shop, /3 uses to change, and 1 use to check by hand/);
-    assert.match(shop, /Button size no longer takes xl\. src\/Cart\.vue line 5/);
-    assert.match(shop, /Button tone left out now means loud, and meant calm\. src\/Cart\.vue line 6/);
-    assert.match(shop, /Button dense was removed\. src\/Cart\.vue line 8/);
-    assert.match(shop, /Could not tell whether this one matters: .* src\/Cart\.vue line 7/);
+    assert.match(shop, /Move it from 1\.0\.0 to 2\.0\.0\. Its code has 3 uses to change and 1 to check by hand, listed below/);
+    assert.match(shop, /Replace size="xl" on Button The size xl was removed\. No replacement is decided yet\. \S*src\/Cart\.vue, line 5/);
+    assert.match(shop, /Write tone="calm" on Button to keep it as it is .*?src\/Cart\.vue, line 6/);
+    assert.match(shop, /Replace dense on Button The option dense was removed\. No replacement is decided yet\. \S*src\/Cart\.vue, line 8/);
+    assert.match(shop, /To check by hand Where Check that size is not xl on Button .*?src\/Cart\.vue, line 7/i);
+    for (const n of [5, 6, 7, 8]) assert.equal(shop.split(`line ${n}`).length, 2, `line ${n} is said once`);
+    // The move is one sentence on its line, never a word a line.
+    assert.ok(await run(`(() => { const h = document.querySelector('.cc-row-detail .wtd-head'); return h.offsetHeight < 2 * parseFloat(getComputedStyle(h).lineHeight); })()`), 'the move reads on one line');
     assert.doesNotMatch(shop, /uses none of the system/, 'never beside the uses it has to change');
     await run(`location.hash = '#products?panel=prod%3Adesk'`);
     await waitForTrue(send, sessionId, `/it can move to 2\\.0\\.0 as it is/.test(${panel})`);
