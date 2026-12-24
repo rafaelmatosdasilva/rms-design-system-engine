@@ -90,6 +90,13 @@
     // One option alone, or one that its build drew nothing for, is no mix.
     return { markup: start.outerHTML, added: (from ? 1 : 0) + cases.length > 1 };
   }
+  // Why what the page shows of a component is not the component itself, or '' when it is: its own code could not be
+  // drawn, or the code has no markup for it. Nothing about it is measured then, and the page says why.
+  function standInWhy(c, el) {
+    if (!el || !el.matches || !el.matches('[data-cc-standin]')) return '';
+    return c.notDrawn ? 'Its own code could not be drawn here (' + c.notDrawn + '), so its accessibility is not tested: what the Playground shows is only read from its source.'
+      : 'The code has no markup for it, so there is nothing to test: what the Playground shows only stands for it.';
+  }
   function squashKey(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
   // Whether its own build drew it with this value of the prop (a Vue component's every case): then the preview shows it.
   function renderedWith(c, p, v) { return (c.renders || []).some(function (r) { return p.label in r.props && String(r.props[p.label]).toLowerCase() === String(v).toLowerCase(); }); }
@@ -103,6 +110,8 @@
       if (first) {
         if (!built) ['disabled', 'aria-disabled', 'hidden', 'style'].forEach(function (a) { first.removeAttribute(a); });
         uniqueIds(first);
+        // Read from its source because its own code could not be drawn: what it shows is not the component as it runs.
+        if (!built && c.notDrawn) first.setAttribute('data-cc-standin', c.notDrawn);
         // Its text props' own default words, as the playground draws it at rest: a probe written to measure a text style
         // holds one letter (checkBoxGroup's "L"), and a card or the token editor would show that letter for its label.
         (c.controls || []).forEach(function (k) {
@@ -123,7 +132,7 @@
       default: e = document.createElement('span');
     }
     // A stand-in, not the code's markup: the accessibility check says it is not checked instead of reading it.
-    e.setAttribute('data-cc-standin', '');
+    e.setAttribute('data-cc-standin', c.notDrawn || '');
     clsTokens(clsName(c)).forEach(function (k) { e.classList.add(k); });
     // Its name as the words only when no text prop fills it.
     if (e.tagName !== 'INPUT' && !(c.controls || []).some(function (k) { return k.type === 'TEXT'; })) e.textContent = c.name.charAt(0).toUpperCase() + c.name.slice(1);

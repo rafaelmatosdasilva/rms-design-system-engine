@@ -692,4 +692,9 @@ Three things look alike and are not, so each is said apart:
 - **403** — the token is fine; it lacks the permission, or the thing was never shared with it. Notion's most common cause is the second: an integration cannot see a page until someone adds it under **Connections**.
 - **404** — the link may be wrong, *or* it is private and your token cannot reach it. A private page with no access looks exactly like one that does not exist, so both are named rather than sending you to check a link that was right.
 
+**A Figma file that is not yours.** A design system's site often links the file its own team uses, which opens for nobody else. The copy for everyone is another file, on Figma's community.
+
+- **What works.** Open the public or community file with your own account, duplicate it to your drafts, and give the engine the copy's link.
+- **When you hear it.** A link to a community page is recognised before anything runs, by setup, the first look and a token export. A file that refuses your token (403 or 404) says the same, and so does the agent when its Figma tool has no access.
+
 The token itself is never printed.

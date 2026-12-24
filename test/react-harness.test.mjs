@@ -8,7 +8,7 @@ import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startReactHarness, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
-import { storyOf, storyImports } from '../lib/react-stories.mjs';
+import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes } from '../lib/react-stories.mjs';
 import { codeComponents, rendersNothingOfItsOwn } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -280,4 +280,58 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
     assert.match(await box('Shelf'), /^<ul class="bc-shelf[^>]*><li>Atlas<\/li><\/ul>$/, 'with what its story puts in it, and without the frame round it');
     assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
   } finally { browser.kill(); await h.close?.(); }
+});
+
+test('a part is found in the stories that write it, an id by the story that gives one, and what its code reads into', () => {
+  const dir = tempDir('stories-using-'), at = (f, text = '') => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); return join(dir, f); };
+  const slat = at('Shelf/ShelfSlat.jsx');
+  at('Shelf/Shelf-sorting.stories.js', 'export const Default = () => <Shelf><ShelfSlat /></Shelf>;');
+  at('Shelf/Shelf-basic.stories.js', 'export const Skeleton = () => <ShelfSlat />;\nexport const Default = () => <Shelf><Shelf.ShelfSlat /></Shelf>;');
+  at('Shelf/Lamp.stories.js', 'export const Default = () => <ShelfSlatted />;');
+  const { using, near } = storiesUsing(slat, ['ShelfSlat']);
+  assert.match(using[0].file, /Shelf-basic/, 'the plainest file first');
+  assert.deepEqual(using.map((s) => s.story), ['Default', 'Default'], 'a loading look is not how it is shown, nor a tag that only starts the same');
+  assert.equal(near.length, 2);
+  const away = at('Knob/Knob.jsx'); at('Drawer/Drawer.stories.js', 'export const Default = () => <Drawer><Knob /></Drawer>;');
+  assert.match(storiesUsing(away, ['Knob']).using[0].file, /Drawer\.stories/, 'then the folders beside its own');
+  assert.deepEqual(storiesUsing(slat, ['li']).using, [], 'never an element of the page');
+
+  at('Knob/Knob.stories.js', 'export const Default = () => <Knob onTurn={() => go()} id="k1" />;');
+  assert.equal(storyGivesId(away, 'Knob'), true);
+  assert.equal(storyGivesId(slat, 'ShelfSlat'), false);
+
+  const shapes = missingShapes('const a = items.filter(Boolean); const { x } = props.range.low; // extra.map()\n const n = rows?.length;', { props: { items: {}, range: {}, rows: { default: [] }, extra: {}, label: { required: true }, onPick: { required: true } } });
+  assert.deepEqual(shapes, [['items', 'list'], ['range', 'object'], ['label', null]], 'not one with a default, an event, or one only a comment reads');
+});
+
+test('a part is drawn with what the story of its whole gives it, a list its code needs is given, and one that cannot load says why', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-part-');
+  const put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Shelf.jsx', "import { createContext } from 'react';\nexport const ShelfTone = createContext('none');\nexport function Shelf({ children }) { return <ShelfTone.Provider value=\"warm\"><ul className=\"bc-shelf\">{children}</ul></ShelfTone.Provider>; }");
+  put('ShelfSlat.jsx', "import { useContext } from 'react';\nimport { ShelfTone } from './Shelf.jsx';\nexport function ShelfSlat({ children }) { return <li className={'bc-slat bc-slat--' + useContext(ShelfTone)}>{children}</li>; }");
+  put('Shelf.stories.jsx', "import { Shelf } from './Shelf.jsx';\nimport { ShelfSlat } from './ShelfSlat.jsx';\nexport default { component: Shelf };\nexport const Default = () => <Shelf><ShelfSlat>Atlas</ShelfSlat></Shelf>;\n");
+  put('TilePicker.jsx', "export function TilePicker({ items }) { return <div className=\"bc-picker\"><b>{items.filter(Boolean).length} tiles</b></div>; }");
+  put('TileFar.jsx', "import { far } from 'acme-not-installed';\nexport function TileFar() { return <b>{far}</b>; }");
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['ShelfSlat', 'TilePicker', 'TileFar'], { locate: locate(dir) });
+  assert.ok(h.url, h.why);
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, h.url);
+    await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true });
+    const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result?.value;
+    const box = (n) => inPage(`document.querySelector('[data-dse-component="${n}"] [data-dse-case]').innerHTML`);
+    assert.equal(await box('ShelfSlat'), '<li class="bc-slat bc-slat--warm">Atlas</li>', 'its words and the context round it, without its whole');
+    assert.match(await box('TilePicker'), /0 tiles/, 'the list it reads into, given empty');
+    const failed = JSON.parse(await inPage('JSON.stringify(window.__dseHarnessFailed)'));
+    assert.deepEqual(failed.map((f) => f.component), ['TileFar']);
+    assert.match(failed[0].why, /the package "acme-not-installed" that src\/components\/TileFar\.jsx imports is not installed/);
+  } finally { browser.kill(); await h.close?.(); }
+});
+
+test('an old version in a folder named deprecated gives way to the component of the same name beside it', () => {
+  const dir = tempDir('deprecated-'), at = (f) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), `export function ${f.match(/(\w+)\.jsx/)[1]}() { return <div className="a-${f.match(/(\w+)\.jsx/)[1].toLowerCase()}" />; }`); };
+  at('src/components/Tile/Tile.jsx'); at('src/components/TileDeprecated/Tile.jsx'); at('src/components/LampDeprecated/Lamp.jsx');
+  const files = codeComponents(dir, {}).map((k) => k.file.replace(/\\/g, '/')).sort();
+  assert.deepEqual(files, ['src/components/LampDeprecated/Lamp.jsx', 'src/components/Tile/Tile.jsx'], 'one with nothing in its place is still a component');
 });

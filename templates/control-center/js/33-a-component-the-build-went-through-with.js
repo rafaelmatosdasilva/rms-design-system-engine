@@ -220,6 +220,7 @@ var pgSelN = 0;
       else if (ok) note = 'Said by ' + ok.by + ' on ' + dayShort(ok.at) + withSaid + ', before ' + c.name + ' changed - and their word, not a measurement. ' + person;
       if (k.person && st === 'check' && !its.some(function (it) { return it.st === 'todo'; })) note += ' Once someone has checked it, record it as checked and this row reads Done.';
       if (!st) return null;
+      if (live && live.standIn && st !== 'todo') return null;   // not drawn from its code: only what its code or Figma says holds
       return { k: k, st: st, its: its, note: note, how: how, fig: fig, said: said };
     }).filter(Boolean);
     return rows;
@@ -598,6 +599,8 @@ var pgSelN = 0;
         (c.codeOnly ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Only in the code</span><span>' + (c.codeOnly.figma ? 'Figma has no component for it, so nothing on this page is compared with Figma.' : 'Figma has not been read yet, so nothing on this page is compared with Figma.') + '</span></p>' : '') +
         // One the code has only as a CSS class: said at its top, so its preview and its missing props read for what they are.
         (cssOnly(c) ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Missing in the code</span><span>' + esc('The code has only its CSS class' + (c.cls ? ' (.' + c.cls + ')' : '') + ', no component file: it is not a component of the code yet, so it has no props to read or try, and its preview is drawn from Figma.') + '</span></p>' : '') +
+        // One whose own code could not be drawn here: said at its top, so its preview is not taken for the component.
+        (c.notDrawn ? '<p class="pg-status pg-not-drawn"><span class="cc-status">Not drawn</span><span>' + esc('Its own code could not be drawn here (' + c.notDrawn + '). ' + (c.markup ? 'Its preview is read from its source and may differ from the real component.' : 'It has no preview.')) + '</span></p>' : '') +
         // Connected by the project's own Code Connect: a badge, its file named on hover.
         // (its status, Code Connect and test coverage open the line of its class, version and last change, below)
         // Retired and still in use: what replaces it and how much still moves, each place a row of the Status page.
@@ -1991,7 +1994,7 @@ var pgSelN = 0;
       var meets = !n.todo && !n.check && !n.pending && n.done ? esc('Meets WCAG 2.2 at level A and AA' + saidRest(a11yRows) + '.') : '';
       var ch = c.a11y && c.a11y.checked;
       // Only what a row cannot say: when each check ran is in its own row.
-      a11yNote.innerHTML = [meets, !ch ? '' : ch.notRead ? '<span class="cc-mx-why">' + esc('The last audit (' + when(ch.at) + ') could not try it: ' + plainWhy(ch.why) + '. Run the audit again once that is fixed.') + whyTip(ch.why) + '</span>' : '',
+      a11yNote.innerHTML = [meets, liveNow && liveNow.standIn ? esc(liveNow.standIn) : '', !ch ? '' : ch.notRead ? '<span class="cc-mx-why">' + esc('The last audit (' + when(ch.at) + ') could not try it: ' + plainWhy(ch.why) + '. Run the audit again once that is fixed.') + whyTip(ch.why) + '</span>' : '',
         (c.a11y && c.a11y.excused || []).length ? esc('Not asked of it, ' + c.a11y.excused.map(function (x) { return x.says + ' (' + x.reason + ')'; }).join(' · ') + '.') : ''].filter(Boolean).join(' ');
       a11yNote.hidden = !a11yNote.textContent;
       stickHeight(sec);   // its chips, now filled, measured for the table's head under them
@@ -2018,6 +2021,9 @@ var pgSelN = 0;
         axes[i].opts.forEach(function (o) { if (pairWith(set, axes[i].label, o.val)) return; var next = {}; Object.keys(set).forEach(function (k) { next[k] = set[k]; }); next[axes[i].label] = o.val; rec(i + 1, next, names.concat(axes[i].label + '=' + o.label)); });
       })(0, {}, []);
       else { combos.push({ set: {}, name: 'its defaults' }); axes.forEach(function (a) { a.opts.forEach(function (o) { var one = {}; one[a.label] = o.val; combos.push({ set: one, name: a.label + '=' + o.label }); }); }); }
+      // And once as it is in error, where that is an on or off of its own: what a field owes a person then (its input saying
+      // so, its message joined to it) shows in no other variant.
+      props.filter(function (p) { return p.type === 'BOOLEAN' && /^(is|has)?[\s_-]*(invalid|error)$/i.test(p.label) && !byDefault(p); }).slice(0, 1).forEach(function (p) { var bad = {}; bad[p.label] = true; combos.push({ set: bad, name: p.label }); });
       return { combos: combos, every: total <= 32 };
     }
     // The Status page has every component tried in the background, as its Accessibility area does; cb when it is done.
@@ -2047,6 +2053,9 @@ var pgSelN = 0;
       if (checking) return;
       var sig = modesSig();
       if (sig === liveSig) return;
+      // What stands for a component is never measured as the component: said instead, with why.
+      var apart = standInWhy(c, cur);
+      if (apart) { liveSig = sig; liveItems = []; a11yRender({ ran: {}, tried: 0, standIn: apart }); return; }
       setChecking(true); liveSig = sig;
       var play = sec.querySelector('[data-area="play"]'), keep = {}, wasPreview = preview.hidden, wasPlay = play.hidden;
       Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
@@ -2113,7 +2122,7 @@ var pgSelN = 0;
         } catch (e) { /* the other variants' facts stand */ }
         // WCAG 2.1 (wcag-page.js): what its markup and its CSS show in this variant.
         if (window.__wcag21) try {
-          var w = window.__wcag21.check(root, { name: c.name, example: true }), byKind = {};
+          var w = window.__wcag21.check(root, { name: c.name, example: true, takes: c.takes || [] }), byKind = {};
           w.ran.forEach(function (k) { wran[k] = 1; });
           // What a screen reader says on each control, gathered across the variants (the same words said once).
           (w.spoken || []).forEach(function (sp) { if (!spoken[sp.says]) { spoken[sp.says] = []; spokenOrder.push(sp.says); } spoken[sp.says].push(cb.name); });
@@ -2332,6 +2341,7 @@ var pgSelN = 0;
     function refresh() {
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
+      setTimeout(sayBare, 0);   // and whether anything shows
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
       var stageBg = sec.querySelector('.pg-preview-col'); if (stageBg) stageBg.style.colorScheme = '';   // read as the system says it, never as it was set here before
       var stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
@@ -2553,6 +2563,26 @@ var pgSelN = 0;
       mixEl.textContent = added ? 'This mix is put together from each option\'s own drawing. The component was not drawn with all of them at once.' : '';
       mixEl.hidden = !added;
     }
+    // One that shows nothing as it is set (a panel closed until something opens it, a menu with nothing in it): said, so
+    // an empty stage is not taken for a drawing that failed. Read once it is laid out.
+    var bareEl = null;
+    function drawsNothing(root) {
+      return ![root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (n) {
+        if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+        var r = n.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) return false;
+        for (var up = n.parentElement; up && root.contains(up); up = up.parentElement) { var b = up.getBoundingClientRect(); if ((b.width <= 2 || b.height <= 2) && /hidden|clip/.test(getComputedStyle(up).overflow)) return false; }
+        return true;
+      });
+    }
+    function sayBare() {
+      if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
+      var on = cur.isConnected && !cur.shadowRoot && drawsNothing(cur);
+      if (!on && !bareEl) return;
+      if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(bareEl, controlsEl.nextSibling); }
+      bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
+      bareEl.hidden = !on;
+    }
+    if (window.ResizeObserver) new ResizeObserver(sayBare).observe(preview);   // once its page is opened, the first time it is laid out
     function inspect(e) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;

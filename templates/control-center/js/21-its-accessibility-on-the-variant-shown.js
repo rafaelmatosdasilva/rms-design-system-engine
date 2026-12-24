@@ -92,7 +92,8 @@
     for (var up = el.parentElement; up && root.contains(up); up = up.parentElement) spots.push(up);
     for (var nx = el.nextElementSibling; nx && spots.length < 24; nx = nx.nextElementSibling) spots = spots.concat([nx], Array.prototype.slice.call(nx.querySelectorAll('*'), 0, 4));
     // And in it: a step's words underlined, the box drawn inside a button.
-    spots = spots.concat(Array.prototype.slice.call(el.querySelectorAll('*'), 0, 12));
+    // An icon's own shapes are not looked at one by one: a step's icon of a dozen paths hid the words that follow it.
+    spots = spots.concat(Array.prototype.filter.call(el.querySelectorAll('*'), function (n) { return !(n.ownerSVGElement); }).slice(0, 24));
     var hid = !seenBox(el);
     spots = spots.filter(seenBox);
     // Read at rest and focused, never mid-way: a transition would still show the old colour.
@@ -158,15 +159,24 @@
     // One of a set the arrow keys move in (tabs, menu items, options): Tab reaches the set once, at the one chosen.
     var ROVES = /^(tab|option|radio|treeitem|menuitem|menuitemradio|menuitemcheckbox|gridcell|row)$/;
     var roves = function (el) { var r = el.getAttribute('role'); return ROVES.test(r) && el.tabIndex === -1 && stops.some(function (s) { return s !== el && s.getAttribute('role') === r && s.parentElement && el.parentElement && (s.parentElement === el.parentElement || (s.closest('[role=tablist],[role=listbox],[role=radiogroup],[role=tree],[role=menu],[role=menubar],[role=grid]') || s) === el.closest('[role=tablist],[role=listbox],[role=radiogroup],[role=tree],[role=menu],[role=menubar],[role=grid]')); }); };
+    // One made to sit in a set (a tree's item, a menu's), drawn here without it: the set gives it its place in the Tab order.
+    var SET = { treeitem: '[role=tree]', option: '[role=listbox]', tab: '[role=tablist]', menuitem: '[role=menu],[role=menubar]', menuitemcheckbox: '[role=menu],[role=menubar]', menuitemradio: '[role=menu],[role=menubar]' };
+    var alone = function (el) { var s = SET[el.getAttribute('role')], at = s && el.closest(s); return !!s && !(at && root.contains(at)) && !(el.tabIndex >= 0); };
+    var apart = interactive.filter(alone);
+    // One the pointer alone presses beside a field that keeps the focus (the cross that clears it), taken out of the Tab
+    // order on purpose: the field's own keys may do the same, which nothing drawn here can tell.
+    var pointerOnly = function (el) { return el.getAttribute('role') === 'button' && el.getAttribute('tabindex') === '-1' && /\b(clear|remove|dismiss|delete|reset|limpar|remover|apagar)\b/i.test(accName(el)) && stops.some(function (s) { return s.matches('input,select,textarea,[role=combobox],[role=textbox],[role=searchbox],[aria-haspopup=listbox]'); }); };
     var wants = a && a.key && INTERACTIVE.test(a.key);
     var unreached = unreachedClicks(root, stops);
     // Disabled as set: Tab passes it by, as it should, and its behaviours are not tried.
     var offAll = !stops.length && [root].concat(Array.prototype.slice.call(root.querySelectorAll('input, button, select, textarea, [aria-disabled="true"]'))).some(function (el) { return el.disabled || el.getAttribute('aria-disabled') === 'true'; });
     if (offAll) return line(true, 'It is disabled as set, so Tab passes it by and a screen reader says it is unavailable.', 'WCAG 4.1.2 Name, Role, Value (A)');
     if (stops.length) out.push(a11yRow('done', 'In the browser', (stops.length === 1 ? esc('Tab reaches it once: ') + namePill(who(stops[0])) + '.' : esc('Tab reaches ' + stops.length + ' stops in this order: ') + namePills(stops.map(function (s) { return who(s); }))), 'WCAG 2.1.1 Keyboard (A)', FROM_PAGE));
+    else if (apart.length && apart.length === interactive.length) out.push(a11yRow('none', 'In the browser', esc(who(apart[0]) + ' is a ' + apart[0].getAttribute('role') + ' drawn without the set it belongs to, which is what gives it its place in the Tab order: check it there.'), 'WCAG 2.1.1 Keyboard (A)', FROM_PAGE));
     else if (wants || interactive.length || unreached.length) out.push(line(false, 'Tab never reaches it, so it cannot be used without a mouse.' + (!wants && !interactive.length ? ' It answers a click, and has no role and no tab stop.' : ''), 'WCAG 2.1.1 Keyboard (A)'));
     else out.push(a11yRow('none', 'In the browser', 'Nothing in it takes the focus, and as drawn nothing in it needs to.', 'WCAG 2.1.1 Keyboard (A)', FROM_PAGE));
-    interactive.filter(function (el) { return stops.indexOf(el) < 0 && !el.closest('[disabled], [aria-disabled="true"]') && !(el.type === 'radio' && el.name) && !roves(el); }).forEach(function (el) { out.push(line(false, who(el) + ' acts as a ' + el.getAttribute('role') + ' but Tab does not reach it.', 'WCAG 2.1.1 Keyboard (A)')); });
+    interactive.filter(pointerOnly).forEach(function (el) { out.push(a11yRow('check', 'In the browser', esc(who(el) + ' is for the pointer only (tabindex="-1"). Check that a key does the same from the field beside it.'), 'WCAG 2.1.1 Keyboard (A)', FROM_PAGE)); });
+    interactive.filter(function (el) { return stops.indexOf(el) < 0 && !alone(el) && !pointerOnly(el) && !el.closest('[disabled], [aria-disabled="true"]') && !(el.type === 'radio' && el.name) && !roves(el); }).forEach(function (el) { out.push(line(false, who(el) + ' acts as a ' + el.getAttribute('role') + ' but Tab does not reach it.', 'WCAG 2.1.1 Keyboard (A)')); });
     // Nor what a <label> holds: a click on it is its field's own, which Tab does reach.
     var labels = function (el) { var l = el.closest('label'); return !!(l && l.control && stops.indexOf(l.control) >= 0); };
     if (stops.length) unreached.filter(function (el) { return interactive.indexOf(el) < 0 && !labels(el); }).forEach(function (el) { out.push(line(false, who(el) + ' answers a click but Tab does not reach it.', 'WCAG 2.1.1 Keyboard (A)')); });
