@@ -103,7 +103,7 @@
     ['lista suspensa', 'select'], ['menu suspenso', 'select'], ['seletor', 'select'], ['botão de opção', 'radio'], ['botao de opcao', 'radio'], ['interruptor', 'switch'],
     ['campo de texto', 'text field'], ['caixa de texto', 'text field'], ['área de texto', 'text area'], ['area de texto', 'text area'], ['campo', 'field'], ['senha', 'password'], ['palavra-passe', 'password'],
     ['barra de pesquisa', 'search bar'], ['pesquisa', 'search'], ['busca', 'search'], ['lista de registos', 'table'], ['lista de registros', 'table'], ['tabela', 'table'], ['tabelas', 'table'],
-    ['janela modal', 'modal'], ['janela', 'modal'], ['diálogo', 'dialog'], ['dialogo', 'dialog'], ['separadores', 'tabs'], ['separador', 'tabs'], ['abas', 'tabs'], ['aba', 'tabs'], ['guias', 'tabs'],
+    ['modais', 'modals'], ['janelas modais', 'modals'], ['janela modal', 'modal'], ['janela', 'modal'], ['diálogo', 'dialog'], ['dialogo', 'dialog'], ['separadores', 'tabs'], ['separador', 'tabs'], ['abas', 'tabs'], ['aba', 'tabs'], ['guias', 'tabs'],
     ['cartões', 'cards'], ['cartoes', 'cards'], ['cartão', 'card'], ['cartao', 'card'], ['etiqueta', 'tag'], ['dica', 'tooltip'], ['carregamento', 'loading'], ['carregando', 'loading'], ['a carregar', 'loading'],
     ['esqueleto', 'skeleton'], ['paginação', 'pagination'], ['paginacao', 'pagination'], ['passos', 'steps'], ['etapas', 'steps'], ['acordeão', 'accordion'], ['acordeao', 'accordion'],
     ['notificação', 'notification'], ['notificacao', 'notification'], ['aviso', 'warning'], ['alerta', 'alert'], ['mensagem', 'message'], ['confirmação', 'confirmation'], ['confirmacao', 'confirmation'],

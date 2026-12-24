@@ -607,6 +607,16 @@ A project that says never gets the list of Figma changes and no script to run. A
   - A figma-cli with no `snapshot` command (or one that fails) still reads Figma. The engine reads the variables, styles and components through figma-cli's `eval` alone, as it does through Figma Console MCP. The line it prints says `design.json` was not written, so what only that file gives (the Figma file's name) is missing.
 - **Which TypeScript reads your components.** Your project's own, else one installed for the whole machine (a global npm folder, `NODE_PATH`, `tsc` on the PATH). The global folder is found even when `npm` is not on the PATH, as in an agent's shell that skips the profile setting up nvm or Volta. Set `DESIGN_SYSTEM_ENGINE_TYPESCRIPT=project` to use only the project's own. `DESIGN_SYSTEM_ENGINE_CHROME=none` reads the code with no browser, even where Chrome is installed.
 
+## Your team's words for a component
+
+People often call a component something its name does not say. List those words in `ds-config.json` and the control center's Ask reads each one as the component's name:
+
+```json
+{ "controlCenter": { "ask": { "words": { "drawer": ["side sheet", "flyout"], "inputCode": ["sms code"] } } } }
+```
+
+Words are matched whole, in upper or lower case, and a plural too. A component the system does not have is named in the build and its words are left out.
+
 ## Environment variables
 
 | Variable | What it does |

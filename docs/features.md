@@ -426,6 +426,10 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Says no when a written rule settles it, with the rule under it.
 - Keeps the component of the question before, so "which tokens does it use?" needs no name, and on a component's own page the empty search already offers its questions.
 - Says what your documentation lacks for each component: what it is for, when not to use it, its limits, props with no description. Worked out from your own files, never from what people ask.
+- Knows what a slot and an event are for, in your code's own words (`@slot`, `@event`, a custom elements manifest), and reads the examples in your stories.
+- Learns your team's words for a component: list them once, and "wobbler" finds the component you call that. See [Your team's words](setup.md#your-teams-words-for-a-component).
+- Remembers the suggestion you picked and answers the same question with it next time, in your browser only. One click undoes it.
+- Tests itself: `--ask --check` asks it questions made from your own data and lists the ones it gets wrong.
 - Gives the same answers in a terminal, with `--ask "<question>"`, and to an agent, with the MCP server's `ask` tool, both read from the control center already built.
 - Offers up to two other questions beside an answer that chooses a component, so the right one is a click away when the first is not what you meant.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.

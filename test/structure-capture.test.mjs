@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { makeFixture, typescriptRoot } from './helpers.mjs';
 import { resolveComponentFile, textComponentApi, componentSourceFiles, textReader } from '../lib/component-source.mjs';
-import { cemComponents, docgenComponents, storybookFiles, codeConnectPairs, mergeApiReadings, createApiReader, loadTypeScript, typescriptComponentApi, callName } from '../lib/component-api.mjs';
+import { cemComponents, docgenComponents, storybookFiles, codeConnectPairs, mergeApiReadings, createApiReader, loadTypeScript, typescriptComponentApi, callName, saysInText } from '../lib/component-api.mjs';
 import { symbolsIn, iconRefs, iconUsage } from '../lib/icon-source.mjs';
 import { fingerprint, markupClassSet, stripScripts, stripStyles } from '../lib/markup-source.mjs';
 import { mergeNesting, captureIcons, captureMarkup, captureApis, apiReaderFor, sourceNesting } from '../lib/structure-capture.mjs';
@@ -60,6 +60,15 @@ test('api: Custom Elements Manifest attributes, fields, defaults, unions and slo
   assert.deepEqual(c.props.disabled, { type: 'boolean', default: 'false' });
   assert.ok(!c.props._x);
   assert.deepEqual(c.slots, { named: ['icon'], default: true });
+});
+
+test('api: what a slot and an event are for, from the file, a Vue template and a manifest', () => {
+  const file = saysInText('/**\n * @slot footer - The buttons along the lower edge.\n * @slot - The body.\n * @fires {CustomEvent} closed - Once it is gone.\n * @event\n */\nclass X {}\n// an email@slot is no tag');
+  assert.deepEqual(file, { slots: { footer: 'The buttons along the lower edge.', default: 'The body.' }, events: { closed: 'Once it is gone.' } });
+  assert.deepEqual(saysInText('<template><!-- @slot Shown above the list --><slot name="top" /><slot name="plain" /></template>').slots, { top: 'Shown above the list' });
+  const [c] = cemComponents({ modules: [{ declarations: [{ customElement: true, name: 'X', slots: [{ name: '', description: 'The body.' }, { name: 'icon' }], events: [{ name: 'opened', description: 'Once\n it shows.' }] }] }] });
+  assert.deepEqual(c.says, { slots: { default: 'The body.' }, events: { opened: 'Once it shows.' } });
+  assert.deepEqual(saysInText(''), { slots: {}, events: {} });
 });
 
 test('api: react-docgen (CLI shape) and vue-docgen-api output', () => {

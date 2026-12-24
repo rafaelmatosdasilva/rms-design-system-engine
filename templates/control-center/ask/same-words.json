@@ -867,7 +867,9 @@
    "closable",
    "goes away",
    "by itself",
-   "automatically"
+   "automatically",
+   "hide itself",
+   "disappear"
   ],
   [
    "duration",
@@ -886,8 +888,14 @@
    "stays up",
    "stay up",
    "stays on screen",
-   "stay on screen",
-   "time"
+   "time",
+   "slower",
+   "faster",
+   "quicker",
+   "speed",
+   "how fast",
+   "how quickly",
+   "after how long"
   ],
   [
    "loading",
@@ -1021,7 +1029,10 @@
    "thin",
    "fluid",
    "stretch",
-   "full width"
+   "full width",
+   "whole width",
+   "all the width",
+   "as wide as"
   ],
   [
    "height",
@@ -1054,6 +1065,89 @@
    "arrows",
    "chevron",
    "chevrons"
+  ],
+  [
+   "grow",
+   "grows",
+   "auto size",
+   "autosize",
+   "resize",
+   "stretch it",
+   "gets taller",
+   "fits the text",
+   "adapts"
+  ],
+  [
+   "truncate",
+   "cut off",
+   "cut long",
+   "ellipsis",
+   "three dots",
+   "shorten",
+   "one line only",
+   "cut"
+  ],
+  [
+   "pulse",
+   "effect",
+   "animation",
+   "animate",
+   "shimmer",
+   "sheen"
+  ],
+  [
+   "underline",
+   "underlined",
+   "line underneath",
+   "underneath line"
+  ],
+  [
+   "wrap",
+   "next line",
+   "break lines",
+   "multiple lines"
+  ],
+  [
+   "threshold",
+   "from how many",
+   "starts showing",
+   "after how many"
+  ],
+  [
+   "visible",
+   "show only",
+   "first few",
+   "how many show"
+  ],
+  [
+   "one at a time",
+   "single",
+   "only one open",
+   "expand mode",
+   "exclusive"
+  ],
+  [
+   "autoplay",
+   "by itself",
+   "on its own",
+   "automatic"
+  ],
+  [
+   "loop",
+   "again and again",
+   "back to the start",
+   "repeat"
+  ],
+  [
+   "initials",
+   "letters",
+   "no photo"
+  ],
+  [
+   "helper",
+   "help text",
+   "explanation below",
+   "message below"
   ]
  ],
  "more": [
