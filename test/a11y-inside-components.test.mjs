@@ -112,3 +112,12 @@ test('a shortcut for the pointer alone and words kept for screen readers are lef
   assert.ok(of(issues, 'ariastate').some((s) => /#chip \.selected/.test(s)), all(issues));
   assert.deepEqual(issues.filter((i) => i.issue === 'contrast').map((i) => i.text), ['Faint words'], all(issues));
 });
+
+test("one example's open dialog covers no other example, and the page's own boxes are no controls", { skip, timeout: budget(300000) }, async () => {
+  const cover = '<div role="dialog" aria-label="Sheet" style="position:fixed;inset:0;background:#fff"></div>';
+  const examples = (own) => page(`<main id="dse-harness"><section data-dse-component="AcmeField"><div class="dse-case" onclick="void 0"><label>Name <input></label>${own}</div></section><section data-dse-component="AcmeSheet"><div class="dse-case">${own ? '' : cover}</div></section></main>`);
+  const dir = makeFixture({ 'apart.html': examples(''), 'own.html': examples('<div style="position:fixed;inset:0;background:#fff"></div>') });
+  const [apart, own] = await Promise.all([run(dir, 'apart.html'), run(dir, 'own.html')]);
+  assert.deepEqual([...of(apart, 'obscured'), ...of(apart, 'keyboard')], [], all(apart));
+  assert.equal(of(own, 'obscured').length, 1, all(own));
+});

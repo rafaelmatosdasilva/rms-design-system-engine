@@ -193,3 +193,43 @@ test("a component's example props are its stories' args, read as text: the meta'
   assert.deepEqual(storyArgs(join(dir, 'Hint.tsx'), 'Hint'), { args: { size: 'small', keys: ['Mod', 'K'] }, story: 'Default' }, "and Storybook's factory form, the meta given to preview.meta() and the story to meta.story()");
   assert.equal(storyArgs(join(dir, 'None.tsx'), 'None'), null);
 });
+
+test('each example is drawn as a page would use it: named, with an id of its own, and a dialog that closes when it asks', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = tempDir('react-as-used-');
+  symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
+  mkdirSync(join(dir, 'src', 'components'), { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-ui', dependencies: { react: '*' } }));
+  writeFileSync(join(dir, 'tokens.css'), ':root { --acme-ink: #111 }');
+  const put = (n, text) => writeFileSync(join(dir, 'src', 'components', `${n}.tsx`), text);
+  put('AcmeField', `import React from 'react';
+interface Props { id: string; nameLabel: React.ReactNode; hideLabel?: boolean; invalid?: boolean }
+export function AcmeField({ id, nameLabel, hideLabel = false, invalid = false }: Props) {
+  return <div><label htmlFor={id} className={hideLabel ? 'hidden' : ''}>{nameLabel}</label><input id={id} aria-invalid={invalid} /></div>;
+}`);
+  put('AcmeButton', `import React from 'react';
+export function AcmeButton({ children, quiet = false }: { children?: React.ReactNode; quiet?: boolean }) { return <button type="button" data-quiet={quiet}>{children}</button>; }`);
+  put('AcmeSilent', `import React from 'react';
+export function AcmeSilent({ quiet = false }: { quiet?: boolean }) { return <button type="button" data-quiet={quiet} />; }`);
+  put('AcmeDialog', `import React from 'react';
+export function AcmeDialog({ open = false, onRequestClose, children }: { open?: boolean; onRequestClose?: () => void; children?: React.ReactNode }) {
+  return open ? <div role="dialog" aria-label="Acme"><button type="button" onClick={() => onRequestClose?.()}>Close</button>{children}</div> : <span>closed</span>;
+}`);
+  const names = ['AcmeField', 'AcmeButton', 'AcmeSilent', 'AcmeDialog'];
+  const h = await startReactHarness(dir, { name: 'Acme', paths: { themeCSS: 'tokens.css' } }, names, { locate: (n) => join(dir, 'src', 'components', `${n}.tsx`) });
+  assert.ok(h.url, h.why);
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, h.url);
+    await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true });
+    const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result?.value;
+    const fields = JSON.parse(await inPage(`JSON.stringify([...document.querySelectorAll('[data-dse-component="AcmeField"] input')].map((i) => [i.id, i.labels[0] && i.labels[0].textContent]))`));
+    assert.ok(fields.length > 1);
+    assert.equal(new Set(fields.map(([id]) => id)).size, fields.length, 'no id is on two examples');
+    assert.ok(fields.every(([, name]) => name), 'each field carries the label its code takes');
+    const words = (n) => inPage(`JSON.stringify([...document.querySelectorAll('[data-dse-component="${n}"] button')].map((b) => b.textContent))`).then(JSON.parse);
+    assert.ok((await words('AcmeButton')).every(Boolean), 'a button that takes words is given some');
+    assert.ok((await words('AcmeSilent')).every((w) => w === ''), 'one that takes none stays silent, and is still found');
+    assert.equal(await inPage(`(async () => { const d = () => document.querySelector('[data-dse-component="AcmeDialog"] [role=dialog]'); const was = !!d(); d().querySelector('button').click(); await new Promise((r) => { const m = new MutationObserver(() => r()); m.observe(document.body, { subtree: true, childList: true }); if (!d()) r(); setTimeout(r, 5000); }); return was + ' ' + !!d(); })()`), 'true false', 'the page closes the dialog that asks to be closed');
+  } finally { browser.kill(); await h.close?.(); }
+});

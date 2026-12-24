@@ -210,3 +210,50 @@ const label = figma.selectedInstance.getString('Label')
 export default { example: figma.code\`<TileOne><template v-slot:icon>\${icon}</template><template #default>\${label}</template></TileOne>\` }`, 'One.figma.js')[0];
   assert.deepEqual(vue.props.map(say), ['Icon→icon:value slot', 'Label→default:value slot']);
 });
+
+test('the template form with a named instance, a value function, choices and several examples is read like the long one', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=12-34
+// component=Tile
+import figma from 'figma';
+
+const instance = figma.selectedInstance;
+
+function getSize() {
+  return instance.getEnum('Size', {
+    Large: 'lg',
+    Small: 'sm',
+  });
+}
+
+function createTemplate() {
+  const isSkeleton = instance.getEnum('State', { Skeleton: true });
+  if (isSkeleton) {
+    const size = getSize();
+    return { example: figma.code\`<TileSkeleton\${figma.helpers.react.renderProp('size', size)} />\` };
+  }
+  const text = instance.getString('Tile text');
+  const helper = instance.getBoolean('Show helper')
+    ? instance.getString('Helper text')
+    : undefined;
+  const size = getSize();
+  const icon = instance
+    .getInstanceSwap('Swap icon')
+    ?.executeTemplate().example;
+  return {
+    example: figma.code\`<Tile\${figma.helpers.react.renderProp(
+      'helperText',
+      helper
+    )}\${figma.helpers.react.renderProp('size', size)}\${figma.helpers.react.renderProp('icon', icon)}>\${figma.helpers.react.renderChildren(text)}</Tile>\`,
+  };
+}
+export default createTemplate();
+`, 'Tile.figma.ts');
+  assert.equal(m.nodeId, '12:34');
+  assert.equal(m.tag, 'Tile');
+  const by = (figma) => m.props.filter((p) => p.figma === figma && p.code);
+  assert.deepEqual(by('Size').map((p) => [p.code, p.role, p.values]), [['size', 'value', { Large: 'lg', Small: 'sm' }]]);
+  assert.deepEqual(by('Helper text').map((p) => [p.code, p.role]), [['helperText', 'value']]);
+  assert.deepEqual(by('Show helper').map((p) => [p.code, p.role]), [['helperText', 'condition']]);
+  assert.deepEqual(by('Swap icon').map((p) => p.code), ['icon']);
+  assert.deepEqual(by('Tile text').map((p) => [p.code, p.slot]), [['default', true]]);
+});
