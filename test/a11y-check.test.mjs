@@ -297,6 +297,24 @@ test('[modes] after a mode switch the colours are read settled, never halfway th
   } finally { browser.kill(); }
 });
 
+test('[modes] a part that takes its colour from the one around it, and one inside a component, are read settled too', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false }, async () => {
+  const dir = tempDir('settle-in-test-');
+  const page = join(dir, 'p.html');
+  writeFileSync(page, '<!doctype html><style>b,i{transition:color 5s 60s}b{color:#111}:root[data-c=dark] b{color:#eee}</style><b><i id="x">Cancel</i></b><acme-part></acme-part>'
+    + '<script>customElements.define("acme-part", class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: "open" }).innerHTML = "<style>u{color:#111;transition:color 5s 60s}:host-context([data-c=dark]) u{color:#eee}</style><u>Save</u>"; } })</script>');
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'settle-in-test-' });
+  try {
+    const { send, close } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, pathToFileURL(page).href);
+    assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED), true);
+    await send('Runtime.evaluate', { expression: 'getComputedStyle(document.getElementById("x")).color; document.documentElement.setAttribute("data-c", "dark")' }, sessionId);
+    await send('Runtime.evaluate', { expression: SETTLE_TRANSITIONS }, sessionId);
+    const read = (await send('Runtime.evaluate', { expression: '[getComputedStyle(document.getElementById("x")).color, getComputedStyle(document.querySelector("acme-part").shadowRoot.querySelector("u")).color]', returnByValue: true }, sessionId)).result.value;
+    assert.deepEqual(read, ['rgb(238, 238, 238)', 'rgb(238, 238, 238)']);
+    close();
+  } finally { browser.kill(); }
+});
+
 test('[fill] a number on a coloured badge in a dark page is measured on the badge, not the page, even laid over a control', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false }, async () => {
   const dir = tempDir('fill-test-');
   const page = join(dir, 'p.html');

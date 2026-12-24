@@ -169,3 +169,8 @@ test('a scoped run lists only the findings about the component: its own file, or
   assert.doesNotMatch(out, /Login\.vue:3 {2}a clickable <div>/, 'the page\'s own div is the page\'s');
   assert.match(out, /… 1 finding\(s\) outside ButtonPrimary - not audited in this scoped run/);
 });
+
+test('the outline taken off for the pointer alone is left alone, and puts nothing back for the keyboard', () => {
+  assert.deepEqual(kinds(cssFindings('.btn:focus { outline: 2px solid blue; }\n.btn:focus:not(:focus-visible) { outline: none; }')), []);
+  assert.deepEqual(kinds(cssFindings('.btn { outline: none; }\n.btn:focus:not(:focus-visible) { box-shadow: 0 0 0 2px blue; }')), [[1, 'focus']]);
+});

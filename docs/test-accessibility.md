@@ -280,6 +280,10 @@ Run on the control center, it also opens each product's built page whole, with e
 
 Findings are named after the product and listed on the Status page under Products.
 
+### Inside Web Components
+
+A page given by its address (`--url`, `a11y.urls`, a page on the dev server) is checked inside its components too: what a custom element draws in its open shadow root is read as any other part of the page is, and what is put in a slot is measured on what the component paints behind it. While it is checked, each component's own code runs as it does for a person. A closed shadow root cannot be read by any page script, so what it holds is not checked.
+
 ### Pages and flows
 
 Some WCAG criteria belong to a page, not to a component. They are tried on each product page the check opens (a product's built page, a page given with `--url` or `a11y.urls`, a page found on the dev server), and across the pages of one product. Pages of two products are never compared.
