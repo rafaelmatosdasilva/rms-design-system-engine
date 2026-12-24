@@ -303,9 +303,8 @@ test('in a built control center: Ask is in the search, and answers what people a
 
     // In Portuguese the title is Portuguese: a line the team wrote in English stands under it, marked as English
     await t.test('a Portuguese answer never opens with an English sentence', async () => {
-      const qs = ['para que serve o dialogBox?', 'devo usar o snackbar para confirmar?', 'quando não devo usar o dialogBox?', 'Que componente uso para confirmar antes de eliminar?'];
-      const leads = await ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); const l = d.querySelector('.cc-ask-lead'), r = d.querySelector('.cc-ask-rule'); return { lead: l ? l.textContent : '', langs: r ? [...r.querySelectorAll('.cc-ask-fact')].map((x) => x.closest('[lang]')?.lang || '') : null }; }); })(${JSON.stringify(qs)})`);
-      for (const [i, a] of leads.entries()) assert.ok(a.lead && !/\b(the|with|when|use it|do not|from)\b/i.test(a.lead), qs[i] + ' => ' + a.lead);
+      const leads = await ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); const l = d.querySelector('.cc-ask-lead'), r = d.querySelector('.cc-ask-rule'); return { lead: l ? l.textContent : '', langs: r ? [...r.querySelectorAll('.cc-ask-fact')].map((x) => x.closest('[lang]')?.lang || '') : null }; }); })(['para que serve o dialogBox?', 'devo usar o snackbar para confirmar?', 'quando não devo usar o dialogBox?', 'Que componente uso para confirmar antes de eliminar?'])`);
+      for (const [i, a] of leads.entries()) assert.ok(a.lead && !/\b(the|with|when|use it|do not|from)\b/i.test(a.lead), 'question ' + (i + 1) + ' => ' + a.lead);
       assert.ok(leads.some((a) => a.langs), 'a rule is shown apart: ' + JSON.stringify(leads));
       assert.equal(leads[2].langs, null, 'what Ask says itself is never shown as the team\'s words');
       for (const a of leads) if (a.langs) assert.ok(a.langs.every((x) => x === 'en'), JSON.stringify(a));
