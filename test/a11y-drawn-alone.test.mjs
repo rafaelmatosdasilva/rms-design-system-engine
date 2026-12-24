@@ -97,6 +97,9 @@ test('a component set as invalid whose own field never says so is reported, in a
 }));
 
 const LIVE = `
+<div id="closed"><label for="find">Find a tile</label><input type="search" id="find" style="opacity:0;width:48px;height:48px"></div>
+<div id="tickHidden"><label for="tickIt">Keep it</label><input type="checkbox" id="tickIt" style="opacity:0;width:20px;height:20px"></div>
+<div id="openFlat"><label for="flat">Find a shelf</label><input type="search" id="flat" style="outline:none;width:148px;height:48px"></div>
 <div id="radios"><input type="radio" name="see" id="r1" checked><label for="r1" style="cursor:pointer">All</label><input type="radio" name="see" id="r2"><label for="r2" style="cursor:pointer">Some</label></div>
 <div id="unlinked"><input type="radio" name="hue" id="r3" checked><label for="r3" style="cursor:pointer">Red</label><span style="cursor:pointer">Blue</span></div>
 <div id="around"><div role="button"><p>Up to 25 MB</p><button>Add files</button></div></div>
@@ -120,6 +123,9 @@ test('in the control center: an item without its set, a cross for the pointer, a
   const clear = await rows('clear');
   assert.ok(!clear.some((r) => /^todo: .*Clear/.test(r)) && clear.some((r) => /^check: "Clear selected item" is for the pointer only/.test(r)), clear.join('\n'));
   assert.ok((await rows('lone')).some((r) => /^todo: "Open" acts as a button but Tab does not reach it/.test(r)), 'any other button out of reach');
+  const closed = await rows('closed');
+  assert.ok(!closed.some((r) => r.startsWith('todo')) && closed.some((r) => /^none: "Find a tile" is closed until its script opens it/.test(r)), closed.join('\n'));
+  for (const id of ['tickHidden', 'openFlat']) assert.ok((await rows(id)).some((r) => /^todo: .*shows no change when it takes the focus/.test(r)), id);
   assert.ok(!(await rows('radios')).some((r) => /answers a click/.test(r)), 'the arrow keys reach every radio of a group');
   assert.ok((await rows('unlinked')).some((r) => /^todo: "Blue" answers a click but Tab does not reach it/.test(r)));
   const around = await rows('around');

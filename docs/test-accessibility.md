@@ -74,7 +74,8 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
   of it, says it is not drawn and why, and tests nothing on it: a finding there would be about the stand-in. One that
   shows nothing as it is set (a closed panel) says that too.
 - **What only its page can give.** A component drawn alone is not blamed for its place: a tree's item with no tree round
-  it, or a password field that takes its `autocomplete` from the page that uses it. One that cannot take it still is.
+  it, or a password field that takes its `autocomplete` from the page that uses it. One that cannot take it still is. Nor is a search
+  field closed to its icon, which its script opens as it takes the focus: that is said, to check where it is used.
 - **Why a React component did not draw.** What it threw while React drew it is said, and so is a case that drew
   nothing with the props it was given (a closed dialog, tabs with no tabs), each with how many of its cases it hits.
 - **Your components.** On a page you name, your control center or your built pages. React and Vue components with no page to open are rendered straight from their own code, in each Figma variant, with no dev server.

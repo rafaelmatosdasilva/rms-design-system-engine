@@ -85,6 +85,14 @@
     for (var n = el; n && (n === root || root.contains(n)); n = n.parentElement) if (Array.prototype.some.call(n.classList, function (c) { return FOCUS_CLASS.some(function (k) { return k !== c && k.indexOf(c) === 0 && /^[-_]/.test(k.slice(c.length)); }); })) return true;
     return false;
   }
+  // A field a person types in, at no opacity and with a place of its own (a search closed to its icon): nobody types where
+  // they see nothing, so its script opens it as it takes the focus, which a copy without its scripts never does. A native
+  // checkbox or file field hidden this way stays judged, since what is drawn beside it has to show the focus.
+  function opensOnFocus(el) {
+    if (!el.matches('textarea,input:not([type]),input[type=""],input[type=text],input[type=search],input[type=email],input[type=url],input[type=tel],input[type=password],input[type=number]')) return false;
+    var cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    return cs.visibility !== 'hidden' && !(+cs.opacity > 0) && r.width > 2 && r.height > 2;
+  }
   // A ::before smaller than its box is drawn on it; one as large (a ring round a track) stands out from what is around it.
   function within(n, ps) { var p = getComputedStyle(n, ps), r = n.getBoundingClientRect(); return parseFloat(p.width) < r.width - 2 || parseFloat(p.height) < r.height - 2; }
   function focusLook(el, root) {
@@ -200,6 +208,7 @@
       // The ends of a dialog, there only to send the focus back in: no one stops on them.
       if (!f.changed && !seenBox(el) && /sentinel/i.test(accName(el) + ' ' + el.className)) return;
       if ((!f.changed || (f.ratio && f.ratio < 3)) && scriptedFocus(el, root)) { out.push(a11yRow('none', 'In the browser', esc('The focus on ' + who(el) + ' is drawn by its script, which this copy does not run: check it where it is used.'), 'WCAG 2.4.7 Focus Visible (AA)', FROM_PAGE)); return; }
+      if (!f.changed && opensOnFocus(el)) { out.push(a11yRow('none', 'In the browser', esc(who(el) + ' is closed until its script opens it, which this copy does not run: check its focus where it is used.'), 'WCAG 2.4.7 Focus Visible (AA)', FROM_PAGE)); return; }
       if (!f.changed) out.push(line(false, who(el) + ' shows no change when it takes the focus.', 'WCAG 2.4.7 Focus Visible (AA)'));
       else if (f.ratio && f.ratio < 3) out.push(line(false, 'The focus on ' + who(el) + ' stands out ' + (Math.floor(f.ratio * 10) / 10).toFixed(1) + ':1 from what is around it, needs 3:1.', 'WCAG 1.4.11 Non-text Contrast (AA)'));
     });
