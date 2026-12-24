@@ -56,7 +56,10 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.equal(cutAt.pages[0].page, one.pages[0].page);
   assert.deepEqual(cutAt.pages[0].findings, one.pages[0].findings, 'read as it is with all the time');
   assert.equal(cutAt.unread[0], one.pages[1].page, 'the page cut is left for the next build');
-  assert.deepEqual(cutAt.unread, one.pages.slice(1).map((p) => p.page), 'every other page left, in the order they are read');
+  // The menu keeps a page's old name too (#decisions, which opens Activity since 24 December 2026): opened, it is the page
+  // already read, and left unopened it is only a name, so it is not one of the pages here.
+  const pagesOf = (ids) => ids.filter((id) => one.pages.some((p) => p.page === id));
+  assert.deepEqual(pagesOf(cutAt.unread), one.pages.slice(1).map((p) => p.page), 'every other page left, in the order they are read');
   assert.ok(asked <= 3 + cutAt.unread.length, `no width or scheme read once out of time (${asked} looks at the time)`);
   // A library too large for one build: the next starts with the component page read longest ago, so over a few
   // builds every page is read, and the line says since when.
