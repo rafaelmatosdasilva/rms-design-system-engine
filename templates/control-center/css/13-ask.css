@@ -64,6 +64,10 @@
 .cc-ask-asks li > span { display: block; margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
 /* A request shown as an example, in plain words, set apart from the answer: nothing to copy */
 .cc-ask-a .cc-ask-example { margin: var(--cc-space-m) 0 0; padding-left: var(--cc-space-m); border-left: 2px solid var(--cc-border); color: var(--cc-text-2); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
+/* A line of the guidance under the answer, as the team wrote it: whose it is, small, then the line, quieter than the answer */
+.cc-ask-a .cc-ask-rule { padding-left: var(--cc-space-m); border-left: 2px solid var(--cc-border); color: var(--cc-text-2); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
+.cc-ask-rule > p { margin: 0; }
+.cc-ask-rule > p + p { margin-top: var(--cc-space-xxs); }
 .cc-ask-a .cc-ask-example q { color: var(--cc-text); font-style: normal; }
 /* A ranking drawn as the page's own bars (cc-health-bar), each row's name over its number in the page's counter
    (cc-count), its length against the top row: the words keep every number */

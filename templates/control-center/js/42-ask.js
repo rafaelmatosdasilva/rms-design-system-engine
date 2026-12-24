@@ -61,7 +61,7 @@
   var pill = function (t) { return '<code class="cc-name cc-ask-pill">' + esc(t) + '</code>'; };
   var list = function (items, max) {
     max = max || 6; var more = items.length - max;
-    return '<ul>' + items.slice(0, max).map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</ul>' + (more > 0 ? '<p class="cc-ask-more">and ' + more + ' more on its page.</p>' : '');
+    return '<ul>' + items.slice(0, max).map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</ul>' + (more > 0 ? '<p class="cc-ask-more">' + (LANG === 'pt' ? 'e mais ' + more + ' na página dele.' : 'and ' + more + ' more on its page.') + '</p>' : '');
   };
 
   // ---------- data ----------
@@ -465,7 +465,7 @@
   }
   // Every answer read from the system's data says when that data was read: the latest check it comes from
   function stampWhen(html) {
-    if (!html || /cc-ask-when|cc-ask-none|cc-ask-example|cc-ask-follow|Read more in the docs|Lê mais na documentação/.test(html)) return html;
+    if (!html || /cc-ask-when|cc-ask-none|cc-ask-example|cc-ask-rule|cc-ask-follow|Read more in the docs|Lê mais na documentação/.test(html)) return html;
     var d = document.createElement('div'); d.innerHTML = html; var tx = d.textContent || '';
     if (!/\d|<code|cc-name|cc-count/.test(html)) return html;
     var a11yAt = ''; (D.components || []).forEach(function (k) { var t = ((k.a11y || {}).checked || {}).at; if (t && t > a11yAt) a11yAt = t; });
@@ -1005,6 +1005,43 @@
   // In doubt it asks instead of guessing: up to three questions it does answer, the nearest first, each one click away.
   // One that would itself end in "I don't know" is never offered.
   function gist(h) { var d = document.createElement('div'); d.innerHTML = h; var l = d.querySelector('.cc-ask-lead') || d; return l.textContent.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 90); }
+  // A line of the guidance under the answer, told apart from it: whose it is, small, then the line as the team wrote it.
+  // The team's words are never translated, so in Portuguese the caption says when they are in English.
+  function inEnglish(t) {
+    var n = function (re) { return (String(t).match(re) || []).length; };
+    return n(/\b(the|and|for|with|when|use|not|or|to|is|are|an|that|only|from|must|should|it)\b/gi) > n(/\b(que|não|para|uma?|com|dos?|das?|os|as|quando|usa|em|é|ou|se)\b/gi);
+  }
+  // The line that speaks of the thing asked the way the question does ("another modal"), when one alone does
+  function closestLine(q, ls) {
+    var pairs = function (t) { var w = splitName(String(t)).toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' '), o = []; for (var i = 1; i < w.length; i++) if (w[i - 1].length > 3 && w[i].length > 3) o.push(stemW(w[i - 1]) + ' ' + stemW(w[i])); return o; };
+    var qp = pairs(q), n = ls.map(function (l) { var p = pairs(l); return qp.filter(function (x) { return p.indexOf(x) >= 0; }).length; }), top = Math.max.apply(null, n), at = n.indexOf(top);
+    return top > 0 && n.lastIndexOf(top) === at ? [ls[at]] : ls;
+  }
+  function ruleBlock(name, lines) {
+    var PT = LANG === 'pt', en = PT && inEnglish(plainAnswer(lines.join(' ')));
+    return '<div class="cc-ask-rule cc-ask-key"><p class="cc-ask-sub">' + (PT ? 'Orientações de ' + esc(name) + (en ? ', em inglês' : '') : 'Guidance of ' + esc(name)) + '</p>' + lines.map(function (l) { return '<p' + (en ? ' lang="en"' : '') + '><span class="cc-ask-fact">' + l + '</span></p>'; }).join('') + '</div>';
+  }
+  // The components a "use A or B instead" line sends the person to, only when every one it names is the system's
+  function insteadOf(l, own) {
+    var m = String(l).replace(/[`*]/g, '').match(/(?:^|[;:,.] *|\binstead,? )use (?:an? |the )?([^.;:,()]+?)(?: components?)?(?: instead)?\s*\.?$/i); if (!m) return [];
+    var got = m[1].split(/\s+or\s+|\s*\/\s*/i).map(function (n) { return (compByName(n.trim()) || {}).name || (n.trim().split(/\s+/).length <= 4 && saidWhole(n, (whoIsIt(n, true)[0] || '')) ? whoIsIt(n, true)[0] : ''); });
+    return got.every(Boolean) && got.indexOf(own) < 0 ? got.filter(function (n, i) { return got.indexOf(n) === i; }) : [];
+  }
+  function writerOf(t) {
+    var has2 = function (x) { return x && String(x).replace(/[`*]/g, '').replace(/\s+/g, ' ').indexOf(t) >= 0; }, own = function (c) { var L = c.intentLayer || {}, all = [c.description, L.purpose]; ((c.guidance || {}).sections || []).forEach(function (s) { all = all.concat(s.text || []); }); ['whenToUse', 'whenNotToUse', 'mistakes', 'rules'].forEach(function (k) { all = all.concat(L[k] || []); }); return all.some(has2); };
+    return (ctx.comp && own(ctx.comp) ? ctx.comp : (D.components || []).filter(own)[0] || {}).name || '';
+  }
+  // In Portuguese an English line of the guidance is never the title: the title says whose words follow
+  function ptTitle(html, q) {
+    if (LANG !== 'pt' || /cc-ask-(none|near|rule)/.test(html)) return html;
+    var d = document.createElement('div'); d.innerHTML = html; var l = d.querySelector(':scope > .cc-ask-lead'); if (!l || !inEnglish(l.textContent) || l.textContent.trim().split(/\s+/).length < 5) return html;
+    var FROM = /\s*(?:Das orientações de|Do que está registado sobre|Do que está escrito em) (.+?)\.?\s*$/, all = Array.prototype.slice.call(d.children), s = all.filter(function (x) { return FROM.test(x.textContent) && /cc-ask-(sub|key)/.test(x.className); })[0], p = s && s.querySelector('[data-ask-go]');
+    var name = p ? p.getAttribute('data-ask-go') : s ? s.textContent.match(FROM)[1].trim() : writerOf(l.textContent.replace(/[`*]/g, '').replace(/\s+/g, ' ').trim()); if (!name) return html;
+    // Only what the team wrote is quoted as theirs: a sentence of Ask's own names no writer, and is put in Portuguese after this
+    // With its source under it, everything up to there is the team's words; with none, the first line alone
+    var ls = [l.innerHTML]; if (s) all.slice(all.indexOf(l) + 1, all.indexOf(s) + 1).forEach(function (x) { if (x.tagName === 'UL') Array.prototype.forEach.call(x.children, function (y) { ls.push(y.innerHTML); }); else if (x !== s || !/cc-ask-sub/.test(x.className)) { var t = x.innerHTML.replace(/\s*(?:Das orientações de|Do que está registado sobre|Do que está escrito em) [\s\S]*$/, ''); if (t.trim()) ls.push(t); } x.remove(); });
+    l.innerHTML = 'Sobre ' + (compByName(name) ? pillLink(name) : esc(name)) + ':'; l.insertAdjacentHTML('afterend', ruleBlock(name, closestLine(q, ls))); return d.innerHTML;
+  }
   // "Which one do I use?" and "may I?" are the two that read more than one way: the answer stands, and the next nearest are beside it
   function maybeOther(q, choice) {
     if (ENGINEISH.test(String(q).toLowerCase()) || /\b(my|mine|me)\b(?! (users?|customers?|app|page|screen|team|form))/i.test(q)) return false;
@@ -1038,6 +1075,7 @@
   function doubts(ra) { return !!ra && ra.s >= 0.34; }
   function meanBlock(q0, shown, more) {
     if (ctx.meaning || ctx.refused) return ''; var list = nearQuestions(q0, shown, more); if (!list.length) return '';
+    if (shown && /cc-ask-rule/.test(more || '')) { var use = /^\s*(No\. Use|Não\. Usa) /.test(plainAnswer(more)) ? (more.match(/data-ask-go="([^"]+)"/) || [])[1] : ''; return '<div class="cc-ask-mean cc-ask-key">' + follow(use ? [LANG === 'pt' ? 'Quando devo usar o ' + use + '?' : 'When should I use ' + use + '?'] : list.slice(0, 1)) + '</div>'; }   // a rule already answers: one way on, no second heading
     return '<div class="cc-ask-mean cc-ask-key"><p class="cc-ask-key">' + (shown ? (LANG === 'pt' ? 'Não era isto? Pode ser:' : 'Not what you asked? It may be:') : LANG === 'pt' ? 'Querias dizer:' : 'Did you mean:') + '</p>' + follow(list) + '</div>';
   }
   // What an answer opens with, and the words a question must hold for that to be what it asked. An answer that opens on
@@ -1497,7 +1535,7 @@
     if (ctx.written && strays(q0)) { ctx.written = false; ctx.entry = null; html = noneAnswer(q0, []); }
     // The rules are unsure (nothing found, or an answer picked by likeness): the nearest kind of question, when near enough
     var bad = /cc-ask-none|cc-ask-near/, off = !ctx.written && !ctx.clarify && !bad.test(html) ? misfit(q0, html) : '', unsure = bad.test(html) || ctx.guess || !!off;
-    if (ctx.clarify && PASTISH.test(q0)) { var pc = pastRead(q0, whoIsIt(q0)); if (pc && pc.s >= 0.5) { html = pastTold(pc); took2 = true; ctx.clarify = null; ctx.guess = false; ctx.none = false; return stampWhen(capText(shape(prose(html)), q0)); } }
+    if (ctx.clarify && PASTISH.test(q0)) { var pc = pastRead(q0, whoIsIt(q0)); if (pc && pc.s >= 0.5) { html = pastTold(pc); took2 = true; ctx.clarify = null; ctx.guess = false; ctx.none = false; return stampWhen(capText(shape(prose(ptTitle(html, q0))), q0)); } }
     if (!exact0 && !ctx.clarify && (CMDQ.test(q0) || DOINGQ.test(q0)) && !namedIn(q0).length) { var cm = commandAnswer(q0, CMDQ.test(q0) && !/\bcomponents?\b.*\bfor\b/i.test(q0)); if (cm) { ctx.written = true; ctx.guess = false; ctx.none = false; return shape(prose(cm)); } }
     // A sum is no question for a design system, and another system's button is not this one's
     if (/^\s*how much money\b/i.test(q0) && !/\b(show|display|type|enter|field|component|spent|sen[dt])\b/i.test(q0)) { ctx.clarify = null; return shape(prose(noneAnswer(q0, []))); }
@@ -1567,7 +1605,7 @@
     if (ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written && /cc-ask-(none|near)/.test(html)) { var S0 = subjectOf(q0, html, comp0), ol0 = S0.name && S0.ids.length < 2 ? ownLine(q0, S0.name) : ''; if (ol0) { html = ol0; ctx.clarify = null; } }
     if (!ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written) html = settle(q0, html, comp0);
     if (!ctx.clarify && !ctx.engine && !ctx.meaning && !ctx.written && !bad.test(html)) { var ws = wrongSort(q0, html); if (ws) html = rightSort(q0, html, ws); }
-    var out = stampWhen(capText(shape(prose(html)), q0));
+    var out = stampWhen(capText(shape(prose(ptTitle(html, q0))), q0));
     return ctx.clarify || ctx.engine ? out : bad.test(out) ? out + meanBlock(q0, '', out) : !ctx.meaning && ((!took2 && doubts(ra2)) || (!ctx.written && maybeOther(q0))) ? out + meanBlock(q0, gist(out), out) : out;
   }
   // Whether the engine looks at something at all ("does it check the docs' examples?", "would you count example quality
@@ -3463,12 +3501,14 @@
       if (!forM && /^\s*(can|could|should|may|is it ok to) (i |we |you )?(put|place|have|use)\b/.test(lq)) forM = [0, rest.replace(/^\s*(can|could|should|may|is it ok to) (i |we |you )?(put|place|have|use)\b/, ' ').replace(/\b(one|two|three|more|each|other)\b/g, ' ')];
       if (!forM && /^\s*(can|could|should|shouldn'?t|may|is|are|am i|would it|why (can'?t|cannot|should(n'?t| not)?|not)|do i)\b/.test(lq) && /\b(use[sd]?|using|put|place[d]?|go|goes|sit|appear|allowed|ok|okay|suitable|fine|meant|made|right|good)\b/.test(rest) && !/\b(used by|used in any|anywhere|product|figma)\b/.test(lq) && !prop && !props.some(function (p) { return (Array.isArray(p.values) ? p.values : []).some(function (v) { return String(v).length >= 4 && words(rest).indexOf(String(v).toLowerCase()) >= 0; }); })) forM = [0, rest.replace(/\b(can|could|should|shouldn'?t|may|is|are|am|would|why|can'?t|cannot|not|do|it|be|i|we|you|use[sd]?|using|put|placed?|go|goes|sit|appear|allowed|ok|okay|fine|right|good|suitable|meant|made|a|an|the)\b/g, ' ').trim()];
       if (forM && doc && doc.bullets && plainWords(forM[1]).length) {
-        var ft = plainWords(forM[1]), near = function (ls) { return ls.map(function (l) { var t = plainWords(l); return { l: l, n: ft.filter(function (w) { return t.indexOf(w) >= 0; }).length }; }).filter(function (x) { return x.n && x.n / ft.length >= 0.5; }).sort(function (a, b) { return b.n - a.n; })[0]; };
+        var ownW = plainWords(splitName(c.name)), ft = plainWords(forM[1]).filter(function (w) { return ownW.indexOf(w) < 0 && !/^(inside|within|into|another|other|second|same|together|one|two)$/.test(w); }), near = function (ls) { return ls.map(function (l) { var t = plainWords(l); return { l: l, n: ft.filter(function (w) { return t.indexOf(w) >= 0; }).length }; }).filter(function (x) { return ft.length && x.n && x.n / ft.length >= 0.5; }).sort(function (a, b) { return b.n - a.n; })[0]; };
         var no = near(doc.bullets('When not to use it').concat(doc.bullets('Mistakes made with it'), doc.bullets('Rules').filter(function (l) { return /\b(not|never|avoid|only)\b/i.test(l); }))), yes = near(doc.bullets('When to use it').concat([doc.forWhat || '']).filter(Boolean));
         // Told no, the person still has the need: the component the guidance or the list of needs gives it, when that is clear.
         var inst = no && needHits(forM[1]), other = inst && inst.s >= 0.4 && inst.hits[0].d.name !== c.name && !/[;:.,] *(instead,? )?use\b/i.test(no.l) ? inst.hits[0].d.name : '';
-        if (no && (!yes || no.n >= yes.n)) return lead(T('No, not ', 'Não, não uses ') + name + T(' for that.', ' para isso.')) + line(quote(no.l)) + (other ? line(T('For that, use ', 'Para isso, usa ') + pillLink(other) + '.') : '');
-        if (yes) return lead(T('Yes, ', 'Sim, ') + name + T(' is made for that.', ' serve para isso.')) + line(quote(yes.l));
+        if (no && (!yes || no.n >= yes.n)) { var alt = insteadOf(no.l, c.name); return lead(alt.length ? T('No. Use ', 'Não. Usa ') + alt.map(pillLink).join(T(' or ', ' ou ')) + '.' : T('No, not ', 'Não uses ') + name + T(' for that.', ' para isso.')) + ruleBlock(c.name, [inline(no.l)]) + (other ? line(T('For that, use ', 'Para isso, usa ') + pillLink(other) + '.') : ''); }
+        // A yes needs the words of the need too, the everyday ones with them: "the main action" is not "an action that destroys data"
+        var need2 = splitName(forM[1]).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (w) { return w.length > 3 && ownW.indexOf(w) < 0 && !/^(this|that|with|when|from|into|inside|another|other|some|used|using|have|does|there|their|them|people|person|user|users|someone|something|show|make)$/.test(w); }).map(stemW), said2 = yes ? splitName(yes.l).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').map(stemW) : [];
+        if (yes && (!need2.length || need2.filter(function (w) { return said2.indexOf(w) >= 0; }).length / need2.length > 0.5)) return lead(T('Yes, ', 'Sim, ') + name + T(' is made for that.', ' serve para isso.')) + ruleBlock(c.name, [inline(yes.l)]);
       }
       // One prop's values, by the prop's name or by a value of it.
       var vals = function (p) { return (Array.isArray(p.values) ? p.values : String(p.values || '').split(/,\s*/)).filter(Boolean).map(String); };
