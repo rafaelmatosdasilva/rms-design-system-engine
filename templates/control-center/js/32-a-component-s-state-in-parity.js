@@ -524,7 +524,7 @@
   var BAKED = null;
   try { BAKED = JSON.parse((document.getElementById('cc-a11y-baked') || {}).textContent || 'null'); } catch (e) { BAKED = null; }
   // How the page tries the focus and the keyboard signs them too, as how it measures text does (MEASURE_SIG).
-  var FOCUS_SIG = sigOf([accName, labelsNear, nearCopy, tabStops, unreachedClicks, seenBox, scriptedFocus, within, focusLook, liveA11yHTML].map(String).join('\u0000'));
+  var FOCUS_SIG = sigOf([wordsOff, unseen, accName, labelsNear, nearCopy, tabStops, unreachedClicks, seenBox, scriptedFocus, within, focusLook, liveA11yHTML].map(String).join('\u0000'));
   function compSig(c) { return PAGE_SIG + '.' + MEASURE_SIG + '.' + FOCUS_SIG + '.' + sigOf(COMP_DATA[c.name] || ''); }
   // Each theme its own results (a theme changes the colours contrast is measured on): the ones shown are the chosen
   // theme's, the default one when none is. An older page's single set (BAKED.results) is the default one's.

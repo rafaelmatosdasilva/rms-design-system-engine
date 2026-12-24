@@ -413,6 +413,18 @@ var pgSelN = 0;
   // The code hides these words from sight and keeps them for a screen reader (hideLabel): out of sight here too, never
   // taken out, or the field would read as one with no name.
   function unseen(el) { el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
+  // What a switch turned off takes away, when its part is a guess by its name ([class*="label"], [class*="text"], span):
+  // the first of the guesses that holds words, never what another switch names as its own, and only the innermost, so a
+  // label that also holds the box or the track is left with it. null when the part is no guess of words.
+  function wordsOff(e, p, props) {
+    var alts = String(p.part || '').split(/\s*,\s*/); if (alts.length < 2 || !/^\[class\*=/.test(alts[0])) return null;
+    var others = props.filter(function (o) { return o !== p && o.type === 'BOOLEAN' && /^\[class\*=/.test(o.part || ''); }).map(function (o) { return o.part.split(/\s*,\s*/)[0]; }).filter(function (s) { return s !== alts[0]; });
+    for (var i = 0; i < alts.length; i++) {
+      var hit = partsOf(e, alts[i]).filter(function (k) { return k.textContent.trim() && !others.some(function (o) { return k.matches(o); }); });
+      if (hit.length) return hit.filter(function (k) { return !hit.some(function (o) { return o !== k && k.contains(o); }); });
+    }
+    return [];
+  }
   function namedWhereUsed(sets, props) {
     var bools = props.filter(function (b) { return props.some(function (x) { return showsText(b, x); }); }), offs = [];
     var every = sets.length && sets.every(function (set) {
@@ -2365,7 +2377,9 @@ var pgSelN = 0;
         // screen reader says so; a look of disabled alone leaves them working.
         if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT')) {
           var off = p.type === 'BOOLEAN' ? !!v : /^(true|yes|on)$/i.test(String(v));
-          [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).forEach(function (k) { if (/^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName)) k.disabled = off; });
+          // Off, what it drew disabled of its own (the first page's "Previous") stays so: only a component disabled whole is let go.
+          var ctls = [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).filter(function (k) { return /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName); });
+          if (off || ctls.every(function (k) { return k.disabled; })) ctls.forEach(function (k) { k.disabled = off; });
         }
         if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { applyEffect(e, o, o.label === v); });
         else if (p.type === 'BOOLEAN') {
@@ -2374,7 +2388,7 @@ var pgSelN = 0;
             if (v && p.part && !partsOf(e, p.part).some(function (k) { return k !== e; })) addPart(e, p);   // an off modifier's part no instance holds
           }
           else if (p.part) {
-            var have = partsOf(e, p.part).filter(function (k) { return k !== e; });
+            var have = v ? partsOf(e, p.part).filter(function (k) { return k !== e; }) : wordsOff(e, p, props) || partsOf(e, p.part).filter(function (k) { return k !== e; });
             if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
             else if (!have.length) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
           }
