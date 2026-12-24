@@ -416,6 +416,8 @@
       if (kept >= 3) { dropRest = true; el.remove(); return; }
       kept++;
     });
+    // What it is for follows its opening line on its own: a heading between the two only splits them
+    var h1 = d.querySelector(':scope > h4'); if (h1 && /^(Use it for|Usa-o para)$/.test(h1.textContent.trim()) && h1.previousElementSibling && !/cc-ask-lead/.test(h1.previousElementSibling.className)) h1.remove();
     Array.prototype.forEach.call(d.querySelectorAll(':scope > h4'), function (h) { var n = h.nextElementSibling; if (!n || n.tagName === 'H4' || !TEXT(n)) h.remove(); });
     Array.prototype.forEach.call(d.querySelectorAll(':scope > ul'), function (ul) {
       if (ul.classList.contains('cc-ask-asks') || ul.classList.contains('cc-ask-data')) return;   // data and charts are never cut
@@ -465,6 +467,8 @@
   }
   // Every answer read from the system's data says when that data was read: the latest check it comes from
   function stampWhen(html) {
+    var of = (String(html || '').match(/cc-ask-rule[^>]* data-of="([^"]*)"/) || [])[1];
+    if (of) return html + '<p class="cc-ask-when">' + (LANG === 'pt' ? 'Das orientações de ' + of + (/cc-ask-rule[^>]*><p lang="en"/.test(html) ? ', em inglês' : '') : 'From the guidance of ' + of) + '.</p>';
     if (!html || /cc-ask-when|cc-ask-none|cc-ask-example|cc-ask-rule|cc-ask-follow|Read more in the docs|Lê mais na documentação/.test(html)) return html;
     var d = document.createElement('div'); d.innerHTML = html; var tx = d.textContent || '';
     if (!/\d|<code|cc-name|cc-count/.test(html)) return html;
@@ -1005,8 +1009,8 @@
   // In doubt it asks instead of guessing: up to three questions it does answer, the nearest first, each one click away.
   // One that would itself end in "I don't know" is never offered.
   function gist(h) { var d = document.createElement('div'); d.innerHTML = h; var l = d.querySelector('.cc-ask-lead') || d; return l.textContent.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 90); }
-  // A line of the guidance under the answer, told apart from it: whose it is, small, then the line as the team wrote it.
-  // The team's words are never translated, so in Portuguese the caption says when they are in English.
+  // The guidance's own lines, set as the answer's plain text. Whose they are is said once, in the quiet line at the end
+  // (stampWhen); the team's words are never translated, so in Portuguese that line says when they are in English.
   function inEnglish(t) {
     var n = function (re) { return (String(t).match(re) || []).length; };
     return n(/\b(the|and|for|with|when|use|not|or|to|is|are|an|that|only|from|must|should|it)\b/gi) > n(/\b(que|não|para|uma?|com|dos?|das?|os|as|quando|usa|em|é|ou|se)\b/gi);
@@ -1018,8 +1022,8 @@
     return top > 0 && n.lastIndexOf(top) === at ? [ls[at]] : ls;
   }
   function ruleBlock(name, lines) {
-    var PT = LANG === 'pt', en = PT && inEnglish(plainAnswer(lines.join(' ')));
-    return '<div class="cc-ask-rule cc-ask-key"><p class="cc-ask-sub">' + (PT ? 'Orientações de ' + esc(name) + (en ? ', em inglês' : '') : 'Guidance of ' + esc(name)) + '</p>' + lines.map(function (l) { return '<p' + (en ? ' lang="en"' : '') + '><span class="cc-ask-fact">' + l + '</span></p>'; }).join('') + '</div>';
+    var en = LANG === 'pt' && inEnglish(plainAnswer(lines.join(' ')));
+    return '<div class="cc-ask-rule cc-ask-key" data-of="' + esc(name) + '">' + lines.map(function (l) { return '<p' + (en ? ' lang="en"' : '') + '><span class="cc-ask-fact">' + l + '</span></p>'; }).join('') + '</div>';
   }
   // The components a "use A or B instead" line sends the person to, only when every one it names is the system's
   function insteadOf(l, own) {
@@ -1040,7 +1044,7 @@
     // Only what the team wrote is quoted as theirs: a sentence of Ask's own names no writer, and is put in Portuguese after this
     // With its source under it, everything up to there is the team's words; with none, the first line alone
     var ls = [l.innerHTML]; if (s) all.slice(all.indexOf(l) + 1, all.indexOf(s) + 1).forEach(function (x) { if (x.tagName === 'UL') Array.prototype.forEach.call(x.children, function (y) { ls.push(y.innerHTML); }); else if (x !== s || !/cc-ask-sub/.test(x.className)) { var t = x.innerHTML.replace(/\s*(?:Das orientações de|Do que está registado sobre|Do que está escrito em) [\s\S]*$/, ''); if (t.trim()) ls.push(t); } x.remove(); });
-    l.innerHTML = 'Sobre ' + (compByName(name) ? pillLink(name) : esc(name)) + ':'; l.insertAdjacentHTML('afterend', ruleBlock(name, closestLine(q, ls))); return d.innerHTML;
+    l.innerHTML = 'Sobre ' + (compByName(name) ? pillLink(name) : esc(name)); l.insertAdjacentHTML('afterend', ruleBlock(name, closestLine(q, ls))); return d.innerHTML;
   }
   // "Which one do I use?" and "may I?" are the two that read more than one way: the answer stands, and the next nearest are beside it
   function maybeOther(q, choice) {
