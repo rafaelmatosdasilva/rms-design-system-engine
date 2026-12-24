@@ -598,7 +598,7 @@ test('in a built control center: Ask is in the search, and answers what people a
         comp('tideLamp', 'A lamp that follows the tide.', 'Experimental', [prop('bearing', 'The side it hangs on.', { type: 'string', values: ['port', 'starboard'] })]),
       ], allVars: [{ figma: 'color/slate-50', var: '--sk-slate-50', collection: 'Theme', type: 'color', values: ['#f1f2f3', '#101112'], modes: ['Light', 'Dark'] }, ...FJORD.allVars] };
       await load(); await ev(`(() => { window.CC_DATA = ${asCode(BARE)}; })()`);
-      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${JSON.stringify(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
+      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
       assert.match(await say('how long does the mooringLamp light stay on after the boat has left?'), /linger[\s\S]*400/);
       const bare = await say('when should I use mooringLamp?'); assert.match(bare, /marks one mooring/); assert.match(bare, /no approved guidance/i);
       const early = await say('which components are experimental?'); assert.match(early, /tideLamp/); assert.doesNotMatch(early, /mooringLamp/);
@@ -609,7 +609,7 @@ test('in a built control center: Ask is in the search, and answers what people a
     await load();
     await t.test('the terminal and the MCP server give the page\'s own answer', async () => {
       const q = 'How many components does the system have?';
-      const page = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${JSON.stringify(q)}); return d.querySelector('.cc-ask-lead').textContent.trim(); })()`);
+      const page = await ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.querySelector('.cc-ask-lead').textContent.trim(); })()`);
       const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--ask', ...args], { cwd: dir, encoding: 'utf8', timeout: budget(120000), env: { ...process.env, DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
       const said = run(q); assert.equal(said.status, 0, said.stdout + said.stderr);
       assert.ok(said.stdout.replace(/\s+/g, ' ').includes(page), `${said.stdout} holds: ${page}`);
