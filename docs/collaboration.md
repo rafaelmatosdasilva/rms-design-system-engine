@@ -550,6 +550,7 @@ Every number on the control center is worked out the same way each time it is bu
 - **The Status page's cards** count the work. The big number is what is done, divided by everything counted, always rounded down: 99.9% shows as 99%, so 100% only ever means all done. What is left is split between waiting on a person (yellow) and to fix (red), by how many of each. A share above zero that rounds to nothing shows as <1%.
 - **Their footer counts components.** "N of M complete" is how many rows of the Status table are done in full for that card, out of every row. The big number and the footer can look far apart: 48% of the checks can match while no single component matches in every check (0 of 270 complete).
 - **The cards on the Rules, Documentation and Accessibility pages** count one thing each. The big number is done divided by everything, rounded down. The words beside it are counts, not shares (7 review · 40 missing), and the footer is the same count as the big number.
+- **Copies not recorded** sit in a table of their own under the Status table: each system component with a copy outside the system that nothing records, how many copies, in which products and how old the oldest is. They are not counted in any card. A row opens what to do first (record why, or use the system's component instead), then each copy with its file, when it was added and what it shares. With none, the table is not there.
 - **A difference kept on purpose counts as done**, until its review date passes.
 
 #### Status cards

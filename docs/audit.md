@@ -856,6 +856,7 @@ These run beside the gates. Most give advice and never fail a run, and each can 
 | Primitives written by hand | A `<span>` styled as your Text component, a flex `<div>` with the system's gap | Runs only when `primitives` is set |
 | Workarounds | A control laid over a component, a sign of a missing slot or prop | `"workarounds": false` |
 | Gone around | The components the products go around most, ranked: overrides, detaches, copies, their own in its place, wrappers that only change a look | `"goneAround": false` |
+| Copies not recorded | A component outside the system that matches one of its own, several releases old, with nothing that says why it exists | `"unrecorded": false` |
 | Tailwind | Classes that differ from Figma, and values in brackets outside the theme | `"tailwind": false` |
 | Values written by hand | Every value a token should carry, with the token to use | `"census": false` (a run fails when a file's count grows) |
 | A commit warns, a push refuses | What a commit or a push uses that has a finding | `--remove-hooks`, or `"hooks": false` |
@@ -863,6 +864,21 @@ These run beside the gates. Most give advice and never fail a run, and each can 
 #### Near copies of a component
 
 A product that builds a component by hand, or styles a class almost like one of yours, comes back to you as a decision. Use the component, with a new option if it needs one, or add the new one to the system on purpose.
+
+#### Copies nobody recorded
+
+A copy can be right: a team needed something the system did not have. What costs you later is a copy nobody wrote down. The audit lists those apart from its findings (`🗂`), and the control center's Status page shows them under its table, so you can choose for each one: record why it exists, or use the system's component instead.
+
+- **What counts as a copy.** The name alone is never enough. A component with a system component's name also has to share at least two props and half of the shorter list, or an element that says what it is (a dialog, a tab list), or 60% of its lines, or nearly the same styles. Under another name, it has to share 70% of its lines or nearly the same styles.
+- **What is left out.** A wrapper that draws the system's component, a whole copy of the system's folder ([listed with its version](#a-copy-of-the-system-inside-a-product)), tests, mocks and packages.
+- **How old.** Three releases of your system, or 90 days while it has fewer than three. The age comes from the git history of the product. When the history cannot tell (no repository, or only the latest commits fetched), the copy is listed and its age is said to be not known. A copy newer than that is only counted.
+- **What records one.** Any of these, and it is never listed again: a decision that names it, a request about it, or `--keep` with your reason:
+
+```bash
+rms-design-system-engine --keep --component Card --match "../shop/src/ShopCard.vue" --reason "Certified with the payment provider as it is"
+```
+
+It reads Vue, React, Angular and Web Components, asks nobody, never says who wrote a copy, and never fails a run. The full list is in `.design-system-engine-out/unrecorded.json`. `"unrecorded": { "releases": 5 }` waits for more releases, and `"unrecorded": false` turns it off.
 
 #### Local or shared
 

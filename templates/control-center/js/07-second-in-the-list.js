@@ -1057,6 +1057,41 @@
     // they use meanwhile.
     REQ_PAGE = { of: function (name) { return REQ.filter(function (x) { return x.closest === name || x.used === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
+  // Copies of a system component outside the system that nothing records (unrecorded.mjs), under the Status page's table
+  // and apart from it: none is a finding, and none is counted there. Nothing is drawn when there is none.
+  (function () {
+    var UNREC = DATA.unrecorded || []; if (!UNREC.length) return;
+    var many = function (n, w, ws) { return n + ' ' + (n === 1 ? w : ws || w + 's'); };
+    var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
+    var key = function (x) { return 'unrec:' + x.component; };
+    var since = function (x) { return x.age ? (x.releases != null ? many(x.releases, 'release') + ' since' : '') : 'Git history does not say'; };
+    var panel = function (i, from) {
+      var x = UNREC[i]; if (!x) return;
+      var m = panelShell('cc-unrec-panel', 'Copies not recorded'); m._key = key(x);
+      var one = x.copies.length === 1, files = x.copies.map(function (c) { return c.file; }), it = one ? 'this copy' : 'these copies';
+      var record = 'Record ' + it + ' of ' + x.component + ' outside the system as kept on purpose: ' + files.join(', ') + '. Ask me why, in my own words, then run ' + ENGINE + ' --keep --component ' + x.component + ' --match "' + files.join(',') + '" --reason "<my words>".';
+      var remove = 'Use the system\'s ' + x.component + ' in place of ' + it + ': ' + files.join(', ') + '. Show me what each one does that the system\'s does not before you change anything, then remove ' + (one ? 'it' : 'them') + '.';
+      var todo = '<p class="cc-il-line"><span class="cc-il-text">' + esc('Record why the team keeps ' + it + ', or use the system\'s ' + x.component + ' instead.') + '</span></p><div class="cc-il-group-actions">'
+        + copyAction('Record why', record, 'approve', 'Sends the request to your agent, which asks you why') + copyAction('Remove', remove, 'drop', 'Sends the request to your agent') + SAID + '</div>';
+      // A card per column, in the table's order, after What to do.
+      var body = panelCard('What to do', todo)
+        + panelCard('Copies', kvList(x.copies.map(function (c) { return [['Copy', namePill(c.name)], ['Product', esc(c.product)], ['File', '<code>' + esc(c.file) + '</code>'], ['Added', esc(c.fresh ? 'Not committed yet' : c.since ? dayShort(c.since) : 'Not known')], ['Why it matches', esc(capital(c.why.join(', ')))]]; })), { bare: true })
+        + panelCard('Products', line(x.products.join(', ')))
+        + panelCard('Oldest', line(x.age ? capital(x.age) : 'Not known') + (since(x) ? line(since(x)) : ''));
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Status', 'Copies not recorded'], title: x.component, body: body });
+      panelShow(m, from);
+    };
+    var box = document.createElement('div'); box.className = 'cc-unrec';
+    box.innerHTML = '<h3 class="cc-mx-sys-head">Copies not recorded</h3><p class="cc-unrec-lead">Components outside the system that look like one of its own, with no decision, kept difference or request. Not counted as something to fix.</p>'
+      + '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-unrec-table"><thead><tr><th>Component</th><th>Copies</th><th>Products</th><th>Oldest</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>'
+      + UNREC.map(function (x, i) { return '<tr class="cc-row-open" tabindex="0" data-unrec-row="' + i + '"><td><strong>' + esc(x.component) + '</strong></td><td>' + x.copies.length + '</td><td>' + esc(x.products.join(', ')) + '</td><td data-sort-value="' + (x.days == null ? '' : x.days) + '">' + (x.age ? esc(capital(x.age)) : '<span class="pg-dim">Not known</span>') + (since(x) ? '<span class="pg-par-val">' + esc(since(x)) + '</span>' : '') + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>'; }).join('')
+      + '</tbody></table></div></div>';
+    td.appendChild(box);
+    var open = function (tr) { if (tr) panel(+tr.getAttribute('data-unrec-row'), tr); };
+    box.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-unrec-row]')); });
+    box.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-unrec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
+    td._openKey = function (k) { var i = UNREC.findIndex(function (x) { return key(x) === k; }); if (i >= 0) panel(i, null); return i >= 0; };
+  })();
   // Usage, after Requests: coming soon (the owner's, 3 December 2026).
   (function () {
     hr(); navLink('usage');

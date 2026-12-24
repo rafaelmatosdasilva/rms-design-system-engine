@@ -238,7 +238,7 @@
     fillTodoNos(document);
     fillA11yPage();   // the Accessibility page's rows carry the same numbers
     var link = nav.querySelector('a[href="#status"]');
-    var box = td.querySelector('.cc-todo') || td.appendChild(document.createElement('div')); box.className = 'cc-todo';
+    var box = td.querySelector('.cc-todo') || td.insertBefore(document.createElement('div'), td.querySelector('.cc-unrec')); box.className = 'cc-todo';
     // The menu's count waits for every kind, so it never changes in front of the reader.
     if (link) { var had = link.querySelector('.cc-count'); if (had) had.remove(); }   // no number in the menu: the page itself counts
     // One row a component: Figma's and the code's (found, or missing), whether the two match, whether it passes
