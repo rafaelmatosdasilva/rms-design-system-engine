@@ -291,3 +291,19 @@ export default { example: figma.code\`<Link href="#">
   const of = (figma, role) => m.props.some((p) => p.figma === figma && p.code === 'default' && p.slot && p.role === role);
   assert.ok(of('Words', 'value') && of('Note', 'value') && of('Has note', 'condition'), JSON.stringify(m.props));
 });
+
+test('a helper by its own name, a tag chosen between two and an arrow in an attribute are read', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=7-8
+// component=Tile
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const { renderProp } = figma.helpers.react;
+const wide = instance.getEnum('Wide', { True: true });
+const words = instance.getString('Words');
+const size = instance.getEnum('Size', { Large: 'lg' });
+const tag = wide ? 'WideTile' : 'Tile';
+export default { example: figma.code\`<\${tag} items={[{ id: 'a' }]} name={(item) => (item ? item.text : '')}\${renderProp('words', words)}\${renderProp('size', size)} />\` };
+`, 'Tile.figma.ts');
+  assert.equal(m.tag, 'Tile');
+  assert.deepEqual(m.props.filter((p) => p.role === 'value' && p.code).map((p) => [p.figma, p.code]), [['Words', 'words'], ['Size', 'size']]);
+});
