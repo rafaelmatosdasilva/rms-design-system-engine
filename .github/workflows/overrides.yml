@@ -43,7 +43,19 @@ jobs:
         id: open
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head overrides/security --state open --json number --jq 'length > 0')" >> "$GITHUB_OUTPUT"
+        # One that conflicts with main is made again from main, since nothing else would: Dependabot had moved a package
+        # in the same lockfile, and #1141 sat green and unmergeable while each day's run stopped at "open". GitHub works
+        # out whether it conflicts when asked, so UNKNOWN is asked again; still unknown, it waits for the next run.
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            state=$(gh pr list --repo "$GITHUB_REPOSITORY" --head overrides/security --state open --json number,mergeable --jq '.[0] // empty | "\(.number) \(.mergeable)"')
+            case "$state" in *UNKNOWN) sleep 10 ;; *) break ;; esac
+          done
+          case "$state" in
+            '') echo "open=false" >> "$GITHUB_OUTPUT" ;;
+            *CONFLICTING) { echo "open=false"; echo "again=${state%% *}"; } >> "$GITHUB_OUTPUT" ;;
+            *) echo "open=true" >> "$GITHUB_OUTPUT" ;;
+          esac
       - name: Patched versions for what no update reaches
         if: steps.open.outputs.open != 'true'
         run: node lib/override-fix.mjs fix "$RUNNER_TEMP/report.md"
@@ -52,8 +64,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN || github.token }}
           OWN_TOKEN: ${{ secrets.UPDATE_BEHIND_TOKEN != '' }}
+          AGAIN: ${{ steps.open.outputs.again }}
         run: |
-          if git diff --quiet; then echo "nothing to override"; exit 0; fi
+          if git diff --quiet; then
+            echo "nothing to override"
+            if [ -n "$AGAIN" ]; then gh pr close "$AGAIN" --repo "$GITHUB_REPOSITORY" --comment 'Nothing on main needs these overrides any more.'; fi
+            exit 0
+          fi
           title='test-tools: patched versions for what no update reaches'
           printf '%s\n\n%s\n' "$title" "$(cat "$RUNNER_TEMP/report.md")" > "$RUNNER_TEMP/pr.txt"
           node .githooks/private-check.mjs --text "$RUNNER_TEMP/pr.txt"
@@ -62,8 +79,12 @@ jobs:
           git switch -C overrides/security
           git commit -qam "$title"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" overrides/security
-          gh pr create --repo "$GITHUB_REPOSITORY" --head overrides/security --base main \
-            --title "$title" --body-file "$RUNNER_TEMP/report.md" --label 'release: patch' --label 'after: nothing'
+          if [ -n "$AGAIN" ]; then
+            gh pr edit "$AGAIN" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --head overrides/security --base main \
+              --title "$title" --body-file "$RUNNER_TEMP/report.md" --label 'release: patch' --label 'after: nothing'
+          fi
           gh pr merge overrides/security --repo "$GITHUB_REPOSITORY" --auto --squash
           if [ "$OWN_TOKEN" != true ]; then
             for w in tests.yml privacy.yml codeql.yml; do gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref overrides/security; done
