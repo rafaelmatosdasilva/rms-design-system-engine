@@ -53,3 +53,13 @@ test('one list of names: pillList and namesShown are the shared helpers', () => 
   assert.match(h, /pillList = namePills/);
   assert.doesNotMatch(h, /function pillsMore|PILLS_SHOWN = /, 'the pills helpers live once, in 00-start.js');
 });
+
+test('no look of the whole page goes by a state deep inside it', () => {
+  // A :has() on the page that reads a button's open state made every change anywhere restyle the whole page: a table was
+  // fitted to its width twenty times slower, and resizing took seconds. Such a state is a class on <html>, set as it changes.
+  const CSS = join(DIR, '..', 'css');
+  const found = readdirSync(CSS).filter((f) => f.endsWith('.css')).flatMap((f) => readFileSync(join(CSS, f), 'utf8').split('\n')
+    .map((text, i) => ({ at: `${f}:${i + 1}`, text }))
+    .filter((l) => /(^|[\s,}])(html|body|:root|\.cc-main|\.cc-layout|#cc-main)[^\s{,]*:has\([^{]*(\[aria-|\.is-open)/.test(l.text)));
+  assert.deepEqual(found.map((l) => l.at), [], 'set a class as the state changes (38-b-the-top-line.js)');
+});

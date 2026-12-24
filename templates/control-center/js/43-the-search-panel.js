@@ -75,7 +75,9 @@
   var ICON = function (h) { var a = document.querySelector('.cc-sidebar a[href="#' + h + '"] svg'); return a ? '<span class="cc-fd-ic" aria-hidden="true">' + a.outerHTML + '</span>' : ''; };
   // On a component's page the questions about it come first, then the system's
   var ideasNow = function () { var here = (window.CC_ASK._here() || []).slice(0, 4).map(function (t) { return ['components', t]; }); return here.length > 1 ? [here].concat(TRY) : TRY; };
-  var examples = function () { if (!TRY) { make(); return; } var now = ideasNow(); page = page % (now.length || 1); flag(box, 'no-ideas', !now.length); if (!now.length) return; box.querySelector('.cc-fd-more').hidden = now.length < 2; box.querySelector('.cc-finder-try .cc-fd-qs').innerHTML = now[page].map(function (x) { return '<button type="button" class="cc-fd-try">' + ICON(x[0]) + '<span class="cc-fd-t">' + esc(x[1]) + '</span></button>'; }).join(''); };
+  // Tried only once somebody goes for the panel: each is a whole answer, too much work for a page nobody asks on
+  var wanted = false, want = function () { wanted = true; if (!TRY) make(); };
+  var examples = function () { if (!TRY) { if (wanted) make(); return; } var now = ideasNow(); page = page % (now.length || 1); flag(box, 'no-ideas', !now.length); if (!now.length) return; box.querySelector('.cc-fd-more').hidden = now.length < 2; box.querySelector('.cc-finder-try .cc-fd-qs').innerHTML = now[page].map(function (x) { return '<button type="button" class="cc-fd-try">' + ICON(x[0]) + '<span class="cc-fd-t">' + esc(x[1]) + '</span></button>'; }).join(''); };
   var count = function (h) { var a = document.querySelector('.cc-sidebar a[href="#' + h + '"]'), m = a && /(\d+)/.exec(a.textContent); return m ? m[1] : '0'; };
   // One row for each kind of thing the search finds, with how many there are; a kind with none is not offered
   var KINDS = [['components', 'Components'], ['tokens', 'Tokens'], ['rules', 'Rules'], ['decisions', 'Decisions']];
@@ -84,7 +86,7 @@
     box.querySelector('.cc-fd-go').innerHTML = KINDS.map(function (k) { var n = howMany(k[0]); return n ? '<a class="cc-btn" href="#' + (k[0] === 'decisions' ? 'history?show=decisions' : k[0]) + '">' + ICON(k[0]) + '<span class="cc-fd-t">' + k[1] + '</span><span class="cc-count"><span class="cc-hidden-text"> (</span>' + n + '<span class="cc-hidden-text">)</span></span></a>' : ''; }).join('');
     examples();
   };
-  var open = function () { page = 0;
+  var open = function () { page = 0; wanted = true;
     talking = false; if (asked) { asked = ''; input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); }
     var nav = document.body.classList.contains('cc-nav-open');
     if (nav) { var c = document.querySelector('.cc-nav-close'); if (c) c.click(); }
@@ -109,7 +111,8 @@
     if (!on()) open(); from = -1; setTimeout(function () { from = -1; toTalk(); seen(); }, 0); setTimeout(function () { from = -1; pairs(); fit(); seen(); }, 80); return true; };
   var ask = function (t) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); window.CC_ASK.ask(t); };
   var build = function () {
-    setTimeout(function () { if (!TRY) make(); }, 1500);   // found while nothing else is going on, so they are there when it opens
+    // Ready by the time it opens: found from when the pointer or the focus reaches what opens it
+    ['pointerover', 'focusin'].forEach(function (n) { document.addEventListener(n, function (e) { if (!wanted && e.target.closest && e.target.closest('.cc-fd-rail, #cc-menu')) want(); }, { passive: true }); });
     q = document.getElementById('cc-search'); input = q.querySelector('input'); side = document.querySelector('.cc-sidebar');
     box = document.createElement('section'); box.className = 'cc-finder'; box.setAttribute('aria-label', 'Search'); box.inert = true;
     new MutationObserver(function () { arrows(); follow(); }).observe(box, { childList: true, subtree: true });

@@ -70,8 +70,9 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 @media (max-width: 1100px) {
   .cc-main .cc-section > h2 > .cc-section-actions:not(#cc-none):not(#cc-none-2) { order: 2; margin-left: 0; }
 }
-/* A menu open in the title raises the title: the theme beside it rises too, never covered */
-.cc-main:has(.cc-section > h2 [aria-expanded="true"]:not(.cc-about-btn)) .cc-controlbar:not(#cc-none):not(#cc-none-2) { z-index: 42; }
+/* A menu open in the title raises the title: the theme beside it rises too, never covered. A class, not :has() on the
+   page: that one made every change anywhere restyle the whole page, a table fitted to its width twenty times slower */
+.cc-top-menu .cc-controlbar:not(#cc-none):not(#cc-none-2) { z-index: 42; }
 /* A row under the pointer shows its arrow's own hover, box and all, in every table and list: the arrow is what a click on the row does. Never while another button in the row is the one under the pointer */
 tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon:not(:last-child):hover)) > td > .cc-cell-acts > .cc-btn--icon:last-child:not(#cc-none):not(#cc-none-2), .cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-finder :is(.cc-results > a, .cc-fd-try):is(:hover, :focus-visible) .cc-fd-row-go > .cc-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: var(--cc-switch-hover); color: var(--cc-text); }
 /* One gap, 40px beside the menu and 32px on a narrow window, from what is drawn to what is drawn: the page's top and its label, the title and what follows it, the cards, the filters and the table's head */

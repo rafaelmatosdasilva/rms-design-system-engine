@@ -251,7 +251,7 @@
 /* The zoom stays over the timeline: with the info panel beside the page it moves in with the page */
 .tl-float { transition: right var(--cc-overlay-out); }
 @media (min-width: 1101px) {
-  html:has(.cc-about-dock.is-open) .tl-float { right: calc(var(--cc-about-w) + var(--cc-main-pad, 16px)); transition: right var(--cc-overlay-in); }
+  .cc-about-on .tl-float { right: calc(var(--cc-about-w) + var(--cc-main-pad, 16px)); transition: right var(--cc-overlay-in); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tl-float { transition: none !important; }

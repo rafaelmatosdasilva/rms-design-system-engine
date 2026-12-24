@@ -167,7 +167,7 @@
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1101px)') : { matches: true, addEventListener: function () {} };
   var CLOSE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   var dock = null, dockSec = null;
-  var pressed = function () { Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
+  var pressed = function () { document.documentElement.classList.toggle('cc-about-on', !!(dock && dock.classList.contains('is-open'))); Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
   var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; var had = dock.contains(document.activeElement), from = dockSec; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed();
     // The Info button was gone while the panel was open: focus goes back to it, the page left where it was
     if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (ib) ib.focus({ preventScroll: true }); } };

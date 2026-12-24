@@ -57,12 +57,14 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history tr[data-chip="intent"]')`, { attempts: 200 }), true, 'History has its rows');
     // One table, a row each: its date and time, its source, what it did, what it affects, who did it.
+    // What was done is said again inside What only where its own column finds no room, which goes by the machine's fonts: left out here.
+    await run(`document.head.insertAdjacentHTML('beforeend', '<style>.tl-both { display: none !important; }</style>')`);
     assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'What', 'Affects', 'Author', 'Open']);
     const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(rows.length, 2);
     assert.match(rows[0][0], /^3[01] Oct, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort)');
-    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Updated', 'Updated Committed in c2d4e6f8 2 pages changed Also changed: 1 page Saving', 'button', 'Quokka · pushed by Wombat', '']);
-    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Updated', 'Updated Committed in b0b1b2b3 1 file changed, none of them a page', 'The whole system', '', '']);
+    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Updated', 'Committed in c2d4e6f8 2 pages changed Also changed: 1 page Saving', 'button', 'Quokka · pushed by Wombat', '']);
+    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Updated', 'Committed in b0b1b2b3 1 file changed, none of them a page', 'The whole system', '', '']);
     assert.equal(await run(`document.querySelectorAll('#history .pg-par-card').length`), 1, 'one table, never a card per change, in the card every table of the guide has');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href^="https://github.com/acme/guidelines/commit/"]') !== null`), true, 'its commit linked');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
