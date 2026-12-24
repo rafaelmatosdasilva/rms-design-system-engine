@@ -1,0 +1,153 @@
+# A proof, never merged: the first try at setting WSL up is cut short, and the second has to carry the job.
+name: WSL second try proof
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  cut-midway:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The distribution only: asking the action for packages ran apt against Ubuntu's archive on every run, and on
+      # 29 November 2026 that archive could not be reached twice in two minutes, before any step of ours had run.
+      # It takes 30 to 45 seconds. On 23 and 24 December 2026 it never ended, and the job's 20 minutes ran out before a
+      # step of ours had run. So it has five minutes, and one more try in the same job when the first does not succeed.
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        id: wsl
+        timeout-minutes: 0.25
+        continue-on-error: true
+        with:
+          distribution: Ubuntu-24.04
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        if: steps.wsl.outcome != 'success'
+        timeout-minutes: 5
+        with:
+          distribution: Ubuntu-24.04
+      # What the steps below need. Ubuntu's WSL image already carries all four, so apt is asked only for one missing, from
+      # the Azure mirror these runners sit beside, and again when a fetch fails.
+      - name: What the steps below need
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          missing=
+          for c in curl git xz update-ca-certificates; do command -v "$c" >/dev/null || missing=1; done
+          if [ -z "$missing" ]; then echo "curl, git, xz and the certificates are in the image"; exit 0; fi
+          sed -i 's#http://\(archive\|security\)\.ubuntu\.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
+          for i in 1 2 3; do
+            apt-get -o Acquire::Retries=5 update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl git xz-utils && exit 0
+            sleep $((i * 20))
+          done
+          exit 1
+      # Node from nodejs.org, checked against the checksums it publishes: the distribution's own is older than the engine needs.
+      # The newest 22.x, as every other job's setup-node takes it, so WSL is proven on the Node people install and no pin
+      # written here falls behind.
+      - name: Node in WSL
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          base=https://nodejs.org/dist/latest-v22.x
+          cd /tmp
+          curl -fsSL --retry 5 --retry-all-errors "$base/SHASUMS256.txt" -o SHASUMS256.txt
+          f=$(grep -oE 'node-v22\.[0-9]+\.[0-9]+-linux-x64\.tar\.xz$' SHASUMS256.txt)
+          curl -fsSLO --retry 5 --retry-all-errors "$base/$f"
+          grep " $f\$" SHASUMS256.txt | sha256sum -c -
+          mkdir -p ~/.node && tar -xJf "$f" -C ~/.node --strip-components=1
+          ~/.node/bin/node --version
+      - name: Install from install.sh
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.node/bin:$HOME/.local/bin:$PATH"
+          git config --global --add safe.directory "$PWD"
+          git branch -f ci-install HEAD
+          RMS_DSE_REPO="file://$PWD" RMS_DSE_REF=ci-install bash install.sh
+          test -x ~/.local/bin/rms-design-system-engine || { echo "::error::the terminal command was not written"; exit 1; }
+          test -e ~/.claude/commands/rms-design-system-engine.md || { echo "::error::the guide is not where Claude Code finds it"; exit 1; }
+      - name: The terminal command routes a request, the MCP server answers and a hook reads a tool call
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.node/bin:$HOME/.local/bin:$PATH"
+          engine=~/.claude/skills/rms-design-system-engine
+          mkdir -p /tmp/a-project && cd /tmp/a-project
+          out=$(rms-design-system-engine --route "check the button" 2>&1); echo "$out"
+          echo "$out" | grep -q 'ROUTE: ' || { echo "::error::the command did not route the request"; exit 1; }
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
+          answer=$( (echo "$init"; sleep 5) | timeout 30 node "$engine/mcp.mjs" | head -1 || true); echo "${answer:0:200}"
+          echo "$answer" | grep -q '"serverInfo"' || { echo "::error::the MCP server gave no answer"; exit 1; }
+          echo '{"tool_name":"Read","tool_input":{"file_path":"x"}}' | node "$engine/guard.mjs"
+
+  never-ends:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The distribution only: asking the action for packages ran apt against Ubuntu's archive on every run, and on
+      # 29 November 2026 that archive could not be reached twice in two minutes, before any step of ours had run.
+      # It takes 30 to 45 seconds. On 23 and 24 December 2026 it never ended, and the job's 20 minutes ran out before a
+      # step of ours had run. So it has five minutes, and one more try in the same job when the first does not succeed.
+      - name: A first try that never ends
+        id: wsl
+        timeout-minutes: 1
+        continue-on-error: true
+        shell: pwsh
+        run: Start-Sleep -Seconds 900
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        if: steps.wsl.outcome != 'success'
+        timeout-minutes: 5
+        with:
+          distribution: Ubuntu-24.04
+      # What the steps below need. Ubuntu's WSL image already carries all four, so apt is asked only for one missing, from
+      # the Azure mirror these runners sit beside, and again when a fetch fails.
+      - name: What the steps below need
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          missing=
+          for c in curl git xz update-ca-certificates; do command -v "$c" >/dev/null || missing=1; done
+          if [ -z "$missing" ]; then echo "curl, git, xz and the certificates are in the image"; exit 0; fi
+          sed -i 's#http://\(archive\|security\)\.ubuntu\.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
+          for i in 1 2 3; do
+            apt-get -o Acquire::Retries=5 update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl git xz-utils && exit 0
+            sleep $((i * 20))
+          done
+          exit 1
+      # Node from nodejs.org, checked against the checksums it publishes: the distribution's own is older than the engine needs.
+      # The newest 22.x, as every other job's setup-node takes it, so WSL is proven on the Node people install and no pin
+      # written here falls behind.
+      - name: Node in WSL
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          base=https://nodejs.org/dist/latest-v22.x
+          cd /tmp
+          curl -fsSL --retry 5 --retry-all-errors "$base/SHASUMS256.txt" -o SHASUMS256.txt
+          f=$(grep -oE 'node-v22\.[0-9]+\.[0-9]+-linux-x64\.tar\.xz$' SHASUMS256.txt)
+          curl -fsSLO --retry 5 --retry-all-errors "$base/$f"
+          grep " $f\$" SHASUMS256.txt | sha256sum -c -
+          mkdir -p ~/.node && tar -xJf "$f" -C ~/.node --strip-components=1
+          ~/.node/bin/node --version
+      - name: Install from install.sh
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.node/bin:$HOME/.local/bin:$PATH"
+          git config --global --add safe.directory "$PWD"
+          git branch -f ci-install HEAD
+          RMS_DSE_REPO="file://$PWD" RMS_DSE_REF=ci-install bash install.sh
+          test -x ~/.local/bin/rms-design-system-engine || { echo "::error::the terminal command was not written"; exit 1; }
+          test -e ~/.claude/commands/rms-design-system-engine.md || { echo "::error::the guide is not where Claude Code finds it"; exit 1; }
+      - name: The terminal command routes a request, the MCP server answers and a hook reads a tool call
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.node/bin:$HOME/.local/bin:$PATH"
+          engine=~/.claude/skills/rms-design-system-engine
+          mkdir -p /tmp/a-project && cd /tmp/a-project
+          out=$(rms-design-system-engine --route "check the button" 2>&1); echo "$out"
+          echo "$out" | grep -q 'ROUTE: ' || { echo "::error::the command did not route the request"; exit 1; }
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
+          answer=$( (echo "$init"; sleep 5) | timeout 30 node "$engine/mcp.mjs" | head -1 || true); echo "${answer:0:200}"
+          echo "$answer" | grep -q '"serverInfo"' || { echo "::error::the MCP server gave no answer"; exit 1; }
+          echo '{"tool_name":"Read","tool_input":{"file_path":"x"}}' | node "$engine/guard.mjs"
