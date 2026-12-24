@@ -248,7 +248,7 @@ test('in a built control center: Ask is in the search, and answers what people a
       await ev(`document.querySelector('#cc-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
       assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-lead')`, { attempts: 100 }), 'the panel opens with its answer');
       const panel = await ev(`(() => { const p = document.querySelector('.cc-ask.is-open'); return { title: p.querySelector('#cc-ask-title').textContent, lead: p.querySelector('.cc-ask-a .cc-ask-lead').textContent, when: (p.querySelector('.cc-ask-a .cc-ask-when') || {}).textContent || '', note: p.querySelector('.cc-ask-note').textContent }; })()`);
-      assert.match(panel.title, /^Ask Design system Beta$/);
+      assert.match(panel.title, /^Ask Design system$/);
       assert.match(panel.lead, /\b3 components\b/, 'the answer, from the page\'s own data');
       assert.match(panel.when, /^Latest check: /, 'a data answer says when the data was read');
       assert.match(panel.note, /Nothing you ask leaves your computer/);

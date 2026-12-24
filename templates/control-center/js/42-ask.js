@@ -5127,7 +5127,7 @@
       '<div class="cc-comp-panel-box" role="dialog" aria-modal="true" aria-labelledby="cc-ask-title" tabindex="-1">' +
       '<div class="cc-panel-back" data-ask-close><button type="button" class="cc-btn--text cc-comp-panel-close" data-ask-close aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg><span class="cc-panel-back-to">Back</span></button></div>' +
       '<div class="cc-tk-detail cc-row-detail cc-ask-shell">' +
-      '<header class="cc-panel-head"><h2 id="cc-ask-title">Ask ' + esc(SYS) + ' <span class="cc-status cc-status--beta">Beta</span></h2></header>' +
+      '<header class="cc-panel-head"><h2 id="cc-ask-title">Ask ' + esc(SYS) + '</h2></header>' +
       '<div class="cc-panel-body cc-ask-log" aria-live="polite"></div>' +
       '<footer class="cc-ask-foot"><form class="cc-ask-form"><input class="cc-input" type="text" placeholder="Ask a follow-up" aria-label="Your question" autocomplete="off">' +
       '<button type="submit" class="cc-btn cc-btn--fill cc-ask-send" aria-label="Ask">' + ICON_SEND + '</button></form>' +
