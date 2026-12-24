@@ -599,7 +599,7 @@ test('in a built control center: Ask is in the search, and answers what people a
         storybookDocs: { examples: [{ name: 'WithPaintedHull', args: { afloat: true } }], differs: [] } });
       const SAID = { ...FJORD, components: [...FJORD.components, box], askWords: { driftBox: ['wobbler', 'float pane'] } };
       await load(); await ev(`(() => { window.CC_DATA = ${asCode(SAID)}; })()`);
-      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${JSON.stringify(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
+      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
       assert.match(await say('what props does the wobbler take?'), /afloat/, 'a word the team says is the component');
       assert.match(await say('what props does the float pane take?'), /afloat/, 'and so are two');
       assert.doesNotMatch(await say('what props does the wobblerette take?'), /afloat/, 'never inside a longer word');
