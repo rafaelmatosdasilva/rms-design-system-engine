@@ -84,6 +84,7 @@ A use is followed to the component it really is, never taken from the tag's name
 
 - **A tag no import names** (one registered once for the whole app) is counted by its name, as before.
 - **A use that cannot be followed** (a package not installed, an import that leads to no file, a component passed in from outside) is listed under `livesIn.unfollowed` with why. It is still counted by its name, so a gap never reads as no use.
+- **A file that could not be read at all** is not a use: see below.
 - **What it is made of.** `livesIn.holds` lists the system's components this one places, and `livesIn.inside` the ones that place it. Both are read from its own code the same way: by its tags and its imports, with a template in its own file. A browser's own `<button>`, a comment, a string or a name that only begins the same never counts.
 - **Through its own pieces.** A file the component places that is not one of the system's components is followed too: what that piece places, the component is made of.
 - **Picked when it runs.** Some components pick what they place by name (a button type, an icon). The ones seen in its drawing are listed, and `livesIn.holdsUnread` says that the rest is only known when it runs.
@@ -91,6 +92,26 @@ A use is followed to the component it really is, never taken from the tag's name
 - **When its code cannot be read whole** (a template that is not there, an import that leads to no file), `livesIn.holdsUnread` says why, so a short list never reads as a complete one.
 - **One answer everywhere.** The control center, the text it publishes, Ask, the contracts, the catalog, `--query` and the MCP server all give this one.
 - **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
+
+#### The files behind the count
+
+A count is only as good as the files behind it. Every full run says how many of each product's files were read and how many were not, in the terminal, in `summary.md` and on the product's panel in the control center. A file counts when it can use a component. Tests, stories, prototypes, builds and installed packages are left out on purpose.
+
+A file is not read when none of the imports it draws with could be followed, or when it is written in a way the engine does not read. Those files are grouped by cause, each with what fixes it:
+
+| Cause | What fixes it |
+| --- | --- |
+| A path alias the settings lack | Add it to `paths` in the product's `tsconfig.json`, or to `resolve.alias` in its Vite config |
+| A package not installed | Install the product's packages |
+| An import that leads to no file | Correct the import, or make the file |
+| A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
+| A file that cannot be opened | Let whoever runs the engine open it |
+| Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files in all, 4000 by default) in `ds-config.json` |
+
+- **The same for React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
+- **One use, or a whole file.** A use that could not be followed in a file otherwise read stays under `livesIn.unfollowed`, and its file counts as read.
+- **For an agent.** `contracts/catalog.json` carries the same as `filesRead`, and `--query` says it under where a component lives.
+- **To make it stop a run.** `unreadFilesStrict: true` in `ds-config.json` fails a full run while any file goes unread. Off by default.
 
 ### Contracts of components that are gone
 
