@@ -1811,6 +1811,24 @@
     if (names.some(function (n) { return shown.indexOf(n.toLowerCase()) >= 0; })) return '';
     return shape(prose(shortlist(names)));
   }
+  // What nothing approved says of a component, as the lines a question about it would need. Worked out from the team's own
+  // files on their own page: what people ask is never read for it.
+  var GAPSQ = /\b(what|which|any|anything)\b.*\b(missing|lacks?|lacking|incomplete|undocumented|gaps?)\b.*\b(docs?|documentation|guidance|guidelines?|documented|written)\b|\b(docs?|documentation|guidance|guidelines?)\b.*\b(missing|lacks?|lacking|incomplete|gaps?)\b|\b(missing|lacking|incomplete)\b.*\b(docs?|documentation|guidance|guidelines?)\b|\bwhat (should|can|could|do) (we|i) (document|write)( (about|for) \S+)?( next| first| down)?\W*$|\b(better|more|improve)\b.*\banswers?\b|\banswers? better\b/i;
+  function gapsOf(c) {
+    var g = guideOf(c), PT = LANG === 'pt', out = [], rules = [].concat(g.rules, g.mistakes).map(function (t) { return typeof t === 'string' ? t : (t && (t.text || t.rule)) || ''; }), pd = c.propDocs;
+    if (!g.purpose && !g.whenToUse.length) out.push(PT ? 'para que serve' : 'what it is for');
+    if (!g.whenNotToUse.length && !rules.some(function (t) { return /\b(do not|don.t|never|avoid)\b/i.test(t); })) out.push(PT ? 'quando não o usar' : 'when not to use it');
+    if (!g.limitations.length && !g.whenNotToUse.concat(rules).some(function (t) { return /\b(at most|at least|no more than|more than|maximum|minimum|up to|only)\b|\d/i.test(typeof t === 'string' ? t : (t && (t.text || t.rule)) || ''); })) out.push(PT ? 'os seus limites' : 'its limits');
+    var left = pd && pd.total > pd.described ? pd.total - pd.described : 0; if (left) out.push(PT ? left + (left === 1 ? ' prop sem descrição' : ' props sem descrição') : left + (left === 1 ? ' prop with no description' : ' props with no description'));
+    return out;
+  }
+  function gapsAnswer(names) {
+    var PT = LANG === 'pt', used = Object.create(null); (D.components || []).forEach(function (c) { (c.uses || []).forEach(function (u) { used[u] = (used[u] || 0) + 1; }); }); (D.productList || []).forEach(function (p) { (p.components || []).forEach(function (x) { var n = x.name || x; used[n] = (used[n] || 0) + (x.places || 1); }); });
+    var all = (D.components || []).filter(function (c) { return !names.length || names.indexOf(c.name) >= 0; }).map(function (c) { return { c: c, g: gapsOf(c) }; }).filter(function (x) { return x.g.length; }).sort(function (a, b) { return (used[b.c.name] || 0) - (used[a.c.name] || 0) || b.g.length - a.g.length; }), row = function (x) { return '<dt>' + pillLink(x.c.name) + '</dt><dd>' + esc(x.g.join(', ').replace(/^./, function (m) { return m.toUpperCase(); })) + '.</dd>'; };
+    if (!all.length) return '<p class="cc-ask-lead">' + (names.length === 1 ? (PT ? 'Nada em falta em ' : 'Nothing is missing on ') + pillLink(names[0]) : PT ? 'Nada em falta: cada componente diz para que serve, quando não o usar e os seus limites' : 'Nothing is missing: every component says what it is for, when not to use it and its limits') + '.</p>';
+    var n = all.length, lead = names.length === 1 ? (PT ? 'O que falta escrever sobre ' : 'What is not written about ') + pillLink(names[0]) + ':' : (PT ? n + (n === 1 ? ' componente tem' : ' componentes têm') + ' algo por escrever.' : n + (n === 1 ? ' component has' : ' components have') + ' something left to write.') + (n > 8 ? (PT ? ' Os mais usados primeiro:' : ' The most used first:') : '');
+    return '<p class="cc-ask-lead">' + lead + '</p><dl class="cc-ask-kv cc-ask-key">' + all.slice(0, 8).map(row).join('') + '</dl>';
+  }
   // Words that let a question be about the engine and what it checks, with none of its own names said
   var ENGINEWORD = /\b(figma|wcag|a11y|accessib\w*|checks?|checked|checking|tests?|tested|testing|verif\w*|measur\w*|compar\w*|browsers?|findings?|issues?|control cent(er|re)|dashboard|(my|our|your|the|source|product) code|codebase|repo\w*|github|gitlab|npm|package|ai|privacy|data)\b/;
   // The question says the part of a name that belongs to another component of the same family ("primary button", met by a rule of the secondary one)
@@ -1926,6 +1944,8 @@
   }
   function reckoned(q) {
     var PTr = LANG === 'pt', named1 = namedIn(q), code1 = function (t) { return '<code>' + esc(t) + '</code>'; }, prod = (D.productList || []).filter(function (p) { return p.name && plainTok(q).indexOf(plainTok(p.name).trim()) >= 0; })[0];
+    // What the documentation lacks for a question to be answered from it
+    if (GAPSQ.test(q) && !/\b(engine|motor|figma|code|token\w*)\b/i.test(q)) { var gp = gapsAnswer(named1); if (gp) return gp; }
     // How many places a product uses one component in
     if (prod && named1.length === 1 && /\bhow (many|often)\b/i.test(q)) { var pc = (prod.components || []).filter(function (x) { return x.name === named1[0]; })[0]; if (pc && pc.places) return '<p class="cc-ask-lead">' + esc(prod.name) + (PTr ? ' usa ' : ' uses ') + pillLink(named1[0]) + (PTr ? ' em ' : ' in ') + pc.places + (PTr ? (pc.places === 1 ? ' sítio.' : ' sítios.') : pc.places === 1 ? ' place.' : ' places.') + '</p>'; }
     // What a change to a component reaches is what uses it
