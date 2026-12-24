@@ -594,6 +594,29 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.match(got.gaps, /reedTile/, 'one with only a draft still has its lines to write');
       assert.equal(got.unknown, false); assert.equal(got.empty, 0);
     });
+    await t.test('nothing approved is written and what was found speaks of something else: it is never told as the answer', async () => {
+      const buoy = tile('buoyMark', undefined, { description: 'A marker that floats on the water.', api: { file: 'buoyMark.js', tag: 'buoyMark', props: [{ name: 'tint', type: 'string', required: false, description: 'Paints the marker.' }], events: [], slots: [] } });
+      const ruledBuoy = tile('ruledBuoy', { sections: [{ key: 'whenToUse', text: ['Use it to mark a safe channel.'] }] });
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode({ ...FJORD, components: [...FJORD.components, buoy, ruledBuoy] })}; })()`);
+      const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready(); return JSON.stringify(['how do I anchor a rope to the buoyMark on a windy evening?', 'what is buoyMark for?', 'what does tint do on buoyMark?', 'what is ruledBuoy for?'].map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { sure: !d.querySelector('.cc-ask-short, .cc-ask-none'), text: d.textContent.replace(/\\s+/g, ' ') }; })); })()`));
+      assert.equal(got[0].sure, false, 'not told as the answer: ' + got[0].text);
+      const parts = await ev(`(() => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('which components is buoyMark built from?'); return d.textContent; })()`); assert.match(parts, /built from/, parts);
+      assert.ok(got[1].sure && /floats on the water/.test(got[1].text), 'what it is for is its description: ' + got[1].text);
+      assert.ok(got[2].sure && /Paints the marker/.test(got[2].text), got[2].text);
+      assert.ok(got[3].sure && /safe channel/.test(got[3].text), got[3].text);
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    });
+    await t.test('what changed since the check before: new, gone and changed, for all or for one component, or that there is none yet', async () => {
+      const row = (component, plain) => ({ component, check: 'Token values', plain });
+      const sinceLast = { from: '2026-12-01T09:00:00Z', at: '2026-12-20T09:00:00Z', n: { added: 2, gone: 1, changed: 0 }, added: [row('pebbleTile', 'The border is 2px in the code.'), row('reedTile', 'The gap is 9px in the code.')], gone: [row('pebbleTile', 'The height was 31px in the code.')], changed: [] };
+      const ask = async (data, q) => { await load(); await ev(`(() => { window.CC_DATA = ${asCode(data)}; })()`); return ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`); };
+      const all = await ask({ ...CONTRACTED, sinceLast }, 'what changed since the last check?');
+      for (const said of ['border is 2px', 'gap is 9px', 'height was 31px']) assert.ok(all.includes(said), `${said}: ${all}`);
+      const one = await ask({ ...CONTRACTED, sinceLast }, 'what is new on reedTile since the last audit?'); assert.match(one, /gap is 9px/); assert.doesNotMatch(one, /border is 2px|31px/);
+      assert.match(await ask({ ...CONTRACTED, sinceLast }, 'o que mudou desde a última verificação?'), /gap is 9px/);
+      assert.doesNotMatch(await ask(CONTRACTED, 'what changed since the last check?'), /undefined|\d+ new/);
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    });
     await t.test('the team\'s own words, a slot\'s and an event\'s own words, and what an example shows', async () => {
       const box = tile('driftBox', undefined, { description: 'A box that floats over the page.', api: { file: 'driftBox.js', tag: 'driftBox', props: [{ name: 'afloat', type: 'boolean', required: false }], events: ['drifted'], slots: ['keel'], says: { slots: { keel: 'The buttons along the lower edge.' }, events: { drifted: 'Sent once it has stopped moving.' } } },
         storybookDocs: { examples: [{ name: 'WithPaintedHull', args: { afloat: true } }], differs: [] } });
