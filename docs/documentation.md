@@ -519,6 +519,22 @@ An agent that sees `Size="M"` and `Icon="true"` in a contract will put both on o
 
 Each pair says where it was read, and your team's word comes first. The pair goes everywhere an agent looks: under the component in `llms.txt`, in its `--query` answer, in `--check-ui` and in the edit check, which names the pair in the code's own prop names (Vue, React, Angular and Web Components alike). In the control center, the Playground greys out an option that would make the pair.
 
+### What to write instead
+
+When a release takes an option away, your team can write what replaces it, once, in `contract.authored.json` under the component:
+
+```json
+"replacements": [
+  { "from": { "variant": "outline", "size": "xs" }, "to": { "look": "quiet" }, "why": "the small outline was too faint" }
+]
+```
+
+- **`from`** is the combination a product has today. `"*"` stands for any value.
+- **`to`** is what to write in its place, and **`why`** is optional.
+- A `from` with two options or more matches only the uses that set all of them.
+
+The contract carries them as `replacements`. A product behind the release is then told only about the combinations it uses that still have no answer (see [Products](collaboration.md#products)).
+
 ### What a contract leaves open
 
 A contract is finished when two people building from it, each on their own, would end with the same component. Wherever it says nothing, each of them decides, and so does an agent. The engine lists those places in the contract as `leftOpen`, read from what the contract and the code say. Nobody is asked anything.
