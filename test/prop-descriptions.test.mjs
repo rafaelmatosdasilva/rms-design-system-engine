@@ -242,6 +242,9 @@ test('control center: the Documentation area lists the props that say nothing an
   const html = readPage(join(dir, OUT, 'control-center', 'index.html'));
   const data = JSON.parse(/<script[^>]*\bid="cc-data"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
   const tile = data.components.find((x) => x.name === 'cardTile').propDocs;
+  // What a contract says of a prop reaches the page, and a draft nobody approved does not
+  const drafted = data.components.find((x) => x.propDocs === tile), told = drafted.api.props.filter((p) => p.description).map((p) => p.name);
+  assert.ok(told.length > 0, 'a described prop carries its description'); assert.ok(!told.includes('size'), told.join());
   assert.equal(tile.described + tile.missing.length, tile.total);
   assert.deepEqual(tile.missing.find((x) => x.prop === 'size'), { prop: 'size', figma: 'Size', where: 'src/components/CardTile.vue:7', draft: 'Size of the card tile, as text. Figma draws s or m. Default m. Set in 2 of its 3 uses (m, s).', inPatch: true });
   assert.equal(tile.apply, 'Apply the drafted prop descriptions: git apply .design-system-engine-out/handback/prop-descriptions.diff');

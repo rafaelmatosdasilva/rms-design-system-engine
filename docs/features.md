@@ -27,7 +27,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
 | [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Ready to use |
-| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Early development |
+| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Ready to use |
 
 ### Creation
 
@@ -337,7 +337,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
 - Saved in your own docs as decision records, one file each, replaced by a newer one and never edited.
-- A Decisions page, and a Decisions area on each component: each decision in one plain sentence, what it affects, its kind, when and who, with what was ruled out leading its card.
+- Every decision in Activity, and in each component's own Activity: each decision in one plain sentence, what it affects, its kind, when and who, with what was ruled out leading its card.
 - The reason shown beside the prop, token or rule it is about.
 - An option already ruled out shows its decision before anyone asks for it again, and is found the moment it comes back in Figma or the code.
 - Agents read every decision before they build.
@@ -353,7 +353,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
-| `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, on the Decisions page and in History, and given to agents |
+| `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, in Activity, and given to agents |
 | `/rms-design-system-engine find the reasons we never wrote down, in the history` | Every reason somebody wrote in a commit, a pull request, a Figma comment or a named Figma version, with what it is about and who wrote it, each for you to accept as a decision |
 
 ## Publish a living control center
@@ -412,15 +412,25 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 ## Ask your system in plain language
 
-**Early development** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
+**Ready to use** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
 
-*Today: it answers from what the control center holds and from the engine's own docs. A question neither answers, it says so rather than guess.*
+*Today: it answers from what the control center holds and from the engine's own docs. Its answers are as good as what your system documents, and a question worded in an unusual way can still be misread. When it is not certain, it says so.*
 
 - Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
 - Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history, whether it is being retired and what replaces it, and the products and components that use it, from the control center's own data.
 - The team's written guidance, whole: each component's page and contract, and the pages of no one component (how to write, loading, colours, templates), each line told with the page it stands on. Drafts are left out.
+- What a component and each of its props is for in your code's own words, where no guidance is written yet, said as a description and never as guidance.
 - Offers up to four questions while you type, made from what is recorded about the component you name, so each one has an answer.
 - When it is not certain, it says so and shows the two to four nearest facts it holds, each with the component it is about, instead of one answer that may be wrong.
+- Offers components with their picture when several could fit a need, so the right one is seen at once.
+- Says no when a written rule settles it, with the rule under it.
+- Keeps the component of the question before, so "which tokens does it use?" needs no name, and on a component's own page the empty search already offers its questions.
+- Says what your documentation lacks for each component: what it is for, when not to use it, its limits, props with no description. Worked out from your own files, never from what people ask.
+- Knows what a slot and an event are for, in your code's own words (`@slot`, `@event`, a custom elements manifest), and reads the examples in your stories.
+- Learns your team's words for a component: list them once, and "wobbler" finds the component you call that. See [Your team's words](setup.md#your-teams-words-for-a-component).
+- Remembers the suggestion you picked and answers the same question with it next time, in your browser only. One click undoes it.
+- Tests itself: `--ask --check` asks it questions made from your own data and lists the ones it gets wrong.
+- Gives the same answers in a terminal, with `--ask "<question>"`, and to an agent, with the MCP server's `ask` tool, both read from the control center already built.
 - Offers up to two other questions beside an answer that chooses a component, so the right one is a click away when the first is not what you meant.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
 - Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
@@ -434,7 +444,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 *Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
 
-- Opens from the control center's Theme choice, as **Create new theme…**, beside the system's own themes.
+- Opens from the control center's Theme choice, as **Manage themes**, under the system's own themes.
 - Sets the colours, the font, the corners, the spacing, the borders and the shadows, with the screen on the right taking each change live.
 - Previews every system on a specimen of its own components, as your code renders them, each checked against the catalog so nothing is invented.
 - Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).
@@ -446,7 +456,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
-| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Create new theme… in its Theme choice |
+| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Manage themes in its Theme choice |
 
 ## Turn Figma into code
 

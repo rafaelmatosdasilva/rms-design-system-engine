@@ -442,6 +442,7 @@
   // Each item of the menu with the page's own mark before it: one for each page of the system and each foundation, one
   // shared by every component. Drawn with lines in the text's colour, never one of the system's icons.
   var NAV_MARK = {
+    'personality': '<circle cx="8" cy="8" r="6.25"/><path d="M8 3.6l3.4 3.1-1.2 4.6-4.6-.6L4.4 6.2z"/>', 'voice': '<path d="M2.5 1.75h11v9.5H7.75l-3 2.75v-2.75H2.5z"/><path d="M5.25 5.5v2M8 5v3M10.75 5.5v2"/>',
     'identity': '<path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.3-.8.8-1.5-.5-.8 0-1.7 1-1.7h1.5a3 3 0 0 0 3-3c0-3.4-2.8-6.2-6.3-6.2z"/><circle cx="4.8" cy="7.2" r=".7"/><circle cx="7.6" cy="4.6" r=".7"/><circle cx="10.8" cy="6.2" r=".7"/>',   // a painter's palette
     // A signpost: which way the team went, and the way it did not. Its two signs are one shape, mirrored (the owner's,
     // 30 November 2026).
@@ -450,7 +451,7 @@
     index: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
     health: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',   // a pulse in a square: the system's health
     status: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M4 8.5h1.75l1-2.25 1.75 4 1-1.75H12"/>',
-    history: '<circle cx="8" cy="8" r="6"/><path d="M8 4.7V8l2.1 1.3"/>',   // a clock: what changed, and when (the Activity area's mark gave it, the owner's, 3 December 2026)
+    'history': '<circle cx="3.75" cy="4.5" r="1.75"/><circle cx="3.75" cy="11.5" r="1.75"/><path d="M7.5 4.5h6M7.5 8h4M7.5 11.5h6"/>',   // a clock: what changed, and when (the Activity area's mark gave it, the owner's, 3 December 2026)
     documentation: '<rect x="2.5" y="2.25" width="11" height="11.5" rx="1.25"/><path d="M5.75 2.25V1.75h4.5v.5"/><path d="M5.25 6.75h5.5M5.25 9.75h3.25"/>',   // a clipboard of what is written
     colors: '<circle cx="8" cy="8" r="6"/><path d="M8 2v12M2.8 5h10.4M2.8 11h10.4"/>',
     typography: '<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',
@@ -525,23 +526,24 @@
   // foundations, not areas of their own); Activity; Adoption. Each component's and each template's page is listed by
   // Components and Templates, never here. An address stays as it was when a page moves. Adding, moving or
   // renaming a page is a change to this table, and test/control-center-pages-table.test.mjs holds the parts to it.
-  var MENU_AREAS = [['audit', 'Audit'], ['foundations', 'Foundations'], ['activity', 'Activity'], ['adoption', 'Adoption']];
+  var MENU_AREAS = [['audit', 'Governance'], ['brand', 'Brand'], ['foundations', 'Foundations'], ['adoption', 'Adoption']];
   var MENU_PAGES = [
     { id: 'index', label: 'index', area: 'audit', menu: false, when: 'always: the page every card starts from, off the menu, since the page opens on Status' },
     { id: 'status', label: 'status', area: 'audit', when: 'always' },
     { id: 'rules', label: 'rules', area: 'audit', when: 'always: empty until the code\'s rules are read' },
     { id: 'accessibility', label: 'accessibility', area: 'audit', when: 'always: empty until a component has its accessibility checked' },
     { id: 'documentation', label: 'documentation', area: 'audit', when: 'always: empty until the documentation is read' },
-    { id: 'identity', label: 'identity', area: 'foundations', when: 'always: empty until the system has tokens' },
-    { id: 'themes', label: 'themes', area: 'foundations', menu: false, when: 'always: opened from the Theme choice\'s Create new theme' },
+    { id: 'history', label: 'activity', area: 'audit', when: 'always: empty until something changed' },
+    { id: 'identity', label: 'visuals', area: 'brand', when: 'always: empty until the system has tokens' },
+    { id: 'personality', label: 'personality', area: 'brand', when: 'always' }, { id: 'voice', label: 'voice', area: 'brand', when: 'always: Coming soon' },
+    { id: 'themes', label: 'themes', area: 'brand', when: 'always: Coming soon, and opened from the Theme choice\'s Manage themes' },
     { id: 'tokens', label: 'tokens', area: 'foundations', when: 'always: empty until the system has tokens' },
     { id: 'components', label: 'components', area: 'foundations', when: 'the system has a component' },
     { id: 'templates', label: 'templates', area: 'foundations', when: 'always: Coming soon until the system lists the frames its pages are made of' },
     { id: 'typography', label: 'typography', area: 'foundations', when: 'always: coming soon until a text style is read' },
     { id: 'iconography', label: 'iconography', area: 'foundations', when: 'always: empty until the system has an icon sheet' },
     { id: 'motion', label: 'motion', area: 'foundations', when: 'always: empty until the system has motion' },
-    { id: 'decisions', label: 'decisions', area: 'activity', when: 'always' },
-    { id: 'history', label: 'history', area: 'activity', when: 'always: empty until something changed' },
+    { id: 'decisions', label: 'decisions', area: 'audit', menu: false, when: 'always: its links open Activity' },
     { id: 'products', label: 'products', area: 'adoption', when: 'always: empty until the system has a product' },
     { id: 'prototypes', label: 'prototypes', area: 'adoption', when: 'always' },
     { id: 'requests', label: 'requests', area: 'adoption', when: 'always: empty until something is asked of the system' },
@@ -585,7 +587,7 @@
   var START = (function () {
     if (/[?&]all\b/.test(location.search)) return null;   // ?all: every page shows
     var id = decodeURIComponent(location.hash.slice(1).split(/[\/?]/)[0] || '');
-    return !id || /^(documentation|coverage|todo|tasks|health)$/.test(id) ? 'status' : id === 'overview' ? 'index' : id === 'whats-new' || id === 'changelog' ? 'history' : id;
+    return !id || /^(documentation|coverage|todo|tasks|health)$/.test(id) ? 'status' : id === 'overview' ? 'index' : id === 'whats-new' || id === 'changelog' || id === 'decisions' ? 'history' : id;
   })();
   function section(id, badge, title, lead) {
     var s = document.createElement('section'); s.id = id; s.className = 'cc-section';
@@ -792,6 +794,7 @@
   var when = function (iso) { return whenShort(iso); };
   // A date as a row says it, short: 16 Oct, 22:11 (the year only when it is not this one).
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var monthNo = function (d) { return d.getMonth(); };   // a month's place in MONTHS, for the timeline's dates
   var whenShort = function (iso) { var d = atOf(iso); if (isNaN(d)) return String(iso || ''); if (dayOnly(iso)) return dayShort(iso); var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
   // A day as a sentence says it: 15 Oct (the year only when it is not this one).
   var dayShort = function (iso) { var d = atOf(iso); if (isNaN(d)) return String(iso || ''); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };

@@ -4,7 +4,7 @@
   var hl = td, hlBox = document.createElement('div'); hlBox.className = 'cc-health-box'; td.appendChild(hlBox);
   // The decisions the team made (DATA.decisions, decisions.mjs), shared by the Decisions page below and by every mark
   // that opens one of its cards: the Rules page, drawn first, carries its marks too.
-  var DEC_PAGE = null;
+  var DEC_PAGE = null, RULE_ROWS = null;   // RULE_ROWS: the Rules page's rows, for the search
   // The kinds in the words a person says them (the owner's, 14 December 2026: "Choice" and "Ruled out" told nobody
   // what they meant). The team's own decision files keep their words (Kind: Ruled out), read as before.
   // The column that says it is named Outcome (the owner's, 14 December 2026: "Kind" said nothing): what came of the
@@ -19,7 +19,7 @@
   // The areas a decision answers to, in the page's order (decisions.mjs → AREAS).
   var DEC_AREAS = ['Rules', 'Documentation', 'Accessibility', 'Components', 'Prototypes', 'Requests', 'Team records'];
   // The address of a decision's card, for Activity's row and every other place that names one.
-  var decHref = function (d) { return '#decisions?panel=' + encodeURIComponent(decKey(d)); };
+  var decHref = function (d) { return '#history?panel=' + encodeURIComponent(decKey(d)); };
   var DEC_ALL = (DATA.decisions || []).filter(function (d) { return d.reads && DEC_KIND[d.reads] && d.key; });
   // The component a decision is about: its own, or the component its page of the intent layer documents.
   var decComp = function (d) { return d.component && COMPONENTS.some(function (c) { return c.name === d.component; }) ? d.component : !d.component && d.page && COMPONENTS.some(function (c) { return c.name === d.page; }) ? d.page : null; };
@@ -228,6 +228,7 @@
     ];
     var sortOf = {}; SORT.forEach(function (c) { sortOf[c[0]] = c[1]; });
     var cxKey = function (r) { return 'cx:' + r.id; };
+    RULE_ROWS = function () { return rows.map(function (r) { return { says: r.says, area: AREA[r.area] || capital(r.area), key: cxKey(r) }; }); };
     var panel = function (i, from) {
       var r = rows[i]; if (!r) return;
       var m = panelShell('cc-cx-panel', 'Rules'); m._key = cxKey(r);
@@ -514,7 +515,7 @@
         + card('Date', x.at ? '<p class="cc-il-line">' + esc(when(x.at)) + '</p>' : '')
         + card('Source', lines(['Figma']), { see: fcSee })
         + card('Affects', '<p class="cc-il-line">' + (HAS_PAGE[x.component] ? '<a class="cc-uses-link" href="#' + esc(cid(x.component)) + '">' + esc(x.component) + '</a>' : esc(x.component)) + '</p>')
-        + card('Done by', who.length ? lines(who) : '<p class="cc-il-line"><span class="pg-dim">Not known</span></p>')
+        + card('Author', who.length ? lines(who) : '<p class="cc-il-line"><span class="pg-dim">Not known</span></p>')
         + card('Its steps', lines(x.steps))
         + card('What the change said it does', diffTable(x.report))
         + card('Where it is used', used)
@@ -1128,7 +1129,7 @@
   })();
   // Usage, after Requests: coming soon (the owner's, 3 December 2026).
   (function () {
-    hr(); navLink('usage');
+    hr(); foundationLink('voice'); section('voice', 'Brand', 'Voice', null).insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in Figma and the code', 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); hr(); navLink('usage');
     var sec = section('usage', 'Adoption', 'Usage', '');
     sec.insertAdjacentHTML('beforeend', soonPage('usage', 'Where your system is used', ['Products read|Their code, each one', 'Uses counted|Per component and product', 'Gaps shown|What is never used'], 'Which products use each component and how often, so your team knows what matters most and what nobody uses.'));
   })();
@@ -1148,7 +1149,7 @@
     // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
     // most visits never open (the owner's, 1 December 2026: the guide must feel like an app).
-    var historySec = section('history', 'Activity', 'History', '');
+    var historySec = section('history', 'System', 'Activity', '');
     lazyDraw(historySec, function () { historyTable(historySec); })();
   }
   if (!document.getElementById('history')) emptyPage('history', null, 'Activity', 'History', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
@@ -1248,11 +1249,12 @@
     var namesOf = function (b) { return String(b || '').replace(/^Done by /, '').split(', ').map(function (n) { return n.trim(); }).filter(Boolean); };
     var signed = {};
     var learn = function (b) { namesOf(b).forEach(function (n) { n.split(' · pushed by ').forEach(function (p) { var k = nameKey(p); if (!signed[k] || (!/\s/.test(signed[k]) && /\s/.test(p))) signed[k] = p; }); }); };
-    var whoCell = function (bys) {
+    var whoList = function (bys) {
       var list = [];
       bys.forEach(function (b) { namesOf(b).forEach(function (n) { n = n.split(' · pushed by ').map(function (p) { return signed[nameKey(p)] || p; }).join(' · pushed by '); if (list.indexOf(n) < 0) list.push(n); }); });
-      return '<td class="cc-log-who">' + list.map(function (n) { return line(esc(n)); }).join('') + '</td>';
+      return list;
     };
+    var whoCell = function (bys) { return '<td class="cc-log-who">' + whoList(bys).map(function (n) { return line(esc(n)); }).join('') + '</td>'; };
     // Its day, and its time where it has one, as the reader's clock says it.
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     // The release the change shipped in, under the day it was made: the column that already answers when, and the
@@ -1261,7 +1263,7 @@
     var releaseTag = function (rel) {
       if (!rel || !rel.k) return '';
       var on = rel.on ? 'Released on ' + dayShort(rel.on) : 'Released';
-      var tag = '<span class="cc-status">' + esc(rel.k) + '</span>';
+      var tag = '<span class="cc-status tl-pt tl-pt--in tl-pt--code tl-pt--new tl-pt--s">' + logMark('code') + esc(rel.k) + '</span>';
       return line(rel.url ? '<a class="cc-log-release" href="' + esc(rel.url) + '" target="_blank" rel="noopener" title="' + esc(on) + '">' + tag + '</a>'
         : '<span class="cc-log-release" title="' + esc(on) + '">' + tag + '</span>');
     };
@@ -1276,7 +1278,9 @@
     // group: rows of one moment (a read of Figma, the decisions a person gave one day) share their Date, Type and Done by.
     // names: the components it affects, for a component's own Activity.
     // key: the panel the row opens where it has one (a change made in Figma), nothing where the row is the whole of it.
-    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key) { (bys || []).forEach(learn); ROWS.push({ at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
+    // did: what was done, for the Action column and the timeline: { act, said (one line, html), more (its details), place
+    // (where it was saved), tokens (it changed tokens and no component) }.
+    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ act: did.act || 'Updated', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens && !(names || []).length, at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
     // The code: each commit, the issues it names (each linked, with how many commits it has when more than one), what it
     // says, and the release it shipped in, once it has shipped.
     var ticketsOf = function (r) { return r.tickets || (r.ticket ? [{ ticket: r.ticket, ticketUrl: r.ticketUrl }] : []); };
@@ -1301,7 +1305,7 @@
     order.forEach(function (g) { g.commits.forEach(function (x) {
       var r = x.r, comps = (x.comps || []).slice().sort();
       var affects = (comps.length ? pillsHTML(comps) : '') + ((r.where || []).length ? (comps.length ? ' ' : '') + whereHTML(r.where) : '');
-      add(r.date, 'code', 'Code', ticketLine(r) + line(commitLine(noWho(r))), [r.by], affects || quiet('No component'), ticketsOf(r).map(function (t) { return t.ticket; }), null, releaseOf(g, r), comps);
+      add(r.date, 'code', 'Code', ticketLine(r) + line(commitLine(noWho(r))), [r.by], affects || quiet('The whole system'), ticketsOf(r).map(function (t) { return t.ticket; }), null, releaseOf(g, r), comps, null, { said: esc(r.subject || ''), more: ticketsOf(r).length ? ticketLine(r) : '', place: line(quiet('Commit ') + shaLink(r.url, r.short || String(r.sha || '').slice(0, 7))), tokens: (r.where || []).some(function (w) { return w.kind === 'tokens'; }) });
     }); });
     // Figma: what each read changed in each component, a row each; the components read for the first time, one row.
     // Who did it: the people who changed that component in Figma (figma-versions.mjs, componentAuthors), never whoever
@@ -1313,21 +1317,21 @@
     order.forEach(function (g) {
       if (!g.read) return;
       var x = g.read, saved = line(quiet('Saved in ') + shaLink(x.r.url, x.r.short || ''));
-      x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed) + figmaNotKnown(c), figmaBys(c), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name]); });
+      x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed) + figmaNotKnown(c), figmaBys(c), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name], null, { said: c.changed.length === 1 ? figmaChangeHTML(c.changed[0]) : esc(c.changed.length + ' changes'), more: c.changed.length > 1 ? figmaChangesHTML(c.changed) : '', place: saved }); });
       var first = x.comps.filter(isFirst).map(function (c) { return c.name; }).sort();
-      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time'), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first);
+      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time'), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first, null, { act: 'First read', said: 'Read for the first time', place: saved });
     });
     // The comments left on a component in Figma (figma-comments.mjs): a thread a row, what it says, its replies, and
     // whether it is resolved; who wrote it and who answered. No link to the file: only a Figma task carries one.
     COMPONENTS.forEach(function (c) { (c.figmaComments || []).forEach(function (t) {
       var said = esc('“' + t.text + '”') + ((t.replies || []).length ? ' ' + quiet(t.replies.length + ' repl' + (t.replies.length === 1 ? 'y' : 'ies')) : '') + ' ' + quiet(t.resolved ? 'Resolved' : 'Open');
       var bys = [t.by].concat((t.replies || []).map(function (r) { return r.by; })).filter(function (b, i, a) { return b && a.indexOf(b) === i; });
-      add(t.at, 'figma', 'Figma comment', line(said), bys, pillsHTML([c.name], 'history'), null, 'comment:' + c.name + ':' + t.at, null, [c.name]);
+      add(t.at, 'figma', 'Figma comment', line(said), bys, pillsHTML([c.name], 'history'), null, 'comment:' + c.name + ':' + t.at, null, [c.name], null, { act: 'Commented', said: said });
     }); });
     // Each change made to a component in Figma through the engine (component-change.mjs): what was asked, its status
     // (waiting to be made, made as said, not as said, taken back) and the component it changes. The row opens its
     // before and after in the side panel, as its own page once did.
-    FCH.forEach(function (x) { add(x.at, 'figma', 'Change in Figma', fcWhat(x), fcWho(x), pillsHTML([x.component], 'history'), null, null, null, [x.component], fcKey(x)); });
+    FCH.forEach(function (x) { add(x.at, 'figma', 'Change in Figma', fcWhat(x), fcWho(x), pillsHTML([x.component], 'history'), null, null, null, [x.component], fcKey(x), { act: 'Change asked' }); });
     // The intent layer: each commit, what it says, the pages it changed (those of no component named), and the commit.
     // A change the engine sent in parts (GitLab refuses one commit that large: "… (part 2 of 3)") is one change: one row,
     // its pages and files together, each of its commits named.
@@ -1379,7 +1383,8 @@
       })() : null;
       // Where it was committed leads, when there is a commit (the owner's, 1 December 2026).
       add(x.at, 'intent', 'Intent layer', (x.commits.length ? line(quiet('Committed in ') + x.commits.map(function (c) { return shaLink(c.url, c.to.slice(0, 8)); }).join(', ')) : '') +
-        (x.says ? line(esc(x.says)) : '') + (split != null ? split : (x.says && saysCount ? '' : line(x.says ? quiet(esc(count)) : esc(count))) + (others.length ? line(quiet('Also changed: ') + pagesSaid(others)) : '')), [x.by], x.components.length ? pillsHTML(x.components, 'documentation') : quiet('No component'), null, null, null, x.components);
+        (x.says ? line(esc(x.says)) : '') + (split != null ? split : (x.says && saysCount ? '' : line(x.says ? quiet(esc(count)) : esc(count))) + (others.length ? line(quiet('Also changed: ') + pagesSaid(others)) : '')), [x.by], x.components.length ? pillsHTML(x.components, 'documentation') : quiet('The whole system'), null, null, null, x.components, null,
+        { act: x.added && x.pages.length && x.pages.every(function (p) { return x.added.indexOf(p) >= 0; }) ? 'Created' : 'Updated', said: esc(x.says || capital(count)), more: split != null ? split : others.length ? line(quiet('Also changed: ') + pagesSaid(others)) : '', place: x.commits.length ? line(quiet('Committed in ') + x.commits.map(function (c) { return shaLink(c.url, c.to.slice(0, 8)); }).join(', ')) : '', tokens: x.pages.length > 0 && x.pages.every(function (p) { return /^--/.test(p); }) });
     });
     // The decisions: what was decided, ruled out and why, and what it is about.
     order.forEach(function (g) { (g.decisions || []).forEach(function (d) {
@@ -1398,9 +1403,10 @@
         (d.review ? line('<span class="pg-par-val">' + esc(d.review) + '</span>') : '') +
         // A sign-off: who made the change and who reviewed it, never the same one.
         (d.author ? line(esc('Made by ' + d.author + ', reviewed by ' + (d.reviewer || d.by) + '.')) : '') +
-        line(quiet(esc(capital(d.said)))), [d.by], about, null, 'decisions:' + String(d.at || '').slice(0, 10) + ':' + (d.by || ''), null, [d.component || pageComp].filter(Boolean),
+        (d.by ? '' : line(quiet(esc(capital(d.said))))), [d.by], about, null, 'decisions:' + String(d.at || '').slice(0, 10) + ':' + (d.by || ''), null, [d.component || pageComp].concat(DEC_PAGE && !d.component ? DEC_PAGE.about(d) : []).filter(function (n, i, l) { return n && l.indexOf(n) === i; }),
         // The row opens the decision's card, as a row of the Decisions page does (a suggestion not yet accepted has none).
-        d.reads && d.key ? 'dec:' + d.key : null);
+        d.reads && d.key ? 'dec:' + d.key : null,
+        { act: { ruledOut: 'Ruled out', exception: 'Exception', confirmed: 'Checked by hand' }[d.reads] || (type === 'Lesson' ? 'Lesson' : type === 'Rule' ? (d.kind === 'proposed' ? 'Rule proposed' : 'Rule') : type === 'Sign-off' ? 'Signed off' : 'Decided'), said: esc(d.what), more: d.why ? line(esc(capital(d.why).replace(/\.?$/, '.'))) : '' });
     }); });
     // What changed in the contracts, a build at a time (contract-history.mjs): what an agent reads differently from then
     // on. One row a contract, the build's rows side by side; a change that breaks a product said so. Done by the person
@@ -1414,8 +1420,8 @@
         var whatHTML = function (w) { var m = /^(\S+)\s+(\S+)$/.exec(String(w || '')); return m ? esc(capital(m[1])) + ' ' + pill(m[2]) : esc(capital(w)); };
         var items = (c.items || []).map(function (x) { return line(whatHTML(x.what) + esc(' ' + x.change + (x.detail ? ': ' + x.detail : '')) + (x.breaking ? ' <span class="pg-missing">' + esc('Breaks a product') + '</span>' : '')); }).join('');
         var known = c.kind === 'component' && COMPONENTS.some(function (x) { return x.name === c.name; });
-        add(b.at, 'contracts', 'Contract', line('<strong>' + esc(head) + '</strong>') + items + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : ''),
-          b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : []);
+        add(b.at, 'contracts', 'Contract', (items || line('<strong>' + esc(head) + '</strong>')) + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : ''),
+          b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : [], null, { act: c.change === 'added' ? 'Created' : c.change === 'removed' ? 'Removed' : 'Updated', said: esc(head), more: items });
       });
     });
     // What merging a Figma branch would change, said before it merges (--figma-branch): one row a contract, under
@@ -1423,7 +1429,7 @@
     (function (fb) {
       if (!fb || !fb.changes) return;
       var branch = fb.name ? 'the Figma branch ' + fb.name : 'a Figma branch';
-      if (!fb.changes.length) { add(fb.at, 'contracts', 'Contract', line('<strong>' + esc('Merging ' + branch + ' changes no contract') + '</strong>'), [], esc('Every component'), null, 'figma-branch:' + fb.at, null, []); return; }
+      if (!fb.changes.length) { add(fb.at, 'contracts', 'Contract', line('<strong>' + esc('Merging ' + branch + ' changes no contract') + '</strong>'), [], esc('Every component'), null, 'figma-branch:' + fb.at, null, [], null, { act: 'Proposed', said: esc('Merging ' + branch + ' changes no contract') }); return; }
       fb.changes.forEach(function (c) {
         var head = c.change === 'added' ? 'Would add this contract' : c.change === 'removed' ? 'Would remove this contract' : 'Would change this contract';
         var whatHTML = function (w) { var m = /^(\S+)\s+(\S+)$/.exec(String(w || '')); return m ? esc(capital(m[1])) + ' ' + pill(m[2]) : esc(capital(w)); };
@@ -1433,7 +1439,7 @@
         add(fb.at, 'contracts', 'Contract', line('<strong>' + esc(head) + '</strong> ' + esc('if ' + branch + ' merges')) + items +
           (c.change === 'removed' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') +
           (by.length ? line(quiet(esc('Used by ' + by.join(', ')))) : ''),
-          [], known ? pillsHTML([c.name]) : esc(c.name), null, 'figma-branch:' + fb.at, null, known ? [c.name] : []);
+          [], known ? pillsHTML([c.name]) : esc(c.name), null, 'figma-branch:' + fb.at, null, known ? [c.name] : [], null, { act: 'Proposed', said: esc(head + ' if ' + branch + ' merges'), more: items });
       });
     })(DATA.figmaBranchChanges);
     var stamp = function (s) { var t = Date.parse(s); return isNaN(t) ? 0 : t; };
@@ -1441,22 +1447,25 @@
     // A component's Activity: only the rows of the changes that affect it, the page's table otherwise as it is.
     if (only) ROWS = ROWS.filter(function (x) { return x.names.indexOf(only) >= 0; });
     if (!ROWS.length) return null;
+    ROWS.forEach(function (x) { x.who = whoList(x.bys); });
     var box = document.createElement('div'); box.className = 'pg-cards'; wn.insertBefore(box, before || null);
     // Sorted by Date, newest first, as the page opens. Only the columns rows of one moment share can sort: What and
     // Affects are one row's own, so ordering by them would tear a moment apart.
     // The columns in the words the other tables use (the owner's, 11 November 2026): Source, as the Documentation table
     // names where a thing comes from (Code, Figma, Intent layer, Decisions, the chips above), never Type, which names a
     // kind of task. What kind of decision or note a row is (a Lesson, a Comment) leads its What.
-    var SOURCE_OF = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', decisions: 'Decisions' };
-    var sourceOf = function (x) { return SOURCE_OF[x.chip] || x.type; };
+    var sourceOf = function (x) { return LOG_SOURCE[x.chip] || x.type; };
     var kindOf = function (x) { var s = sourceOf(x); return x.type === s || x.type + 's' === s ? '' : x.type === 'Figma comment' ? 'Comment' : x.type; };   // a Contract under Contracts says nothing more
-    var LOG_SORT = { 'Date': function (x) { return stamp(x.at); }, 'Source': function (x) { return sourceOf(x); }, 'Done by': function (x) { return (x.bys || []).join(' '); } };
-    var logHead = ['Date', 'Source', 'What', 'Affects', 'Done by'].map(function (name) {
+    var LOG_SORT = { 'Date': function (x) { return stamp(x.at); }, 'Source': function (x) { return sourceOf(x); }, 'Action': function (x) { return x.act; }, 'Author': function (x) { return (x.bys || []).join(' '); } };
+    var logHead = ['Date', 'Source', 'Action', 'What', 'Affects', 'Author'].map(function (name) {
       return LOG_SORT[name] ? '<th scope="col" data-sort="' + esc(name) + '" aria-sort="' + (name === 'Date' ? 'descending' : 'none') + '"><button type="button" class="cc-mx-sort">' + esc(name) + MX_TRI + '</button></th>'
         : '<th scope="col">' + esc(name) + '</th>';
-    }).join('');
+    }).join('') + '<th scope="col" class="tl-go"><span class="cc-hidden-text">Open</span></th>';
     var sameWho = {};
     ROWS.forEach(function (x) { if (!x.group) return; var who = (x.bys || []).join('\n'); if (!(x.group in sameWho)) sameWho[x.group] = who; else if (sameWho[x.group] !== who) sameWho[x.group] = false; });
+    // What was done, the same way: said once for a moment that did one thing, on each row for one that did several.
+    var sameAct = {}, actCell = function (x) { return '<td class="cc-log-act">' + line(esc(x.act)) + '</td>'; };
+    ROWS.forEach(function (x) { if (x.group) sameAct[x.group] = x.group in sameAct ? sameAct[x.group] === x.act && x.act : x.act; });
     Object.keys(sameWho).forEach(function (k) { if (sameWho[k] !== false) sameWho[k] = true; });
     box.innerHTML = '<p class="pg-par-sum cc-log-only-bar" hidden></p><div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-log"><thead><tr>' + logHead + '</tr></thead><tbody>' +
       ROWS.map(function (x, i) {
@@ -1467,8 +1476,8 @@
         var lead = !x.group || i === 0 || ROWS[i - 1].group !== x.group, span = n > 1 ? ' rowspan="' + n + '"' : '';
         var col = function (k) { return lead ? '' : ' data-col="' + k + '"'; };   // a row under shared cells names its columns
         var shared = function (cell) { return cell.replace(/^<td class="([^"]+)">([\s\S]*)<\/td>$/, '<td class="$1"' + span + '><div class="cc-log-stick">$2</div></td>'); };
-        return '<tr data-chip="' + x.chip + '"' + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '" tabindex="0"' : '') + (lead ? (x.key ? ' class="cc-row-open"' : '') : ' class="cc-log-more' + (x.key ? ' cc-row-open' : '') + '" data-cols') + '>' +
-          (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + esc(sourceOf(x)) + '</td>') : '') + '<td class="cc-log-what"' + col(2) + '>' + (kindOf(x) ? line(quiet(esc(kindOf(x)))) : '') + x.what + '</td><td' + col(3) + '>' + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '</tr>';
+        return '<tr data-chip="' + x.chip + '"' + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + ' data-log-n="' + i + '"' + (x.tokens ? ' data-tokens' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '"' : '') + ' tabindex="0"' + (lead ? ' class="cc-row-open"' : ' class="cc-log-more cc-row-open" data-cols') + '>' +
+          (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + logTag(x.chip) + '</td>') + (sameAct[x.group] === false ? actCell(x) : shared(actCell(x))) : sameAct[x.group] === false ? actCell(x).replace('<td', '<td' + col(2)) : '') + '<td class="cc-log-what"' + col(3) + '>' + (lead ? '<div class="tl-both">' + logTag(x.chip) + '<span>' + esc(x.act) + '</span></div>' : '') + (kindOf(x) ? line(quiet(esc(kindOf(x)))) : '') + x.what + '</td><td' + col(4) + '>' + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(5)) : lead ? shared(whoCell(x.bys)) : '') + '<td class="tl-go"' + col(6) + '><span class="cc-cell-acts"><span class="cc-btn cc-btn--icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     // The table itself, held now: everything below works from this table.
     var logHeadEl = box.querySelector('table.cc-log > thead'), logTable = logHeadEl.parentNode;
@@ -1525,12 +1534,10 @@
     // share keep their rows. It works with Source and a ticket: what each leaves, both leave.
     var affNames = []; ROWS.forEach(function (x) { (x.names || []).forEach(function (n) { if (affNames.indexOf(n) < 0) affNames.push(n); }); });
     affNames.sort(function (a, b) { return a.localeCompare(b); });
-    var logAff = '', logSrc = 'all';
-    if (affNames.length > 1) {
-      var affBar = wn.querySelector('.cc-todo-head');
-      var hadBar = !!affBar;
+    var logAff = '', logSrc = 'all', logTl = null, affBar = wn.querySelector('.cc-todo-head'), hadBar = !!affBar;
       if (!affBar) { affBar = document.createElement('div'); affBar.className = 'cc-todo-head'; affBar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show"><button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>'; var wh = wn.querySelector(':scope > h2'); if (wh) wh.insertAdjacentElement('afterend', affBar); else wn.prepend(affBar); }
-      var affId = 'cc-f-' + (wn.id || 'history') + '-affects';
+    {
+      var affId = 'cc-f-' + (only ? 'log-' + only.replace(/[^\w-]+/g, '-') : wn.id || 'history') + '-affects';
       var affDD = document.createElement('span'); affDD.className = 'cc-chip-dd';
       affDD.innerHTML = '<button type="button" class="cc-chip cc-chip--menu" data-aff-menu aria-haspopup="listbox" aria-expanded="false" aria-controls="' + affId + '" aria-pressed="false"><span class="cc-chip-label">Affects</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
         '<span class="cc-select-list cc-dd-finds" id="' + affId + '" tabindex="-1" hidden><span class="cc-search-field cc-dd-find" role="search">' + SEARCH_MARK + '<input type="search" class="cc-input" role="combobox" aria-expanded="true" aria-controls="' + affId + '-list" aria-autocomplete="list" placeholder="Find in Affects" aria-label="Find in Affects" autocomplete="off" data-dd-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + CLEAR_MARK + '</button></span><span class="cc-dd-found" id="' + affId + '-list" role="listbox" aria-label="Affects">' +
@@ -1544,10 +1551,10 @@
         return out;
       };
       var srcOk = function (tr) { return logSrc === 'all' || tr.getAttribute('data-chip') === logSrc || (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + logSrc + ' ') >= 0; };
-      var affOk = function (tr, n) { return !n || (tr.getAttribute('data-aff') || '').indexOf('|' + n + '|') >= 0; };
+      var affOk = function (tr, n) { var any = (tr.getAttribute('data-aff') || '').replace(/\|/g, ''); if (n === 'Components') return !!any; if (n === 'Tokens') return tr.hasAttribute('data-tokens'); return !n || (tr.getAttribute('data-aff') || '').indexOf('|' + n + '|') >= 0; };
       var applyAff = function () {
         rowsOf().forEach(function (b) {
-          var keep = b.some(function (tr) { return affOk(tr, logAff); });
+          var keep = b.some(function (tr) { return affOk(tr, logAff); }) && (!logTl || b.some(function (tr) { return logTl.passes(ROWS[+tr.getAttribute('data-log-n')]); }));
           b.forEach(function (tr) { tr.hidden = !(keep && srcOk(tr)); tr.removeAttribute('data-later'); });
         });
         tableNone(logTable, 'changes');
@@ -1567,27 +1574,32 @@
       };
       affDD.addEventListener('click', function (e) {
         var m = e.target.closest('[data-aff-menu]'); if (m) { e.stopPropagation(); mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
+        var kd = e.target.closest('[data-aff-kind]'); if (kd) { e.stopPropagation(); logAff = kd.getAttribute('data-aff-kind'); onlyBar.hidden = true; onlyBar.innerHTML = ''; applyAff(); return; }
         var op = e.target.closest('[data-aff-pick]'); if (!op) return;
         e.stopPropagation(); mxMenu(affMenu, false, true);
         logAff = op.getAttribute('data-aff-pick'); onlyBar.hidden = true; onlyBar.innerHTML = '';
         applyAff();
       });
       affClear.addEventListener('click', function () { logAff = ''; if (!hadBar) { logSrc = 'all'; applyAff(); } });
-      wn.addEventListener('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logAff || logSrc === 'all') applyAff(); });
-      applyAff();
+      wn.addEventListener('tl-table', applyAff); wn.addEventListener('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logTl || logAff || logSrc === 'all') applyAff(); });
+      affDD.hidden = affNames.length < 2; applyAff();
     }
+    // The timeline over the same rows, with the switch between the two and the filters it adds (06-b-timeline.js).
+    logTl = activityTimeline(wn, ROWS, only ? [] : order.filter(function (g) { return g.k && g.on; }).map(function (g) { return { v: g.k, at: g.on, commits: g.commits.map(function (x) { return x.r; }) }; }), only);
     box.addEventListener('click', function (e) {
       if (e.target.closest('[data-log-rest]')) { logShown = Infinity; logPage(false); return; }
       var th = e.target.closest('th[data-sort]'); if (th) { logSort(th.getAttribute('data-sort')); return; }
       var only = e.target.closest('[data-ticket]'); if (only) { showTicket(only.getAttribute('data-ticket')); return; }
       if (e.target.closest('[data-ticket-all]')) { showTicket(null); return; }
       if (e.target.closest('a, button')) return;
-      var fcTr = e.target.closest('tr[data-fc]'); if (fcTr) fcOpenKey(fcTr.getAttribute('data-fc'), fcTr);
+      openLog(e.target.closest('tr[data-log-n]'));
     });
     box.addEventListener('keydown', function (e) {
-      var tr = e.target.closest && e.target.closest('tr[data-fc]');
-      if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); fcOpenKey(tr.getAttribute('data-fc'), tr); }
+      var tr = e.target.closest && e.target.closest('tr[data-log-n]');
+      if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); openLog(tr); }
     });
+    // Every row opens what it is: a decision and a change made through the engine their own cards, any other change its card.
+    function openLog(tr) { if (!tr) return; var k = tr.getAttribute('data-fc'); if (k) fcOpenKey(k, tr); else if (logTl) logTl.openRow(ROWS[+tr.getAttribute('data-log-n')], tr); }
     // A link that names a change's panel (panel=doc:fc:…) opens it on this page, wherever it was linked from.
     if (!only) wn._openKey = fcOpenKey;
     // Any "N more" pill opens the rest of its list: one handler for the whole guide (00-start.js).
@@ -2651,19 +2663,18 @@
       // The same check from more than one rule: every rule, each with the page it is written on and, when it is not who
       // decided first, who answered it and when.
       var alsoHTML = (d.also || []).map(function (x) { var who = [x.by && x.by !== d.by ? x.by : '', x.at ? dayShort(x.at) : ''].filter(Boolean).join(', '); return line(x.rule || x.what) + '<p class="cc-il-line"><span class="pg-dim">' + esc((x.page ? 'Written on the ' + x.page + ' page' : 'Answered') + (who ? ', answered by ' + who : '')) + '</span></p>'; }).join('');
-      var onRule = d.ofRule && d.rule ? panelCard('What was decided', line(d.decided || decKind(d)) + nothing, { lead: true }) + panelCard('Affects', affectsHTML(d)) + panelCard((d.also || []).length ? 'The rules' : 'The rule', line(d.rule) + ruleOnHTML(d) + alsoHTML) : '';
+      var onRule = !!(d.ofRule && d.rule);
       // What to do leads, for the first thing to settle, then each thing found as a section of its own, in plain words.
       // One set of buttons a card: the next one's are shown once the first is settled.
       var checks = folded(d) ? [] : checksOf(d);
       var toDo = checks.length ? panelCard('What to do', '<div class="cc-wtd"><span class="wtd-head">' + esc(checks[0].todo) + '</span></div><div class="cc-il-group-actions" role="group" aria-label="Decision">' + checks[0].actions + SAID + '</div>') + checks.map(function (x) { return panelCard(x.head, '<p class="cc-il-line">' + x.found + '</p>'); }).join('') : '';
-      var body = toDo + (onRule || (shortOf(d) !== full && !said ? panelCard('Decision', line(full)) : '') + panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '', { lead: !checks.length }))
-        + (onRule ? '' : panelCard('Affects', affectsHTML(d)))
-        + panelCard('Outcome', line(decKind(d)))
+      // The card on top says it whole, as every change's does: what, why, who and when. What to do still leads.
+      var body = toDo + logLead(esc(onRule ? d.decided || decKind(d) : full), onRule ? nothing : '', d.why, d.by ? [d.by] : [], d.at ? dayShort(d.at) : '')
+        + panelCard('Status', '<p class="cc-il-line">' + decStateHTML(d.key) + '</p>')
+        + (onRule ? panelCard('Affects', affectsHTML(d)) + panelCard((d.also || []).length ? 'The rules' : 'The rule', line(d.rule) + ruleOnHTML(d) + alsoHTML)
+          : panelCard('Ruled out', d.ruledOut && d.ruledOut.length ? d.ruledOut.map(function (x) { return line(withoutComp(x, d)); }).join('') : '') + panelCard('Affects', affectsHTML(d)))
         + (d.area ? panelCard('Area', line(d.area)) : '')
-        + panelCard('Date', d.at ? line(dayShort(d.at)) : dim('Not known'))
-        + panelCard('Decided by', d.by ? line(d.by) : dim('Not known'))
         + panelCard('Made by', d.author ? line(d.author) : '')
-        + panelCard('Why', d.why ? line(capital(d.why).replace(/\.?$/, '.')) : '')
         + panelCard('What was wrong', d.lesson && d.title ? line(String(d.what).replace(/^Lesson: /, '')) : '')
         + panelCard('Where it holds', d.holds ? line(capital(d.holds) + '.') + (d.narrow ? line('Agents are given it everywhere once the same case comes back, or when a person widens it.') : '') : '')
         + panelCard('What it became', d.became ? line(d.became) : '')
@@ -2673,7 +2684,7 @@
         + panelCard('Replaced by', d.status === 'replaced' && byKey[d.replacedBy] ? link(byKey[d.replacedBy]) : d.status === 'replaced' ? line('A later decision') : '')
         + panelCard('It replaces', replaces.map(link).join(''))
         + panelCard('Saved in', saved);
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Decisions'], title: shortOf(d), body: body });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Governance', 'Activity'], title: shortOf(d), body: body });
       panelShow(m, from);
     };
     // The table, for this page and a component's Decisions area alike: each row keeps its number in the page's list
@@ -2710,7 +2721,7 @@
       var a = e.target.closest && e.target.closest('[data-dec-comp]'); if (!a || html.classList.contains('cc-embed') || e.metaKey || e.ctrlKey) return;
       e.preventDefault(); openComponentPanel(a.getAttribute('data-dec-comp'), '#' + cid(a.getAttribute('data-dec-comp')), '', '', a);
     });
-    DEC_PAGE = { of: function (name) { return rows.filter(function (d) { return (decComp(d) === name || affectsOf(d).indexOf(name) >= 0) && !(d.ofRule && d.reads === 'ruledOut'); }); }, tableHTML: tableHTML, wire: wire, open: openKey };
+    DEC_PAGE = { about: affectsOf, of: function (name) { return rows.filter(function (d) { return (decComp(d) === name || affectsOf(d).indexOf(name) >= 0) && !(d.ofRule && d.reads === 'ruledOut'); }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
   // Accessibility: every criterion of every component in one table, as Rules and Documentation gather theirs, each row the
   // same row a component's own Accessibility area shows and opening the same panel. Built here, under Documentation in

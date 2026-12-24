@@ -1458,6 +1458,19 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-panel-pane .pg-tokens :is(.cc-pg-toks, .cc-pg-tok):not(#cc-none) { white-space: normal; max-width: 100%; flex-wrap: wrap; row-gap: var(--cc-space-xs); }
 .pg-panel-pane .pg-tokens .cc-tk-alias *:not(svg, svg *) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .pg-panel-pane .pg-tokens .cc-tk-alias:not(#cc-none):not(#cc-none-2) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-align: left; height: auto; }
+/* Too narrow for a name beside its property (a laptop's window with the menu open): each value goes under its property,
+   as wide as the column, so a token's name stays whole. */
+.pg-panel--side > .pg-panel-pane[data-pane="tokens"] { container: pg-tokens / inline-size; }
+@container pg-tokens (max-width: 21rem) {
+  .pg-panel-pane .pg-tokens:not(#cc-none), .pg-panel-pane .pg-tokens:not(#cc-none) :is(thead, tbody, tbody tr) { display: block; }
+  .pg-panel-pane .pg-tokens:not(#cc-none) thead tr { display: flex; align-items: stretch; }
+  .pg-panel-pane .pg-tokens:not(#cc-none) tbody td:not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: block; box-sizing: border-box; width: auto; height: auto; min-height: 0; border-bottom: 0; padding-right: var(--cc-space-l); }
+  .pg-panel-pane .pg-tokens:not(#cc-none) tbody td:first-child:not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding-top: var(--cc-space-m); padding-bottom: 0; }
+  .pg-panel-pane .pg-tokens:not(#cc-none) tbody td:last-child:not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding-left: var(--cc-space-l); padding-top: var(--cc-space-xs); padding-bottom: var(--cc-space-m); border-top: 0; }
+  .pg-panel-pane .pg-tokens:not(#cc-none) thead th:not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: flex; align-items: center; width: auto; }
+  .pg-panel-pane .pg-tokens:not(#cc-none) thead th:last-child:not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { flex: 1; }
+  .pg-panel-pane .pg-tokens:not(#cc-none) tbody tr:not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { height: auto; border-bottom: var(--cc-line); }
+}
 /* Every view of the column opens on a head of one height and one look: Property and Value over the controls, the
    tokens' Property and Value, the code's name and Copy code (the owner's, 8 December 2026). */
 .pg-props-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 0 var(--cc-main-pad) 0 var(--cc-space-l); background: var(--cc-bg); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-line-solid); }

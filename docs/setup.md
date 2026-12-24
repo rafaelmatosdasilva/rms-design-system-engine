@@ -445,13 +445,13 @@ The command line reaches every feature. It is how an agent with a terminal, such
 | [Record design decisions](features.md#record-design-decisions) | Yes | Read, with `decisions`; not recorded |
 | [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
 | [Try components in a playground](features.md#try-components-in-a-playground) | Yes | No |
-| [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes | No |
+| [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes | Yes, with `ask` |
 
 `rules` lists, through either way, what the engine checks.
 
 ### A tool through MCP
 
-A tool with no terminal, or one you would rather connect through MCP, starts the engine's MCP server. It answers with eight tools: `query`, `catalog`, `check_ui`, `rules`, `decisions`, `check_guidelines`, `audit` and `summary` (what each returns is in `reference/usage.md`, under The same answers through MCP). `rules` lists what the engine holds a design system to: its own rules for an agent and every check it runs, by part, each in one line. Give it words (`figma`, `contrast`, `variant`) to keep what mentions them. It is the same text `rms-design-system-engine --rules` prints, so an agent with no terminal reads what one with a terminal reads. `decisions` gives the team's decision records, their chain and any accepted record edited in place, and `check_guidelines` checks the intent layer's pages against the system (give it a page or a folder to check before it joins). `audit` runs the full audit and gives its report: it reads Figma and the code, may open a browser and can take several minutes, so give `only` to run some gates and `offline` to fetch nothing. It writes the engine's own outputs, never your code or the Figma file; where `intentLayer.autoFix` is `"commit"`, it also commits the documentation fixes it is sure of to the intent layer, as a terminal run does (`offline` commits nothing). It refuses in a project that is not set up, since setup asks questions: run the engine once in a terminal first. In each snippet, replace `<engine>` with the install folder (`~/.claude/skills/rms-design-system-engine` written out in full, since these files do not expand `~`) and `<project>` with your project's folder.
+A tool with no terminal, or one you would rather connect through MCP, starts the engine's MCP server. It answers with nine tools: `ask`, `query`, `catalog`, `check_ui`, `rules`, `decisions`, `check_guidelines`, `audit` and `summary` (what each returns is in `reference/usage.md`, under The same answers through MCP). `rules` lists what the engine holds a design system to: its own rules for an agent and every check it runs, by part, each in one line. Give it words (`figma`, `contrast`, `variant`) to keep what mentions them. It is the same text `rms-design-system-engine --rules` prints, so an agent with no terminal reads what one with a terminal reads. `decisions` gives the team's decision records, their chain and any accepted record edited in place, and `check_guidelines` checks the intent layer's pages against the system (give it a page or a folder to check before it joins). `audit` runs the full audit and gives its report: it reads Figma and the code, may open a browser and can take several minutes, so give `only` to run some gates and `offline` to fetch nothing. It writes the engine's own outputs, never your code or the Figma file; where `intentLayer.autoFix` is `"commit"`, it also commits the documentation fixes it is sure of to the intent layer, as a terminal run does (`offline` commits nothing). It refuses in a project that is not set up, since setup asks questions: run the engine once in a terminal first. In each snippet, replace `<engine>` with the install folder (`~/.claude/skills/rms-design-system-engine` written out in full, since these files do not expand `~`) and `<project>` with your project's folder.
 
 Claude Desktop (`claude_desktop_config.json`), Cursor (`.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`) and Gemini CLI (`.gemini/settings.json`) share one format:
 
@@ -606,6 +606,16 @@ A project that says never gets the list of Figma changes and no script to run. A
   - Each components snapshot records how it was read (`_readBy`: `capture` or `design.json`). One saved before that is known by its `_source`.
   - A figma-cli with no `snapshot` command (or one that fails) still reads Figma. The engine reads the variables, styles and components through figma-cli's `eval` alone, as it does through Figma Console MCP. The line it prints says `design.json` was not written, so what only that file gives (the Figma file's name) is missing.
 - **Which TypeScript reads your components.** Your project's own, else one installed for the whole machine (a global npm folder, `NODE_PATH`, `tsc` on the PATH). The global folder is found even when `npm` is not on the PATH, as in an agent's shell that skips the profile setting up nvm or Volta. Set `DESIGN_SYSTEM_ENGINE_TYPESCRIPT=project` to use only the project's own. `DESIGN_SYSTEM_ENGINE_CHROME=none` reads the code with no browser, even where Chrome is installed.
+
+## Your team's words for a component
+
+People often call a component something its name does not say. List those words in `ds-config.json` and the control center's Ask reads each one as the component's name:
+
+```json
+{ "controlCenter": { "ask": { "words": { "drawer": ["side sheet", "flyout"], "inputCode": ["sms code"] } } } }
+```
+
+Words are matched whole, in upper or lower case, and a plural too. A component the system does not have is named in the build and its words are left out.
 
 ## Environment variables
 

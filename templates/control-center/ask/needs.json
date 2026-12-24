@@ -37,7 +37,9 @@
     "everything is fine and there is nothing to fix",
     "good news in place of the list",
     "nothing is selected yet",
-    "what stands where the rows would be"
+    "what stands where the rows would be",
+    "a project with nothing inside",
+    "brand new folder that is still empty"
    ],
    "pt": [
     "não há nada para mostrar",
@@ -57,7 +59,8 @@
     "boa notícia no lugar da lista",
     "ainda não há nada escolhido",
     "o que aparece no lugar das linhas",
-    "a lista carregou mas não tem nada"
+    "a lista carregou mas não tem nada",
+    "uma pasta nova ainda vazia"
    ]
   },
   {
@@ -166,7 +169,8 @@
    "names": [
     "toast",
     "snackbar",
-    "notification"
+    "notification",
+    "alert"
    ],
    "ask": [
     "short message after an action",
@@ -185,7 +189,9 @@
     "quick feedback after saving",
     "heads up that goes away",
     "your changes were saved",
-    "show that the email was sent"
+    "show that the email was sent",
+    "saved message in the corner that disappears",
+    "brief confirmation that vanishes by itself"
    ],
    "pt": [
     "mensagem curta depois de uma ação",
@@ -198,7 +204,8 @@
     "avisar que foi guardado",
     "mensagem rápida depois de gravar",
     "mostrar que o email foi enviado",
-    "aviso temporário"
+    "aviso temporário",
+    "mensagem no canto que desaparece sozinha"
    ]
   },
   {
@@ -224,7 +231,10 @@
     "highlighted box with information",
     "message that people cannot miss",
     "warning inside the page",
-    "notice about maintenance"
+    "notice about maintenance",
+    "strip across the page that can be dismissed",
+    "subscription ended notice with a renew button",
+    "announcement along the top that people can close"
    ],
    "pt": [
     "mensagem que fica na página",
@@ -235,7 +245,8 @@
     "nota que as pessoas devem ler",
     "caixa destacada com informação",
     "avisar sobre a manutenção",
-    "chamar a atenção para uma condição"
+    "chamar a atenção para uma condição",
+    "faixa ao longo da página que se pode fechar"
    ]
   },
   {
@@ -261,7 +272,10 @@
     "stop people until they answer",
     "make people confirm or cancel first",
     "a decision before the action runs",
-    "choose the options before exporting"
+    "choose the options before exporting",
+    "ask before leaving with unsaved changes",
+    "leave without saving question",
+    "question that blocks everything behind it"
    ],
    "pt": [
     "janela por cima da página",
@@ -276,7 +290,9 @@
     "parar a pessoa até responder",
     "obrigar a confirmar ou cancelar",
     "uma decisão antes de a ação correr",
-    "escolher as opções antes de exportar"
+    "escolher as opções antes de exportar",
+    "perguntar antes de sair sem guardar",
+    "pergunta que bloqueia o resto da página"
    ]
   },
   {
@@ -330,7 +346,8 @@
     "signed out after a long time away",
     "the login is no longer valid",
     "ask for the password again after a break",
-    "you have been inactive for too long"
+    "you have been inactive for too long",
+    "logged out after being idle, sign in again on the spot"
    ],
    "pt": [
     "a sessão expirou",
@@ -728,7 +745,10 @@
     "all the options always in view and the view changes at once",
     "swap between a few previews of the same thing",
     "two or three tabs of the same content always visible",
-    "change the size of the preview"
+    "change the size of the preview",
+    "switch between preview and code",
+    "two or three joined buttons with one active",
+    "pick daily, weekly or monthly"
    ],
    "pt": [
     "alternar entre duas vistas",
@@ -738,7 +758,10 @@
     "trocar entre vistas sempre visíveis",
     "as opções sempre à vista e a vista muda logo",
     "mudar o tamanho da pré-visualização",
-    "escolher entre duas ou três vistas iguais em importância"
+    "escolher entre duas ou três vistas iguais em importância",
+    "alternar entre pré-visualização e código",
+    "botões juntos em que só um está ativo",
+    "escolher dia, semana ou mês"
    ]
   },
   {
@@ -754,7 +777,10 @@
     "details, history and documents of one record",
     "move between parts of the same page",
     "group content under a few headings",
-    "sections of a profile"
+    "sections of a profile",
+    "split settings into parts and see one at a time",
+    "switch between parts of the same page",
+    "general, billing and security side by side as titles"
    ],
    "pt": [
     "dividir o conteúdo em separadores",
@@ -762,7 +788,9 @@
     "passar entre partes da mesma página",
     "agrupar conteúdo em poucos títulos",
     "secções de um perfil",
-    "separar o conteúdo em secções"
+    "separar o conteúdo em secções",
+    "dividir as definições em partes e ver uma de cada vez",
+    "mudar entre partes da mesma página"
    ]
   },
   {
@@ -807,7 +835,9 @@
     "choose many tags",
     "select all the countries that apply",
     "tick several in a field that opens",
-    "several choices from a list inside one field"
+    "several choices from a list inside one field",
+    "pick several labels from a searchable list",
+    "choose many countries at once"
    ],
    "pt": [
     "escolher vários valores de uma lista",
@@ -815,7 +845,8 @@
     "selecionar todos os países que se aplicam",
     "filtrar por mais do que um valor",
     "marcar várias numa lista que abre",
-    "várias escolhas dentro de um só campo"
+    "várias escolhas dentro de um só campo",
+    "escolher várias etiquetas de uma lista com pesquisa"
    ]
   },
   {
@@ -896,7 +927,10 @@
     "reference of a payment",
     "short answer",
     "one line where people write",
-    "type a number of an order"
+    "type a number of an order",
+    "somewhere to type a name",
+    "free text on one line",
+    "type a street or a city"
    ],
    "pt": [
     "escrever um texto curto",
@@ -907,7 +941,9 @@
     "referência de um pagamento",
     "resposta curta",
     "uma linha onde se escreve",
-    "escrever o número de uma encomenda"
+    "escrever o número de uma encomenda",
+    "um sítio para escrever um nome",
+    "texto livre numa linha"
    ]
   },
   {
@@ -1136,7 +1172,8 @@
     "manage a long list of users",
     "data in columns",
     "a row that pairs a name with its value",
-    "names, values and what they turn into, side by side"
+    "names, values and what they turn into, side by side",
+    "compare rows by date, amount and status"
    ],
    "pt": [
     "comparar muitas linhas",
@@ -1195,7 +1232,8 @@
     "structure with several levels",
     "parent and child items",
     "levels inside levels that open and close",
-    "a company with its departments and teams"
+    "a company with its departments and teams",
+    "levels inside levels that open one by one"
    ],
    "pt": [
     "pastas dentro de pastas",
@@ -1206,7 +1244,8 @@
     "estrutura com vários níveis",
     "itens dentro de itens",
     "níveis dentro de níveis que abrem e fecham",
-    "uma empresa com as suas direções e departamentos"
+    "uma empresa com as suas direções e departamentos",
+    "níveis dentro de níveis que se abrem, como empresa e departamentos"
    ]
   },
   {
@@ -1274,7 +1313,9 @@
     "log of an account",
     "milestones with dates",
     "tracking of a parcel",
-    "activity of a request over time"
+    "activity of a request over time",
+    "everything that happened in order joined by a line",
+    "events of an issue one after another"
    ],
    "pt": [
     "acontecimentos por ordem de tempo",
@@ -1282,7 +1323,8 @@
     "histórico de um pedido",
     "marcos com datas",
     "seguimento de uma encomenda",
-    "atividade ao longo do tempo"
+    "atividade ao longo do tempo",
+    "tudo o que aconteceu por ordem, ligado por uma linha"
    ]
   },
   {
@@ -1340,7 +1382,11 @@
     "share of the budget spent",
     "upload at 60 percent",
     "how close to the limit",
-    "completion of a profile"
+    "completion of a profile",
+    "how much of the upload is done",
+    "percentage of a task completed",
+    "how far along an import is",
+    "files processed out of the total"
    ],
    "pt": [
     "quanto já está feito",
@@ -1351,7 +1397,10 @@
     "espaço usado do total",
     "parte do orçamento gasta",
     "envio a 60 por cento",
-    "quão perto do limite"
+    "quão perto do limite",
+    "quanto falta para acabar o envio",
+    "percentagem já concluída",
+    "quantos ficheiros já foram tratados"
    ]
   },
   {
@@ -1367,7 +1416,8 @@
     "home, products, shoes",
     "show the levels above this page",
     "let people go up one level",
-    "trail of pages"
+    "trail of pages",
+    "home then projects then settings at the top"
    ],
    "pt": [
     "onde está a pessoa no site",
@@ -1375,7 +1425,8 @@
     "início, produtos, sapatos",
     "mostrar os níveis acima desta página",
     "deixar subir um nível",
-    "caminho até à página"
+    "caminho até à página",
+    "início, projetos, definições no topo"
    ]
   },
   {
@@ -1390,7 +1441,9 @@
     "promotions that rotate",
     "gallery of photos to swipe",
     "show three offers one after another",
-    "cards that scroll sideways"
+    "cards that scroll sideways",
+    "photos one after another with arrows",
+    "move through pictures one by one"
    ],
    "pt": [
     "vários banners a passar",
@@ -1398,7 +1451,8 @@
     "promoções que rodam",
     "galeria de fotografias para deslizar",
     "mostrar três ofertas uma a seguir à outra",
-    "cartões que deslizam para o lado"
+    "cartões que deslizam para o lado",
+    "fotografias umas a seguir às outras com setas"
    ]
   },
   {
@@ -1650,14 +1704,19 @@
     "initials of a person in a circle",
     "who wrote the comment, with a face",
     "picture of a person next to the name",
-    "members of a team as circles"
+    "members of a team as circles",
+    "person with an online dot",
+    "face or initials beside a message",
+    "who is assigned, as a small round picture"
    ],
    "pt": [
     "fotografia do utilizador no canto",
     "iniciais de uma pessoa num círculo",
     "quem escreveu o comentário, com uma cara",
     "imagem de uma pessoa ao lado do nome",
-    "membros de uma equipa em círculos"
+    "membros de uma equipa em círculos",
+    "pessoa com um ponto verde de disponível",
+    "quem está atribuído, com uma imagem redonda"
    ]
   },
   {
@@ -1748,7 +1807,9 @@
     "read the terms",
     "see all, next to a title",
     "open a help article",
-    "forgot your password"
+    "forgot your password",
+    "looks like a button but goes to another page",
+    "text that takes you to another page"
    ],
    "pt": [
     "ligação dentro de um texto",
@@ -1756,7 +1817,8 @@
     "ler os termos",
     "ver tudo, ao lado de um título",
     "abrir um artigo de ajuda",
-    "esqueceu a palavra-passe"
+    "esqueceu a palavra-passe",
+    "parece um botão mas leva a outra página"
    ]
   },
   {
@@ -1794,7 +1856,11 @@
     "menu with actions",
     "export as pdf or csv",
     "small floating list of actions",
-    "three dots that open a menu"
+    "three dots that open a menu",
+    "three dots with more actions",
+    "button that opens a list of actions",
+    "edit, copy and delete behind one button",
+    "a menu opening from a button"
    ],
    "pt": [
     "mais ações num só botão",
@@ -1803,7 +1869,10 @@
     "menu com ações",
     "exportar em pdf ou csv",
     "lista pequena de ações a flutuar",
-    "três pontinhos que abrem um menu"
+    "três pontinhos que abrem um menu",
+    "três pontinhos com mais ações",
+    "botão que abre uma lista de ações",
+    "editar, copiar e apagar atrás de um botão"
    ]
   },
   {
@@ -1928,14 +1997,17 @@
     "set the volume",
     "price between a minimum and a maximum",
     "pick an approximate amount",
-    "drag a handle to set a number"
+    "drag a handle to set a number",
+    "move a knob along a line to change a number"
    ],
    "pt": [
     "escolher um valor a arrastar",
     "definir o volume",
     "preço entre um mínimo e um máximo",
     "escolher um valor aproximado",
-    "arrastar para definir um número"
+    "arrastar para definir um número",
+    "arrastar uma bolinha para mudar um número",
+    "arrastar um botão numa linha"
    ]
   },
   {
@@ -2036,12 +2108,17 @@
    "ask": [
     "group what belongs to one item",
     "box with a picture, a title and a link",
-    "items in a grid"
+    "items in a grid",
+    "group related settings in an outlined block",
+    "box that holds a title, text and an action",
+    "block with a border around related things"
    ],
    "pt": [
     "agrupar o que pertence a um item",
     "caixa com imagem, título e ligação",
-    "itens numa grelha"
+    "itens numa grelha",
+    "agrupar definições relacionadas num bloco com contorno",
+    "caixa com título, texto e uma ação"
    ]
   },
   {
@@ -2158,11 +2235,14 @@
    ],
    "ask": [
     "scan with the phone to continue",
-    "square code people scan"
+    "square code people scan",
+    "point the camera at it to open a link",
+    "code to open the app with a camera"
    ],
    "pt": [
     "ler com o telemóvel para continuar",
-    "código quadrado para digitalizar"
+    "código quadrado para digitalizar",
+    "apontar a câmara do telemóvel para abrir uma ligação"
    ]
   },
   {
@@ -2569,6 +2649,649 @@
    ],
    "pt": [
     "um mês com as reuniões de cada dia"
+   ]
+  },
+  {
+   "names": [
+    "relative time",
+    "time ago"
+   ],
+   "ask": [
+    "say how long ago something happened",
+    "two minutes ago",
+    "updated yesterday instead of a date",
+    "time since it was posted"
+   ],
+   "pt": [
+    "há quanto tempo aconteceu",
+    "há cinco minutos",
+    "ontem em vez da data"
+   ]
+  },
+  {
+   "names": [
+    "format bytes",
+    "file size"
+   ],
+   "ask": [
+    "size of a file people can read",
+    "turn bytes into megabytes"
+   ],
+   "pt": [
+    "tamanho de um ficheiro legível",
+    "converter bytes em megabytes"
+   ]
+  },
+  {
+   "names": [
+    "toggle button",
+    "toggle icon button"
+   ],
+   "ask": [
+    "button that stays pressed until pressed again",
+    "bold on and off in a toolbar",
+    "pressed and not pressed button"
+   ],
+   "pt": [
+    "botão que fica premido até carregar outra vez",
+    "botão de negrito ligado ou desligado"
+   ]
+  },
+  {
+   "names": [
+    "compound button"
+   ],
+   "ask": [
+    "button with a second line of text",
+    "button with a title and a description"
+   ],
+   "pt": [
+    "botão com título e descrição"
+   ]
+  },
+  {
+   "names": [
+    "form control",
+    "form field",
+    "field"
+   ],
+   "ask": [
+    "label, field and error message kept together",
+    "wrap an input with its label and help text"
+   ],
+   "pt": [
+    "etiqueta, campo e mensagem de erro juntos"
+   ]
+  },
+  {
+   "names": [
+    "avatar stack",
+    "avatar group"
+   ],
+   "ask": [
+    "faces of several people overlapping",
+    "group of people as stacked photos"
+   ],
+   "pt": [
+    "caras de várias pessoas sobrepostas"
+   ]
+  },
+  {
+   "names": [
+    "state label",
+    "status",
+    "status label"
+   ],
+   "ask": [
+    "open or closed state of an item as a small label",
+    "status pill of a ticket"
+   ],
+   "pt": [
+    "etiqueta com o estado aberto ou fechado"
+   ]
+  },
+  {
+   "names": [
+    "truncate",
+    "text truncate"
+   ],
+   "ask": [
+    "cut long text with an ellipsis",
+    "long name on one line with dots at the end"
+   ],
+   "pt": [
+    "cortar um texto comprido com reticências"
+   ]
+  },
+  {
+   "names": [
+    "keybinding hint",
+    "keyboard hint",
+    "shortcut",
+    "kbd"
+   ],
+   "ask": [
+    "show the shortcut keys for an action",
+    "press command and k hint"
+   ],
+   "pt": [
+    "mostrar o atalho de teclado de uma ação"
+   ]
+  },
+  {
+   "names": [
+    "context menu",
+    "menu",
+    "action menu"
+   ],
+   "ask": [
+    "actions on right click",
+    "options that open from a row"
+   ],
+   "pt": [
+    "ações com o botão direito do rato"
+   ]
+  },
+  {
+   "names": [
+    "visually hidden",
+    "screen reader only"
+   ],
+   "ask": [
+    "words only a screen reader reads out",
+    "text hidden from view but spoken aloud"
+   ],
+   "pt": [
+    "texto só para leitores de ecrã"
+   ]
+  },
+  {
+   "names": [
+    "format number"
+   ],
+   "ask": [
+    "show an amount with the separators of a country",
+    "number written with a currency sign"
+   ],
+   "pt": [
+    "número escrito com a moeda e os separadores do país"
+   ]
+  },
+  {
+   "names": [
+    "counter label",
+    "counter badge"
+   ],
+   "ask": [
+    "small count beside a tab title",
+    "how many items there are, in a bubble"
+   ],
+   "pt": [
+    "contagem pequena ao lado de um título"
+   ]
+  },
+  {
+   "names": [
+    "inline message"
+   ],
+   "ask": [
+    "short error text below one field"
+   ],
+   "pt": [
+    "texto curto de erro por baixo de um campo"
+   ]
+  },
+  {
+   "names": [
+    "icon button",
+    "button icon"
+   ],
+   "ask": [
+    "button with only an icon",
+    "small picture to press with no text",
+    "close cross on its own",
+    "gear that opens the settings"
+   ],
+   "pt": [
+    "botão só com um ícone",
+    "cruz para fechar",
+    "roda dentada que abre as definições"
+   ]
+  },
+  {
+   "names": [
+    "button group",
+    "action group",
+    "toolbar"
+   ],
+   "ask": [
+    "several related buttons joined together",
+    "save, copy and print next to each other"
+   ],
+   "pt": [
+    "vários botões relacionados juntos"
+   ]
+  },
+  {
+   "names": [
+    "toolbar",
+    "action bar"
+   ],
+   "ask": [
+    "row of tools above an editor",
+    "bold and italic buttons over a text"
+   ],
+   "pt": [
+    "barra de ferramentas por cima de um editor"
+   ]
+  },
+  {
+   "names": [
+    "combobox",
+    "autocomplete",
+    "typeahead",
+    "input search"
+   ],
+   "ask": [
+    "type and pick from suggestions",
+    "suggestions while typing a city",
+    "long list that narrows as they type"
+   ],
+   "pt": [
+    "escrever e escolher entre sugestões",
+    "lista comprida que encurta enquanto se escreve"
+   ]
+  },
+  {
+   "names": [
+    "branch name"
+   ],
+   "ask": [
+    "name of a branch in a line of text",
+    "git branch written out"
+   ],
+   "pt": [
+    "nome de um ramo do git no texto"
+   ]
+  },
+  {
+   "names": [
+    "skip link",
+    "skip to content"
+   ],
+   "ask": [
+    "jump past the menu to the content",
+    "first stop for keyboard users"
+   ],
+   "pt": [
+    "saltar o menu e ir para o conteúdo"
+   ]
+  },
+  {
+   "names": [
+    "split panel",
+    "splitter",
+    "resizable"
+   ],
+   "ask": [
+    "two areas with a bar to resize them",
+    "drag the line between two sides"
+   ],
+   "pt": [
+    "duas áreas com uma barra para as redimensionar"
+   ]
+  },
+  {
+   "names": [
+    "popup",
+    "popover",
+    "anchored overlay"
+   ],
+   "ask": [
+    "something that floats next to what opened it",
+    "anchor a box to an element"
+   ],
+   "pt": [
+    "algo que flutua junto ao que o abriu"
+   ]
+  },
+  {
+   "names": [
+    "sidebar",
+    "side nav",
+    "side navigation",
+    "nav list",
+    "main menu"
+   ],
+   "ask": [
+    "menu down the left side of the app",
+    "links to each area down the side"
+   ],
+   "pt": [
+    "menu do lado esquerdo da aplicação"
+   ]
+  },
+  {
+   "names": [
+    "page header",
+    "header main",
+    "header"
+   ],
+   "ask": [
+    "title of the page with its main actions",
+    "top of a page with a title and buttons"
+   ],
+   "pt": [
+    "título da página com as ações principais"
+   ]
+  },
+  {
+   "names": [
+    "page layout",
+    "split page layout",
+    "layout",
+    "grid"
+   ],
+   "ask": [
+    "main content with a column beside it",
+    "two columns with a side area"
+   ],
+   "pt": [
+    "conteúdo principal com uma coluna ao lado"
+   ]
+  },
+  {
+   "names": [
+    "stack",
+    "flex",
+    "box"
+   ],
+   "ask": [
+    "put things one under another with the same space",
+    "even space between items"
+   ],
+   "pt": [
+    "pôr coisas umas por baixo das outras com o mesmo espaço"
+   ]
+  },
+  {
+   "names": [
+    "heading",
+    "title"
+   ],
+   "ask": [
+    "title of a section",
+    "big text above a block"
+   ],
+   "pt": [
+    "título de uma secção"
+   ]
+  },
+  {
+   "names": [
+    "text",
+    "typography",
+    "paragraph"
+   ],
+   "ask": [
+    "a paragraph",
+    "body copy in the right style"
+   ],
+   "pt": [
+    "um parágrafo",
+    "texto corrido com o estilo certo"
+   ]
+  },
+  {
+   "names": [
+    "icon",
+    "octicon"
+   ],
+   "ask": [
+    "a small symbol",
+    "picture of a bin or a pencil"
+   ],
+   "pt": [
+    "um símbolo pequeno",
+    "desenho de um lixo ou de um lápis"
+   ]
+  },
+  {
+   "names": [
+    "image",
+    "picture"
+   ],
+   "ask": [
+    "show a picture on the page",
+    "photo with rounded corners"
+   ],
+   "pt": [
+    "mostrar uma imagem na página"
+   ]
+  },
+  {
+   "names": [
+    "animated image"
+   ],
+   "ask": [
+    "moving picture that can be paused",
+    "gif with a play button"
+   ],
+   "pt": [
+    "imagem animada que se pode parar"
+   ]
+  },
+  {
+   "names": [
+    "copy button",
+    "clipboard",
+    "copy"
+   ],
+   "ask": [
+    "copy a key with one press",
+    "put this text on the clipboard"
+   ],
+   "pt": [
+    "copiar uma chave com um clique",
+    "copiar para a área de transferência"
+   ]
+  },
+  {
+   "names": [
+    "include"
+   ],
+   "ask": [
+    "load a piece of a page from a file"
+   ],
+   "pt": [
+    "carregar parte de uma página de um ficheiro"
+   ]
+  },
+  {
+   "names": [
+    "mutation observer"
+   ],
+   "ask": [
+    "know when the content of a part changes"
+   ],
+   "pt": [
+    "saber quando o conteúdo de uma parte muda"
+   ]
+  },
+  {
+   "names": [
+    "resize observer"
+   ],
+   "ask": [
+    "know when an element changes size"
+   ],
+   "pt": [
+    "saber quando um elemento muda de tamanho"
+   ]
+  },
+  {
+   "names": [
+    "animation",
+    "transition"
+   ],
+   "ask": [
+    "make something fade or bounce",
+    "move an element with an effect"
+   ],
+   "pt": [
+    "fazer algo aparecer aos poucos",
+    "dar movimento a um elemento"
+   ]
+  },
+  {
+   "names": [
+    "image comparer",
+    "image compare",
+    "before after"
+   ],
+   "ask": [
+    "compare two pictures by dragging a line",
+    "photo before and after"
+   ],
+   "pt": [
+    "comparar duas imagens a arrastar uma linha",
+    "fotografia do antes e do depois"
+   ]
+  },
+  {
+   "names": [
+    "details",
+    "disclosure",
+    "collapse",
+    "accordion"
+   ],
+   "ask": [
+    "extra text that opens when pressed",
+    "show more under a line"
+   ],
+   "pt": [
+    "texto extra que abre ao carregar",
+    "ver mais por baixo de uma linha"
+   ]
+  },
+  {
+   "names": [
+    "close button",
+    "icon button"
+   ],
+   "ask": [
+    "small cross that clears a value",
+    "cross to take something away"
+   ],
+   "pt": [
+    "cruz pequena que limpa um valor"
+   ]
+  },
+  {
+   "names": [
+    "description list",
+    "text block",
+    "data list"
+   ],
+   "ask": [
+    "name and value pairs of a record",
+    "details of an order line by line"
+   ],
+   "pt": [
+    "pares de nome e valor de um registo"
+   ]
+  },
+  {
+   "names": [
+    "user menu",
+    "account menu",
+    "avatar menu"
+   ],
+   "ask": [
+    "account options under the photo",
+    "log out from the corner"
+   ],
+   "pt": [
+    "opções da conta por baixo da fotografia"
+   ]
+  },
+  {
+   "names": [
+    "notification center",
+    "notification drawer",
+    "inbox"
+   ],
+   "ask": [
+    "all the notices received, in one list"
+   ],
+   "pt": [
+    "todos os avisos recebidos, numa lista"
+   ]
+  },
+  {
+   "names": [
+    "scroll area",
+    "scroll view",
+    "scroller"
+   ],
+   "ask": [
+    "long content that scrolls inside a box"
+   ],
+   "pt": [
+    "conteúdo comprido com deslocamento dentro de uma caixa"
+   ]
+  },
+  {
+   "names": [
+    "number input",
+    "spin button",
+    "button stepper",
+    "stepper"
+   ],
+   "ask": [
+    "raise or lower a number with small arrows"
+   ],
+   "pt": [
+    "subir ou descer um número com setas pequenas"
+   ]
+  },
+  {
+   "names": [
+    "tree view",
+    "file tree",
+    "tree",
+    "tree list"
+   ],
+   "ask": [
+    "folders and files that open and close"
+   ],
+   "pt": [
+    "pastas e ficheiros que abrem e fecham"
+   ]
+  },
+  {
+   "names": [
+    "label group",
+    "tag group",
+    "chip group"
+   ],
+   "ask": [
+    "several small labels in a row with a count of the rest"
+   ],
+   "pt": [
+    "várias etiquetas em linha com a contagem das que faltam"
+   ]
+  },
+  {
+   "names": [
+    "action menu",
+    "menu"
+   ],
+   "ask": [
+    "choose an action for one row of a table"
+   ],
+   "pt": [
+    "escolher uma ação para uma linha da tabela"
    ]
   }
  ]
