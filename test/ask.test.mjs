@@ -292,6 +292,30 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(pt.offered.every((x) => !/^(What|Which|When|Who|How|Does|Is|Where)\b/.test(x)), 'offered in Portuguese: ' + pt.offered.join(' | '));
     });
 
+    // "Which one do I use?" and "may I?" read more than one way: the answer stands, and other readings are one click away beside it.
+    // What is asked of the engine, or is off the subject, gets no component put forward.
+    await t.test('beside an answer that chooses, the next nearest are offered, and never the one already told', async () => {
+      const res = await answers(['which component do I use to confirm deleting something?', 'Que componente uso para confirmar antes de eliminar?', 'how do I update the engine?', 'what is the best pizza in town']);
+      assert.ok(res.slice(0, 2).some((a) => a.offered.length > 0), 'a choice offers others: ' + res.map((a) => a.offered.join(' | ')).join(' / '));
+      for (const a of res.slice(0, 2)) assert.ok(!a.none && !a.offered.some((x) => new RegExp('^(When should I use|Quando devo usar o) ' + a.names[0] + '\\?$').test(x)), a.names[0] + ' again: ' + a.offered.join(' | '));
+      assert.deepEqual(res.slice(2).flatMap((a) => a.offered).filter((x) => FJORD.components.some((c) => x.includes(c.name))), []);
+    });
+
+    // In Portuguese the title is Portuguese: a line the team wrote in English stands under it, marked as English
+    await t.test('a Portuguese answer never opens with an English sentence', async () => {
+      const leads = await ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); const l = d.querySelector('.cc-ask-lead'), r = d.querySelector('.cc-ask-rule'); return { lead: l ? l.textContent : '', langs: r ? [...r.querySelectorAll('.cc-ask-fact')].map((x) => x.closest('[lang]')?.lang || '') : null }; }); })(['para que serve o dialogBox?', 'devo usar o snackbar para confirmar?', 'quando não devo usar o dialogBox?', 'Que componente uso para confirmar antes de eliminar?'])`);
+      for (const [i, a] of leads.entries()) assert.ok(a.lead && !/\b(the|with|when|use it|do not|from)\b/i.test(a.lead), 'question ' + (i + 1) + ' => ' + a.lead);
+      assert.ok(leads.some((a) => a.langs), 'a rule is shown apart: ' + JSON.stringify(leads));
+      assert.equal(leads[2].langs, null, 'what Ask says itself is never shown as the team\'s words');
+      for (const a of leads) if (a.langs) assert.ok(a.langs.every((x) => x === 'en'), JSON.stringify(a));
+    });
+
+    await t.test('in Portuguese, an answer that quotes English guidance says so, and the props table is Portuguese', async () => {
+      const [pick, props] = await ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { when: d.querySelector('.cc-ask-when')?.textContent || '', dd: [...d.querySelectorAll('dd')].map((x) => x.textContent).join(' | ') }; }); })(['o que é o spinner?', 'que props tem o dataGrid?'])`);
+      assert.match(pick.when, /inglês/);
+      assert.ok(props.dd && !/\b(default|one of)\b/.test(props.dd), props.dd);
+    });
+
     // An answer of the wrong sort is refused, whatever picked it: "when" is told a day, and "which" is never told yes or no.
     await t.test('the answer is of the sort the question asks for, or it says it does not know', () => {
       const known = told.filter((a) => !a.none), day = /\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|20\d\d-\d\d|no (recorded|change)|not recorded/i;
