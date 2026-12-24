@@ -59,6 +59,10 @@
   // A name that opens its page: the page's own link pill (00-start.js namePills), its words and the arrow.
   var pillLink = function (name) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-ask-pill" data-ask-go="' + esc(name) + '" title="' + esc(name) + '"><span class="cc-link-words">' + esc(name) + '</span>' + ((window.CC && window.CC.linkGo) || '') + '</button>'; };
   var pill = function (t) { return '<code class="cc-name cc-ask-pill">' + esc(t) + '</code>'; };
+  // A component by its name: a link to its page, or the name alone where it has no page here.
+  var nameLink = function (n) { return compByName(n) ? pillLink(n) : pill(n); };
+  // Why what a component is built from may be short, where its code could not be read whole.
+  var maybeMore = function (c, none) { return c.usesUnread ? '<p class="cc-ask-key cc-ask-sub">' + (none ? 'Why: ' : 'There may be more: ') + esc(c.usesUnread) + '.</p>' : ''; };
   var list = function (items, max) {
     max = max || 6; var more = items.length - max;
     return '<ul>' + items.slice(0, max).map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</ul>' + (more > 0 ? '<p class="cc-ask-more">' + (LANG === 'pt' ? 'e mais ' + more + ' na página dele.' : 'and ' + more + ' more on its page.') + '</p>' : '');
@@ -1699,9 +1703,9 @@
     var to = r && r.instead;
     return { from: (r ? r.from : s.from) || '', instead: to && to !== c.name ? to : '' };
   }
-  // The components whose own list of what they hold names this one.
+  // The components whose own list of what they hold names this one, those only the code has among them.
   function builtFrom(name) {
-    return (sysData().components || []).filter(function (x) { return x.name !== name && (x.uses || []).some(function (u) { return (u && u.name || u) === name; }); }).map(function (x) { return x.name; });
+    return (sysData().components || []).concat(sysData().notInFigma || []).filter(function (x) { return x.name !== name && (x.uses || []).some(function (u) { return (u && u.name || u) === name; }); }).map(function (x) { return x.name; });
   }
   // A component with no such mark whose own text, or another's, still calls it deprecated: that sentence, to be quoted.
   function saidRetired(c) {
@@ -1750,7 +1754,7 @@
     var us = (c.usage || []).map(function (u) { return esc(typeof u === 'string' ? u : u.name || u.key); }), inner = builtFrom(c.name);
     return lead(yes + n + T(' is deprecated', ' está descontinuado') + by + '. ' + (r.instead ? T('Use ' + link(r.instead) + ' instead.', 'Usa ' + link(r.instead) + ' em vez dele.') : none)) +
       (us.length ? '<p class="cc-ask-key">' + T(us.length === 1 ? 'One product still uses it: ' : us.length + ' products still use it: ', us.length === 1 ? 'Um produto ainda o usa: ' : us.length + ' produtos ainda o usam: ') + us.join(', ') + '.</p>' : '') +
-      (inner.length ? '<h4 class="cc-ask-key">' + T('Components built from it', 'Componentes construídos com ele') + '</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(pillLink).join('') + '</div>' : '');
+      (inner.length ? '<h4 class="cc-ask-key">' + T('Components built from it', 'Componentes construídos com ele') + '</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(nameLink).join('') + '</div>' : '');
   }
   // The same question, said other ways, is read as one ("when is X the right choice" is when to use X).
   function plainAsk1(q) {
@@ -2246,8 +2250,9 @@
       // Asked of the page's own data, never of the file's heading: a page built before 23 December 2026 lists the same
       // components under another heading, and one opened from disk has no file to read.
       var u = (comp.uses || []).map(function (x) { return x && typeof x === 'object' ? x.name : x; }).filter(Boolean);
-      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : ' is built from none of the system’s components.') + '</p>';
-      if (u.length) out += '<div class="cc-ask-pills">' + u.map(pillLink).join('') + '</div>';
+      out += '<p class="cc-ask-lead">' + pillLink(c.name) + (u.length ? ' is built from ' + u.length + ' of the system’s components.' : comp.usesUnread ? ': what it is built from is not known.' : ' is built from none of the system’s components.') + '</p>';
+      if (u.length) out += '<div class="cc-ask-pills cc-ask-key">' + u.map(nameLink).join('') + '</div>';
+      out += maybeMore(comp, !u.length);
       return out + from(c, section);
     }
     if (has(q, /\bchanged?\b|\bhistory\b|\bwho\b|\blast\b|\brecent/)) {
@@ -2263,7 +2268,7 @@
     var usesOf = (comp.usage || []), ctrls = (comp.controls || []), ownT = (comp.allTokens || comp.tokens || []);
     // How much it is used, and where: the products whose code has it, and the components built from it.
     if (holdIt || has(q, /\b(instances?|used|usage|uses|who uses|appears?|appear in|how many times|how often|depends? on|depend|rely|relies|breaks? if|delete|remove|risky|risk of|affects?|impact)\b/) && !has(q, /\b(can|does|do) \S+ (delete|remove)\b|\bhow (do|should) i use\b|\bwhen (to|should)\b|\bnot to use\b/)) {
-      var inner = (D.components || []).filter(function (x) { return (x.uses || []).indexOf(c.name) >= 0; }).map(function (x) { return x.name; });
+      var inner = builtFrom(c.name);
       var nProd = usesOf.length, nIn = inner.length;
       section = 'Where it is used';
       if (!nProd && !nIn) out += '<p class="cc-ask-lead">No use of ' + pillLink(c.name) + ' is recorded here.</p>'
@@ -2274,7 +2279,7 @@
         if (nIn) bits.push(nIn + (nIn === 1 ? ' component' : ' components') + ' of the system');
         out += '<p class="cc-ask-lead">' + pillLink(c.name) + ' is used by ' + bits.join(' and ') + '.</p>';
         if (nProd) out += key('<div class="cc-ask-pills">' + usesOf.map(function (u) { return pill(typeof u === 'string' ? u : (u.name || u.product || String(u))); }).join('') + '</div>');
-        if (nIn) out += '<h4 class="cc-ask-key">Components built from it</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(pillLink).join('') + '</div>';
+        if (nIn) out += '<h4 class="cc-ask-key">Components built from it</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(nameLink).join('') + '</div>';
       }
       return out + from(c, section);
     }
@@ -3349,7 +3354,7 @@
   }
   function reEsc(t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function productsNamed(lq) { return (D.productList || []).filter(function (p) { return p.name && new RegExp('(^|[^a-z0-9])' + reEsc(String(p.name).toLowerCase()) + '(?![a-z0-9])').test(lq); }); }
-  function namesLine(ns) { return '<div class="cc-ask-pills cc-ask-key">' + ns.map(pillLink).join('') + '</div>'; }
+  function namesLine(ns) { return '<div class="cc-ask-pills cc-ask-key">' + ns.map(nameLink).join('') + '</div>'; }
   function plainWords(t) { return terms(phrases(String(t))).filter(function (w) { return !GENERIC[w] && w.length > 2; }); }
   // What a component can be counted by, and the words people count it in.
   var COUNTS = [
@@ -3398,7 +3403,16 @@
     if (c && /^\s*(?:i|we) (?:need|want|have) (?:a way )?to (?:show|display|let|ask|enter|pick|choose|select|group|confirm)\b/.test(lq) && !DATAQ.test(lq) && DOCS[c.name] && DOCS[c.name].forWhat) return whichAnswer(q, [{ d: DOCS[c.name], s: 9 }].concat(rankComponents(q).filter(function (x) { return x.d.name !== c.name; })));
     if (jobQ) { var jr = rankComponents(q); if (jr.length && jr[0].s >= 4) return whichAnswer(q, jr); }
     if (/\bhow many\b/.test(lq) && /\b(can|should|may|allowed|maximum|at most|per)\b/.test(lq)) { var gm = guidanceAnswer(q, /\b(at most|no more than|maximum|up to|more than|never more|(only|exactly|a single) (one|two|three|\d+))\b/i); if (gm) return gm; }
-    var said = function (n) { return pillLink(n); };
+    var said = nameLink;
+    // Yes or no to whether it is built from others, and neither where its code could not be read whole and named none.
+    var yesNo = function (k) { return (k.uses || []).length ? T('Yes. ', 'Sim. ') : k.usesUnread ? '' : T('No. ', 'Não. '); };
+    var noneSaid = function (k) { return k.usesUnread ? lead(said(k.name) + T(': what it is built from is not known.', ': não se sabe com que é feito.')) + maybeMore(k, true) : lead(yesNo(k) + said(k.name) + T(' is built from none of the system’s components.', ' não usa nenhum outro componente.')); };
+    // Whether one is built from another: a no is said only where the code was read whole.
+    var isBuiltFrom = function (a, b) {
+      var yes = (a.uses || []).indexOf(b.name) >= 0;
+      if (!yes && a.usesUnread) return lead(T('It is not known whether ', 'Não se sabe se ') + said(a.name) + T(' is built from ', ' é feito com ') + said(b.name) + '.') + maybeMore(a, true);
+      return lead((yes ? T('Yes. ', 'Sim. ') : T('No. ', 'Não. ')) + said(a.name) + (yes ? T(' is built from ', ' é feito com ') : T(' is not built from ', ' não é feito com ')) + said(b.name) + '.');
+    };
     if (ps.length && !/\b(when|how many (users|people|customers))\b/.test(lq)) {
       var pr = ps[0], own = (pr.components || []).map(function (x) { return x.name; }), pn = esc(pr.name);
       if (c && /\b(use[sd]?|using|usage|has|have|in)\b/.test(lq)) {
@@ -3420,16 +3434,16 @@
       if (pv >= 0 && !/\b(tokens?|colou?rs?|fonts?|spacing|icons?|props?|events?|slots?|sizes?|products?|apps?|differences?|issues?|problems?|decisions?|variants?|states?|options?|roles?)\b/.test(rest)) {
         var ins = c.uses || [];
         if (pv < cAt && /^\s*(and |so )?(which|what|how many)( other)? (components?|ones|parts)\b/.test(lq) && !/\b(does|do|is|are)\b/.test(lq.slice(0, cAt)) ) {
-          var holders = (D.components || []).filter(function (k) { return (k.uses || []).indexOf(c.name) >= 0; }).map(function (k) { return k.name; });
+          var holders = builtFrom(c.name);
           var rU = relationAnswer(c, HOLDS.test(q) ? 'heldby' : 'usedby'); if (rU) return rU;
           return holders.length ? lead(T(holders.length + (holders.length === 1 ? ' component uses ' : ' components use '), holders.length + (holders.length === 1 ? ' componente usa ' : ' componentes usam ')) + name + '.') + namesLine(holders) : lead(T('No component uses ', 'Nenhum componente usa ') + name + '.');
         }
         var tail = lq.slice(cAt), tv = tail.search(BUILT);
         if (tv > 0 && (others1.test(lq) || /^\s*(what|which)\b.*\b(contain|include|depend|rely|made|built|composed|consist)/.test(lq))) {
           var yn = /^\s*(is|are|does|do)\b/.test(lq);
-          var rM = relationAnswer(c, 'made', yn ? (ins.length ? T('Yes. ', 'Sim. ') : T('No. ', 'Não. ')) : ''); if (rM) return rM;
-          return ins.length ? lead((yn ? T('Yes. ', 'Sim. ') : '') + name + T(' is built from ' + ins.length + (ins.length === 1 ? ' component.' : ' components.'), ' é feito com ' + ins.length + (ins.length === 1 ? ' componente.' : ' componentes.'))) + namesLine(ins)
-            : lead((yn ? T('No. ', 'Não. ') : '') + name + T(' is built from none of the system’s components.', ' não usa nenhum outro componente.'));
+          var rM = relationAnswer(c, 'made', yn ? yesNo(c) : ''); if (rM) return rM;
+          return ins.length ? lead((yn ? T('Yes. ', 'Sim. ') : '') + name + T(' is built from ' + ins.length + (ins.length === 1 ? ' component.' : ' components.'), ' é feito com ' + ins.length + (ins.length === 1 ? ' componente.' : ' componentes.'))) + namesLine(ins) + maybeMore(c)
+            : yn || c.usesUnread ? noneSaid(c) : lead(name + T(' is built from none of the system’s components.', ' não usa nenhum outro componente.'));
         }
         // "Does the link modal contain a date picker": what it holds is matched by the words, whichever component that is
         if (tv > 0 && /^\s*(does|do|is|are)\b/.test(lq)) {
@@ -3438,14 +3452,14 @@
         }
       }
       if (/\b(which|what) (components?|ones)\b.*\b(use|uses|using|used|contain\w*|nest\w*|include\w*|built (with|from|on|of)|made (of|with|from))\b/.test(lq) && lq.search(/\b(which|what) (components?|ones)\b/) <= hits[0].at) {
-        var inside = (D.components || []).filter(function (k) { return (k.uses || []).indexOf(c.name) >= 0; }).map(function (k) { return k.name; });
+        var inside = builtFrom(c.name);
         var rI = relationAnswer(c, HOLDS.test(q) ? 'heldby' : 'usedby'); if (rI) return rI;
         return inside.length ? lead(T(inside.length + (inside.length === 1 ? ' component uses ' : ' components use '), inside.length + (inside.length === 1 ? ' componente usa ' : ' componentes usam ')) + name + '.') + namesLine(inside) : lead(T('No component uses ', 'Nenhum componente usa ') + name + '.');
       }
       var howM = !hits[1] && lq.match(/\bhow many (.+?) (does|do|has|have|did|are|is|were|in|on|for)\b/), cnt = howM && countOf(howM[1]);
       if (cnt) { var nOf = cnt.of(c); return lead(name + T(' has ', ' tem ') + nOf + ' ' + (nOf === 1 ? T(cnt.en, cnt.pt) : T(cnt.ens, cnt.pts)) + '.'); }
       if (/^\s*(does|do|is|are)\b.*\b(match\w*|same|in sync|agree\w*)\b/.test(lq) && /\bfigma|code|design\b/.test(lq)) { var dn = (c.differences || []).length; return dn ? lead(T('No. ', 'Não. ') + name + T(' differs from Figma in ' + dn + (dn === 1 ? ' place.' : ' places.'), ' difere do Figma em ' + dn + (dn === 1 ? ' ponto.' : ' pontos.'))) + '<ul class="cc-ask-key">' + c.differences.slice(0, 3).map(function (x) { return '<li>' + quote(String(x.plain || x.what)) + '</li>'; }).join('') + '</ul>' : lead(T('Yes. ', 'Sim. ') + name + T(' matches Figma.', ' coincide com o Figma.')); }
-      if (/\b(use[sd]?|contain\w*|include\w*|made (of|from|with)|built (of|from|with)|need\w*)\b.*\b(any |another |some |other )+(other )?components?\b/.test(lq)) { var inn = (c.uses || []), rN = relationAnswer(c, 'made', inn.length ? T('Yes. ', 'Sim. ') : T('No. ', 'Não. ')); if (rN) return rN; return inn.length ? lead(T('Yes. ', 'Sim. ') + name + T(' is built from ' + inn.length + (inn.length === 1 ? ' component.' : ' components.'), ' é feito com ' + inn.length + (inn.length === 1 ? ' componente.' : ' componentes.'))) + namesLine(inn) : lead(T('No. ', 'Não. ') + name + T(' is built from none of the system’s components.', ' não usa nenhum outro componente.')); }
+      if (/\b(use[sd]?|contain\w*|include\w*|made (of|from|with)|built (of|from|with)|need\w*)\b.*\b(any |another |some |other )+(other )?components?\b/.test(lq)) { var inn = (c.uses || []), rN = relationAnswer(c, 'made', yesNo(c)); if (rN) return rN; return inn.length ? lead(T('Yes. ', 'Sim. ') + name + T(' is built from ' + inn.length + (inn.length === 1 ? ' component.' : ' components.'), ' é feito com ' + inn.length + (inn.length === 1 ? ' componente.' : ' componentes.'))) + namesLine(inn) + maybeMore(c) : noneSaid(c); }
       var longP = !prop && !hits[1] && /\b(which|what|values?|options?|can)\b/.test(lq) && props.filter(function (p) { return vals0(p).length > 1; }).map(function (p) { var w = terms(splitName(p.name)), n = w.filter(function (x) { return restT.indexOf(x) >= 0; }).length; return { p: p, n: n, miss: w.length - n }; }).filter(function (x) { return x.n >= 2 && x.miss <= 1; }).sort(function (a, b) { return b.n - a.n || a.miss - b.miss; })[0];
       // "Can it show a QR code": a prop that holds most of what is asked, by two words or more
       var holdsP = !prop && !longP && !hits[1] && /^\s*(can|does|could|is it possible)\b/.test(lq) && props.map(function (p) { var w = terms(splitName(p.name)); return { p: p, n: w.filter(function (x) { return restT.indexOf(x) >= 0; }).length, w: w.length }; }).filter(function (x) { return x.n >= 2 && x.w - x.n <= 1; }).sort(function (a, b) { return b.n - a.n; })[0];
@@ -3460,13 +3474,13 @@
       if (ending) { var ep = props.filter(function (p) { return (p.values || []).length && stemW(terms(splitName(p.name)).slice(-1)[0] || '') === stemW(terms(ending[1])[0] || ''); }); if (ep.length === 1) prop = ep[0]; if (ep.length === 1) return lead(name + T(' has ' + prop.values.length + ' options for ', ' tem ' + prop.values.length + ' opções para ') + pill(prop.name) + ': ' + prop.values.map(pill).join(', ') + '.') + (prop.default != null ? line(T('The default is ', 'Por omissão é ') + pill(prop.default) + '.') : ''); }
       var many = lq.match(/\bhow many (props?|properties|events?|slots?)\b/);
       if (many) { var mk = /^prop/.test(many[1]) ? 'props' : /^ev/.test(many[1]) ? 'events' : 'slots', ml = (api[mk] || []).map(function (x) { return x.name || x; }); return lead(name + T(' has ', ' tem ') + ml.length + ' ' + (PT ? { props: 'props', events: 'eventos', slots: 'slots' }[mk] : ml.length === 1 ? mk.slice(0, -1) : mk) + '.') + (ml.length ? line(ml.map(pill).join(' ')) : ''); }
-      if (hits.length === 2 && tv > 0 && /^\s*(does|do)\b/.test(lq)) { var in2 = ins.indexOf(hits[1].c.name) >= 0; return lead((in2 ? T('Yes. ', 'Sim. ') : T('No. ', 'Não. ')) + name + (in2 ? T(' is built from ', ' é feito com ') : T(' is not built from ', ' não é feito com ')) + said(hits[1].c.name) + '.'); }
+      if (hits.length === 2 && tv > 0 && /^\s*(does|do)\b/.test(lq)) return isBuiltFrom(c, hits[1].c);
       if (hits.length === 2 && /\b(inside|within|in|part of|contain\w*|include\w*|use[sd]?|(made|built) (with|from|of|on))\b/.test(lq) && /^\s*(is|are|does|do)\b/.test(lq)) {
-        var outer = /\b(contain\w*|include\w*|use|uses|(made|built) (with|from|of|on))\b/.test(lq) && !/\bused\b/.test(lq) ? hits[0].c : hits[1].c, inner = outer === hits[0].c ? hits[1].c : hits[0].c, yes2 = (outer.uses || []).indexOf(inner.name) >= 0;
-        return lead((yes2 ? T('Yes. ', 'Sim. ') : T('No. ', 'Não. ')) + said(outer.name) + (yes2 ? T(' is built from ', ' é feito com ') : T(' is not built from ', ' não é feito com ')) + said(inner.name) + '.');
+        var outer = /\b(contain\w*|include\w*|use|uses|(made|built) (with|from|of|on))\b/.test(lq) && !/\bused\b/.test(lq) ? hits[0].c : hits[1].c, inner = outer === hits[0].c ? hits[1].c : hits[0].c;
+        return isBuiltFrom(outer, inner);
       }
       if (/\b(use[sd]?|using)\b.*\banywhere\b/.test(lq)) {
-        var inC = (D.components || []).filter(function (k) { return (k.uses || []).indexOf(c.name) >= 0; }).map(function (k) { return k.name; }), inPr = (c.usage || []).map(function (u) { return esc(u.name); });
+        var inC = builtFrom(c.name), inPr = (c.usage || []).map(function (u) { return esc(u.name); });
         return inC.length || inPr.length ? lead(T('Yes. ', 'Sim. ') + name + T(' is used.', ' é usado.')) + (inPr.length ? line(inPr.join(', ') + '.') : '') + (inC.length ? namesLine(inC) : '') : lead(T('No. No product or component uses ', 'Não. Nenhum produto ou componente usa ') + name + '.');
       }
       if (/\b(apps?|applications?|sites?|projects?)\b|\bhow many products?\b|\b(which|what|which of our|any) products? (has|have)\b|\b(which|what) product uses\b/.test(lq) && !ps.length && (D.productList || []).length) {
@@ -4408,7 +4422,7 @@
       ctx.comp = one;
       // The products whose code has it, then the components built from it, unless only the products are asked for.
       var u = c.usage || [], inner = /\b(products?|teams?)\b/.test(lq) ? [] : builtFrom(c.name), nI = inner.length, U = function (en, p) { return LANG === 'pt' ? p : en; };
-      var held = nI ? '<h4 class="cc-ask-key">Components built from it</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(pillLink).join('') + '</div>' : '';
+      var held = nI ? '<h4 class="cc-ask-key">Components built from it</h4><div class="cc-ask-pills cc-ask-key">' + inner.map(nameLink).join('') + '</div>' : '';
       if (!u.length) return '<p class="cc-ask-lead">No product uses ' + pillLink(c.name) + (nI ? U(' yet, and ' + nI + (nI === 1 ? ' component is' : ' components are') + ' built from it.', ', e ' + nI + (nI === 1 ? ' componente é construído' : ' componentes são construídos') + ' com ele.') : ' yet.') + '</p>' + held + foot('From the Products page');
       var file = c.api && c.api.file, out = '<p class="cc-ask-lead">' + (nI ? U(u.length + (u.length === 1 ? ' product' : ' products') + ' and ' + nI + (nI === 1 ? ' component' : ' components') + ' use ', u.length + (u.length === 1 ? ' produto' : ' produtos') + ' e ' + nI + (nI === 1 ? ' componente' : ' componentes') + ' usam ') : u.length === 1 ? '1 product uses ' : u.length + ' products use ') + pillLink(c.name) + '.</p><ul class="cc-ask-key"' + (nI ? ' data-list' : '') + '>';   // kept a list beside the components, so neither is cut for the other
       out += u.map(function (x) {
