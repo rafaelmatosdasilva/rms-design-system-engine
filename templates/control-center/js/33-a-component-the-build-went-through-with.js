@@ -2318,11 +2318,7 @@ var pgSelN = 0;
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
-      var stageBg = sec.querySelector('.pg-preview-col'), stageCs = getComputedStyle(preview).colorScheme;
-      // A system that never says its one colour scheme (none in its CSS, or both) still draws in one: its own text colour
-      // says which, dark text on a light surface, light text on a dark one. The stage takes that, never the page's own
-      // mode, or a component with no fill of its own is drawn dark on dark (a tile's words, unreadable).
-      if (!/^\s*(?:only\s+)?(?:light|dark)\s*$/.test(stageCs)) { var tx = (getComputedStyle(preview).color.match(/[\d.]+/g) || []).map(Number), lum = tx.length >= 3 ? (0.2126 * tx[0] + 0.7152 * tx[1] + 0.0722 * tx[2]) / 255 : 0.5; stageCs = lum < 0.35 ? 'light' : lum > 0.65 ? 'dark' : stageCs; }
+      var stageBg = sec.querySelector('.pg-preview-col'), stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
       if (stageBg) stageBg.style.colorScheme = stageCs;
       // What sits on the stage in the stage's own mode, so it reads on it whatever the page's: its tools, its corners and
       // the zoom too (the owner's, 8 December 2026: a mode changed, the buttons on the stage change with it).

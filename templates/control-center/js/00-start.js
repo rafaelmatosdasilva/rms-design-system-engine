@@ -139,6 +139,17 @@
   var CGRID_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) {
     es.forEach(function (e) { var v = e.target.__cgridView || e.target, k = v.__cgridK; if (k && k.parentNode === v && v.__cgridSize !== cgridSize(v, k)) cgridFit(v, k); });
   }) : null;
+  // Light or dark, as what is drawn on a stage says it: its colour scheme when the system names one, else its own text
+  // colour (dark text stands on a light surface, light text on a dark one). A system that names none would otherwise be
+  // drawn on the page's own mode, dark words on a dark tile.
+  function drawnScheme(el) {
+    var cs = getComputedStyle(el); if (/^\s*(?:only\s+)?(?:light|dark)\s*$/.test(cs.colorScheme)) return cs.colorScheme;
+    var tx = (cs.color.match(/[\d.]+/g) || []).map(Number), lum = tx.length >= 3 ? (0.2126 * tx[0] + 0.7152 * tx[1] + 0.0722 * tx[2]) / 255 : 0.5;
+    return lum < 0.35 ? 'light' : lum > 0.65 ? 'dark' : cs.colorScheme;
+  }
+  // A gallery tile's stage in the mode its component is drawn in, as the Playground's is. Read from the stage, whose text
+  // colour is the system's own: a component's may be a button's white on its own blue.
+  function stageMode(at) { at.style.colorScheme = ''; var s = drawnScheme(at); if (s !== getComputedStyle(at).colorScheme) at.style.colorScheme = s; }
   function cgridFit(view, k) {
     if (CGRID_RO && view.__cgridK !== k) { if (view.__cgridK) CGRID_RO.unobserve(view.__cgridK); view.__cgridK = k; k.__cgridView = view; CGRID_RO.observe(view); CGRID_RO.observe(k); }
     if (!view.clientWidth) return;   // not laid out yet: fitted when it is

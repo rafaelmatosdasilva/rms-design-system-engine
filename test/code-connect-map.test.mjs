@@ -307,3 +307,10 @@ export default { example: figma.code\`<\${tag} items={[{ id: 'a' }]} name={(item
   assert.equal(m.tag, 'Tile');
   assert.deepEqual(m.props.filter((p) => p.role === 'value' && p.code).map((p) => [p.figma, p.code]), [['Words', 'words'], ['Size', 'size']]);
 });
+
+test('what an example writes the same for every case is given to the component drawn', async () => {
+  const { literalProps } = await import('../lib/code-connect-map.mjs');
+  const text = "example: figma.code`<Panel open label=\"Actions\" rows={3} items={[{ id: 'a', text: 'One' }]} onClose={() => {}} title={${title}} ${figma.helpers.react.renderProp('size', size)} wide>\n <Row dense />\n</Panel>`";
+  assert.deepEqual(literalProps(text, 'Panel'), { open: true, label: 'Actions', rows: 3, items: [{ id: 'a', text: 'One' }], wide: true }, 'a handler and what Figma gives are left out, and so is what it holds');
+  assert.deepEqual(literalProps(text, 'Pan'), {});
+});

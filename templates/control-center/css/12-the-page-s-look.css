@@ -1128,6 +1128,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 /* A preview's stage follows the mode chosen for it, not the page's (the owner's, 1 December 2026): the mode switch sets
    the preview's color-scheme, and light-dark() picks the stage and its checker by it. */
 .pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none), .cc-cgrid-stage:not(#cc-none) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); }
+.cc-row-thumb[style*="color-scheme"]:not(#cc-none):not(#cc-none-2) { background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); }   /* a list's small picture too, when its component's mode is not the page's */
 /* Every stage's checker one faint step of the other mode's ground, so it reads as a stage and never competes with the
    component on it (the owner's, 7 December 2026: 3.5%, was 7%). */
 .pg-preview:not(#cc-none), .pg-frame:not(#cc-none), .pg-compare-stage:not(#cc-none), .cc-wi-view:not(#cc-none), .cc-cgrid-stage:not(#cc-none), .pg-preview-col > .pg-story:not(#cc-none) { --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 3.5%, transparent), color-mix(in srgb, var(--cc-stage-light) 3.5%, transparent)); }

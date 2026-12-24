@@ -8,6 +8,7 @@ import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startReactHarness, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
+import { storyOf, storyImports } from '../lib/react-stories.mjs';
 import { codeComponents, rendersNothingOfItsOwn } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -231,5 +232,45 @@ export function AcmeDialog({ open = false, onRequestClose, children }: { open?: 
     assert.ok((await words('AcmeButton')).every(Boolean), 'a button that takes words is given some');
     assert.ok((await words('AcmeSilent')).every((w) => w === ''), 'one that takes none stays silent, and is still found');
     assert.equal(await inPage(`(async () => { const d = () => document.querySelector('[data-dse-component="AcmeDialog"] [role=dialog]'); const was = !!d(); d().querySelector('button').click(); await new Promise((r) => { const m = new MutationObserver(() => r()); m.observe(document.body, { subtree: true, childList: true }); if (!d()) r(); setTimeout(r, 5000); }); return was + ' ' + !!d(); })()`), 'true false', 'the page closes the dialog that asks to be closed');
+  } finally { browser.kill(); await h.close?.(); }
+});
+
+test("a component's own story is found beside its file, and what the story needs of Storybook stands empty", () => {
+  const dir = tempDir('story-of-'), at = (f, text = '') => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); return join(dir, f); };
+  const shelf = at('Shelf/Shelf.jsx');
+  at('Shelf/Shelf.featureflag.stories.js', 'export default { component: Shelf };\nexport const Default = () => null;');
+  assert.equal(storyOf(shelf, 'Shelf'), null, 'an experiment is not how it is shown');
+  at('Shelf/Shelf.stories.js', 'export default { component: Shelf };\nexport const Skeleton = () => null;\nexport const WithBooks = (a) => <Shelf {...a} />;');
+  assert.equal(storyOf(shelf, 'Shelf').story, 'WithBooks', 'nor is its loading look');
+  const grid = at('Grid/Grid.jsx');
+  at('Grid/stories/Grid-sorting.stories.js', 'export default { component: Grid };\nexport const Default = () => null;');
+  at('Grid/stories/Grid-basic.stories.js', 'export default { component: Grid };\nexport const Default = () => null;');
+  assert.match(storyOf(grid, 'Grid').file, /Grid-basic/, 'the plainest of several');
+
+  const out = storyImports("import React from 'react';\nimport type { Props } from './Shelf';\nimport './story.scss';\nimport docs, { A as B, C } from './Shelf.mdx';\nimport * as all from 'storybook/x';\nexport const Default = () => null;", (s) => s === 'react');
+  assert.match(out, /import React from 'react'/);
+  assert.doesNotMatch(out, /import type|scss|\.mdx|storybook\/x/);
+  assert.match(out, /const docs = __dseEmpty; const \{ A: B, C \} = __dseEmpty;/);
+  assert.match(out, /const all = __dseEmpty;/);
+});
+
+test('a component that shows nothing alone is drawn as its own story shows it, with the case\'s props', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-story-');
+  const put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Shelf.jsx', 'export function Shelf({ size, children }) { return <ul className={"bc-shelf bc-shelf--" + size}>{children}</ul>; }');
+  // JSX in a .js, a docs page and an addon that are not there, and a frame round the component that is not it.
+  put('Shelf.stories.js', "import React from 'react';\nimport { action } from 'storybook/actions';\nimport docs from './Shelf.mdx';\nimport { Shelf } from './Shelf.jsx';\nexport default { component: Shelf, parameters: { docs: { page: docs } } };\nexport const Default = (args) => <div className=\"frame\"><Shelf {...args} onPick={action('pick')}><li>Atlas</li></Shelf></div>;\n");
+  put('Tray.jsx', 'export function Tray({ children }) { return <div className="bc-tray">{children}</div>; }');
+  put('Tray.stories.js', "import { Tray } from './Tray.jsx';\nexport default { component: Tray };\nexport const Default = () => { throw new Error('needs a server'); };\n");
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray'], { locate: locate(dir) });
+  assert.ok(h.url, h.why);
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, h.url);
+    await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true });
+    const box = async (n) => (await send('Runtime.evaluate', { expression: `document.querySelector('[data-dse-component="${n}"] [data-dse-case]').innerHTML`, returnByValue: true }, sessionId)).result?.value;
+    assert.match(await box('Shelf'), /^<ul class="bc-shelf[^>]*><li>Atlas<\/li><\/ul>$/, 'with what its story puts in it, and without the frame round it');
+    assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
   } finally { browser.kill(); await h.close?.(); }
 });
