@@ -443,6 +443,7 @@
     ['hasn’t written down how to ', 'ainda não escreveu como '], ['hasn’t written down ', 'ainda não escreveu '], ['detach or override a component', 'desanexar ou alterar um componente'], ['propose a new component or a change', 'propor um componente novo ou uma alteração'],
     ['Components built from it', 'Componentes construídos com ele'],
     [/ is built from (\d+) of the system’s components\./, ' é feito com $1 dos componentes do sistema.'], [' is built from none of the system’s components.', ' não é feito com nenhum componente do sistema.'],
+    [/: what it is built from is not known\.$/, ': não se sabe com que é feito.'], [/^There may be more: /, 'Pode haver mais: '], [/^Why: /, 'Porquê: '],
     [/ is used by 1 product and 1 component of the system\./, ' é usado por 1 produto e por 1 componente do sistema.'], [/ is used by 1 product and (\d+) components of the system\./, ' é usado por 1 produto e por $1 componentes do sistema.'],
     [/ is used by (\d+) products and 1 component of the system\./, ' é usado por $1 produtos e por 1 componente do sistema.'], [/ is used by (\d+) products and (\d+) components of the system\./, ' é usado por $1 produtos e por $2 componentes do sistema.'],
     [/ is used by 1 product\./, ' é usado por 1 produto.'], [/ is used by (\d+) products\./, ' é usado por $1 produtos.'], [/ is used by 1 component of the system\./, ' é usado por 1 componente do sistema.'], [/ is used by (\d+) components of the system\./, ' é usado por $1 componentes do sistema.'],

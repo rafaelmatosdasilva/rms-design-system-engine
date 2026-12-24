@@ -85,6 +85,12 @@ A use is followed to the component it really is, never taken from the tag's name
 - **A tag no import names** (one registered once for the whole app) is counted by its name, as before.
 - **A use that cannot be followed** (a package not installed, an import that leads to no file, a component passed in from outside) is listed under `livesIn.unfollowed` with why. It is still counted by its name, so a gap never reads as no use.
 - **A file that could not be read at all** is not a use: see below.
+- **What it is made of.** `livesIn.holds` lists the system's components this one places, and `livesIn.inside` the ones that place it. Both are read from its own code the same way: by its tags and its imports, with a template in its own file. A browser's own `<button>`, a comment, a string or a name that only begins the same never counts.
+- **Through its own pieces.** A file the component places that is not one of the system's components is followed too: what that piece places, the component is made of.
+- **Picked when it runs.** Some components pick what they place by name (a button type, an icon). The ones seen in its drawing are listed, and `livesIn.holdsUnread` says that the rest is only known when it runs.
+- **No code of its own.** A component written as CSS classes is read from its drawn markup, and one the code does not have from Figma. Where Figma nests a component and the code does not, it is listed under `livesIn.insideInFigma`.
+- **When its code cannot be read whole** (a template that is not there, an import that leads to no file), `livesIn.holdsUnread` says why, so a short list never reads as a complete one.
+- **One answer everywhere.** The control center, the text it publishes, Ask, the contracts, the catalog, `--query` and the MCP server all give this one.
 - **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
 
 #### The files behind the count
@@ -98,7 +104,7 @@ A file is not read when none of the imports it draws with could be followed, or 
 | A path alias the settings lack | Add it to `paths` in the product's `tsconfig.json`, or to `resolve.alias` in its Vite config |
 | A package not installed | Install the product's packages |
 | An import that leads to no file | Correct the import, or make the file |
-| A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, components named in an Angular `imports` list instead of spread into it, markup in a template string instead of quotes |
+| A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
 | A file that cannot be opened | Let whoever runs the engine open it |
 | Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files in all, 4000 by default) in `ds-config.json` |
 
@@ -669,7 +675,7 @@ A component with no page gives agents nothing to read. The engine ranks those co
 
 Some components exist only as pieces of another: a dropdown's row, a table's cell, a chart's legend. Figma and the code keep each one as a component, but nobody places one on its own. Listed beside the others, they read as more components to choose from, and each asks for documentation of its own.
 
-The engine finds them when two things agree. Either the name sits under the other's in Figma (`grid/Row`), or the name carries the other's and the other holds it. A part is shown inside its root, in a Parts area, and leaves the menu and the counts. Its documentation goes in the root's page, under Parts, one section per part, so it can say how that piece is used. Agents are told to place the root.
+The engine finds them when two things agree. Either the name sits under the other's in Figma (`grid/Row`), or the name carries the other's and the other holds it. One that components across the system hold is a component of its own, whatever its name begins with. A part is shown inside its root, in a Parts area, and leaves the menu and the counts. Its documentation goes in the root's page, under Parts, one section per part, so it can say how that piece is used. Agents are told to place the root.
 
 When only one thing agrees, the engine asks instead of guessing: a card on the component with an answer to send to your agent. [Tell Claude](features.md#maintain-usage-guidelines) and it records the answer in your intent layer, so it is never asked again.
 

@@ -37,8 +37,8 @@ const shopOf = (files, opts) => readingOf(walk(files, opts)).products.find((p) =
 const FRAMEWORKS = {
   React: { file: 'apps/shop/src/Page.tsx', of: (spec) => `import { Button } from '${spec}';\nexport const Page = () => <Button>Buy</Button>;\n` },
   Vue: { file: 'apps/shop/src/Page.vue', of: (spec) => `<script setup>\nimport { Tag } from '${spec}';\n</script>\n<template><Tag>New</Tag></template>\n` },
-  Angular: { file: 'apps/shop/src/page.component.ts', of: (spec) => `import { Component } from '@angular/core';\nimport { AcmeMenuComponent } from '${spec}';\n@Component({ selector: 'app-page', standalone: true, imports: [AcmeMenuComponent], template: '<acme-menu>Main</acme-menu>' })\nexport class PageComponent {}\n` },
-  // A tag no file here declares, brought in by an import: only that import could say whose it is.
+  // From here on a tag no file here declares, brought in by an import: only that import could say whose it is.
+  Angular: { file: 'apps/shop/src/page.component.ts', of: (spec) => `import { Component } from '@angular/core';\nimport { AcmeMenuComponent } from '${spec}';\n@Component({ selector: 'app-page', standalone: true, imports: [AcmeMenuComponent], template: '<shop-panel></shop-panel>' })\nexport class PageComponent {}\n` },
   Lit: { file: 'apps/shop/src/page.ts', of: (spec) => `import { LitElement, html } from 'lit';\nimport '${spec}';\nexport class ShopPage extends LitElement { render() { return html\`<shop-panel></shop-panel>\`; } }\n` },
   'plain custom elements': { file: 'apps/shop/src/page.js', of: (spec) => `import '${spec}';\ndocument.body.innerHTML = '<shop-panel></shop-panel>';\n` },
   'a plain custom element class': { file: 'apps/shop/src/page-element.js', of: (spec) => `import '${spec}';\nclass ShopPage extends HTMLElement { connectedCallback() { this.innerHTML = \`<shop-panel></shop-panel>\`; } }\ncustomElements.define('shop-page', ShopPage);\n` },
@@ -72,7 +72,6 @@ test('a way of writing the engine does not read is said, with what to write inst
     'apps/shop/src/Pug.vue': ["<script setup>\nimport { Tag } from '@acme/ds';\n</script>\n<template lang=\"pug\">\nTag New\n</template>\n", /not in another template language/],
     'apps/shop/src/Apart.vue': ["<script setup>\nimport { Tag } from '@acme/ds';\n</script>\n<template src=\"./apart.html\"></template>\n", /inside the component's own file/],
     'apps/shop/src/named.component.ts': [NG('template: PAGE', "import { PAGE } from './page-text';\n"), /name its file in `templateUrl`/],
-    'apps/shop/src/spread.component.ts': [NG("imports: [...SHARED], template: '<acme-menu></acme-menu>'", "import { SHARED } from './shared';\n"), /Name each component in `imports`/],
     'apps/shop/src/made.js': ["import '@acme/ds';\ndocument.body.append(document.createElement('acme-switch'));\n", /Write the tag as markup/],
     'apps/shop/src/quoted.js': ["import '@acme/ds';\nclass ShopPage extends HTMLElement { connectedCallback() { this.innerHTML = '<acme-switch label=\"On\"></acme-switch>'; } }\ncustomElements.define('shop-page', ShopPage);\n", /in a template string/],
     'apps/shop/views/page.hbs': ['<main><acme-switch></acme-switch></main>', /not in another template language/],
