@@ -95,7 +95,7 @@ A use is followed to the component it really is, never taken from the tag's name
 
 #### The files behind the count
 
-A count is only as good as the files behind it. Every full run says how many of each product's files were read and how many were not, in the terminal, in `SUMMARY.md` and on the product's panel in the control center. A file counts when it can use a component. Tests, stories, prototypes, builds and installed packages are left out on purpose.
+A count is only as good as the files behind it. Every full run says how many of each product's files were read and how many were not, in the terminal, in `summary.md` and on the product's panel in the control center. A file counts when it can use a component. Tests, stories, prototypes, builds and installed packages are left out on purpose.
 
 A file is not read when none of the imports it draws with could be followed, or when it is written in a way the engine does not read. Those files are grouped by cause, each with what fixes it:
 

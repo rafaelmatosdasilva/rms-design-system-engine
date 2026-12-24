@@ -186,6 +186,6 @@ test('a run says what went unread and still passes, and fails on it only where t
   assert.equal(plain.code, 0, plain.out.slice(-1500));
   assert.match(plain.out, /⚠️ {2}Files read for the usage counts: .* 1 not read/);
   assert.match(plain.out, /Add `@ui\/button` to `paths` in `apps\/shop\/tsconfig\.json`/);
-  const summary = join(dir, '.design-system-engine-out', 'SUMMARY.md');
+  const summary = join(dir, '.design-system-engine-out', 'summary.md');
   assert.ok(existsSync(summary) && /\*\*Files read for the usage counts\*\*/.test(readFileSync(summary, 'utf8')), 'the summary says it too');
 });
