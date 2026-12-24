@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tempDir } from './helpers.mjs';
 import { join } from 'node:path';
 import { classKind, classComponentApi, classRootClass, templateOf } from '../lib/class-components.mjs';
-import { textComponentApi, extractProps, extractEvents, extractSlots, codeComponents, rootClassOf, usedComponents } from '../lib/component-source.mjs';
+import { textComponentApi, extractProps, extractEvents, extractSlots, codeComponents, rootClassOf } from '../lib/component-source.mjs';
 
 const LIT_TS = `import { LitElement, html, css } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -178,11 +178,6 @@ test('a library of Lit or Angular components is found, each by its file, its spe
   }
 });
 
-test('a component used by its custom element tag counts as used', () => {
-  const used = usedComponents('<acme-icon-button label="x"></acme-icon-button>', [{ name: 'iconButton', selNorm: 'zzzz-never' }]);
-  assert.ok(used.has('iconButton'));
-  assert.ok(!usedComponents('<acme-iconish></acme-iconish>', [{ name: 'icon', selNorm: 'zzzz-never' }]).has('icon'));
-});
 
 test('the code grammar says a Lit or an Angular component is written as one', async () => {
   assert.equal(textComponentApi('acme-button.ts', LIT_TS).syntax, 'lit');

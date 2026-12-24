@@ -593,7 +593,7 @@ var pgSelN = 0;
       '</div>' +
       // Each area says where it stands: Parity, Accessibility and Documentation in the Status row's own words and dots
       // (componentStates), Motion with the system's alert icon while something moves otherwise than Figma.
-      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || builtUses(c).length) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
+      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'decisions' || compDec.length) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
         // Parity, Accessibility and Documentation carry their state, the Status row's word (componentStates); Motion,
         // which the Status page does not rate, its alert icon while something is to do.
         // Documentation counts what its table shows, the Documentation page's rows for it in their words, as Rules does
@@ -657,7 +657,7 @@ var pgSelN = 0;
       (areaShown('parity') ? '<div class="pg-area" data-area="parity"><div class="pg-footer">' + parityHTML(c) + '</div></div>' : '') +
       // Parts: what is placed only inside it, then the system's other components it is made with, under Also uses (the
       // owner's, 12 December 2026: one area for what it is made of, Built with's tiles kept as they were).
-      ((c.parts || []).length || builtUses(c).length ? '<div class="pg-area" data-area="parts"><div class="pg-footer"><div class="pg-doc">' + ((c.parts || []).length ? partsHTML(c) : '') + (builtUses(c).length ? '<h3 class="pg-usedin-title">Also uses</h3>' + builtWithHTML(c) : '') + '</div></div></div>' : '') +
+      ((c.parts || []).length || hasBuilt(c) ? '<div class="pg-area" data-area="parts"><div class="pg-footer"><div class="pg-doc">' + ((c.parts || []).length ? partsHTML(c) : '') + (hasBuilt(c) ? '<h3 class="pg-usedin-title">Also uses</h3>' + builtWithHTML(c) : '') + '</div></div></div>' : '') +
       // Adoption's Products: the Products page's own view of the products that use it (productsView, filled when first
       // shown), else where it was looked for.
       (areaShown('used') ? '<div class="pg-area" data-area="used">' + (usedProducts(c).length ? '' : '<div class="pg-footer"><div class="pg-doc">' + usedInHTML(c) + '</div></div>') + '</div>' : '') +
