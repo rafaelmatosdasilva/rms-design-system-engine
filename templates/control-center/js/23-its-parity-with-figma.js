@@ -59,12 +59,14 @@
       }
       else if (r.status === 'paired') { row.st = 'skip'; row.todo = r.why ? esc(capital(r.why) + '.') : ''; }
       // What to do first and alone, the name it is about in it; what was found is its Why.
+      else if (r.beside) { row.st = 'todo'; row.who = WHO.both; row.todo = 'Put ' + nm(name) + ' on ' + nm(r.beside.component) + ' in Figma too, or keep it as a known exception.'; row.why = '<p>The code has it as ' + nm(r.beside.prop) + ' on ' + nm(r.beside.component) + ', a part this component is used with.</p>'; }
       else if (nb) { row.st = 'todo'; row.who = WHO.code; row.todo = 'Build ' + nm(nb) + ' in the code, remove it from Figma, or keep it as a known exception.'; row.why = '<p>Figma has the ' + nm(nb) + ' property, but the code does not.</p>'; }
       else if (r.status === 'figma') { row.st = 'todo'; row.who = WHO.both; row.todo = 'Build ' + nm(name) + ' in the code, remove it from Figma, or keep it as a known exception.'; row.why = '<p>Figma has ' + nm(name) + ', but the code does not.</p>'; }
       else if (r.status === 'code') { row.st = 'todo'; row.who = WHO.both; row.todo = 'Add ' + nm(name) + ' to Figma, remove it from the code, or keep it as a known exception.'; row.why = '<p>The code has ' + nm(name) + ', but Figma does not.</p>'; }
+      else if (r.sameAs) { row.st = 'todo'; row.who = WHO.both; row.todo = 'Say whether ' + nm(name) + ' is ' + r.sameAs.map(nm).join(' or ') + ' in the code. If it is not, add ' + nm(r.code.name) + ' to the code.'; row.why = '<p>The code has no ' + nm(r.code.name) + ', but it has the same colour under another name.</p>'; }
       else if (r.why) { row.st = 'todo'; row.who = WHO.figma; row.todo = esc('Take the library update in this Figma file.'); row.why = '<p>' + esc(capital(r.why) + '.') + '</p>'; }
       else { row.st = 'todo'; row.who = WHO.both; row.todo = esc('Decide which one is right, then change the other, or keep it as a known exception.'); if (!bothSay(r)) row.why = '<p>Figma and the code differ here.</p>'; }
-      if (row.todo && row.st !== 'done' && !r.renamed && !r.defaultDiffers && bothSay(r)) row.todo = bothSay(r) + row.todo;
+      if (row.todo && row.st !== 'done' && !r.renamed && !r.defaultDiffers && !r.sameAs && bothSay(r)) row.todo = bothSay(r) + row.todo;
       out.push(row);
     });
     // A pair its contract suggests (a Figma property and a code prop only the code has, one name holding the other): a
