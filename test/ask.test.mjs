@@ -33,6 +33,17 @@ const A = askData();
 // The fixture written into the page as code: JSON, with every character that could end a script or a line escaped.
 const asCode = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
+// A system whose guidance is in the contract alone, whose props only Figma has, and whose changes keep their words in the
+// release log, as a page built in parts has them.
+const tile = (name, guidance, more = {}) => ({ name, cls: name, description: '', tokens: [], usage: [], api: { props: [] }, controls: [], changelog: [], links: [], differences: [], a11yFindings: [], guidance, ...more });
+const CONTRACTED = { ...FJORD, intentLayer: undefined, askPages: [],
+  releaseLog: [{ release: null, releasedAt: null, commits: [] }, { release: 'v4.2.0', releasedAt: '2026-11-02T09:00:00Z', commits: [{ sha: 'c0ffee1', subject: 'Quieter border', date: '2026-11-01T09:00:00Z' }] }],
+  components: [
+    tile('pebbleTile', { sections: [{ key: 'whenToUse', text: ['Use it to group the moorings of one harbour.'] }, { key: 'whenNotToUse', text: ['Do not use it for a whole page: use reedTile.'] }] },
+      { controls: [{ label: 'Show Caption', prop: 'Show Caption', type: 'BOOLEAN', default: true }, { label: 'Show Close Button', prop: 'Show Close Button', type: 'BOOLEAN', default: true }, { label: 'Caption Content', prop: 'Caption Content', type: 'TEXT', default: 'Caption' }], changelog: [{ sha: 'c0ffee1', date: '2026-11-01T09:00:00Z', release: 'v4.2.0' }] }),
+    tile('reedTile', { sections: [{ key: 'whenToUse', text: ['An unreviewed line.'], draft: true }] }),
+  ] };
+
 test('the build reads every section of the docs, the features page\'s parts and the setup page\'s facts', () => {
   const docs = A.docs;
   assert.ok(docs.length > 200, `the docs are read (${docs.length} sections)`);
@@ -522,6 +533,21 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(got.shown > 0 && got.many.includes(' ' + got.shown + ' components'), `the menu's count: ${got.many} (${got.shown})`);
       assert.match(got.follow, /from your last question/, 'the follow-up keeps the checks as its subject');
       assert.doesNotMatch(got.follow, /most used component/, 'never the components instead');
+    });
+
+    // Guidance a team writes in the component's own contract, with no page in the intent layer, and options only Figma has.
+    await load();
+    await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    await t.test('guidance written in the contract is told as the intent layer\'s is, and a draft in it never is', async () => {
+      const [use, not, draft, last, choose, off, hide, version, cross] = await answers(['when should I use pebbleTile?', 'can I use pebbleTile for a whole page?', 'when should I use reedTile?', 'last change to pebbleTile',
+        'which component do I use to group one harbour\'s moorings?', 'how do I reset the password of my work email?', 'how do I hide the caption on pebbleTile?', 'what is the latest version of the system?', 'how do i get rid of the X in the corner of pebbleTile']);
+      assert.match(use.text, /group the moorings of one harbour/); assert.equal(use.none, false);
+      assert.match(not.text, /whole page/);
+      assert.ok(!/unreviewed/.test(draft.text), 'a draft is never told: ' + draft.text);
+      assert.match(last.text, /Quieter border/); assert.ok(![use, not, draft, last, choose, hide, version].some((a) => /undefined|\[object/.test(a.text)));
+      assert.match(choose.text, /pebbleTile/);
+      assert.ok(!/pebbleTile/.test(off.text) && (off.none || !off.names.length), 'off the subject: ' + off.text);
+      assert.match(hide.text, /Show Caption/); assert.match(cross.text, /Show Close Button/); assert.match(version.text, /4\.2\.0/);
     });
     assert.deepEqual(errors, [], 'no error on the page');
     close();

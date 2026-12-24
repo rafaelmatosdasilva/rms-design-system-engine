@@ -276,3 +276,9 @@ test('a success criterion is named once, whether the data holds its number or it
   assert.match(text, /- No focus state\. \(WCAG 2\.4\.7 Focus Visible \(AA\)\)/);
   assert.doesNotMatch(text, /WCAG WCAG/);
 });
+
+test('guidance written in the contract alone reaches an agent\'s file, and a draft in it does not', () => {
+  const c = (draft) => ({ name: 'pebbleTile', guidance: { sections: [{ key: 'whenToUse', text: ['Use it to group moorings.'], draft }, { key: 'whenNotToUse', text: ['Do not use it for a whole page.'], draft }] } });
+  assert.match(componentPage(c(false), {}), /group moorings[\s\S]*whole page/);
+  assert.doesNotMatch(componentPage(c(true), {}), /group moorings|whole page/);
+});
