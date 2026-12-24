@@ -966,11 +966,20 @@
   // Everything recorded about one component, one fact a line: its props with their values, events and slots, what its page says,
   // each change with its day, and what the accessibility check found. The question's own words, less the component's name, pick
   // the line that holds them; a line that holds too few of them is no answer.
+  // A type said in words: a list of plain values is a choice, anything else its first kind
+  function typeOf(type) {
+    var parts = String(type || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(undefined|null)$/.test(x); });
+    if (!parts.length) return ''; if (parts.length > 1 && parts.every(function (x) { return /^(['"].*['"]|-?\d+(\.\d+)?)$/.test(x); })) return ', one of ' + parts.slice(0, 20).map(function (x) { return '<code>' + esc(x.replace(/['"]/g, '')) + '</code>'; }).join(', ');
+    return /^['"]/.test(parts[0]) ? ', ' + parts.slice(0, 8).map(function (x) { return esc(x.replace(/['"]/g, '')); }).join(' or ') : ', a ' + esc(parts[0]);
+  }
+  function ended(t) { t = String(t).replace(/\s+/g, ' ').trim(); return /[.!?]$/.test(t) ? t : t + '.'; }
   function factsOf(name) {
     var c = compByName(name) || {}, a = c.api || {}, L = c.intentLayer || {}, out = [], code = function (t) { return '<code>' + esc(String(t)) + '</code>'; }, add = function (k, text, html) { out.push({ k: k, text: text, html: html }); };
     (a.props || []).forEach(function (p) {
       var vals = (p.values || p.options || []).map(String), type = String(p.type || '');
-      add('prop', p.name + ' ' + vals.join(' ') + ' ' + (p.description || p.doc || ''), pillLink(name) + ' has ' + code(p.name) + (vals.length ? ', one of ' + vals.slice(0, 8).map(code).join(', ') : type ? ', a ' + esc(type.split('|')[0].trim()) : '') + (p.default != null && p.default !== '' ? '. Its default is ' + code(p.default) : '') + '.');
+      // Where the team wrote guidance, that is what is searched: a prop's own words are searched only where nothing else is written
+      var says = p.description && !(DOCS[name] || {}).forWhat ? p.description : '';
+      add('prop', p.name + ' ' + vals.join(' ') + ' ' + says, pillLink(name) + ' has ' + code(p.name) + (vals.length ? ', one of ' + vals.slice(0, 8).map(code).join(', ') : typeOf(type)) + (p.default != null && p.default !== '' ? '. Its default is ' + code(p.default) : '') + '.' + (says ? ' ' + inline(ended(says)) : ''));
     });
     (a.events || []).forEach(function (e) { var n = e.name || e; add('event', String(n), pillLink(name) + ' emits ' + code(n) + '.'); });
     (a.slots || []).forEach(function (e) { var n = e.name || e; add('slot', String(n), pillLink(name) + ' has a ' + code(n) + ' slot.'); });
@@ -1618,7 +1627,7 @@
     if (!String(q0 == null ? '' : q0).trim()) return '';
     if (ctx.meaning) return ruled(q0);
     var sum = reckoned(q0); if (sum) { ctx.guess = false; ctx.none = false; ctx.clarify = null; return stampWhen(sum); }
-    return weighed(q0, ruled(q0));
+    return described(q0, weighed(q0, ruled(q0)));
   }
   // What the rules know, by the kind of question
   function ruled(q0) {
@@ -1883,6 +1892,41 @@
     splitName(q).toLowerCase().replace(/drop[- ]?down/g, 'dropdown').split(/[^a-z0-9]+/).some(function (w) { w = w.replace(/s$/, ''); if (w.length < 3 || /^(card|tab|pin|bar|app|add|set|new|old|all|the|and|for|can|screen|page|header|panel|table|list|item|text|date|time|step|section|space|primary|secondary|action|error|search|group|link|label|value|number|state|image|icon|content|icon|status|user|form|field|detail|payment|total|amount)$/.test(w)) return false; kin = w === 'dropdown' ? shownComponents().filter(function (n) { return /drop ?down/i.test(splitName(n)); }) : kindList(w); return kin.length > 0; });
     return kin;
   }
+  // ── What the system says of a prop or a component, beside the answer about it ──
+  // The prop of these whose name and description hold the words of the question: { p, s, second }, s the share of them held
+  var BAGS = Object.create(null), BAGSOF = null;
+  function propMeant(c, q) {
+    if (BAGSOF !== D) { BAGS = Object.create(null); BAGSOF = D; }
+    var ps = ((c.api || {}).props || []).filter(function (p) { return p && p.name; }), own = Object.create(null); factWords(c.name + ' ' + splitName(c.name)).forEach(function (w) { own[w] = 1; });
+    var ws = Array.from(new Set(factWords(q))).filter(function (w) { return !own[w] && !/^(prop|option|default|valu|set|attribut|component)/.test(w); }); if (!ps.length || !ws.length) return null;
+    var A = allFacts(), bags = BAGS[c.name] || (BAGS[c.name] = ps.map(function (p) { var n = Object.create(null), d = Object.create(null); factWords(splitName(p.name)).forEach(function (w) { n[w] = 1; }); factWords(p.description || '').concat((p.values || []).map(function (v) { return factWords(splitName(String(v))); }).reduce(function (x, y) { return x.concat(y); }, [])).forEach(function (w) { d[w] = 1; }); return { p: p, n: n, d: d }; }));
+    var like = function (w) { var o = [w]; (A.like[w] || []).forEach(function (g) { (A.of[g] || []).forEach(function (x) { o.push(x); }); }); return o; };
+    var idf = function (w) { var k = like(w), n = bags.filter(function (b) { return k.some(function (x) { return b.n[x] || b.d[x]; }); }).length; return n ? Math.log(1 + bags.length / n) : Math.log(1 + bags.length); }, sum = 0;
+    var W = ws.map(function (w) { var i = idf(w); sum += i; return [like(w), i]; });
+    var got = bags.map(function (b) { var s = 0, k = 0; W.forEach(function (w) { var v = b.n[w[0][0]] ? 1.15 : b.d[w[0][0]] ? 1 : w[0].some(function (x) { return b.n[x] || b.d[x]; }) ? 0.7 : 0; if (v) k++; s += v * w[1]; }); return { p: b.p, s: s / sum, k: k }; }).sort(function (a, b) { return b.s - a.s; });
+    return got[0].k ? { p: got[0].p, s: got[0].s, k: got[0].k, second: got[1] ? got[1].s : 0, near: got.filter(function (g) { return g.k && g.s >= got[0].s * 0.6; }).slice(0, 3).map(function (g) { return g.p; }) } : null;
+  }
+  function propLine(c, p) { var x = factsOf(c.name).filter(function (f) { return f.k === 'prop' && f.text.indexOf(p.name + ' ') === 0; })[0]; return x ? x.html + (p.description && x.html.indexOf(inline(ended(p.description))) < 0 ? ' ' + inline(ended(p.description)) : '') : ''; }
+  function described(q, html) {
+    if (!html || ctx.meaning || ctx.clarify || ctx.written || ctx.engine) return html;
+    var who = whoIsIt(q, true), c = who.length === 1 ? compByName(who[0]) : null; if (!c) return html;
+    var d = document.createElement('div'); d.innerHTML = html; var lead = d.querySelector('.cc-ask-lead'), told = lead ? lead.textContent.replace(/\s+/g, ' ') : '', PT = LANG === 'pt', lq = String(q).toLowerCase();
+    var bare = /no approved guidance|no written guidance|não (há|tem) orientações/i.test(told), none = /cc-ask-(none|near)/.test(html), unsure = /cc-ask-short/.test(html), m = propMeant(c, q);
+    var props = ((c.api || {}).props || []), named = lead ? props.filter(function (p) { return Array.prototype.some.call(lead.querySelectorAll('code'), function (x) { return x.textContent === p.name; }); }) : [];
+    var hit = factsFor(q, who)[0], ruledBy = hit && hit.f.k !== 'prop' && hit.c >= 0.4 && (DOCS[c.name] || {}).forWhat;
+    var asks = !ruledBy && !/\b(goes? wrong|mistakes?|allowed|may i|should)\b/.test(lq) && !/\b(how many|list|all|every|props|tokens?|colou?rs?|who|changed?|versions?|figma|differ\w*|built|used by|products?)\b/.test(lq);
+    // Another prop says in so many words what was asked: it is the answer, not the one met by its name alone
+    if (m && m.p.description && asks && m.k > 1 && m.s >= 0.5 && m.s - m.second >= 0.12 && (none || bare || unsure || (named.length === 1 && named[0] !== m.p && !new RegExp('(^|[^a-z])' + named[0].name.replace(/[^a-z0-9]+/gi, '.?') + '([^a-z]|$)', 'i').test(lq)))) {
+      ctx.none = false; ctx.guess = false; ctx.comp = DOCS[c.name] || ctx.comp; return stampWhen('<p class="cc-ask-lead">' + propLine(c, m.p) + '</p>');
+    }
+    if (m && none && !bare && !hit && asks && m.s >= 0.3) { ctx.none = false; return '<p class="cc-ask-lead cc-ask-short">' + (PT ? 'Não tenho a certeza. O mais próximo sobre ' : 'I’m not certain. The closest on ') + pillLink(c.name) + ':</p><ul class="cc-ask-key">' + m.near.map(function (p) { return '<li>' + propLine(c, p) + '</li>'; }).join('') + '</ul>' + handoff(); }
+    // One prop told: what it is for goes with it
+    if (named.length === 1 && named[0].description && !unsure && told.indexOf(String(named[0].description).slice(0, 25)) < 0 && d.textContent.replace(/\s+/g, ' ').indexOf(String(named[0].description).replace(/\s+/g, ' ').slice(0, 25)) < 0) lead.insertAdjacentHTML('afterend', '<p class="cc-ask-key">' + inline(ended(named[0].description)) + '</p>');
+    // Nothing approved is written: what the system calls it is told, as its description and not as guidance
+    else if (bare && c.description && d.textContent.indexOf(String(c.description).slice(0, 25)) < 0) lead.insertAdjacentHTML('afterend', '<p class="cc-ask-key">' + (PT ? 'A descrição diz: ' : 'Its description says: ') + inline(ended(c.description)) + '</p>');
+    else return html;
+    return d.innerHTML;
+  }
   function weighed(q, html) {
     var byName = whoIsIt(q, true).length > 0;
     // A written answer is about the engine: a question with no word about it, met only in part, is about the design system
@@ -1951,6 +1995,35 @@
     if (prod && named1.length === 1 && /\bhow (many|often)\b/i.test(q)) { var pc = (prod.components || []).filter(function (x) { return x.name === named1[0]; })[0]; if (pc && pc.places) return '<p class="cc-ask-lead">' + esc(prod.name) + (PTr ? ' usa ' : ' uses ') + pillLink(named1[0]) + (PTr ? ' em ' : ' in ') + pc.places + (PTr ? (pc.places === 1 ? ' sítio.' : ' sítios.') : pc.places === 1 ? ' place.' : ' places.') + '</p>'; }
     // What a change to a component reaches is what uses it
     if (named1.length === 1 && /\b(affect\w*|impact\w*|breaks?|broken)\b/i.test(q) && /\b(chang\w*|alter\w*|updat\w*|edit\w*|touch\w*)\b/i.test(q) && /\b(what|which|components?|products?|who|where)\b/i.test(q)) return ruled('Where is ' + named1[0] + ' used?');
+    // The components at one stage, or the stage of one, as the system marks them
+    var stq = String(q).match(/\b(alpha|beta|draft|experimental|preview|stable)\b|\bproduction\b/i) || (named1.length === 1 && (/^\W*(?:what(?:'s| is)? (?:the )?)?[\w ]*,?\s*(?:what )?status(?: is (?:it|this) in| of [\w ]+)?\W*$/i.test(q) || /\bstill (?:be )?(?:used?|usable|ok|safe|recommended)\b|\bcan (?:i|we) still use\b/i.test(q)) ? ['', ''] : null), staged = stq && (D.components || []).filter(function (c) { return c.status && c.status.status; });
+    if (stq && staged.length && !/\b(guidance|guidelines?|docs?|documentation|page|when|engine|ask)\b/i.test(q)) {
+      var sof = named1.length === 1 && compByName(named1[0]), word = (stq[1] || '').toLowerCase();
+      // One being retired is told with what replaces it, never as a yes to using it
+      if (sof && retiredOf(sof)) return retiredAnswer(String(q).toLowerCase(), q) || retiredAnswer(sof.name.toLowerCase() + ' deprecated', sof.name + ' deprecated');
+      if (sof && sof.status && sof.status.status) return '<p class="cc-ask-lead">' + pillLink(sof.name) + (PTr ? ' está marcado como ' : ' is marked ') + code1(sof.status.status) + '.</p>';
+      var at1 = !named1.length && word && staged.filter(function (c) { return String(c.status.status).toLowerCase().indexOf(word) >= 0 || (word === 'stable' && c.status.kind === 'stable'); });
+      if (at1) return at1.length ? '<p class="cc-ask-lead">' + at1.length + (PTr ? (at1.length === 1 ? ' componente está marcado como ' : ' componentes estão marcados como ') : at1.length === 1 ? ' component is marked ' : ' components are marked ') + code1(at1[0].status.status) + '.</p><div class="cc-ask-pills cc-ask-key">' + at1.map(function (c) { return pillLink(c.name); }).join('') + '</div>' : '<p class="cc-ask-lead">' + (PTr ? 'Nenhum componente está marcado como ' : 'No component is marked ') + code1(word) + '.</p>';
+    }
+    // One token by its name and its step, in one theme: its value there
+    var inMode = String(q).match(/\b(dark|light)\b/i), nq = ' ' + splitName(String(q)).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    if (inMode && !named1.length && /\d/.test(nq)) {
+      var byStep = (D.allVars || []).map(function (v) { var w = splitName(String(v.figma || v.var)).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), tail = w.slice(-2).join(' '); return /\d/.test(tail) && w.length > 1 && nq.indexOf(' ' + tail + ' ') >= 0 && (v.modes || []).length > 1 ? { v: v, n: w.length } : null; }).filter(Boolean).sort(function (a, b) { return a.n - b.n; });
+      if (byStep.length && (byStep.length === 1 || byStep[0].n < byStep[1].n)) {
+        var tv = byStep[0].v, at0 = tv.modes.map(function (m) { return String(m).toLowerCase().indexOf(inMode[1].toLowerCase()) >= 0; }).indexOf(true);
+        if (at0 >= 0) return '<p class="cc-ask-lead">' + pillLink(tv.var || tv.figma) + (PTr ? ' é ' : ' is ') + code1(tv.values[at0]) + (PTr ? ' em ' : ' in ') + esc(tv.modes[at0]) + '.</p><p class="cc-ask-key">' + tv.modes.map(function (m, i) { return esc(m) + ' ' + code1(tv.values[i]); }).join(', ') + '.</p>';
+      }
+    }
+    // The kinds of one thing: the components that carry its name
+    var kq = String(q).toLowerCase().match(/^\s*(?:what|which|how many|list|show)?\W*(?:are )?(?:the |all )?(?:different )?(?:kinds?|types?|sorts?) (?:of )?([a-z]{3,}?)s?(?: (?:components?|are there|do (?:we|you) have|exist|there are|is there))*\W*$/), kin1 = kq ? kindList(kq[1]) : [];
+    if (kin1.length > 1) return '<p class="cc-ask-lead">' + kin1.length + (PTr ? ' componentes têm “' : ' components are named for “') + esc(kq[1]) + (PTr ? '” no nome.' : '”.') + '</p><div class="cc-ask-pills cc-ask-key">' + kin1.map(pillLink).join('') + '</div>' + kin1.filter(function (n) { return splitName(n).toLowerCase() === kq[1]; }).slice(0, 1).map(function (n) { var tp = (((compByName(n) || {}).api || {}).props || []).filter(function (p) { return /^(type|variant|kind)$/i.test(p.name); })[0]; return tp ? '<p class="cc-ask-key">' + propLine(compByName(n), tp) + '</p>' : ''; }).join('');
+    // The components that take one prop, or that can be one of its values
+    var wq = String(q).toLowerCase().match(/^\s*(?:which|what|list)(?: of the)?(?: all)? components? (?:that )?(?:can be|have|has|take|accept|support|come in|with)(?: an?| the)? ([a-z][a-z -]*?)(?: (?:prop|option|value|size|variant|state)s?)?\W*$/);
+    if (wq && !/\b(problems?|issues?|differ\w*|tokens?|guid\w*|docs?|documentation|descriptions?|tests?|contracts?|findings?|errors?|changes?|figma|code)\b/.test(wq[1])) {
+      var sq1 = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ''); }, alt = wq[1].split(/\s+(?:or|and)\s+/).map(sq1).filter(Boolean), takes = [];
+      (D.components || []).forEach(function (c) { ((c.api || {}).props || []).some(function (p) { var vs = (p.values || []).map(sq1), ok = alt.length === 1 && sq1(p.name) === alt[0] || alt.every(function (a) { return vs.indexOf(a) >= 0; }); if (ok) takes.push({ c: c.name, p: p.name }); return ok; }); });
+      if (takes.length) return '<p class="cc-ask-lead">' + takes.length + (PTr ? (takes.length === 1 ? ' componente aceita ' : ' componentes aceitam ') : takes.length === 1 ? ' component takes ' : ' components take ') + esc(wq[1]) + '.</p><ul class="cc-ask-key">' + takes.slice(0, 40).map(function (t) { return '<li>' + pillLink(t.c) + ': ' + code1(t.p) + '</li>'; }).join('') + '</ul>';
+    }
     // Tokens nobody uses yet, and the text sizes
     if (!named1.length && /\bhow many\b.*\b(tokens?|variables?)\b/i.test(q) && /\b(unused|not used|never used|nobody uses?|no(ne)? (of )?(the )?(components?|one)|without use|not in use|does ?n.t use)\b/i.test(q) && (D.notUsedYet || []).length) return '<p class="cc-ask-lead">' + D.notUsedYet.length + (PTr ? ' tokens ainda não são usados no código.' : ' tokens are not used in the code yet.') + '</p><p class="cc-ask-key">' + D.notUsedYet.slice(0, 20).map(function (n) { return code1(n); }).join(', ') + '</p>';
     var ty = (D.tokens || {}).typography; if (Array.isArray(ty) && ty.length > 1 && !named1.length && /\b(list|all|every|how many|which|what)\b.*\bsizes\b|\bhow many\b/i.test(q) && /\b(text|font|type|typography|letter)( (size|scale|style)s?| ?sizes?)\b/i.test(q) && !/\b(which|what) (size|font)\b.*\b(is|does|for)\b/i.test(q)) return '<p class="cc-ask-lead">' + ty.length + (PTr ? ' tamanhos de texto.' : ' text sizes.') + '</p><p class="cc-ask-key">' + ty.map(function (s) { return esc(s.scale) + ' ' + code1((s.size || {}).value || ''); }).join(', ') + '.</p>';
@@ -2084,7 +2157,7 @@
     if (ds.length > 1 && !RETIRED.test(lq) && !REPLACES.test(lq)) return '';   // one or the other: compared elsewhere
     if (!c && /\b(it|this one|this component)\b/.test(lq) && ctx.comp) c = compByName(ctx.comp.name);
     if (!c) {
-      if (!RETIRED.test(lq) || !/\bcomponents?\b|\banything\b|\bwhat(’s|'s| is| are)\b|^\s*(is|are)\b/.test(lq) || /\b(release|recent|recently|last|lately|new|code|docs?|engine|checks?)\b/.test(lq)) return '';
+      if (!RETIRED.test(lq) || !/\bcomponents?\b|\banything\b|\bwhat(’s|'s|s| is| are)\b|^\s*(is|are)\b/.test(lq) || /\b(release|recent|recently|last|lately|new|code|docs?|engine|checks?)\b/.test(lq)) return '';
       var dep = comps.filter(retiredOf);
       if (!dep.length) return lead(T('No component in ' + esc(SYS) + ' is marked deprecated.', 'Nenhum componente do ' + esc(SYS) + ' está marcado como descontinuado.'));
       return lead(T(dep.length + (dep.length === 1 ? ' component is' : ' components are') + ' deprecated.', dep.length + (dep.length === 1 ? ' componente está descontinuado.' : ' componentes estão descontinuados.'))) +
@@ -4626,7 +4699,7 @@
   function compareAnswer(a, b) {
     var first = function (t) { return (t || '').split(/(?<=\.)\s/)[0]; };
     var out = '<p class="cc-ask-lead">' + pillLink(a.name) + (LANG === 'pt' ? ' e ' : ' and ') + pillLink(b.name) + (LANG === 'pt' ? ' lado a lado.' : ' side by side.') + '</p>';
-    out += '<dl class="cc-ask-kv cc-ask-key">' + [a, b].map(function (d) { return '<dt>' + pillLink(d.name) + '</dt><dd>' + inline(first(d.forWhat) || 'No written guidance yet.') + '</dd>'; }).join('') + '</dl>';
+    out += '<dl class="cc-ask-kv cc-ask-key">' + [a, b].map(function (d) { return '<dt>' + pillLink(d.name) + '</dt><dd>' + inline(first(d.forWhat) || first(String((compByName(d.name) || {}).description || '')) || 'No written guidance yet.') + '</dd>'; }).join('') + '</dl>';
     var na = a.bullets('When not to use it')[0], nb = b.bullets('When not to use it')[0];
     if (na || nb) out += '<h4>Not for</h4><dl class="cc-ask-kv">' + [[a, na], [b, nb]].map(function (x) { return '<dt>' + pillLink(x[0].name) + '</dt><dd>' + inline(x[1] || 'Nothing written.') + '</dd>'; }).join('') + '</dl>';
     var pa = a.props.map(function (p) { return p.name; }), pb = b.props.map(function (p) { return p.name; });

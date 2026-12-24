@@ -419,6 +419,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
 - Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history, whether it is being retired and what replaces it, and the products and components that use it, from the control center's own data.
 - The team's written guidance, whole: each component's page and contract, and the pages of no one component (how to write, loading, colours, templates), each line told with the page it stands on. Drafts are left out.
+- What a component and each of its props is for in your code's own words, where no guidance is written yet, said as a description and never as guidance.
 - Offers up to four questions while you type, made from what is recorded about the component you name, so each one has an answer.
 - When it is not certain, it says so and shows the two to four nearest facts it holds, each with the component it is about, instead of one answer that may be wrong.
 - Offers components with their picture when several could fit a need, so the right one is seen at once.

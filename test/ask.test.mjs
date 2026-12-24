@@ -590,6 +590,22 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.match(got.gaps, /reedTile/, 'one with only a draft still has its lines to write');
       assert.equal(got.unknown, false); assert.equal(got.empty, 0);
     });
+    await t.test('a system with no guidance: its props\' own words, its stages and its kinds answer, and none of it is called guidance', async () => {
+      const prop = (name, description, more = {}) => ({ name, type: 'boolean', description, required: false, ...more });
+      const comp = (name, description, status, props) => tile(name, undefined, { description, status: { status, kind: status === 'Stable' ? 'stable' : 'beta', from: 'the code' }, api: { file: name + '.js', tag: name, props, events: [], slots: [] } });
+      const BARE = { ...FJORD, title: 'Skerry', decisions: [], askPages: [], productList: [], releaseLog: [], components: [
+        comp('mooringLamp', 'A lamp that marks one mooring.', 'Stable', [prop('dimmed', 'Lowers the light while nobody is near.'), prop('linger', 'Milliseconds the light stays on after the boat has left.', { type: 'number', default: '400' }), prop('bearing', 'The side it hangs on.', { type: 'string', values: ['port', 'starboard'] })]),
+        comp('tideLamp', 'A lamp that follows the tide.', 'Experimental', [prop('bearing', 'The side it hangs on.', { type: 'string', values: ['port', 'starboard'] })]),
+      ], allVars: [{ figma: 'color/slate-50', var: '--sk-slate-50', collection: 'Theme', type: 'color', values: ['#f1f2f3', '#101112'], modes: ['Light', 'Dark'] }, ...FJORD.allVars] };
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(BARE)}; })()`);
+      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${JSON.stringify(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
+      assert.match(await say('how long does the mooringLamp light stay on after the boat has left?'), /linger[\s\S]*400/);
+      const bare = await say('when should I use mooringLamp?'); assert.match(bare, /marks one mooring/); assert.match(bare, /no approved guidance/i);
+      const early = await say('which components are experimental?'); assert.match(early, /tideLamp/); assert.doesNotMatch(early, /mooringLamp/);
+      const sides = await say('which components can be port or starboard?'); assert.match(sides, /mooringLamp/); assert.match(sides, /tideLamp/);
+      const kinds = await say('what kinds of lamp are there?'); assert.match(kinds, /mooringLamp/); assert.match(kinds, /tideLamp/);
+      assert.match(await say('what is slate 50 in dark mode?'), /#101112/);
+    });
     await load();
     await t.test('the terminal and the MCP server give the page\'s own answer', async () => {
       const q = 'How many components does the system have?';
