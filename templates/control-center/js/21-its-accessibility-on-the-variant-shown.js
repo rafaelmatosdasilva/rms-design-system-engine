@@ -166,6 +166,8 @@
     // One the pointer alone presses beside a field that keeps the focus (the cross that clears it), taken out of the Tab
     // order on purpose: the field's own keys may do the same, which nothing drawn here can tell.
     var pointerOnly = function (el) { return el.getAttribute('role') === 'button' && el.getAttribute('tabindex') === '-1' && /\b(clear|remove|dismiss|delete|reset|limpar|remover|apagar)\b/i.test(accName(el)) && stops.some(function (s) { return s.matches('input,select,textarea,[role=combobox],[role=textbox],[role=searchbox],[aria-haspopup=listbox]'); }); };
+    // A box given a button's or a link's role around a control of its own, which Tab does reach: the role is the mistake.
+    var around = function (el) { return /^(button|link)$/.test(el.getAttribute('role')) && el.tabIndex < 0 && stops.some(function (s) { return s !== el && el.contains(s); }); };
     var wants = a && a.key && INTERACTIVE.test(a.key);
     var unreached = unreachedClicks(root, stops);
     // Disabled as set: Tab passes it by, as it should, and its behaviours are not tried.
@@ -176,9 +178,12 @@
     else if (wants || interactive.length || unreached.length) out.push(line(false, 'Tab never reaches it, so it cannot be used without a mouse.' + (!wants && !interactive.length ? ' It answers a click, and has no role and no tab stop.' : ''), 'WCAG 2.1.1 Keyboard (A)'));
     else out.push(a11yRow('none', 'In the browser', 'Nothing in it takes the focus, and as drawn nothing in it needs to.', 'WCAG 2.1.1 Keyboard (A)', FROM_PAGE));
     interactive.filter(pointerOnly).forEach(function (el) { out.push(a11yRow('check', 'In the browser', esc(who(el) + ' is for the pointer only (tabindex="-1"). Check that a key does the same from the field beside it.'), 'WCAG 2.1.1 Keyboard (A)', FROM_PAGE)); });
-    interactive.filter(function (el) { return stops.indexOf(el) < 0 && !alone(el) && !pointerOnly(el) && !el.closest('[disabled], [aria-disabled="true"]') && !(el.type === 'radio' && el.name) && !roves(el); }).forEach(function (el) { out.push(line(false, who(el) + ' acts as a ' + el.getAttribute('role') + ' but Tab does not reach it.', 'WCAG 2.1.1 Keyboard (A)')); });
+    interactive.filter(around).forEach(function (el) { var s = stops.filter(function (x) { return el.contains(x); })[0]; out.push(line(false, 'A box around ' + who(s) + ' has the role ' + el.getAttribute('role') + ', so a screen reader hears one control inside another. Take the role off the box.', 'WCAG 4.1.2 Name, Role, Value (A)')); });
+    interactive.filter(function (el) { return stops.indexOf(el) < 0 && !alone(el) && !pointerOnly(el) && !around(el) && !el.closest('[disabled], [aria-disabled="true"]') && !(el.type === 'radio' && el.name) && !roves(el); }).forEach(function (el) { out.push(line(false, who(el) + ' acts as a ' + el.getAttribute('role') + ' but Tab does not reach it.', 'WCAG 2.1.1 Keyboard (A)')); });
     // Nor what a <label> holds: a click on it is its field's own, which Tab does reach.
-    var labels = function (el) { var l = el.closest('label'); return !!(l && l.control && stops.indexOf(l.control) >= 0); };
+    // A radio not chosen is reached with the arrow keys from the one Tab stops at, so its label is too.
+    var reached = function (c) { return stops.indexOf(c) >= 0 || (c.type === 'radio' && !!c.name && stops.some(function (s) { return s.type === 'radio' && s.name === c.name; })); };
+    var labels = function (el) { var l = el.closest('label'); return !!(l && l.control && reached(l.control)); };
     if (stops.length) unreached.filter(function (el) { return interactive.indexOf(el) < 0 && !labels(el); }).forEach(function (el) { out.push(line(false, who(el) + ' answers a click but Tab does not reach it.', 'WCAG 2.1.1 Keyboard (A)')); });
     stops.filter(function (el) { return el.tabIndex > 0; }).forEach(function (el) { out.push(line(false, who(el) + ' sets its own place in the Tab order (tabindex="' + el.tabIndex + '"), ahead of the page.', 'WCAG 2.4.3 Focus Order (A)')); });
     // Drawn as disabled (its class says so) while Tab still reaches it: a screen reader offers a control that does nothing.

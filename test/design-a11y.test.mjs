@@ -80,3 +80,35 @@ test('what passed is said with its value: the smallest control at 24 or more, th
   // A check that failed says it with its failures, never as a pass.
   assert.ok(!designA11yBlock([{ component: 'x', kind: 'small', text: 't', fix: 'f' }], { closest: near }).some((l) => /smallest control/.test(l)));
 });
+
+import { wcagOf } from '../lib/design-a11y.mjs';
+
+test('a component put together from parts owes no focus state its part draws, and layers nobody read are never called a missing state', () => {
+  const states = (...o) => ({ properties: { State: { type: 'VARIANT', defaultValue: 'Enabled', variantOptions: ['Enabled', ...o] } } });
+  const sizes = { properties: { Size: { type: 'VARIANT', defaultValue: 'M', variantOptions: ['S', 'M'] } } };
+  const holds = (of) => ({ trees: [{ t: 'FRAME', n: 'root', c: [{ t: 'INSTANCE', n: 'part', of: { name: of, variant: 'State=Enabled' } }] }], variants: [['Size=M', 0]] });
+  const props = { 'Shelf button': sizes, 'Tile button': sizes, 'Crate button': sizes, 'Lone button': states('Hover'), Knob: states('Hover', 'Focus'), Peg: states('Hover') };
+  const skeleton = { 'Shelf button': holds('Knob'), 'Tile button': holds('Peg'), 'Crate button': holds('_Unseen part'), 'Lone button': holds('Knob') };
+  const of = (sk) => designA11yGaps({ props, skeleton: sk }).filter((f) => f.kind === 'nofocus');
+  const read = of(skeleton);
+  assert.deepEqual(read.filter((f) => !f.advice).map((f) => f.component).sort(), ['Lone button', 'Peg', 'Tile button'], 'operated itself, or its part draws no focus either');
+  assert.deepEqual(read.filter((f) => f.advice).map((f) => f.component), ['Crate button'], 'a part the file was not read for');
+  // With no layers read, only what is drawn hovered or pressed itself is said to owe one.
+  const blind = of(null);
+  assert.deepEqual(blind.filter((f) => !f.advice).map((f) => f.component).sort(), ['Lone button', 'Peg']);
+  const said = blind.find((f) => f.component === 'Shelf button');
+  assert.match(said.text, /parts inside it were not read/);
+  assert.equal(wcagOf(said), null, 'advice fails no criterion');
+});
+
+test('a property that turns the focus on is a focus state, and a read-only tag or a table row item is no control', () => {
+  const has = (properties) => designA11yGaps({ props: { X: { properties } } });
+  const state = { State: { type: 'VARIANT', defaultValue: 'Enabled', variantOptions: ['Enabled', 'Hover', 'Disabled'] } };
+  const nofocus = (name, properties) => designA11yGaps({ props: { [name]: { properties } } }).filter((f) => f.kind === 'nofocus').length;
+  assert.ok(has(state).some((f) => f.kind === 'nofocus'));
+  assert.equal(nofocus('Shelf picker field', { ...state, 'Focus#12:0': { type: 'BOOLEAN', defaultValue: true } }), 0);
+  assert.equal(nofocus('Label - Read-only', state), 0);
+  assert.equal(nofocus('Text input - Read-only', state), 1, 'a field that is read-only still takes the focus');
+  assert.equal(nofocus('Shelf table body row item', state), 0);
+  assert.equal(nofocus('Shelf menu item', state), 1);
+});

@@ -95,6 +95,9 @@ test('a component set as invalid whose own field never says so is reported, in a
 }));
 
 const LIVE = `
+<div id="radios"><input type="radio" name="see" id="r1" checked><label for="r1" style="cursor:pointer">All</label><input type="radio" name="see" id="r2"><label for="r2" style="cursor:pointer">Some</label></div>
+<div id="unlinked"><input type="radio" name="hue" id="r3" checked><label for="r3" style="cursor:pointer">Red</label><span style="cursor:pointer">Blue</span></div>
+<div id="around"><div role="button"><p>Up to 25 MB</p><button>Add files</button></div></div>
 <style>#steps [role=button]:focus-visible { outline: none } #steps [role=button]:focus-visible .words { outline: 2px solid #0043ce } #dead [role=button]:focus { outline: none }</style>
 <div id="item"><li role="treeitem" tabindex="-1">Node</li></div>
 <div id="tree"><ul role="tree"><li role="treeitem" tabindex="-1">Node</li></ul></div>
@@ -115,6 +118,10 @@ test('in the control center: an item without its set, a cross for the pointer, a
   const clear = await rows('clear');
   assert.ok(!clear.some((r) => /^todo: .*Clear/.test(r)) && clear.some((r) => /^check: "Clear selected item" is for the pointer only/.test(r)), clear.join('\n'));
   assert.ok((await rows('lone')).some((r) => /^todo: "Open" acts as a button but Tab does not reach it/.test(r)), 'any other button out of reach');
+  assert.ok(!(await rows('radios')).some((r) => /answers a click/.test(r)), 'the arrow keys reach every radio of a group');
+  assert.ok((await rows('unlinked')).some((r) => /^todo: "Blue" answers a click but Tab does not reach it/.test(r)));
+  const around = await rows('around');
+  assert.ok(around.some((r) => /^todo: A box around "Add files" has the role button/.test(r)) && !around.some((r) => /does not reach it/.test(r)), around.join('\n'));
   assert.ok(!(await rows('steps')).some((r) => /shows no change/.test(r)), 'the ring is on the words after the icon');
   assert.ok((await rows('dead')).some((r) => /^todo: .*shows no change when it takes the focus/.test(r)));
 }));
