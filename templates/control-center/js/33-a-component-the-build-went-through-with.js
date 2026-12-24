@@ -2098,7 +2098,7 @@ var pgSelN = 0;
         } catch (e) { /* the other variants' facts stand */ }
         // WCAG 2.1 (wcag-page.js): what its markup and its CSS show in this variant.
         if (window.__wcag21) try {
-          var w = window.__wcag21.check(root, { name: c.name }), byKind = {};
+          var w = window.__wcag21.check(root, { name: c.name, example: true }), byKind = {};
           w.ran.forEach(function (k) { wran[k] = 1; });
           // What a screen reader says on each control, gathered across the variants (the same words said once).
           (w.spoken || []).forEach(function (sp) { if (!spoken[sp.says]) { spoken[sp.says] = []; spokenOrder.push(sp.says); } spoken[sp.says].push(cb.name); });

@@ -14,6 +14,9 @@
     ['::after', '::before'].forEach(function (ps) {
       var p = getComputedStyle(n, ps); if (!p || p.content === 'none' || p.display === 'none') return;
       var b = rgba(p.backgroundColor); if (!b || !b[3]) return;
+      // One not drawn now (a fill that grows in when chosen: scaled to nothing, at no opacity, hidden) covers nothing.
+      var m = /^matrix\(([^)]*)\)/.exec(p.transform || ''), k = m && m[1].split(',').map(Number);
+      if (p.visibility === 'hidden' || +p.opacity === 0 || (k && Math.abs(k[0] * k[3] - k[1] * k[2]) < 0.001)) return;
       var fits = Math.abs(parseFloat(p.width) - r.width) < 2 && Math.abs(parseFloat(p.height) - r.height) < 2;
       if (fits || (/absolute|fixed/.test(p.position) && p.top === '0px' && p.left === '0px' && p.right === '0px' && p.bottom === '0px')) out.push(b);
     });
@@ -27,6 +30,11 @@
     if (tn) { var rg = document.createRange(); rg.selectNodeContents(tn); r = rg.getBoundingClientRect(); } else r = el.getBoundingClientRect();
     if (!r.width || !r.height) return null;
     var x = r.left + r.width / 2, y = r.top + r.height / 2, hit = null;
+    // Scrolled out of the box that holds it: what is drawn there (a dialog's buttons, under its body) is not behind it.
+    for (var c = el.parentElement; c && host.contains(c); c = c.parentElement) {
+      var q = c.getBoundingClientRect(), o = getComputedStyle(c);
+      if ((/auto|scroll|hidden|clip/.test(o.overflowY) && (y < q.top || y > q.bottom)) || (/auto|scroll|hidden|clip/.test(o.overflowX) && (x < q.left || x > q.right))) return null;
+    }
     Array.prototype.forEach.call(host.querySelectorAll('*'), function (b) {
       if (b === el || b.contains(el) || el.contains(b)) return;
       var q = b.getBoundingClientRect(); if (x < q.left || x > q.right || y < q.top || y > q.bottom) return;
@@ -77,6 +85,7 @@
       if (!own) return;
       var cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || +cs.opacity === 0) return;
+      if (!el.getClientRects().length && cs.display !== 'contents') return;   // words no one sees: an SVG's <title>
       for (var up = el; up && up !== root.parentElement; up = up.parentElement) if (up.hidden || getComputedStyle(up).display === 'none') return;   // not drawn in this state
       if (el.closest(':disabled, [aria-disabled="true"]')) return;   // WCAG 1.4.3 exempts a control that cannot be used
       var fg = rgba(cs.color); if (!fg) return;

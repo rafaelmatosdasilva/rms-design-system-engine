@@ -523,7 +523,9 @@
   var BAKING = !ALL && /(^|[?&])bake=\d+\/\d+/.test(location.hash);
   var BAKED = null;
   try { BAKED = JSON.parse((document.getElementById('cc-a11y-baked') || {}).textContent || 'null'); } catch (e) { BAKED = null; }
-  function compSig(c) { return PAGE_SIG + '.' + MEASURE_SIG + '.' + sigOf(COMP_DATA[c.name] || ''); }
+  // How the page tries the focus and the keyboard signs them too, as how it measures text does (MEASURE_SIG).
+  var FOCUS_SIG = sigOf([accName, labelsNear, nearCopy, tabStops, unreachedClicks, seenBox, scriptedFocus, focusLook, liveA11yHTML].map(String).join('\u0000'));
+  function compSig(c) { return PAGE_SIG + '.' + MEASURE_SIG + '.' + FOCUS_SIG + '.' + sigOf(COMP_DATA[c.name] || ''); }
   // Each theme its own results (a theme changes the colours contrast is measured on): the ones shown are the chosen
   // theme's, the default one when none is. An older page's single set (BAKED.results) is the default one's.
   var themeKey = function (k) { return k && ((DATA.brands && DATA.brands.list) || []).some(function (b) { return b.key === k; }) ? k : 'default'; };
