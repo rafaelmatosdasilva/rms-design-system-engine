@@ -184,8 +184,11 @@ test('in a built control center: Ask is in the search, and answers what people a
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
   const dir = tempDir('cc-ask-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
+  const config = join(dir, 'ds-config.json'), conf = JSON.parse(readFileSync(config, 'utf8'));
+  writeFileSync(config, JSON.stringify({ ...conf, controlCenter: { ...conf.controlCenter, ask: { words: { button: ['pushy thing'], NoSuchPart: ['ghost'] } } } }));
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /NoSuchPart/, 'a word for a component the system does not have is told');
   const site = join(dir, '.design-system-engine-out', 'control-center');
   // Fjord's text twin beside harbor's, for the answers that read a component's own file.
   // One of them as an older engine wrote it, what it is built from under the heading it had then: answered the same.
@@ -212,6 +215,7 @@ test('in a built control center: Ask is in the search, and answers what people a
     const held = (res) => res.filter((x) => !x.ok).map((x) => `${x.q} → ${x.got}`);
     await load();
 
+    assert.deepEqual(await ev('Object.values(window.CC_DATA.askWords)'), [['pushy thing']], 'the team\'s words reach the page, with the component they are for');
     // A page opened from disk cannot fetch c/<name>.md: every component then read as having no guidance, though its
     // purpose, props and rules are all in the page's data. Written again from that data, each reads the same as its file.
     await t.test('a component\'s file written again from the page data reads the same as the file', async () => {
@@ -244,7 +248,7 @@ test('in a built control center: Ask is in the search, and answers what people a
       await ev(`document.querySelector('#cc-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
       assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-ask.is-open .cc-ask-a .cc-ask-lead')`, { attempts: 100 }), 'the panel opens with its answer');
       const panel = await ev(`(() => { const p = document.querySelector('.cc-ask.is-open'); return { title: p.querySelector('#cc-ask-title').textContent, lead: p.querySelector('.cc-ask-a .cc-ask-lead').textContent, when: (p.querySelector('.cc-ask-a .cc-ask-when') || {}).textContent || '', note: p.querySelector('.cc-ask-note').textContent }; })()`);
-      assert.match(panel.title, /^Ask Design system Beta$/);
+      assert.match(panel.title, /^Ask Design system$/);
       assert.match(panel.lead, /\b3 components\b/, 'the answer, from the page\'s own data');
       assert.match(panel.when, /^Latest check: /, 'a data answer says when the data was read');
       assert.match(panel.note, /Nothing you ask leaves your computer/);
@@ -590,6 +594,34 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.match(got.gaps, /reedTile/, 'one with only a draft still has its lines to write');
       assert.equal(got.unknown, false); assert.equal(got.empty, 0);
     });
+    await t.test('the team\'s own words, a slot\'s and an event\'s own words, and what an example shows', async () => {
+      const box = tile('driftBox', undefined, { description: 'A box that floats over the page.', api: { file: 'driftBox.js', tag: 'driftBox', props: [{ name: 'afloat', type: 'boolean', required: false }], events: ['drifted'], slots: ['keel'], says: { slots: { keel: 'The buttons along the lower edge.' }, events: { drifted: 'Sent once it has stopped moving.' } } },
+        storybookDocs: { examples: [{ name: 'WithPaintedHull', args: { afloat: true } }], differs: [] } });
+      const SAID = { ...FJORD, components: [...FJORD.components, box], askWords: { driftBox: ['wobbler', 'float pane'] } };
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(SAID)}; })()`);
+      const say = async (q) => ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`);
+      assert.match(await say('what props does the wobbler take?'), /afloat/, 'a word the team says is the component');
+      assert.match(await say('what props does the float pane take?'), /afloat/, 'and so are two');
+      assert.doesNotMatch(await say('what props does the wobblerette take?'), /afloat/, 'never inside a longer word');
+      assert.match(await say('where do the buttons along the lower edge of driftBox go?'), /keel/);
+      assert.match(await say('what does driftBox send once it has stopped moving?'), /drifted/);
+      assert.match(await say('does driftBox have a painted hull?'), /painted hull/i);
+    });
+    await t.test('a suggestion somebody picked answers the same question next time, in this browser only, and can be undone', async () => {
+      await load();
+      const got = JSON.parse(await ev(`(async () => {
+        await CC_ASK._ready(); const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), key = 'cc-ask-meant:' + location.pathname, typed = 'what do I use to show a list of records', to = 'How many components does the system have?';
+        const last = async () => { for (let i = 0; i < 100; i++) { const a = [...document.querySelectorAll('.cc-ask-a')].pop(); if (a && !a.querySelector('.cc-ask-dots')) return a; await wait(50); } };
+        localStorage.removeItem(key); CC_ASK.ask(typed); await wait(100); const first = await last();
+        first.insertAdjacentHTML('beforeend', '<p class="cc-ask-mean"><button type="button" data-ask="' + to + '">' + to + '</button></p>');
+        first.querySelector('.cc-ask-mean:last-child [data-ask]').click(); await wait(100); await last(); const kept = localStorage.getItem(key);
+        CC_ASK.ask(typed); await wait(100); const again = await last(), text = again.textContent, undo = again.querySelector('[data-ask-unmean]');
+        undo && undo.click(); await wait(100); const undone = await last();
+        const out = { first: first.textContent, kept, text, undone: undone.textContent, left: localStorage.getItem(key) }; localStorage.removeItem(key); return JSON.stringify(out); })()`));
+      assert.match(got.kept, /show a list of records/);
+      assert.match(got.text, /Last time you picked/); assert.match(got.text, /How many components/);
+      assert.doesNotMatch(got.undone, /Last time you picked/); assert.equal(got.left, '[]');
+    });
     await t.test('a system with no guidance: its props\' own words, its stages and its kinds answer, and none of it is called guidance', async () => {
       const prop = (name, description, more = {}) => ({ name, type: 'boolean', description, required: false, ...more });
       const comp = (name, description, status, props) => tile(name, undefined, { description, status: { status, kind: status === 'Stable' ? 'stable' : 'beta', from: 'the code' }, api: { file: name + '.js', tag: name, props, events: [], slots: [] } });
@@ -614,6 +646,9 @@ test('in a built control center: Ask is in the search, and answers what people a
       const said = run(q); assert.equal(said.status, 0, said.stdout + said.stderr);
       assert.ok(said.stdout.replace(/\s+/g, ' ').includes(page), `${said.stdout} holds: ${page}`);
       const off = run('who won the football last night?', '--json'); assert.equal(off.status, 1, off.stdout); assert.equal(JSON.parse(off.stdout).none, true);
+      const check = run('--check', '--json'); assert.equal(check.status, 0, check.stdout + check.stderr);
+      const own = JSON.parse(check.stdout); assert.ok(own.asked >= 5, check.stdout); assert.equal(own.right + own.missed.length, own.asked);
+      assert.deepEqual(own.missed, [], 'the page answers every question made from its own data');
       const mcp = callTool('ask', { question: q }, { dir }); assert.equal(mcp.isError, false); assert.ok(mcp.content[0].text.replace(/\s+/g, ' ').includes(page), mcp.content[0].text);
     });
     assert.deepEqual(errors, [], 'no error on the page');

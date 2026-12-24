@@ -27,7 +27,7 @@ What the engine does for design and product teams. Every part reads the same kno
 |---|---|---|
 | [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
 | [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Ready to use |
-| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Early development |
+| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Ready to use |
 
 ### Creation
 
@@ -412,9 +412,9 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 ## Ask your system in plain language
 
-**Early development** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
+**Ready to use** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
 
-*Today: it answers from what the control center holds and from the engine's own docs. A question neither answers, it says so rather than guess.*
+*Today: it answers from what the control center holds and from the engine's own docs. Its answers are as good as what your system documents, and a question worded in an unusual way can still be misread. When it is not certain, it says so.*
 
 - Type a question in the control center's search: Ask comes first, and Enter opens its answer beside the page.
 - Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history, whether it is being retired and what replaces it, and the products and components that use it, from the control center's own data.
@@ -426,6 +426,10 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Says no when a written rule settles it, with the rule under it.
 - Keeps the component of the question before, so "which tokens does it use?" needs no name, and on a component's own page the empty search already offers its questions.
 - Says what your documentation lacks for each component: what it is for, when not to use it, its limits, props with no description. Worked out from your own files, never from what people ask.
+- Knows what a slot and an event are for, in your code's own words (`@slot`, `@event`, a custom elements manifest), and reads the examples in your stories.
+- Learns your team's words for a component: list them once, and "wobbler" finds the component you call that. See [Your team's words](setup.md#your-teams-words-for-a-component).
+- Remembers the suggestion you picked and answers the same question with it next time, in your browser only. One click undoes it.
+- Tests itself: `--ask --check` asks it questions made from your own data and lists the ones it gets wrong.
 - Gives the same answers in a terminal, with `--ask "<question>"`, and to an agent, with the MCP server's `ask` tool, both read from the control center already built.
 - Offers up to two other questions beside an answer that chooses a component, so the right one is a click away when the first is not what you meant.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
