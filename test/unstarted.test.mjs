@@ -89,6 +89,20 @@ test('the WSL job asks apt for nothing the image already has, and retries what i
   for (const c of wsl.match(/curl -fsSL[^\n]*nodejs\.org[^\n]*/g) ?? []) assert.match(c, /--retry \d+ --retry-all-errors/, c);
 });
 
+// 23 and 24 December 2026: the action that sets WSL up never ended, and the job was cancelled at its 20 minutes.
+test('setting WSL up has five minutes and a second try, and the second try is the one that can fail the job', () => {
+  const wf = readFileSync(new URL('../.github/workflows/windows.yml', import.meta.url), 'utf8');
+  const wsl = wf.slice(wf.indexOf('\n  wsl:'));
+  const tries = wsl.split(/\n      - uses: Vampire\/setup-wsl@[0-9a-f]{40}[^\n]*\n/).slice(1).map((x) => x.split(/\n      (?:- |# )/)[0]);
+  assert.equal(tries.length, 2);
+  for (const x of tries) { assert.match(x, /timeout-minutes: 5\n/); assert.match(x, /distribution: Ubuntu-24\.04/); }
+  assert.match(tries[0], /id: wsl\n/);
+  assert.match(tries[0], /continue-on-error: true\n/);
+  assert.match(tries[1], /if: steps\.wsl\.outcome != 'success'\n/);
+  assert.doesNotMatch(tries[1], /continue-on-error/, 'a second try that fails still fails the job');
+  assert.equal(new Set(wsl.match(/Vampire\/setup-wsl@[0-9a-f]{40}/g)).size, 1, 'both tries use the same pinned action');
+});
+
 // 23 December 2026: the shortage of macOS machines outlasted the four tries, and two pull requests stayed red.
 const NOW = new Date('2026-12-23T20:00:00Z');
 const ago = (minutes) => new Date(NOW.getTime() - minutes * 60_000).toISOString();

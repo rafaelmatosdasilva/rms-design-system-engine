@@ -257,7 +257,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The distribution only: asking the action for packages ran apt against Ubuntu's archive on every run, and on
       # 29 November 2026 that archive could not be reached twice in two minutes, before any step of ours had run.
+      # It takes 30 to 45 seconds. On 23 and 24 December 2026 it never ended, and the job's 20 minutes ran out before a
+      # step of ours had run. So it has five minutes, and one more try in the same job when the first does not succeed.
       - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        id: wsl
+        timeout-minutes: 5
+        continue-on-error: true
+        with:
+          distribution: Ubuntu-24.04
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        if: steps.wsl.outcome != 'success'
+        timeout-minutes: 5
         with:
           distribution: Ubuntu-24.04
       # What the steps below need. Ubuntu's WSL image already carries all four, so apt is asked only for one missing, from
