@@ -683,6 +683,7 @@
     var failedHTML = (DATA.productFetch || []).map(function (f) { return '<p class="cc-il-line">' + esc(f.key + ' (' + f.repo + ') could not be read: ' + f.why + '.') + '</p>'; }).join('');
     if (!LIST.length) {
       sec.insertAdjacentHTML('beforeend', pageNone('products', 'No products yet', 'Products that use this design system show up here once you add their repository link', '<div class="cc-page-none-links">' + addHTML() + '</div>' + failedHTML));   // its menu mark, on the Coming soon lines (the owner's, 10 December 2026)
+      unrecorded().table(sec);
       return;
     }
     var prodActs = document.createElement('div'); prodActs.className = 'cc-section-actions'; prodActs.innerHTML = addHTML();
@@ -690,7 +691,63 @@
     if (failedHTML) sec.insertAdjacentHTML('beforeend', failedHTML);
     navCount('products', LIST.length);
     productsView(sec, LIST);
+    unrecorded().table(sec);
   })();
+  // Copies of a system component outside the system that nothing records (unrecorded.mjs), under the Products page's list
+  // and apart from it, and each product's own in its panel (the owner's, 24 December 2026: on Products, never on Status,
+  // since they are the products' code and count in nothing). Nothing is drawn when there is none.
+  function unrecorded() {
+    var UNREC = DATA.unrecorded || [];
+    var many = function (n, w, ws) { return n + ' ' + (n === 1 ? w : ws || w + 's'); };
+    var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
+    var key = function (x) { return 'unrec:' + x.component; };
+    var since = function (x) { return x.age ? (x.releases != null ? many(x.releases, 'release') + ' since' : '') : 'Git history does not say'; };
+    var added = function (c) { return esc(c.fresh ? 'Not committed yet' : c.since ? dayShort(c.since) : 'Not known'); };
+    // A copy is a product's by its name, else by the folder it sits in, and is said by the name the page gives the product.
+    var isOf = function (p, c) { return c.product === p.key || !!p.folder && c.file.indexOf(p.folder + '/') === 0; };
+    var productOf = function (c) { var p = (DATA.productList || []).filter(function (x) { return isOf(x, c); })[0]; return p ? p.name : c.product; };
+    var productsIn = function (x) { return x.copies.map(productOf).filter(function (n, i, l) { return l.indexOf(n) === i; }).sort().join(', '); };
+    var panel = function (i, from) {
+      var x = UNREC[i]; if (!x) return;
+      var m = panelShell('cc-unrec-panel', 'Copies not recorded'); m._key = key(x);
+      var one = x.copies.length === 1, files = x.copies.map(function (c) { return c.file; }), it = one ? 'this copy' : 'these copies';
+      var record = 'Record ' + it + ' of ' + x.component + ' outside the system as kept on purpose: ' + files.join(', ') + '. Ask me why, in my own words, then run ' + ENGINE + ' --keep --component ' + x.component + ' --match "' + files.join(',') + '" --reason "<my words>".';
+      var remove = 'Use the system\'s ' + x.component + ' in place of ' + it + ': ' + files.join(', ') + '. Show me what each one does that the system\'s does not before you change anything, then remove ' + (one ? 'it' : 'them') + '.';
+      var todo = '<p class="cc-il-line"><span class="cc-il-text">' + esc('Record why the team keeps ' + it + ', or use the system\'s ' + x.component + ' instead.') + '</span></p><div class="cc-il-group-actions">'
+        + copyAction('Record why', record, 'approve', 'Sends the request to your agent, which asks you why') + copyAction('Remove', remove, 'drop', 'Sends the request to your agent') + SAID + '</div>';
+      // A card per column, in the table's order, after What to do.
+      var body = panelCard('What to do', todo)
+        + panelCard('Copies', kvList(x.copies.map(function (c) { return [['Copy', namePill(c.name)], ['Product', esc(productOf(c))], ['File', '<code>' + esc(c.file) + '</code>'], ['Added', added(c)], ['Why it matches', esc(capital(c.why.join(', ')))]]; })), { bare: true })
+        + panelCard('Products', line(productsIn(x)))
+        + panelCard('Oldest', line(x.age ? capital(x.age) : 'Not known') + (since(x) ? line(since(x)) : ''));
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products', 'Copies not recorded'], title: x.component, body: body });
+      panelShow(m, from);
+    };
+    var openKey = function (k) { var i = UNREC.findIndex(function (x) { return key(x) === k; }); if (i >= 0) panel(i, null); return i >= 0; };
+    return {
+      // The table, at the end of the page it is given.
+      table: function (sec) {
+        if (!UNREC.length) return;
+        var box = document.createElement('div'); box.className = 'cc-unrec';
+        box.innerHTML = '<h3 class="cc-mx-sys-head">Copies not recorded</h3><p class="cc-unrec-lead">Components outside the system that look like one of its own, with no decision, kept difference or request. Not counted as something to fix.</p>'
+          + '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-unrec-table"><thead><tr><th>Component</th><th>Copies</th><th>Products</th><th>Oldest</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>'
+          + UNREC.map(function (x, i) { return '<tr class="cc-row-open" tabindex="0" data-unrec-row="' + i + '"><td><strong>' + esc(x.component) + '</strong></td><td>' + x.copies.length + '</td><td>' + esc(productsIn(x)) + '</td><td data-sort-value="' + (x.days == null ? '' : x.days) + '">' + (x.age ? esc(capital(x.age)) : '<span class="pg-dim">Not known</span>') + (since(x) ? '<span class="pg-par-val">' + esc(since(x)) + '</span>' : '') + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>'; }).join('')
+          + '</tbody></table></div></div>';
+        sec.appendChild(box);
+        var open = function (tr) { if (tr) panel(+tr.getAttribute('data-unrec-row'), tr); };
+        box.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-unrec-row]')); });
+        box.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-unrec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
+        var before = sec._openKey;
+        sec._openKey = function (k) { return openKey(k) || !!before && before(k); };
+      },
+      // One product's own copies, for its panel: the component each one looks like, which opens the panel above.
+      card: function (p) {
+        var mine = [].concat.apply([], UNREC.map(function (x) { return x.copies.filter(function (c) { return isOf(p, c); }).map(function (c) { return [['Component', namePills([x.component], 'data-prod-unrec')], ['File', '<code>' + esc(c.file) + '</code>'], ['Added', added(c)]]; }); }));
+        return mine.length ? panelCard('Copies not recorded (' + mine.length + ')', kvList(mine), { bare: true }) : '';
+      },
+      open: function (name, from) { var i = UNREC.findIndex(function (x) { return x.component === name; }); panel(i, from); },
+    };
+  }
   // The Products page's view, its table and its grid with the switch between them, its chips, its panel and its Open
   // window: one implementation, the page's and a component's Products area alike (the owner's, 13 December 2026: the
   // area the same view as the page, in both ways of seeing it). LIST: the products shown.
@@ -701,6 +758,23 @@
     var used = function (x) { return x.components.filter(function (c) { return !c.figmaOnly; }); };
     var releaseHTML = function (x) { var st = stateOf(x); return parDot(RELEASE[st][0], RELEASE[st][1]); };
     var dotOnly = function (x) { var r = RELEASE[stateOf(x)]; return '<span class="pg-par-status pg-par--' + r[0] + '" title="' + esc(r[1]) + '"><span class="pg-par-sign" aria-hidden="true"></span><span class="cc-hidden-text">' + esc(r[1]) + '</span></span>'; };
+    // Its files the usage counts could not read (files-read.mjs), beside every count of what it uses: a product with some
+    // of them unread may use more than the page says.
+    var unreadOf = function (x) { return x.reading && x.reading.unread ? plural(x.reading.unread, 'file', 'files') + ' not read' : ''; };
+    var readLine = function (x) {
+      var r = x.reading; if (!r) return '';
+      var all = r.read + r.unread;
+      return line(esc(r.unread ? r.read + ' of its ' + plural(all, 'file', 'files') + ' that can use a component ' + (r.read === 1 ? 'was' : 'were') + ' read, so it may use more than this.' : all === 1 ? 'Its one file that can use a component was read.' : 'All of its ' + all + ' files that can use a component were read.'));
+    };
+    // What to change for each reason, then the reasons with the files each one keeps out.
+    var readFixes = function (x) { return x.reading ? x.reading.causes.map(function (c) { return c.fixes.map(function (f) { return line(pillNamesIn(f.fix) + '.'); }).join(''); }).join('') : ''; };
+    var readCard = function (x) {
+      var r = x.reading; if (!r || !r.unread) return '';
+      return kvList(r.causes.map(function (c) {
+        var where = [].concat.apply([], c.fixes.map(function (f) { return f.where; }));
+        return [['Why', esc(c.says)], ['Files', namePills(where) + (c.files > where.length ? '<br>' + esc('And ' + (c.files - where.length) + ' more.') : '')]];
+      }));
+    };
     // The release it builds with, and the newest beside it when it is behind.
     var versionHTML = function (x) { return x.uses ? esc(x.uses + (x.latestStale ? ' (from an earlier read of the releases: a newer one may be out)' : x.behind ? ' (newest ' + x.latest + ')' : '')) : '<span class="pg-dim">Not known</span>'; };
     // Open it, as an icon beside the arrow, on a row and on a card alike (the owner's, 9 December 2026).
@@ -733,7 +807,7 @@
     var rowHTML = function (x, i) {
       var n = used(x).length;
       return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
-        '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + '</td>' +
+        '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + (unreadOf(x) ? '<br><span class="pg-dim">' + esc(unreadOf(x)) + '</span>' : '') + '</td>' +
         '<td>' + releaseHTML(x) + '</td>' +
         '<td>' + (x.findings ? esc(plural(x.findings, 'finding', 'findings')) : '<span class="pg-dim">None</span>') + '</td>' +
         '<td>' + versionHTML(x) + '</td>' +
@@ -780,12 +854,14 @@
       var x = LIST[i]; if (!x) return;
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
       var card = panelCard, comps = used(x), byHand = x.components.filter(function (c) { return c.figmaOnly; });
-      var todo = x.behind ? line('Move it from ' + namePills([x.uses]) + ' to ' + namePills([x.latest]) + '.') : '';
+      var todo = (x.behind ? line('Move it from ' + namePills([x.uses]) + ' to ' + namePills([x.latest]) + '.') : '') + readFixes(x);
       // The product itself, by the same Open button as its card and row, first under its name and no picture of it (the
       // owner's, 10 December 2026).
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
       var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.url ? '<p class="cc-prod-panel-open">' + sysButton('a', 'Open prototype', ' href="' + esc(x.url) + '" target="_blank" rel="noopener" data-prod-prototype', '', null, PLAY_SVG) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
-        + card('Components', comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : line(esc('Its code uses none of the system\'s components.')))
+        + card('Components', (comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : line(esc(unreadOf(x) ? 'None found in the files that were read.' : 'Its code uses none of the system\'s components.'))) + readLine(x))
+        + card('Files not read' + (unreadOf(x) ? ' (' + x.reading.unread + ')' : ''), readCard(x))
+        + unrecorded().card(x)
         + card('Copy of the system', copyLines(x))
         + card('Theme', themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
@@ -799,6 +875,7 @@
       m.querySelector('.cc-row-detail').addEventListener('click', function (e) {
         var o = e.target.closest('[data-prod-open]'); if (o) { e.preventDefault(); openWindow(x); return; }
         // A component's chip opens that component's page in the side panel, as a name does on Decisions.
+        var u = e.target.closest('[data-prod-unrec]'); if (u) { e.preventDefault(); unrecorded().open(u.getAttribute('data-prod-unrec'), u); return; }
         var c = e.target.closest('[data-prod-comp]'); if (c) { e.preventDefault(); openComponentPanel(c.getAttribute('data-prod-comp'), '#' + cid(c.getAttribute('data-prod-comp')), '', '', c); }
       });
       panelShow(m, from);
@@ -829,7 +906,7 @@
         stageCls: 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its release's dot, its words kept for the ear and the pointer, then its version.
-        after: '<p class="cc-prod-meta">' + dotOnly(x) + ' <span class="pg-dim">' + esc([x.uses, x.findings ? plural(x.findings, 'finding', 'findings') : null].filter(Boolean).join(' · ')) + '</span></p>'
+        after: '<p class="cc-prod-meta">' + dotOnly(x) + ' <span class="pg-dim">' + esc([x.uses, x.findings ? plural(x.findings, 'finding', 'findings') : null, unreadOf(x) || null].filter(Boolean).join(' · ')) + '</span></p>'
           // Open over its picture's lower right corner, apart from the name's arrow (the owner's, 10 December 2026).
           + (x.page != null ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
     };
@@ -1056,41 +1133,6 @@
     // A component's Requests area: what teams ask for that names it, as the thing the system has nearest or the thing
     // they use meanwhile.
     REQ_PAGE = { of: function (name) { return REQ.filter(function (x) { return x.closest === name || x.used === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
-  })();
-  // Copies of a system component outside the system that nothing records (unrecorded.mjs), under the Status page's table
-  // and apart from it: none is a finding, and none is counted there. Nothing is drawn when there is none.
-  (function () {
-    var UNREC = DATA.unrecorded || []; if (!UNREC.length) return;
-    var many = function (n, w, ws) { return n + ' ' + (n === 1 ? w : ws || w + 's'); };
-    var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
-    var key = function (x) { return 'unrec:' + x.component; };
-    var since = function (x) { return x.age ? (x.releases != null ? many(x.releases, 'release') + ' since' : '') : 'Git history does not say'; };
-    var panel = function (i, from) {
-      var x = UNREC[i]; if (!x) return;
-      var m = panelShell('cc-unrec-panel', 'Copies not recorded'); m._key = key(x);
-      var one = x.copies.length === 1, files = x.copies.map(function (c) { return c.file; }), it = one ? 'this copy' : 'these copies';
-      var record = 'Record ' + it + ' of ' + x.component + ' outside the system as kept on purpose: ' + files.join(', ') + '. Ask me why, in my own words, then run ' + ENGINE + ' --keep --component ' + x.component + ' --match "' + files.join(',') + '" --reason "<my words>".';
-      var remove = 'Use the system\'s ' + x.component + ' in place of ' + it + ': ' + files.join(', ') + '. Show me what each one does that the system\'s does not before you change anything, then remove ' + (one ? 'it' : 'them') + '.';
-      var todo = '<p class="cc-il-line"><span class="cc-il-text">' + esc('Record why the team keeps ' + it + ', or use the system\'s ' + x.component + ' instead.') + '</span></p><div class="cc-il-group-actions">'
-        + copyAction('Record why', record, 'approve', 'Sends the request to your agent, which asks you why') + copyAction('Remove', remove, 'drop', 'Sends the request to your agent') + SAID + '</div>';
-      // A card per column, in the table's order, after What to do.
-      var body = panelCard('What to do', todo)
-        + panelCard('Copies', kvList(x.copies.map(function (c) { return [['Copy', namePill(c.name)], ['Product', esc(c.product)], ['File', '<code>' + esc(c.file) + '</code>'], ['Added', esc(c.fresh ? 'Not committed yet' : c.since ? dayShort(c.since) : 'Not known')], ['Why it matches', esc(capital(c.why.join(', ')))]]; })), { bare: true })
-        + panelCard('Products', line(x.products.join(', ')))
-        + panelCard('Oldest', line(x.age ? capital(x.age) : 'Not known') + (since(x) ? line(since(x)) : ''));
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Status', 'Copies not recorded'], title: x.component, body: body });
-      panelShow(m, from);
-    };
-    var box = document.createElement('div'); box.className = 'cc-unrec';
-    box.innerHTML = '<h3 class="cc-mx-sys-head">Copies not recorded</h3><p class="cc-unrec-lead">Components outside the system that look like one of its own, with no decision, kept difference or request. Not counted as something to fix.</p>'
-      + '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-unrec-table"><thead><tr><th>Component</th><th>Copies</th><th>Products</th><th>Oldest</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>'
-      + UNREC.map(function (x, i) { return '<tr class="cc-row-open" tabindex="0" data-unrec-row="' + i + '"><td><strong>' + esc(x.component) + '</strong></td><td>' + x.copies.length + '</td><td>' + esc(x.products.join(', ')) + '</td><td data-sort-value="' + (x.days == null ? '' : x.days) + '">' + (x.age ? esc(capital(x.age)) : '<span class="pg-dim">Not known</span>') + (since(x) ? '<span class="pg-par-val">' + esc(since(x)) + '</span>' : '') + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>'; }).join('')
-      + '</tbody></table></div></div>';
-    td.appendChild(box);
-    var open = function (tr) { if (tr) panel(+tr.getAttribute('data-unrec-row'), tr); };
-    box.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-unrec-row]')); });
-    box.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-unrec-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
-    td._openKey = function (k) { var i = UNREC.findIndex(function (x) { return key(x) === k; }); if (i >= 0) panel(i, null); return i >= 0; };
   })();
   // Usage, after Requests: coming soon (the owner's, 3 December 2026).
   (function () {

@@ -3,8 +3,14 @@
   // The tiles are the component grid's own (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).
   function tileOf(n) { return cgridItemHTML({ href: '#' + esc(cid(n)), cls: 'cc-card', stageCls: 'cc-thumb', stageAttrs: ' aria-hidden="true" data-thumb="' + esc(n) + '"', name: esc(n) }); }
   function builtWithHTML(c) {
-    return '<div class="cc-card-grid cc-cgrid">' + builtUses(c).map(tileOf).join('') + '</div>';
+    var here = function (n) { return COMPONENTS.some(function (k) { return k.name === n; }); };
+    var on = builtUses(c).filter(here), off = builtUses(c).filter(function (n) { return !here(n); });
+    // One the code has and this page does not is named, never a tile that opens nothing. A list that may be short says so.
+    return (on.length ? '<div class="cc-card-grid cc-cgrid">' + on.map(tileOf).join('') + '</div>' : '')
+      + (off.length ? '<p class="pg-par-sum">' + (on.length ? 'And ' : '') + off.map(function (n) { return '<code class="cc-name">' + esc(n) + '</code>'; }).join(', ') + ', which ' + (off.length === 1 ? 'has' : 'have') + ' no page here.</p>' : '')
+      + (c.usesUnread ? '<p class="pg-par-sum">This list may be short: ' + esc(c.usesUnread) + '.</p>' : '');
   }
+  function hasBuilt(c) { return builtUses(c).length > 0 || !!c.usesUnread; }
   // What it is built with: the system's components it holds, its own parts aside (they have the Parts area).
   function builtUses(c) { return (c.uses || []).filter(function (n) { return (c.parts || []).indexOf(n) < 0; }); }
   // Its parts: the components only placed inside it, each a card to its own page, then what its page says of each

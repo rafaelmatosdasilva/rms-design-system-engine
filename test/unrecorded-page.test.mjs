@@ -1,4 +1,4 @@
-// Copies nothing records, on the Status page: a table of their own under the page's, never counted with it, and a panel
+// Copies nothing records, on the Products page: a table of their own under its list, each product's own in its panel, and a panel
 // a row says what to do first. With none, nothing is drawn.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { budget, tempDir } from './helpers.mjs';
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const card = (n) => `<script setup>\ndefineProps({ tone: String, heading: String, raised: Boolean });\n</script>\n<template><div class="${n}-box"><slot/></div></template>\n`;
 
-test('in Chrome: the Status page lists the copies nothing records apart from its table', { timeout: budget(300000) }, async (t) => {
+test('in Chrome: the Products page lists the copies nothing records apart from its products', { timeout: budget(300000) }, async (t) => {
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
@@ -36,15 +36,15 @@ test('in Chrome: the Status page lists the copies nothing records apart from its
     const open = async (dir, hash) => {
       const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out', 'control-center', 'index.html')}${hash}`);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-      assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-todo table')`, { attempts: 300 }), true, 'the Status table is drawn');
+      assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#products .cc-prod-table')`, { attempts: 300 }), true, 'the products are drawn');
       return { sessionId, run: async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value };
     };
-    const { sessionId, run } = await open(sys, '#status');
-    const seen = await run(`(() => { const u = document.querySelector('#status .cc-unrec'), t = u.querySelector('table'); return { after: u.previousElementSibling.className, head: u.querySelector('h3').textContent, cols: [...t.tHead.rows[0].cells].map((x) => x.textContent.trim()), cells: [...t.tBodies[0].rows[0].cells].map((x) => x.textContent.trim()), rows: t.tBodies[0].rows.length, inMatrix: !!u.closest('.cc-todo') }; })()`);
-    assert.equal(seen.after, 'cc-todo'); assert.equal(seen.inMatrix, false);
+    const { sessionId, run } = await open(sys, '#products');
+    const seen = await run(`(() => { const u = document.querySelector('#products .cc-unrec'), t = u.querySelector('table'); return { last: u === u.parentNode.lastElementChild, onStatus: !!document.querySelector('#status .cc-unrec'), head: u.querySelector('h3').textContent, cols: [...t.tHead.rows[0].cells].map((x) => x.textContent.trim()), cells: [...t.tBodies[0].rows[0].cells].map((x) => x.textContent.trim()), rows: t.tBodies[0].rows.length, inList: !!u.closest('.cc-prod-tablecard, .cc-prod-grid') }; })()`);
+    assert.equal(seen.last, true, 'under the list'); assert.equal(seen.inList, false); assert.equal(seen.onStatus, false);
     assert.equal(seen.head, 'Copies not recorded');
     assert.deepEqual(seen.cols.slice(0, 4), ['Component', 'Copies', 'Products', 'Oldest']);
-    assert.equal(seen.rows, 1); assert.deepEqual(seen.cells.slice(0, 3), ['Card', '2', 'shop']);
+    assert.equal(seen.rows, 1); assert.deepEqual(seen.cells.slice(0, 3), ['Card', '2', 'Shop']);
     assert.match(seen.cells[3], /(month|year)/, 'its age, from the git history');
     await run(`document.querySelector('[data-unrec-row]').click()`);
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-unrec-panel.is-open .pg-inspect-head')`, { attempts: 100 }), true, 'a row opens its panel');
@@ -55,9 +55,15 @@ test('in Chrome: the Status page lists the copies nothing records apart from its
     assert.match(panel.text, /ShopCard/); assert.match(panel.text, /promo\/Card\.vue/);
     assert.match(panel.asks[0], /--keep --component Card --match "[^"]*ShopCard\.vue[^"]*" --reason "<my words>"/);
     // The panel's own address opens it again.
-    const again = await open(sys, '#status?panel=unrec%3ACard');
+    const again = await open(sys, '#products?panel=unrec%3ACard');
     assert.equal(await waitForTrue(send, again.sessionId, `!!document.querySelector('#cc-unrec-panel.is-open')`, { attempts: 200 }), true, 'its address opens it');
-    const off = await open(none, '#status');
+    // The product's own panel lists its copies, and the component's name there opens the copies' panel.
+    const prod = await open(sys, '#products?panel=prod%3Ashop');
+    assert.equal(await waitForTrue(send, prod.sessionId, `!!document.querySelector('#cc-prod-panel.is-open [data-prod-unrec]')`, { attempts: 200 }), true, 'its own copies are in its panel');
+    assert.match(await prod.run(`document.querySelector('#cc-prod-panel').textContent`), /Copies not recorded \(2\)/);
+    await prod.run(`document.querySelector('#cc-prod-panel [data-prod-unrec]').click()`);
+    assert.equal(await waitForTrue(send, prod.sessionId, `!!document.querySelector('#cc-unrec-panel.is-open.is-top')`, { attempts: 100 }), true, 'and open the panel of the copies over it');
+    const off = await open(none, '#products');
     assert.equal(await off.run(`!!document.querySelector('.cc-unrec')`), false, 'nothing is drawn when there is none');
     assert.deepEqual(errors, []);
     close();

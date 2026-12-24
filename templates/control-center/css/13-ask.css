@@ -54,7 +54,10 @@
 .cc-ask-sub { font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-ask-swatch { display: inline-block; width: 12px; height: 12px; border-radius: var(--cc-radius-s); border: var(--cc-line); vertical-align: -1px; margin-right: var(--cc-space-xxs); }
 /* Labelled values */
-.cc-ask-kv { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: var(--cc-space-s) var(--cc-space-l); align-items: baseline; }
+.cc-ask-kv { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: 0; }   /* a line between its rows leads the eye from the name to its value (the owner's, 24 December 2026) */
+.cc-ask-kv > :is(dt, dd) { padding: var(--cc-space-s) 0; }
+.cc-ask-kv > dt { padding-right: var(--cc-space-l); }
+.cc-ask-kv > :is(dt, dd):not(:first-of-type) { border-top: var(--cc-line); }
 .cc-ask-kv dt { color: var(--cc-muted); min-width: 0; overflow-wrap: anywhere; }
 .cc-ask-kv dd { margin: 0; min-width: 0; }
 /* Code, and a request for your agent */
@@ -64,6 +67,18 @@
 .cc-ask-asks li > span { display: block; margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
 /* A request shown as an example, in plain words, set apart from the answer: nothing to copy */
 .cc-ask-a .cc-ask-example { margin: var(--cc-space-m) 0 0; padding-left: var(--cc-space-m); border-left: 2px solid var(--cc-border); color: var(--cc-text-2); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
+/* The guidance's own lines read as the answer's text: no bar, no box round a name inside a sentence. A component's name
+   there is a plain link, and the only headings are in the text's own type */
+.cc-ask-a .cc-ask-rule { line-height: var(--cc-lh-read); }
+.cc-ask-rule > p { margin: 0; }
+.cc-ask-rule > p + p { margin-top: var(--cc-space-xs); }
+.cc-ask-a :is(.cc-ask-rule, li, p.cc-ask-key, .cc-ask-key > p) :is(code.cc-name, .cc-ask-pill.cc-btn):not(.cc-ask-pills *, pre *, #cc-none) { display: inline; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--cc-text); font: inherit; white-space: normal; vertical-align: baseline; }
+.cc-ask-a :is(.cc-ask-rule, li, p.cc-ask-key, .cc-ask-key > p) .cc-ask-pill.cc-btn:not(.cc-ask-pills *) { text-decoration: underline; text-underline-offset: 3px; }
+.cc-ask-a :is(.cc-ask-rule, li, p.cc-ask-key, .cc-ask-key > p) .cc-ask-pill.cc-btn:not(.cc-ask-pills *) > .cc-link-words { display: inline; overflow: visible; white-space: normal; }
+.cc-ask-a :is(.cc-ask-rule, li, p.cc-ask-key, .cc-ask-key > p) .cc-ask-pill.cc-btn:not(.cc-ask-pills *) > :is(svg, .cc-link-go) { display: none; }
+.cc-ask-a .cc-ask-key > ul > li:only-child { padding-left: 0; }   /* one point is a sentence, not a list */
+.cc-ask-a .cc-ask-key > ul > li:only-child::before { content: none; }
+.cc-ask-a > h4 { font-family: inherit; font-size: inherit; letter-spacing: normal; text-transform: none; color: var(--cc-text); }
 .cc-ask-a .cc-ask-example q { color: var(--cc-text); font-style: normal; }
 /* A ranking drawn as the page's own bars (cc-health-bar), each row's name over its number in the page's counter
    (cc-count), its length against the top row: the words keep every number */
@@ -75,6 +90,11 @@
 .cc-ask-chart .cc-ask-bar.cc-ask-bar:not(:empty) { height: calc(var(--cc-space-xs) * 1.5); background: var(--cc-a3); }   /* the unfilled part runs the full width: one piece, so its track stays (the Health page's bars, filled by their pieces, drop theirs; 15 December 2026) */
 /* Under an answer: the engine's docs, as the page's own source button; with no answer, a request to give your agent */
 .cc-ask-a > .cc-about-links { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
+/* Where it stands in Figma and in the code: two small links, never as loud as the answer */
+.cc-ask-a > .cc-ask-srcrow { gap: var(--cc-space-m); }
+.cc-ask-a > .cc-ask-srcrow > a.cc-btn:not(#cc-none) { min-height: 24px; height: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--cc-text-2); font-size: var(--cc-xs); text-decoration: underline; text-underline-offset: 3px; }
+.cc-ask-a > .cc-ask-srcrow > a.cc-btn:not(#cc-none):hover { color: var(--cc-text); }
+.cc-ask-a > .cc-ask-srcrow > a.cc-btn > svg { display: none; }
 .cc-ask-a > .cc-ask-from:empty { display: none; }
 .cc-ask-follow { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
 .cc-ask-handoff { margin-top: var(--cc-space-s); }

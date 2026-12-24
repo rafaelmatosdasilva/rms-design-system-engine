@@ -1,4 +1,4 @@
-// A product's panel with and without the theme warning, opened in Chrome from the Products page alone refreshed onto a built
+// A product's panel with and without the theme warning, and with files the usage counts could not read, opened in Chrome from the Products page alone refreshed onto a built
 // page (--control-center --only products). It fails on any script or console error: a product panel once crashed on a helper
 // defined in the wrong scope. Invented names only (Acme).
 import { test } from 'node:test';
@@ -38,6 +38,9 @@ test('in the browser: a product panel opens with no console error, with the them
   writeFileSync(join(top, 'acme-behind', prods['acme-behind']), css(['--' + names[1].slice(2).toUpperCase(), ...names.slice(2), '--acme-only-here']) + '.x { color: var(--acme-nowhere); }\n');
   writeFileSync(join(top, 'acme-current', prods['acme-current']), css(names));
   writeFileSync(join(top, 'acme-plain', prods['acme-plain']), css(names.slice(1)));
+  // The one with no copy has two files, one of which the usage counts cannot read: its alias is set nowhere.
+  for (const [f, spec] of [['Page', './row'], ['Cart', '@ui/button']]) { mkdirSync(join(top, 'acme-plain', 'src'), { recursive: true }); writeFileSync(join(top, 'acme-plain', 'src', `${f}.tsx`), `import { Row } from '${spec}';\nexport const ${f} = () => <Row />;\n`); }
+  writeFileSync(join(top, 'acme-plain', 'src', 'row.tsx'), 'export const Row = () => <div />;\n');
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, pluginDirs: Object.fromEntries(Object.keys(prods).map((n) => [n, `../${n}`])) }));
   const audit = join(ENGINE, 'lib', 'audit.mjs');
@@ -46,6 +49,7 @@ test('in the browser: a product panel opens with no console error, with the them
   assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
   const refreshed = spawnSync(process.execPath, [audit, '--control-center', '--only', 'products', '--offline'], { cwd: dir, encoding: 'utf8', timeout: 120000 });
   assert.match(refreshed.stdout, /Products page/, refreshed.stdout + refreshed.stderr);
+  assert.match(refreshed.stdout, /Acme Plain: 1 of its 3 files not read/, 'the refresh says which product has files the counts miss');
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
@@ -90,6 +94,14 @@ test('in the browser: a product panel opens with no console error, with the them
     assert.doesNotMatch(current, /behind the system|does not reach/, 'a theme in step carries no warning');
     const plain = await panelOf('Acme Plain');
     assert.doesNotMatch(plain, /Theme|behind the system/, 'a product with no copy says nothing of a theme');
+    // The files the counts could not read: the fix under What to do, the count beside the components, each file and why.
+    assert.match(plain, /What to do.*Add @ui\/button to paths in \.\.\/acme-plain\/tsconfig\.json/s, 'what fixes it');
+    assert.match(plain, /2 of its 3 files that can use a component were read, so it may use more than this/);
+    assert.match(plain, /Files not read \(1\).*A path alias the settings lack.*acme-plain\/src\/Cart\.tsx/s);
+    assert.doesNotMatch(plain, /;/, 'the page writes no ";" in its own words');
+    assert.doesNotMatch(current, /not read/, 'a product with every file read says nothing of it');
+    const row = await run(`[...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Plain') >= 0; }).textContent`);
+    assert.match(row, /1 file not read/, 'and the list says it beside the product');
     assert.deepEqual(errors, [], 'no console error opening any panel');
     await close();
   } finally { c.kill?.(); }

@@ -126,7 +126,7 @@
        ✅ MODELLED   3/3 DS components have at least one check
        ℹ️  NO RENDERED 3  (geometry/color only checked statically - no browser assertion)
        ℹ️  SINGLE-VARIANT 3  (no per-variant capture - sibling states invisible to the audit)
-       ℹ️  CODE CAPTURE tokens 11 (0 verified · 0 uncertain) · components 3/3 measured · props 5 on 3 component(s) (0 uncertain) · icons 0 · nesting 1 (source only)  - read by static CSS only
+       ℹ️  CODE CAPTURE tokens 11 (0 verified · 0 uncertain) · components 3/3 measured · props 5 on 3 component(s) (0 uncertain) · icons 0 · nesting 0 (source only)  - read by static CSS only
        ⚠️  CODE CAPTURE no control center configured (ds-config.json → controlCenter.template)
        ✅ MODE COVERAGE  every mode-pinned rendered assertion covers all 2 modes (light/dark)
 
@@ -192,6 +192,10 @@
 
   Checked by the engine: the 25 gates above, each compared with Figma by code; checked 3 of 3 DS components (see gate 25).
   Signals, not pass or fail: the notes below (exemption debt, code drift, accessibility, layering). A gate marked ⏭ was not checked.
+
+────────────────────────────────────────────────────────────
+
+  ✅ Files read for the usage counts: all 4
 
 ────────────────────────────────────────────────────────────
 
@@ -309,6 +313,8 @@
 
 Burndown, open findings per component: badge 5 · iconButton 3 · 8 not tied to a component
 Fix first: badge. Run with --component badge, fix, run again.
+
+**Files read for the usage counts**: all 4.
 
 Every difference between Figma and the code, 15 open, in one list: .design-system-engine-out/differences.md
 

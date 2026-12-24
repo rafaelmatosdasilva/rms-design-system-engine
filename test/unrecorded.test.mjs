@@ -76,6 +76,11 @@ test('one that draws the system\'s own component is a wrapper, and never listed'
   assert.deepEqual((await read(p)).rows, []);
 });
 
+test('one that draws a component by the system\'s name whose import leads nowhere is not said to be a copy', async () => {
+  const p = project('react', { 'package.json': { name: 'shop' }, 'src/ShopCard.tsx': "import { Card } from '@ui/card';\ntype Props = { tone?: string; heading?: string; raised?: boolean };\nexport function ShopCard({ tone, heading, raised }: Props) { return <Card tone={tone} heading={heading} raised={raised} />; }\n" });
+  assert.deepEqual((await read(p)).rows, []);
+});
+
 test('a file copied under another name is found by its lines, and one with the system\'s own class too', async () => {
   const body = (n) => `<script setup>\ndefineProps({ tone: String, heading: String, raised: Boolean });\nconst shown = ref(true);\nconst close = () => { shown.value = false; };\nwatch(shown, (v) => emit('shown', v));\nonMounted(() => root.value.focus());\n</script>\n<template>\n  <div class="${n}" v-if="shown" ref="root">\n    <h2 class="${n}__title">{{ heading }}</h2>\n    <button @click="close">Close</button>\n    <slot name="footer" />\n  </div>\n</template>\n`;
   const p = project('vue', { 'src/PromoBox.vue': body('promo-box'), 'src/Card.vue': body('card') }, { system: { 'src/components/Card.vue': body('card') } });

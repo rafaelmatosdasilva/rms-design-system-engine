@@ -867,7 +867,7 @@ A product that builds a component by hand, or styles a class almost like one of 
 
 #### Copies nobody recorded
 
-A copy can be right: a team needed something the system did not have. What costs you later is a copy nobody wrote down. The audit lists those apart from its findings (`🗂`), and the control center's Status page shows them under its table, so you can choose for each one: record why it exists, or use the system's component instead.
+A copy can be right: a team needed something the system did not have. What costs you later is a copy nobody wrote down. The audit lists those apart from its findings (`🗂`), and the control center's Products page shows them under its list, so you can choose for each one: record why it exists, or use the system's component instead.
 
 - **What counts as a copy.** The name alone is never enough. A component with a system component's name also has to share at least two props and half of the shorter list, or an element that says what it is (a dialog, a tab list), or 60% of its lines, or nearly the same styles. Under another name, it has to share 70% of its lines or nearly the same styles.
 - **What is left out.** A wrapper that draws the system's component, a whole copy of the system's folder ([listed with its version](#a-copy-of-the-system-inside-a-product)), tests, mocks and packages.
@@ -1446,7 +1446,7 @@ Not every finding is right. A check that raises things it should not is the quie
 
 Every check is tried against a fault on purpose: each one passes a clean project and names the mistake in a broken one. That proves a check *works*. It does not tell you what it **is** — and the same finding is advice on one project and a refused merge on the next.
 
-Fourteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
+Fifteen checks change behaviour with a setting in `ds-config.json`, and the two kinds look identical from outside.
 
 **Advice until you ask for more.** Off unless you turn them on. The finding prints as `ℹ️` and the run still passes, so an agent may ignore it. Set the key to `true` to make it stop the merge:
 
@@ -1462,6 +1462,7 @@ Fourteen checks change behaviour with a setting in `ds-config.json`, and the two
 | `reimplementationStrict` | a component built by hand where the system has one |
 | `renderedModeStrict` | a rendered assertion that covers some modes and not all |
 | `templateCompositionStrict` | a page missing a component its Figma template composes |
+| `unreadFilesStrict` | a file the usage counts could not read, so a count may miss what it uses (see [The files behind the count](documentation.md#the-files-behind-the-count)) |
 | `versionLockStrict` | a Figma file saved again since its snapshot was taken |
 | `screenElementStrict` | an element on a screen the code never builds |
 
