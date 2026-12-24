@@ -3,10 +3,10 @@
 // framework, and each says so when its code could not be read whole. Ask answers from the page's data (ask.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SYSTEMS } from './fixtures/built-from.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 import { usageMap } from '../lib/usage-map.mjs';
@@ -21,7 +21,7 @@ const node = (dir, args, input = null) => new Promise((done, fail) => {
 });
 // The contracts, then the page, as an audit writes them (without a browser). twice: the contracts once more, after a
 // page has drawn the components that have no file.
-const BUILD = `const [ENGINE, twice] = process.argv.slice(1); const L = (m) => import(ENGINE + '/lib/' + m);
+const BUILD = `const [lib, twice] = process.argv.slice(1); const L = (m) => import(new URL(m, lib));
 const cfg = JSON.parse((await import('node:fs')).readFileSync('ds-config.json', 'utf8')), dir = process.cwd();
 const { generateContracts } = await L('contract-gen.mjs');
 await (await L('code-capture.mjs')).captureCode(dir, cfg, { browser: false });
@@ -39,8 +39,9 @@ async function answers(files, cfg, { twice = false, names = NAMES } = {}) {
   for (const [f, t] of Object.entries(all)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), t); }
   const git = (...a) => execFileSync('git', ['-c', 'user.name=QA', '-c', 'user.email=qa@example.com', ...a], { cwd: dir, stdio: 'ignore' });
   git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'x');
-  const said = await node(dir, ['--input-type=module', '-e', BUILD, ENGINE, twice ? 'twice' : '']);
+  const said = await node(dir, ['--input-type=module', '-e', BUILD, pathToFileURL(join(ENGINE, 'lib', '/')).href, twice ? 'twice' : '']);   // an address: Windows imports no path that opens with a drive
   const cc = join(dir, '.design-system-engine-out', 'control-center');
+  assert.ok(existsSync(join(cc, 'index.html')), `no page was built: ${said}`);
   const data = JSON.parse(readPage(join(cc, 'index.html')).match(/<script type="application\/json" id="cc-data">([\s\S]*?)<\/script>/)?.[1] ?? 'null');
   assert.ok(data, said);
   const catalog = JSON.parse(readFileSync(join(dir, 'contracts', 'catalog.json'), 'utf8')).components;
