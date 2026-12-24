@@ -980,7 +980,7 @@
     (((c.a11y || {}).checked || {}).issues || []).forEach(function (e) { add('a11y', [e.title, e.kind, e.wcag, e.fix].concat(e.details || []).join(' '), esc(String(e.title || '').replace(/^./, function (x) { return x.toUpperCase(); })) + ': ' + esc((e.details || []).slice(0, 2).join(' · ')) + '. ' + esc(e.wcag || '') + '. ' + esc(e.fix || '')); });
     // What its page says beyond the usual parts, what Figma notes on it, and what the team decided about it
     (L.sections || []).forEach(function (s) { textLines(s.text).forEach(function (t) { add('part', (s.title || '') + ' ' + t, inline(t)); }); });
-    ((c.guidance || {}).sections || []).forEach(function (s) { if (/intent layer/i.test(s.from || '')) return; (s.text || []).forEach(function (t) { add(/not/i.test(s.key) ? 'not' : 'use', t, inline(t)); }); });
+    ((c.guidance || {}).sections || []).forEach(function (s) { if (s.draft || /intent layer/i.test(s.from || '')) return; (s.text || []).forEach(function (t) { add(/not/i.test(s.key) ? 'not' : 'use', t, inline(t)); }); });
     ((c.partOf || {}).docs || []).forEach(function (t) { if (String(t).length >= 12) add(/^(do not|don't|never|as a replacement)/i.test(t) ? 'not' : 'part', t, inline(t)); });
     (c.annotations || []).forEach(function (t) { t = typeof t === 'string' ? t : t && t.text || ''; if (t) add('part', t, inline(t)); });
     (D.decisions || []).forEach(function (d) { if (d.component === name) add('decision', decisionText(d), decisionLine(d)); });
@@ -1717,7 +1717,7 @@
   // component asked about comes before the same words said of another.
   var FACTS = null, FACTSOF = null, WEIGH = { syn: 0.42, phrase: 0.8, head: 1.5, len: 0.5, sat: 1.5, cover: 0.7, pair: 0.2, other: 0.25, ownhead: 0.4 },
     // How much a kind of fact counts: when the question speaks of that kind, and when it does not
-    FACTKINDS = { prop: [1.5, 0.9], change: [1.8, 0.4], token: [3.5, 0.6], differ: [1.2, 0.3], a11y: [1.2, 0.4], decision: [1.4, 0.7], built: [1.3, 0.4], event: [1.1, 0.5], motion: [1.2, 0.4], not: [1.25, 1.05], rule: [0.7, 0.7], part: [0.75, 0.75], contract: [0.3, 0.3], slot: [0.8, 0.8] },
+    FACTKINDS = { prop: [1.5, 0.9], change: [1.8, 0.4], token: [3.5, 0.6], differ: [1.2, 0.3], a11y: [1.2, 0.4], decision: [1.4, 0.7], built: [1.3, 0.4], event: [1.1, 0.5], motion: [1.2, 0.4], not: [1.25, 1.05], rule: [0.7, 0.7], part: [0.75, 0.75], contract: [0.3, 0.3], slot: [0.8, 0.8], dtok: [1, 0.15] },
     SPEAKS = {
       change: /\b(when did|since when|who (added|made|gave|fixed|changed|did|removed|renamed|introduced|touched|last)|last (change|update)|latest|newest|recent|renam\w*|changed|versions?|release\w*|history|used to|called before|previously|no longer|introduced|added)\b/i,
       token: /\b(tokens?|hex|colou?rs?|px|pixels|radi\w*|spacing|gap|font|type ?(face|scale)|text size|size of|shadow|border|blue|red|green|yellow|gr[ea]y|dark|light|padding|variable|primitive\w*|semantic|thick\w*)\b/i,
@@ -1725,7 +1725,8 @@
       built: /\b(built|made (of|with|from)|contains?|uses|used (by|in)|depends?|inside)\b/i, event: /\b(emits?|events?|fires?|notif\w*|tells?)\b/i, motion: /\b(animat\w*|transition\w*|duration|motion|ms|ease|easing|how long)\b/i,
       prop: /\b(props?|options?|default\w*|types?|variants?|states?|sizes?|hide|show|set|turn|max\w*|min\w*|limit|how (do|can|many|big)|can i)\b/i, not: /\b(can|could|may|should|ok|okay|allowed|fine|is it|must|worth|sense|problem)\b/i
     },
-    DULL = /^(a|an|the|of|to|in|on|for|is|are|be|been|it|its|this|that|these|those|i|im|we|you|they|them|their|my|our|your|me|us|do|does|did|can|could|should|would|will|shall|may|must|might|what|whats|which|how|when|where|who|why|with|and|or|but|if|at|by|from|as|there|any|have|some|has|had|get|got|gets|getting|use|used|uses|using|put|make|made|want|wanna|need|needs|component|components|system|design|say|so|just|also|only|like|one|thing|something|someone|people|person|user|users|way|please|hi|hey|tell|show|know|give|right|ok|okay|fine|allowed|possible|sense|then|than|too|very|really|inside|into|out|up|not|no|dont|doesnt|cant|isnt|about|here)$/;
+    PICKED = /\b(pickers?|selectors?|editors?|is there|are there|(do|have) (we|you) (have|got)|components?)\b/i,
+    DULL = /^(a|an|the|of|to|in|on|for|is|are|be|been|it|its|this|that|these|those|i|im|we|you|they|them|their|my|our|your|me|us|do|does|did|can|could|should|would|will|shall|may|must|might|what|whats|which|how|when|where|who|why|with|and|or|but|if|at|by|from|as|there|any|have|some|has|had|get|got|gets|getting|use|used|uses|using|put|make|made|want|wanna|need|needs|component|components|system|design|say|so|just|also|only|like|one|thing|something|someone|people|person|user|users|way|please|hi|hey|tell|show|know|give|right|ok|okay|fine|allowed|possible|sense|then|than|too|very|really|inside|into|out|up|not|no|dont|doesnt|cant|isnt|about|here|another|other|still|take|takes|yet|today|already)$/;
   function factWords(t) { return plainTok(t).trim().split(' ').filter(function (w) { return w && !DULL.test(w) && (w.length > 1 || /\d/.test(w)); }).map(pstem); }
   function allFacts() {
     if (FACTS && FACTSOF === D) return FACTS; var list = [], post = Object.create(null), total = 0;
@@ -1733,7 +1734,7 @@
     (D.components || []).forEach(function (c) {
       var d = (DOCS || {})[c.name] || {}, what = d.forWhat || c.description || ''; if (what) add('use', c.name, c.name, what, pillLink(c.name) + ': ' + inline(sentence1(what)));
       // An option is asked for by its kind and its default too, not only by its name, and all of them at once
-      factsOf(c.name).forEach(function (x) { add(x.k, c.name, c.name, x.k === 'prop' ? x.text + ' prop option default ' + x.html.replace(/<[^>]+>/g, ' ').replace(c.name, '') : x.text, x.html); });
+      factsOf(c.name).forEach(function (x) { add(/^(use|part|rule)$/.test(x.k) && /^\W*(token descriptions?\b|`?--[a-z])/i.test(x.text) ? 'dtok' : x.k, c.name, c.name, x.k === 'prop' ? x.text + ' prop option default ' + x.html.replace(/<[^>]+>/g, ' ').replace(c.name, '') : x.text, x.html); });
       var a = c.api || {}, all = function (k, ones, words, says) { ones = (ones || []).map(function (e) { return e.name || e; }).filter(Boolean); if (ones.length) add(k, c.name, c.name, words + ' ' + ones.join(' '), pillLink(c.name) + ' ' + says + ' ' + ones.map(function (n) { return '<code>' + esc(n) + '</code>'; }).join(', ') + '.'); };
       all('event', a.events, 'events event emits fires', 'emits'); all('slot', a.slots, 'slots slot places content', 'has these slots:'); all('prop', (a.props || []).filter(function (p) { return p.required; }), 'required mandatory props', 'needs');
     });
@@ -1774,7 +1775,7 @@
     };
     ws.forEach(function (w) { var id = Math.min(idf(w), 9), like = Object.create(null); (A.like[w] || []).forEach(function (g) { (A.of[g] || []).forEach(function (x) { if (x !== w) like[x] = 1; }); }); total += id; feed([[w, 1]].concat(Object.keys(like).map(function (x) { return [x, W.syn]; })), id); });
     Object.keys(groups).forEach(function (g) { total += 4; feed((A.of[g] || []).map(function (x) { return [x, W.phrase]; }), 4); });
-    var speaks = {}, k, out = []; for (k in SPEAKS) speaks[k] = SPEAKS[k].test(q);
+    var speaks = {}, k, out = []; for (k in SPEAKS) speaks[k] = SPEAKS[k].test(q); speaks.dtok = speaks.token;
     for (var i in score) {
       var u = A.list[i], kw = FACTKINDS[u.k], c = Math.min(1, held[i] / (total || 1)), v = score[i] * (kw ? kw[speaks[u.k] ? 0 : 1] : 1) * Math.pow(c, W.cover); if (who.length && who.indexOf(u.comp) < 0 && !ofTheirs(u, own, speaks.token)) v *= W.other;
       for (var j = 1; j < raw.length; j++) if (u.pairs[raw[j - 1] + ' ' + raw[j]]) v *= 1 + W.pair;
@@ -1784,18 +1785,23 @@
   }
   // What the rules found, weighed against the search. The two are found apart, so where they say the same it stands; where
   // they do not, neither is told as the answer: the nearest facts are shown with it, and the reader judges.
-  var WORKEDOUT = /\b(who|whose|when did|when was|since when|which (products?|plugins?|apps?|versions?|components? (use|uses|has|have|contain))|what version|latest|last|renam\w*|used by|uses|built (with|from)|made (of|with|from)|how many|list|tokens?|hex|px|contains?|compare|versus|vs|difference)\b/i,
+  var WORKEDOUT = /^\s*is \S+( \S+)? used\b|\b(who|whose|when did|when was|since when|which (products?|plugins?|apps?|versions?|components? (use|uses|has|have|contain))|what version|latest|last|renam\w*|used by|uses|built (with|from)|made (of|with|from)|how many|list|tokens?|hex|px|contains?|compare|versus|vs|difference)\b/i,
     MAYQ = /\b(can|could|may|should|must|ok|okay|allowed|fine|worth|sense|problem|right for|good idea|have to|need to|correct|is it|are we|does it make|when|why)\b/i;
   // An answer that was counted or looked up (what it is built from, what a check found, who changed it) says no line of
   // the page, so not finding it among them says nothing against it.
   var COUNTEDUP = /\b(is|are) built from\b|\b\d+ (products?|components?|issues?|tokens?|events?|slots?|props?|differences?|things?)\b|\b(uses?|used by) (no|only|\d+)\b|\blast check\b|\b(last|latest|first) (recorded )?change\b|\bmade the last\b|\bin version\b|\bversion \d|\btypeface\b|\bisn.t built\b|é feito com|\b\d+ (produtos?|componentes?)\b|última altera|\bemits\b|\bhas no (slots|events)\b/i;
+  var NUMS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+  function numbersIn(t) { var o = []; String(t).toLowerCase().replace(/[a-z]+|\d+/g, function (w) { var n = NUMS[w] || (/^\d+$/.test(w) ? +w : 0); if (n) o.push(n); return w; }); return o; }
   function plainSet(t) { var o = Object.create(null); String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(function (w) { if (w.length > 3) o[w] = 1; }); return o; }
   function factTold(h) { var x = h.f; return x.comp && x.html.indexOf('>' + esc(x.comp) + '<') < 0 ? pillLink(x.comp) + ': ' + x.html : x.html; }
   function agreesWith(told, hits) {
     return hits.slice(0, 3).reduce(function (m, h) { var ws = Object.keys(plainSet(plainAnswer(factTold(h)))); return Math.max(m, ws.length ? ws.filter(function (w) { return told[w]; }).length / ws.length : 0); }, 0);
   }
   function factsFor(q, who) {
-    var hits = factSearch(q, who).filter(function (h) { return h.f.k !== 'contract' && !(h.f.k === 'differ' && !SPEAKS.differ.test(q)) && !(h.f.k === 'a11y' && !SPEAKS.a11y.test(q)); });
+    // A product's name alone answers nothing about it, only what is recorded does: its version and what it uses
+    var ofProduct = /\b(versions?|releases?|latest|old|behind|up to date|outdated|updat\w*|components?|uses?)\b/i.test(q);
+    if (!who.length && Array.from(new Set(factWords(q))).length < 2) return [];
+    var hits = factSearch(q, who).filter(function (h) { return h.f.k !== 'contract' && (ofProduct || h.f.text.indexOf('product plugin app ') !== 0) && !(h.f.k === 'differ' && !SPEAKS.differ.test(q)) && !(h.f.k === 'a11y' && !SPEAKS.a11y.test(q)) && !(h.f.k === 'dtok' && !SPEAKS.token.test(q)) && !(h.f.k === 'change' && !SPEAKS.change.test(q)) && !/\?\s*$/.test(h.f.text); });
     if (!who.length) return hits.slice(0, 8);
     var mine = Object.create(null), px = SPEAKS.token.test(q); who.forEach(function (n) { factWords(n + ' ' + n.toLowerCase()).forEach(function (w) { mine[w] = 1; }); });
     var own = hits.filter(function (h) { return who.indexOf(h.f.comp) >= 0 || ofTheirs(h.f, mine, px); }).slice(0, 8), had = {}; own.forEach(function (h) { had[h.i] = 1; });
@@ -1810,20 +1816,28 @@
     if (more && !more.querySelector('p, li, dl')) t += ' ' + more.innerHTML.trim(); return t.length > 1200 ? l.innerHTML.trim() : t;
   }
   function closest(html, rows) {
-    var d = document.createElement('div'); d.innerHTML = html; var mean = d.querySelector('.cc-ask-mean'), had = []; ctx.guess = false; ctx.none = false;
+    var html0 = html, d = document.createElement('div'); d.innerHTML = html; var mean = d.querySelector('.cc-ask-mean'), had = [];
     rows = rows.filter(function (x) { var t = plainAnswer(x).toLowerCase().replace(/\W+/g, ''); if (!t || had.some(function (y) { return y.indexOf(t) >= 0 || t.indexOf(y) >= 0; })) return false; had.push(t); return true; }).slice(0, 4);
+    // One thing found is no choice between things: what was there already says it as well
+    if (rows.length < 2) return html0;
+    ctx.guess = false; ctx.none = false;
     return '<p class="cc-ask-lead cc-ask-short">' + (LANG === 'pt' ? 'Não tenho a certeza. O mais próximo que encontro:' : 'I’m not certain. The closest I find:') + '</p><ul class="cc-ask-key">' + rows.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + handoff() + (mean ? mean.outerHTML : '');
   }
   // Who a question is about: the components it names, or every one of the kind it names ("a dropdown", "our modals")
   function aboutWhom(q) {
     var who = whoIsIt(q, true).slice(0, 4); if (who.length) return who; var kin = [];
-    splitName(q).toLowerCase().replace(/drop[- ]?down/g, 'dropdown').split(/[^a-z0-9]+/).some(function (w) { w = w.replace(/s$/, ''); if (w.length < 4 || /^(card|screen|page|header|panel|table|list|item|text|date|time|step|section|space|primary|secondary|action|error|search|group|link|label|value|number|state|image|icon|content|icon|status|user|form|field|detail|payment|total|amount)$/.test(w)) return false; kin = w === 'dropdown' ? shownComponents().filter(function (n) { return /drop ?down/i.test(splitName(n)); }) : kindList(w); return kin.length > 0; });
+    splitName(q).toLowerCase().replace(/drop[- ]?down/g, 'dropdown').split(/[^a-z0-9]+/).some(function (w) { w = w.replace(/s$/, ''); if (w.length < 3 || /^(card|tab|pin|bar|app|add|set|new|old|all|the|and|for|can|screen|page|header|panel|table|list|item|text|date|time|step|section|space|primary|secondary|action|error|search|group|link|label|value|number|state|image|icon|content|icon|status|user|form|field|detail|payment|total|amount)$/.test(w)) return false; kin = w === 'dropdown' ? shownComponents().filter(function (n) { return /drop ?down/i.test(splitName(n)); }) : kindList(w); return kin.length > 0; });
     return kin;
   }
   function weighed(q, html) {
+    var byName = whoIsIt(q, true).length > 0;
     if (!html || ctx.meaning || ctx.clarify || ctx.engine || ctx.written) return html;
     var none = /cc-ask-(none|near)/.test(html), list = /cc-ask-short/.test(html), who = aboutWhom(q), worked = WORKEDOUT.test(q), may = MAYQ.test(q);
     if (CMDQ.test(q)) return html;
+    // A thing to pick with is a component, never a token
+    if (/\bpickers?\b/i.test(q) && !byName && /^\s*(use|usa)\s+--/i.test(plainAnswer(heartOf(html)))) return noneAnswer(q, []);
+    // Said outright that the system has none: that is the answer
+    if (/\bhas no\b.*\bcomponent\b|não tem nenhum componente/i.test(plainAnswer(heartOf(html))) && !byName) return html;
     // A value asked for in plain words, and another token than the one nearest to those words: both are shown
     if (!none && !list && !may && SPEAKS.token.test(q) && !/\b(how many|list|components?|which (products?|plugins?)|chang\w*|versions?|when|who|themes?|pickers?|selectors?|is there|do we have)\b|--|#[0-9a-f]{3}|\w\/\w/i.test(q)) {
       var tk0 = factsFor(q, who).filter(function (h) { return h.f.k === 'token'; }), tk = tk0.slice(0, 3), ph = plainAnswer(html), toldT = ph.split(/\s+/).slice(0, 6), heldT = factSearch(q, who).filter(function (h) { return h.f.k === 'token' && toldT.indexOf(h.f.text.split(' ')[0]) >= 0; })[0];
@@ -1831,7 +1845,7 @@
     }
     if (worked && !none) return html;
     var hits = factsFor(q, who), top = hits[0]; if (!top) return html;
-    if (none) return (who.length ? top.c >= 0.12 || (may && who.length < 3) : top.c >= (top.f.k === 'token' && SPEAKS.token.test(q) ? 0.35 : 0.45) && !/\b(is there|are there|do (we|you) have|have (we|you) got|components?)\b/i.test(q)) ? closest(html, hits.slice(0, 4).map(factTold)) : html;
+    if (none) return (who.length ? top.c >= (byName ? 0.2 : top.f.k === 'token' && SPEAKS.token.test(q) ? 0.3 : 0.4) || (may && who.length < 3 && byName) : top.c >= (top.f.k === 'token' && SPEAKS.token.test(q) ? 0.35 : 0.45) && !PICKED.test(q)) ? closest(html, hits.slice(0, 4).map(factTold)) : html;
     if (list) {
       if (/<dl/.test(html)) return html;
       var d = document.createElement('div'); d.innerHTML = html; return closest(html, hits.slice(0, 3).map(factTold).concat(Array.prototype.map.call(d.querySelectorAll('ul li'), function (x) { return x.innerHTML; })));
@@ -1839,10 +1853,21 @@
     var heart = heartOf(html), told = plainSet(plainAnswer(who.length ? heart : html)), same = agreesWith(told, hits), facts = hits.slice(0, 3).map(factTold);
     if (/side by side|lado a lado/i.test(heart) && !/\b(difference|differ|vs|versus|or|compared?|between|instead|better)\b/i.test(q.replace(/\byes or no\b/i, ''))) same = 0;
     if (!may && COUNTEDUP.test(plainAnswer(heart)) && (/has no (slots|events)|\bemits\b/i.test(heart) ? /\b(slots?|events?|emits?|places|fires?)\b/i : /\b(components?|checks?|found|wrong|issues?|problems?|built|made|inside|reuse\w*|use[sd]?|using|chang\w*|versions?|how many|props?|differ\w*|part of|in it)\b/i).test(q)) return html;
+    // What it is for, how it is used, and which of two: the guidance itself answers, whole
+    if (who.length && !/\b(can|could|may|should i use (it|this)|ok|allowed)\b/i.test(q.replace(/^\s*can you\b/i, '')) && /\b(when|how)\b.*\b(us(e|ed|ing)|choice|choose|pick)\b/i.test(q) && factWords(q).filter(function (w) { return !who.some(function (n) { return factWords(n + ' ' + n.toLowerCase()).indexOf(w) >= 0; }) && !/^(choic|choos|pick|correct|best)/.test(w); }).length < 1) return html;
+    if (/\bor\b/i.test(q) && who.length > 1 && who.slice(0, 2).every(function (n) { return html.indexOf(esc(n)) >= 0; })) return html;
+    // One component chosen for a need, and the search comes to it as well: that is an answer, not a doubt
+    var chosen = /^\s*(use|usa)\s/i.test(plainAnswer(heart)) && leadName(html);
+    if (chosen && !/^\s*(can|could|may|should i use (it|this)|is it|posso)\b/i.test(q) && /\b(what|which|need|want|component|use for|to use|best|right)\b/i.test(q) && hits.slice(0, 3).some(function (h) { return h.f.comp === chosen && !/^(prop|event|slot)$/.test(h.f.k); })) return html;
     // Nothing approved says when to use it: its options are no answer to that
     if (/no (approved|written) guidance|ainda não há orienta/i.test(plainAnswer(heart)) && !SPEAKS.prop.test(q) && !hits.slice(0, 3).some(function (h) { return !/^(prop|event|slot|token|change|built|motion|differ|contract)$/.test(h.f.k); })) return html;
     // Both came to the same option, worded another way
     if (top.f.k === 'prop' && !may) { var opt = document.createElement('div'); opt.innerHTML = top.f.html; opt = opt.querySelector('code'); if (opt && heart.indexOf('>' + esc(opt.textContent) + '<') >= 0 && plainAnswer(heart).length < 260) same = 1; }
+    if (who.length && may && /^\s*(yes|sim)\b/i.test(plainAnswer(heart))) { var lim = hits.slice(0, 4).filter(function (h) { return h.f.k === 'not' && h.c >= 0.2 && agreesWith(told, [h]) < 0.6; }); 
+      // More asked for than the line behind the yes gives: the line stands, the yes does not
+      var askN = Math.max.apply(null, [0].concat(numbersIn(q))), gives = askN > 1 ? numbersIn(plainAnswer(heart)) : [], bare = (function () { var d = document.createElement('div'); d.innerHTML = html; var n = d.querySelector('.cc-ask-lead'); n = n && n.nextElementSibling; return n && /^(P|UL|DIV)$/.test(n.tagName) && !/cc-ask-(srcrow|pills|handoff|sub|mean|from)/.test(n.className) ? (n.querySelector('li, .cc-ask-fact') || n).innerHTML : ''; })();
+      if (gives.length && Math.max.apply(null, gives) < askN && plainAnswer(bare).length > 12) return closest(html, [bare].concat(facts));
+      if (lim.length) return closest(html, lim.slice(0, 2).map(factTold).concat(heart, facts)); }
     if (who.length) return top.c >= 0.2 && same < 0.6 ? closest(html, may ? facts.concat(heart) : [heart].concat(facts)) : html;
     // Chosen for a need: the one named, unless the search never comes near it
     var lead = leadName(html); if (!lead) return html;
@@ -1856,15 +1881,24 @@
     return shownComponents().filter(function (n) { return splitName(n).toLowerCase().split(/[^a-z0-9]+/).some(function (x) { return x === w || x + 's' === w || x === w + 's'; }); });
   }
   function reckoned(q) {
+    var PTr = LANG === 'pt', named1 = namedIn(q), code1 = function (t) { return '<code>' + esc(t) + '</code>'; }, prod = (D.productList || []).filter(function (p) { return p.name && plainTok(q).indexOf(plainTok(p.name).trim()) >= 0; })[0];
+    // How many places a product uses one component in
+    if (prod && named1.length === 1 && /\bhow (many|often)\b/i.test(q)) { var pc = (prod.components || []).filter(function (x) { return x.name === named1[0]; })[0]; if (pc && pc.places) return '<p class="cc-ask-lead">' + esc(prod.name) + (PTr ? ' usa ' : ' uses ') + pillLink(named1[0]) + (PTr ? ' em ' : ' in ') + pc.places + (PTr ? (pc.places === 1 ? ' sítio.' : ' sítios.') : pc.places === 1 ? ' place.' : ' places.') + '</p>'; }
+    // What a change to a component reaches is what uses it
+    if (named1.length === 1 && /\b(affect\w*|impact\w*|breaks?|broken)\b/i.test(q) && /\b(chang\w*|alter\w*|updat\w*|edit\w*|touch\w*)\b/i.test(q) && /\b(what|which|components?|products?|who|where)\b/i.test(q)) return ruled('Where is ' + named1[0] + ' used?');
+    // Tokens nobody uses yet, and the text sizes
+    if (!named1.length && /\bhow many\b.*\b(tokens?|variables?)\b/i.test(q) && /\b(unused|not used|never used|nobody uses?|no(ne)? (of )?(the )?(components?|one)|without use|not in use|does ?n.t use)\b/i.test(q) && (D.notUsedYet || []).length) return '<p class="cc-ask-lead">' + D.notUsedYet.length + (PTr ? ' tokens ainda não são usados no código.' : ' tokens are not used in the code yet.') + '</p><p class="cc-ask-key">' + D.notUsedYet.slice(0, 20).map(function (n) { return code1(n); }).join(', ') + '</p>';
+    var ty = (D.tokens || {}).typography; if (Array.isArray(ty) && ty.length > 1 && !named1.length && /\b(list|all|every|how many|which|what)\b.*\bsizes\b|\bhow many\b/i.test(q) && /\b(text|font|type|typography|letter)( (size|scale|style)s?| ?sizes?)\b/i.test(q) && !/\b(which|what) (size|font)\b.*\b(is|does|for)\b/i.test(q)) return '<p class="cc-ask-lead">' + ty.length + (PTr ? ' tamanhos de texto.' : ' text sizes.') + '</p><p class="cc-ask-key">' + ty.map(function (s) { return esc(s.scale) + ' ' + code1((s.size || {}).value || ''); }).join(', ') + '.</p>';
+    if (!named1.length && /\b(which|what|list)\b.*\bcomponents?\b/i.test(q) && /\b(not|yet|missing|without|aren.t|isn.t|don.t|haven.t|only in figma)\b/i.test(q) && /\b(code|coded|built|developed|figma)\b/i.test(q) && onlyInFigma().length) { var oif = onlyInFigma(); return '<p class="cc-ask-lead">' + oif.length + (PTr ? ' componentes estão no Figma e ainda não no código.' : ' components are in Figma and not in the code yet.') + '</p><p class="cc-ask-key">' + oif.slice(0, 40).map(function (n) { return code1(n); }).join(', ') + '</p>'; }
     // One release by its number, and the screens it is drawn for
     var vn = String(q).match(/\bv?(\d+\.\d+(?:\.\d+)?)\b/), rel = vn && !namedIn(q).length && !/\b(engine|node|wcag|px|rem|ratio|contrast)\b/i.test(q) && (D.releaseLog || []).filter(function (g) { return String(g.release || '').replace(/^v/, '') === vn[1]; })[0];
     if (rel && (rel.commits || []).length) return '<p class="cc-ask-lead">' + (LANG === 'pt' ? 'A versão ' : 'Version ') + esc(vn[1]) + (LANG === 'pt' ? ' trouxe ' : ' brought ') + rel.commits.length + (LANG === 'pt' ? (rel.commits.length === 1 ? ' alteração' : ' alterações') : rel.commits.length === 1 ? ' change' : ' changes') + (rel.releasedAt ? (LANG === 'pt' ? ', a ' : ', on ') + esc(dayOf(rel.releasedAt)) : '') + '.</p><ul class="cc-ask-key">' + rel.commits.map(function (e) { return '<li>' + esc(String(e.says || e.subject).replace(/\s*\(#\d+\)\s*$/, '')) + '</li>'; }).join('') + '</ul>';
-    if ((D.widths || []).length && /\b(screen|display|device|viewport)s? (sizes?|widths?)\b|\bbreakpoints?\b|\b(which|what) (sizes?|widths?) of screens?\b/i.test(q) && !namedIn(q).length && !/\b(changed?|renamed?|called|gap|radius|text|font|tokens?|who|when)\b/i.test(q)) return '<p class="cc-ask-lead">' + esc(SYS) + (LANG === 'pt' ? ' é desenhado para ' : ' is drawn for ') + D.widths.length + (LANG === 'pt' ? ' larguras de ecrã.' : ' screen widths.') + '</p><p class="cc-ask-key">' + widthLine() + '</p>';
+    if ((D.widths || []).length && /\b(screen|display|device|viewport)s? (sizes?|widths?)\b|\bbreakpoints?\b|\b(sizes?|widths?) of (the )?screens?\b/i.test(q) && !namedIn(q).length && !/\b(changed?|renamed?|called|gap|radius|text|font|tokens?|who|when)\b/i.test(q)) return '<p class="cc-ask-lead">' + esc(SYS) + (LANG === 'pt' ? ' é desenhado para ' : ' is drawn for ') + D.widths.length + (LANG === 'pt' ? ' larguras de ecrã.' : ' screen widths.') + '</p><p class="cc-ask-key">' + widthLine() + '</p>';
     var lq = String(q).toLowerCase().replace(/drop[- ]?downs?\b/g, 'dropdowns').replace(/[^a-z0-9 .]+/g, ' ').replace(/[ .]+$/, '').replace(/ +/g, ' ').trim(); if (!RECKON.test(lq) || namedIn(q).length) return '';
     var PT = LANG === 'pt', T = function (en, pt) { return PT ? pt : en; }, title = esc(SYS), many = /\b(how many|number|total|count)\b/.test(lq), lead = function (t) { return '<p class="cc-ask-lead">' + t + '</p>'; };
     var STOPS = /\b(how many|number of|number|total|count|list|show me|give me|which|what|kinds?|types?|sorts?|of|are|is|there|do|does|we|you|i|it|us|have|has|got|in|here|the|a|all|every|each|one|exist\w*|available|currently|now|today|this|that|our|its|your|library|design system|system|me|name|in total|altogether|different|so|hey|hi|and|please|these|those|can|use|with|build|built|made|using|on|at|see|at all)\b/g;
     var left = lq.replace(STOPS, ' ').replace(/ +/g, ' ').trim(), waits = [], pr = D.productList || [];
-    if (/^(products?|plugins?|apps?|products? plugins?)$/.test(left) && pr.length && !/\bcomponents?\b/.test(lq)) return lead(T(pr.length + (pr.length === 1 ? ' product is' : ' products are') + ' built with ' + title + '.', pr.length + (pr.length === 1 ? ' produto usa' : ' produtos usam') + ' o ' + title + '.')) + '<ul class="cc-ask-key">' + pr.map(function (p) { return '<li>' + esc(p.name) + '</li>'; }).join('') + '</ul>';
+    if (/^(products?|plugins?|apps?|products? plugins?)$/.test(left) && pr.length && !/^\s*which products use\b/i.test(q) && !/\bcomponents?\b/.test(lq)) return lead(T(pr.length + (pr.length === 1 ? ' product is' : ' products are') + ' built with ' + title + '.', pr.length + (pr.length === 1 ? ' produto usa' : ' produtos usam') + ' o ' + title + '.')) + '<ul class="cc-ask-key">' + pr.map(function (p) { return '<li>' + esc(p.name) + '</li>'; }).join('') + '</ul>';
     if (/^icons?$|^icones?$/.test(left) && many && (D.icons || []).length) return lead(T(title + ' has ' + D.icons.length + ' icons.', 'O ' + title + ' tem ' + D.icons.length + ' ícones.'));
     if (many && /^components?( (actually|really|ready|already|exactly))?( (code|coded|vue|react|figma|documented))?$/.test(left) && !/documented|figma/.test(left)) {
       waits = onlyInFigma(); var n = (D.components || []).length, s = shownComponents().length;
@@ -3757,7 +3791,7 @@
         if ((/\b(who|when)\b/.test(lq) || /\b(latest|last|newest) changes?\b/.test(lq)) && /\b(add\w*|introduc\w*|made|make|chang\w*|creat\w*|put|remov\w*|renam\w*|built|mov\w*|start\w*|became|turned|updat\w*)\b/.test(lq)) {
           var asked = terms(rest).filter(function (w) { return !/^(who|when|add|introduc|made|chang|put|remov|last|time|latest|option|component|updat|edit|modif|touch|notification)$/.test(stemW(w)) && !GENERIC[w]; });
           var best = asked.length ? log.map(function (e) { var t = terms(String(e.subject || '')); return { e: e, n: asked.filter(function (w) { return t.indexOf(w) >= 0; }).length }; }).sort(function (a, b) { return b.n - a.n; })[0] : null;
-          if (!asked.filter(function (w) { return !/^(latest|newest)$/.test(w); }).length && /\b(last|latest|newest|recently|who)\b/.test(lq)) return /\b(versions?|releases?)\b/.test(lq) && log[0].release ? (ctx.written = ctx.exact = true, '') + lead(name + T(' last changed in ', ' mudou pela última vez na versão ') + '<span class="cc-ask-fact">' + esc(log[0].release) + '</span>' + T(', on ', ', a ') + day(log[0]) + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '') : lead((log[0].by ? by(log[0]) + T(' made the last change to ', ' fez a última alteração a ') : T('The last change to ', 'A última alteração a ')) + name + T(', on ', ', a ') + day(log[0]) + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '');
+          if (!asked.filter(function (w) { return !/^(latest|newest)$/.test(w); }).length && /\b(last|latest|newest|recently|who)\b/.test(lq)) return /\b(versions?|releases?)\b/.test(lq) && log[0].release ? (ctx.written = ctx.exact = true, '') + lead(name + T(' last changed in ', ' mudou pela última vez na versão ') + '<span class="cc-ask-fact">' + esc(log[0].release) + '</span>' + T(', on ', ', a ') + day(log[0]) + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '') : lead((log[0].by ? by(log[0]) + T(' made the last change to ', ' fez a última alteração a ') : T('The last change to ', 'A última alteração a ')) + name + T(', on ', ', a ') + day(log[0]) + (log[0].release ? T(', in version ', ', na versão ') + esc(String(log[0].release).replace(/^v/, '')) : '') + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '');
           if (best && best.n && best.n / asked.length >= 0.5) return lead((best.e.by ? by(best.e) + T(', on ', ', a ') : T('On ', 'A ')) + day(best.e) + '.') + (best.e.subject ? line(quote(String(best.e.subject))) : '');
         }
       }

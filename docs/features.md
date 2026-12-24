@@ -420,6 +420,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Which component to use for a job, its props, its tokens, its accessibility, where it differs from Figma, its decisions, its history, whether it is being retired and what replaces it, and the products and components that use it, from the control center's own data.
 - The team's written guidance, whole: each component's page and contract, and the pages of no one component (how to write, loading, colours, templates), each line told with the page it stands on. Drafts are left out.
 - Offers up to four questions while you type, made from what is recorded about the component you name, so each one has an answer.
+- When it is not certain, it says so and shows the two to four nearest facts it holds, each with the component it is about, instead of one answer that may be wrong.
 - Offers up to two other questions beside an answer that chooses a component, so the right one is a click away when the first is not what you meant.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
 - Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.

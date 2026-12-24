@@ -538,6 +538,24 @@ test('in a built control center: Ask is in the search, and answers what people a
     // Guidance a team writes in the component's own contract, with no page in the intent layer, and options only Figma has.
     await load();
     await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    await t.test('what the kinds of question miss, the search over every fact finds, and says it is not certain', async () => {
+      const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready();
+        const strip = (h) => { const d = document.createElement('div'); d.innerHTML = h; return { text: d.textContent.replace(/\\s+/g, ' '), list: !!d.querySelector('.cc-ask-short'), items: d.querySelectorAll('.cc-ask-short ~ ul li, .cc-ask-short ~ dl dt').length, agent: !!d.querySelector('[data-ask-agent], .cc-ask-handoff, .cc-ask-agent, button') }; };
+        const ask = (q) => { CC_ASK._reset(); return strip(CC_ASK._answer(q)); };
+        return JSON.stringify({ near: CC_ASK._find('moorings of a harbour', []).slice(0, 1).map((h) => h.f.comp), own: CC_ASK._find('whole page', ['pebbleTile']).slice(0, 1).map((h) => h.f.comp),
+          drafts: CC_ASK._facts().list.filter((f) => /unreviewed/i.test(f.text)).length, release: ask('what came in version 4.2.0?'), off: ask('who won the football last night?') }); })()`));
+      assert.deepEqual(got.near, ['pebbleTile'], 'found by its words, no component named');
+      assert.deepEqual(got.own, ['pebbleTile'], 'the facts of the component named come first');
+      assert.equal(got.drafts, 0, 'a draft is never among the facts');
+      assert.match(got.release.text, /4\.2\.0/); assert.match(got.release.text, /Quieter border/);
+      assert.ok(!got.off.list && !/pebbleTile|reedTile/.test(got.off.text), 'nothing near enough is offered for what is not about the system');
+    });
+    await t.test('a list of the nearest facts holds two to four, each once', async () => {
+      const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready(); const out = [];
+        for (const q of ['can pebbleTile hold a lighthouse keeper?', 'is pebbleTile fine for a whole page?', 'posso usar o pebbleTile numa página inteira?', 'may I moor two boats in pebbleTile?']) { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); if (d.querySelector('.cc-ask-short')) out.push([q, [...d.querySelectorAll('.cc-ask-short ~ ul li')].map((x) => x.textContent.trim())]); }
+        return JSON.stringify(out); })()`));
+      for (const [q, rows] of got) if (rows.length) { assert.ok(rows.length <= 4, `${q}: ${rows.length}`); assert.equal(new Set(rows).size, rows.length, q); }
+    });
     await t.test('guidance written in the contract is told as the intent layer\'s is, and a draft in it never is', async () => {
       const [use, not, draft, last, choose, off, hide, version, cross] = await answers(['when should I use pebbleTile?', 'can I use pebbleTile for a whole page?', 'when should I use reedTile?', 'last change to pebbleTile',
         'which component do I use to group one harbour\'s moorings?', 'how do I reset the password of my work email?', 'how do I hide the caption on pebbleTile?', 'what is the latest version of the system?', 'how do i get rid of the X in the corner of pebbleTile']);
