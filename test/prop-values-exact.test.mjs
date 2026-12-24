@@ -4,7 +4,7 @@
 // letters that differ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runGate } from './helpers.mjs';
+import { runGate, tempDir } from './helpers.mjs';
 import { counterpart, rejectedNames, rightFor } from '../lib/prop-vocabulary.mjs';
 
 const GATE = 'component-prop-check.mjs';
@@ -141,11 +141,9 @@ test('code written inside a string is never read as the component\'s own props',
 
 test('the values a prop takes are read through the names its type and its propTypes give them', async () => {
   const { textComponentApi } = await import('../lib/component-source.mjs');
-  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
+  const { writeFileSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const dir = mkdtempSync(join(tmpdir(), 'named-values-'));
-  try {
+  const dir = tempDir('named-values-');
     writeFileSync(join(dir, 'moods.ts'), "export const Moods = ['calm', 'loud'] as const;\nexport type Mood = (typeof Moods)[number];\n");
     const text = `import { Mood } from './moods';
 export const TileKinds = ['plain', 'raised'] as const;
@@ -177,5 +175,7 @@ export default Tile as TileComponent;
     assert.ok(!('if' in props));
     const { extractOptions } = await import('../lib/component-source.mjs');
     assert.deepEqual([...extractOptions(text).get('place')], ['top', 'end']);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  // A long type no part of which ends it: read in one pass, never by every way to split its lines.
+  const long = `interface TileProps {\n  kind: ${'Word |\n  '.repeat(60)}{ a: string }\n}\n`;
+  assert.equal(extractOptions(long).size, 0);
 });
