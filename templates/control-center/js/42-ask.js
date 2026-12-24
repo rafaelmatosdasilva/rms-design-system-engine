@@ -471,6 +471,12 @@
     if (of) return html + '<p class="cc-ask-when">' + (LANG === 'pt' ? 'Das orientações de ' + of + (/cc-ask-rule[^>]*><p lang="en"/.test(html) ? ', em inglês' : '') : 'From the guidance of ' + of) + '.</p>';
     if (!html || /cc-ask-when|cc-ask-none|cc-ask-example|cc-ask-rule|cc-ask-follow|Read more in the docs|Lê mais na documentação/.test(html)) return html;
     var d = document.createElement('div'); d.innerHTML = html; var tx = d.textContent || '';
+    if (LANG === 'pt') {
+      var whose = []; Array.prototype.slice.call(d.querySelectorAll('p:not(.cc-ask-lead), li, dd')).slice(0, 8).forEach(function (x) {
+        var t = x.textContent.replace(/\s+/g, ' ').trim(); if (t.length < 25 || !inEnglish(t)) return; var n = writerOf(t.slice(0, 60)); if (n && whose.indexOf(n) < 0) whose.push(n);
+      });
+      if (whose.length) return html + '<p class="cc-ask-when">Das orientações ' + (whose.length === 1 ? 'de ' + esc(whose[0]) : 'da equipa') + ', em inglês.</p>';
+    }
     if (!/\d|<code|cc-name|cc-count/.test(html)) return html;
     var a11yAt = ''; (D.components || []).forEach(function (k) { var t = ((k.a11y || {}).checked || {}).at; if (t && t > a11yAt) a11yAt = t; });
     var at = /\b(accessib\w*|contrast|keyboard|wcag|screen reader|focus|acessib\w*|contraste)\b/i.test(tx) && a11yAt ? a11yAt
@@ -1072,7 +1078,7 @@
     otherReadings(q0, more || '').slice(0, 6).forEach(add);
     var keep = {}, k; for (k in ctx) keep[k] = ctx[k];
     if (told) out = out.filter(function (t) { return !/^(when should i use|quando devo usar o) /i.test(t) || t.replace(/\?$/, '').split(' ').pop() !== told; });
-    out = out.slice(0, 9).filter(function (t) { var h = ''; ctx.none = false; ctx.guess = false; ctx.meaning = true; try { h = PT ? answer(window.CC_ASK_PT.toEnglish(ctx.asked = t)) : answer(ctx.asked = t); } catch (e) {} for (k in ctx) delete ctx[k]; for (k in keep) ctx[k] = keep[k]; return h && !/cc-ask-none|cc-ask-near/.test(h) && !(shown && gist(h) === shown); }).slice(0, 3);
+    out = out.slice(0, 9).filter(function (t) { var h = ''; ctx.none = false; ctx.guess = false; ctx.meaning = true; try { h = PT ? answer(window.CC_ASK_PT.toEnglish(ctx.asked = t)) : answer(ctx.asked = t); } catch (e) {} for (k in ctx) delete ctx[k]; for (k in keep) ctx[k] = keep[k]; return h && !/cc-ask-none|cc-ask-near/.test(h) && !(shown && gist(h) === shown); }).slice(0, shown ? 2 : 3);
     return out;
   }
   // An answer the rules gave while the question reads, as a whole, like one of another kind: kept, with the other reading beside it.
@@ -2133,7 +2139,7 @@
   var MARK_FIGMA = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1H5.67a2.33 2.33 0 0 0 0 4.67H8ZM8 1h2.33a2.33 2.33 0 0 1 0 4.67H8ZM8 5.67H5.67a2.33 2.33 0 0 0 0 4.66H8ZM8 10.33H5.67a2.33 2.33 0 1 0 2.33 2.34Z"></path><circle cx="10.33" cy="8" r="2.33"></circle></svg>';
   var MARK_CODE = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.75 3.5 1.5 8l3.25 4.5m6.5-9L14.5 8l-3.25 4.5M9.5 1.5l-3 13"></path></svg>';
   var MARK_OUT = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2H14v4.5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"></path></svg>';
-  function srcBtn(url, kind) { return url ? '<a class="cc-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + (kind === 'figma' ? MARK_FIGMA + 'Figma' : MARK_CODE + 'Code') + '</a>' : ''; }
+  function srcBtn(url, kind) { return url ? '<a class="cc-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + (kind === 'figma' ? MARK_FIGMA + 'Figma' : MARK_CODE + (LANG === 'pt' ? 'Código' : 'Code')) + '</a>' : ''; }
   function codeLink(c) { return c ? srcBtn(c.codeUrl, 'code') : ''; }
   function figmaLink(c) { return c ? srcBtn(c.figma, 'figma') : ''; }
   // A request shown as an example, in plain words: the engine's name in front is for routing, not for people.
@@ -2196,7 +2202,7 @@
       var np = c.props.length;
       out += '<p class="cc-ask-lead">' + esc(c.name) + ' takes ' + np + ' prop' + (np === 1 ? '' : 's') + '.</p>';
       out += '<dl class="cc-ask-kv cc-ask-key">' + c.props.map(function (p) {
-        return '<dt>' + pill(p.name) + '</dt><dd>' + esc(p.type || 'any') + (p.def ? ', default ' + pill(p.def) : '') + (p.values ? ', one of ' + p.values.split(/,\s*/).map(pill).join(' ') : '') + '</dd>';
+        return '<dt>' + pill(p.name) + '</dt><dd>' + esc(p.type || 'any') + (p.def ? (LANG === 'pt' ? ', por omissão ' : ', default ') + pill(p.def) : '') + (p.values ? (LANG === 'pt' ? ', um de ' : ', one of ') + p.values.split(/,\s*/).map(pill).join(' ') : '') + '</dd>';
       }).join('') + '</dl>';
       var ev = c.bullets('Events'); if (ev.length) out += '<p>It emits ' + ev.map(pill).join(' ') + '.</p>';
       var data = c.bullets('Rules').filter(function (r) { return /^Data:/.test(r); }); if (data.length) { out += '<h4>What its objects hold</h4>' + list(data.map(function (r) { return r.replace(/^Data:\s*/, ''); }), 5); }
@@ -3322,7 +3328,7 @@
     if (!ws.length) return '';
     var props = c.props || [], hit = null;
     ws.some(function (w) { var keys = (PROPSYN[w] || PROPSYN[w.replace(/a?ble$/, '')] || w.replace(/a?ble$/, '')).split(' '); hit = props.filter(function (p) { var pw = words(splitName(p.name)); return keys.some(function (k) { return pw.some(function (x) { return x === k || (k.length >= 4 && x.indexOf(k) === 0); }); }); })[0] || null; return !!hit; });
-    if (hit) return '<p class="cc-ask-lead">Yes. ' + pillLink(c.name) + ' has ' + pill(hit.name) + '.</p><dl class="cc-ask-kv cc-ask-key"><dt>' + pill(hit.name) + '</dt><dd>' + esc(hit.type || 'any') + (hit.def ? ', default ' + pill(hit.def) : '') + (hit.values ? ', one of ' + hit.values.split(/,\s*/).map(pill).join(' ') : '') + '</dd></dl>' + from(c, 'What it takes');
+    if (hit) return '<p class="cc-ask-lead">Yes. ' + pillLink(c.name) + ' has ' + pill(hit.name) + '.</p><dl class="cc-ask-kv cc-ask-key"><dt>' + pill(hit.name) + '</dt><dd>' + esc(hit.type || 'any') + (hit.def ? (LANG === 'pt' ? ', por omissão ' : ', default ') + pill(hit.def) : '') + (hit.values ? (LANG === 'pt' ? ', um de ' : ', one of ') + hit.values.split(/,\s*/).map(pill).join(' ') : '') + '</dd></dl>' + from(c, 'What it takes');
     return '<p class="cc-ask-lead">' + pillLink(c.name) + ' has no prop for that.</p><div class="cc-ask-key"><p>Its props: ' + (props.length ? props.map(function (p) { return pill(p.name); }).join(' ') : 'none') + '.</p></div>' + from(c, 'What it takes');
   }
   // ---------- a fact the data holds, asked for in the question's own words ----------

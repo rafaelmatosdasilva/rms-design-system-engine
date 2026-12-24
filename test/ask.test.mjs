@@ -311,6 +311,12 @@ test('in a built control center: Ask is in the search, and answers what people a
       for (const a of leads) if (a.langs) assert.ok(a.langs.every((x) => x === 'en'), JSON.stringify(a));
     });
 
+    await t.test('in Portuguese, an answer that quotes English guidance says so, and the props table is Portuguese', async () => {
+      const [pick, props] = await ev(`(async (qs) => { await CC_ASK._ready(); return qs.map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { when: d.querySelector('.cc-ask-when')?.textContent || '', dd: [...d.querySelectorAll('dd')].map((x) => x.textContent).join(' | ') }; }); })(['o que é o spinner?', 'que props tem o dataGrid?'])`);
+      assert.match(pick.when, /inglês/);
+      assert.ok(props.dd && !/\b(default|one of)\b/.test(props.dd), props.dd);
+    });
+
     // An answer of the wrong sort is refused, whatever picked it: "when" is told a day, and "which" is never told yes or no.
     await t.test('the answer is of the sort the question asks for, or it says it does not know', () => {
       const known = told.filter((a) => !a.none), day = /\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|20\d\d-\d\d|no (recorded|change)|not recorded/i;
