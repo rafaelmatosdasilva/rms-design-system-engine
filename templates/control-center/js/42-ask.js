@@ -697,7 +697,10 @@
   // changelog's own shape ({ date, subject, by, release, url }), with src: the source it comes from.
   function changesTo(c) {
     var out = [], put = function (src, date, subject, by, e) { if (date) out.push(Object.assign({}, e || {}, { src: src, date: String(date), subject: subject || '', by: by || '' })); };
-    var few = function (l) { return l.slice(0, 3).join('; ') + (l.length > 3 ? (LANG === 'pt' ? '; e mais ' : '; and ') + (l.length - 3) + (LANG === 'pt' ? '' : ' more') : ''); };
+    var few = function (l) {
+      var rest = l.length - 3, end = rest < 1 ? '' : LANG === 'pt' ? ' e ' + rest + (rest === 1 ? ' outra' : ' outras') : ' and ' + rest + (rest === 1 ? ' other' : ' others');
+      return l.slice(0, 3).join(', ') + end;
+    };
     var ofIt = function (l) { return (l || []).indexOf(c.name) >= 0; };
     (c.changelog || []).forEach(function (e) { put('code', e.date, e.subject, e.by, e); });
     (c.figmaLog || []).forEach(function (e) { put('figma', e.date, few(e.changed || []), (e.editors || []).join(', '), { sha: e.sha, url: e.url }); });
