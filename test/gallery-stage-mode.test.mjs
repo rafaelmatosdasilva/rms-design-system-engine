@@ -32,3 +32,23 @@ test('a tile takes light or dark from the text its system draws, or from the sch
     close();
   } finally { kill(); }
 });
+
+test('a text prop is written where the build drew its words, never on another part', { skip: CHROME ? false : 'no Chrome available' }, async () => {
+  const play = readFileSync(new URL('../templates/control-center/js/18-component-playground.js', import.meta.url), 'utf8');
+  const fns = play.slice(play.indexOf('  function wordsAt(root, words)'), play.indexOf('  function setText(el, v)'));
+  const doc = `<!doctype html><body><div id="f"><label>Name</label><input placeholder="Type here"></div><script>${fns}
+window.at = function (p, built) { var r = drawnText({ built: built }, document.getElementById('f'), p); return r && r.tagName ? r.tagName : String(r); };</script></body>`;
+  const { wsUrl, kill } = await launchChrome(CHROME);
+  try {
+    const { send, close } = await connectCDP(wsUrl);
+    const { sessionId } = await openPage(send, 'data:text/html;base64,' + Buffer.from(doc).toString('base64'));
+    await waitForTrue(send, sessionId, 'typeof window.at === "function"');
+    const ask = async (p, built = true) => (await send('Runtime.evaluate', { expression: `at(${JSON.stringify(p)}, ${built})`, returnByValue: true }, sessionId)).result.value;
+    assert.equal(await ask({ label: 'Label text', prop: 'label', default: 'Name' }), 'LABEL');
+    assert.equal(await ask({ label: 'Hint', prop: 'placeholder', default: 'Type here' }), 'INPUT');
+    assert.equal(await ask({ label: 'Input text', prop: 'value', default: 'Typed' }), 'false', 'what the drawing does not show is written nowhere');
+    assert.equal(await ask({ label: 'Words', prop: 'Words', default: 'Typed' }), 'null', 'a prop the code does not name may still be guessed');
+    assert.equal(await ask({ label: 'Label text', prop: 'label', default: 'Name' }, false), 'null', 'and so may a stand-in\'s');
+    close();
+  } finally { kill(); }
+});

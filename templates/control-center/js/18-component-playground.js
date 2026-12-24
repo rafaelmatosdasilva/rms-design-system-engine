@@ -107,7 +107,7 @@
         // holds one letter (checkBoxGroup's "L"), and a card or the token editor would show that letter for its label.
         (c.controls || []).forEach(function (k) {
           if (k.type !== 'TEXT' || !k.part || k.fromCode || k.default == null || k.default === '') return;
-          try { var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
+          try { if (built && drawnText(c, first, k) !== null) return; var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
         });
         return first;
       }
@@ -297,6 +297,14 @@
     var hit = null;
     Array.prototype.forEach.call([root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))), function (k) { if (!hit || hit.contains(k)) { if ((k.textContent || '').trim() === words.trim() && words.trim()) hit = k; } });
     return hit;
+  }
+  // Where a component its own build drew shows a text prop's default words: the element they are in, or the field whose
+  // placeholder or value they are. null: a guess by the prop's name may be tried; false: the code has the prop and its
+  // drawing shows none of it (a value while the field is empty), so nothing of it is written on another part's words.
+  function drawnText(c, e, p) {
+    if (!c.built || !p.prop || p.default == null || p.default === '') return null;
+    var words = String(p.default), field = Array.prototype.find.call(e.querySelectorAll('input, textarea'), function (k) { return k.getAttribute('placeholder') === words || k.getAttribute('value') === words; });
+    return (/placeholder|value/i.test(p.prop) && field) || wordsAt(e, words) || field || (p.prop === p.label ? null : false);
   }
   function setText(el, v) {
     if (!el.children.length) { el.textContent = v; return; }
