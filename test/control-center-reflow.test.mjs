@@ -45,7 +45,7 @@ test('every page of the control center fits 320px: grids, tab bars and long titl
 // over its own heading and its chart's labels ran into each other, its two large colour cards were colours inside a
 // component, and the Status page's four cards, held to the window's width, spilled their words past their edge on a
 // 1280px laptop.
-test('the Identity and Status pages at laptop widths: nothing drawn over anything, nothing past its card', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
+test('the Personality, Visuals and Status pages at laptop widths: nothing drawn over anything, nothing past its card', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), 'cc-laptop-');
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -61,16 +61,21 @@ test('the Identity and Status pages at laptop widths: nothing drawn over anythin
       await new Promise((res) => setTimeout(res, 1200));
       return (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     };
-    const identity = await look(1600, 900, '#identity', `(() => {
-      const p = document.querySelector('#identity .cc-bk-pers'); const box = (e) => e.getBoundingClientRect();
+    // Personality has a page of its own beside Visuals, once Identity (the owner's, 24 December 2026)
+    const persona = await look(1600, 900, '#personality', `(() => {
+      const p = document.querySelector('#personality .cc-bk-pers'); const box = (e) => e.getBoundingClientRect();
       const labs = [...p.querySelectorAll('.cc-bk-pers-l')].map((l) => [l.textContent, box(l)]), hits = [];
       for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) { const a = labs[i][1], b = labs[j][1]; if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hits.push(labs[i][0] + '/' + labs[j][0]); }
+      return { claimTop: box(p.querySelector('.cc-bk-pers-t')).top, headBottom: box(p.querySelector('.cc-bk-pers-h')).bottom, hits, labels: labs.length };
+    })()`);
+    const identity = await look(1600, 900, '#identity', `(() => {
       const cards = [...document.querySelectorAll('#identity .cc-bk-t, #identity .cc-bk-swatch')].map((c) => c.innerText).join('\\n');
       const names = cards.match(/[\\w-]+(?:\\/[\\w-]+)+/g) ?? [];
-      return { claimTop: box(p.querySelector('.cc-bk-pers-t')).top, headBottom: box(p.querySelector('.cc-bk-pers-h')).bottom, hits, names };
+      return { names };
     })()`);
-    assert.ok(identity.claimTop >= identity.headBottom, `the claim under its heading: ${JSON.stringify(identity)}`);
-    assert.deepEqual(identity.hits, [], "no two of the chart's labels on each other");
+    assert.ok(persona.claimTop >= persona.headBottom, `the claim under its heading: ${JSON.stringify(persona)}`);
+    assert.ok(persona.labels >= 8, 'the chart names its opposites');
+    assert.deepEqual(persona.hits, [], "no two of the chart's labels on each other");
     assert.ok(!identity.names.some((n) => /^(button|badge|iconbutton)/i.test(n)), `no colour of a component as the system's: ${identity.names.join(', ')}`);
     assert.equal(new Set(identity.names).size, identity.names.length, `no colour twice: ${identity.names.join(', ')}`);
     const status = await look(1280, 720, '#status', `(() => [...document.querySelectorAll('#status .cc-health-tiles > *')].map((c) => {

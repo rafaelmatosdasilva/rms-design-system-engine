@@ -16,7 +16,9 @@
     decisions: 'The calls your team makes along the way. When someone chooses, rules out, keeps an exception or confirms something on the Rules, Documentation, Accessibility or Requests pages, it lands here, with who decided and why. That way the same question never has to be asked twice. Outcome says what came of each: We do this, We don\'t do this (never proposed again), Exception (different on purpose), Confirmed (checked and still true), and for a rule the engine offered to check, Checked on every change, or Not checked automatically (people read and follow it).',
     accessibility: 'This shows whether your components work for everyone. Each one is opened in a browser and tried, variant by variant, against the WCAG 2.2 criteria at levels A and AA. The cards count the criteria no component fails, and each row tells you what needs a review or a fix, and who should act on it.',
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
-    history: 'Everything that changed in the system, newest first. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
+    history: 'Everything that was done and decided in the system, newest first. A decision says whether it is still in force. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
+    personality: 'What your brand looks like it says, read from its own tokens: eight pairs of opposites, how far each one leans, and which tokens make it so.',
+    voice: 'How your brand speaks, read from its words. It is coming soon.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
     tokens: 'The table lists every token with its value. Choose a modifier, such as theme or breakpoint, to see each context, narrow the list by group or type, and export the tokens for your tools.\n\nThe map shows what a change reaches. Start from a token or a component to see the tokens, components and products it touches, press a node to light up its links, and try a new value with Edit value.',
     typography: 'Every text style the system has, largest first, each drawn in its own tokens. Each part of a style (its family, size, weight, line height and letter spacing) has a column for every breakpoint, with the token it reads. The family it is set in is shown above.',
@@ -41,7 +43,7 @@
   };
   // Which of the team's files each page reads: its Figma file and its code (Documentation reads its own sources, said
   // on the page).
-  var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], components: ['figma', 'code'], iconography: ['figma', 'code'] };
+  var READS = { status: ['figma', 'code'], rules: ['figma', 'code'], accessibility: ['code'], history: ['figma', 'code'], identity: ['figma', 'code'], personality: ['figma', 'code'], tokens: ['figma', 'code'], dependencies: ['figma', 'code'], typography: ['figma', 'code'], components: ['figma', 'code'], iconography: ['figma', 'code'] };
   // The same words for Ask (42-ask.js), so a question about a page is answered with what its Info says.
   window.CC.about = { text: ABOUT, learn: LEARN, docs: DOCS, reads: Object.assign({ documentation: ['intent', 'figma', 'contracts'] }, READS) };
   // A page whose cards show numbers links to how each one is counted (docs/collaboration.md, the owner's, 15 December
@@ -165,7 +167,7 @@
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1101px)') : { matches: true, addEventListener: function () {} };
   var CLOSE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   var dock = null, dockSec = null;
-  var pressed = function () { Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
+  var pressed = function () { document.documentElement.classList.toggle('cc-about-on', !!(dock && dock.classList.contains('is-open'))); Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
   var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; var had = dock.contains(document.activeElement), from = dockSec; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed();
     // The Info button was gone while the panel was open: focus goes back to it, the page left where it was
     if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (ib) ib.focus({ preventScroll: true }); } };

@@ -91,7 +91,7 @@ test('the control center carries each template with its parts, its Figma link an
     assert.deepEqual(await run(`[...document.querySelectorAll('#templates .cc-card')].map((a) => a.getAttribute('href'))`), ['#template-Settings', '#template-Profile'], 'a card each');
     assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#templates"]')`), true, 'in the menu');
     assert.equal(await run(`!!document.querySelector('.cc-area[data-area="foundations"] a[href="#templates"]') && !!document.querySelector('.cc-area[data-area="foundations"] a[href="#components"]') && !document.querySelector('.cc-rail-btn[data-area="templates"], .cc-rail-btn[data-area="components"]')`), true, 'under Foundations, with Components, neither an area of its own');
-    assert.equal(await run(`!!document.querySelector('.cc-rail-btn[data-area="brand"]')`), false, 'no Brand area left');
+    assert.equal(await run(`!!document.querySelector('.cc-area[data-area="brand"] a[href="#templates"]')`), false, 'and not under Brand, which holds Visuals, Personality, Voice and Themes');
     assert.equal(await run(`!!document.querySelector('.cc-areas a[href="#template-Settings"]')`), false, 'a template opens from its card, not the menu');
     await run(`location.hash = '#template-Settings'`);
     await waitForTrue(send, sessionId, `!document.getElementById('template-Settings').hidden`);

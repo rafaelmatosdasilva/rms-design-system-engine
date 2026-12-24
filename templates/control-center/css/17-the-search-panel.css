@@ -1,0 +1,280 @@
+/* The search panel, from the left over everything (js/43-the-search-panel.js). */
+.cc-fd-rail .cc-rail-ic svg { width: 18px; height: 18px; }
+.cc-finder { --cc-fd-w: 400px; position: absolute; z-index: 6; left: var(--cc-rail-w); top: var(--cc-stripe-h, 85px); bottom: 0; width: calc(var(--cc-fd-w) - 1px); box-sizing: border-box; display: flex; flex-direction: column; background: var(--cc-bg-2); color: var(--cc-text); font-family: var(--cc-font-text); visibility: hidden; opacity: 0; transition: opacity .15s linear, visibility 0s linear .15s; }
+.cc-findering .cc-finder { visibility: visible; opacity: 1; transition: opacity .2s linear .1s, visibility 0s; }
+.cc-finder .tl-lab { margin: 0; font-family: var(--cc-font-mono); font-weight: var(--cc-heading-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); letter-spacing: .08em; text-transform: uppercase; color: var(--cc-muted); }
+.cc-finder-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); cursor: pointer; }
+.cc-finder-x:hover { background: var(--cc-hover-fill); }
+.cc-finder :is(.cc-finder-x, .cc-fd-try):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
+.cc-finder #cc-search:not(.cc-none):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { position: relative; inset: auto; order: 0; width: auto; margin: 0; padding: 0 calc(var(--cc-space-l) + var(--cc-space-xs)); display: flex; flex-direction: column; min-height: 0; flex: none; transition: none; }
+.cc-finder.is-typing #cc-search:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { flex: 1 1 auto; }
+.cc-finder #cc-search input:not(#cc-none):not(#cc-none-2) { flex: none; width: 100%; height: 40px; box-sizing: border-box; padding-inline: calc(var(--cc-space-xxl) + var(--cc-space-s)); border: var(--cc-line); border-radius: var(--cc-radius-s); background: var(--cc-bg); color: var(--cc-text); font-size: var(--cc-s); cursor: text; }
+.cc-finder #cc-search input::placeholder { color: var(--cc-muted) !important; }
+.cc-finder #cc-search .cc-search-mark:not(#cc-none):not(#cc-none-2) { position: absolute; left: 32px; top: 20px; transform: translateY(-50%); }
+.cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2) { position: absolute; right: 24px; top: 20px; translate: 0 -50%; transform: none; border: 0; background: none; }
+.cc-finder .cc-search-flyout:not(#cc-none):not(#cc-none-2) { display: none; position: static; width: auto; min-width: 0; max-height: none; flex: 1 1 auto; min-height: 0; margin: var(--cc-space-m) calc(-1 * (var(--cc-space-l) + var(--cc-space-xs))) 0; padding-inline: var(--cc-space-m); overflow-y: auto; border: 0; border-top: var(--cc-line); border-radius: 0; background: none; box-shadow: none; box-sizing: border-box; }
+.cc-finder.is-typing .cc-search-flyout:not(#cc-none):not(#cc-none-2) { display: block; }
+.cc-finder.is-typing .cc-finder-body { display: none; }
+.cc-finder .cc-search-flyout .cc-chips:not(#cc-none) { background: inherit; }
+.cc-finder .cc-results a[aria-current=page] { background: var(--cc-hover-fill); border-radius: var(--cc-radius-s); }
+.cc-finder-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: var(--cc-space-l); padding: var(--cc-space-l) calc(var(--cc-space-l) + var(--cc-space-xs)) var(--cc-space-xl); border-top: var(--cc-line); }
+.cc-finder-try { display: flex; flex-direction: column; margin-inline: calc(-1 * var(--cc-space-s)); }
+.cc-finder-try .tl-lab { margin: 0 var(--cc-space-s) var(--cc-space-s); }
+.cc-finder-talk, .cc-finder.is-talking .cc-finder-try { display: none; }
+.cc-finder.is-talking .cc-finder-talk { display: block; }
+.cc-finder .cc-ask-log { display: flex; flex-direction: column; padding: var(--cc-space-m) 0 0; gap: 0; overflow: visible; font-size: var(--cc-s); }
+.cc-findering .cc-rail-btn.is-on:not(.cc-fd-rail):not(#cc-none) .cc-rail-ic { background: none; }
+.cc-findering .cc-fd-rail .cc-rail-ic { background: var(--cc-tint); }
+.cc-finder-x span { display: none; }
+/* F: the window's look, stretched to the window's edges; the field docked along the top. The words stay in the window's own middle column, the lines run to the edges */
+:root .cc-finder { --cc-bg: var(--cc-fd-bg); --cc-fd-col: 720px; --cc-fd-in: calc(var(--cc-fd-edge) + var(--cc-fd-pad)); position: fixed; z-index: 60; inset: 0; width: auto; background: var(--cc-bg); translate: 0 -12px; transition: opacity .12s linear, translate .15s ease-in, visibility 0s linear .15s; }
+:root.cc-findering .cc-finder { translate: 0 0; transition: opacity .15s linear, translate .2s ease-out, visibility 0s; }
+:root.cc-findering { overflow: hidden; }
+:root .cc-finder-x { width: auto; padding: 0 var(--cc-space-m); border: var(--cc-line); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+:root .cc-finder-x svg { display: none; }
+:root .cc-finder-x span { display: inline; }
+:root .cc-finder #cc-search:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding: 0; }
+:root .cc-finder #cc-search input:not(#cc-none):not(#cc-none-2) { height: 85px; padding-inline: calc(var(--cc-fd-in) + var(--cc-space-xxl)) calc(var(--cc-fd-in) + (var(--cc-space-xxl) * 3 + var(--cc-space-xl))); border: 0; border-bottom: var(--cc-line); border-radius: 0; background: none; font-size: var(--cc-xl); outline: none; }
+:root .cc-finder #cc-search .cc-search-mark:not(#cc-none):not(#cc-none-2) { left: var(--cc-fd-in); top: 42px; width: 18px; height: 18px; }
+:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2) { right: calc(var(--cc-fd-in) + 76px); top: 42px; }
+:root .cc-finder .cc-search-flyout:not(#cc-none):not(#cc-none-2) { margin: 0; padding: 0 0 calc(var(--cc-space-xxl) * 2 + var(--cc-space-s)); border-top: 0; }
+:root .cc-finder .cc-search-flyout .cc-chips:not(#cc-none) { margin: 0; padding-inline: var(--cc-fd-in); border-bottom: var(--cc-line); }
+:root .cc-finder .cc-results:not(#cc-none) { padding: 0; margin: 0; }
+:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2) { display: block; height: auto; margin: 0; padding: calc(var(--cc-space-m) + var(--cc-space-xxs)) var(--cc-fd-in); border: 0; border-bottom: var(--cc-line); border-radius: 0; background-image: none; }
+:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2)::after, :root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2)::before { display: none; }
+:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
+:root .cc-finder .cc-results a .cc-result:not(#cc-none):not(#cc-none-2) { padding: 0; width: 100%; }
+:root .cc-finder-body { margin: 0; padding: var(--cc-space-xxl) var(--cc-fd-in) calc(var(--cc-space-xxl) * 2 + var(--cc-space-s)); border: 0; }
+:root .cc-finder-body { overflow-x: hidden; }
+@media (max-width: 720px) {
+  :root .cc-finder #cc-search input:not(#cc-none):not(#cc-none-2) { height: 65px; font-size: var(--cc-l); }
+  :root .cc-finder #cc-search :is(.cc-search-mark, .cc-search-clear):not(#cc-none):not(#cc-none-2) { top: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-finder { transition: none !important; }
+}
+/* The question field docked along the bottom once there are answers: the engine's own form, in the same middle column */
+.cc-finder .cc-ask-foot:not(#cc-none):not(#cc-none-2) { display: none; position: static; flex: none; margin: 0; padding: var(--cc-space-l) var(--cc-fd-in) max(var(--cc-space-l), env(safe-area-inset-bottom)); border-top: var(--cc-line); background: var(--cc-bg); }
+.cc-finder-body:not(#cc-none) { padding-bottom: calc(var(--cc-space-xxl) + var(--cc-space-s)); }
+/* The middle column: 720px at most. What can be pressed is as wide as it, and its hover stops there; the level lines still cross the window */
+:root .cc-finder .cc-search-flyout:not(#cc-none):not(#cc-none-2) { overflow-x: hidden; }
+:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { position: relative; box-sizing: border-box; margin-left: var(--cc-fd-edge); width: min(var(--cc-fd-col), 100%); padding-inline: var(--cc-fd-pad); border: 0; }
+:root .cc-finder-try { margin: 0; }
+:root .cc-finder-try .tl-lab { margin: 0 0 var(--cc-space-m); }
+:root .cc-finder-body > * { width: min(calc(var(--cc-fd-col) - 2 * var(--cc-fd-pad)), calc(100vw - 2 * var(--cc-fd-pad))); }
+:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2):not(#cc-none-3)::after { content: ""; display: block; position: absolute; inset: auto auto 0 50%; width: 100vw; height: 0; translate: -50% 0; background: none; border-bottom: var(--cc-line); pointer-events: none; }
+:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2):not(#cc-none-3):is(:hover, [aria-selected=true]) { background: var(--cc-hover-fill); }
+@media (max-width: 720px) {
+  :root .cc-finder { --cc-fd-pad: 16px; }
+}
+/* Nothing found, and the row that asks: in the same column, the key at the row's right */
+:root .cc-finder .cc-ask-nomatch:not(#cc-none):not(#cc-none-2) { position: relative; margin: 0; padding: var(--cc-space-xl) var(--cc-fd-in); font-size: var(--cc-s); line-height: var(--cc-line-m); color: var(--cc-muted); border-bottom: var(--cc-line); overflow-wrap: anywhere; }
+:root .cc-finder .cc-results a.cc-ask-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-l); }
+:root .cc-finder .cc-results a.cc-ask-row .cc-result:not(#cc-none):not(#cc-none-2) { width: auto; min-width: 0; flex: 1 1 auto; }
+:root .cc-finder .cc-ask-enter:not(#cc-none) { flex: none; margin: 0; }
+.cc-finder .cc-ask-foot:not(#cc-none):not(#cc-none-2) { z-index: auto; }
+.cc-finder .cc-ask-log:not(#cc-none) { padding-top: 0; }
+:root .cc-finder.is-talking .cc-finder-body { padding-top: var(--cc-space-xl); }
+/* A phone's conversation: the cross in place of the word, so the name has room */
+@media (max-width: 720px) {
+  :root .cc-finder.is-talking .cc-finder-x { width: 32px; padding: 0; }
+  :root .cc-finder.is-talking .cc-finder-x svg { display: inline; }
+  :root .cc-finder.is-talking .cc-finder-x span { display: none; }
+}
+/* A PANEL FROM THE LEFT, where its button is: the mirror of the control center's own panels, over the menu and the page, which stay dimmed behind it */
+.cc-fd-ph { display: none; }
+:root .cc-finder { --cc-fd-edge: 0px !important; --cc-fd-pad: 48px !important; }
+.cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-m); margin: 0; padding: 0; font-family: var(--cc-font-heading, var(--cc-font-text)); font-weight: var(--cc-heading-weight); font-size: calc(var(--cc-xl) * 2.4); line-height: var(--cc-line-xl); font-family: "Schibsted Grotesk", ui-sans-serif, sans-serif; letter-spacing: normal; color: var(--cc-text); }
+.cc-fd-ph-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: calc(var(--cc-space-xs) + var(--cc-space-xxs)); margin-bottom: calc(-1 * (var(--cc-space-xs) + var(--cc-space-xxs))); }
+.cc-fd-ph .cc-status { flex: none; }
+:root .cc-finder #cc-search:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin-top: var(--cc-space-xl); }
+html:root .cc-finder #cc-search input:not(#cc-none):not(#cc-none-2) { height: 56px; border-top: var(--cc-line); font-size: var(--cc-l); padding-inline: calc(var(--cc-fd-in) + (var(--cc-space-xl) + var(--cc-space-xs))) calc(var(--cc-fd-in) + (var(--cc-space-xxl) + var(--cc-space-s))); }
+html:root .cc-finder #cc-search .cc-search-mark:not(#cc-none):not(#cc-none-2) { left: var(--cc-fd-in); top: 28px; width: 16px; height: 16px; }
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2) { right: calc(var(--cc-fd-in) - 8px); top: 28px; }
+html:root .cc-finder-body > * { width: auto; }
+:root .cc-finder .cc-ask-log { max-width: 800px; }
+:root .cc-finder .cc-ask-form { max-width: 800px; }
+html:root .cc-finder .cc-results a:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: 100%; padding-block: var(--cc-space-l); }
+@media (min-width: 721px) {
+  html:root .cc-finder .cc-results .cc-result:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--cc-space-xl); align-items: baseline; padding-right: calc(var(--cc-space-xxl) + var(--cc-space-s)); box-sizing: border-box; }
+}
+@media (max-width: 720px) {
+  html:root .cc-finder #cc-search :is(.cc-search-mark, .cc-search-clear):not(#cc-none):not(#cc-none-2) { top: 28px; }
+}
+.cc-finder .cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none):not(#cc-none-2) { font-weight: var(--cc-heading-weight); }
+.cc-fd-ph-t { font-weight: inherit; }
+.cc-fd-ph .cc-status { border-radius: var(--cc-radius-pill); height: 24px; line-height: var(--cc-space-xl); padding-block: 0; align-self: center; }
+html:root .cc-finder { inset: 0 auto 0 0; width: min(80vw, 720px); overflow: hidden; border-right: var(--cc-line); opacity: 1; translate: -100% 0; transition: translate var(--cc-overlay-out, .2s ease-in), visibility 0s linear .2s; }
+htmlhtml:root.cc-findering .cc-finder { translate: 0 0; transition: translate var(--cc-overlay-in, .3s ease-out), visibility 0s; }
+.cc-fd-scrim { position: fixed; inset: 0; z-index: 59; background: var(--cc-overlay); opacity: 0; visibility: hidden; transition: opacity var(--cc-overlay-out, .2s ease-in), visibility 0s linear .2s; }
+.cc-findering .cc-fd-scrim { opacity: 1; visibility: visible; transition: opacity var(--cc-overlay-in, .3s ease-out), visibility 0s; }
+:root .cc-fd-ph { flex: none; display: block; }
+@media (max-width: 720px) {
+  html:root .cc-finder { width: 100%; border: 0; }
+  :root .cc-finder { --cc-fd-pad: 12px !important; }
+  .cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none) { font-size: calc(var(--cc-xl) * 1.44); line-height: var(--cc-space-xxl); }
+  :root .cc-finder #cc-search:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin-top: calc(var(--cc-space-l) + var(--cc-space-xs)); }
+}
+.cc-finder .cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)) > .cc-fd-ph-t:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { font-weight: var(--cc-heading-weight) !important; }
+/* One way out: the title and a cross */
+:root .cc-fd-ph:not(#cc-none) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-l); padding: var(--cc-space-xl) var(--cc-fd-in) 0; }
+.cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none) { flex: 1 1 auto; min-width: 0; }
+:root .cc-fd-ph .cc-finder-x:not(#cc-none):not(#cc-none-2) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; padding: 0; border: var(--cc-line); }
+:root .cc-fd-ph .cc-finder-x svg:not(#cc-none) { display: inline !important; }
+@media (max-width: 720px) {
+  :root .cc-fd-ph:not(#cc-none) { padding-top: var(--cc-space-m); }
+}
+@media (max-width: 720px) {
+  :root .cc-finder .cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none):not(#cc-none-2) { font-size: calc(var(--cc-xl) * 1.2); line-height: var(--cc-space-xxl); gap: var(--cc-space-s); }
+  :root .cc-fd-ph:not(#cc-none) { gap: var(--cc-space-s); }
+}
+/* What clears the field is a word */
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { right: calc(var(--cc-fd-in) - 8px); width: auto; height: 32px; min-height: 0; padding: 0 var(--cc-space-s); border-radius: var(--cc-radius-s); color: var(--cc-text); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):hover { background: var(--cc-hover-fill); }
+html:root .cc-finder #cc-search input:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-right: calc(var(--cc-fd-in) + (var(--cc-space-xxl) + var(--cc-space-xl))); }
+html:root .cc-finder #cc-search:not(:focus-within) .cc-search-clear:not([hidden]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: inline-flex; }
+/* Nothing found and asking about it: one row, one thing to do */
+html:root .cc-finder .cc-results a.cc-fd-none .cc-result:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.cc-finder .cc-fd-none .cc-ask-row-q:not(#cc-none) { overflow-wrap: anywhere; white-space: normal; }
+/* The start: the Status page's cards, and the questions as rows, their lines edge to edge as the results' */
+.cc-fd-go { display: grid; gap: var(--cc-space-m); }
+.cc-fd-m { box-sizing: border-box; display: flex; align-items: center; height: 40px; border-radius: var(--cc-radius-s); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.cc-finder-try .cc-fd-ask-t:not(#cc-none):not(#cc-none-2) { margin: 0; line-height: var(--cc-space-xxl); }
+.cc-fd-qs { margin-inline: calc(-1 * var(--cc-fd-in)); border-top: var(--cc-line); }
+.cc-finder .cc-fd-qs .cc-fd-try:not(#cc-none):not(#cc-none-2) { position: relative; display: flex; align-items: center; gap: var(--cc-space-m); width: 100%; margin: 0; padding: calc(var(--cc-space-m) + var(--cc-space-xxs)) calc(var(--cc-fd-in) + var(--cc-space-xxl)) calc(var(--cc-space-m) + var(--cc-space-xxs)) var(--cc-fd-in); border: 0; border-bottom: var(--cc-line); border-radius: 0; background: none; color: var(--cc-text); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); text-align: left; cursor: pointer; }
+.cc-finder .cc-fd-qs .cc-fd-try:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-hover-fill); }
+.cc-fd-ic { flex: none; display: flex; color: var(--cc-muted); }
+.cc-finder .cc-fd-ic svg:not(#cc-none):not(#cc-none-2) { display: block !important; width: 16px; height: 16px; }
+@media (max-width: 720px) {
+  .cc-fd-go { gap: var(--cc-space-s); }
+  .cc-fd-m { height: 32px; font-size: var(--cc-xs); }
+}
+/* Only the results scroll: the filters stand still above them, nothing passes behind */
+:root .cc-finder.is-typing #cc-search .cc-search-flyout:not([hidden]):not(#cc-none):not(#cc-none-2) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+:root .cc-finder #cc-search .cc-search-flyout > .cc-chips:not(#cc-none):not(#cc-none-2) { position: static; flex: none; }
+:root .cc-finder #cc-search .cc-results:not([hidden]):not(#cc-none):not(#cc-none-2) { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+/* What to search in: one choice of three, the control center's segmented control */
+.cc-fd-seg { flex: none; display: flex; padding: var(--cc-space-m) var(--cc-fd-in); border-bottom: var(--cc-line); }
+.cc-fd-seg [data-v] .cc-count { margin-left: var(--cc-space-s); }
+@media (max-width: 720px) {
+  .cc-fd-seg > * { flex: 1 1 auto; display: flex; }
+  .cc-fd-seg [data-v] { flex: 1 1 auto; justify-content: center; }
+}
+/* Two places to go, the two the results hold */
+.cc-finder-try .cc-fd-browse:not(#cc-none):not(#cc-none-2) { margin: calc(-1 * var(--cc-space-s)) 0 var(--cc-space-s); line-height: var(--cc-space-xxl); }
+.cc-fd-go { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The rows are table rows: the words at the tables' size, their arrow, their hover */
+:root .cc-finder #cc-search .cc-search-flyout:not(#cc-none):not(#cc-none-2) { gap: 0; }
+.cc-fd-seg > * { flex: 1 1 auto; display: flex; }
+.cc-fd-seg [data-v] { flex: 1 1 0; justify-content: center; }
+@media (max-width: 720px) {
+  .cc-fd-seg [data-v] { flex: 1 1 auto; }
+}
+:root .cc-finder .cc-results .cc-result-kind:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.cc-finder .cc-fd-row-go:not(#cc-none):not(#cc-none-2) { position: absolute; top: 0; bottom: 0; right: calc(var(--cc-fd-in) - 8px); height: auto; display: flex; align-items: center; }
+.cc-finder .cc-fd-row-go > .cc-btn:not(#cc-none):not(#cc-none-2) { flex: none; }
+.cc-finder :is(.cc-results > a, .cc-fd-try):is(:hover, :focus-visible) .cc-fd-row-go > .cc-btn:not(#cc-none):not(#cc-none-2) { color: var(--cc-text); }
+html:root .cc-finder .cc-results a:not(.cc-fd-none):not(#cc-none):not(#cc-none-2):not(#cc-none-3) > .cc-result { padding-right: calc(var(--cc-space-xxl) + var(--cc-space-s)) !important; }
+.cc-fd-seg[hidden] { display: none; }
+.cc-finder .cc-fd-qs .cc-fd-try:not(#cc-none):not(#cc-none-2) { padding-right: calc(var(--cc-fd-in) + (var(--cc-space-xxl) + var(--cc-space-s))); }
+.cc-fd-seg [data-v][hidden] { display: none !important; }
+@media (max-width: 720px) {
+  .cc-fd-seg { overflow-x: auto; scrollbar-width: none; }
+  .cc-fd-seg > * { min-width: max-content; }
+}
+/* Browse: the control center's own buttons, one for each kind of thing the search finds */
+.cc-finder .cc-fd-go:not(#cc-none) { gap: var(--cc-space-s); margin-bottom: 0; }
+.cc-finder .cc-fd-go > .cc-btn:not(#cc-none):not(#cc-none-2) { flex: 1 1 auto; box-sizing: border-box; min-height: 40px; padding: 0 var(--cc-space-m); color: var(--cc-text); text-decoration: none; }
+.cc-finder .cc-fd-go > .cc-btn > span:has(> .cc-fd-t):not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; gap: var(--cc-space-s); width: 100%; min-width: 0; }
+.cc-finder .cc-fd-go .cc-fd-t { flex: 1 1 auto; white-space: nowrap; }
+.cc-finder .cc-fd-go .cc-link-go:not(#cc-none):not(#cc-none-2) { display: none !important; }
+.cc-finder .cc-fd-go > .cc-btn::after, .cc-finder .cc-fd-go > .cc-btn::before { content: none !important; }
+@media (max-width: 720px) {
+  .cc-finder .cc-fd-go:not(#cc-none) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* One field, in one place, for names, questions and what follows; under it the latest answer alone */
+.cc-finder .cc-fd-off:not(#cc-none):not(#cc-none-2) { display: none; }
+.cc-finder .cc-ask-log > .cc-ask-q.cc-fd-q1:not(#cc-none):not(#cc-none-2) { margin-top: 0; }
+.cc-finder .cc-ask-log > .cc-ask-a + .cc-ask-q:not(.cc-fd-q1):not(#cc-none):not(#cc-none-2) { margin-top: calc(var(--cc-space-xxl) * 2 + var(--cc-space-l)); }
+/* Browse: two by two at every width */
+.cc-finder .cc-fd-go:not(#cc-none) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The field's own button: Enter for whoever has none, the same place for a name and a question */
+html:root .cc-finder #cc-search .cc-fd-send:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { position: absolute; right: var(--cc-fd-in); top: 28px; translate: 0 -50%; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; }
+.cc-finder #cc-search .cc-fd-send[hidden]:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: none !important; }
+.cc-finder #cc-search .cc-fd-send svg:not(#cc-none) { display: block; width: 16px; height: 16px; }
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { right: calc(var(--cc-fd-in) + 48px); }
+html:root .cc-finder #cc-search input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding-right: calc(var(--cc-fd-in) + (var(--cc-space-xxl) * 3 + var(--cc-space-l))); }
+.cc-finder .cc-ask-enter:not(#cc-none):not(#cc-none-2) { display: none !important; }
+/* The field is the control center's own input, 40px with its border, ground and focus ring; its buttons sit inside it */
+html:root .cc-finder #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { flex: none; width: auto; height: 40px; margin: 0 var(--cc-fd-in) var(--cc-space-xl); padding: var(--cc-space-s) var(--cc-space-m) var(--cc-space-s) calc(var(--cc-space-xxl) + var(--cc-space-s)); border: var(--cc-line-width, 1px) solid var(--cc-border); border-radius: var(--cc-radius-s); background: var(--cc-tint); color: var(--cc-text); font-size: var(--cc-s); }
+html:root .cc-finder.has-text #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { padding-right: calc(var(--cc-space-xxl) * 2); }
+html:root .cc-finder.can-ask #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { padding-right: calc(var(--cc-space-xxl) * 3 + var(--cc-space-l)); }
+html:root .cc-finder #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):hover { border-color: var(--cc-border-hover); }
+html:root .cc-finder #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):focus { border-color: var(--cc-text); outline: 2px solid color-mix(in srgb, var(--cc-text) 30%, transparent); outline-offset: 0; background: var(--cc-bg); }
+html:root .cc-finder #cc-search .cc-search-mark:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { left: calc(var(--cc-fd-in) + 12px); top: 20px; }
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { right: calc(var(--cc-fd-in) + 4px); top: 20px; }
+html:root .cc-finder.can-ask #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { right: calc(var(--cc-fd-in) + 48px); }
+html:root .cc-finder #cc-search .cc-fd-send:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { right: calc(var(--cc-fd-in) + 4px); top: 20px; width: 32px; height: 32px; border-radius: var(--cc-space-xs); }
+html:root .cc-finder .cc-finder-body:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6), html:root .cc-finder.is-typing #cc-search .cc-search-flyout:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { border-top: var(--cc-line); }
+@media (max-width: 720px) {
+  html:root .cc-finder #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { margin-bottom: var(--cc-space-l); font-size: var(--cc-l); }
+}
+/* No row to ask: the title says it and the field's button sends it. Its row stays for the keys, unseen */
+html:root .cc-finder .cc-results a.cc-ask-row:not(.cc-ask-sugg):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { display: none; }
+.cc-finder .cc-fd-say:not(#cc-none) { order: 3; margin: 0; padding: var(--cc-space-xl) var(--cc-fd-in); border-top: var(--cc-line); color: var(--cc-muted); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.cc-finder .cc-fd-say[hidden]:not(#cc-none):not(#cc-none-2) { display: none; }
+html:root .cc-finder:has(.cc-fd-say:not([hidden])) #cc-search .cc-search-flyout:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { display: none !important; }
+/* A result's name leads it; a token's as the Tokens page writes it, code first and Figma under it */
+:root .cc-finder .cc-results .cc-fd-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { font-weight: var(--cc-heading-weight); color: var(--cc-text); overflow-wrap: anywhere; }
+.cc-finder .cc-fd-code { display: block; font-family: var(--cc-font-mono); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.cc-finder .cc-fd-figma { display: block; font-family: var(--cc-font-mono); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); color: var(--cc-muted); }
+.cc-finder .cc-results .cc-fd-sugg-h:not(#cc-none) { padding: var(--cc-space-xxl) var(--cc-fd-in) var(--cc-space-m); border-bottom: var(--cc-line); font-family: var(--cc-font-mono); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); letter-spacing: .08em; text-transform: uppercase; color: var(--cc-muted); }
+html:root .cc-finder.one-kind:not(.can-ask) .cc-results :is(.cc-ask-sugg, .cc-fd-sugg-h):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { display: none; }
+/* The title shrinks with the scroll, to the size a page's title keeps */
+:root .cc-finder > .cc-fd-ph:not(#cc-none):not(#cc-none-2) { padding-top: calc(var(--cc-space-xl) - var(--cc-space-m) * var(--cc-fd-k, 0)); }
+.cc-finder .cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { height: calc(48px - 8px * var(--cc-fd-k, 0)); display: flex; align-items: center; }
+.cc-finder .cc-fd-ph-t { display: inline-block; transform-origin: 0 50%; transform: scale(calc(1 - .375 * var(--cc-fd-k, 0))); }
+html:root .cc-finder #cc-search:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: none; }
+@media (max-width: 720px) {
+  :root .cc-finder > .cc-fd-ph:not(#cc-none):not(#cc-none-2) { padding-top: calc(var(--cc-space-m) - var(--cc-space-xs) * var(--cc-fd-k, 0)); }
+  .cc-finder .cc-fd-ph h2:where(:not(.pg-preview *, .pg-frame *)):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { height: 40px; }
+  .cc-finder .cc-fd-ph-t { transform: scale(calc(1 - .2 * var(--cc-fd-k, 0))); }
+}
+/* Clear: a button of its own at the field's end, outlined, beside the filled one that sends */
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7) { left: auto; right: calc(var(--cc-fd-in) + 4px); top: 20px; width: 32px; min-width: 0; height: 32px; margin: 0; padding: 0; box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-radius-s); align-items: center; justify-content: center; color: var(--cc-text); background: none; }
+html:root .cc-finder.can-ask #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7) { right: calc(var(--cc-fd-in) + 84px); }
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7):is(:hover, :focus-visible) { background: var(--cc-hover-fill); }
+html:root .cc-finder #cc-search .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7) > svg { display: block; flex: none; }
+html:root .cc-finder.has-text #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7) { padding-right: calc(var(--cc-space-xxl) + var(--cc-space-l)); }
+html:root .cc-finder.can-ask #cc-search > input.cc-input:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7) { padding-right: calc(var(--cc-space-xxl) * 3 + var(--cc-space-xl) + var(--cc-space-xs)); }
+/* The question stays in the field, so it is not said again over its answer */
+.cc-finder .cc-ask-q.cc-fd-q1:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: none; }
+/* Said once, in small print, under the questions */
+.cc-finder .cc-fd-priv:not(#cc-none):not(#cc-none-2) { margin: var(--cc-space-m) 0 0; color: var(--cc-muted); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-space-l); }
+/* What may be asked next is headed as the panel's other parts are */
+.cc-finder .cc-ask-mean:not(#cc-none):not(#cc-none-2) { margin-top: var(--cc-space-xxl); }
+.cc-finder .cc-ask-mean > p.cc-ask-key:not(#cc-none):not(#cc-none-2) { margin: 0 0 var(--cc-space-m); color: var(--cc-muted); font-family: var(--cc-font-mono); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); letter-spacing: .08em; text-transform: uppercase; }
+/* Ask: its mark and its word, so it is never taken for Clear */
+html:root .cc-finder #cc-search .cc-fd-send:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6):not(#cc-none-7):not([hidden]) { width: 72px; gap: calc(var(--cc-space-xs) + var(--cc-space-xxs)); padding: 0; border-radius: var(--cc-radius-s); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+/* The questions are examples: the title says so, and the button under them brings others */
+.cc-finder .cc-fd-any:not(#cc-none):not(#cc-none-2) { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); margin: var(--cc-space-xxl) 0 var(--cc-space-m); }
+.cc-finder .cc-fd-any > p:not(#cc-none):not(#cc-none-2) { margin: 0; color: var(--cc-muted); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.cc-finder .cc-fd-more:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--cc-space-xs) + var(--cc-space-xxs)); box-sizing: border-box; height: 32px; min-height: 0; margin: 0; padding: 0 calc(var(--cc-space-s) + var(--cc-space-xxs)); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.cc-finder .cc-fd-more:not(#cc-none):not(#cc-none-2) > svg { flex: none; display: block; width: 16px; height: 16px; transition: rotate .5s cubic-bezier(.3, 0, .1, 1); }
+@keyframes cc-fd-in { from { opacity: 0; translate: 0 6px; } }
+.cc-fd-qs.is-new .cc-fd-try :is(.cc-fd-ic, .cc-fd-t) { animation: cc-fd-in .28s ease-out backwards; }
+.cc-fd-qs.is-new .cc-fd-try:nth-child(2) > * { animation-delay: .05s !important; }
+.cc-fd-qs.is-new .cc-fd-try:nth-child(3) > * { animation-delay: .1s !important; }
+.cc-fd-qs.is-new .cc-fd-try:nth-child(4) > * { animation-delay: .15s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cc-fd-qs.is-new .cc-fd-try > *:not(#cc-none):not(#cc-none-2) { animation: none !important; }
+  .cc-finder .cc-fd-more:not(#cc-none):not(#cc-none-2) > svg { transition: none; }
+}
+/* Room for the questions while they are being found, and none kept when there are none */
+.cc-finder:not(.no-ideas) .cc-fd-qs { min-height: 196px; }
+.cc-finder.no-ideas :is(.cc-fd-any, .cc-fd-qs) { display: none !important; }
+.cc-finder .cc-fd-more[hidden]:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: none; }
+.cc-finder .cc-fd-any > .cc-fd-ask-t:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin: 0; }
+.cc-finder .cc-fd-more:not([hidden]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin: var(--cc-space-l) 0 0; align-self: flex-start; width: auto; }
+.cc-finder .cc-fd-more + .cc-fd-priv:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-top: var(--cc-space-l); }
+.cc-finder.no-ideas .cc-fd-more:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: none; }

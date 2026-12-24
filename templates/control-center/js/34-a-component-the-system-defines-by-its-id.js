@@ -111,16 +111,16 @@
     // Tokens, Icons), then what matches; the navigation stays as it is.
     // While the search is open the page holds still: its loops wait, its animations pause, nothing under it reacts to
     // the pointer, so the search has the whole attention.
-    var quiet = function (on) { document.documentElement.classList.toggle('cc-searching', !!on); };
+    var quiet = function () {};
     var fly = document.createElement('div'); fly.className = 'cc-search-flyout'; fly.hidden = true;
     // Components and tokens, never icons: the Iconography page shows them all at once (the owner's, 1 December 2026).
-    var KINDS = [['all', 'All'], ['components', 'Components'], ['tokens', 'Tokens']];
+    var KINDS = [['all', 'All'], ['components', 'Components'], ['tokens', 'Tokens'], ['rules', 'Rules'], ['decisions', 'Decisions']];
     // What to search in, as chips (the page's filters all are).
-    fly.innerHTML = '<span class="cc-chips" role="group" aria-label="Search in">' + KINDS.map(function (k) { return '<button type="button" class="cc-chip" data-v="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + '</button>'; }).join('') + '</span>';
+    fly.innerHTML = '<span class="cc-fd-seg">' + segHTML(KINDS.map(function (k) { return { v: k[0], label: k[1] }; }), 'Search in') + '</span>';
     var scope = 'all';
-    var kindOf = function (r) { return /^Component/.test(r.kind) ? 'components' : 'tokens'; };
-    var kindChips = Array.prototype.slice.call(fly.querySelectorAll('.cc-chip'));
-    kindChips.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === scope ? 'true' : 'false'); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); b.addEventListener('click', function () { scope = b.dataset.v; kindChips.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); search(); }); });
+    var kindOf = function (r) { return /^Component/.test(r.kind) ? 'components' : /^Rule/.test(r.kind) ? 'rules' : /^Decision/.test(r.kind) ? 'decisions' : 'tokens'; };
+    var kindChips = Array.prototype.slice.call(fly.querySelectorAll('.cc-fd-seg [data-v]'));
+    kindChips.forEach(function (b) { segSelect(b, b.dataset.v === scope); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); b.addEventListener('click', function () { scope = b.dataset.v; kindChips.forEach(function (x) { segSelect(x, x === b); }); search(); }); });
     var results = document.createElement('div'); results.className = 'cc-nav cc-results'; results.id = 'cc-results'; results.hidden = true; results.setAttribute('role', 'region'); results.setAttribute('aria-label', 'Search results');
     fly.appendChild(results); sMount.appendChild(fly);
     // Once the results scroll under the chips, the line every stuck bar has, across the flyout.
@@ -130,7 +130,7 @@
     var index = function () {
       if (INDEX) return INDEX;
       INDEX = [];
-      var add = function (kind, label, href, find, more) { INDEX.push({ kind: kind, label: label, href: href, find: find || null, hay: [label].concat(more || []).join(' ').toLowerCase() }); };   /* only components and tokens, each by its own name and values */
+      var add = function (kind, label, href, find, more) { INDEX.push({ kind: kind, code: more && /^--/.test(more[0] || '') ? (window.CC_TK ? CC_TK.name(more[0]) : more[0]) : '', label: label, href: href, find: find || null, hay: [label].concat(more || []).join(' ').toLowerCase() }); };   /* only components and tokens, each by its own name and values */
       var owned = {};   // tokens already listed under their component, not listed twice
       // The Tokens page's own name for each variable: a component's token list may shorten it (…/icon for …/icon/color).
       var fullName = {}; (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { if (t.var && t.figma) fullName[t.var] = t.figma; });
@@ -151,7 +151,9 @@
       (typeof ALL_TOKENS !== 'undefined' ? ALL_TOKENS : []).forEach(function (t) { var name = t.figma || t.var; if (!name || owned[name]) return; add(KIND[t.type] || 'Token', name, '#tokens?token=' + encodeURIComponent(name).replace(/%2F/g, '/'), null, [t.var, t.figma, window.CC_TK && t.var ? CC_TK.name(t.var) : '']); });   // by its code name or its Figma name alike (the owner's, 6 December 2026)
       [['durations', 'Duration'], ['easings', 'Easing']].forEach(function (k) { ((DATA.motion || {})[k[0]] || []).forEach(function (t) { add(k[1], t.figma || t.var, '#motion', t.figma, [t.var, t.value]); }); });
       (TOKENS.typography || []).forEach(function (t) { add('Type style', t.scale, '#tokens', null, ['size', 'weight', 'lh', 'family'].map(function (k) { return t[k] ? [t[k].figma, t[k].var, t[k].value].join(' ') : ''; })); });
-      (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); });
+      (TOKENS.iconStrokes || []).forEach(function (t) { add('Icon stroke', t.figma, '#iconography', t.figma, [t.var, t.value]); }); 
+      // A rule and a decision are found by their words too, and open their own card.
+      (RULE_ROWS ? RULE_ROWS() : []).forEach(function (r) { add('Rule', r.says, '#rules?panel=' + encodeURIComponent(r.key), null, [r.area]); }); (DATA.decisions || []).forEach(function (d) { add('Decision' + (d.component ? ' about ' + d.component : ''), d.title || d.what, '#history?panel=dec:' + encodeURIComponent(d.key), null, [d.component, d.by]); });
       return INDEX;
     };
     var pending = null;
@@ -184,12 +186,12 @@
       var hits = index().filter(function (r) { return words.every(function (w) { return r.hay.indexOf(w) >= 0; }); }), per = { all: hits.length };
       hits.forEach(function (r) { var k = kindOf(r); per[k] = (per[k] || 0) + 1; });
       kindChips.forEach(function (b) { var had = b.querySelector('.cc-count'); if (had) had.remove(); b.insertAdjacentHTML('beforeend', countHTML(per[b.dataset.v] || 0)); });
-      found = hits.filter(function (r) { return scope === 'all' || kindOf(r) === scope; })
+      if (scope !== 'all' && !per[scope]) { scope = 'all'; kindChips.forEach(function (x) { segSelect(x, x.dataset.v === 'all'); }); } found = hits.filter(function (r) { return scope === 'all' || kindOf(r) === scope; })
         // The closest names first; at the same closeness the components before the tokens, so a component is never
         // lost among another's tokens, then as the system lists them.
-        .map(function (r, i) { var l = r.label.toLowerCase(); return { r: r, i: i, p: l === words.join(' ') ? 0 : l.indexOf(words[0]) === 0 ? 1 : l.indexOf(words[0]) >= 0 ? 2 : 3, t: kindOf(r) === 'components' ? 0 : 1 }; })
+        .map(function (r, i) { var l = r.label.toLowerCase(); return { r: r, i: i, p: l === words.join(' ') ? 0 : l.indexOf(words[0]) === 0 ? 1 : l.indexOf(words[0]) >= 0 ? 2 : 3, t: ['components', 'tokens', 'rules', 'decisions'].indexOf(kindOf(r)) }; })
         .sort(function (a, b) { return a.p - b.p || a.t - b.t || a.i - b.i; }).map(function (x) { return x.r; }).slice(0, 60);
-      results.innerHTML = found.length ? found.map(function (r, n) { return '<a href="' + esc(r.href) + '" data-n="' + n + '"><span class="cc-result"><span>' + esc(r.label) + '</span><span class="cc-result-kind">' + esc(r.kind) + '</span></span></a>'; }).join('')
+      results.innerHTML = found.length ? found.map(function (r, n) { return '<a href="' + esc(r.href) + '" data-n="' + n + '"><span class="cc-result"><span class="cc-fd-name">' + (r.code ? '<span class="cc-fd-code">' + esc(r.code) + '</span><span class="cc-fd-figma">' + esc(r.label) + '</span>' : esc(r.label)) + '</span><span class="cc-result-kind">' + esc(r.kind) + '</span></span></a>'; }).join('')
         : '<div class="cc-empty" role="status">' + emptyHTML('search', 'Nothing matches ' + q.value.trim(), 'Check the spelling, or try part of the name.') + '</div>';
     };
     results.addEventListener('click', function (e) { var a = e.target.closest('a[data-n]'); if (!a) return; e.preventDefault(); go(found[+a.dataset.n]); });
@@ -201,20 +203,6 @@
     q.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { q.value = ''; search(); qClearShow(); }
       if (e.key === 'Enter' && found.length) { e.preventDefault(); go(found[0]); }
-    });
-    // A key opens the search from any page: "/" as documentation sites have it, and Ctrl+K (Cmd+K on a Mac) as
-    // applications do. Somebody looking for a component should not have to find the field with the pointer first.
-    // Never while a field is being typed in, so a "/" in a search of its own stays a "/", and never over a browser
-    // shortcut of its own (Alt, or Shift with anything).
-    var typing = function (el) { return !!el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName)); };
-    document.addEventListener('keydown', function (e) {
-      if (e.altKey || e.shiftKey || e.defaultPrevented) return;
-      var meta = e.metaKey || e.ctrlKey;
-      if (!((e.key === '/' && !meta) || (meta && (e.key === 'k' || e.key === 'K')))) return;
-      if (typing(document.activeElement)) return;
-      e.preventDefault();
-      q.focus(); q.select();
-      if (q.value.trim()) search();
     });
   }
 
@@ -511,9 +499,13 @@
       window.removeEventListener('scroll', jump, { passive: true });
     }); });
   }
+  // A page opened by a link starts at its top. A link and Back fire the same events here, so the kind of navigation is
+  // kept where the browser tells it.
+  var LINKED = false;
+  if (window.navigation) navigation.addEventListener('navigate', function (e) { if (e.navigationType === 'push') LINKED = true; else if (e.navigationType === 'traverse') LINKED = false; });
   window.addEventListener('popstate', function () {
     var at = location.hash || '#', y = SCROLL[at];
-    if (!(y > 0)) return;
+    if (!(y > 0) || LINKED) return;
     backTo = y;
     // Browsers differ on whether popstate or hashchange comes first, so the scroll is put back from here too, once
     // the page the address asks for is the one shown.
@@ -737,6 +729,7 @@
       var fit = drawAt(s, el, box); fit();
       return { el: el, fit: fit };
     },
+    foundRules: function () { return RULE_ROWS ? RULE_ROWS() : []; },   // the rules the search finds
     openPanel: function (o) {
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: o.crumbs || [], purpose: o.purpose, title: o.title || '', sub: o.sub || '', body: o.body || '' });

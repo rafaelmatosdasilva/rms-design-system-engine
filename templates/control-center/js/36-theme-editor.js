@@ -26,11 +26,11 @@
   // Create new theme… in the Theme choice, last, under a line: one row, no unfolding, that closes the list and opens the
   // side panel, start(trigger) (the owner's, 7 December 2026). With the editor off (Coming soon) the panel says what is
   // coming; themes live in the Theme choice only, not in the menu.
-  function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = 'Create new theme…'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
+  function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = EDITOR.enabled === true ? 'Create new theme…' : 'Manage themes'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
   function newThemeList(choice, start) {
     var esc = CC.esc, list = choice.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
     var o = list.querySelector('.cc-dd-option[data-v="__ts-new"]');
-    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
+    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); var pg = EDITOR.enabled !== true && document.querySelector('#cc-nav a[href="#themes"] svg, .cc-sidebar a[href="#themes"] svg'); o.innerHTML = (pg ? pg.outerHTML : PLUS_ICON) + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
     if (list._tsStarts) return; list._tsStarts = true;
     // Create new theme…, by the pointer or by Enter, closes the list and opens the panel.
     var trigOf = function () { return list.parentElement.querySelector('.cc-select-trigger'); };
@@ -53,9 +53,8 @@
   }
   if (EDITOR.enabled !== true) {   // Coming soon: on only where the page's data turns it on (the demo)
     var SOON = CC.brandChoice; if (!SOON) return;
-    // Create new theme… opens the side panel a token's Edit value opens in, the Themes Coming soon inside it (the
-    // owner's, 7 December 2026); the native list's the same.
-    var toThemes = function (from) { if (CC.openPanel && CC.themesSoon) CC.openPanel({ id: 'cc-new-theme-panel', purpose: 'Theme', title: 'Create new theme', crumbs: ['Themes'], from: from, body: '<div class="cc-ts-soon">' + CC.themesSoon() + '</div>' }); };
+    // Manage themes goes to the Themes page and never becomes the theme chosen (the owner's, 24 December 2026).
+    var toThemes = function () { location.hash = '#themes'; };
     newThemeOption(SOON.select); SOON.refresh(); newThemeList(SOON, toThemes);
     var was = SOON.select.value;   // chosen by the native list (no script list): the choice before stays, the page opens
     SOON.select.addEventListener('change', function (e) { if (SOON.select.value !== '__ts-new') { was = SOON.select.value; return; } e.stopImmediatePropagation(); SOON.select.value = was; SOON.sync(); toThemes(SOON.select.parentElement.querySelector('.cc-select-trigger')); }, true);

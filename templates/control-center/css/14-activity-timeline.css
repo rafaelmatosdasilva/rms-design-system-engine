@@ -1,0 +1,298 @@
+/* Activity as a timeline: a row a component, its changes along the days, and the tags, table cells and panels that share its marks (js/06-b-timeline.js). */
+:root { --cc-line-m: 1.25rem; --cc-line-l: 2.5rem; --cc-line-xl: 3rem; }   /* the line heights a row of this height needs */
+.tl-bar { display: flex; align-items: center; gap: var(--cc-space-l); }
+.tl { --tl-late: var(--cc-negative); color: var(--cc-text); font-size: var(--cc-s); }
+.tl[hidden] { display: none; }
+.tl p:where(:not(.pg-preview *, .pg-frame *)) { margin: 0; }
+.tl-find { flex: 0 1 15rem; min-width: 11rem; }
+.tl-period { font-variant-numeric: tabular-nums; color: var(--cc-text-2); white-space: nowrap; }
+.tl :is(button, a, input):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 1px; z-index: 6; }
+.tl-chart { position: relative; }
+.tl-head, .tl-row { display: grid; grid-template-columns: var(--tl-name) minmax(0, 1fr); border-bottom: var(--cc-line); }
+.tl-head { background: var(--cc-bg); position: sticky; top: var(--tl-top, 0px); z-index: 8; }
+.pg-cards[hidden] { display: none !important; }
+.tl-name { padding: calc(var(--cc-space-xs) + var(--cc-space-xxs)) var(--tl-pad) calc(var(--cc-space-xs) + var(--cc-space-xxs)) 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--cc-line-m); align-self: start; }
+.tl-row > .tl-name { padding: calc(var(--cc-space-xs) + var(--cc-space-xxs)) var(--tl-pad) calc(var(--cc-space-xs) + var(--cc-space-xxs)) 0; }
+.tl-name a { color: inherit; text-decoration: none; }
+.tl-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tl-name--head { align-self: end; font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--cc-muted); }
+.tl-track { position: relative; }
+.tl-axis { position: relative; height: 22px; font-size: var(--cc-xs); color: var(--cc-muted); }
+.tl-grp { position: absolute; top: 4px; font-weight: var(--cc-heading-weight); color: var(--cc-text); white-space: nowrap; }
+.tl-col { position: absolute; top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-today { position: absolute; top: 1px; transform: translateX(-50%); background: var(--cc-text); color: var(--cc-bg); font-weight: var(--cc-heading-weight); border-radius: var(--cc-space-xs); padding: 0 calc(var(--cc-space-xs) + var(--cc-space-xxs)); line-height: var(--cc-line-m); z-index: 3; }
+.tl-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--cc-line-colour); opacity: .55; pointer-events: none; }
+.tl-line--today { opacity: 1; background: var(--cc-text); z-index: 1; }
+.tl-ahead { position: absolute; top: 0; bottom: 0; background: var(--cc-tint); pointer-events: none; }
+.tl-pt { position: absolute; margin: 0; font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); cursor: pointer; z-index: 2; text-align: left; overflow: hidden; white-space: nowrap; }
+.tl-say { display: block; }
+.tl-open { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.tl-pt { width: 24px; place-items: center; }
+.tl-out { position: absolute; z-index: 2; font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); margin-top: calc(var(--cc-space-xxs) + 1px); background: var(--cc-bg); border-radius: var(--cc-space-xs); color: var(--cc-text-2); white-space: nowrap; pointer-events: none; }
+.tl-none { position: absolute; left: 8px; line-height: var(--cc-line-l); font-size: var(--cc-xs); color: var(--cc-muted); }
+.tl-foot { padding: var(--cc-space-m) 0; min-height: 24px; }
+.tl-k { width: 26px; height: 12px; border-radius: var(--cc-space-xs); border-width: 1px; border-style: solid; border-color: var(--cc-border); display: inline-block; }
+@media (max-width: 720px) {
+  .tl-find { flex-basis: 100%; }
+  .tl-bar { flex-wrap: wrap; gap: var(--cc-space-s); }
+}
+.tl-row > .tl-name { text-overflow: clip; }
+@media (max-width: 720px) {
+  .tl-row > .tl-name a:not(#cc-none):not(#cc-none-2) { padding-inline: calc(var(--cc-space-xs) + var(--cc-space-xxs) + 1px); }
+}
+.tl-name--head { overflow: visible; padding-bottom: var(--cc-space-xs); }
+.tl-chart .tl-track { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tl-chart.is-panning, .tl-chart.is-panning * { cursor: grabbing !important; }
+.tl-chart { overscroll-behavior-x: contain; }
+/* Everything in time sits on layers that slide together: moving changes one value, nothing is drawn again */
+.tl-track, .tl-grid { overflow: clip; }
+.tl-lay { position: absolute; inset: 0; }
+.tl-grid { position: absolute; top: 0; bottom: 0; left: var(--tl-name); pointer-events: none; }
+.tl-head > .tl-track { background: var(--cc-bg); }
+.tl-row { position: relative; }
+.tl-say, .tl-grp { display: inline-block; width: max-content; }
+.tl-pt { display: flex; align-items: center; }
+.tl-pt i { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-text); flex: none; }
+.tl-pt--flip { flex-direction: row-reverse; }
+.tl-say, .tl-out { display: inline-flex; }
+.tl-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-say { position: absolute; top: 0; padding: 0; line-height: var(--cc-line-m); background: var(--cc-bg); border-radius: var(--cc-space-xs); }
+.tl-pt:hover .tl-what { text-underline-offset: 3px; }
+.tl-pt:hover { background: none; }
+.tl-pt { margin-top: 0; }
+.tl-name > span { display: inline-block; padding: calc(var(--cc-space-xs) + var(--cc-space-xxs)) 0; }
+#history .tl-bar > .cc-chips:has(.cc-chip--menu[aria-expanded="true"]) { overflow: visible !important; }
+.tl-chart .tl-row, .tl-chart .tl-row .tl-track { cursor: pointer; }
+.tl-row:hover { background: var(--cc-hover-fill); }
+.tl-row:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
+/* Each change a pill with its source's mark: filled where something is new, outlined where it changed */
+.tl-pt { box-sizing: border-box; color: var(--cc-text); }
+.tl-pt--new, .tl-pt--new:hover { border-color: var(--cc-text); color: var(--cc-bg); }
+.tl-pt:not(.tl-pt--new):not(.tl-pt--in):hover { border-color: var(--cc-text); }
+.tl-pt:hover .tl-what { text-decoration: none; }
+.tl-ic { flex: none; }
+.tl-pt--in { position: static; display: inline-flex; width: auto; cursor: default; }
+.tl-pt--new.tl-pt--in, .cc-il-line .tl-pt--new { color: var(--cc-bg) !important; }
+/* The size, corners, line and text of the control center's own small button, the one the names beside them are */
+.tl-pt { height: 32px; font-size: var(--cc-s); font-weight: var(--cc-text-weight); border-radius: var(--cc-radius-s); gap: var(--cc-space-s); }
+.tl-pt--in { font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.tl-pt--new, .tl-pt--new:hover { background: var(--cc-text); }
+.tl-ic { width: 16px; height: 16px; }
+/* A colour a source, the control center's own and one purple for Figma, always with its mark and words. No outline: the colour is the
+   background, light where something changed, strong where it was created or released */
+.tl-pt { border: 0; line-height: var(--cc-space-xxl); padding: 0 calc(var(--cc-space-s) + var(--cc-space-xxs)) 0 var(--cc-space-s); background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 20%, transparent); --cc-tl-ground: linear-gradient(var(--cc-tl-bg), var(--cc-tl-bg)), var(--cc-bg); }
+.tl-pt--flip { padding: 0 var(--cc-space-s) 0 calc(var(--cc-space-s) + var(--cc-space-xxs)); }
+.tl-pt--figma { --cc-tl-k: light-dark(#5121c8, #9258fb); }
+.tl-pt--code { --cc-tl-k: var(--cc-positive); }
+.tl-pt--contracts { --cc-tl-k: var(--cc-danger); }
+.tl-pt--intent { --cc-tl-k: var(--cc-status-grey); }
+.tl-pt--decisions { --cc-tl-k: var(--cc-warning); }
+.tl-pt .tl-ic, .tl-src .tl-ic { color: color-mix(in srgb, var(--cc-tl-k) 75%, var(--cc-text)); }
+.tl-pt--new:not(#cc-none), .tl-pt--new:not(#cc-none):hover { color: var(--cc-text) !important; background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 52%, transparent); }
+.tl-pt--new .tl-ic { color: inherit; }
+.tl-pt:not(.tl-pt--new):not(.tl-pt--in):hover { background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 34%, transparent); }
+/* The lines run the page's whole width, as the filters' own does */
+.tl-chart { border-top: 0; }
+.tl-head, .tl-row { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }
+.tl-pt--intent { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); }
+.tl-src { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--cc-radius-s); --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 20%, transparent); background: var(--cc-tl-tint); }
+.tl-src.tl-pt--intent { --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); background: var(--cc-tl-tint); }
+.cc-dd-option:has(> .tl-src) { gap: calc(var(--cc-space-s) + var(--cc-space-xxs)); }
+.cc-dd-option > .tl-src + span { margin-right: auto; }
+/* Nothing between the filters and the timeline: its head sits on their line */
+.cc-todo-head:has(+ .tl:not([hidden])) { margin-bottom: 0; }
+.tl-head { border-top: 0; }
+/* An item's whole history, in its panel: a line down through the changes */
+.tl-story { list-style: none; margin: var(--cc-space-m) 0 0; padding: 0; font-size: var(--cc-s); line-height: var(--cc-line-m); }
+.tl-story > li { display: grid; grid-template-columns: 56px 32px minmax(0, 1fr); column-gap: var(--cc-space-m); margin: 0; padding: 0; }
+.tl-story > li::before, .tl-story > li::marker { content: none; }
+.tl-step-day { padding-top: calc(var(--cc-space-xs) + var(--cc-space-xxs)); text-align: right; color: var(--cc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-step-mark { display: flex; flex-direction: column; align-items: center; }
+.tl-step:not(:last-child) > .tl-step-mark::after { content: ''; flex: 1; width: 2px; min-height: 16px; background: var(--cc-a4); }
+.tl-src--big { width: 32px; height: 32px; }
+.tl-src.tl-src--new { --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 52%, transparent); background: var(--cc-tl-tint); }
+.tl-src--new .tl-ic { color: var(--cc-text); }
+.tl-step-body { padding: calc(var(--cc-space-xs) + var(--cc-space-xxs)) 0 calc(var(--cc-space-l) + var(--cc-space-xs)); min-width: 0; overflow-wrap: anywhere; }
+.tl-step-body > strong { font-weight: var(--cc-heading-weight); }
+.tl-step-body p:where(:not(.pg-preview *, .pg-frame *)) { margin: 2px 0 0; }
+.tl-step-by { color: var(--cc-muted); }
+.tl-step--now .tl-step-day { padding: 0; color: var(--cc-text); font-weight: var(--cc-heading-weight); }
+.tl-step--now i { flex: none; width: 10px; height: 10px; margin: calc(var(--cc-space-xs) + 1px) 0; border-radius: 50%; background: var(--cc-text); }
+.tl-gap { align-items: stretch; }
+.tl-gap-line { justify-self: center; width: 2px; background: var(--cc-a4); }
+.tl-gap > :last-child { align-self: center; color: var(--cc-muted); }
+/* What was done leads each step; what changed and who follow it, quieter */
+.tl-story:not(#cc-none) .tl-step-body { padding: calc(var(--cc-space-xxs) + 1px) 0 var(--cc-space-xl); }
+.tl-story:not(#cc-none) .tl-step-body > strong { display: block; font-size: var(--cc-l); line-height: var(--cc-space-xl); font-weight: var(--cc-heading-weight); color: var(--cc-text); }
+.tl-story:not(#cc-none) .tl-step-body p:where(:not(.pg-preview *, .pg-frame *)) { font-size: var(--cc-s); line-height: var(--cc-line-m); color: var(--cc-text-2); margin: var(--cc-space-xs) 0 0; }
+.tl-story:not(#cc-none) .tl-step-body p:where(:not(.pg-preview *, .pg-frame *)).tl-step-by, .tl-story:not(#cc-none) .tl-step-day, .tl-story:not(#cc-none) .tl-gap > :last-child { color: var(--cc-muted); }
+.tl-story:not(#cc-none) .tl-step--now .tl-step-day { color: var(--cc-text); }
+.tl-story .tl-step-by, .tl-story .tl-step:not(.tl-step--now) .tl-step-day, .tl-story .tl-gap > :last-child { color: var(--cc-muted) !important; }
+.tl-story .tl-step-body { padding: 0 0 var(--cc-space-xl) !important; }
+.tl-story .tl-step-body > strong { font-size: var(--cc-l) !important; line-height: var(--cc-space-xl) !important; font-weight: var(--cc-heading-weight) !important; }
+.tl-story .tl-step-body { padding-top: var(--cc-space-xs) !important; }
+/* Every line as thin as the control center's own: today is told by its strength, not by its width */
+.tl-line--today { width: var(--cc-line-width, 1px); margin-left: 0; }
+.tl-story .tl-step-mark::after, .tl-story .tl-gap-line { width: var(--cc-line-width, 1px) !important; margin-left: 1px; }
+/* The lanes run to the page's edge on the right, as the lines do */
+.tl-head, .tl-row { padding-right: 0; }
+.tl-grid { right: calc(-1 * var(--cc-main-pad, 0px)); }
+.tl--one { padding-top: var(--cc-space-l); }
+.tl--one .tl-story { margin-top: 0; }
+/* Where the lanes begin: what is cut there is cut by a line, from the dates down to the last row. It never comes and goes while moving */
+.tl-chart::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--tl-name); width: var(--cc-line-width, 1px); background: var(--cc-line-colour); z-index: 9; pointer-events: none; }
+/* Scale and today, three ways */
+.tl-ctls { display: inline-flex; gap: 2px; }
+.tl-ctl { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-xs); line-height: var(--cc-space-xl); cursor: pointer; }
+.tl-ctl--word { padding: 0 var(--cc-space-s); }
+.tl-ctl:hover { background: var(--cc-hover-fill); }
+.tl-ctl[aria-disabled=true] { opacity: .4; cursor: default; background: none; }
+.tl-ctl:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 1px; }
+.tl-float { position: fixed; bottom: 16px; right: var(--cc-main-pad, 16px); z-index: 9; width: max-content; display: flex; align-items: center; gap: var(--cc-space-xs); padding: var(--cc-space-xs); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius-l); }
+.tl-float[hidden] { display: none; }
+.tl-float .tl-ctls { align-items: center; }
+.tl-float .tl-ctl { min-width: 32px; height: 32px; font-size: var(--cc-s); }
+.tl-float i { width: 1px; height: 20px; background: var(--cc-line-colour); }
+.tl-ctl-say { min-width: 60px; text-align: center; font-size: var(--cc-s); color: var(--cc-muted); }
+.tl-line--day { opacity: .22; }
+/* The month stands 4px further from its days */
+.tl-head .tl-axis + .tl-axis { margin-top: var(--cc-space-xs); }
+.tl-head > .tl-track { min-height: calc(42px + 2 * var(--cc-space-m)); }
+.tl-head .tl-lay { top: calc(var(--cc-space-m) - 4px); }
+.tl-head > .tl-name--head { padding-bottom: calc(var(--cc-space-m) - 2px); }
+/* The table's own What, line under line */
+.tl-step-what { display: grid; gap: var(--cc-space-xs); margin-top: 2px; }
+.tl-step-what p:where(:not(.pg-preview *, .pg-frame *)) { margin: 0; }
+.tl-story .tl-step-what strong { font-weight: var(--cc-text-weight) !important; font-size: var(--cc-s) !important; }
+.tl-story .tl-step-what .pg-log-date { color: var(--cc-muted); }
+/* The grid goes on under the last row, down to the window's end, with room for the bar */
+.tl-chart { box-sizing: border-box; padding-bottom: calc(var(--cc-space-xxl) * 2 + var(--cc-space-l)); }
+.tl-chart > .tl-foot { position: relative; padding: var(--cc-space-l) 0 0; margin: 0; width: max-content; max-width: 100%; }
+.tl-chart > .tl-foot > button { background: var(--cc-bg); }
+/* One tag in the table and in the timeline: the control center's own status tag (.cc-status), with the source's colour and mark */
+.tl-pt.cc-status:not(#cc-none):not(#cc-none-2) { border-radius: var(--cc-radius-s); color: var(--cc-text); }
+.tl-pt--in.cc-status:not(#cc-none):not(#cc-none-2) { height: 32px; box-sizing: border-box; padding: 0 calc(var(--cc-space-s) + var(--cc-space-xxs)) 0 var(--cc-space-s); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-space-xxl); overflow: visible; z-index: auto; }
+.tl-pt--s.cc-status:not(#cc-none):not(#cc-none-2) { height: 24px; padding: 0 var(--cc-space-s) 0 calc(var(--cc-space-xs) + var(--cc-space-xxs)); gap: calc(var(--cc-space-xs) + var(--cc-space-xxs)); font-size: var(--cc-xs); line-height: var(--cc-space-xl); }
+.tl-pt--s .tl-ic { width: 14px; height: 14px; }
+/* In the table a tag only says something: nothing changes under the pointer */
+.tl-pt--in.cc-status:not(#cc-none):not(#cc-none-2):hover { background: var(--cc-tl-ground); }
+/* The rest of the items: the control center's own "N more", under the names */
+.tl-chart > .tl-foot { padding-top: calc(var(--cc-space-xs) + var(--cc-space-xxs)); }
+.tl-to { color: var(--cc-muted); }
+.tl-ref.cc-status:not(#cc-none):not(#cc-none-2) { cursor: pointer; }
+.tl-ref.cc-status:not(#cc-none):not(#cc-none-2):hover { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 34%, transparent); }
+/* A panel headed by the tag that opened it */
+#cc-tl-panel .cc-panel-head h2:where(:not(.pg-preview *, .pg-frame *)):has(> .tl-src--head) { display: flex; align-items: center; gap: var(--cc-space-m); }
+.tl-src--head { width: 40px; height: 40px; flex: none; }
+.tl-src--head .tl-ic { width: 20px; height: 20px; }
+.tl-lead + .cc-il-line { margin-top: var(--cc-space-s); }
+/* What led to what: thin lines under the items, stronger for the one pointed at */
+.tl-ties { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: color-mix(in srgb, var(--cc-text) 60%, transparent); stroke-width: 1px; }
+.tl-ties--over { left: var(--tl-name); right: calc(-1 * var(--cc-main-pad, 0px)); width: calc(100% - var(--tl-name) + var(--cc-main-pad, 0px)); overflow: hidden; }
+.tl-ties path { transition: opacity .15s; }
+.tl-ties path.is-tied { stroke: var(--cc-text); }
+@media (prefers-reduced-motion: reduce) {
+  .tl-ties path, .tl-row .tl-pt { transition: none; }
+}
+.tl-tags { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cc-space-s); }
+.tl-tags li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-m); }
+.tl-tags + .cc-il-line { margin-top: var(--cc-space-m); }
+/* What was done is the main thing in the panel: its card leads, its first line larger */
+.tl-ties--over { stroke-dasharray: 4 4; }
+/* On a phone the filters scroll in their own line, never the page */
+@media (max-width: 720px) {
+  .tl-bar > .cc-chips:not(#cc-none):not(#cc-none-2) { max-width: 100%; min-width: 0; box-sizing: border-box; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+}
+@media (max-width: 720px) {
+  .tl-bar > .cc-chips .cc-select-list { position: fixed !important; top: var(--tl-menu) !important; left: var(--tl-menu-x, 12px) !important; right: auto !important; max-width: calc(100vw - 24px); }
+}
+/* The kinds, at the top of the Affects filter */
+.tl-kinds { display: flex; }
+.tl-kinds > * { flex: 1; display: flex; }
+.tl-kinds button { flex: 1 1 auto; }
+.cc-dd-option.tl-not { display: none; }
+/* The search and the kinds hold still at the top of the Affects filter */
+.cc-dd-finds:has(.tl-kinds) > .cc-dd-find:not(#cc-none):not(#cc-none-2) { margin-bottom: 0; z-index: 2; }
+.tl-kinds { position: sticky; top: var(--tl-find, 40px); z-index: 1; padding-block: var(--cc-space-s); background: var(--tl-menu-bg); }
+.tl-who-off { display: none !important; }
+/* Nothing shows through above the search while the names scroll under it */
+.cc-dd-finds:has(.tl-kinds) > .cc-dd-find::before { content: ''; position: absolute; left: -12px; right: -12px; bottom: 100%; height: 16px; background: var(--tl-menu-bg); }
+/* Created in Figma: a lighter purple on white, so its words read well */
+.tl-pt--figma.tl-pt--new:not(#cc-none), .tl-pt--figma.tl-pt--new:not(#cc-none):hover { --cc-tl-bg: light-dark(color-mix(in srgb, var(--cc-tl-k) 40%, transparent), color-mix(in srgb, var(--cc-tl-k) 52%, transparent)); }
+.tl-src--new.tl-pt--figma.tl-src { --cc-tl-tint: light-dark(color-mix(in srgb, var(--cc-tl-k) 40%, transparent), color-mix(in srgb, var(--cc-tl-k) 52%, transparent)); background: var(--cc-tl-tint); }
+/* While the scale changes: the links wait, and come back once everything stands still */
+.tl-ties { transition: opacity .2s; }
+.is-scaling .tl-ties { opacity: 0; transition: none; }
+.is-scaling .tl-row { box-sizing: border-box; pointer-events: none; }
+.is-scaling .tl-row .tl-track { min-height: 0 !important; }
+.is-scaling .tl-row .tl-pt { transition: none; }
+/* A lead card's own title, on its tinted ground: the muted ink, which reads on it */
+#cc-tl-panel .cc-lead-card .pg-inspect-head:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted) !important; }
+/* What a chosen change has no tie to steps back by losing its colour, never its legibility */
+.is-tracing .tl-row .tl-pt:not(.is-tied):not(#cc-none):not(#cc-none-2) { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 7%, transparent); color: var(--cc-muted) !important; }
+.is-tracing .tl-row .tl-pt:not(.is-tied) .tl-ic { color: var(--cc-muted); }
+.tl-row .tl-pt { transition: background-color .15s, color .15s; }
+/* The text the items are measured on; a row's own name wraps rather than runs into the lanes */
+.tl { position: relative; }
+.tl-probe { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: nowrap; font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); }
+.tl-row > .tl-name > span { white-space: normal; }
+.tl-head > .tl-track { cursor: pointer; }
+/* A decision that no longer holds: its colour goes, its words say it */
+.tl-pt--off:not(#cc-none):not(#cc-none-2) { --cc-tl-bg: color-mix(in srgb, var(--cc-status-grey) 12%, transparent); color: var(--cc-muted) !important; }
+.tl-pt--off .tl-ic { color: var(--cc-muted); }
+.tl-state-more { margin-left: var(--cc-space-xs); }
+.cc-chip-dd[hidden]:not(#cc-none) { display: none !important; }
+/* The search and the kinds stand on the menu's own ground, the one every menu has in light and in dark */
+.cc-dd-finds:has(.tl-kinds) { --tl-menu-bg: var(--cc-surface); }
+[data-cc-scheme="dark"] .cc-dd-finds:has(.tl-kinds) { --tl-menu-bg: color-mix(in srgb, var(--cc-text) 5%, var(--cc-bg)); }
+.cc-dd-finds:has(.tl-kinds) > .cc-dd-find:not(#cc-none):not(#cc-none-2) { background: var(--tl-menu-bg); }
+/* A filter not shown takes its line with it */
+.cc-chips > .cc-chip-dd[hidden] + .cc-sep:not(#cc-none) { display: none; }
+/* The zoom stays over the timeline: with the info panel beside the page it moves in with the page */
+.tl-float { transition: right var(--cc-overlay-out); }
+@media (min-width: 1101px) {
+  .cc-about-on .tl-float { right: calc(var(--cc-about-w) + var(--cc-main-pad, 16px)); transition: right var(--cc-overlay-in); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-float { transition: none !important; }
+}
+/* What, why, who and when: a label and its words, one way for all; only what was done is larger */
+#cc-tl-panel .tl-fact { margin-top: var(--cc-space-l); }
+#cc-tl-panel .tl-facts { display: flex; flex-wrap: wrap; gap: 0 var(--cc-space-xxl); }
+#cc-tl-panel .tl-fact .cc-il-line { margin: 0; }
+#cc-tl-panel .cc-lead-card h4:where(:not(.pg-preview *, .pg-frame *)).tl-lab:not(#cc-none) { margin: 0 0 var(--cc-space-xs); padding: 0; background: none; border: 0; color: var(--cc-muted); font-family: var(--cc-font-mono); font-weight: var(--cc-heading-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); letter-spacing: .08em; text-transform: uppercase; }
+/* One line under the areas' tabs, the same all along: the tabs no longer draw their own over it */
+.pg-areas .cc-tabs:not(#cc-none) > .cc-tab, .pg-areas .cc-tabs:not(#cc-none)::after { box-shadow: none; }
+/* Nothing to draw: the dates stay, the lanes go, and the message stands in the middle of what is left */
+.tl-chart.is-empty { display: flex; flex-direction: column; }
+.tl-chart.is-empty .tl-grid { display: none; }
+.tl-chart.is-empty > .tl-head { flex: none; }
+.tl-chart:focus { outline: none; }
+.tl-empty.cc-empty:not(#cc-none) { flex: 1; padding-bottom: calc(var(--cc-space-xxl) * 2); }
+.tl-chart.is-empty::before, .tl-chart.is-empty::after { bottom: auto; height: var(--tl-headh, 80px); }
+.tl-empty.cc-empty:not(#cc-none) { position: relative; z-index: 10; background: var(--cc-bg); }
+/* The table's columns: Date, Source, Action, What, Affects, Author */
+.pg-par-table.cc-log :is(th, td):nth-child(2):not(#cc-none) { width: 10.5em; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(3):not(#cc-none) { width: 9em; white-space: nowrap; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(5):not(#cc-none) { width: 18%; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(6):not(#cc-none) { width: 13%; }
+/* Too narrow for both columns: their words lead What */
+.tl-both { display: none; }
+.cc-log:has(th[data-sort="Source"].cc-col-off) .tl-both { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-bottom: var(--cc-space-s); }
+.cc-log:not(:has(th[data-sort="Source"].cc-col-off)):has(th[data-sort="Action"].cc-col-off) .tl-both { display: flex; margin-bottom: var(--cc-space-xs); }
+.cc-log:not(:has(th[data-sort="Source"].cc-col-off)) .tl-both > .cc-status:not(#cc-none):not(#cc-none-2) { display: none; }
+.tl > .tl-probe:not(#cc-none):not(#cc-none-2), .tl .tl-probe:not(#cc-none):not(#cc-none-2) { font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-space-xxl); letter-spacing: inherit; }
+/* A line between two filters stands only while a filter follows it */
+.cc-todo-head .cc-chips > .cc-sep:not(:has(~ :not([hidden]):not(.cc-sep))) { display: none; }
+/* On a phone the switch stands off the line above it */
+@media (max-width: 720px) {
+  .cc-todo-head .tl-bar:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); }
+}
+/* A row out of sight costs nothing until it is scrolled to */
+.tl-chart:not(.is-scaling) > .tl-row { content-visibility: auto; }
+/* On a phone the filters start a line of their own: no separator before the first, and no line showing over the dates */
+@media (max-width: 720px) {
+  .tl-bar .cc-chips:not(#cc-none) > .cc-sep:first-child { display: none; }
+}
+.tl-chart > .tl-grid { top: 1px; }
