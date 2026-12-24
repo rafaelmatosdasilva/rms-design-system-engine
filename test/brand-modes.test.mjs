@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { modeKeys, brandColours, brandContrast, brandParity, brandContrastLines, brandParityLines } from '../lib/brand-modes.mjs';
+import { modeKeys, brandColours, brandVars, offeredBrands, gapsByTheme, brandContrast, brandParity, brandContrastLines, brandParityLines } from '../lib/brand-modes.mjs';
 import { tokenContrastFindings } from '../lib/contrast-check.mjs';
 import { brandList, brandsFromCss } from '../lib/figma-brands.mjs';
 import { resolveNamingSpec, tokenToVar } from '../lib/naming-convention.mjs';
@@ -58,6 +58,20 @@ test('contrast in each brand × mode: a pair that fails only in a brand is said 
   assert.match(lines[1], /\[Coast · Light\] (text\/default|button\/label) on surface\/default: 2\.\d+:1 \(needs 4\.5:1\)/);
   assert.deepEqual(brandContrastLines([], { brands: 2, modes: 2 }), ['ℹ️  Token contrast in each brand: every pair holds in each of 2 brands, in all 2 modes.']);
   assert.deepEqual(brandContrastLines([], { brands: 0 }), []);
+});
+
+test('what the design check finds, theme by theme: said once when every theme has it, else with the themes that do', () => {
+  const g = (text, more = {}) => ({ component: 'badge', kind: 'contrast', text, fix: 'use another', ...more });
+  const { base, themed } = gapsByTheme([g('a'), g('b')], { coast: [g('a'), g('c')], north: [g('c'), g('b')] });
+  assert.deepEqual(base, [g('a', { notIn: ['north'] }), g('b', { notIn: ['coast'] })]);
+  assert.deepEqual(themed, [g('c', { themes: ['coast', 'north'] })], 'one finding two themes share is one row');
+  assert.deepEqual(gapsByTheme([g('a')], {}), { base: [g('a')], themed: [] }, 'a system with no brand is said as it was');
+  assert.deepEqual(gapsByTheme([g('a')], { coast: [] }).base, [g('a', { notIn: ['coast'] })], 'a theme that fixes it all');
+  const brands = brandList(SNAP);
+  assert.deepEqual(offeredBrands(brands).map((b) => b.name), ['North'], 'a brand another is built on is only its base');
+  const v = brandVars({ ...VARS, sizing: { s: 4 } }, brands[0], { modes: MODES });
+  assert.equal(v.color.light['text/default/color'], '#9a9a9a');
+  assert.deepEqual(v.sizing, { s: 4 }, 'the rest of the snapshot as it was');
 });
 
 test('Figma\'s brands against the brands\' stylesheets: a brand the code lacks, a value it does not set, one it sets otherwise', () => {

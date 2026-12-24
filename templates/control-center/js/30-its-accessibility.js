@@ -68,7 +68,14 @@
     var b = /^(.+?): .*\(beyond WCAG 2\.2 at A and AA\)$/.exec(label || '');
     return b ? b[1] : null;
   }
-  function a11yStaticItems(c) {
+  // What holds in the theme chosen (32-a-component-s-state-in-parity.js A11Y_THEME): a finding read from the colours can
+  // be true in one theme and not in another, so each shows only while a theme that has it is chosen.
+  function inTheme(x) { var t = A11Y_THEME || 'default'; return x.themes ? x.themes.indexOf(t) >= 0 : !(x.notIn && x.notIn.indexOf(t) >= 0); }
+  function findingsOf(c) { return (c.a11yFindings || []).concat(c.a11yThemed || []).filter(inTheme); }
+  // The audit's browser measures colours in the system's own theme alone. In another one, the text contrast this page
+  // measured there stands in its place (live), and any other colour it found says which theme it was measured in.
+  var COLOUR_KIND = /contrast$|^(boundary|stateedge)$/;
+  function a11yStaticItems(c, live) {
     var a = c.a11y || {}, ch = a.checked, ran = ch && !ch.notRead, items = [];
     // The tasks each finding kind owes, worked out by the engine (wcag21.mjs) and carried here: the page never works
     // out who acts a second way.
@@ -76,7 +83,7 @@
     // html: what was found (or what is asked); todo: what to do about it, when said apart; who: who acts, when said;
     // tasks: the steps it owes, each with the person who does it.
     var add = function (label, st, html, from, todo, who, fresh, tasks) { var sc = scOfLabel(label); if (sc) items.push({ sc: sc, label: label, st: st, html: html, from: from, todo: todo || '', who: who || '', fresh: !!fresh, tasks: (tasks && tasks.length ? tasks : null) }); };
-    (c.a11yFindings || []).forEach(function (x) {
+    findingsOf(c).forEach(function (x) {
       var contrast = /contrast/i.test((x.check || '') + ' ' + (x.what || ''));
       // A difference found against Figma says where it is fixed (figma, code, both); in the Accessibility area that is
       // said as the person who does it, so the whole area speaks of people and not of places.
@@ -87,7 +94,12 @@
       var label = x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : '');
       add(label, 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', todo ? pillNamesIn(PAIR_KINDS[scOfLabel(label)] ? pairNamesIn(todo, pairDev({ who: who })) : todo) + pairMark(x.pair) : '', who, x.new);
     });
-    if (ran) ch.issues.forEach(function (i) { add(i.wcag, 'todo', onWhat(c, i.title + '.') + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]); });
+    var other = (A11Y_THEME || 'default') !== 'default';
+    if (ran) ch.issues.forEach(function (i) {
+      if (other && live && i.kind === 'contrast') return;
+      var said = other && COLOUR_KIND.test(i.kind) ? ' Measured in the Standard theme.' : '';
+      add(i.wcag, 'todo', onWhat(c, i.title + '.' + said) + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]);
+    });
     var stat = {};
     (a.static || []).forEach(function (f) { (stat[f.kind] = stat[f.kind] || []).push(f); });
     Object.keys(stat).forEach(function (k) { add(wcagLabelOf(wcagScOf(k)), 'todo', esc(wcagTitle(k, stat[k].length) + '.') + placesTag(stat[k].map(function (f) { var p = placeOf(f.desc); p.where = f.file + ':' + f.line; return p; })), 'Its code', esc(wcagFix(k, stat[k][0].fix)), '', false, TASKS[k]); });
@@ -188,12 +200,14 @@
     var order = [];
     // The system's own items (a control the page needs and the system lacks, a component only Figma has): rows of the
     // same table, the system's first.
+    // Each keeps its place in the list whatever the theme, so its key, and since when it is open, stay its own.
     var sys = TODO.filter(function (t) { return !t.comp; }).map(function (t, i) {
+      if (!inTheme(t)) return null;
       var comp = /^Figma has the (.+) component[;.] [Tt]he code does not have it yet\.$/.exec(t.say || '');
       // A component only the code has: its file on the code's side, nothing on Figma's.
       if (t.codeFile) return { from: t, key: '\u0000system:' + i + ':' + t.say, area: 'Parity', kind: 'Component', figma: '<span class="pg-par-none">Not there</span>', code: '<code>' + esc(t.codeFile) + '</code>', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: WHO[t.who] || WHO.both, st: 'todo', rel: PAR_REL.code, at: DATA.builtAt || null };
       return { key: '\u0000system:' + i + ':' + t.say, area: t.area || (comp ? 'Parity' : 'Control center'), kind: t.type || (comp ? 'Component' : 'Stand-in'), figma: comp ? '<code>' + esc(comp[1]) + '</code>' : '', code: comp ? '<span class="pg-par-none">Not there</span>' : t.found ? '<p>' + esc(t.found) + '</p>' : '', todo: esc(doWhat(t.todo)), why: '<p>' + esc(t.say) + '</p>', who: WHO[t.who] || WHO.both, st: t.st || (t.who !== 'both' ? 'todo' : 'check'), rel: comp ? PAR_REL.figma : '', from: t, at: DATA.builtAt || null, figmaUrl: t.figmaUrl || null };
-    });
+    }).filter(Boolean);
     if (sys.length) order.push({ name: null, rows: sys });
     COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
       var rows = parityIssueRows(c).filter(isOpen);
@@ -623,8 +637,10 @@
   function pairsOf(comp, r) {
     var kinds = r && r.k && PAIR_KINDS[r.k.sc]; if (!kinds || !comp) return [];
     var mine = pairDev(r) ? 'browser' : 'figma', seen = {};
-    return (DATA.contrastSwaps || []).filter(function (x) { return kinds.indexOf(x.kind) >= 0 && (x.reaches || []).indexOf(comp) >= 0; })
-      .sort(function (a, b) { return (a.from === mine ? 0 : 1) - (b.from === mine ? 0 : 1); })
+    // In the colours of the theme chosen where it has its own, else the system's.
+    var th = A11Y_THEME || 'default', rank = function (x) { return (x.from === mine ? 0 : 2) + (x.theme ? 0 : 1); };
+    return (DATA.contrastSwaps || []).filter(function (x) { return kinds.indexOf(x.kind) >= 0 && (x.reaches || []).indexOf(comp) >= 0 && (!x.theme || x.theme === th); })
+      .sort(function (a, b) { return rank(a) - rank(b); })
       .filter(function (x) { var k = x.kind + '|' + (x.now.token || x.now.value) + '|' + (x.on.token || x.on.value); if (seen[k]) return false; seen[k] = 1; return true; });
   }
   // A token in the name of whoever acts: a developer reads the code's variable for a Figma variable the code holds.

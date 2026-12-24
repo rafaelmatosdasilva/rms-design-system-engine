@@ -15,6 +15,10 @@
   // cc-open-since). A task it does not list is as new as this build.
   var OPEN_SINCE = (function () { try { return JSON.parse((document.getElementById('cc-open-since') || {}).textContent || '{}') || {}; } catch (e) { return {}; } })();
   function openDays(r) { var at = isOpen(r) && OPEN_SINCE[r.key]; if (!at) return 0; var d = Math.floor((Date.parse(DATA.builtAt || new Date().toISOString()) - Date.parse(at)) / 864e5); return d > 0 ? d : 0; }
+  // The day an open task was first found, for its table: one no kept run lists is as new as this build, and with no run
+  // kept at all nothing is known, so nothing is said.
+  var HAS_SINCE = Object.keys(OPEN_SINCE).length > 0;
+  function openSince(r) { return isOpen(r) && HAS_SINCE ? OPEN_SINCE[r.key] || DATA.builtAt || '' : ''; }
   function openFor(r) { var d = openDays(r); return !d ? '' : d < 14 ? 'Open ' + d + (d === 1 ? ' day' : ' days') : d < 60 ? 'Open ' + Math.floor(d / 7) + ' weeks' : 'Open ' + Math.floor(d / 30) + ' months'; }
   // The one line under a status, the table's and the panel's: what it says, else that it is new, else how it is checked,
   // with no date (its date is in Last checked): a check a person still has to make says it is still to make.
@@ -72,6 +76,8 @@
     figma: function (r) { return '<td>' + plainTokens(clip(firstLine(r.figma))) + '</td>'; },
     // When it was last updated, in a column of its own: short, the full date and time on hover.
     updated: function (r) { return '<td class="pg-at-cell"' + (r.at ? ' data-at="' + esc(r.at) + '"' : '') + '>' + (r.at ? '<span class="pg-at-date" title="' + esc(when(r.at)) + '">' + esc(whenShort(r.at)) + '</span>' : '') + '</td>'; },
+    // The day it was first found, how long ago on hover: sorted by it, what has waited longest is read first.
+    since: function (r) { var at = openSince(r); return '<td class="pg-at-cell"' + (at ? ' data-at="' + esc(at) + '"' : '') + '>' + (at ? '<span class="pg-at-date" title="' + esc(openFor(r) || 'New in this build') + '">' + esc(dayShort(at)) + '</span>' : '') + '</td>'; },
     written: function (r) { return '<td class="pg-written">' + plainTokens(clip(r.written)) + '</td>'; },
     code: function (r) { return '<td>' + plainTokens(clip(firstLine(r.code))) + '</td>'; },
     where: function (r) { return '<td>' + plainTokens(r.where || r.code || esc(r.kind || '')) + '</td>'; },
@@ -94,7 +100,7 @@
     }
   };
   var ISSUE_COLS = {
-    Parity: [['Task nr', 'no'], ['Type', 'kind'], ['Figma', 'figma'], ['Code', 'code'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
+    Parity: [['Task nr', 'no'], ['Type', 'kind'], ['Figma', 'figma'], ['Code', 'code'], ['What to do', 'todo'], ['Status', 'status'], ['Open since', 'since'], ['Last checked', 'updated']],
     Accessibility: [['Task nr', 'no'], ['WCAG', 'kind'], ['Who acts', 'whoCell'], ['What to do', 'todo'], ['What the Figma notes say', 'figma'], ['What the check found', 'code'], ['Status', 'status'], ['Last checked', 'updated']],
     Motion: [['Task nr', 'no'], ['When', 'kind'], ['What changes', 'changes'], ['Code', 'code'], ['Figma', 'figma'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Documentation: [['Task nr', 'no'], ['Type', 'kind'], ['Source', 'source'], ['What is written', 'written'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
@@ -105,7 +111,7 @@
     System: [['Task nr', 'no'], ['Type', 'kind'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Page: [['Task nr', 'no'], ['Type', 'kind'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']]
   };
-  var colsOf = function (area) { return ISSUE_COLS[area] || ISSUE_COLS.System; };
+  var colsOf = function (area) { return (ISSUE_COLS[area] || ISSUE_COLS.System).filter(function (col) { return col[1] !== 'since' || HAS_SINCE; }); };
   // What a table leaves to its row's panel: Accessibility's table is its task, criterion, who acts, status and when it
   // was checked, what to do and what was found read in full in its panel (the owner's choice, 11 November 2026);
   // Documentation's table is its task, kind, status and when it was checked, what is written and what to do read in
@@ -207,6 +213,7 @@
       // how long it has been open goes with when it was last checked.
       if (k === 'updated') { var how = statusLine(r), open = openFor(r);
         return (how ? card('How it was checked', '<p>' + esc(how) + '</p>') : '') + card(col[0], r.at ? '<p>' + esc(whenShort(r.at) + (open ? ' \u00b7 ' + open : '')) + '</p>' : ''); }   // the table's own format, its one date
+      if (k === 'since') return '';   // said with when it was last checked, above
       var v = k === 'where' ? (r.where || r.code || '') : k === 'written' && r.writtenFull ? r.writtenFull : r[k];
       // A token the code names is its name, then the components that use it as a table (the owner's, 8 December 2026):
       // what the token's own panel said, read in place rather than opened from a link.

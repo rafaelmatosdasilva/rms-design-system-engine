@@ -44,7 +44,7 @@
     var parity = differ || unbuilt || st.figma || st.code ? { say: [differ ? (differ === 1 ? '1 difference' : differ + ' differences') : '', st.figma ? st.figma + ' only in Figma' : '', st.code ? st.code + ' only in code' : '', unbuilt ? unbuilt + ' not built' : ''].filter(Boolean).join(', '), todo: true }
       : { say: p && p.notCompared ? 'Agrees, ' + p.notCompared + ' not compared' : 'Agrees', todo: false };
     var ch = c.a11y && c.a11y.checked, n = ch && !ch.notRead ? ch.issues.reduce(function (s, i) { return s + ((i.details || []).length || 1); }, 0) : 0;
-    n += (c.a11yFindings || []).length;   // what the audit found (a text's contrast) counts too
+    n += findingsOf(c).length;   // what the audit found (a text's contrast) counts too, in the theme chosen
     var a11y = n ? { say: n === 1 ? '1 problem' : n + ' problems', todo: true } : !ch || ch.notRead ? { say: 'Not checked in a browser yet', todo: false } : { say: 'No problem found', todo: false };
     var used = (c.usage || []).length;
     return { version: rel ? rel.release : log.length ? 'Merged, no release tag yet' : null, changed: log.length ? String(log[0].date).slice(0, 10) : null, changedAt: log.length ? log[0].date : null, parity: parity, a11y: a11y, used: used };

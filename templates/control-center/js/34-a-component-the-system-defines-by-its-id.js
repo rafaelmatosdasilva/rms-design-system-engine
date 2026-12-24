@@ -345,6 +345,7 @@
       if (k && brandOf(k)) { html.setAttribute('data-brand', k); brandFonts(); } else html.removeAttribute('data-brand');
       try { if (k) localStorage.setItem('cc-brand', k); else localStorage.removeItem('cc-brand'); } catch (e) {}
       setQuery('brand', k && brandOf(k) ? k : 'default');   // the address always names the theme, the default one too
+      useA11yTheme(k);
       redrawAll();
       checkFonts(k);
       try { document.dispatchEvent(new CustomEvent('cc-brand', { detail: k })); } catch (e) {}
