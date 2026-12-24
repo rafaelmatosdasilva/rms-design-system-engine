@@ -291,3 +291,8 @@
 }
 /* A row out of sight costs nothing until it is scrolled to */
 .tl-chart:not(.is-scaling) > .tl-row { content-visibility: auto; }
+/* On a phone the filters start a line of their own: no separator before the first, and no line showing over the dates */
+@media (max-width: 720px) {
+  .tl-bar .cc-chips:not(#cc-none) > .cc-sep:first-child { display: none; }
+}
+.tl-chart > .tl-grid { top: 1px; }
