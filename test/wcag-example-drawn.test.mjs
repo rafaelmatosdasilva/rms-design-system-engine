@@ -45,7 +45,8 @@ test('a component drawn as an example is not blamed for its sample links, for st
     for (const id of ['loads', 'aside', 'steps', 'value', 'scrolls', 'closed', 'copyA', 'copyB']) assert.deepEqual(drawn[id], [], id);
     assert.deepEqual(drawn.brief, ['status'], 'a message that comes and goes is announced');
     assert.deepEqual(drawn.wrong, ['labelname']);
-    assert.deepEqual(drawn.open, ['aria'], 'open, what it controls is there');
+    assert.deepEqual(used.open, ['aria'], 'open, what it controls is there');
+    assert.deepEqual(drawn.open, [], 'drawn alone, what it opens is drawn where it is used');
     close();
   } finally { browser.kill(); }
 });

@@ -215,7 +215,13 @@ export function AcmeSilent({ quiet = false }: { quiet?: boolean }) { return <but
 export function AcmeDialog({ open = false, onRequestClose, children }: { open?: boolean; onRequestClose?: () => void; children?: React.ReactNode }) {
   return open ? <div role="dialog" aria-label="Acme"><button type="button" onClick={() => onRequestClose?.()}>Close</button>{children}</div> : <span>closed</span>;
 }`);
-  const names = ['AcmeField', 'AcmeButton', 'AcmeSilent', 'AcmeDialog'];
+  put('AcmeRange', `import React from 'react';
+interface Props { min: number; max: number; acmeLabel: string; formatLabel?: (v: number) => string }
+export function AcmeRange({ min, max, acmeLabel, formatLabel = String }: Props) { return <div><b>{formatLabel(min)}</b><i>{formatLabel(max)}</i><em>{acmeLabel}</em></div>; }`);
+  writeFileSync(join(dir, 'src', 'components', 'AcmeRange.stories.tsx'), `import { AcmeRange } from './AcmeRange';
+export default { component: AcmeRange, args: { min: 0, max: 100 } };
+export const Default = {};`);
+  const names = ['AcmeField', 'AcmeButton', 'AcmeSilent', 'AcmeDialog', 'AcmeRange'];
   const h = await startReactHarness(dir, { name: 'Acme', paths: { themeCSS: 'tokens.css' } }, names, { locate: (n) => join(dir, 'src', 'components', `${n}.tsx`) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
@@ -229,6 +235,7 @@ export function AcmeDialog({ open = false, onRequestClose, children }: { open?: 
     assert.equal(new Set(fields.map(([id]) => id)).size, fields.length, 'no id is on two examples');
     assert.ok(fields.every(([, name]) => name), 'each field carries the label its code takes');
     const words = (n) => inPage(`JSON.stringify([...document.querySelectorAll('[data-dse-component="${n}"] button')].map((b) => b.textContent))`).then(JSON.parse);
+    assert.match(await inPage(`document.querySelector('[data-dse-component="AcmeRange"]').textContent`), /^0100\S/, 'what the code cannot do without is given as its stories give it, and a function that writes a label is left its own');
     assert.ok((await words('AcmeButton')).every(Boolean), 'a button that takes words is given some');
     assert.ok((await words('AcmeSilent')).every((w) => w === ''), 'one that takes none stays silent, and is still found');
     assert.equal(await inPage(`(async () => { const d = () => document.querySelector('[data-dse-component="AcmeDialog"] [role=dialog]'); const was = !!d(); d().querySelector('button').click(); await new Promise((r) => { const m = new MutationObserver(() => r()); m.observe(document.body, { subtree: true, childList: true }); if (!d()) r(); setTimeout(r, 5000); }); return was + ' ' + !!d(); })()`), 'true false', 'the page closes the dialog that asks to be closed');

@@ -85,6 +85,8 @@
     for (var n = el; n && (n === root || root.contains(n)); n = n.parentElement) if (Array.prototype.some.call(n.classList, function (c) { return FOCUS_CLASS.some(function (k) { return k !== c && k.indexOf(c) === 0 && /^[-_]/.test(k.slice(c.length)); }); })) return true;
     return false;
   }
+  // A ::before smaller than its box is drawn on it; one as large (a ring round a track) stands out from what is around it.
+  function within(n, ps) { var p = getComputedStyle(n, ps), r = n.getBoundingClientRect(); return parseFloat(p.width) < r.width - 2 || parseFloat(p.height) < r.height - 2; }
   function focusLook(el, root) {
     var spots = [el];
     for (var up = el.parentElement; up && root.contains(up); up = up.parentElement) spots.push(up);
@@ -105,7 +107,7 @@
     var now = read(), changed = hid && seenBox(el), best = 0;   // a skip link: drawn only while it has the focus
     el.blur(); restore();
     spots.forEach(function (n, i) { PSEUDO.forEach(function (ps, j) {
-      var a = was[i][j] || {}, b = now[i][j], around = behind(ps ? n : n.parentElement || n);
+      var a = was[i][j] || {}, b = now[i][j], around = behind(ps && within(n, ps) ? n : n.parentElement || n);
       if (!b || !LOOK.some(function (k) { return a[k] !== b[k]; })) return;
       changed = true;
       var drawn = b.outlineStyle !== 'none' && parseFloat(b.outlineWidth) > 0;

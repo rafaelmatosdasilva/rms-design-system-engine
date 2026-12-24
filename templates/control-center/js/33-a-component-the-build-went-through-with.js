@@ -410,6 +410,9 @@ var pgSelN = 0;
   // A control with no name only in the variants where an on/off prop hides its words (an icon-only button, a box with no
   // text): it fails as it is, and what to do is the product's, which names it where it uses it that way. sets: the props
   // of each variant it fails in; props: the component's. → what to do, or '' when it fails with its words shown too.
+  // The code hides these words from sight and keeps them for a screen reader (hideLabel): out of sight here too, never
+  // taken out, or the field would read as one with no name.
+  function unseen(el) { el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
   function namedWhereUsed(sets, props) {
     var bools = props.filter(function (b) { return props.some(function (x) { return showsText(b, x); }); }), offs = [];
     var every = sets.length && sets.every(function (set) {
@@ -2372,7 +2375,7 @@ var pgSelN = 0;
           }
           else if (p.part) {
             var have = partsOf(e, p.part).filter(function (k) { return k !== e; });
-            if (!v) { have.forEach(function (k) { k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
+            if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
             else if (!have.length) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
           }
         } else if (p.type === 'TEXT' && p.fromCode) {

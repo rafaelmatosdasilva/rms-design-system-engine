@@ -19,6 +19,8 @@ const PAGE = `<!doctype html><style>
 #box label{position:absolute;width:0;height:0} #box label::before{content:"";position:absolute;width:18px;height:18px;border:1px solid #000}
 #box input:focus + label::before{outline:2px solid #00f}
 #inner button:focus span{outline:2px solid #00f}
+#track button{background:none;border:0} #track button::before{content:"";display:block;width:100%;height:20px;background:#24a148} #track button{width:48px;height:20px;padding:0;background:#24a148}
+#track button:focus::before{box-shadow:0 0 0 1px #fff, 0 0 0 3px #0f62fe}
 #two button:focus{box-shadow:0 0 0 1px #fff, 0 0 0 3px #00f}
 #faint button:focus{box-shadow:0 0 0 1px #fff, 0 0 0 3px #eee}
 #skip a{position:absolute;width:1px;height:1px;overflow:hidden} #skip a:focus{width:120px;height:30px}
@@ -28,6 +30,7 @@ const PAGE = `<!doctype html><style>
 <div id="box"><input class="hide" type="checkbox" aria-label="Agree"><label></label></div>
 <div id="inner"><button><span>Next</span></button></div>
 <div id="two"><button>Save</button></div>
+<div id="track"><button aria-label="Wifi"></button></div>
 <div id="faint"><button>Save</button></div>
 <div id="none"><button>Save</button></div>
 <div id="skip"><a href="#x">Skip</a></div>
@@ -71,6 +74,7 @@ test('a focus is found where it is drawn, and one that is missing is still said'
     const none = /shows no change/;
     for (const id of ['box', 'inner', 'two', 'skip', 'scripted', 'guard']) assert.doesNotMatch(r[id], none, id + ': ' + r[id]);
     assert.doesNotMatch(r.two, /stands out/, 'the ring outside the gap is the focus');
+    assert.doesNotMatch(r.track, /stands out|no change/, 'a ring round a coloured track is seen against the page: ' + r.track);
     assert.match(r.faint, /stands out 1\.\d:1/, 'two faint shadows are still faint');
     assert.match(r.none, none, 'no focus at all is said');
     assert.match(r.scripted, /drawn by its script/, 'left to a person, neither passed nor failed');
