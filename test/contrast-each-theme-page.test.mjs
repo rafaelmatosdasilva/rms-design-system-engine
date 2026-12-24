@@ -41,15 +41,16 @@ test('in Chrome: a contrast failure shows in the theme it is in, light and dark,
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     const themes = await run(`[...document.querySelector('#cc-brand-select').options].map((o) => o.value).filter((v) => v && v !== '__ts-new')`);
     assert.equal(themes.length, 2, 'both themes are offered');
-    const [coast, north] = [themes.find((k) => /coast/i.test(k)), themes.find((k) => /north/i.test(k))];
+    assert.ok(themes.some((k) => /coast/i.test(k)) && themes.some((k) => /north/i.test(k)));
     // The badge's contrast task found in Figma: its row, once the page has tried the badge in the theme chosen.
     const rowOf = `[...document.querySelectorAll('#accessibility tr[data-row-detail]')].find((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent))`;
     const settled = `(() => { const tr = ${rowOf}; return !!tr && tr.getAttribute('data-status') !== 'pending' && !document.querySelector('#accessibility tr[data-status="pending"]'); })()`;
-    const choose = (k) => run(`(() => { const s = document.querySelector('#cc-brand-select'); s.value = ${JSON.stringify(k)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    // which: a pattern written here, never a value read from the page, so no page text is run as code.
+    const choose = (which) => run(`(() => { const s = document.querySelector('#cc-brand-select'); s.value = [...s.options].map((o) => o.value).find((v) => ${which}.test(v)); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     const designer = `(() => { const tr = ${rowOf}; return tr.getAttribute('data-status') === 'todo' && /designer/.test(tr.textContent); })()`;
     assert.equal(await waitForTrue(send, sessionId, settled, { attempts: 900 }), true, 'the page tried every component');
     assert.equal(await run(designer), false, 'the system\'s own theme passes');
-    await choose(coast);
+    await choose('/coast/i');
     assert.equal(await waitForTrue(send, sessionId, `${settled} && ${designer}`, { attempts: 900 }), true, 'Coast fails, and shows it');
     const seen = await run(`(async () => { const tr = ${rowOf}; tr.scrollIntoView(); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
       const m = document.querySelector('#cc-row-panel:not([hidden])'); const said = m.textContent;
@@ -57,9 +58,9 @@ test('in Chrome: a contrast failure shows in the theme it is in, light and dark,
       const modes = [...m.querySelectorAll('.cc-pair-mode-name')].map((x) => x.textContent); m._shut?.(); return { said, tiles, modes }; })()`);
     assert.ok(seen.tiles.includes('rgb(74, 74, 74)'), `the pair is drawn in Coast's own colour (${seen.tiles.join(' ')})`);
     assert.deepEqual(seen.modes, ['Light', 'Dark']);
-    await choose(north);
+    await choose('/north/i');
     assert.equal(await waitForTrue(send, sessionId, `${settled} && !${designer}`, { attempts: 900 }), true, 'North never shows Coast\'s failure');
-    await choose('');
+    await choose('/^$/');
     assert.equal(await waitForTrue(send, sessionId, `${settled} && !${designer}`, { attempts: 900 }), true, 'nor does the system\'s own theme');
     assert.deepEqual(errors, []);
     close();
