@@ -867,7 +867,7 @@ A product that builds a component by hand, or styles a class almost like one of 
 
 #### Copies nobody recorded
 
-A copy can be right: a team needed something the system did not have. What costs you later is a copy nobody wrote down. The audit lists those apart from its findings (`🗂`), and the control center's Products page shows them under its list, so you can choose for each one: record why it exists, or use the system's component instead.
+A copy can be right: a team needed something the system did not have. What costs you later is a copy nobody wrote down. The audit lists those apart from its findings (`🗂`), and the control center shows them in each product's panel and on the component's page, so you can choose for each one: record why it exists, or use the system's component instead.
 
 - **What counts as a copy.** The name alone is never enough. A component with a system component's name also has to share at least two props and half of the shorter list, or an element that says what it is (a dialog, a tab list), or 60% of its lines, or nearly the same styles. Under another name, it has to share 70% of its lines or nearly the same styles.
 - **What is left out.** A wrapper that draws the system's component, a whole copy of the system's folder ([listed with its version](#a-copy-of-the-system-inside-a-product)), tests, mocks and packages.

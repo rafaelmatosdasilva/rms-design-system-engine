@@ -83,7 +83,6 @@ th[aria-sort="ascending"] .cc-mx-tri { transform: rotate(180deg); }
 .cc-matrix th:first-child { width: 22%; }
 .cc-matrix td:first-child { overflow: hidden; }
 .cc-mx-sys-head { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: var(--cc-card-gap) 0 var(--cc-space-l); }
-.cc-unrec-lead { font-size: var(--cc-s); color: var(--cc-muted); margin: calc(-1 * var(--cc-space-m)) 0 var(--cc-space-l); }
 .cc-mx-sys { display: flex; flex-direction: column; gap: var(--cc-card-gap); }
 .cc-todo > .pg-par-card { margin-bottom: 0; }
 .cc-health-go { display: flex;  align-items: center; justify-content: space-between; gap: var(--cc-space-xs) var(--cc-space-s); padding-top: var(--cc-cell-x); border-top: var(--cc-line); }   /* how many are complete at the left, the link at the right, one line while the card has room; the link under the count when it has not, never past the card */

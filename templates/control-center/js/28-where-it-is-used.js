@@ -8,9 +8,10 @@
   }
   // Where a component is used is known once the products' pages are read (DATA.productsRead), or once one component is
   // found in one, or on a Showroom screen. Before that, no component's Used in is shown, rather than "not found" for each.
-  var USAGE_READ = !!DATA.productsRead || COMPONENTS.some(function (c) { return (c.usage || []).length; }) || (DATA.showroom || []).some(function (s) { return (s.uses || []).length; });
-  // The products whose code or screens use it, as the Products page lists them (DATA.productList): its Products area.
-  function usedProducts(c) { return (DATA.productList || []).filter(function (x) { return (x.components || []).some(function (k) { return k.name === c.name; }); }); }
+  var USAGE_READ = !!DATA.productsRead || COMPONENTS.some(function (c) { return (c.usage || []).length; }) || (DATA.showroom || []).some(function (s) { return (s.uses || []).length; }) || !!(DATA.unrecorded || []).length;
+  // The products whose code or screens use it, or that built their own version of it, as the Products page lists them
+  // (DATA.productList): its Products area.
+  function usedProducts(c) { return (DATA.productList || []).filter(function (x) { return (x.components || []).some(function (k) { return k.name === c.name; }) || ownVersions(x).some(function (o) { return o.component === c.name; }); }); }
   function usedInHTML(c) {
     var u = (c.usage || []).map(function (k) { return typeof k === 'string' ? { key: k, name: k } : k; });
     if (!u.length) return areaInfo('Not found in any of the products\' pages.');   // the prototypes are an area of their own (Prototypes), as in the menu's Adoption

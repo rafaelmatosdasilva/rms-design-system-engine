@@ -128,7 +128,6 @@
     { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Outcome', 'Decided by', 'Area'] },
     { sel: '.cc-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
     { sel: '.cc-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
-    { sel: '.cc-unrec-table', title: ['Component'], key: ['Copies'], order: ['Oldest', 'Products'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Last updated', 'Components', 'Findings'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
     { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
