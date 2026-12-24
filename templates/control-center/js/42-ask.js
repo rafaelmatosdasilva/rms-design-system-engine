@@ -1792,6 +1792,16 @@
   var COUNTEDUP = /\b(is|are) built from\b|\b\d+ (products?|components?|issues?|tokens?|events?|slots?|props?|differences?|things?)\b|\b(uses?|used by) (no|only|\d+)\b|\blast check\b|\b(last|latest|first) (recorded )?change\b|\bmade the last\b|\bin version\b|\bversion \d|\btypeface\b|\bisn.t built\b|é feito com|\b\d+ (produtos?|componentes?)\b|última altera|\bemits\b|\bhas no (slots|events)\b/i;
   var NUMS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
   function numbersIn(t) { var o = []; String(t).toLowerCase().replace(/[a-z]+|\d+/g, function (w) { var n = NUMS[w] || (/^\d+$/.test(w) ? +w : 0); if (n) o.push(n); return w; }); return o; }
+  // Words that let a question be about the engine and what it checks, with none of its own names said
+  var ENGINEWORD = /\b(figma|wcag|a11y|accessib\w*|checks?|checked|checking|tests?|tested|testing|verif\w*|measur\w*|compar\w*|browsers?|findings?|issues?|control cent(er|re)|dashboard|(my|our|your|the|source|product) code|codebase|repo\w*|github|gitlab|npm|package|ai|privacy|data)\b/;
+  // The question says the part of a name that belongs to another component of the same family ("primary button", met by a rule of the secondary one)
+  function namesSibling(q, n) {
+    var parts = function (t) { return String(t).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); };
+    var mine = parts(n), asked = parts(q);
+    return (window.CC_DATA.components || []).some(function (c) { var p = parts(c.name); return c.name !== n && p[0] === mine[0] && p.slice(1).some(function (w) { return w.length > 3 && asked.indexOf(w) >= 0 && mine.indexOf(w) < 0; }); });
+  }
+  // Asked to be answered with yes or no
+  var YESNO = /^\s*(so |and |hey |hi )?(can|could|may|should|is|are|do|does|will|would|am)\b|\b(ok|okay|fine|allowed|possible|acceptable|a problem)\b\W*$|,\s*(ok|okay|fine|allowed|possible)\b/i;
   function plainSet(t) { var o = Object.create(null); String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(function (w) { if (w.length > 3) o[w] = 1; }); return o; }
   function factTold(h) { var x = h.f; return x.comp && x.html.indexOf('>' + esc(x.comp) + '<') < 0 ? pillLink(x.comp) + ': ' + x.html : x.html; }
   function agreesWith(told, hits) {
@@ -1837,6 +1847,9 @@
   }
   function weighed(q, html) {
     var byName = whoIsIt(q, true).length > 0;
+    // A written answer is about the engine: a question with no word about it, met only in part, is about the design system
+    var lqw = String(q).toLowerCase();
+    if (html && ctx.written && !ctx.exact && !ctx.engine && !ENGINEISH.test(lqw) && !TOOLISH.test(lqw) && !ENGINEWORD.test(lqw)) { ctx.written = false; ctx.entry = null; aboutSystem = true; try { html = ruled(q) || noneAnswer(q, []); } finally { aboutSystem = false; } }
     if (!html || ctx.meaning || ctx.clarify || ctx.engine || ctx.written) return html;
     var none = /cc-ask-(none|near)/.test(html), list = /cc-ask-short/.test(html), who = aboutWhom(q), worked = WORKEDOUT.test(q), may = MAYQ.test(q);
     if (CMDQ.test(q)) return html;
@@ -1874,6 +1887,11 @@
       var askN = Math.max.apply(null, [0].concat(numbersIn(q))), gives = askN > 1 ? numbersIn(plainAnswer(heart)) : [], bare = (function () { var d = document.createElement('div'); d.innerHTML = html; var n = d.querySelector('.cc-ask-lead'); n = n && n.nextElementSibling; return n && /^(P|UL|DIV)$/.test(n.tagName) && !/cc-ask-(srcrow|pills|handoff|sub|mean|from)/.test(n.className) ? (n.querySelector('li, .cc-ask-fact') || n).innerHTML : ''; })();
       if (gives.length && Math.max.apply(null, gives) < askN && plainAnswer(bare).length > 12) return closest(html, [bare].concat(facts));
       if (lim.length) return closest(html, lim.slice(0, 2).map(factTold).concat(heart, facts)); }
+    // A rule against it, holding most of what a yes or no question asked about the one component it names: that settles it
+    if (byName && !ctx.clarify && YESNO.test(q) && !/\b(wrong|avoid|not|never|isn.t|don.t|instead of|or)\b/i.test(q)) {
+      var bar = hits.slice(0, 2).filter(function (h) { var of = (h.f.text.match(/^\W*(?:do not|don.t|never) use (?:an? |the )?([\w\/]+)/i) || [])[1], ofC = of && compByName(of); return h.f.comp && !(ofC && ofC.name !== h.f.comp) && !namesSibling(q, h.f.comp) && h.c >= 0.5 && /^\W*(do not|don.t|never|not for|cannot)\b/i.test(h.f.text); })[0];
+      if (bar) return shape(prose('<p class="cc-ask-lead">' + (LANG === 'pt' ? 'Não, segundo as orientações.' : 'No, by the guidance.') + '</p>' + ruleBlock(bar.f.comp, [bar.f.html])));
+    }
     if (who.length) return top.c >= 0.2 && same < 0.6 ? closest(html, may ? facts.concat(heart) : [heart].concat(facts)) : html;
     // Chosen for a need: the one named, unless the search never comes near it
     var lead = leadName(html); if (!lead) return html;
@@ -4204,7 +4222,9 @@
       (own.match(/\b\w*[A-Z]\w*[A-Z]\w*\b|\b[a-z]\w*\.[a-z]{2,4}\b/g) || []).forEach(function (n) { if (!/_/.test(n)) terms(n.toLowerCase()).forEach(function (w) { if (w.length > 2 && !/^(config|json|index|html|com|org|install|figma|txt)$/.test(w)) WNAMES[w] = 1; }); });
     });
   }
+  var aboutSystem = false;   // set while a question already told to be about the design system is answered again
   function writtenAnswer(q, strict) {
+    if (aboutSystem) return '';
     var list = window.CC_ASK_ANSWERS || []; if (!list.length) return ''; writtenNames(list);
     // A name in capitals is one word here ("TypeScript"), where a component's name is several
     q = String(q).replace(/\b[A-Z]\w*[a-z][A-Z]\w*\b/g, function (n) { return WNAMES[n.toLowerCase()] ? n.toLowerCase() : n; });
@@ -4325,6 +4345,7 @@
   var DOCS_NOISE = /^(engine|thing|way|usual|usually|find|most|useful|part|i'd|id|long|story|manager|team|want|wants|know|before|commit|tried|keep|keeps|super|exactly|stuff|still|around|got|we've|ve|our|us|really|just|basically|thinking|swamped|lead)$/;
   function stemW(w) { return String(w).replace(/(ing|ed|es|s)$/, '').replace(/([b-df-hj-np-tv-z])\1$/, '$1'); }
   function docsRetrieve(q) {
+    if (aboutSystem) return null;
     var X = docsIndex(); if (!X.N) return null;
     var asked = Array.from(new Set(terms(phrases(q)))).filter(function (w) { return !DOCS_NOISE.test(w); });
     var qt = asked.filter(function (w) { return X.df[w]; });
