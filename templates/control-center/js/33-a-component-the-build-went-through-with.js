@@ -942,6 +942,8 @@ var pgSelN = 0;
       if (!playNext && st && st.getAnimations) st.getAnimations({ subtree: true }).forEach(function (an) { var tm = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming() : null; if (tm && isFinite(tm.endTime)) an.finish(); });
       selectionMoves(st);   // a click moves a selection here too, as in the live preview
       function fit() {
+        // Measured in a window of one height: one as tall as its window (a dialog's overlay) grew with each measure, without end.
+        ifr.style.height = Math.min(window.innerHeight, 900) + 'px';
         var h = Math.max(1, Math.ceil(st.getBoundingClientRect().height))   /* its own height, so what it holds sits where the live preview put it */, fcs = getComputedStyle(frame);
         var room = (frame.clientWidth - parseFloat(fcs.paddingLeft) - parseFloat(fcs.paddingRight)) / anatZoom, k = Math.min(1, (room > 0 ? room : w[2]) / w[2]);
         ifr.style.height = h + 'px'; ifr.style.transform = 'scale(' + k + ')'; box.style.width = w[2] * k + 'px'; box.style.height = h * k + 'px';
