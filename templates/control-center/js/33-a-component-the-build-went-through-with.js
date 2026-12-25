@@ -532,14 +532,14 @@ var pgSelN = 0;
         any = true;
       });
       fills.forEach(function (f) { if (q.has(f.label) && fillChoices(f).some(function (o) { return o.v === q.get(f.label); })) { put[f.label] = q.get(f.label); any = true; } });
-      if (q.has('width') && WIDTHS.some(function (w) { return w[0] === q.get('width'); })) { WIDTH = q.get('width'); any = true; }
-      else if (/^\d{2,4}$/.test(q.get('width') || '')) { WIDTH = 'custom'; CUSTOM_W[2] = +q.get('width'); any = true; }   // a width dragged to, in pixels
+      if (q.has('width') && WIDTHS.some(function (w) { return w[0] === q.get('width'); })) { WIDTH = q.get('width'); SIZE_W = null; any = true; }
+      else if (/^\d{2,4}$/.test(q.get('width') || '')) { WIDTH = 'custom'; SIZE_W = null; CUSTOM_W[2] = +q.get('width'); any = true; }   // a width dragged to, in pixels
       return any;
     }
     function linkFor() {
       var q = props.filter(function (p) { return state[p.label] !== byDefault(p); }).map(function (p) { return encodeURIComponent(p.label) + '=' + encodeURIComponent(String(state[p.label])); });
       fills.forEach(function (f) { if (put[f.label]) q.push(encodeURIComponent(f.label) + '=' + encodeURIComponent(put[f.label])); });
-      if (WIDTH !== 'fit') q.push('width=' + (WIDTH === 'custom' ? CUSTOM_W[2] : WIDTH));
+      if (WIDTH !== 'fit' && WIDTH !== SIZE_W) q.push('width=' + (WIDTH === 'custom' ? CUSTOM_W[2] : WIDTH));
       // The props set are the Playground's: only its address carries them; another area's address is the area alone.
       var onPlay = !areaNow || areaNow === 'play';
       // Another area keeps what its own address says: its filter and the panel open in it (st, panel).
@@ -900,10 +900,16 @@ var pgSelN = 0;
     // The component at a chosen width: a frame of that width holding the page's own stylesheets, the icon sheet and the
     // component as drawn now, so the system's media queries apply; scaled down to fit the room, never up. It is live
     // too: the system's scripts run in it and it can be used, by mouse or keyboard.
+    // What a box holds as markup, each shadow root written with it: a component that draws in its own was an empty tag in the frame.
+    function wholeHTML(box) {
+      var roots = [], find = function (r) { Array.prototype.forEach.call(r.querySelectorAll('*'), function (n) { if (n.shadowRoot) { roots.push(n.shadowRoot); find(n.shadowRoot); } }); };
+      find(box);
+      return roots.length && box.getHTML ? box.getHTML({ shadowRoots: roots }) : Array.prototype.map.call(box.children, function (n) { return n.outerHTML; }).join('');
+    }
     var frameFit = null;   // the frame drawn now, sized again to its width (a handle dragged)
     function renderFrame() {
       frameFit = null;
-      if (!frame || probing) return;
+      if (!frame || probing || checking || drawingVariants) return;
       // Inspecting: the anatomy stands in for both, drawn at the Width chosen.
       // A story at another address cannot be read: Inspect reads the copy, drawn with the same props, in its place.
       if (storyBox) storyBox.hidden = !!(FAR && inspecting);
@@ -921,7 +927,7 @@ var pgSelN = 0;
       var pcs = getComputedStyle(preview).colorScheme; if (/^(light|dark)$/.test(pcs)) own['data-cc-scheme'] = pcs;
       var rootAttrs = Array.prototype.filter.call(document.documentElement.attributes, function (x) { return !(x.name in own); }).map(function (x) { return ' ' + x.name + '="' + esc(x.value) + '"'; }).join('') + Object.keys(own).map(function (k) { return ' ' + k + '="' + esc(own[k]) + '"'; }).join('');
       var html = '<!doctype html><html' + rootAttrs + '><head><meta charset="utf-8">' + head + '</head><body style="margin:0;padding:0">' + (sheet ? sheet.outerHTML : '') +
-        '<div class="pg-frame-stage"' + attrs(preview, /^data-/) + '>' + Array.prototype.map.call(preview.children, function (n) { return n.outerHTML; }).join('') + '</div>' +
+        '<div class="pg-frame-stage"' + attrs(preview, /^data-/) + '>' + wholeHTML(preview) + '</div>' +
         // The system's own scripts run in the frame too, so it works there as in a product (a selection moves, an overlay opens).
         Array.prototype.map.call(document.querySelectorAll('script[data-system-script]'), function (n) { return n.outerHTML; }).join('') + '</body></html>';
       frame.innerHTML = '<div class="pg-frame-device"><div class="pg-frame-label">' + esc(w[1] + ' · ' + w[2] + 'px wide') + '</div><div class="pg-frame-box"><iframe title="' + esc(c.name + ' at ' + w[2] + ' pixels wide') + '"></iframe></div></div>';
@@ -933,7 +939,7 @@ var pgSelN = 0;
       // document yet, so it is drawn on the next frame, once the page is placed.
       var d = ifr.contentDocument;
       if (!d) { if (!frame.isConnected) requestAnimationFrame(function () { if (frame.isConnected) renderFrame(); }); return; }
-      d.open(); d.write(html); d.close();
+      d.open(); d.write(html); d.close(); attachShadows(d.body);
       var st = d.querySelector('.pg-frame-stage');
       // The frame's page see-through: the stage and its checks behind the component, as at Fit.
       [d.documentElement, d.body].forEach(function (n) { if (n) n.style.setProperty('background', 'transparent', 'important'); });
@@ -997,8 +1003,21 @@ var pgSelN = 0;
       grip.addEventListener('keydown', function (e) { var d = e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0; if (!d) return; e.preventDefault(); set(card.getBoundingClientRect().height + d, true); });
     })();
     var compareBtn = null, compareOn = false;
+    // The size chosen on the stage (SM, LG) draws a component the system lays out by the window's width in a window that
+    // wide, as a product shows it there: at the stage's own width its desktop layout was squeezed into a phone's room. One
+    // no width query reaches stays live. A width the person set (dragged, or in the address) is theirs, and a size the page
+    // opens at is left alone in a window narrower than it (the owner's, 25 December 2026).
+    var sizeChosen = false, sizeAxis = ALL ? null : AXES.find(function (a) { return a.scoped && a.attr === 'data-size'; });
+    function followSize() {
+      if (!sizeAxis || STORY || probing || checking || drawingVariants || WIDTH !== 'fit' && WIDTH !== SIZE_W) return;
+      var w = compareOn ? null : sizeWidth(sizeAxis, SGModes.effective(sizeAxis, preview));
+      var want = w && (sizeChosen || w[2] <= window.innerWidth) && answersWidth(preview.children) ? w[0] : 'fit', was = WIDTH;
+      WIDTH = want; SIZE_W = want === 'fit' ? null : want;
+      if (want === 'fit' && was !== 'fit') renderFrame();
+      if (want !== was && typeof wSay === 'function') wSay();
+    }
     function showWidth(v) {
-      WIDTH = v; writeLink();
+      WIDTH = v; if (v === 'fit') followSize(); writeLink();
       if (v !== 'fit' && compareOn) { compareOn = false; if (compareBtn) compareBtn.setAttribute('aria-pressed', 'false'); }
       if (wFly) wFly._set(v);
       renderFrame(); if (typeof wSay === 'function') { wSay(); placeW(); }
@@ -1019,7 +1038,7 @@ var pgSelN = 0;
     var wReset = wBox && wBox.querySelector('[data-w-reset]'), resizing = false, resizeBtn = null;
     function wSay() {
       var now = widthNow();
-      if (wReset) { wReset.hidden = WIDTH === 'fit'; wReset.title = now ? 'Now ' + now[2] + 'px: back to Fit' : 'Back to Fit'; }
+      if (wReset) { wReset.hidden = WIDTH === 'fit' || WIDTH === SIZE_W; wReset.title = now ? 'Now ' + now[2] + 'px: back to Fit' : 'Back to Fit'; }
       if (wBox) wBox.classList.toggle('pg-wsize--on', resizing);
       Array.prototype.forEach.call(wBox ? wBox.querySelectorAll('.pg-wgrip') : [], function (g) { g.hidden = !resizing; if (now) g.setAttribute('aria-valuenow', now[2]); else g.removeAttribute('aria-valuenow'); });
     }
@@ -1065,7 +1084,7 @@ var pgSelN = 0;
       if (!wBox || !wCol) return;
       var t = wTarget();
       var r = wRect(t);
-      wBox.hidden = !t || !r.width || compareOn || !!STORY || (!resizing && WIDTH === 'fit');
+      wBox.hidden = !t || !r.width || compareOn || !!STORY || (!resizing && (WIDTH === 'fit' || WIDTH === SIZE_W));
       if (wBox.hidden) return;
       var cr = wCol.getBoundingClientRect();
       wBox.style.left = (r.left - cr.left) + 'px'; wBox.style.top = (r.top - cr.top) + 'px'; wBox.style.width = r.width + 'px'; wBox.style.height = r.height + 'px';
@@ -2299,7 +2318,7 @@ var pgSelN = 0;
       var slots = stageCol.querySelectorAll('.pg-stage-mode');
       [function (a) { return a.scoped && a.attr === 'data-size'; }, function (a) { return a.scoped && a.attr !== 'data-size'; }].forEach(function (which, i) {
         if (!AXES.some(which)) return;
-        var row = SGModes.controls(preview, function () { refresh(); if (inspecting) requestAnimationFrame(drawAnatomy); }, which);
+        var row = SGModes.controls(preview, function (axis) { if (axis && axis === sizeAxis) { sizeChosen = true; SIZE_W = WIDTH === 'fit' ? null : WIDTH; } refresh(); if (inspecting) requestAnimationFrame(drawAnatomy); }, which);
         slots[i].appendChild(row); offs.push(SGModes.register(row));   // let go with its page
         // In the dock's field: a select drawn without a frame of its own (the shared in-field look).
         if (!slots[i].classList.contains('pg-stage-size')) Array.prototype.forEach.call(row.querySelectorAll('.cc-select-wrap'), function (w) { w.classList.add('cc-select-wrap--in-field'); });   // the size, at the top left, a select of its own (the owner's, 8 December 2026)
@@ -2653,6 +2672,7 @@ var pgSelN = 0;
       if (!(inspecting && anatPicked)) showCode(e);
       if (!inspecting) drawLayers();
       nudge();
+      followSize();
       if (WIDTH !== 'fit') renderFrame();
       if (compareOn) requestAnimationFrame(drawCompare);
     }
@@ -3008,7 +3028,7 @@ var pgSelN = 0;
       c: c, props: props, fills: fills, choices: fillChoices, start: asOpens,
       off: function (p) { return p.type === 'VARIANT' ? (p.options || []).filter(optionOff).map(function (o) { return String(o.label); }) : p.type === 'BOOLEAN' && onOff(p) ? ['true'] : []; },
       at: function (set, filled) {
-        if (!kept) { kept = { state: {}, put: {} }; Object.keys(state).forEach(function (k) { kept.state[k] = state[k]; }); fills.forEach(function (f) { kept.put[f.label] = put[f.label]; }); }
+        if (!kept) { kept = { state: {}, put: {} }; Object.keys(state).forEach(function (k) { kept.state[k] = state[k]; }); fills.forEach(function (f) { kept.put[f.label] = put[f.label]; }); if (WIDTH !== 'fit') { preview.hidden = false; frame.hidden = true; } }
         probing = true;
         props.forEach(function (p) { state[p.label] = set && p.label in set ? set[p.label] : asOpens(p); });
         fills.forEach(function (f) { put[f.label] = (filled || {})[f.label] || ''; });

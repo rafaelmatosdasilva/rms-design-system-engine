@@ -229,7 +229,7 @@
       return (m[1] === 'max' ? '\u2264 ' : '\u2265 ') + m[2] + (m[3] === 'px' ? ' px' : ' ' + m[3]);
     }
     function flyControl(axis, scope, onChange) {
-      var items = axis.values.map(function (v) { return { v: v.value, label: v.label, mark: markOf(deviceOf(v), v.label), note: widthNote(axis, v), off: v.notInCode ? v.label + ' is in Figma, not in the code yet' : '' }; });
+      var items = axis.values.map(function (v) { return { v: v.value, label: v.label, mark: markOf(deviceOf(v), v.label), note: widthNote(axis, v), off: v.notInCode && !(axis.attr === 'data-size' && sizeWidth(axis, v.value)) ? v.label + ' is in Figma, not in the code yet' : '' }; });
       var fly = toolFlyout(axis.label, items, effective(axis, scope), function (v) { apply(scope, axis, v); if (onChange) onChange(axis); });
       fly.classList.add('cc-mode-ctl', 'cc-mode-fly');
       fly._sync = function () { fly._set(effective(axis, scope)); nudge(); };
