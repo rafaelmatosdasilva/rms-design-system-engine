@@ -8,6 +8,7 @@ import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startReactHarness, renderedReact, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
+import { SLOT_CASE } from '../lib/component-harness.mjs';
 import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes, storyWrites } from '../lib/react-stories.mjs';
 import { codeComponents, rendersNothingOfItsOwn } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
@@ -385,4 +386,18 @@ test('what a component got in a story that uses the published copy of it, and a 
   assert.equal(r.markup?.Sheet, '<form class="bc-sheet" aria-label="New shelf"><b>Atlas</b></form>', JSON.stringify(r.failed ?? r.why));
   assert.equal(r.given.Sheet.default.props['aria-label'], 'New shelf');
   assert.deepEqual(r.given.Sheet.default.left, ['children']);
+});
+
+test('the places a component\'s content goes are marked with what its story gives it, and nothing round it in a story changes it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-places-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Dense.jsx', "import { createContext } from 'react';\nexport const Dense = createContext('');\n");
+  put('Rack.jsx', "import { useContext } from 'react';\nimport { Dense } from './Dense.jsx';\nexport function Rack({ name, children }) { return children ? <section className={'bc-rack' + useContext(Dense)}>{name && <b>{name}</b>}{children}</section> : null; }\n");
+  put('Rack.stories.jsx', "import { Rack } from './Rack.jsx';\nimport { Dense } from './Dense.jsx';\nexport default { component: Rack };\nexport const Default = () => <Dense.Provider value=\" bc-rack--dense\"><Rack name=\"Novels\"><i>Atlas</i></Rack></Dense.Provider>;\n");
+  put('Choice.jsx', 'export function Choice({ text, children }) { const say = text || children; return say ? <button className="bc-choice">{say}</button> : null; }');
+  put('Choice.stories.jsx', "import { Choice } from './Choice.jsx';\nexport default { component: Choice };\nexport const Default = () => <Choice text=\"First\" />;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Rack', 'Choice'], { locate: locate(dir), chromePath: CHROME, max: 4, playground: { max: 0 } });
+  const places = (n) => r.aside?.[n]?.find((c) => c.label === SLOT_CASE)?.markup;
+  assert.equal(r.markup?.Rack, '<section class="bc-rack"><b>Novels</b><i>Atlas</i></section>', JSON.stringify(r.failed ?? r.why));
+  assert.equal(places('Rack'), '<section class="bc-rack"><b>Novels</b><span data-dse-slot="default"></span></section>');
+  assert.equal(places('Choice'), '<button class="bc-choice">First</button>', 'one whose text wins over what is put in it has no place for it');
 });

@@ -2,6 +2,7 @@
 //
 // The Lit tests use the build a Lit project has installed, laid in a gitignored folder as CI does:
 //   npm ci --prefix test/.lit-tools
+import { SLOT_CASE } from '../lib/component-harness.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -250,13 +251,16 @@ export class AcmeTrayTitle extends LitElement { render() { return html\`<b><slot
   writeFileSync(join(at, 'tray.stories.ts'), `import { html } from 'lit';
 import './tray';
 export default { title: 'Tray' };
-export const Default = { render: () => html\`<acme-tray><acme-tray-title>Books</acme-tray-title></acme-tray>\` };
+export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme-tray-title>Books</acme-tray-title></acme-tray>\` };
 `);
   const propsSnap = { Tray: { properties: { 'Label#1:2': { type: 'TEXT', defaultValue: 'Label' }, Open: { type: 'VARIANT', defaultValue: 'True', variantOptions: ['True', 'False'] } } } };
-  const r = await renderedLit(dir, CFG, ['Tray'], { locate: () => join(at, 'tray.ts'), propsSnap, max: 4 });
+  const r = await renderedLit(dir, CFG, ['Tray'], { locate: () => join(at, 'tray.ts'), propsSnap, max: 4, playground: { max: 0 } });
   assert.equal(r.why, undefined, r.why);
   assert.ok(r.cases.Tray.length > 1);
   for (const c of r.cases.Tray) assert.match(c.markup, /Books/, c.label);
+  const places = r.aside.Tray.find((c) => c.label === SLOT_CASE).markup;
+  assert.match(places, /^<acme-tray[^>]*aria-label="Shelf"[\s\S]*data-dse-slot="default"/, 'its places marked with what its story puts on it');
+  assert.doesNotMatch(places, /Books/);
 });
 
 test("the build reads the components' and their stories' files before the page asks for any", () => {
