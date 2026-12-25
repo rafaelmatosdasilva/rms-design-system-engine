@@ -27,8 +27,8 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
   const r = await checkPages(page);
-  assert.deepEqual(r.themes, { read: ['dune'], left: [] }, 'every page read in the other theme too');
   assert.ok(!r.why, r.why);
+  assert.deepEqual(r.themes, { read: ['dune'], left: [] }, 'every page read in the other theme too');
   assert.deepEqual(r.missed, [], 'each check found its own planted fault, so what it read is trusted');
   assert.ok(r.pages.length >= 10, `the menu's pages were each opened: ${r.pages.map((p) => p.page).join(', ')}`);
   for (const id of ['status', 'rules', 'tokens']) assert.ok(r.pages.some((p) => p.page === id), `#${id} was read`);
