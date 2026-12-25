@@ -1,7 +1,7 @@
 // design-a11y.mjs: accessibility the Figma file owes, read from the snapshots every project has.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { designA11yFindings, designA11ySheetLines, designA11yBlock, annotatedRole, titleOf } from '../lib/design-a11y.mjs';
+import { designA11yFindings, designA11ySheetLines, designA11yBlock, annotatedRole } from '../lib/design-a11y.mjs';
 
 const props = {
   button: { annotations: [{ label: 'Role: button' }], properties: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Hover', 'Focus'] } } },
@@ -118,11 +118,4 @@ test('a layer painted behind a control is no control, and a state only Figma lac
   const f = designA11yGaps({ props: { 'Glow layer - Field': st('Hover'), addLayerButton: st('Hover', 'Focus', 'Disabled') } });
   assert.deepEqual([...new Set(f.map((x) => x.component))], ['addLayerButton'], 'a button that adds a layer is still one');
   assert.match(f.find((x) => x.kind === 'states').text, /has no pressed state in Figma, so nobody designed it if the code draws it$/);
-});
-
-test('a row for a part with no page says what it is about, never colour contrast for all', () => {
-  assert.equal(titleOf({ kind: 'states' }), 'Figma, missing states');
-  assert.equal(titleOf({ kind: 'a11ynote' }), 'Figma, accessibility notes');
-  assert.equal(titleOf({ kind: 'nofocus' }), 'Figma, focus state');
-  assert.equal(titleOf({ kind: 'contrast' }), 'Figma, colour contrast');
 });

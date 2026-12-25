@@ -704,12 +704,12 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
   - a disabled variant that says nowhere why it is disabled (no note, no helper or tooltip text);
   - a control with no hover, pressed or disabled state, and no error state for one that takes input;
   - a control with no accessibility note at all, and nothing about it in its description.
-- **A part with no page of its own.** A menu's row or a table's cell only Figma has is named on its row of the control center's Accessibility page, says what the row is about, and opens in Figma. Advice there is to check, never an issue.
 - **What passed, and by how much.** A check with no failure says the pass nearest to failing, with its value: the smallest control at 24 pixels or more, the smallest text at the least size, and the colour pair nearest its ratio. A pass by a hair is seen before it becomes a failure.
 - **Reading order.** Words placed by hand in another layer order than they are seen in, so the code built from the layers reads in another order (WCAG 1.3.2). A frame in auto layout is always in order, artwork is never read, and labels that share no row or column (round a chart) have no order to keep.
 
 Each gap reaches the design team:
 
+- **In the control center.** A gap of a component with no page of its own is a row of the Accessibility page, called what it is about: the criterion it fails, or what the advice is about (`Figma, states not drawn`). The row names the part and opens it in Figma. Advice is there to review, never an issue.
 - **In Figma.** `--figma-edits` puts each one on the page "Design system to do", in a frame "Accessibility the design owes": one card per gap, with its WCAG criterion and its fix. It is written only after you say yes, and afresh each time, so what is fixed clears.
 - **On the control center.** Each one is on its component's Accessibility list and on the Status page, for you in Figma.
 
