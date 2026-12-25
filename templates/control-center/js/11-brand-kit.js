@@ -789,7 +789,11 @@
       var famT = BK_ALL.find(function (t) { return /font-?family/i.test(t.figma); }), TF = TOKENS.typeFamily;
       var famCss = TF && TF.var ? 'var(' + TF.var + ')' : famT ? bkCss(famT) : DATA.typeFromCode && DATA.typeFromCode.family || '';
       var famName = famCss ? String(bkRead('fontFamily', famCss)).split(',')[0].replace(/["']/g, '').trim() : '';
-      var weights = BK_ALL.filter(function (t) { return /weight/i.test(bkLeaf(t.figma)) && /^(base|typography|font)/i.test(t.figma); }).slice(0, 3);
+      var weights = BK_ALL.filter(function (t) { return /weight/i.test(bkLeaf(t.figma)) && /^(base|typography|font)/i.test(t.figma); });
+      // Named as the system names each (bold), and by its value where its name says only that it is a weight (every text
+      // style's own font-weight): each once.
+      var weightName = function (w) { return bkLeaf(w.figma).replace(/[-_ ]*(font)?[-_ ]*weight$/i, '') || String(bkNow(w)); }, weightSaid = {};
+      weights = weights.filter(function (w) { var n = weightName(w); return n && !weightSaid[n] && (weightSaid[n] = 1); }).slice(0, 3);
       var colls = {}; BK_ALL.forEach(function (t) { colls[t.collection || ''] = 1; });
       // 1. The hero: the brand's name, its type, its two hues and its third colour (the app's background, as Figma names it).
       var third = bkCols.find(function (t) { return t !== hero && t !== second && solid(t) && /app-?background/i.test(t.figma); }) || bkCols.find(function (t) { return t !== hero && t !== second && solid(t) && /tertiary/i.test(t.figma); }) ||
@@ -806,7 +810,7 @@
         html += '<div class="cc-bk-hero"><div class="cc-bk-tile cc-bk-tile--hero" ' + paint(hero) + '><span class="cc-bk-hero-ghost" aria-hidden="true"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</span><div class="cc-bk-tile-head"><b class="cc-bk-brand">' + esc(bkBrand()) + '</b><span>' +
           (DATA.version ? 'v' + esc(String(DATA.version).replace(/^v/, '')) + '  ·  ' : '') + plural(Object.keys(colls).length, 'collection', 'collections') + '  ·  ' + plural(BK_ALL.length, 'token', 'tokens') + '</span></div>' +
           '<div><div class="cc-bk-big"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</div><div class="cc-bk-tile-sub">' + esc(famName) +
-          weights.map(function (w) { return '<span class="cc-bk-weight" style="' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:' + esc(bkCss(w)) + '">' + esc(bkLeaf(w.figma).replace(/weight$/i, '') || 'weight') + '</span>'; }).join('') + '</div></div>' +
+          weights.map(function (w) { return '<span class="cc-bk-weight" style="' + (famCss ? 'font-family:' + esc(famCss) + ';' : '') + 'font-weight:' + esc(bkCss(w)) + '">' + esc(weightName(w)) + '</span>'; }).join('') + '</div></div>' +
           '<div class="cc-bk-tile-foot"><span>' + esc(tkCodeOf(hero.figma)) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
           '<div class="cc-bk-side">' + (second ? tile(second) : '') + (third ? tile(third) : '') + '</div></div>';
       }

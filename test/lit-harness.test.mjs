@@ -4,7 +4,7 @@
 //   npm ci --prefix test/.lit-tools
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
@@ -178,4 +178,53 @@ customElements.define('acme-tag', AcmeTag);`);
     { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(540000) });
   const out = `${r.stdout}${r.stderr}`;
   assert.match(out, /2 of 2 Lit components drawn with the project's own Lit/, `the page draws the component and what it nests: ${out.slice(-700)}`);
+});
+
+test('one that holds other components is drawn with what its own story puts in it, and a button keeps its words', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('lit-stories-'), at = join(dir, 'src', 'components', 'shelf');
+  mkdirSync(at);
+  writeFileSync(join(at, 'shelf.ts'), `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-shelf')
+export class AcmeShelf extends LitElement {
+  @property({ type: Boolean, reflect: true }) flush = false;
+  @property({ reflect: true }) value = '';
+  render() { return html\`<div role="list"><slot></slot></div>\`; }
+}
+`);
+  writeFileSync(join(at, 'tile.ts'), `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-tile')
+export class AcmeTile extends LitElement {
+  @property({ attribute: false }) heading = '';
+  render() { return html\`<b>\${this.heading}</b><slot></slot>\`; }
+}
+`);
+  // Its prefix filled in, an addon that is not installed, and an option the case has to say itself.
+  writeFileSync(join(at, 'shelf.stories.ts'), `import { html } from 'lit';
+import { action } from 'storybook/actions';
+import styles from './gone.scss?lit';
+import './shelf';
+import './tile';
+const prefix = 'acme';
+export default { title: 'Shelf', args: { value: 'two' } };
+export const Default = { args: { first: 'One' }, render: ({ first, value }) => html\`<style>\${styles}</style>
+  <acme-shelf class="mine" flush value="\${value}" @change=\${action('change')}><acme-tile .heading=\${first}>first</acme-tile><acme-tile>second</acme-tile></acme-shelf>\` };
+`);
+  writeFileSync(join(dir, 'src', 'components', 'acme-button.stories.ts'), `import { html } from 'lit';
+import './acme-button';
+export default { title: 'Button' };
+export const Default = { render: () => html\`<acme-button>Send</acme-button>\` };
+`);
+  const files = { 'acme-shelf': join(at, 'shelf.ts'), 'acme-button': join(dir, 'src', 'components', 'acme-button.ts') };
+  const r = await renderedLit(dir, CFG, Object.keys(files), { locate: (n) => files[n], max: 4 });
+  assert.equal(r.why, undefined, r.why);
+  assert.deepEqual(r.failed, []);
+  const first = r.cases['acme-shelf'][0].markup;
+  assert.match(first, /^<acme-shelf value="two">/, 'what the story sets, but for a switch, which is the case\'s to say');
+  assert.equal(first.match(/<acme-tile/g).length, 2);
+  assert.match(first, /<b>One<\/b>/, 'a property the story sets on a part reaches it');
+  assert.ok(r.cases['acme-shelf'].some((c) => /^<acme-shelf[^>]* flush/.test(c.markup) && /second/.test(c.markup)), 'and each case has the parts');
+  assert.deepEqual(r.given['acme-shelf'][r.cases['acme-shelf'][0].label].left, ['children'], 'so the code beside it says there is more');
+  assert.match(r.markup['acme-button'], />Acme Button<\/acme-button>$/);
 });
