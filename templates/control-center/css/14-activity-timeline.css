@@ -86,7 +86,9 @@
 .tl-pt--code { --cc-tl-k: var(--cc-positive); }
 .tl-pt--contracts { --cc-tl-k: var(--cc-danger); }
 .tl-pt--intent { --cc-tl-k: var(--cc-status-grey); }
-.tl-pt--decisions { --cc-tl-k: var(--cc-warning); }
+.tl-pt--decisions, .tl-pt--requests { --cc-tl-k: var(--cc-warning); }
+.tl-pt--docs, .tl-pt--themes { --cc-tl-k: var(--cc-status-grey); }
+.tl-pt--audit, .tl-pt--products { --cc-tl-k: var(--cc-positive); }
 .tl-pt .tl-ic, .tl-src .tl-ic { color: color-mix(in srgb, var(--cc-tl-k) 75%, var(--cc-text)); }
 .tl-pt--new:not(#cc-none), .tl-pt--new:not(#cc-none):hover { color: var(--cc-text) !important; background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 52%, transparent); }
 .tl-pt--new .tl-ic { color: inherit; }
@@ -94,9 +96,9 @@
 /* The lines run the page's whole width, as the filters' own does */
 .tl-chart { border-top: 0; }
 .tl-head, .tl-row { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }
-.tl-pt--intent { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); }
+.tl-pt--intent, .tl-pt--docs, .tl-pt--themes { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); }
 .tl-src { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--cc-radius-s); --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 20%, transparent); background: var(--cc-tl-tint); }
-.tl-src.tl-pt--intent { --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); background: var(--cc-tl-tint); }
+.tl-src.tl-pt--intent, .tl-src.tl-pt--docs, .tl-src.tl-pt--themes { --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); background: var(--cc-tl-tint); }
 .cc-dd-option:has(> .tl-src) { gap: calc(var(--cc-space-s) + var(--cc-space-xxs)); }
 .cc-dd-option > .tl-src + span { margin-right: auto; }
 /* Nothing between the filters and the timeline: its head sits on their line */
@@ -274,7 +276,8 @@
 /* The table's columns: Date, Source, Action, What, Affects, Author */
 .pg-par-table.cc-log :is(th, td):nth-child(2):not(#cc-none) { width: 10.5em; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(3):not(#cc-none) { width: 9em; white-space: nowrap; }
-.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; min-width: 16em; }   /* What holds the lists of values: never squeezed by a long name in Affects */
+.pg-par-table.cc-log td:nth-child(5) :is(a, .cc-link-words):not(#cc-none) { white-space: normal; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(5):not(#cc-none) { width: 18%; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(6):not(#cc-none) { width: 13%; }
 /* Too narrow for both columns: their words lead What */

@@ -303,7 +303,7 @@ At the top, the component's name and how a product imports it, with buttons to c
 | Products | The Products page's own view, limited to the products that use it or built their own version of it, which is named beside the product: its grid of pictures or its table, the same chips, and each product opening the same panel |
 | Prototypes | The prototypes from Figma built with it |
 | Requests | The Requests page's own table, filtered to what teams ask for that names this component, with the same chips, each row opening the same panel. Shown only when a request names it |
-| Activity | The Activity page's own table and timeline, filtered to the changes that affect this component: each code commit (its issues and release), each Figma change and comment, each intent layer commit, each contract change and each decision, with who did it and when. The same columns, filters and sorting. Under it, when Figma was last read for it and code not committed yet |
+| Activity | The Activity page's own table and timeline, filtered to the changes that affect this component: each code commit (its issues and release), each Figma change and comment, each intent layer commit, each contract change, each page written about it, each decision, the tasks an audit found on it and the first time a product used it, with who did it and when. The same columns, filters and sorting. Under it, when Figma was last read for it and code not committed yet |
 
 Each area has its own link (`#c-chip/accessibility`). The address also keeps what you set in the Playground (`#c-chip?Size=L&width=phone`), so a link opens that exact variant.
 

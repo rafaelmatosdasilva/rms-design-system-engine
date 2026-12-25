@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { tempDir, budget } from './helpers.mjs';
-import { isPlainRequest, argsOf, nextStep, plainWords, runSession, FIGMA_HOW, FIGMA_ASK } from '../lib/terminal-session.mjs';
+import { isPlainRequest, argsOf, nextStep, plainWords, runSession, isForAsk, FIGMA_HOW, FIGMA_ASK } from '../lib/terminal-session.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,6 +56,20 @@ test('a session asks what the command marks, runs it, follows a NEXT command, an
   assert.deepEqual(ran, [['--init', '--figma-url=https://www.figma.com/design/abc/Acme'], ['--first-result']]);
   assert.equal(steps.at(-1).kind, 'person');
   assert.match(said.join('\n'), /Your call: Commit ds-config\.json when you asks?/i);
+});
+
+test('a question is asked of the control center, never answered with an audit nobody asked for', async () => {
+  const audit = { recipe: 'full-audit', run: ['rms-design-system-engine'], notes: [] }, one = { recipe: 'audit-component', run: ['rms-design-system-engine --component button'], notes: [] }, look = { recipe: 'ask-the-system', run: ['rms-design-system-engine --query button'], notes: [] };
+  for (const q of ['how many components are there?', 'which component do I use to pick a date', 'quantos componentes há?', 'what changed since the last check', 'can you list the tokens']) assert.equal(isForAsk(q, audit), true, q);
+  assert.equal(isForAsk('is the button deprecated?', one), true); assert.equal(isForAsk('posso pôr um button num badge?', one), true);
+  assert.equal(isForAsk('o que mudou no button desde a última verificação?', { recipe: 'refresh-figma', run: [] }), true, 'the last check, not a new read of Figma');
+  for (const q of ['check the button', 'can you check the button?', 'verifica o button', 'podes auditar o button?', 'does the button match figma?', 'is my code in sync with figma?', 'audit everything']) assert.equal(isForAsk(q, one), false, q);
+  assert.equal(isForAsk('do you check stories?', { recipe: 'ask-the-system', kind: 'engine-asks', run: ['rms-design-system-engine --rules x'] }), false, 'a step of its own stays');
+  const go = async (text, r, code) => { const ran = [], said = []; await runSession({ text, state: { cmd: 'rms-design-system-engine', hasConfig: true }, route: () => r, ask: async () => '', run: async (a) => { ran.push(a); return { code, out: 'NEXT: none' }; }, print: (l) => said.push(l) }); return { ran, said: said.join('\n') }; };
+  assert.deepEqual((await go('how many components are there?', audit, 0)).ran, [['--ask', 'how many components are there?']]);
+  const off = await go('who won last night?', audit, 1); assert.equal(off.ran.length, 1, 'not known: nothing else starts'); assert.match(off.said, /No audit was started/);
+  assert.deepEqual((await go('when do I use the button?', look, 1)).ran, [['--ask', 'when do I use the button?'], ['--query', 'button']], 'the names it holds are looked up when Ask does not know');
+  assert.deepEqual((await go('check the button', one, 0)).ran, [['--component', 'button']]);
 });
 
 test('where the command is not on the PATH, the router writes the engine\'s path, and the step is what follows it', async () => {

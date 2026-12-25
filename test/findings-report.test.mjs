@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { placeOf, whereOf, sarifOf, codeQualityOf, sarifReport, codeQualityReport, reportLine, TOOL } from '../lib/findings-report.mjs';
-import { findingRecords } from '../lib/run-diff.mjs';
+import { findingRecords, sinceRun, sinceSaid } from '../lib/run-diff.mjs';
 
 test('a finding\'s own words say where it is: a path with a line, a path without one, and never a link or a version', () => {
   assert.deepEqual(placeOf('⚠️  cardTile override (src/CardTile.vue:3)'), { file: 'src/CardTile.vue', line: 3 });
@@ -93,4 +93,16 @@ test('a line that points at a finding is in neither report, and the numbers the 
   assert.equal(gitlab.count, 1);
   assert.equal(gitlab.placeless, 1);
   assert.equal(gitlab.body[0].description, 'src/figma-vars.snapshot.json is 319 days old');
+});
+
+test('a run against the one before it: new, gone and changed, and a check that did not run says nothing is gone', () => {
+  const prev = { at: '2026-12-01T09:00:00Z', findings: ['Token values :: driftTile border is absent', 'Token values :: driftTile height 31px, Figma 32px', 'Shadows :: driftTile shadow is missing'] };
+  const now = ['Token values :: driftTile height 30px, Figma 32px', 'Token values :: chipMark colour is written by hand'];
+  const s = sinceRun(prev, now, ['driftTile', 'chipMark'], { notChecked: [{ check: 'Shadows' }] });
+  assert.deepEqual(s.n, { added: 1, gone: 1, changed: 1 }); assert.equal(s.from, prev.at);
+  assert.equal(s.added[0].component, 'chipMark'); assert.match(s.gone[0].what, /border/); assert.match(s.changed[0].from, /31px/);
+  assert.ok(!JSON.stringify(s).includes('shadow'), 'not checked this time, so never said to be gone');
+  const said = sinceSaid([{ component: null, check: 'Clean CSS', what: 'src/a.css:3 gap: 9px' }, { component: null, check: 'Clean CSS', what: 'src/a.css:8 gap: 7px' }, { component: 'chipMark', check: 'Structure', what: 'chipMark height: Figma 36, rendered 40' }]);
+  assert.equal(said.length, 2, 'the lines of one file are one row'); assert.equal(said[0].component, 'chipMark'); assert.equal(said[1].count, 2); assert.match(said[1].plain, /src\/a\.css/);
+  assert.equal(sinceRun(null, now), null, 'the first run has nothing to compare with');
 });
