@@ -101,9 +101,12 @@
       // weighs them.
       var own = (at.style && at.style.getPropertyValue(prop)) || '';
       if (/var\(/.test(own)) return varIn(at, own);
-      var others = logical(prop).concat(SHORT[prop] || []), best = null, bestSp = -1;
+      var flow = logical(prop), short = SHORT[prop] || [], best = null, bestSp = -1;
       styleRules().forEach(function (r) {
-        var v = r.style.getPropertyValue(prop); others.forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
+        // One rule can set a side both ways (border: none, then border-block-start: a line): the one written last draws it.
+        var said = flow.length ? Array.prototype.slice.call(r.style) : [];
+        var at0 = said.lastIndexOf(flow[0]), at1 = said.lastIndexOf(prop), others = at1 > at0 && at0 >= 0 ? short.concat(flow) : flow.concat(short);
+        var v = at0 > at1 ? '' : r.style.getPropertyValue(prop); others.forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
         if (!v) return;
         selectorsOf(r.selectorText).forEach(function (sel) { var ok = false; try { ok = at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
       });

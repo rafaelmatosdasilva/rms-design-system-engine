@@ -30,17 +30,19 @@ test('the token behind a value: the rule that wins, a side named by the way the 
     .edge { border-block: 1px solid }
     .edge { border-block-color: var(--blue) }
     .row { border-block-start: 1px solid var(--line); padding-block: var(--pad); padding-inline: var(--pad) var(--wide); border-start-start-radius: var(--round) }
+    .cut { border: none; border-block-start: 1px solid var(--line) }
+    .cut2 { border-block-start: 1px solid var(--line); border: 1px solid var(--blue) }
     .go { color: var(--go-own, var(--words)) }
     :is(.shelf, .tray) { color: var(--blue) }
-  </style><div class="pg-preview"><i class="tile tile--blue tile--set" id="tile"></i><p class="row" id="row"></p><s class="edge" id="edge"></s><a class="go" id="go"></a><b class="go" id="own" style="--go-own: red"></b><u class="tray" id="tray"></u></div>`);
+  </style><div class="pg-preview"><i class="tile tile--blue tile--set" id="tile"></i><p class="row" id="row"></p><s class="edge" id="edge"></s><q class="cut" id="cut"></q><q class="cut2" id="cut2"></q><a class="go" id="go"></a><b class="go" id="own" style="--go-own: red"></b><u class="tray" id="tray"></u></div>`);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-token-' });
   try {
     const { send } = await connectCDP(browser.wsUrl);
     const { sessionId } = await openPage(send, pathToFileURL(file).href);
-    const asked = [['tile', 'border-top-color'], ['edge', 'border-top-color'], ['row', 'border-top-color'], ['row', 'padding-top'], ['row', 'padding-bottom'], ['row', 'padding-left'], ['row', 'padding-right'], ['row', 'border-top-left-radius'], ['go', 'color'], ['own', 'color'], ['tray', 'color']];
+    const asked = [['tile', 'border-top-color'], ['edge', 'border-top-color'], ['row', 'border-top-color'], ['row', 'padding-top'], ['row', 'padding-bottom'], ['row', 'padding-left'], ['row', 'padding-right'], ['row', 'border-top-left-radius'], ['go', 'color'], ['own', 'color'], ['tray', 'color'], ['cut', 'border-top-color'], ['cut2', 'border-top-color']];
     const expression = `(() => { function resolvedVar(el, n) { return getComputedStyle(el).getPropertyValue(n).trim(); } ${src}
       return JSON.stringify(${JSON.stringify(asked)}.map(([id, p]) => declaredVar(document.getElementById(id), p))); })()`;
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
-    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), ['--blue', '--blue', '--line', '--pad', '--pad', '--pad', '--wide', '--round', '--words', '--go-own', '--blue'], r.exceptionDetails?.exception?.description);
+    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), ['--blue', '--blue', '--line', '--pad', '--pad', '--pad', '--wide', '--round', '--words', '--go-own', '--blue', '--line', '--blue'], r.exceptionDetails?.exception?.description ?? r.result?.value);
   } finally { browser.kill(); }
 });
