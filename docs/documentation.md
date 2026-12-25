@@ -698,7 +698,7 @@ When only one thing agrees, the engine asks instead of guessing: a card on the c
 
 ### The copy, held to your content guidance
 
-The engine always checked a prototype's words against the system's own writing rules. Now it also checks them against the content guidance your team writes in its intent layer: a page about content, voice, tone, writing, terminology or wording, or a Writing section on any page. Each rule is your team's own, in your words. The engine adds none.
+The engine always checked a prototype's words against the system's own writing rules. Now it also checks them against the content guidance your team writes in its intent layer: a page about content, voice, tone, writing, terminology or wording, or a Writing section on any page. Pages and lines can be in English or Portuguese (voz, tom, escrita, conteúdo, terminologia, linguagem, glossário, microcopy). Each rule is your team's own, in your words. The engine adds none.
 
 A line becomes a check when one can hold it:
 
@@ -708,6 +708,17 @@ A line becomes a check when one can hold it:
 | Buttons start with a verb | A button or link that starts with an article, a possessive, a yes or a no |
 | Errors never blame the person | An error, alert or toast that says "you entered", "invalid", "wrong" |
 | Write in sentence case (or title case) | A heading or label in the other case |
+
+**In Portuguese**, European or Brazilian, the same four checks come from lines such as:
+
+| Your page says | The check |
+|---|---|
+| Use "iniciar sessão", não "fazer login" · Evite "clique aqui" · Não use "ups" | A term to avoid, and what to say instead |
+| Os botões começam com um verbo | Verb first |
+| Os erros nunca culpam a pessoa | No blame |
+| Use maiúscula apenas na primeira palavra | Sentence case |
+
+In a Portuguese line, the word to avoid goes in quotes. Copy is read in both languages, whichever one the rule is written in.
 
 Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at: the check counts it, for whoever reviews the copy.
 
