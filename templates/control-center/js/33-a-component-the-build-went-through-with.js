@@ -993,20 +993,24 @@ var pgSelN = 0;
       });
       grip.addEventListener('keydown', function (e) { var d = e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0; if (!d) return; e.preventDefault(); set(card.getBoundingClientRect().height + d, true); });
     })();
-    var widthBar = null;
     var compareBtn = null, compareOn = false;
     function showWidth(v) {
       WIDTH = v; writeLink();
       if (v !== 'fit' && compareOn) { compareOn = false; if (compareBtn) compareBtn.setAttribute('aria-pressed', 'false'); }
-      if (wSel) { wSel.value = v; if (wApi) wApi.sync(); }
+      if (wFly) wFly._set(v);
       renderFrame(); if (typeof wSay === 'function') { wSay(); placeW(); }
     }
-    var wSel = widthBar && widthBar.querySelector('select'), wApi = null;
+    // The system's breakpoints in the stage's tools, for one whose tokens have no mode a breakpoint (whose own switch is
+    // drawn there otherwise): each draws the component in a frame that wide, where the system's media queries apply.
+    var wFly = null, wFlyAt = sec.querySelector('.pg-stage-size');
+    if (!ALL && wFlyAt && (DATA.widths || []).length && !AXES.some(function (a) { return a.scoped && a.attr === 'data-size'; })) {
+      wFly = toolFlyout('Breakpoint', WIDTHS.map(function (w) { return { v: w[0], label: w[1], mark: markOf(null, w[1]), note: w[2] ? w[2] + 'px' : '' }; }).concat([{ v: 'custom', label: 'Custom', mark: RESIZE_SVG, off: 'Resize sets it' }]), WIDTH, function (v) { showWidth(v); });
+      wFlyAt.appendChild(wFly);
+    }
     // Width on the component itself (the owner's, 8 December 2026): a handle on each side of what is drawn, dragged to
     // make it wider or narrower about its middle, its width in pixels in the chip under it, the named widths (Fit, and
     // each breakpoint) in the chip's list. A drag near a named width lands on it.
     var wBox = sec.querySelector('.pg-wsize'), wCol = sec.querySelector('.pg-preview-col');
-    var wCustom = wSel && wSel.querySelector('option[value="custom"]');
     // The width is changed only with the handles, shown by the dock's Resize (the owner's, 8 December 2026: never always
     // there); once changed, Reset width under it, and nothing else, puts it back to Fit.
     var wReset = wBox && wBox.querySelector('[data-w-reset]'), resizing = false, resizeBtn = null;
@@ -1019,13 +1023,36 @@ var pgSelN = 0;
     // Inspecting, the handles sit on the anatomy, drawn at the width they set (the owner's, 8 December 2026: Resize and
     // Inspect work together).
     function wTarget() { if (inspecting) return (anatBox && !anatBox.hidden && anatBox.querySelector('.pg-anat-stage')) || null; var fb = !frame.hidden && frame.querySelector('.pg-frame-box'); return fb || (!preview.hidden && preview.firstElementChild) || null; }
+    // What an element draws: its own box when it paints one (a fill, a border, a shadow, a control, a picture) or holds
+    // words over several lines, else the room what is inside it takes. A component whose parts have a width of their own
+    // (two date fields side by side) stands in a box as wide as the stage and paints none of it: the handles stood at
+    // the stage's sides, far from it, and a drag did nothing until it reached the component.
+    function drawnRect(el) {
+      var box = el.getBoundingClientRect(), win = el.ownerDocument.defaultView, cs = win && win.getComputedStyle(el);
+      if (!cs || !box.width || !box.height) return box;
+      var clear = function (c) { return !c || c === 'transparent' || /[,/] *0(\.0+)?\)$/.test(c) && /rgba|\//.test(c); };
+      var edge = ['Top', 'Right', 'Bottom', 'Left'].some(function (s) { return parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none' && !clear(cs['border' + s + 'Color']); });
+      if (edge || !clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || /^(input|select|textarea|button|img|svg|canvas|video|iframe|hr|table)$/i.test(el.tagName)) return box;
+      var rs = [], out = [], lines = false;
+      Array.prototype.forEach.call(el.childNodes, function (n) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) { var g = el.ownerDocument.createRange(); g.selectNodeContents(n); var ls = g.getClientRects(); if (ls.length > 1) lines = true; if (ls.length) rs.push(g.getBoundingClientRect()); return; }
+        if (n.nodeType !== 1) return;
+        var ncs = win.getComputedStyle(n), r = ncs.display === 'contents' ? null : n.getBoundingClientRect();
+        if (r && (r.width <= 1 || r.height <= 1 && !n.children.length) || ncs.visibility === 'hidden' || ncs.display === 'none') return;
+        (/absolute|fixed/.test(ncs.position) ? out : rs).push(r ? drawnRect(n) : r);
+      });
+      rs = (rs.filter(Boolean).length ? rs : out).filter(Boolean);
+      if (lines || !rs.length) return box;
+      var l = Math.min.apply(null, rs.map(function (q) { return q.left; })), rt = Math.max.apply(null, rs.map(function (q) { return q.right; })), tp = Math.min.apply(null, rs.map(function (q) { return q.top; })), bt = Math.max.apply(null, rs.map(function (q) { return q.bottom; }));
+      return { left: l, right: rt, top: tp, bottom: bt, width: rt - l, height: bt - tp };
+    }
     // Where the handles go: on the component as drawn, in the width's frame too (what it holds, never the frame's edge),
     // so a grab never moves them (the owner's, 8 December 2026).
     function wRect(t) {
       if (!t) return null;
       var ifr = t.classList && t.classList.contains('pg-frame-box') && t.querySelector('iframe'), d = ifr && ifr.contentDocument;
-      var kids = d ? Array.prototype.slice.call(d.querySelectorAll('.pg-frame-stage > *')).map(function (k) { return k.getBoundingClientRect(); }).filter(function (q) { return q.width || q.height; }) : [];
-      if (!kids.length) return t.getBoundingClientRect();
+      var kids = d ? Array.prototype.slice.call(d.querySelectorAll('.pg-frame-stage > *')).map(drawnRect).filter(function (q) { return q.width || q.height; }) : [];
+      if (!kids.length) return inspecting ? t.getBoundingClientRect() : drawnRect(t);
       var fr = ifr.getBoundingClientRect(), k = fr.width / (ifr.offsetWidth || fr.width);
       var l = Math.min.apply(null, kids.map(function (q) { return q.left; })), rt = Math.max.apply(null, kids.map(function (q) { return q.right; }));
       var tp = Math.min.apply(null, kids.map(function (q) { return q.top; })), bt = Math.max.apply(null, kids.map(function (q) { return q.bottom; }));
@@ -1046,7 +1073,7 @@ var pgSelN = 0;
     function wRoom() { var cs = getComputedStyle(frame); return Math.max(120, ((frame.hidden ? wCol.clientWidth : frame.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / anatZoom); }   // in the component's own pixels: zoomed, it may be wider than the stage
     function wStart() {
       var t = wTarget(), now = widthNow();
-      var w0 = now ? now[2] : Math.round(t ? t.getBoundingClientRect().width / anatZoom : 320);   // its own width, not as zoomed (the live component is zoomed too)
+      var w0 = now ? now[2] : Math.round(t ? wRect(t).width / anatZoom : 320);   // its own width, not as zoomed (the live component is zoomed too)
       w0 = Math.min(w0, wRoom());
       var fromFit = !now;
       if (WIDTH !== 'custom' || CUSTOM_W[2] !== w0) { CUSTOM_W[2] = w0; showWidth('custom'); }
@@ -1059,7 +1086,7 @@ var pgSelN = 0;
         var pad = fcs ? parseFloat(fcs.paddingLeft) + parseFloat(fcs.paddingRight) : 0;
         w0 = Math.min(wRoom(), Math.max(120, Math.round(want + pad))); CUSTOM_W[2] = w0; if (ifr) ifr.style.width = w0 + 'px'; if (frameFit) frameFit();
         for (var i = 0; i < 4 && ifr && ifr.contentDocument; i++) {
-          var inner = ifr.contentDocument.querySelector('.pg-frame-stage > *'), got = inner ? inner.getBoundingClientRect().width : want;
+          var inner = ifr.contentDocument.querySelector('.pg-frame-stage > *'), got = inner ? drawnRect(inner).width : want;
           if (Math.abs(want - got) < 1 || w0 >= wRoom()) break;
           w0 = Math.min(wRoom(), Math.round(w0 + want - got)); CUSTOM_W[2] = w0; ifr.style.width = w0 + 'px'; if (frameFit) frameFit();
         }
@@ -1119,7 +1146,6 @@ var pgSelN = 0;
       });
       wSay();
     }
-    if (wSel) { wSel.value = WIDTH; wSel.addEventListener('change', function () { if (wSel.value !== WIDTH) showWidth(wSel.value); }); setTimeout(function () { wApi = customSelect(wSel, widthBar.querySelector('.pg-ctl-label').id); wSay(); offs.push(pinList(wSel.parentElement) || function () {}); }, 0); }   // the width last chosen
     docCards(sec);
     labelCells(sec);
     var tTokens = sec.querySelector('.pg-tokens');

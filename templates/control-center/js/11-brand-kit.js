@@ -727,13 +727,16 @@
       BK_ALL.filter(function (t) { return t.type === 'radius' || /radius/i.test(bkLeaf(t.figma)); }).forEach(function (t) { var n = bkPx(t); if (n != null && !hadR[n]) { hadR[n] = 1; RAD.push({ t: t, n: n }); } });
       RAD.sort(function (a, b) { return a.n - b.n; });
       var radPos = RAD.filter(function (r) { return r.n > 0; });
+      // A radius larger than any part (999px, or the largest number Figma takes) says fully round: a pill's, never a card's.
+      var fullRound = function (n) { return n >= 999; }, radCut = radPos.filter(function (r) { return !fullRound(r.n); });
       // The kit's corners: the general card's own radius (card, cardDefault, cardPrimary), as its shadow is that card's.
       var cardRadT = BK_ALL.filter(function (t) { return /(^|\/)card(-?general|-?primary|-?default|-?base)?\/radius\/(all|top-?left)$/i.test(t.figma); }).sort(function (a, b) { return a.figma.split('/').length - b.figma.split('/').length || a.figma.length - b.figma.length; })[0];
-      var radCard = cardRadT ? { t: cardRadT, n: bkPx(cardRadT) } : RAD.find(function (r) { return /(^|\/)(m|md|medium|card)$/i.test(r.t.figma); }) || radPos[Math.floor(radPos.length / 2)];
+      var radCard = cardRadT ? { t: cardRadT, n: bkPx(cardRadT) } : radCut.find(function (r) { return /(^|\/)(m|md|medium|card)$/i.test(r.t.figma); }) || radCut[Math.floor(radCut.length / 2)];
       // The buttons' corners (buttonPrimary's, else any button's): the kit's bars take them, as the system's controls do.
       var btnRadT = BK_ALL.filter(function (t) { return /(^|\/)button[^/]*\/radius\/(all|top-?left)$/i.test(t.figma); }).sort(function (a, b) { return (/buttonPrimary\//i.test(b.figma) ? 1 : 0) - (/buttonPrimary\//i.test(a.figma) ? 1 : 0) || a.figma.length - b.figma.length; })[0];
       if (btnRadT) bkOut.style.setProperty('--bk-btn-r', bkCss(btnRadT, 'px')); else bkOut.style.removeProperty('--bk-btn-r');
       if (radCard) { bkOut.style.setProperty('--bk-rad', bkCss(radCard.t, 'px')); bkOut.style.setProperty('--bk-rad-s', bkCss(radPos[0].t, 'px')); bkOut.style.setProperty('--bk-rad-l', bkCss(radPos[radPos.length - 1].t, 'px')); }
+      else ['--bk-rad', '--bk-rad-s', '--bk-rad-l'].forEach(function (p) { bkOut.style.removeProperty(p); });
       // The kit's cards are drawn as the brand draws its own: its border thickness, and its shadow only when the brand
       // has shadows on (its "display" switch for all of them).
       var lineT = BK_ALL.filter(function (t) { return /(^|\/)border\/(all|left|top|width)$/i.test(t.figma) && bkPx(t) != null; }).sort(function (a, b) { return a.figma.split('/').length - b.figma.split('/').length; })[0];
@@ -755,9 +758,11 @@
         var parts = String(t.figma).split('/'); if (parts.length > 1 && (LAYER.test(parts[0]) || parts[0].toLowerCase() === String(t.collection || '').toLowerCase())) parts = parts.slice(1);
         return parts.slice(0, -1).some(function (g) { return compNames.some(function (n) { return g.toLowerCase() === n.toLowerCase() || (g.indexOf(n) === 0 && /^[A-Z]/.test(g.charAt(n.length))); }); });
       };
-      var STATUS_HUE = /(^|\/)(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)(\/|$)/i;
+      var STATUS_HUE = /(^|[\/_-])(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)([\/_-]|$)/i;
       var own = bkCols.filter(function (t) { return !ofComponent(t); });
-      var hues = prim.filter(function (t) { return bkChroma(bkHex(t)) > 0.15 && !ofComponent(t) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (used[b.figma] || 0) - (used[a.figma] || 0); });
+      // A see-through colour (an overlay, a tinted border) is never one of its hues: it has no colour of its own.
+      var solid = function (t) { var h = bkHex(t) || ''; return !/^#[0-9a-f]{8}$/i.test(h) || /ff$/i.test(h); };
+      var hues = prim.filter(function (t) { return bkChroma(bkHex(t)) > 0.15 && solid(t) && !ofComponent(t) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (used[b.figma] || 0) - (used[a.figma] || 0); });
       var differs = function (t, from) { return from.every(function (f) { return !f || (t !== f && String(bkHex(t)).toLowerCase() !== String(bkHex(f)).toLowerCase()); }); };
       // A system whose colour lives only on its components (its primary button, what it marks as chosen) and nowhere of
       // its own: that colour, the most used, before a token named primary that is grey (panel/background/primary) - a
@@ -771,9 +776,11 @@
       // where no component names a primary.
       var primRank = function (t) { var n = String(t.figma); return /primary\/(background|bg|fill)|(^|\/)primary\/?$/i.test(n) ? 0 : /(^|\/)[a-z]*primary(\/|$)/i.test(n) && !/icon|text|label|border/i.test(n) ? 1 : /primary/i.test(n) ? 2 : 3; };
       var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return hexOf(v); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
-      var compHues = bkCols.filter(function (t) { return ofComponent(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
+      var compHues = bkCols.filter(function (t) { return ofComponent(t) && solid(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
       var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
       var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
+      // One that says so at its end (surface/tile-brand), when none is named so from its start.
+      if (!colourOf(named)) named = own.find(function (t) { return solid(t) && colourOf(t) && /[_-]brand$/i.test(t.figma); }) || named;
       var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || (colourOf(named) ? named : null) || compHues[0] || hues[0] || named;
       var second = own.find(function (t) { return differs(t, [hero]) && /secondary-?hue/i.test(t.figma); }) || own.find(function (t) { return differs(t, [hero]) && /(^|\/)secondary/i.test(t.figma); }) || hues.filter(function (t) { return differs(t, [hero]); })[0];
       if (hero) { var h1 = bkHex(hero), h2 = second ? bkHex(second) : h1; bkOut.style.setProperty('--bk-1', bkCss(hero)); bkOut.style.setProperty('--bk-1-on', onOf(h1, 3)); bkOut.style.setProperty('--bk-2', second ? bkCss(second) : bkCss(hero)); bkOut.style.setProperty('--bk-2-on', second ? onOf(h2) : onOf(h1)); }
@@ -784,11 +791,11 @@
       var weights = BK_ALL.filter(function (t) { return /weight/i.test(bkLeaf(t.figma)) && /^(base|typography|font)/i.test(t.figma); }).slice(0, 3);
       var colls = {}; BK_ALL.forEach(function (t) { colls[t.collection || ''] = 1; });
       // 1. The hero: the brand's name, its type, its two hues and its third colour (the app's background, as Figma names it).
-      var third = bkCols.find(function (t) { return t !== hero && t !== second && /app-?background/i.test(t.figma); }) || bkCols.find(function (t) { return t !== hero && t !== second && /tertiary/i.test(t.figma); }) ||
-        prim.slice().sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
+      var third = bkCols.find(function (t) { return t !== hero && t !== second && solid(t) && /app-?background/i.test(t.figma); }) || bkCols.find(function (t) { return t !== hero && t !== second && solid(t) && /tertiary/i.test(t.figma); }) ||
+        prim.filter(solid).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
       // The third card holds to the same: the system's own, a tertiary named as a role, never a value shown already.
       if (third && (ofComponent(third) || !differs(third, [hero, second]) || (/tertiary/i.test(third.figma) && !/(^|\/)tertiary/i.test(third.figma)))) third = own.find(function (t) { return differs(t, [hero, second]) && /(^|\/)tertiary/i.test(t.figma); }) ||
-        prim.filter(function (t) { return !ofComponent(t) && differs(t, [hero, second]); }).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
+        prim.filter(function (t) { return solid(t) && !ofComponent(t) && differs(t, [hero, second]); }).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
       if (hero) {
         var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(tkCodeOf(t.figma)) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
         html += '<div class="cc-bk-hero"><div class="cc-bk-tile cc-bk-tile--hero" ' + paint(hero) + '><span class="cc-bk-hero-ghost" aria-hidden="true"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</span><div class="cc-bk-tile-head"><b class="cc-bk-brand">' + esc(bkBrand()) + '</b><span>' +
@@ -821,7 +828,7 @@
       var SWATCHES = '';   // placed under the neutral ramp
       // The system's status colours first (positive, negative, warning, info…), whatever they point at or not: one each,
       // its shortest name; else the colours that stand alone.
-      var STATUS = /(^|\/)(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)(\/|$)/i, stSeen = {};
+      var STATUS = /(^|[\/_-])(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)([\/_-]|$)/i, stSeen = {};
       var ROLE = { positive: 'positive', success: 'positive', accept: 'positive', negative: 'negative', error: 'negative', danger: 'negative', warning: 'warning', alert: 'warning', caution: 'warning', pending: 'pending', info: 'info', information: 'info', notice: 'info' };
       var ROLES = ['positive', 'negative', 'warning', 'pending', 'info'];
       var stCols = bkCols.filter(function (t) { return STATUS.test(t.figma) && bkHex(t); }).sort(function (a, b) { return a.figma.split('/').length - b.figma.split('/').length || a.figma.length - b.figma.length; })
@@ -846,7 +853,7 @@
       });
       // The spacing steps the bento draws, each value once, each drawn by its token.
       var GAPS = [], hadG = {};
-      BK_ALL.filter(function (t) { return t.type === 'spacing'; }).forEach(function (t) { var n = bkPx(t); if (n && !hadG[n]) { hadG[n] = 1; GAPS.push({ t: t, n: n }); } });
+      BK_ALL.filter(function (t) { return t.type === 'spacing'; }).forEach(function (t) { var n = bkPx(t); if (n > 0 && !hadG[n]) { hadG[n] = 1; GAPS.push({ t: t, n: n }); } });
       GAPS.sort(function (a, b) { return a.n - b.n; }); GAPS = GAPS.slice(0, 8);
       // The icons the bento samples, at sizes that vary.
       var icons = (DATA.icons || []).filter(function (id) { return document.getElementById(id); });
@@ -865,8 +872,10 @@
       var MOV = [], MOT = DATA.motion || {};
       var mvMs = function (v) { v = String(v).trim(); var n = parseFloat(v); return /ms$/i.test(v) ? n : /s$/i.test(v) ? n * 1000 : n; };
       var mvStem = function (n) { return String(n).replace(/^--/, '').replace(/duration|easing|ease|timing|curve/ig, '').replace(/[^a-z]/ig, '').toLowerCase(); };
-      var DTK = (MOT.durations || []).map(function (t) { return { name: t.figma || t.var, ms: Math.round(mvMs(t.value)) }; }).filter(function (x) { return x.ms > 0; });
-      var ETK = (MOT.easings || []).map(function (t) { return { name: t.figma || t.var, ease: String(t.value).trim() }; }).filter(function (x) { return x.ease; });
+      // A system that keeps them in a motion package of its own, and none as tokens, moves by that package's.
+      if (MOT.fromPackage && !(MOT.durations || []).length && !(MOT.easings || []).length) MOT = MOT.fromPackage;
+      var DTK = (MOT.durations || []).map(function (t) { return { name: t.figma || t.var || t.name, ms: Math.round(mvMs(t.value)) }; }).filter(function (x) { return x.ms > 0; });
+      var ETK = (MOT.easings || []).map(function (t) { return { name: t.figma || t.var || t.name, ease: String(t.value).trim() }; }).filter(function (x) { return x.ease; });
       ETK.forEach(function (e) { var d = DTK.filter(function (x) { return mvStem(x.name) === mvStem(e.name); })[0] || DTK[Math.floor(DTK.length / 2)]; if (d && MOV.length < 6) MOV.push({ name: String(e.name).replace(/^--/, ''), ms: d.ms, ease: e.ease, kind: /out|exit|close|hide/i.test(e.name) ? 'fade' : 'slide' }); });
       DTK.forEach(function (d) { if (MOV.length < 6 && !MOV.some(function (m) { return m.ms === d.ms; })) MOV.push({ name: String(d.name).replace(/^--/, ''), ms: d.ms, ease: ETK.length ? ETK[0].ease : 'ease', kind: 'slide' }); });
       BK_ALL.filter(function (t) { return /duration/i.test(t.figma) && parseFloat(bkFig(t)) > 0; }).forEach(function (t) {
@@ -897,12 +906,12 @@
       var onC1big = readOn(h1x, h2x, HUE2, 3);
       // The ticker, right under the colours, across the whole width: the brand's values, each with its colour.
       var RUN = '', tick = [], hadN = {};
-      bkCols.forEach(function (t) { var n = bkName(t.figma); if (!hadN[n] && tick.length < 14) { hadN[n] = 1; tick.push(t); } });
+      bkCols.filter(solid).forEach(function (t) { var n = bkName(t.figma), v = String(bkHex(t)).toLowerCase(); if (!hadN[n] && !hadN[v] && tick.length < 14) { hadN[n] = hadN[v] = 1; tick.push(t); } });   // each name and each value once
       if (tick.length) {
         var vals = [];
         tick.slice(0, 6).forEach(function (t) { vals.push('<span class="cc-bk-tick-pill"><i class="cc-bk-tick-dot" style="background:' + esc(bkCss(t)) + '"></i>' + esc(bkHex(t).slice(0, 7).toUpperCase()) + '</span>'); });
         MOV.slice(0, 3).forEach(function (m) { vals.splice(vals.length - 2, 0, '<span class="cc-bk-tick-pill">' + m.ms + 'ms ' + esc(m.ease) + '</span>'); });
-        if (radPos.length) vals.splice(2, 0, '<span class="cc-bk-tick-pill">' + esc(bkName(radPos[radPos.length - 1].t.figma)) + ' ' + radPos[radPos.length - 1].n + 'px</span>');
+        if (radPos.length) vals.splice(2, 0, '<span class="cc-bk-tick-pill">' + esc(bkName(radPos[radPos.length - 1].t.figma)) + (fullRound(radPos[radPos.length - 1].n) ? ' = fully round' : ' ' + radPos[radPos.length - 1].n + 'px') + '</span>');
         if (GAPS.length) vals.splice(4, 0, '<span class="cc-bk-tick-pill">spacing ' + GAPS[0].n + ' → ' + GAPS[GAPS.length - 1].n + '</span>');
         if (hero && second) vals.splice(1, 0, '<span class="cc-bk-tick-pill">' + (bkRatio(h1x, h2x) || 0).toFixed(1) + ':1</span>');
         RUN = '<div class="cc-bk-ticker"><div class="cc-bk-tick-row cc-bk-tick-small" style="' + fam + '">' + new Array(5).join(vals.join('')) + '</div></div>';   // its values on the page, four times over: half of it is wider than any page, so it runs without a gap
@@ -937,8 +946,10 @@
       // A component's radius: its own radius token where the system names one per component, else the radius variable
       // Figma binds on its frame (or the radius it draws), whatever the system calls it.
       var rlVarPx = function (v) { if (!v) return null; var k = String(v).toLowerCase(), t = crBy[k] || BK_ALL.find(function (x) { return x.figma.toLowerCase().replace(/\/(all|value)$/, '') === k; }); return t ? bkPx(t) : null; };
+      // A corner bound to no token, whose value is one of the system's own radii: named, and said not to be linked to it.
+      var rlSame = function (r) { var x = r > 0 && (DATA.radiiFromPackage || []).filter(function (t) { return t.px === r; })[0]; return x ? 'same as ' + x.name + ', not linked to it' : ''; };
       var rlOf = function (n) { var t = crOf(rlExact(n)), sh = SH[n] || {}, vp = rlVarPx(sh.rVar), r = t ? (bkPx(t) || 0) : vp != null ? vp : sh.rPx != null ? sh.rPx : 0;
-        return { name: n, r: r, token: t ? String(crEnd(t)).replace(/^(advanced|semantic|base)\//, '') : (sh.rVar || ''), h: RH[n] || sh.h || 0, on: n in rlDisp ? rlDisp[n] : false }; };
+        return { name: n, r: r, token: t ? String(crEnd(t)).replace(/^(advanced|semantic|base)\//, '') : (sh.rVar || rlSame(r)), h: RH[n] || sh.h || 0, on: n in rlDisp ? rlDisp[n] : false }; };
       // How many components share each radius, and how many have their border on, for the captions.
       var rlNames = COMPONENTS.map(function (c) { return c.name; }); Object.keys(SH).forEach(function (n) { if (rlNames.indexOf(n) < 0) rlNames.push(n); });
       var rlCount = {}; rlNames.forEach(function (n) { var r = rlOf(n).r; rlCount[r] = (rlCount[r] || 0) + 1; });
@@ -1066,8 +1077,9 @@
         var CURVES = '<div class="cc-bk-curves">' + EZ.map(plot).join('') + '</div>';   // placed after the duration scale, on its right
       }
       // The durations as bars filling in their own time and easing.
-      var DU = [], seenD = {}; MOV.forEach(function (m) { if (!seenD[m.ms]) { seenD[m.ms] = 1; DU.push(m); } }); DU.sort(function (a, b) { return a.ms - b.ms; });
-      if (DU.length) add('w2 h2', groundTile, '<b class="cc-bk-dur-title" style="' + fam + strong + '">duration scale</b><div class="cc-bk-durs">' + DU.slice(0, 5).map(function (m, i) {
+      // Every duration the system names, those no curve is paired with among them.
+      var DU = [], seenD = {}; MOV.concat(DTK.map(function (d) { return { name: d.name, ms: d.ms, ease: ETK.length ? ETK[0].ease : 'ease', kind: 'slide' }; })).forEach(function (m) { if (!seenD[m.ms]) { seenD[m.ms] = 1; DU.push(m); } }); DU.sort(function (a, b) { return a.ms - b.ms; });
+      if (DU.length) add('w2 h2', groundTile, '<b class="cc-bk-dur-title" style="' + fam + strong + '">duration scale</b><div class="cc-bk-durs">' + DU.slice(0, 6).map(function (m, i) {
         return '<span>' + m.ms + 'ms</span><i style="background:' + esc(i === DU.length - 1 ? onG : 'var(--cc-muted)') + ';animation-duration:' + Math.max(m.ms, 100) + 'ms;animation-timing-function:' + esc(m.ease) + '"></i>';
       }).join('') + '</div><span class="cc-bk-dur-note">' + esc(Object.keys(seenE).concat(DU.map(function (m) { return m.ease; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).join('  ·  ')) + '</span>');
       if (CURVES) add('w4 h2', bg2, CURVES);

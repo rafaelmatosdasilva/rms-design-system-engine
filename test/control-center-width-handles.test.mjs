@@ -1,0 +1,63 @@
+// Resize's handles stand on what a component draws: two date fields with a width of their own, in a row as wide as the
+// stage that paints nothing, once had their handles at the stage's sides, where a drag did nothing at first. And a
+// system whose tokens have no mode a breakpoint, only their names in the code, has a menu of them in the stage's tools.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fixtureProject, budget } from './helpers.mjs';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const CHROME = findChrome({ playwright: true });
+
+function datesProject() {
+  const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-width-');
+  const edit = (p, fn) => writeFileSync(join(dir, p), fn(readFileSync(join(dir, p), 'utf8')));
+  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] } }));
+  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; return JSON.stringify(c); });
+  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n"));
+  const row = '<div class="tp-date-range"><div class="tp-date-range__day">Start</div><div class="tp-date-range__day">End</div></div>';
+  writeFileSync(join(dir, 'src', 'components', 'DateRange.jsx'), `export function DateRange() {\n  return ${row.replace(/class=/g, 'className=')};\n}\n`);
+  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n</main>`));
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n');
+  return dir;
+}
+
+test('the handles stand on what is drawn, a drag changes it at once, and the breakpoints the code names are a menu', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
+  const dir = datesProject();
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-width-' });
+  const { send, close } = await connectCDP(browser.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href + '#c-dateRange');
+    const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
+    const until = (e) => waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50 });
+    const at = '#c-dateRange';
+    await until(`!!document.querySelector('${at} .pg-preview .tp-date-range') && !!document.querySelector('${at} .pg-stage-tools button[title="Resize"]')`);
+    // The stage: a row wider than its two days, which paints nothing of its own.
+    await run(`document.querySelector('${at} .pg-stage-tools button[title="Resize"]').click()`);
+    const live = `(() => { const b = (n) => n.getBoundingClientRect(), w = b(document.querySelector('${at} .pg-wsize')), d = [...document.querySelectorAll('${at} .pg-preview .tp-date-range__day')].map(b); return { off: Math.max(Math.abs(w.left - d[0].left), Math.abs(w.right - d[1].right)), row: b(document.querySelector('${at} .pg-preview .tp-date-range')).width, drawn: d[1].right - d[0].left }; })()`;
+    await until(`!document.querySelector('${at} .pg-wsize').hidden && ${live}.off < 1.5`);
+    const v = await run(live);
+    assert.ok(v.row > v.drawn + 50, `the row is wider than what it draws: ${JSON.stringify(v)}`);
+    // One step narrower with a key: what is drawn is narrower at once, with the handles on it.
+    const frame = `(() => { const f = document.querySelector('${at} .pg-frame iframe'), d = f && f.contentDocument, k = d ? [...d.querySelectorAll('.tp-date-range__day')].map((n) => n.getBoundingClientRect()) : []; if (k.length < 2) return null; const w = document.querySelector('${at} .pg-wsize').getBoundingClientRect(), z = f.getBoundingClientRect(); return { drawn: k[1].right - k[0].left, days: k.map((x) => x.width), handles: w.width / (z.width / f.offsetWidth) }; })()`;
+    await run(`document.querySelector('${at} .pg-wgrip[data-side="r"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))`);
+    await until(`(${frame} || { drawn: 999 }).drawn < 235`);
+    await until(`Math.abs(${frame}.drawn - ${frame}.handles) < 1.5`);
+    // Its breakpoints, named by the code: each draws the component that wide, its media queries applying.
+    const menu = `document.querySelector('${at} .pg-stage-size .cc-flyout')`;
+    assert.deepEqual(await run(`[...${menu}.querySelectorAll('.cc-flyout-item')].map((o) => o.querySelector('.cc-flyout-name').textContent + ' ' + ((o.querySelector('.cc-flyout-note') || {}).textContent || ''))`), ['Fit ', 'small 400px', 'wide 900px', 'Custom ']);
+    assert.equal(await run(`${menu}.querySelector('.cc-flyout-btn').title`), 'Breakpoint: Custom', 'a width set with the handles is said');
+    await run(`${menu}.querySelector('[data-v="wide"]').click()`);
+    await until(`(${frame} || { days: [] }).days[0] === 200`);
+    await run(`${menu}.querySelector('[data-v="small"]').click()`);
+    await until(`(${frame} || { days: [] }).days[0] === 120`);
+    await run(`${menu}.querySelector('[data-v="fit"]').click()`);
+    await until(`document.querySelector('${at} .pg-frame').hidden`);
+  } finally { close(); browser.kill(); }
+});

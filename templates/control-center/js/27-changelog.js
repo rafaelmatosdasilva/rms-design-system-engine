@@ -266,7 +266,8 @@
   // The areas of a component's page, and the one last opened (kept from one component to the next).
   // The widths the playground shows a component at: as it fits (live), or in a frame of a phone's, tablet's or desktop's
   // width, where the system's own media queries apply. The one chosen stays for the next component.
-  // The widths Figma sets for each breakpoint mode (a viewport width variable), else the common phone, tablet and desktop.
+  // The widths Figma sets for each breakpoint mode (a viewport width variable), else the breakpoints the code names, else
+  // the common phone, tablet and desktop.
   var WIDTHS = [['fit', 'Fit']].concat((DATA.widths || []).length ? DATA.widths.map(function (w) { return [w.value, w.label, w.px]; }) : [['phone', 'Phone', 375], ['tablet', 'Tablet', 768], ['desktop', 'Desktop', 1280]]), WIDTH = 'fit';
   // A width dragged to with the component's handles: its pixels, kept as one more width (the owner's, 8 December 2026).
   var CUSTOM_W = ['custom', 'Custom', 0];
