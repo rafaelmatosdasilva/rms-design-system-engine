@@ -548,6 +548,8 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
   - `figma.excludePages` names pages never read, such as an archive. They are not even loaded.
   - Both are in `reference/config.md`.
 - With figma-cli connected, the engine runs the same scripts through it, so both ways of reading Figma give the same snapshots.
+  - Browser Mode (`figma-cli connect`) is the way that needs least: it opens Figma in Chrome with a profile of its own, you sign in once and open the file. No plugin is needed and the Figma app is never changed.
+  - Safe Mode needs figma-cli's plugin to reach this computer. Figma Desktop can refuse that (seen on 126.13.7), and the plugin's window then stays on *Scanning…*. Use Browser Mode there. When figma-cli is installed and Figma does not answer it, the engine says so.
   - In Safe Mode figma-cli stops every script after 25 s, so each component read through it takes 10 s of components, about 14 s in all.
   - A call never starts a component when the slowest one it has read so far would take it past that time, so one heavy component set read last cannot run it over.
   - When figma-cli still stops a call for time, the call is asked again with half the time, down to one second, and the calls after it keep the shorter time. Each call still reads at least one component.
