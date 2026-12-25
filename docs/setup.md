@@ -130,10 +130,16 @@ The installer ends by saying what it installed and what runs by itself. It insta
 Access alone does not keep an agent inside your system. Five layers do, and each has to be switched on in the project. `rms-design-system-engine --harness` reads the project and lists them in the order they run, each on or off, with the one command or line that turns on what is missing.
 
 1. **It looks before it builds.** The contracts and the component catalog an agent reads first, and each request routed to its recipe by the Claude Code hook.
-2. **A way to ask.** `--query` and `--catalog` from a terminal, or the MCP server for a tool without one. Either is enough.
+2. **A way to ask.** `--query` and `--catalog` from a terminal, or the MCP server for a tool without one. Either is enough. It also says whether an instruction file (`AGENTS.md`, `CLAUDE.md`, Cursor's rules and the like) leads an agent to the system.
 3. **Each edit checked.** The hooks in each agent tool the project uses (Claude Code, Cursor, Codex), and the git hooks at each commit and push.
 4. **A second judge.** A model, apart from the agent that wrote the work, reads a change or a screen when you ask. It needs a model's command on your machine.
 5. **A gate a person approves.** The engine's job on each pull request, and a change to the system held until someone else signs it off.
+
+How it decides, the same way the [system health report](audit.md#system-health-report) does:
+
+- **An MCP server counts when its file is there.** It is looked for in `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`, and the file each one names has to exist.
+- **Some servers cannot be checked.** One that runs from a package (`npx`), in a container or on another address is said as not checked, never as missing.
+- **An instruction file counts when it names the system.** It names the engine, the contracts, the design system in words, or one of its components in code (`<Button>`). One that only says "use tabs" does not count.
 
 It only reads: nothing is installed or changed. `--harness --json` gives the same list as data, and `--doctor` says how many layers are on.
 
