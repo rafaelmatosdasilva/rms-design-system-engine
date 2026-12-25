@@ -29,17 +29,20 @@
         : syn === 'lit' ? '.' + name + '=${' + v + '}' : syn === 'html' ? null : name + '={' + v + '}';
     };
     // What the project's Code Connect file says a control's value is in the code (Large is lg, Alone is false).
-    var inCode = function (p, name, v) {
-      var all = (c.codeConnect || {}).props || [], cc = all.filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label); })[0];
-      if (!cc || p.fromCode) return { v: v };
-      // One it writes only while another is on (the body's words, while Filled is).
-      var off = all.some(function (x) {
+    var all = (c.codeConnect || {}).props || [], words = null;
+    // One it writes only while another is on (the body's words, while Filled is).
+    var unsaid = function (p, name) {
+      return all.some(function (x) {
         if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label)) return false;
         var at = Object.keys(state).filter(function (k) { return low(k) === low(x.figma); })[0]; if (at === undefined) return false;
         var is = state[at], on = x.equals != null ? String(is) === String(x.equals) : x.values ? x.values[is] != null : !(is === false || is === '' || is == null);
         return on === !!x.negated;
       });
-      if (off) return { out: true };
+    };
+    var inCode = function (p, name, v) {
+      var cc = all.filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label); })[0];
+      if (!cc || p.fromCode) return { v: v };
+      if (unsaid(p, name)) return { out: true };
       if (cc.kind === 'enum' && !cc.values) return { none: true };
       if (p.type === 'BOOLEAN') return { v: cc.values ? (cc.values[v] == null ? v : String(cc.values[v]) === 'true') !== !!cc.negated : !!v !== !!cc.negated };
       if (!cc.values) return { v: v };
@@ -49,6 +52,8 @@
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
       if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
+      // The words written between its tags (a button's), where the project's Code Connect file puts them.
+      if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) { if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
@@ -101,7 +106,8 @@
       else inside.push(syn === 'vue' && named ? '<template #' + name + '>\n' + indent(text) + '\n</template>' : syn === 'jsx' ? jsxText(text) : text);
     });
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
-    if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
+    if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
+    else if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
     else if (!inside.length && (c.codeLeft || []).indexOf('children') >= 0 && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     attrs = attrs.filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';

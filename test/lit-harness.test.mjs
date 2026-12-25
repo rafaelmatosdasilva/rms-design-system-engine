@@ -208,7 +208,7 @@ import './shelf';
 import './tile';
 const prefix = 'acme';
 export default { title: 'Shelf', args: { value: 'two' } };
-export const Default = { args: { first: 'One' }, render: ({ first, value }) => html\`<style>\${styles}</style>
+export const Default = { args: { first: 1 }, argTypes: { first: { mapping: { 1: 'One' } } }, render: ({ first, value }) => html\`<style>\${styles}</style>
   <acme-shelf class="mine" flush value="\${value}" @change=\${action('change')}><acme-tile .heading=\${first}>first</acme-tile><acme-tile>second</acme-tile></acme-shelf>\` };
 `);
   writeFileSync(join(dir, 'src', 'components', 'acme-button.stories.ts'), `import { html } from 'lit';

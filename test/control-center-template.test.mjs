@@ -1198,6 +1198,10 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   const two = [{ label: 'Body', prop: 'value', type: 'TEXT' }, { label: 'Rows', prop: 'Rows', type: 'VARIANT' }];
   assert.equal(callCode(body, two, { Body: 'Books', Filled: true, Rows: '3' }), '<Tile value="Books" />', 'an option only Figma has is no prop of the code');
   assert.equal(callCode(body, two, { Body: 'Books', Filled: false, Rows: '3' }), '<Tile />', 'written only while what it depends on is on');
+  const said = { api: { tag: 'Tile', syntax: 'jsx', props: [{ name: 'bare' }] }, codeConnect: { props: [{ role: 'value', figma: 'Tile words', code: 'default', slot: true, kind: 'string' }, { role: 'condition', figma: 'Type', code: 'default', slot: true, negated: true, values: { Bare: 'true' } }] } };
+  const own = [{ label: 'Tile words', prop: 'Tile words', type: 'TEXT' }];
+  assert.equal(callCode(said, own, { 'Tile words': 'A < B', Type: 'Full' }), '<Tile>A &lt; B</Tile>', 'the words between its tags');
+  assert.equal(callCode(said, own, { 'Tile words': 'Books', Type: 'Bare' }), '<Tile />', 'none where it says there are none');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {

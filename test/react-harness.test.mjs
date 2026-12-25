@@ -272,7 +272,12 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
   // A story whose knobs are its own: it looks the icon up by name, and the component is given the icon itself.
   put('Bell.jsx', 'export function Bell({ icon: Icon, tone }) { return Icon ? <div className="bc-bell"><b>{tone}</b><Icon /></div> : <div className="bc-bell"><button type="button"><svg /></button></div>; }');
   put('Bell.stories.js', "import { Bell } from './Bell.jsx';\nconst icons = { Star: () => <i>star</i> };\nexport default { component: Bell, args: { icon: 'Star', loud: true } };\nexport const Default = ({ icon, loud }) => <Bell icon={icons[icon]} tone={loud ? 'loud' : 'soft'} />;\n");
-  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell'], { locate: locate(dir) });
+  // A set its name makes a part of the one it holds, its story's count standing for a list.
+  put('Knob.jsx', 'export function Knob({ children }) { return <button type="button" className="bc-knob">{children || "Knob"}</button>; }');
+  put('KnobSet.jsx', 'export function KnobSet({ children }) { return <div className="bc-knob-set">{children}</div>; }');
+  put('KnobSet.stories.js', "import { KnobSet } from './KnobSet.jsx';\nimport { Knob } from './Knob.jsx';\nexport default { component: KnobSet, args: { knobs: 2 }, argTypes: { knobs: { mapping: { 2: ['One', 'Two'] } } } };\nexport const Default = ({ knobs }) => <KnobSet>{knobs.map((k) => <Knob key={k}>{k}</Knob>)}</KnobSet>;\n");
+  put('KnobTray.jsx', 'export function KnobTray({ children }) { return <div className="bc-knob-tray">{children}</div>; }');
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell', 'Knob', 'KnobSet', 'KnobTray'], { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
   try {
@@ -282,6 +287,8 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
     const box = async (n) => (await send('Runtime.evaluate', { expression: `document.querySelector('[data-dse-component="${n}"] [data-dse-case]').innerHTML`, returnByValue: true }, sessionId)).result?.value;
     assert.match(await box('Shelf'), /^<ul class="bc-shelf[^>]*><li>Atlas<\/li><\/ul>$/, 'with what its story puts in it, and without the frame round it');
     assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
+    assert.equal((await box('KnobSet')).replace(/ type="button"/g, ''), '<div class="bc-knob-set"><button class="bc-knob">One</button><button class="bc-knob">Two</button></div>', 'what the count stands for');
+    assert.equal(await box('KnobTray'), '<div class="bc-knob-tray"></div>', 'never drawn as its so-called parent, which would show the parent alone');
     assert.match(await box('Bell'), /loud<\/b><i>star/, 'drawn by its story');
     const given = (await send('Runtime.evaluate', { expression: 'JSON.stringify(Object.values(window.__dseGiven.Bell)[0])', returnByValue: true }, sessionId)).result?.value;
     assert.deepEqual(JSON.parse(given), { props: { tone: 'loud' }, left: ['icon'] }, "what the component got, never the story's own knobs");
