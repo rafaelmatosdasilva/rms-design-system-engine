@@ -37,7 +37,7 @@ test('a component drawn as an example is not blamed for its sample links, for st
     const { sessionId } = await openPage(send, pathToFileURL(page).href);
     assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED), true);
     await send('Runtime.evaluate', { expression: SOURCE }, sessionId);
-    const run = async (example) => (await send('Runtime.evaluate', { returnByValue: true, expression: `(function () { var names = ${JSON.stringify(NAMES)}, o = {}; document.querySelectorAll('body > div').forEach(function (r) { o[r.id] = window.__wcag21.check(r, { name: names[r.id] || r.id, example: ${example} }).findings.map(function (f) { return f.kind; }).filter(function (k) { return k !== 'dupid'; }); }); return o; })()` }, sessionId)).result.value;
+    const run = async (example) => (await send('Runtime.evaluate', { returnByValue: true, expression: `(function () { var names = ${JSON.stringify(NAMES).replace(/</g, '\\u003c')}, o = {}; document.querySelectorAll('body > div').forEach(function (r) { o[r.id] = window.__wcag21.check(r, { name: names[r.id] || r.id, example: ${example} }).findings.map(function (f) { return f.kind; }).filter(function (k) { return k !== 'dupid'; }); }); return o; })()` }, sessionId)).result.value;
     const drawn = await run(true), used = await run(false);
     assert.deepEqual(drawn.link, []); assert.deepEqual(used.link.sort(), ['fakelink', 'link'], 'on a page, both are said');
     assert.deepEqual(drawn.part, []); assert.deepEqual(used.part, ['context']);

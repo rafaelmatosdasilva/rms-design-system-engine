@@ -87,7 +87,7 @@ test('a focus is found where it is drawn, and one that is missing is still said'
     assert.doesNotMatch(r.labelled, /answers a click/, 'a click on a label is its field');
     // The words' contrast, against what is really behind them.
     const low = (await send('Runtime.evaluate', { returnByValue: true, expression: `(function () { var sigOf = String; ${contrast}
-      document.body.innerHTML = ${JSON.stringify(WORDS)};
+      document.body.innerHTML = ${JSON.stringify(WORDS).replace(/</g, '\\u003c')};
       var o = {}; document.querySelectorAll('body > div').forEach(function (r) { var l = contrastLowest(r); o[r.id] = l && Math.round(l.ratio); }); return o; })()` }, sessionId)).result.value;
     assert.equal(low.shrunk, 21, 'a fill scaled to nothing is not behind the words');
     assert.equal(low.filled, 1, 'one that is drawn is');

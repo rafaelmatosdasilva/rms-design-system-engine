@@ -316,10 +316,9 @@ test('what an example writes the same for every case is given to the component d
 });
 
 test('a condition that picks between two fixed texts gives each side its own words, never the on or off itself', () => {
-  const text = `// url=https://www.figma.com/design/AbC/tileMenu?node-id=1-2
-import figma from 'figma'
-const open = figma.selectedInstance.getBoolean('open')
-export default { example: figma.code\`<TileMenu\${figma.helpers.react.renderProp('label', open ? 'Close menu' : 'Open menu')}\${figma.helpers.react.renderProp('isOpen', open)} />\` }`;
+  const prop = (name, value) => "${figma.helpers.react.renderProp('" + name + "', " + value + ')}';
+  const text = ['// url=https://www.figma.com/design/AbC/tileMenu?node-id=1-2', "import figma from 'figma'", "const open = figma.selectedInstance.getBoolean('open')",
+    'export default { example: figma.code`<TileMenu' + prop('label', "open ? 'Close menu' : 'Open menu'") + prop('isOpen', 'open') + ' />` }'].join('\n');
   const of = (code) => parseConnectFile(text, 'tileMenu.figma.ts').flatMap((m) => m.props).find((x) => x.code === code);
   assert.deepEqual(of('label').values, { true: 'Close menu', false: 'Open menu' });
   assert.equal(of('isOpen').values, undefined, 'the on or off itself, where the code takes it');
