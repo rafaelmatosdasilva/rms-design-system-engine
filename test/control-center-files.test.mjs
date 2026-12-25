@@ -401,3 +401,13 @@ test('the control center\'s own icon, an SVG, is a file beside its manifest too'
   assert.ok(isOwnFile(`assets/${i.src}`));
   assert.match(String(files.get(`assets/${i.src}`)), /^<svg /);
 });
+
+test('a picture inside a component\'s drawing goes into a file of its own too, and is read back', () => {
+  const drawn = `<div><img alt="" src="${bigPicture(5)}"></div>`, data = { ...DATA, components: [{ ...DATA.components[0], markup: drawn, renders: [{ label: 'default', props: {}, markup: `<p>${drawn}</p>` }] }] };
+  const { files } = splitPage(pageWith(data), 'index'), pictures = [...files.keys()].filter((f) => f.startsWith('assets/img/'));
+  assert.equal(pictures.length, 1);
+  assert.ok([...files].filter(([f]) => f.endsWith('.js')).every(([, b]) => !String(b).includes('base64,BQUF')), 'none left in the data');
+  const d = tempDir('cc-files-');
+  writeControlCenter(join(d, 'index.html'), pageWith(data));
+  assert.deepEqual(pageData(join(d, 'index.html')), data);
+});
