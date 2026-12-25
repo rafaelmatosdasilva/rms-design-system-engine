@@ -100,18 +100,20 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.equal(back.unread.length, 1, `one page left: ${back.unread.join(', ')}`);
   assert.deepEqual([...back.pages.map((p) => p.page), ...back.unread], several, 'the last page is left, and every other page is read');
   assert.ok(!gone.why && !gone.pages.length && gone.unread.length >= r.pages.length, 'a browser that never answers reads nothing, and the step still ends');
-  // Lost in the reading of a page scrolled, only that reading goes, and it is said; lost in another theme, the page is
-  // said as not read in that theme. The page itself is read either way.
+  // Lost in the reading of a page scrolled, only that reading goes, and it is said; lost twice in another theme, the
+  // page is said as not read in that theme. The page itself is read either way.
   let sizes = 0;
   const some = { tabs: 1, pages: ['status'], schemes: ['light'] };
   await checkPages(page, { ...some, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sizes++; return send(method, ...rest); } });
   // The first is the planted page's, the second the page's own.
   const loseReading = (send) => { let n = 0; return (method, params, ...rest) => method === 'Runtime.evaluate' && /4242/.test(params.expression) && ++n === 2 ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, params, ...rest); };
-  const [still, theme] = await Promise.all([
+  const [still, once, theme] = await Promise.all([
     checkPages(page, { ...some, themes: [], sends: loseReading }),
-    checkPages(page, { ...some, sends: lose(sizes + 1, 1) })]);
+    checkPages(page, { ...some, sends: lose(sizes + 1, 1) }),
+    checkPages(page, { ...some, sends: lose(sizes + 1, 2) })]);
   assert.deepEqual([still.why, still.pages.length, still.unread, still.slow], [undefined, 1, [], ['status']]);
   assert.match((await pageFaultLines(still)).join('\n'), /Too slow to answer, so not read for what is see-through or has no value: #status\./);
+  assert.deepEqual([once.why, once.themes], [undefined, { read: ['dune'], left: [] }], 'lost once in another theme, the page is read again');
   assert.deepEqual([theme.why, theme.pages.length, theme.unread, theme.themes], [undefined, 1, [], { read: [], left: [{ theme: 'dune', pages: 1 }] }]);
   assert.match((await pageFaultLines(theme)).join('\n'), /Not read in every theme: 1 page in dune\./);
   // A library too large for one build: the next starts with the component page read longest ago, so over a few
