@@ -2417,6 +2417,15 @@ var pgSelN = 0;
       if (c.cls && (ecs.opacity === '0' || ecs.visibility === 'hidden')) { var sc = showClass(c); if (sc) { e.classList.add(sc); e.style.transition = 'none'; } }
       // It is then the window of whatever is fixed inside it (a dialog's box, on a phone), which would else cover the page.
       if (ecs.position === 'fixed' && !(c.motion && c.motion.overlay)) { e.style.position = 'relative'; e.style.inset = 'auto'; e.style.contain = 'layout'; }
+      // So is one that holds something fixed to the window (a side navigation and the shade behind it): the stage is its
+      // window, as tall as the stage has room for, or it would cover the page.
+      else if (ecs.position !== 'fixed') {
+        var pinned = [e, e.shadowRoot].filter(Boolean).reduce(function (l, at) { return l.concat(Array.prototype.slice.call(at.querySelectorAll('*'))); }, []).filter(function (k) { return getComputedStyle(k).position === 'fixed'; });
+        if (pinned.length) {
+          e.style.contain = 'layout';
+          if (pinned.some(function (k) { var kcs = getComputedStyle(k); return k.style.position !== 'fixed' && (kcs.visibility !== 'hidden' || getComputedStyle(e).visibility === 'hidden') && kcs.display !== 'none'; })) { e.style.width = '100%'; e.style.minHeight = 'calc(var(--pg-stage-h, 360px) - 2 * var(--pg-stage-room, 0px))'; }
+        }
+      }
       // A component that lives inside another (one segment of a segmented control): drawn once, inside its parent,
       // and its props act on it, not on the parent.
       // A part that is not a selector the browser parses draws the whole, so one bad name never stops the page.

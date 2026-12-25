@@ -16,16 +16,19 @@ const CHROME = findChrome({ playwright: true });
 function datesProject() {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-width-');
   const edit = (p, fn) => writeFileSync(join(dir, p), fn(readFileSync(join(dir, p), 'utf8')));
-  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] } }));
-  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; return JSON.stringify(c); });
-  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n"));
+  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] }, sideRail: { nodeId: '41:3', properties: {}, annotations: [] } }));
+  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; c.componentFiles.sideRail = 'src/components/SideRail.jsx'; return JSON.stringify(c); });
+  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n  sideRail: { main: '.tp-side-rail' },\n"));
   const row = '<div class="tp-date-range"><div class="tp-date-range__day">Start</div><div class="tp-date-range__day">End</div></div>';
   writeFileSync(join(dir, 'src', 'components', 'DateRange.jsx'), `export function DateRange() {\n  return ${row.replace(/class=/g, 'className=')};\n}\n`);
   // A box over the window: on a phone, what is in it is fixed to the window too.
   const note = '<div class="tp-note-box"><div class="tp-note-box__words">A note</div></div>';
   writeFileSync(join(dir, 'src', 'components', 'NoteBox.jsx'), `export function NoteBox() {\n  return ${note.replace(/class=/g, 'className=')};\n}\n`);
-  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n</main>`));
-  appendFileSync(join(dir, 'src', 'theme.css'), '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
+  // One that is nothing in the page's flow, its menu fixed down the window's side.
+  const rail = '<div class="tp-side-rail"><nav class="tp-side-rail__menu">Rooms</nav></div>';
+  writeFileSync(join(dir, 'src', 'components', 'SideRail.jsx'), `export function SideRail() {\n  return ${rail.replace(/class=/g, 'className=')};\n}\n`);
+  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n  ${rail}\n</main>`));
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
   return dir;
 }
 
@@ -69,5 +72,10 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`!!${words} && ${words}.getBoundingClientRect().width > 0 && getComputedStyle(${words}).position === 'fixed'`);
     const out = await run(`(() => { const w = ${words}.getBoundingClientRect(), p = ${words}.closest('.pg-preview').getBoundingClientRect(); return { top: w.top - p.top, left: w.left - p.left }; })()`);
     assert.ok(out.top >= 0 && out.left >= 0, `in the stage: ${JSON.stringify(out)}`);
+    await run(`location.hash = '#c-sideRail'`);
+    const railMenu = `document.querySelector('#c-sideRail .pg-preview .tp-side-rail__menu')`;
+    await until(`!!${railMenu} && ${railMenu}.getBoundingClientRect().height > 0`);
+    const side = await run(`(() => { const w = ${railMenu}.getBoundingClientRect(), p = ${railMenu}.closest('.pg-preview').getBoundingClientRect(); return { top: w.top - p.top, left: w.left - p.left, height: w.height, stage: p.height }; })()`);
+    assert.ok(side.top >= 0 && side.left >= 0 && side.height >= 100 && side.height <= side.stage, `the stage is its window: ${JSON.stringify(side)}`);
   } finally { close(); browser.kill(); }
 });
