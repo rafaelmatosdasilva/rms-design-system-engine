@@ -137,6 +137,7 @@ The page is built from what the engine last read: Figma, the intent layer, the c
   | Code | Read on every build, so always current |
 
 - **No token is needed.** A `FIGMA_TOKEN` only makes Figma's answer exact to the day. Without one, ask "check whether Figma changed since the last scan" and your agent compares in seconds (`--figma-changed`, [all options](../reference/usage.md)).
+- **A token Figma no longer accepts is said.** When your `FIGMA_TOKEN` has expired, or was revoked, the Status page says so above its cards, with the day Figma was last read and where the new token goes. The terminal says it too. The notice goes on the first build with a token Figma accepts.
 - **A check that cannot run yet says so too.** When a Rules check needs something the last Figma scan did not keep, its row on Rules says Not run, and the Figma card says Out of date.
 
 ### What's in it

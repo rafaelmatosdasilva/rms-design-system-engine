@@ -2102,8 +2102,8 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   const src = shared + "var logMark = function () { return ''; };\n" + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   // FCH and the three it reads: the changes made in Figma, which this run has none of (they have their own test).
-  const run = (order, components = [], FCH = []) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', 'DEC_PAGE', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(
-    esc, (n) => 'c-' + n, (tag, label, attrs) => `<button${attrs}>${label}</button>`, order, components, (q) => q.label, (r) => esc(r.says || r.subject), () => '', (n, a, b) => n + ' ' + (n === 1 ? a : b), (x) => x[0].toUpperCase() + x.slice(1), {},
+  const run = (order, components = [], FCH = [], DATA = {}) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', 'DEC_PAGE', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(
+    esc, (n) => 'c-' + n, (tag, label, attrs) => `<button${attrs}>${label}</button>`, order, components, (q) => q.label, (r) => esc(r.says || r.subject), () => '', (n, a, b) => n + ' ' + (n === 1 ? a : b), (x) => x[0].toUpperCase() + x.slice(1), DATA,
     FCH, (x) => 'doc:fc:' + x.component + ':' + x.at, (x) => esc(x.asked || ''), (x) => [x.by].filter(Boolean), null);
   const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const read = { r: { date: '2026-10-27T10:00:00Z', short: '9878c3f', url: 'https://example.test/c/9878c3f', by: 'Done by QA' }, comps: [
@@ -2132,6 +2132,9 @@ test('History: a row per change, newest first, whatever its type: a commit to th
     ['First read', '2026-10-27T10:00:00Z', ['chipRow'], [], true],
     ['Created', '2026-04-28T10:00:00Z', ['cardRow', 'iconRow'], ['Design'], false],
   ]);
+  // With no day known, the read says why when the token is the reason, and nothing when it is not.
+  const why = (data) => run([{ k: '', commits: [], read }], [], [], data).ROWS.filter((x) => /first time/.test(x.what)).map((x) => /not known\. (.*?)\.</.exec(x.what)?.[1] ?? null);
+  assert.deepEqual([why({ figmaToken: { says: 'The Figma token has expired' } }), why({ noFigmaToken: true }), why({})], [['The Figma token has expired'], ['Figma gives it only with a FIGMA_TOKEN'], [null]]);
   // The release a commit shipped in is the row's own, shown under its date: never a line of its own in What, and never
   // on a row that ships in no release (a read of Figma, the intent layer, a decision, a commit no release holds yet).
   assert.deepEqual(fns.ROWS.map((x) => (x.release ? x.release.k : null)), [null, null, null, null, null, null, 'v2.0.0'], 'only the commit a release holds carries one');

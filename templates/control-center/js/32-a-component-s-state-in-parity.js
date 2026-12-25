@@ -272,7 +272,9 @@
     // components to try.
     var shown = [pT, iT, dT, aT].filter(function (o) { return o.pct != null || o.untested; });
     var tiles = shown.map(tile).join('');
-    var html = '<div class="cc-health"><div class="cc-health-tiles" style="--cc-tiles:' + shown.length + '">' + tiles + '</div></div>';
+    // A Figma token that is no longer accepted: every number read from Figma stays as it was until a new one is there.
+    var ft = DATA.figmaToken, tokenNote = !ft ? '' : '<p class="cc-pending cc-figma-token"><b>' + esc(ft.says) + '.</b> What comes from Figma is still as read on ' + esc(dayShort(ft.read)) + '. Create a new one in Figma, under Settings, Security, Personal access tokens. Put it in <code>FIGMA_TOKEN</code> in ' + (ft.where === 'the environment' ? 'the environment' : '<code>' + esc(ft.where) + '</code>') + ', then build the control center again.</p>';
+    var html = tokenNote + '<div class="cc-health"><div class="cc-health-tiles" style="--cc-tiles:' + shown.length + '">' + tiles + '</div></div>';
     var box = hl.querySelector('.cc-health-box') || hl.appendChild(document.createElement('div'));
     box.className = 'cc-health-box';
     if (box._drawn !== html) { box.innerHTML = html; box._drawn = html; fitTiles(box.querySelector('.cc-health-tiles')); }

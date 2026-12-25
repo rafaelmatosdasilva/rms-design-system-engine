@@ -691,7 +691,7 @@ A refusal used to say only that something failed, and one status code has severa
 
 | Host | What the token needs | Where you add it |
 |---|---|---|
-| Figma | `file_content:read` (and `file_dev_resources:read` for Code Connect) | figma.com → Settings → Security → Personal access tokens |
+| Figma | `file_content:read`, `file_versions:read` for who changed what and when each component was made, `file_comments:read` for comments (and `file_dev_resources:read` for Code Connect) | figma.com → Settings → Security → Personal access tokens |
 | GitHub | Read access to the repository (Contents: Read) | github.com → Settings → Developer settings → Personal access tokens |
 | GitLab | The `read_api` scope | your GitLab → Preferences → Access tokens |
 | Notion | Read content, **and the page shared with the integration** | notion.so/profile/integrations → your integration → Capabilities |
