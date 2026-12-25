@@ -4,7 +4,7 @@
 //   npm ci --prefix test/.lit-tools
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
@@ -88,7 +88,6 @@ test('the control center gets each case as Lit drew it: a declarative shadow roo
 });
 
 test('the control center attaches a declarative shadow root wherever it puts one, which innerHTML alone leaves inert', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
-  const { readFileSync } = await import('node:fs');
   const start = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '00-start.js'), 'utf8');
   const fn = /function attachShadows\(root\) \{[\s\S]*?\n {2}\}\n/.exec(start)?.[0];
   assert.ok(fn, 'the page attaches them itself');
