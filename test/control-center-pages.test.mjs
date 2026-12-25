@@ -82,17 +82,29 @@ test('every page of the engine\'s own control center draws clean at each width, 
   // when the time ran out meanwhile. A later one is left for the next build, and the pages after it are read.
   const lose = (from, times) => (send) => { let n = 0; return (method, ...rest) => method === 'Emulation.setDeviceMetricsOverride' && ++n >= from && n < from + times ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, ...rest); };
   let sized = 0;
-  await checkPages(page, { tabs: 1, sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sized++; return send(method, ...rest); } });
+  await checkPages(page, { tabs: 1, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sized++; return send(method, ...rest); } });
   let looks = 0;
   const [begun, back, gone] = await Promise.all([   // the first size is the planted page's, the second the first page's
     checkPages(page, { tabs: 1, sends: lose(2, 1), ended: () => ++looks > 1 }),
-    checkPages(page, { tabs: 1, sends: lose(sized - 1, 1) }),
+    checkPages(page, { tabs: 1, themes: [], sends: lose(sized - 5, 1) }),   // the last four sizes are its scrolled reading's, two widths light and dark
     checkPages(page, { tabs: 1, sends: lose(2, 1e9) })]);
   assert.deepEqual(begun.pages, [{ page: one.pages[0].page, findings: one.pages[0].findings }], 'the first page, begun again');
   assert.ok(!back.why, back.why);
   assert.equal(back.unread.length, 1, `one page left: ${back.unread.join(', ')}`);
   assert.deepEqual(back.pages.map((p) => p.page), one.pages.map((p) => p.page).filter((id) => id !== back.unread[0]), 'every other page is read');
   assert.ok(!gone.why && !gone.pages.length && gone.unread.length >= one.pages.length, 'a browser that never answers reads nothing, and the step still ends');
+  // Lost in the reading of a page scrolled, only that reading goes, and it is said; lost in another theme, the page is
+  // said as not read in that theme. The page itself is read either way.
+  let few = 0;
+  const some = { tabs: 1, pages: ['status'], schemes: ['light'] };
+  await checkPages(page, { ...some, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') few++; return send(method, ...rest); } });
+  const [still, theme] = await Promise.all([
+    checkPages(page, { ...some, themes: [], sends: lose(few, 1) }),
+    checkPages(page, { ...some, sends: lose(few + 1, 1) })]);
+  assert.deepEqual([still.why, still.pages.length, still.unread, still.slow], [undefined, 1, [], ['status']]);
+  assert.match((await pageFaultLines(still)).join('\n'), /Too slow to answer, so not read for what is see-through or has no value: #status\./);
+  assert.deepEqual([theme.why, theme.pages.length, theme.unread, theme.themes], [undefined, 1, [], { read: [], left: [{ theme: 'dune', pages: 1 }] }]);
+  assert.match((await pageFaultLines(theme)).join('\n'), /Not read in every theme: 1 page in dune\./);
   // A library too large for one build: the next starts with the component page read longest ago, so over a few
   // builds every page is read, and the line says since when.
   const comps = late.unread.filter((id) => id.startsWith('c-'));
