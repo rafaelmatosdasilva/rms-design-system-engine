@@ -45,17 +45,27 @@
     return RULES;
   }
   function specificity(sel) {
-    var bare = sel.replace(/:(?:where)\([^)]*\)/g, '');
-    var a = (bare.match(/#[\w-]+/g) || []).length, b = (bare.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) || []).length, c = (bare.replace(/\[[^\]]*\]|\([^)]*\)/g, '').match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length;
+    // :not(), :is() and :has() weigh what is inside them, never themselves as well.
+    var bare = sel.replace(/:(?:where)\([^)]*\)/g, '').replace(/:(?:not|is|has)\(/g, '(');
+    var a = (bare.match(/#[\w-]+/g) || []).length, b = (bare.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) || []).length, c = (bare.replace(/\[[^\]]*\]|:[\w-]+\([^)]*\)/g, '').match(/(^|[\s>+~(])[a-z][\w-]*/gi) || []).length;
     return a * 10000 + b * 100 + c;
   }
   var SHORT = { 'background-color': ['background'], 'border-top-color': ['border-color', 'border-top', 'border'], 'padding-top': ['padding'], 'padding-right': ['padding'], 'padding-bottom': ['padding'], 'padding-left': ['padding'], 'border-top-left-radius': ['border-radius'], 'border-top-right-radius': ['border-radius'], 'border-bottom-right-radius': ['border-radius'], 'border-bottom-left-radius': ['border-radius'], 'row-gap': ['gap'], 'column-gap': ['gap'] };
+  // The same sides named by the way the text runs (padding-inline, border-block-start), as a page read left to right has them.
+  var FLOWS = { 'top-left': 'start-start', 'top-right': 'start-end', 'bottom-right': 'end-end', 'bottom-left': 'end-start', top: 'block-start', bottom: 'block-end', left: 'inline-start', right: 'inline-end' };
+  function logical(prop) {
+    var side = Object.keys(FLOWS).find(function (k) { return prop.indexOf('-' + k) > 0; }); if (!side) return [];
+    var own = prop.replace(side, FLOWS[side]), out = [own], axis = FLOWS[side].split('-')[0];
+    if (/^padding/.test(prop)) out.push('padding-' + axis);
+    if (/^border.*color$/.test(prop)) out.push('border-' + axis + '-color', 'border-' + FLOWS[side], 'border-' + axis);
+    return out;
+  }
   var INHERITS = /^(color|font-size|font-weight|line-height|letter-spacing|fill|stroke)$/;
   // A shorthand gives each side, corner or axis its own value by position (padding: var(--a) var(--b) gives the top and
   // bottom --a, the sides --b): the part this property takes, never the first variable of the whole.
   var SIDE_AT = { 'padding-top': 0, 'padding-right': 1, 'padding-bottom': 2, 'padding-left': 3, 'border-top-left-radius': 0, 'border-top-right-radius': 1, 'border-bottom-right-radius': 2, 'border-bottom-left-radius': 3, 'row-gap': 0, 'column-gap': 1 };
   function sidePart(value, prop, from) {
-    var at = SIDE_AT[prop]; if (at == null || !/^(padding|border-radius|gap)$/.test(from)) return value;
+    var axis = /^padding-(block|inline)$/.test(from), at = axis ? (/top|left/.test(prop) ? 0 : 1) : SIDE_AT[prop]; if (at == null || !axis && !/^(padding|border-radius|gap)$/.test(from)) return value;
     var parts = [], depth = 0, cur = '';
     String(value).split('/')[0].trim().split('').forEach(function (ch) {
       if (ch === '(') depth++; if (ch === ')') depth--;
@@ -65,8 +75,20 @@
     var n = parts.length; if (!n) return value;
     // One value is every side; two are top and bottom, then the sides; three add the bottom; four go round.
     var i = n === 1 ? 0 : at === 3 ? (n > 3 ? 3 : 1) : at === 2 ? (n > 2 ? 2 : 0) : at === 1 ? 1 : 0;
-    if (from === 'gap') i = n > 1 ? at : 0;
+    if (from === 'gap' || axis) i = n > 1 ? at : 0;
     return parts[i];
+  }
+  // The variable a value is drawn from: the first it names that holds something, since one never given a value leaves its
+  // place to the one behind it (var(--tile-own, var(--tile-line))).
+  function varIn(el, value) {
+    var names = (String(value).match(/var\(\s*--[\w-]+/g) || []).map(function (x) { return x.replace(/^var\(\s*/, ''); });
+    if (names.length < 2) return names[0] || '';
+    return /^[^,]*,\s*var\(/.test(String(value).slice(String(value).indexOf('var('))) ? names.find(function (n) { return resolvedVar(el, n); }) || names[0] : names[0];
+  }
+  function selectorsOf(text) {
+    var out = [], depth = 0, from = 0, s = String(text);
+    for (var i = 0; i < s.length; i++) { var ch = s[i]; if (ch === '(' || ch === '[') depth++; else if (ch === ')' || ch === ']') depth--; else if (ch === ',' && !depth) { out.push(s.slice(from, i)); from = i + 1; } }
+    out.push(s.slice(from)); return out;
   }
   // → the variable's name; '' when a rule sets it with a value of its own (no token), or, inside a preview, when nothing
   // of the component sets it; null when nothing says.
@@ -78,15 +100,15 @@
       // Its inline style first, then the rules, then its own attribute (an SVG's fill="var(--icon-color)"), as a browser
       // weighs them.
       var own = (at.style && at.style.getPropertyValue(prop)) || '';
-      if (/var\(/.test(own)) return /var\(\s*(--[\w-]+)/.exec(own)[1];
-      var best = null, bestSp = -1;
+      if (/var\(/.test(own)) return varIn(at, own);
+      var others = logical(prop).concat(SHORT[prop] || []), best = null, bestSp = -1;
       styleRules().forEach(function (r) {
-        var v = r.style.getPropertyValue(prop); (SHORT[prop] || []).forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
+        var v = r.style.getPropertyValue(prop); others.forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
         if (!v) return;
-        r.selectorText.split(',').forEach(function (sel) { var ok = false; try { ok = at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
+        selectorsOf(r.selectorText).forEach(function (sel) { var ok = false; try { ok = at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
       });
       if (!best && at.getAttribute && at.getAttribute(prop)) best = at.getAttribute(prop);
-      if (best) { var m = /var\(\s*(--[\w-]+)/.exec(best); return m ? m[1] : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(at.parentElement, /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) ? declaredVar(at, 'color') : ''); }
+      if (best) { var m = varIn(at, best); return m ? m : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(at.parentElement, /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) ? declaredVar(at, 'color') : ''); }
       if (at.classList && at.classList.contains('pg-preview')) return '';   // never past the stage: the page's own text is not the component's
     }
     return inPreview ? '' : null;
