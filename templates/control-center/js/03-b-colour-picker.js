@@ -175,7 +175,7 @@
       // The mode the field is for: its own (data-mode, or its tag's word), else the page's.
       var box = input.closest('.cc-ts-colour'), tag = box && box.querySelector('.cc-ts-mode-tag');
       var mode = (input.getAttribute('data-mode') || (tag && tag.textContent) || '').toLowerCase();
-      var dark = mode ? modeDark(mode) : document.documentElement.getAttribute('data-cc-scheme') === 'dark';
+      var dark = mode ? modeDark(mode) : document.documentElement.getAttribute('data-cc-content') === 'dark';
       pop.querySelector('.cc-cp-list').innerHTML = listHTML(tokenList(dark));
       var find = pop.querySelector('.cc-cp-find'); find.value = ''; find.dispatchEvent(new Event('input'));
       // On System when the field links to a token already, else the tab last used.

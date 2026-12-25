@@ -208,6 +208,8 @@
 
   // Global mode controls: every axis on <html>; a change re-reads every card and re-syncs the per-card controls.
   var mount = document.getElementById('mode-controls');
+  // The control center's own light and dark button, always there: 37 puts it in the menu's rail.
+  if (mount) { var pageBtn = SGModes.pageButton(function () { redrawAll(); SGModes.syncAll(); }); mount.appendChild(pageBtn); SGModes.register(pageBtn); }
   // A change on the page applies to every component: each one's own choice of that mode is dropped, so it follows.
   if (mount && AXES.length) { var pageModes = SGModes.controls(html, function (axis) {
     if (axis && axis.attr) document.querySelectorAll('.pg-preview[' + axis.attr + '], .cc-scope[' + axis.attr + ']').forEach(function (p) { p.removeAttribute(axis.attr); if (axis.colour) p.style.colorScheme = ''; });
@@ -271,23 +273,19 @@
     sync();
     return { sync: sync, refresh: function () { fill(); sync(); } };
   }
-  // A system whose colour modes are themes (White, Gray 10, Gray 90, or a brand in light and in dark): the same Theme menu
-  // its brands have, in the same place and on the same pages (38-b), one row a theme. Beside a system's brands it takes the
-  // name Figma gives the collection, so no two menus are called Theme.
+  // The system's colour modes (Light and Dark, or a set of themes): a menu in the place and on the pages its brands' Theme
+  // menu has (38-b), changing what is drawn from the system and nothing of the control center (the owner's, 25 December
+  // 2026). Its name is the team's own word, its collection's in Figma, but for a second Theme beside the brands' menu.
   (function () {
-    var ax = AXES.filter(function (a) { return a.colour && a.kind === 'themes'; })[0]; if (!mount || !ax) return;
-    var fam = ax.values.some(function (v) { return v.family; }), rows = [];
-    ax.values.forEach(function (v) { var n = fam ? v.family : v.label; if (!rows.some(function (r) { return r === n; })) rows.push(n); });
-    if (rows.length < 2) return;
-    var nameOf = function (v) { return v ? (fam ? v.family : v.label) : ''; };
+    var ax = AXES.filter(function (a) { return a.colour; })[0]; if (!mount || !ax || ax.values.length < 2) return;
+    var brands = DATA.brands && DATA.brands.list && DATA.brands.list.length, name = brands && /^themes?$/i.test(ax.label) ? 'Mode' : ax.label;
     var tWrap = document.createElement('div'), tId = 'cc-theme-select'; tWrap.className = 'cc-brand-ctl cc-theme-ctl';
-    tWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + tId + '-label" for="' + tId + '">' + esc(DATA.brands && DATA.brands.list && DATA.brands.list.length ? (/^theme$/i.test(ax.label) ? 'Mode' : ax.label) : 'Theme') + '</label><span class="cc-dd"><select id="' + tId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
-      rows.map(function (n) { return '<option value="' + esc(n) + '"' + (ax.values.every(function (v) { return nameOf(v) !== n || v.notInCode; }) ? ' disabled' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></span>';
+    tWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + tId + '-label" for="' + tId + '">' + esc(name) + '</label><span class="cc-dd"><select id="' + tId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
+      ax.values.map(function (v, i) { return '<option value="' + i + '"' + (v.notInCode ? ' disabled title="' + esc(v.label) + ' is in Figma, not in the code yet"' : '') + '>' + esc(v.label) + '</option>'; }).join('') + '</select></span>';
     var tSel = tWrap.querySelector('select'), tDrop = customSelect(tSel, tId + '-label');
-    tWrap._sync = function () { tSel.value = nameOf(SGModes.current(ax)); tDrop.sync(); };
+    tWrap._sync = function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); tDrop.sync(); };
     tSel.addEventListener('change', function () {
-      var on = SGModes.current(ax), same = ax.values.filter(function (v) { return nameOf(v) === tSel.value; });
-      var to = same.filter(function (v) { return !!v.dark === !!(on && on.dark); })[0] || same[0]; if (!to) return;   // as light or as dark as the page was, where the theme has it
+      var to = ax.values[+tSel.value]; if (!to) return;
       if (ax.attr) document.querySelectorAll('.pg-preview[' + ax.attr + '], .cc-scope[' + ax.attr + ']').forEach(function (p) { p.removeAttribute(ax.attr); p.style.colorScheme = ''; });
       SGModes.choose(ax, to.value); redrawAll(); SGModes.syncAll();
     });

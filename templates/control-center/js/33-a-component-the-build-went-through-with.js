@@ -1126,7 +1126,7 @@ var pgSelN = 0;
       // follow it at once and again as it settles.
       var wSoon = function () { placeW(); setTimeout(placeW, 250); setTimeout(placeW, 700); };
       if (window.MutationObserver) {
-        watchG(new MutationObserver(wSoon)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-color', 'data-size', 'data-cc-scheme'] });
+        watchG(new MutationObserver(wSoon)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-color', 'data-size', 'data-cc-content'] });
         var wCard = sec.querySelector('.pg-preview-card'); if (wCard) new MutationObserver(wSoon).observe(wCard, { attributes: true, attributeFilter: ['style', 'class'] });
         new MutationObserver(wSoon).observe(preview, { attributes: true, attributeFilter: ['style', 'class'] });
       }
@@ -2389,7 +2389,7 @@ var pgSelN = 0;
       if (stageBg) stageBg.style.colorScheme = stageCs;
       // What sits on the stage in the stage's own mode, so it reads on it whatever the page's: its tools, its corners and
       // the zoom too (the owner's, 8 December 2026: a mode changed, the buttons on the stage change with it).
-      var stageSch = /dark/.test(stageCs) && !/light/.test(stageCs) ? 'dark' : /light/.test(stageCs) && !/dark/.test(stageCs) ? 'light' : (document.documentElement.getAttribute('data-cc-scheme') || 'light');
+      var stageSch = /dark/.test(stageCs) && !/light/.test(stageCs) ? 'dark' : /light/.test(stageCs) && !/dark/.test(stageCs) ? 'light' : (document.documentElement.getAttribute('data-cc-content') || 'light');
       if (stageBg) stageBg.classList.toggle('pg-stage-light', stageSch === 'light');   // a light stage beside the page's column needs no line between them (the owner's, 8 December 2026)
       Array.prototype.forEach.call(sec.querySelectorAll('.pg-preview-col > :is(.pg-wsize, .pg-anat-dim, .pg-stage-bar, .pg-stage-corner, .pg-zoom)'), function (n) { n.setAttribute('data-cc-scheme', stageSch); });
       var used = !drawingVariants && !probing && !checking && cur && preview.contains(cur) ? usedState(cur) : null;

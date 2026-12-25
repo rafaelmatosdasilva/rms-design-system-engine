@@ -438,6 +438,12 @@ Every table shows each mode as a column of its own, side by side, never a switch
 - **Colours, type, spacing and radii** have no page of their own: Visuals draws them, and Tokens lists each one in every mode. An old link to one of those pages opens Tokens.
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
   - A system with no motion token in its CSS or in Figma, and a motion package of its own (such as `@acme/motion` beside `@acme/react`), has that package's durations and easings drawn in Visuals.
+- **What Visuals shows.** The same blocks for every system, in one order: its main colours, its greys, its status colours, its values, corners, type, motion, depth and an icon.
+  - A block whose values your system does not have is left out. Nothing is added to fill the page.
+  - The page also decides how much of each it shows, such as six durations and four easing curves. The rest stays on the Tokens page.
+  - Depth shows the surfaces your system stacks on a page, shadow or not: cards, bars, panels, menus, toasts and dialogs, whatever you call them (a tile, a drawer, a snackbar). They come from your tokens, else from your components' CSS, in the order your `z-index` gives.
+  - Type comes from your text styles in Figma, else from your CSS variables (`--heading-07-font-size` with its weight and line height).
+  - Greys are the only ramp. When your colours in Figma point at primitives kept in another file, they come from your own colour package.
 - **A corner written by hand.** When a component's corner is bound to no token, and its value is one of the radii your own package exports, Visuals names that radius and says the component is not linked to it.
 - **Iconography.** Grouped by size, shown at the size Figma gives them, with their stroke widths. **Export** saves one SVG per icon (a .zip, each file named as in Figma) or the sprite sheet, which shows every icon when it is opened.
   - From your sprite, or from a folder of SVG files, one icon each (such as `src/assets/icons`), found on its own. `controlCenter.iconSource` names either one.
@@ -497,14 +503,13 @@ The whole control center is reachable without a pointer, and a change of view ne
 
 Every page fits a 320 pixel screen (WCAG 1.4.10).
 
-- **Themes, or light and dark.** Figma calls both modes, so the page looks at what each one draws:
-  - **One light and one dark** is the sun and moon button, whatever the two are called.
-  - **Any other set** (four greys, or a brand each) is the **Theme** menu, on the pages a theme changes and no other.
-  - **Themes that each have a light and a dark** (Acme Light, Acme Dark, Retail Light, Retail Dark) get both: the menu lists Acme and Retail, and the button switches light and dark.
-  - **Light or dark is read from the theme's own page background** when its name does not say, and the page opens in one that suits your device.
-  - **To correct it,** add `"scheme": "dark"` (or `"light"`) and `"theme": "Acme"` to that mode in `ds-config.json`, under `figma.modes`.
+- **The control center's light and dark, and your system's modes.** They are two things and never change each other:
+  - **The sun and moon button** in the menu turns the control center itself light or dark. It is on every page, whatever modes your system has.
+  - **Your system's modes** are a menu at the top of the pages that draw your system. It has your team's own word for them, the name of their collection in Figma (Theme, Colour), or **Mode** when Figma names none or the brands' menu is called Theme already. Picking one changes what is drawn from your system, and no colour of the control center.
+  - **Light or dark is read from the mode's own page background** when its name does not say, so its components stand on a stage that suits them. To correct it, add `"scheme": "dark"` (or `"light"`) to that mode in `ds-config.json`, under `figma.modes`.
+  - Both open as your device asks, light or dark.
 - **The system's name.** With no `name` in `ds-config.json`, the page takes the full name from the package's description, the README's title or the Figma file's name (Acme Design System), and only one that shares a word with the package's own name. Else it is the package's name, without its scope's signs. A `name` you set always wins.
-- **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines and, where the theme changes the page, the Theme choice. The menu slides in over the page, so the page keeps the whole width. The search, Dark and Light and the system's name are in the menu.
+- **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines and, where the theme changes the page, the Theme choice. The menu slides in over the page, so the page keeps the whole width. The search, the control center's light and dark and the system's name are in the menu.
 - **One type scale.** Four text sizes, the same on every screen: 12, 14, 16 and 20 pixels. Three display sizes for the largest words (a page's title, a card's number): 30, 48 and 60 pixels on a laptop or a desktop, a step smaller on a tablet (721 to 1100 pixels) and two on a phone, with tighter padding.
 - **Tables.** On any screen, a table keeps its first column and the arrow that opens a row, and drops its other columns, least important first, only while they do not fit, so nothing in a cell ever runs into the next one. A smaller screen shows fewer columns, and a table that fits looks as it was drawn. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.
 - **The cards at the top.** Four side by side only when each says its number and its foot on one line, else two, else one. On a phone they sit side by side and swipe, the next one showing at the edge, which fades, with a dot for each under them.

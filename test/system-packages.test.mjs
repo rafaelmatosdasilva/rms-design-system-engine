@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { iconImports, iconId, packageIcons, packageMotion, motionPackages, packageBreakpoints, packageRadii, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
+import { iconImports, iconId, packageIcons, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
 import { looseStructure, looseStructureLine } from '../lib/structure-file.mjs';
 import { allVariables } from '../lib/control-center-data.mjs';
 import { tempDir } from './helpers.mjs';
@@ -127,6 +127,13 @@ test('the name the team writes for its system comes before its package name, ano
   assert.equal(of({ name: '@acme/react' }, '# acme', 'Acme Design System (v2)'), 'Acme Design System');
   assert.equal(of({ name: '@acme/react', description: 'Built on the Northwind Design System' }), 'Acme');
   assert.equal(systemTitle(project({})), '');
+});
+
+test('the base palette a package of the system’s own scope exports is read ramp by ramp, never a hover shade or a single colour', () => {
+  const root = project({ 'package.json': { name: '@acme/react' }, 'node_modules/@acme/colors/package.json': { name: '@acme/colors', main: 'index.js' },
+    'node_modules/@acme/colors/index.js': "exports.blue = { 10: '#eef4ff', 50: '#3366ff', 90: '#001144' }; exports.paleStone = { 10: '#f2f4f8', 50: '#878d96', 90: '#21272a' }; exports.blueHover = { 10: '#dde8ff', 50: '#2255ee', 90: '#112255' }; exports.white = { 0: '#ffffff' }; exports.blue50 = '#3366ff'; exports.colors = { blue: exports.blue };" });
+  assert.deepEqual(packageColours(root), [{ name: 'Blue', steps: [['10', '#eef4ff'], ['50', '#3366ff'], ['90', '#001144']] }, { name: 'Pale stone', steps: [['10', '#f2f4f8'], ['50', '#878d96'], ['90', '#21272a']] }]);
+  assert.deepEqual(packageColours(project({ 'package.json': { name: 'acme' } })), []);
 });
 
 test('the radii a package of the system’s own scope exports are read in pixels', () => {

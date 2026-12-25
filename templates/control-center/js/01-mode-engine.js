@@ -14,5 +14,5 @@
     var m = modes || [], ax = AXES.filter(function (a) { return a.colour; })[0], on = ax && SGModes.current(ax);
     var i = on ? m.findIndex(function (x) { return modeOf(x) === on; }) : -1; if (i >= 0) return i;
     var d = m.findIndex(modeDark); if (d < 0) return -1;
-    return document.documentElement.getAttribute('data-cc-scheme') === 'dark' ? d : Math.max(0, m.findIndex(function (x) { return !modeDark(x); }));
+    return document.documentElement.getAttribute('data-cc-content') === 'dark' ? d : Math.max(0, m.findIndex(function (x) { return !modeDark(x); }));
   }

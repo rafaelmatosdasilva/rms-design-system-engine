@@ -409,7 +409,7 @@
         var at = BP === AX ? v.getAttribute('data-m') : alsoNow[BP.attr], m = BP.values.filter(function (x) { return x.value === at; })[0], w = m && widthOf(m);
         return w ? w.px : 0;
       };
-      var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = /dark/.test(h.getAttribute('data-cc-scheme') || '') ? 'dark' : 'light'; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
+      var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = (SGModes.current(a) || {}).value; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
       // A mode's icon, the page's own (VIEW_MARK): a sun or a moon for a colour mode, the playground's device for a
       // breakpoint named for one (the owner's, 9 December 2026: the same icons as the component's Playground).
       var modeMark = function (m) { var w = String(m.value + ' ' + m.label).toLowerCase(); return AX && AX.colour && AX.kind === 'themes' ? '' : modeDark(m.label) ? 'dark' : /light|day/.test(w) ? 'light' : ['desktop', 'laptop', 'tablet', 'phone', 'watch'].filter(function (d) { return w.indexOf(d) >= 0; })[0] || ''; };
@@ -923,7 +923,7 @@
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode [data-v]');
       // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
       // It opens in the mode the page is in (the owner's, 9 December 2026): its light or dark, or its size.
-      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; var on = AX && AX.colour && SGModes.current(AX); if (on) return on.value; return (MODES.filter(function (m) { return modeDark(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
+      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = h.getAttribute('data-cc-content') === 'dark'; var on = AX && AX.colour && SGModes.current(AX); if (on) return on.value; return (MODES.filter(function (m) { return modeDark(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
       // It opens in the mode most of the tokens reading it are read in, not the page's (the owner's, 21 December 2026: a
       // white primitive, read in Light only, opened in Dark on dozens of cards that did not change): a tie, the page's.
       var bestMode = function () {
@@ -1001,7 +1001,7 @@
       });
       Array.prototype.forEach.call(segB, function (x) { x.addEventListener('click', function () { shown = x.getAttribute('data-v'); show(); }); });
       Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-also [data-v]'), function (x) { x.addEventListener('click', function () { alsoNow[ALSO[+x.closest('.cc-wi-also').getAttribute('data-ax')].attr] = x.getAttribute('data-v'); show(); }); });
-      if (MODES.length && typeof MutationObserver !== 'undefined') { var turn = new MutationObserver(function () { if (!root.isConnected) { turn.disconnect(); return; } if (shown !== BOTH && shown !== pageMode()) { shown = pageMode(); show(); } }); turn.observe(document.documentElement, { attributes: true, attributeFilter: ['data-cc-scheme', AX.attr] }); }
+      if (MODES.length && typeof MutationObserver !== 'undefined') { var turn = new MutationObserver(function () { if (!root.isConnected) { turn.disconnect(); return; } if (shown !== BOTH && shown !== pageMode()) { shown = pageMode(); show(); } }); turn.observe(document.documentElement, { attributes: true, attributeFilter: ['data-cc-content', AX.attr || 'class'] }); }
       var fold = root.querySelector('.cc-wi-fold');
       if (fold) fold.addEventListener('click', function () { var open = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', String(open)); root.querySelector('#cc-wi-changes').hidden = !open; });
       // A token of What changes opens its own panel, as its pill does in the token panel.

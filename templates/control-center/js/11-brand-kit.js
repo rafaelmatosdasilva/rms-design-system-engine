@@ -786,7 +786,7 @@
       if (hero) { var h1 = bkHex(hero), h2 = second ? bkHex(second) : h1; bkOut.style.setProperty('--bk-1', bkCss(hero)); bkOut.style.setProperty('--bk-1-on', onOf(h1, 3)); bkOut.style.setProperty('--bk-2', second ? bkCss(second) : bkCss(hero)); bkOut.style.setProperty('--bk-2-on', second ? onOf(h2) : onOf(h1)); }
       // The family: the system's text style family (the brand's own), else a family token.
       var famT = BK_ALL.find(function (t) { return /font-?family/i.test(t.figma); }), TF = TOKENS.typeFamily;
-      var famCss = TF && TF.var ? 'var(' + TF.var + ')' : famT ? bkCss(famT) : '';
+      var famCss = TF && TF.var ? 'var(' + TF.var + ')' : famT ? bkCss(famT) : DATA.typeFromCode && DATA.typeFromCode.family || '';
       var famName = famCss ? String(bkRead('fontFamily', famCss)).split(',')[0].replace(/["']/g, '').trim() : '';
       var weights = BK_ALL.filter(function (t) { return /weight/i.test(bkLeaf(t.figma)) && /^(base|typography|font)/i.test(t.figma); }).slice(0, 3);
       var colls = {}; BK_ALL.forEach(function (t) { colls[t.collection || ''] = 1; });
@@ -796,6 +796,10 @@
       // The third card holds to the same: the system's own, a tertiary named as a role, never a value shown already.
       if (third && (ofComponent(third) || !differs(third, [hero, second]) || (/tertiary/i.test(third.figma) && !/(^|\/)tertiary/i.test(third.figma)))) third = own.find(function (t) { return differs(t, [hero, second]) && /(^|\/)tertiary/i.test(t.figma); }) ||
         prim.filter(function (t) { return solid(t) && !ofComponent(t) && differs(t, [hero, second]); }).sort(function (a, b) { return (bkLum(bkHex(a)) || 0) - (bkLum(bkHex(b)) || 0); })[0];
+      // A line's grey is no brand colour: a card that would show a border or a divider shows another vivid colour, or is left out.
+      var LINE = /(border|outline|divider|separator|stroke)([/_ -]|$)/i, more = function (o) { return prim.concat(own).find(function (t) { return solid(t) && !ofComponent(t) && !LINE.test(t.figma) && !STATUS_HUE.test(t.figma) && !/(^|[\/_-])(status|support)([\/_-]|$)/i.test(t.figma) && colourOf(t) && differs(t, [hero, o]); }); };
+      if (second && LINE.test(second.figma)) second = more(third);
+      if (third && LINE.test(third.figma)) third = more(second);
       if (hero) {
         var tile = function (t) { return '<div class="cc-bk-tile cc-bk-tile--small" ' + paint(t) + '><span>' + esc(tkCodeOf(t.figma)) + '</span><b>' + esc(bkHex(t).toUpperCase()) + '</b></div>'; };
         html += '<div class="cc-bk-hero"><div class="cc-bk-tile cc-bk-tile--hero" ' + paint(hero) + '><span class="cc-bk-hero-ghost" aria-hidden="true"' + (famCss ? ' style="font-family:' + esc(famCss) + '"' : '') + '>Aa</span><div class="cc-bk-tile-head"><b class="cc-bk-brand">' + esc(bkBrand()) + '</b><span>' +
@@ -805,38 +809,30 @@
           '<div class="cc-bk-tile-foot"><span>' + esc(tkCodeOf(hero.figma)) + '</span><b>' + esc(bkHex(hero).toUpperCase()) + '</b></div></div>' +
           '<div class="cc-bk-side">' + (second ? tile(second) : '') + (third ? tile(third) : '') + '</div></div>';
       }
-      // 2. Colour: the primitive ramps in Figma's order, the greyest one as a wall; the colours that stand alone as cards.
-      var ramps = [], byKey = {};
-      prim.forEach(function (t) { var k = t.figma.replace(/[-_\/ ]?\d+$/, ''); if (!byKey[k]) { byKey[k] = []; ramps.push(k); } byKey[k].push(t); });
-      var strips = ramps.filter(function (k) { return byKey[k].length >= 3; }), alone = [];
-      ramps.forEach(function (k) { if (byKey[k].length < 3) alone = alone.concat(byKey[k]); });
-      var greyOf = function (k) { var l = byKey[k]; return l.reduce(function (s, t) { return s + bkChroma(bkHex(t)); }, 0) / l.length; };
-      var wall = strips.slice().sort(function (a, b) { return greyOf(a) - greyOf(b) || byKey[b].length - byKey[a].length; })[0];
-      if (wall) {
-        var wl = byKey[wall];
-        html += '<div class="cc-bk-wall">' + wl.map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"><i>' + esc(bkLeaf(t.figma)) + '<b>' + esc(bkHex(t).toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
-      }
-      html += '%%BK-SW%%';   /* the colours that stand alone go here, under the neutral ramp (built just below) */
-      strips.filter(function (k) { return k !== wall; }).forEach(function (k) {
-        html += '<div class="cc-bk-ramp-row"><div class="cc-bk-ramp-name">' + esc(bkLeaf(k)) + '</div><div class="cc-bk-ramp">' + byKey[k].map(function (t) { return '<span ' + paint(t) + ' title="' + esc(tkCodeOf(t.figma) + '  ' + bkHex(t)) + '"></span>'; }).join('') + '</div></div>';
-      });
-      alone = alone.filter(function (t) { return used[t.figma] && t !== hero && t !== second && t !== third; });
+      // 2. Colour: the system's greys as a wall, and no other ramp (the owner's, 25 December 2026): its greyest ramp of
+      // primitives, from Figma, else from the colour package of its own that Figma's names point at. No grey, no wall, and never
+      // cut short: a ramp is shown whole, however many steps it has.
+      var byKey = {}, GREY = 0.15;
+      prim.forEach(function (t) { var k = t.figma.replace(/[-_\/ ]?\d+$/, ''); (byKey[k] = byKey[k] || []).push({ css: bkCss(t), hex: bkHex(t), name: bkLeaf(t.figma), code: tkCodeOf(t.figma) }); });
+      var greyest = function (list) {
+        var of = function (l) { return l.reduce(function (n, x) { return n + bkChroma(x.hex); }, 0) / l.length; };
+        return list.filter(function (l) { return l.length >= 3 && of(l) <= GREY; }).sort(function (a, b) { return of(a) - of(b) || b.length - a.length; })[0];
+      };
+      var wall = greyest(Object.keys(byKey).map(function (k) { return byKey[k]; })) ||
+        greyest((DATA.coloursFromPackage || []).map(function (r) { return r.steps.map(function (x) { var n = r.name + ' ' + x[0]; return { css: x[1], hex: x[1], name: n, code: n }; }); }));
+      if (wall) html += '<div class="cc-bk-wall">' + wall.map(function (x) { return '<span style="--bk:' + esc(x.css) + ';--bk-on:' + esc(inkOrPaper(x.hex)) + '" title="' + esc(x.code + '  ' + x.hex) + '"><i>' + esc(x.name) + '<b>' + esc(x.hex.toUpperCase()) + '</b></i></span>'; }).join('') + '</div>';
+      html += '%%BK-SW%%';   /* the status colours go here, under the greys (built just below) */
       html += '%%BK-RUN%%';   // the running values go here, above the colour cards (built further down, from the motion and shapes)   // a colour other tokens point at, never the hero's own   // a colour other tokens point at, or a hue: never a one-off
-      // Each colour that stands alone, shown as the semantic token that uses it (the one with the shortest name, so the
-      // role itself), under its full name, the primitive it points at beneath.
-      var semOf = function (p) { return bkCols.filter(function (t) { return (t.aliases || []).indexOf(p.figma) >= 0; }).sort(function (a, b) { return a.figma.split('/').length - b.figma.split('/').length; })[0]; };
-      var SWATCHES = '';   // placed under the neutral ramp
-      // The system's status colours first (positive, negative, warning, info…), whatever they point at or not: one each,
-      // its shortest name; else the colours that stand alone.
+      var SWATCHES = '';   // placed under the greys
+      // The system's status colours (positive, negative, warning, info…), one a role, its shortest name, and nothing in
+      // their place when it names none.
       var STATUS = /(^|[\/_-])(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)([\/_-]|$)/i, stSeen = {};
       var ROLE = { positive: 'positive', success: 'positive', accept: 'positive', negative: 'negative', error: 'negative', danger: 'negative', warning: 'warning', alert: 'warning', caution: 'warning', pending: 'pending', info: 'info', information: 'info', notice: 'info' };
       var ROLES = ['positive', 'negative', 'warning', 'pending', 'info'];
       var stCols = bkCols.filter(function (t) { return STATUS.test(t.figma) && bkHex(t); }).sort(function (a, b) { return a.figma.split('/').length - b.figma.split('/').length || a.figma.length - b.figma.length; })
         .filter(function (t) { var k = ROLE[(t.figma.match(STATUS) || [])[2].toLowerCase()]; if (stSeen[k]) return false; stSeen[k] = t; return true; })
         .sort(function (a, b) { return ROLES.indexOf(ROLE[(a.figma.match(STATUS) || [])[2].toLowerCase()]) - ROLES.indexOf(ROLE[(b.figma.match(STATUS) || [])[2].toLowerCase()]); });
-      if (stCols.length >= 2) alone = stCols.slice(0, 5).map(function (t) { return { figma: t.figma, _self: t }; });   /* one per role, five at most */
-      if (alone.length) SWATCHES = '<div class="cc-bk-swatches">' + alone.slice(0, 12).map(function (p) {
-        var t = p._self || semOf(p) || p;
+      if (stCols.length) SWATCHES = '<div class="cc-bk-swatches">' + stCols.slice(0, 5).map(function (t) {
         return '<div class="cc-bk-swatch" title="' + esc(tkCodeOf(t.figma)) + '"><i ' + paint(t) + '></i><span><b>' + esc(tkCodeOf(t.figma)) + '</b>' + esc(bkHex(t).toUpperCase()) + '</span></div>';
       }).join('') + '</div>';
       html = html.replace('%%BK-SW%%', SWATCHES);
@@ -869,6 +865,9 @@
       // Only the system's own motion tokens (its Figma variables, or the custom properties its code declares), never a
       // value a component writes by hand: each easing with the duration named as it is (modal-easing-out with
       // modal-duration-out), and every other duration with the system's first easing.
+      // The page decides how much of each it shows, never how much a system has (the owner's, 25 December 2026): what is past
+      // these stays on the Tokens page.
+      var MOST = { durations: 6, curves: 4 };
       var MOV = [], MOT = DATA.motion || {};
       var mvMs = function (v) { v = String(v).trim(); var n = parseFloat(v); return /ms$/i.test(v) ? n : /s$/i.test(v) ? n * 1000 : n; };
       var mvStem = function (n) { return String(n).replace(/^--/, '').replace(/duration|easing|ease|timing|curve/ig, '').replace(/[^a-z]/ig, '').toLowerCase(); };
@@ -1057,7 +1056,7 @@
       // The easings as curves: their handles, a dot running each in its own duration, its numbers beside it.
       // One chart for each way the system moves (its easing and duration), up to four, sharing their tile's width; the
       // duration scale beside them.
-      var CURVES = '', EZ = [], seenE = {}, seenEM = {}; MOV.forEach(function (m) { var b = bezierOf(m.ease), k = m.ease + m.ms; if (b && !seenEM[k] && EZ.length < 4) { seenEM[k] = 1; seenE[m.ease] = 1; EZ.push({ m: m, b: b }); } });
+      var CURVES = '', EZ = [], seenE = {}, seenEM = {}; MOV.forEach(function (m) { var b = bezierOf(m.ease), k = m.ease + m.ms; if (b && !seenEM[k] && EZ.length < MOST.curves) { seenEM[k] = 1; seenE[m.ease] = 1; EZ.push({ m: m, b: b }); } });
       if (EZ.length) {
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         // A chart that fills its share of the tile: its lines scale (the stroke stays the same), its dots and words stay
@@ -1079,7 +1078,7 @@
       // The durations as bars filling in their own time and easing.
       // Every duration the system names, those no curve is paired with among them.
       var DU = [], seenD = {}; MOV.concat(DTK.map(function (d) { return { name: d.name, ms: d.ms, ease: ETK.length ? ETK[0].ease : 'ease', kind: 'slide' }; })).forEach(function (m) { if (!seenD[m.ms]) { seenD[m.ms] = 1; DU.push(m); } }); DU.sort(function (a, b) { return a.ms - b.ms; });
-      if (DU.length) add('w2 h2', groundTile, '<b class="cc-bk-dur-title" style="' + fam + strong + '">duration scale</b><div class="cc-bk-durs">' + DU.slice(0, 6).map(function (m, i) {
+      if (DU.length) add('w2 h2', groundTile, '<b class="cc-bk-dur-title" style="' + fam + strong + '">duration scale</b><div class="cc-bk-durs">' + DU.slice(0, MOST.durations).map(function (m, i) {
         return '<span>' + m.ms + 'ms</span><i style="background:' + esc(i === DU.length - 1 ? onG : 'var(--cc-muted)') + ';animation-duration:' + Math.max(m.ms, 100) + 'ms;animation-timing-function:' + esc(m.ease) + '"></i>';
       }).join('') + '</div><span class="cc-bk-dur-note">' + esc(Object.keys(seenE).concat(DU.map(function (m) { return m.ease; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).join('  ·  ')) + '</span>');
       if (CURVES) add('w4 h2', bg2, CURVES);
@@ -1245,11 +1244,21 @@
       // cap height, x-height, baseline and line height measured in the brand's own family; every size the brand has,
       // each set in its own tokens; and the sizes as bars. Every number is the brand's.
       var MORPH = '';
-      var tv = function (o) { return o && o.var ? 'var(' + o.var + ')' : ''; };
-      var STY = (TOKENS.typography || []).filter(function (st) { return st.size && st.size.var; }).map(function (st) {
+      var tv = function (o) { return o && o.var ? 'var(' + o.var + (o.said ? ', ' + o.said : '') + ')' : ''; };   // `said`: what the CSS gives it, for a variable set only inside a component
+      // A line height said as a number of times the size (1.25) is that many of its own size's pixels.
+      var lhIn = function (n, px) { return n > 0 && n < 4 ? Math.round(n * px * 10) / 10 : n; };
+      var stySized = (TOKENS.typography || []).filter(function (st) { return st.size && st.size.var; });
+      // None in Figma: the styles its CSS variables name, the shortest name first, so it is the one kept for a size several share.
+      var styCode = !stySized.length && !!DATA.typeFromCode;
+      if (styCode) stySized = DATA.typeFromCode.styles.map(function (st) {
+        var out = { scale: st.scale };
+        ['size', 'weight', 'lh', 'ls'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, said: st[k].value }; });
+        return out;
+      }).sort(function (a, b) { return a.scale.length - b.scale.length; });
+      var STY = stySized.map(function (st) {
         var px = parseFloat(bkRead('fontSize', tv(st.size))) || parseFloat(st.size.value) || 0;
         var w = st.weight ? (parseFloat(bkRead('fontWeight', tv(st.weight))) || parseFloat(st.weight.value) || 400) : 400;
-        var lh = st.lh ? parseFloat(bkRead('lineHeight', tv(st.lh))) || 0 : 0;
+        var lh = st.lh ? (parseFloat(st.lh.value) < 4 ? lhIn(parseFloat(st.lh.value), px) : parseFloat(bkRead('lineHeight', tv(st.lh))) || 0) : 0;
         var lsPx = st.ls ? parseFloat(bkRead('letterSpacing', tv(st.ls))) || 0 : 0;
         return { st: st, name: st.scale || st.size.figma, px: px, w: w, lh: lh, ls: px ? lsPx / px : 0 };
       }).filter(function (x) { return x.px; });
@@ -1282,8 +1291,8 @@
         var tmProbe = document.createElement('div'); tmProbe.hidden = true; bkOut.appendChild(tmProbe);
         var BPV = bpList.map(function (m) {
           if (m.value) tmProbe.setAttribute('data-size', m.value); else tmProbe.removeAttribute('data-size');
-          var cs = getComputedStyle(tmProbe), at = function (v, dflt) { var n = parseFloat(cs.getPropertyValue(v)); return isFinite(n) && n > 0 ? Math.round(n) : dflt; };
-          return { label: m.label, px: scale.map(function (x) { return at(x.st.size.var, Math.round(x.px)); }), lh: disp.st.lh && disp.st.lh.var ? at(disp.st.lh.var, Math.round(lhPx)) : Math.round(lhPx) };
+          var cs = getComputedStyle(tmProbe), at = function (v, dflt, px) { var said = cs.getPropertyValue(v), n = parseFloat(said) * (/rem\s*$/.test(said) ? 16 : 1); return isFinite(n) && n > 0 ? Math.round(px ? lhIn(n, px) : n) : dflt; };
+          return { label: m.label, px: scale.map(function (x) { return at(x.st.size.var, Math.round(x.px)); }), lh: disp.st.lh && disp.st.lh.var ? at(disp.st.lh.var, Math.round(lhPx), at(disp.st.size.var, Math.round(disp.px))) : Math.round(lhPx) };
         });
         tmProbe.remove();
         var bpAt = Math.max(0, bpList.findIndex(function (m) { return m.value === bpVal; }));
@@ -1320,7 +1329,7 @@
           return '<div class="cc-bk-tm-row' + (x === reg ? ' is-reg' : '') + '"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + '  ·  <span class="cc-tm-px">' + now.px[i] + '</span></span><span class="cc-bk-tm-say" style="' + esc(css) + '">' + esc(SAYS[i] || SAYS[SAYS.length - 1]) + '</span></div>';
         }).join('');
         var howOf = function (b) { var r = b.px[regAt] || reg.px; return '<b>' + Math.round(b.px[0] / r * 10) / 10 + '×</b> the size' + (disp.w !== reg.w ? ', <b>' + (disp.w > reg.w ? '+' : '') + (disp.w - reg.w) + '</b> weight' : ''); };
-        var mid = '<div class="cc-bk-tm-mid"><span class="cc-bk-tm-kicker">The scale  ·  ' + plural(scale.length, 'size', 'sizes') + '</span><div class="cc-bk-tm-rows">' + rows + '</div>' +
+        var mid = '<div class="cc-bk-tm-mid"><span class="cc-bk-tm-kicker">The scale  ·  ' + plural(scale.length, 'size', 'sizes') + '</span><div class="cc-bk-tm-rows' + (styCode ? ' is-named' : '') + '">' + rows + '</div>' +
           '<p class="cc-bk-tm-note" style="' + fam + '">' + esc(String(reg.name).split('/')[0]) + ' → ' + esc(String(disp.name).split('/')[0]) + ': <span class="cc-tm-how">' + howOf(now) + '</span></p></div>';
         // The sizes as bars, smallest to largest, none singled out; a dotted mark on each at that size in every other
         // breakpoint, so a change shows at a glance.
@@ -1340,7 +1349,9 @@
       // The surfaces without a shadow of their own follow, drawn flat: a system with no shadow tokens still shows its
       // layers, each in its own background, corner and border, none lifted (no shadow is made up).
       BK_ALL.forEach(function (t) { var m = /^(.*)\/background(\/default|\/idle|\/primary)?\/colou?r$/i.exec(t.figma); if (m && shBases.indexOf(m[1]) < 0) shBases.push(m[1]); });
-      if (shBases.length) {
+      // None named by component among its tokens: the surfaces its own CSS stacks (depth-layers.mjs), in the order it does.
+      var dpCode = shBases.length ? null : DATA.depthLayers;
+      if (shBases.length || dpCode) {
         var dpBy = {}; BK_ALL.forEach(function (t) { dpBy[t.figma.toLowerCase()] = t; });
         // A surface's radius in the system's own radius set (radii/modal): its name, else the longest radius name it starts with.
         var dpRadOf = function (base) { var n = base.split('/').pop().toLowerCase(), best = null; Object.keys(dpBy).forEach(function (k) { var m = k.match(/^radi(?:i|us)\/([^\/]+)$/); if (m && n.indexOf(m[1]) === 0 && (!best || m[1].length > best.n)) best = { n: m[1].length, t: dpBy[k] }; }); return best ? best.t : null; };
@@ -1379,6 +1390,16 @@
         var dpCard = dpFind(/cardPrimary$/i) || dpFind(/card/i);
         var dpP = { card: dpCard, card2: dpCard, card3: dpCard, card4: dpCard, header: dpFind(/^header/i) || dpFind(/header/i) || dpFind(/(app|top|title)-?bar$|window-?chrome$/i), button: dpFind(/buttonPrimary$/i) || dpFind(/button/i), button2: dpFind(/buttonSecondary$/i), drop: dpFind(/drop$/i) || dpFind(/pop-?over$/i), toast: dpList.find(function (x) { return /toast/i.test(x.name) && x.status === 'positive'; }) || dpFind(/toast/i), panel: dpFind(/^\w*panel$/i) || dpFind(/panel/i),   // the action bar's own panel
           fab: dpFind(/floating.*primary$/i) || dpFind(/floating/i), modal: dpFind(/modal$/i) || dpFind(/modal/i) };
+        // A surface as the system's CSS says it, its lengths at the drawing's scale.
+        var dpK1 = function (v) { return String(v).replace(/-?\d*\.?\d+(px|rem)\b/g, function (n) { return 'calc(' + n + ' * var(--dp-k, 1))'; }); };
+        if (dpCode) {
+          var dpCs = {}; dpCode.layers.forEach(function (l) {
+            dpCs[l.role] = { name: l.name, shadowed: !!l.shadow, lifted: !!l.shadow, rad: l.radius && String(l.radius).replace(/^var\([^,]+,\s*(.+)\)$/, '$1'), fx: l.shadow, said: l.shadow || '', line: '',
+              css: 'background:' + l.background + ';' + (l.radius ? 'border-radius:' + dpK1(l.radius) + ';' : '') + (l.border ? 'border:' + dpK1(l.border) + ';' : '') + 'box-shadow:' + (l.shadow ? dpK1(l.shadow) : 'none') + ';' };
+          });
+          dpP = { card: dpCs.card, card2: dpCs.card, card3: dpCs.card, card4: dpCs.card, header: dpCs.header, drop: dpCs.drop, toast: dpCs.toast, panel: dpCs.panel, fab: dpCs.fab, modal: dpCs.modal };
+          dpList = Object.keys(dpCs).map(function (k) { return dpCs[k]; }); dpCard = dpCs.card;
+        }
         // Each in proportion to the header as Figma draws them (header 80, button 40, floating button 64), the toast a little lower.
         // Drawn back to front: the page's cards (two columns in two rows, one margin from the sides and between them, running
         // under the header and the action bar), the header, the floating button in the second row's bottom
@@ -1405,7 +1426,7 @@
         var dpInner = { toast: dpQ ? '<b style="right:2%;' + dpQ.css + '"></b><b style="right:17.5%;' + dpQ.css + '"></b>' : '' };
         // Each surface named on hover (its component, and its status where it has one).
         var dpTitle = function (x) { return esc(String(x.name).replace(/^(advanced|semantic|base)\//, '') + (x.status ? ' · ' + x.status : '')); };
-        var appBgT = dpBy['base/appbackground/color'], dpBg = appBgT ? bkHex(appBgT) : paper;
+        var appBgT = dpBy['base/appbackground/color'], dpBg = appBgT ? bkHex(appBgT) : dpCode && dpCode.page || paper, dpGround = appBgT ? bkCss(appBgT) : dpCode && dpCode.page || '';
         var dpBtn = function (x, side) { return x ? '<i title="' + dpTitle(x) + '" style="bottom:var(--cc-space-l);' + side + ':var(--cc-space-l);width:calc((100% - var(--cc-space-l) * 2 - var(--cc-space-s)) / 2);height:13%;' + x.css + '"></i>' : ''; };
         dpInner.modal = dpBtn(dpP.button2, 'left') + dpBtn(dpP.button, 'right');
         var dpModalBtns = [dpP.button2, dpP.button].filter(Boolean);
@@ -1413,17 +1434,26 @@
         // The bar along the foot is the system's action bar when it has one: in its own tokens, else in the panel's that
         // Figma paints it with, under its own name.
         var dpBarC = (typeof COMPONENTS !== 'undefined' ? COMPONENTS : []).find(function (c) { return /^action-?bar$/i.test(c.name); });
-        if (dpBarC) { var dpBarB = shBases.find(function (b) { return /(^|\/)action-?bar$/i.test(b); }); dpP.panel = dpBarB ? dpSurf(dpBarB) : dpP.panel ? Object.assign({}, dpP.panel, { name: dpBarC.name, css: dpP.panel.css.replace(/border-radius:[^;]*;/, 'border-radius:0;') }) : null;   /* the panel's colours, not its corners: the bar itself has none */ }
+        if (dpBarC && !dpCode) { var dpBarB = shBases.find(function (b) { return /(^|\/)action-?bar$/i.test(b); }); dpP.panel = dpBarB ? dpSurf(dpBarB) : dpP.panel ? Object.assign({}, dpP.panel, { name: dpBarC.name, css: dpP.panel.css.replace(/border-radius:[^;]*;/, 'border-radius:0;') }) : null;   /* the panel's colours, not its corners: the bar itself has none */ }
         // A side panel along the left edge, between the header and the bar: one named so (a sidebar, drawer or sheet), else
         // the system's panel when the bar along the foot has its own tokens and leaves it free.
         var dpPanelOwn = dpFind(/^\w*panel$/i);
         dpP.side = dpFind(/side-?(bar|panel|nav)|drawer|sheet/i) || (dpBarC && dpBarB && dpPanelOwn && dpPanelOwn !== dpP.panel ? dpPanelOwn : null);
+        if (dpCode) dpP.side = dpCs.side;
         // The bars run along the page's edges: their corners on the edge are square.
         var dpEdge = { side: 'border-top-left-radius:0;border-bottom-left-radius:0;', header: 'border-top-left-radius:0;border-top-right-radius:0;', panel: 'border-bottom-left-radius:0;border-bottom-right-radius:0;' };
         var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, header: 2, side: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
+        // Its own order, where its CSS gives one (a menu over a dialog, or under the header).
+        var dpNames = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
+        if (dpCode) {
+          var dpBar = function (r) { return r === 'side' || r === 'panel' ? 'header' : r; }, dpSeq = dpCode.layers.map(function (l) { return dpBar(l.role); }).filter(function (r, i, a) { return a.indexOf(r) === i; });
+          var dpWord = { card: 'Cards', header: 'Bars', fab: 'Floating', drop: 'Panel', toast: 'Toast', modal: 'Modal' };
+          dpNames = ['Page'].concat(dpSeq.map(function (r) { return dpWord[r]; }));
+          Object.keys(dpZ).forEach(function (k) { dpZ[k] = dpSeq.indexOf(dpBar(k.replace(/\d$/, ''))) + 1; });
+        }
         // Only the heights the system has a surface for: one with none (no toast, no cards) is left out, not drawn empty,
         // and the rest close up, numbered from the page.
-        var dpLevelAll = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
+        var dpLevelAll = dpNames;
         var dpUsed = [0].concat([1, 2, 3, 4, 5, 6].filter(function (z) { return Object.keys(dpPlace).some(function (k) { return dpP[k] && dpZ[k] === z; }); }));
         Object.keys(dpZ).forEach(function (k) { dpZ[k] = dpUsed.indexOf(dpZ[k]); });
         var dpN = dpUsed.length, dpTop = dpN - 1, dpModalZ = dpP.modal ? dpZ.modal : -1;
@@ -1450,7 +1480,7 @@
         }
         var dpPlanesOf = function (place) { return dpUsed.map(function (_, z) {
           var own = Object.keys(place).filter(function (k) { return dpP[k] && dpZ[k] === z; });
-          return '<div class="cc-bk-dp-plane" data-z="' + z + '"' + (own.some(function (k) { return dpP[k].lifted; }) || (z === dpModalZ && dpModalBtns.some(function (x) { return x.lifted; })) ? ' data-lifts' : '') + ' style="--z:' + z + (z ? '' : ';background:' + esc(appBgT ? bkCss(appBgT) : dpBg)) + '">' + own.map(function (k) { return '<i title="' + dpTitle(dpP[k]) + '" style="' + place[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>'; }).join('') + '<i class="cc-bk-dp-anchor"></i></div>';
+          return '<div class="cc-bk-dp-plane" data-z="' + z + '"' + (own.some(function (k) { return dpP[k].lifted; }) || (z === dpModalZ && dpModalBtns.some(function (x) { return x.lifted; })) ? ' data-lifts' : '') + ' style="--z:' + z + (z ? '' : ';background:' + esc(dpGround || dpBg)) + '">' + own.map(function (k) { return '<i title="' + dpTitle(dpP[k]) + '" style="' + place[k] + ';' + dpP[k].css + (dpEdge[k] || '') + '">' + (dpInner[k] || '') + '</i>'; }).join('') + '<i class="cc-bk-dp-anchor"></i></div>';
         }).join(''); };
         var dpPlanes = dpPlanesOf(dpPlace);
         // Each height named (what sits there and its depth on hover: the shadow, x y blur spread · colour, of the first
@@ -1478,6 +1508,7 @@
           var rows = '';
           if (!z || !main) rows = row('shadow', '<b style="' + strong + '">no shadow</b>');
           else if (!main.lifted) rows = row('shadow', '<b style="' + strong + '">' + (main.shadowed ? 'switched off' : 'no shadow') + '</b>');
+          else if (main.said) rows = row('shadow', '<b style="' + strong + '">' + esc(main.said) + '</b>');
           else {
             var b = main.name, part = { x: dpTk(b, ['shadow/X']), y: dpTk(b, ['shadow/Y']), blur: dpTk(b, ['shadow/blur']), spread: dpTk(b, ['shadow/spread']) }, col = dpTk(b, ['shadow/color']);
             var vals = ['x', 'y', 'blur', 'spread'].map(function (k) { return k + ' <b style="' + strong + '">' + dpNum(part[k]) + '</b>'; }).join(' ');
@@ -1492,7 +1523,7 @@
         // No card behind the block: the surfaces sit on the page; the stacked preview alone is a card, on the theme's app
         // background, as a page built from those surfaces would be.
         DEPTH = '<div class="cc-bk-bento"><div class="cc-bk-t w6 h5 cc-bk-block cc-bk-dp" style="' + esc(dpCard ? dpCard.line : '') + '" role="img" aria-label="' + esc(dpOn + ' of ' + dpList.length + ' surfaces cast a shadow') + '">' +
-          '<div class="cc-bk-dp-scene" style="' + esc((appBgT ? 'background:' + bkCss(appBgT) + ';' : '') + (dpCard ? dpCard.line : '') + '--dp-hue:' + onG + ';') + '">' + dpScene + '</div>' +
+          '<div class="cc-bk-dp-scene" style="' + esc((dpGround ? 'background:' + dpGround + ';' : '') + (dpCard ? dpCard.line : '') + '--dp-hue:' + onG + ';') + '">' + dpScene + '</div>' +
           '<div class="cc-bk-dp-iso" data-state="exploded" data-focus="' + (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) + '" style="' + esc((dpCard ? dpCard.line : '') + 'background-color:var(--bk-card);--t-fg:var(--cc-text);color:var(--cc-text);--dp-hue:' + onG + ';--bk-hue:' + onG + ';') + '">' +
           '<div class="cc-bk-dp-stack">' + dpPlanes + '</div><svg class="cc-bk-dp-leads" aria-hidden="true"></svg><div class="cc-bk-dp-calls">' + dpCalls + '</div>' +
           dpSpecs + '</div></div></div>';
@@ -1722,6 +1753,11 @@
       })();
       html += (GEO.length ? '<div class="cc-bk-bento cc-bk-bento--geo">' + GEO.join('') + '</div>' : '') + MORPH + '<div class="cc-bk-bento">' + T.join('') + '</div>' + DEPTH + ICON;   /* typography above motion */   // the contrast pairs (PAIRS) and the charts (CHARTS) are built, kept off the page for now   // the numbers (NUMS) are built, kept off the page for now   // motion, then type, icons, surfaces, numbers and charts
       bkOut.innerHTML = html;
+      // The page is these blocks, in this order, for every system (the owner's own page is the measure, 25 December 2026):
+      // one whose values the system does not have is left out, and nothing else is ever drawn to fill the page.
+      var SHOWS = [['colours', '.cc-bk-hero'], ['greys', '.cc-bk-wall'], ['status', '.cc-bk-swatches'], ['values', '.cc-bk-ticker'], ['corners', '.cc-bk-bento--geo'],
+        ['type', '.cc-bk-bento:has(> .cc-bk-tm)'], ['motion', '.cc-bk-bento:has(> .cc-bk-t .cc-bk-durs, > .cc-bk-t .cc-bk-curves)'], ['depth', '.cc-bk-bento:has(> .cc-bk-dp)'], ['icon', '.cc-bk-bento:has(> .cc-bk-lens-t)']];
+      Array.prototype.slice.call(bkOut.children).forEach(function (e) { var b = SHOWS.filter(function (x) { return e.matches(x[1]); })[0]; if (b) e.setAttribute('data-bk-block', b[0]); else e.remove(); });
       // The same look its own page gives: the kit's values and theme.
       persOut.setAttribute('style', bkOut.getAttribute('style') || ''); if (colAxis) { if (bkOut.hasAttribute(colAxis.attr)) persOut.setAttribute(colAxis.attr, bkOut.getAttribute(colAxis.attr)); else persOut.removeAttribute(colAxis.attr); }
       persOut.innerHTML = PMAP;

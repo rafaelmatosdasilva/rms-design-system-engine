@@ -137,7 +137,7 @@ test('--control-center with no template of the project\'s own builds the engine\
   assert.deepEqual(data.components.find((c) => c.name === 'tag').controls.find((c) => c.label === 'Tone').options, [{ label: 'Neutral' }, { label: 'Positive', add: ['tag--positive'], attrs: {} }]);
   assert.deepEqual(data.tokens.radii.map((t) => t.var), ['--radii-button', '--radii-chip', '--radii-field']);
   // Its theme sets [data-theme] on the root: the blocks nest (attrModeCSS), so each preview can be in either mode.
-  assert.deepEqual(data.modes, [{ label: 'Mode', colour: true, values: [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }], attr: 'data-theme', scoped: true }]);
+  assert.deepEqual(data.modes, [{ label: 'Mode', colour: true, kind: 'scheme', values: [{ label: 'Light', value: 'light', key: 'light', dark: false }, { label: 'Dark', value: 'dark', key: 'dark', dark: true }], attr: 'data-theme', scoped: true }]);
   assert.match(html, /Living control center/);
 });
 
@@ -156,7 +156,7 @@ test('what an option adds comes from the contract\'s selector: a class, an attri
 test('the mode axes: colour from the config, size from the sizing collection, each named as Figma names its collection, nesting only where the CSS nests', () => {
   const vars = { modeVariants: { sizing: { modes: [{ name: 'Desktop', snapshotKey: 'desktop' }, { name: 'Phone', snapshotKey: 'phone' }], vars: { 'padding/m': { kind: 'scalar', values: { desktop: '12px', phone: '16px' } } } } } };
   assert.deepEqual(modeAxes({}, vars), [
-    { label: 'Mode', colour: true, values: [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }], attr: 'data-color', scoped: true, media: '(prefers-color-scheme: dark)', mediaValue: 'dark', restValue: 'light' },
+    { label: 'Mode', colour: true, kind: 'scheme', values: [{ label: 'Light', value: 'light', dark: false }, { label: 'Dark', value: 'dark', dark: true }], attr: 'data-color', scoped: true, media: '(prefers-color-scheme: dark)', mediaValue: 'dark', restValue: 'light' },
     { label: 'sizing', attr: 'data-size', scoped: true, values: [{ label: 'Desktop', value: '' }, { label: 'Phone', value: 'phone', notInCode: true }] },
   ]);
   assert.deepEqual(modeAxes({ figma: { colorCollection: 'Styling' } }, { modeVariants: { Sizing: vars.modeVariants.sizing } }).map((a) => a.label), ['Styling', 'Sizing'], 'never Color or Size: the collections\' own names');
@@ -167,7 +167,7 @@ test('the mode axes: colour from the config, size from the sizing collection, ea
   assert.deepEqual(media.values[0], { label: 'Desktop', value: 'desktop' }, 'a breakpoint mode makes the base a choice of its own');
   assert.deepEqual(media.changes, { phone: [{ name: 'padding/m', from: '12px', to: '16px' }] }, 'the switch says what the mode changes, from the code');
   assert.equal(media.media, '(max-width: 480px)', 'the page starts in the mode its own device or window gets');
-  assert.deepEqual(modeAxes({ figma: { modes: [{ name: 'Day', cssSelector: 'root' }, { name: 'Night', cssSelector: 'class:night' }] } }), [{ label: 'Mode', colour: true, values: [{ label: 'Day', value: '' }, { label: 'Night', value: 'night' }], classes: true }]);
+  assert.deepEqual(modeAxes({ figma: { modes: [{ name: 'Day', cssSelector: 'root' }, { name: 'Night', cssSelector: 'class:night' }] } }), [{ label: 'Mode', colour: true, kind: 'scheme', values: [{ label: 'Day', value: '', dark: false }, { label: 'Night', value: 'night', dark: true }], classes: true }]);
 });
 
 test('a component\'s real markup is the first instance in the project\'s own pages, without ids or handlers', () => {
@@ -530,7 +530,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelector('#c-chip .pg-preview .chip').classList.contains('chip--l')`), true, 'the variant is as set after the tries');
     assert.equal(await run(`document.querySelector('#c-chip [data-area="play"]').hidden`), true, 'the Playground stays out of sight');
     // Another page mode: what was tried in every colour mode while the page was built stands, with its ratio.
-    await run(`document.querySelector('[data-scheme-toggle]').click()`);   // the page's one light and dark icon button, switching to the other mode (Dark here)
+    await run(`(() => { const s = document.querySelector('#cc-theme-select'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent === 'Dark'); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);   // the system's own mode menu
     assert.equal(await run(`document.documentElement.getAttribute('data-theme')`), 'dark');
     await run(areaGo('#c-chip', 'play'));
     await run(areaGo('#c-chip', 'a11y'));

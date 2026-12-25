@@ -133,21 +133,36 @@
       var d = darkOf(axis); if (d && PREFERS && PREFERS.matches) return d.value;
       return axis.restValue != null ? axis.restValue : (axis.values.filter(function (v) { return !v.dark; })[0] || axis.values[0]).value;
     }
-    function follow() { var moved = false; AXES.forEach(function (a) { if (AUTO[idOf(a)] && darkOf(a)) { var v = deviceValue(a); if ((a.classes ? effective(a, html) : html.getAttribute(a.attr) || '') !== v) { apply(html, a, v); moved = true; } } }); return moved; }
+    // The control center's own light and dark: this device's until its button is pressed, and nothing a system has (a mode,
+    // a theme) ever moves it, nor does it move them (the owner's, 25 December 2026). What is drawn from the system says its
+    // own in data-cc-content and --cc-content-scheme, which the stages take (css/12); none when its modes say neither.
+    var PAGE_AUTO = true;
+    function deviceScheme() { return PREFERS && PREFERS.matches ? 'dark' : 'light'; }
+    function pageScheme() { return html.getAttribute('data-cc-scheme') === 'dark' ? 'dark' : 'light'; }
+    function setPage(now) {
+      var was = html.getAttribute('data-cc-scheme');
+      html.setAttribute('data-cc-scheme', now); html.style.colorScheme = now;
+      // Chrome keeps a visited link's colour from before the switch (pale links in the menu): the page styled again
+      // at once, within the frame, so every colour is the new scheme's. The scroll stays where it was.
+      if (was && was !== now) { var y = window.scrollY; html.style.display = 'none'; void html.offsetHeight; html.style.display = ''; window.scrollTo(0, y); }
+    }
+    function setContent(now) { if (now) { html.setAttribute('data-cc-content', now); html.style.setProperty('--cc-content-scheme', now); } else { html.removeAttribute('data-cc-content'); html.style.removeProperty('--cc-content-scheme'); } }
+    function follow() { var moved = false; if (PAGE_AUTO && (html.getAttribute('data-cc-scheme') !== deviceScheme() || !html.style.colorScheme)) { setPage(deviceScheme()); moved = true; } AXES.forEach(function (a) { if (AUTO[idOf(a)] && darkOf(a)) { var v = deviceValue(a); if ((a.classes ? effective(a, html) : html.getAttribute(a.attr) || '') !== v) { apply(html, a, v); moved = true; } } }); return moved; }
     // A mode the address asks for (?mode=dark): the page starts in it, not following the device.
     var asked = String(URLQ.get('mode') || '').toLowerCase(), fixed = {};
     if (asked) setQuery('mode', '');   // honoured once: a reload goes back to the device's mode
-    AXES.forEach(function (a) { if (!a.colour || !asked || asked === 'auto') return; var v = a.values.filter(function (x) { return String(x.label).toLowerCase() === asked || String(x.value).toLowerCase() === asked; })[0]; if (!v) return; fixed[idOf(a)] = true; if (a.classes) { apply(html, a, v.value); return; } if (v.value) html.setAttribute(a.attr, v.value); else html.removeAttribute(a.attr); html.style.colorScheme = schemeOf(a, v.value); });
+    AXES.forEach(function (a) { if (!a.colour || !asked || asked === 'auto') return; var v = a.values.filter(function (x) { return String(x.label).toLowerCase() === asked || String(x.value).toLowerCase() === asked; })[0]; if (!v) return; fixed[idOf(a)] = true; apply(html, a, v.value); });
     AXES.forEach(function (a) { if (darkOf(a) && !(a.attr && html.hasAttribute(a.attr)) && !fixed[idOf(a)]) AUTO[idOf(a)] = true; });
     // A page shown inside another (a panel's ?embed copy) takes its modes from the page around it, and follows them as
     // they change: never the device's own, so a Light page never opens a Dark panel (the owner's, 1 December 2026).
     if (html.classList.contains('cc-embed') && window.parent !== window) {
       try {
         var outer = window.parent.document.documentElement;
-        var takeOuter = function () { AXES.forEach(function (a) { if (a.classes) { var o = a.values.filter(function (x) { return x.value && outer.classList.contains(x.value); })[0]; if (o ? !html.classList.contains(o.value) : effective(a, html) !== base(a)) { AUTO[idOf(a)] = false; apply(html, a, o ? o.value : base(a)); } else AUTO[idOf(a)] = false; return; } var v = outer.getAttribute(a.attr); if (v != null && v !== html.getAttribute(a.attr)) { AUTO[a.attr] = false; apply(html, a, v); } }); };
+        var takeOuter = function () { var os = outer.getAttribute('data-cc-scheme'); PAGE_AUTO = false; if (os && (os !== html.getAttribute('data-cc-scheme') || !html.style.colorScheme)) setPage(os); AXES.forEach(function (a) { if (a.classes) { var o = a.values.filter(function (x) { return x.value && outer.classList.contains(x.value); })[0]; if (o ? !html.classList.contains(o.value) : effective(a, html) !== base(a)) { AUTO[idOf(a)] = false; apply(html, a, o ? o.value : base(a)); } else AUTO[idOf(a)] = false; return; } var v = outer.getAttribute(a.attr); if (v != null && v !== html.getAttribute(a.attr)) { AUTO[a.attr] = false; apply(html, a, v); } }); };
         // Only the axes' own attributes are watched: the outer page's other attributes change often and say nothing here.
         var outerAttrs = AXES.filter(function (a) { return !a.classes && a.attr; }).map(function (a) { return a.attr; });
         if (AXES.some(function (a) { return a.classes; })) outerAttrs.push('class');
+        outerAttrs.push('data-cc-scheme');
         takeOuter(); if (outerAttrs.length) new MutationObserver(takeOuter).observe(outer, { attributes: true, attributeFilter: outerAttrs });
       } catch (e) {}
     }
@@ -156,14 +171,7 @@
       else if (!value) scope.removeAttribute(axis.attr); else scope.setAttribute(axis.attr, value);
       // The browser's own colours (a field, a scrollbar, the template's defaults) follow the mode chosen, not the device.
       if (axis.colour) {
-        scope.style.colorScheme = schemeOf(axis, value);
-        if (scope === html) {
-          var was = html.getAttribute('data-cc-scheme'), now = schemeOf(axis, value) || (PREFERS && PREFERS.matches ? 'dark' : 'light');
-          html.setAttribute('data-cc-scheme', now);
-          // Chrome keeps a visited link's colour from before the switch (pale links in the menu): the page styled again
-          // at once, within the frame, so every colour is the new scheme's. The scroll stays where it was.
-          if (was && was !== now) { var y = window.scrollY; html.style.display = 'none'; void html.offsetHeight; html.style.display = ''; window.scrollTo(0, y); }
-        }
+        if (scope === html) setContent(schemeOf(axis, value)); else scope.style.colorScheme = schemeOf(axis, value);
       }
       // The galleries' tiles in the mode the components on them are drawn in now.
       if (scope === html) Array.prototype.forEach.call(document.querySelectorAll('.cc-thumb'), function (at) { if (at.querySelector('.cc-thumb-live')) stageMode(at); });
@@ -186,20 +194,18 @@
       // The page's own icon button (cc-btn--icon), the kind it already draws for an icon alone (the owner's, 1 December 2026).
       wrap.innerHTML = '<button type="button" class="cc-btn ' + (scope === html ? 'cc-btn--icon' : 'cc-btn--square') + '" data-scheme-toggle></button>';   // a preview's, a plain square button as the stage's tools (the owner's, 8 December 2026)
       var b = wrap.querySelector('[data-scheme-toggle]');
-      // The other of its two modes. Where a theme has a light and a dark, the other of the theme it is in, and no button in
-      // a theme that has one alone.
-      var other = function () { var c = effective(axis, scope), on = axis.values.filter(function (v) { return v.value === c; })[0]; return axis.values.filter(function (v) { return v.value !== c && (axis.kind !== 'themes' || on && v.family === on.family && v.dark !== on.dark); })[0]; };
-      wrap._sync = function () { var o = other(), say = 'Switch to ' + (o ? o.label : ''); b.hidden = !o; b.innerHTML = schemeIcon(o); b.setAttribute('aria-label', say); b.title = say; nudge(); };
-      b.addEventListener('click', function () { var o = other(); if (!o) return; if (scope === html) AUTO[idOf(axis)] = false; apply(scope, axis, o.value); wrap._sync(); if (onChange) onChange(axis); });
+      // The other of its two modes: the control center's own, or a preview's.
+      var other = function () { if (!axis) { var to = pageScheme() === 'dark' ? 'light' : 'dark'; return { label: to, dark: to === 'dark' }; } var c = effective(axis, scope); return axis.values.filter(function (v) { return v.value !== c; })[0]; };
+      wrap._sync = function () { var o = other(), say = axis ? 'Switch to ' + (o ? o.label : '') : 'Switch the control center to ' + o.label; b.innerHTML = schemeIcon(o); b.setAttribute('aria-label', say); b.title = say; nudge(); };
+      b.addEventListener('click', function () { var o = other(); if (!o) return; if (!axis) { PAGE_AUTO = false; setPage(o.label); } else apply(scope, axis, o.value); wrap._sync(); if (onChange) onChange(axis); });
       wrap._sync();
       return wrap;
     }
     function control(axis, scope, onChange) {
-      // A set of themes: the page's is its Theme menu (34), with a button here for light and dark only where a theme has
-      // both; a preview's is the stage's flyout, as its sizes are.
-      if (axis.colour && axis.kind === 'themes') {
-        if (scope !== html) return flyControl(axis, scope, onChange);
-        if (axis.values.some(function (v) { return v.family && axis.values.some(function (x) { return x !== v && x.family === v.family; }); })) return schemeButton(axis, scope, onChange);
+      // The system's colour modes for everything drawn from it: its menu on the page's top line (34), never the control
+      // center's own light and dark button. A set of themes on a preview: the stage's flyout, as its sizes are.
+      if (axis.colour && scope !== html && axis.kind === 'themes') return flyControl(axis, scope, onChange);
+      if (axis.colour && scope === html) {
         var gone = document.createElement('div'); gone.className = 'cc-mode-ctl'; gone.hidden = true; gone._sync = function () {}; return gone;
       }
       // The page's light and dark, and a preview's alike: the menu's one icon toggle (the owner's, 1 December 2026: the
@@ -265,10 +271,13 @@
     }
     var boxes = [];
     follow();   // the page starts in the mode this device asks for
-    // A theme picked for the page: it stops following the device.
+    AXES.forEach(function (a) { if (a.colour) setContent(schemeOf(a, effective(a, html))); });   // said from the start, in the mode it rests in too
+    // The control center's own light and dark button, on every page of every system, whatever modes it has.
+    function pageButton(onChange) { return schemeButton(null, html, onChange); }
+    // A mode or a theme picked for what is drawn from the system: it stops following the device.
     function choose(axis, value) { AUTO[idOf(axis)] = false; apply(html, axis, value); }
     function current(axis) { var c = effective(axis, html); return axis.values.filter(function (v) { return v.value === c; })[0] || null; }
-    return { controls: controls, choose: choose, current: current, effective: effective, follow: follow, prefers: PREFERS, register: function (b) { boxes.push(b); return function () { var i = boxes.indexOf(b); if (i >= 0) boxes.splice(i, 1); }; }, syncAll: function () { boxes.forEach(function (b) { b._sync(); }); } };
+    return { controls: controls, pageButton: pageButton, choose: choose, current: current, effective: effective, follow: follow, prefers: PREFERS, register: function (b) { boxes.push(b); return function () { var i = boxes.indexOf(b); if (i >= 0) boxes.splice(i, 1); }; }, syncAll: function () { boxes.forEach(function (b) { b._sync(); }); } };
   })();
 
   // The stage behind each preview is the system's own page surface, so a dark mode reads as dark.

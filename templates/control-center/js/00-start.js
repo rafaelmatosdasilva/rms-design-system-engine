@@ -324,7 +324,7 @@
     apply();
     // Read once the theme's own styles have landed (a brand's are written into the page just after its attribute).
     var later = function () { apply(); setTimeout(apply, 60); };
-    if (typeof MutationObserver !== 'undefined') { var fo = new MutationObserver(later); fo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-theme', 'data-cc-scheme', 'class'] }); fo.observe(document.head, { childList: true, subtree: true, characterData: true }); }
+    if (typeof MutationObserver !== 'undefined') { var fo = new MutationObserver(later); fo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-theme', 'data-cc-scheme', 'data-cc-content', 'class'] }); fo.observe(document.head, { childList: true, subtree: true, characterData: true }); }
   })();
   // The room a card lets its stuck head paint past its edge: the page's radius as a plain length, which is all the
   // browser takes there (a system whose radius is calc(12px + 4px) would otherwise get none, and its card borders show).
