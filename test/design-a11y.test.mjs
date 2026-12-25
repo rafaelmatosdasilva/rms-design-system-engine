@@ -96,6 +96,9 @@ test('a component put together from parts owes no focus state its part draws, an
   // With no layers read, only what is drawn hovered or pressed itself is said to owe one.
   const blind = of(null);
   assert.deepEqual(blind.filter((f) => !f.advice).map((f) => f.component).sort(), ['Lone button', 'Peg']);
+  // A note that gives it one control's role says it is what a person operates, whatever its layers hold.
+  const noted = designA11yGaps({ props: { Tag: { ...sizes, annotations: [{ label: 'Role: togglebutton' }] } } }).filter((f) => f.kind === 'nofocus');
+  assert.deepEqual(noted.map((f) => [f.component, !!f.advice]), [['Tag', false]]);
   const said = blind.find((f) => f.component === 'Shelf button');
   assert.match(said.text, /parts inside it were not read/);
   assert.equal(wcagOf(said), null, 'advice fails no criterion');
