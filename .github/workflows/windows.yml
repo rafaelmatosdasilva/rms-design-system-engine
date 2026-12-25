@@ -164,7 +164,9 @@ jobs:
           code=0
           # Split by Windows' own seconds (test/shard-weights-windows.json), which this run also measures: each file's
           # time on Windows goes to weights-<shard>.json beside the TAP the steps below read.
-          node test/shard.mjs run ${{ matrix.shard }} 6 shard-weights-windows.json --weights weights-${{ matrix.shard }}.json --timeout 900000 2>&1 | tee test.log || code=$?
+          # A file has 25 minutes: the two that build a large library whole take 11 to 13 here, and at 15 a slow runner
+          # stopped them half-way with nothing wrong (25 December 2026). Each test keeps its own, shorter or longer, limit.
+          node test/shard.mjs run ${{ matrix.shard }} 6 shard-weights-windows.json --weights weights-${{ matrix.shard }}.json --timeout 1500000 2>&1 | tee test.log || code=$?
           if [ "$code" != 0 ]; then
             grep -n '^not ok' test.log | while IFS= read -r line; do
               n=${line%%:*}
