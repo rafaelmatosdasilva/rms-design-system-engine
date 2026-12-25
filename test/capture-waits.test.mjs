@@ -81,10 +81,10 @@ test('in Chrome: the Figma card says it is out of date, with the request to send
     // The Refresh Figma request goes to the person's agent by the one button every page uses for it. The first click
     // asks where, at the button (Send to): the agents the engine supports in full, and Copy only. Copy only is picked
     // here; the button says it is copied, and the line under it says so from then on.
-    await run(`document.querySelector('#rules .cc-outdated-act').click()`);
-    const ways = await run(`[...document.querySelectorAll('.cc-agent-menu [data-way]')].map((x) => x.getAttribute('data-way')).sort()`);
+    // Opened, read and picked from in one go: a scroll closes the menu, and a page still settling on a slow computer moves
+    // by itself between two questions put to it.
+    const ways = await run(`(() => { document.querySelector('#rules .cc-outdated-act').click(); const w = [...document.querySelectorAll('.cc-agent-menu [data-way]')].map((x) => x.getAttribute('data-way')).sort(); document.querySelector('.cc-agent-menu [data-way="copy"]')?.click(); return w; })()`);
     assert.deepEqual(ways, ['claude', 'claude-terminal', 'copy'], 'Send to offers only the agents the engine supports, and Copy only');
-    await run(`document.querySelector('.cc-agent-menu [data-way="copy"]').click()`);
     assert.equal(await run(`!!document.querySelector('.cc-agent-menu')`), false, 'the menu is gone once an agent is picked');
     assert.doesNotMatch(await run(`document.body.innerText`), /Claude Code/, 'no agent named anywhere on the page');
     assert.deepEqual(errors, []);
