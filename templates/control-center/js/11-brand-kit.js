@@ -954,6 +954,11 @@
       var rlSame = function (r) { var x = r > 0 && (DATA.radiiFromPackage || []).filter(function (t) { return t.px === r; })[0]; return x ? 'same as ' + x.name + ', not linked to it' : ''; };
       var rlOf = function (n) { var t = crOf(rlExact(n)), sh = SH[n] || {}, vp = rlVarPx(sh.rVar), r = t ? (bkPx(t) || 0) : vp != null ? vp : sh.rPx != null ? sh.rPx : 0;
         return { name: n, r: r, token: t ? String(crEnd(t)).replace(/^(advanced|semantic|base)\//, '') : (sh.rVar || rlSame(r)), h: RH[n] || sh.h || 0, on: n in rlDisp ? rlDisp[n] : false }; };
+      // The kit's pills have the corners of the system's own tag (a chip, a badge): fully round where it is, else its value.
+      // A system with no such component keeps its radius tokens' (--bk-rad-l above). A part of another one is not it.
+      var tagOf = function (n) { var w = String(n).replace(/([a-z])([A-Z])/g, '$1 $2').split(/[^A-Za-z]+/)[0].toLowerCase(), i = ['tag', 'chip', 'badge', 'pill'].indexOf(w.replace(/s$/, '')); return i < 0 ? 9 : i; };
+      var tagN = Object.keys(SH).filter(function (n) { return tagOf(n) < 9 && (SH[n].rPx != null || SH[n].rVar || crOf(rlExact(n))); }).sort(function (a, b) { return tagOf(a) - tagOf(b) || a.length - b.length; })[0];
+      if (tagN) { var tagC = rlOf(tagN); bkOut.style.setProperty('--bk-rad-l', tagC.r > 0 && tagC.r * 2 >= (tagC.h || 32) ? 'var(--cc-radius-pill)' : tagC.r + 'px'); }
       // How many components share each radius, and how many have their border on, for the captions.
       var rlNames = COMPONENTS.map(function (c) { return c.name; }); Object.keys(SH).forEach(function (n) { if (rlNames.indexOf(n) < 0) rlNames.push(n); });
       var rlCount = {}; rlNames.forEach(function (n) { var r = rlOf(n).r; rlCount[r] = (rlCount[r] || 0) + 1; });

@@ -442,6 +442,7 @@ Every table shows each mode as a column of its own, side by side, never a switch
 - **Motion.** The durations and easings, each played when you press Play, each easing's curve drawn, and what the system does for someone who asks for less motion.
   - A system with no motion token in its CSS or in Figma, and a motion package of its own (such as `@acme/motion` beside `@acme/react`), has that package's durations and easings drawn in Visuals.
 - **What Visuals shows.** The same blocks for every system, in one order: its main colours, its greys, its status colours, its values, corners, type, motion, depth and an icon.
+- **The pills in Visuals.** They have the corners of your own tag, chip or badge. With none in Figma, they take your largest radius token.
   - A block whose values your system does not have is left out. Nothing is added to fill the page.
   - The page also decides how much of each it shows, such as six durations and four easing curves. The rest stays on the Tokens page.
   - Depth shows the surfaces your system stacks on a page, shadow or not: cards, bars, panels, menus, toasts and dialogs, whatever you call them (a tile, a drawer, a snackbar). They come from your tokens, else from your components' CSS, in the order your `z-index` gives.

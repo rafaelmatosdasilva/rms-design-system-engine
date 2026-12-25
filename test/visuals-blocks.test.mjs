@@ -15,13 +15,16 @@ const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome ava
 const ORDER = ['colours', 'greys', 'status', 'values', 'corners', 'type', 'motion', 'depth', 'icon'];
 
 // The demo system, its colour package beside it holding the ramps given.
-async function visuals(ramps, css = '', { typeInFigma = true } = {}) {
+async function visuals(ramps, css = '', { typeInFigma = true, tag = 0 } = {}) {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-visuals-'), pkg = join(dir, 'node_modules', '@acme', 'colors');
   mkdirSync(pkg, { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: '@acme/react' }));
   writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@acme/colors', main: 'index.js' }));
   writeFileSync(join(pkg, 'index.js'), `module.exports = ${JSON.stringify(ramps)};`);
   appendFileSync(join(dir, 'src', 'theme.css'), css);
+  const structure = join(dir, 'src', 'figma-structure.snapshot.json'), held = JSON.parse(readFileSync(structure, 'utf8')), inIt = held.components ?? held;
+  inIt['Tag - Quiet'] = { h: 32, radiusPx: [tag], strokeOnDefault: false };
+  writeFileSync(structure, JSON.stringify(held));
   if (!typeInFigma) {
     const snapshot = join(dir, 'src', 'figma-vars.snapshot.json');
     writeFileSync(snapshot, JSON.stringify({ ...JSON.parse(readFileSync(snapshot, 'utf8')), typography: {} }));
@@ -35,7 +38,8 @@ async function visuals(ramps, css = '', { typeInFigma = true } = {}) {
     assert.ok(await waitForTrue(send, sessionId, ready, { attempts: 400, intervalMs: 50, tolerateErrors: true }), ready);
     const a = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
       const kit = document.querySelector('#identity [data-bk-block]').parentElement, hex = /#[0-9a-f]{6}/gi;
-      return { blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
+      const pill = kit.querySelector('.cc-bk-tick-pill');
+      return { pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
         sizes: [...kit.querySelectorAll('.cc-tm-px')].map((e) => Number(e.textContent)), durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),
         shown: [...new Set((kit.textContent.match(hex) || []).map((h) => h.toLowerCase()))],
         held: [...new Set((JSON.stringify([window.CC_DATA.allVars, window.CC_DATA.coloursFromPackage || []]).match(hex) || []).map((h) => h.toLowerCase()))] };
@@ -48,7 +52,8 @@ const STONE = Object.fromEntries(Array.from({ length: 24 }, (_, i) => { const h 
 const BLUE = { 10: '#eef4ff', 50: '#3366ff', 90: '#001144' };
 
 test('a colour package gives Visuals its greys and none of its other ramps, and every colour shown is one the system holds', { skip, timeout: budget(300000) }, async () => {
-  const v = await visuals({ blue: BLUE, stone: STONE, green: { 10: '#dffbe6', 50: '#24a249', 90: '#022d0e' } });
+  const v = await visuals({ blue: BLUE, stone: STONE, green: { 10: '#dffbe6', 50: '#24a249', 90: '#022d0e' } }, '', { tag: 3 });
+  assert.equal(v.pill, '3px', 'the corners of the system’s own tag');
   assert.deepEqual(v.blocks, ORDER.filter((b) => v.blocks.includes(b)), 'only the page’s own blocks, each once, in their order');
   assert.deepEqual(v.greys, Object.entries(STONE).map(([k, h]) => `Stone ${k}${h.toUpperCase()}`), 'its greys whole, however many');
   assert.ok(v.shown.length > 0);
@@ -57,7 +62,8 @@ test('a colour package gives Visuals its greys and none of its other ramps, and 
 
 test('a system with more than the page shows gets the page’s own share of it, and one with no greys no ramp at all', { skip, timeout: budget(300000) }, async () => {
   const many = Array.from({ length: 9 }, (_, i) => `--duration-${i + 1}: ${(i + 1) * 70}ms; --easing-${i + 1}: cubic-bezier(0.${i + 1}, 0, 0.2, 1);`).join(' ');
-  const v = await visuals({ blue: BLUE }, `\n:root { ${many} }\n.banner { --ac-heading-07-font-size: 3.375rem; --ac-heading-07-line-height: 1.19; --ac-productive-heading-07-font-size: 54px; --ac-productive-heading-07-line-height: 1.2; --ac-body-01-font-size: 0.875rem; --ac-body-01-font-weight: 400; }\n`, { typeInFigma: false });
+  const v = await visuals({ blue: BLUE }, `\n:root { ${many} }\n.banner { --ac-heading-07-font-size: 3.375rem; --ac-heading-07-line-height: 1.19; --ac-productive-heading-07-font-size: 54px; --ac-productive-heading-07-line-height: 1.2; --ac-body-01-font-size: 0.875rem; --ac-body-01-font-weight: 400; }\n`, { typeInFigma: false, tag: 16 });
+  assert.ok(parseFloat(v.pill) > 100, `a tag round at its own height is a pill: ${v.pill}`);
   assert.deepEqual([v.durations, v.curves], [6, 4]);
   assert.deepEqual(v.sizes, [54, 14], 'text styles Figma does not hold, at the sizes the CSS gives them, even set inside one component');
   assert.ok(v.blocks.length > 0 && !v.blocks.includes('greys'), v.blocks.join());
