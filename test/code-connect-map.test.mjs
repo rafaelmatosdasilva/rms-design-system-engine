@@ -435,3 +435,18 @@ export default { id: 'Tip', example: figma.code\`<><TipLabel>Label</TipLabel><Ti
     assert.deepEqual(asCode({ Position: 'Left', Alignment: 'End' }, api, m.props), { align: 'left' });
   }
 });
+
+test('two contents of one place keep the conditions apart: the words are not lost while what is swapped in is off', async () => {
+  const { asCode } = await import('../lib/component-harness.mjs');
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=5-7
+// component=Shelf
+import figma from 'figma';
+const inside = figma.selectedInstance.getBoolean('Slot', { true: figma.selectedInstance.getInstanceSwap('Swap slot')?.executeTemplate().example });
+const text = figma.selectedInstance.getBoolean('Show text', { true: figma.selectedInstance.getString('Shelf text') });
+export default { id: 'Shelf', example: figma.code\`<Shelf>\${figma.helpers.react.renderChildren(text)}\${figma.helpers.react.renderChildren(inside)}</Shelf>\` };
+`, 'Shelf.figma.ts');
+  const conds = m.props.filter((p) => p.role === 'condition');
+  assert.deepEqual(conds.map((c) => [c.figma, c.of]).sort(), [['Show text', ['Shelf text']], ['Slot', ['Swap slot']]]);
+  assert.equal(asCode({ Slot: false, 'Show text': true, 'Shelf text': 'Hello' }, { props: { children: {} } }, m.props, { children: true }).children, 'Hello');
+  assert.equal(asCode({ Slot: true, 'Show text': false, 'Shelf text': 'Hello' }, { props: { children: {} } }, m.props, { children: true }).children, undefined);
+});

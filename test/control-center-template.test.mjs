@@ -622,7 +622,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelector('#c-chip .pg-pick').hidden`), true, 'nothing picked: the column shows the whole component again');
     // A mode switched while inspecting reaches the drawing: the inspector carries the Playground's modes.
     const tplSrc = templateText();
-    assert.match(tplSrc, /SGModes\.controls\(preview, function \(\) \{ refresh\(\); if \(inspecting\) requestAnimationFrame\(drawAnatomy\); \}/);
+    assert.match(tplSrc, /SGModes\.controls\(preview, function \(axis\) \{.*? refresh\(\); if \(inspecting\) requestAnimationFrame\(drawAnatomy\); \}/);
     assert.match(tplSrc, /else if \(preview\.hasAttribute\(a\.attr\)\) anatBox\.setAttribute\(a\.attr, preview\.getAttribute\(a\.attr\)\)/);
     // A control changed in the Playground redraws the specs under it.
     const before = await run(`document.querySelector('#c-chip .pg-anatomy .chip').className`);

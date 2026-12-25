@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -107,12 +107,26 @@ test('a control opens on what the first drawing was given, never on the code\'s 
   assert.deepEqual(openAsDrawn(controls, [], { open: true }), controls, 'nothing drawn, nothing changed');
 });
 
+test('a text opens on the words the component was given, and a switch of the code on what its example set', () => {
+  const controls = [{ label: 'Site name', prop: 'aria-label', type: 'TEXT', default: '[Name]' }, { label: 'hint', prop: 'hint', type: 'TEXT', default: 'Hint', fromCode: true }, { label: 'open', prop: 'open', type: 'BOOLEAN', default: false, fromCode: true }];
+  const got = openAsDrawn(controls, [{ label: 'default', props: { open: false }, markup: '<div></div>' }], { 'aria-label': 'Acme shelves', hint: '', open: true });
+  assert.deepEqual(got.map((k) => k.default), ['Acme shelves', '', true]);
+});
+
+test('a value handed on to what the component is built on is said in the code, and one that says nothing is not', () => {
+  assert.equal(handedOn('align', 'bottom'), true);
+  assert.equal(handedOn('autoAlign', true), true);
+  assert.equal(handedOn('condensed', false), false);
+  assert.equal(handedOn('data-testid', 'x'), false);
+  assert.equal(handedOn('size', 'lg', { 'Size#1:2': {} }), false, "Figma's own");
+});
+
 test('a prop the drawing was not given, with no default of its own, is left out of the code until it is set', () => {
   const k = (prop, type, more = {}) => ({ label: prop, prop, type, fromCode: true, ...more });
   const controls = [k('size', 'VARIANT'), k('hint', 'TEXT'), k('title', 'TEXT'), k('tone', 'VARIANT'), k('label', 'TEXT'), k('icon', 'TEXT'), k('flush', 'BOOLEAN'), { label: 'Kind', prop: 'kind', type: 'VARIANT' }];
   const api = { props: [{ name: 'size' }, { name: 'hint' }, { name: 'title' }, { name: 'tone', default: 'calm' }, { name: 'label', required: true }, { name: 'icon' }, { name: 'flush' }, { name: 'kind' }] };
-  assert.deepEqual(neverGiven(controls, api, { props: { title: 'Words' }, left: ['icon'] }), ['size', 'hint']);
-  assert.deepEqual(neverGiven([k('checked', 'BOOLEAN'), k('flush', 'BOOLEAN')], { props: [{ name: 'checked' }, { name: 'defaultChecked' }, { name: 'flush' }] }, { props: {} }), ['checked'], 'one with a starting value beside it');
+  assert.deepEqual(neverGiven(controls, api, { props: { title: 'Words' }, left: ['icon'] }), ['size', 'hint', 'label', 'flush'], 'one the code requires is left to the product, and off is not the same as unsaid');
+  assert.deepEqual(neverGiven([k('checked', 'BOOLEAN'), k('flush', 'BOOLEAN')], { props: [{ name: 'checked' }, { name: 'defaultChecked' }, { name: 'flush' }] }, { props: { flush: false } }), ['checked'], 'one with a starting value beside it');
   assert.deepEqual(neverGiven(controls, api, null), [], 'what it was given is not known, so nothing is left out');
 });
 

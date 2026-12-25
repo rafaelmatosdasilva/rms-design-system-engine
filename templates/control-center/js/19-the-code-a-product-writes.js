@@ -54,7 +54,7 @@
     // One it writes only while another is on (the body's words, while Filled is).
     var unsaid = function (p, name) {
       return all.some(function (x) {
-        if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label)) return false;
+        if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label) || x.of && !x.of.some(function (f) { return low(f) === low(p.label); })) return false;
         var at = Object.keys(state).filter(function (k) { return low(k) === low(x.figma); })[0]; if (at === undefined) return false;
         var is = state[at], on = x.equals != null ? String(is) === String(x.equals) : x.values ? x.values[is] != null : !(is === false || is === '' || is == null);
         return on === !!x.negated;
@@ -79,6 +79,7 @@
       if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) { if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
+      if (syn === 'jsx' && name === 'children' && p.type === 'TEXT') { if (v) words = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }   // what goes between its tags, as people write it
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
       if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
       if (!q && !p.fromCode && /^[A-Z]/.test(name) && (api.props || []).length) return;   // Figma's alone: the code declares no such prop
@@ -118,7 +119,8 @@
       if (n === 'children') { if (typeof v === 'string') words = v.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       attrs.push(typeof v === 'string' ? n + '="' + attrText(v) + '"' : v === true && syn !== 'angular' ? n : bind(n, written(v)));
     });
-    more.left.forEach(function (n) { if (!attrs.some(function (a) { return named(a, n); })) attrs.push(syn === 'html' || syn === 'vue' ? n + '="…"' : bind(n, '…')); });
+    var holds = more.left.indexOf('children') >= 0;
+    more.left.forEach(function (n) { if (n !== 'children' && !attrs.some(function (a) { return named(a, n); })) attrs.push(syn === 'html' || syn === 'vue' ? n + '="…"' : bind(n, '…')); });
     // An icon the code names by a word, and what is put in each slot, as this framework takes it.
     var inside = [];
     (put || []).forEach(function (x) {
@@ -136,7 +138,7 @@
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
     if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
     else if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
-    else if (!inside.length && (c.codeLeft || []).indexOf('children') >= 0 && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
+    else if (!inside.length && (holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     attrs = attrs.filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';
     var open = '<' + api.tag + (one.length > 60 ? '\n  ' + attrs.join('\n  ') + '\n' : one);
