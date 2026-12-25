@@ -65,9 +65,9 @@ test('words to choose from are never drawn as a switch, whatever else in the fil
 });
 
 test('a prop typed by the keys of a map another file keeps takes those keys', async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const { rmSync } = await import('node:fs');
   const { extractOptions } = await import('../lib/component-source.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'dse-keys-'));
+  const dir = tempDir('dse-keys-');
   try {
     writeFileSync(join(dir, 'Tile.tsx'), "export const WIDTHS = { narrow: 'n', wide: 'w' };\n");
     const text = "import { WIDTHS } from './Tile';\nexport interface ShelfProps {\n  width?: keyof typeof WIDTHS;\n}\n";

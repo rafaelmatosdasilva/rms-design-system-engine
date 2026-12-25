@@ -2,12 +2,12 @@
 // while it runs is still one of its components (library-entry.mjs, component-source.mjs codeComponents).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { publicFiles } from '../lib/library-entry.mjs';
 import { codeComponents } from '../lib/component-source.mjs';
 import { createApiReader } from '../lib/component-api.mjs';
+import { tempDir } from './helpers.mjs';
 
 const FILES = {
   'package.json': '{"name":"acme"}',
@@ -26,7 +26,7 @@ const FILES = {
 };
 const CFG = { paths: { compPropsSnapshot: 'props.json' } };
 function project(files, run) {
-  const root = mkdtempSync(join(tmpdir(), 'dse-entry-'));
+  const root = tempDir('dse-entry-');
   try { for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); } return run(root); }
   finally { rmSync(root, { recursive: true, force: true }); }
 }
