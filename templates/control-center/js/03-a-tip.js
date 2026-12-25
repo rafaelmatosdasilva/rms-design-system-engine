@@ -158,6 +158,7 @@
       var text = SEG && SEG.item.label ? '<span class="' + esc(SEG.item.label) + '">' + esc(o.label) + '</span>' : esc(o.label);
       // A mark beside the words (the system's alert icon on Parity while something differs), with what it means said.
       if (o.icon) text = WARN_SVG + text;
+      if (o.mark) text = '<svg class="cc-seg-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + o.mark + '</svg>' + text;   // a 16px drawing of what it is
       if (o.count != null) text += countHTML(o.count);   // its number in a small badge, apart from its name
       if (o.say) text += '<span class="cc-hidden-text">, ' + esc(o.say) + '</span>';
       // A radio: its input carries the choice and the label around it is what a click lands on.

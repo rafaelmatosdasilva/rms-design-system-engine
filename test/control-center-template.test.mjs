@@ -1530,8 +1530,8 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   assert.match(tpl, /\{ id: 'history', label: 'activity', area: 'audit'/, 'Activity, among the pages of Governance');
   assert.match(tpl, /\{ id: 'decisions', label: 'decisions', area: 'audit', menu: false/, 'its decisions are in it: no page of their own in the menu');
   assert.doesNotMatch(tpl, /Download for (Excel|Claude)|data-il-export/, 'the Documentation page has no downloads');
-  assert.match(tpl, /var logHead = \['Date', 'Source', 'Action', 'What', 'Affects', 'Author'\]\.map/, 'when, where it comes from, what was done, what it says, what it affects, then who did it, each column named');
-  assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Action': [^}]+\}, 'Author': [^}]+\} \};/, 'the columns rows of one moment share are the ones that sort, never What or Affects');
+  assert.match(tpl, /var logHead = \['Date', 'Source', 'Action', 'Affects', 'Author'\]\.map/, 'when, where it comes from, what was done, what it affects, then who did it, each column named: what it says is in its panel');
+  assert.match(tpl, /var LOG_SORT = \{ 'Date': [^}]+\}, 'Source': [^}]+\}, 'Action': [^}]+\}, 'Author': [^}]+\} \};/, 'the columns rows of one moment share are the ones that sort, never Affects');
   assert.match(tpl, /aria-sort="' \+ \(name === 'Date' \? 'descending' : 'none'\)/, 'newest first as the page opens, and the head says which column it is sorted by');
   assert.match(tpl, /var RLOG = DATA\.releaseLog \|\| \[\];/, 'everything the developers did, not only what changed a component');
   assert.match(tpl, /quiet\('The whole system'\)/, 'a change to no component is the whole system\'s');
@@ -2099,7 +2099,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   const tpl = templateText();
   // The guide's one list of names and its "N more" pill (00-start.js), then History's own functions.
   const shared = ['var dayOnly =', 'var atOf =', 'var when =', 'var MONTHS', 'var whenShort', 'var dayShort', 'var dayKey =', 'var PILLS_SHOWN', 'var PILLS_CHEV', 'function pillsMore(', 'function namePill(', 'function namePills('].map((k) => tpl.slice(tpl.indexOf('  ' + k), tpl.indexOf('\n', tpl.indexOf('  ' + k)) + 1)).join('');
-  const src = shared + "var logMark = function () { return ''; };\n" + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
+  const src = shared + "var logMark = function () { return ''; }; var LOG_TOKENS = []; var tkCodeOf = function (n) { return n; };\n" + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   // FCH and the three it reads: the changes made in Figma, which this run has none of (they have their own test).
   const run = (order, components = [], FCH = [], DATA = {}) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', 'DEC_PAGE', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(

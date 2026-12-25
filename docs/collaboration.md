@@ -193,6 +193,8 @@ Accessibility is tried while the page is built and kept in it, so the page opens
 
 The build also reads the page's own pages the way a product's are read: each one in the menu, at a phone's, a tablet's and a desktop's width, in light and dark. Three pages are read at a time, each in a window of its own, and what they find is the same as reading one after another (`DESIGN_SYSTEM_ENGINE_PAGE_TABS=1` reads them that way). A page that takes more than five seconds to open, a very large library's or on a busy computer, is read in one window. It gives that ten minutes by the clock: the page's own pages come first, then each component's, and any component page left over is named as not read. The time holds inside a page too: once it is up no further width is read, and a page read at some widths only counts as not read. The next build starts with those, the pages read longest ago first, so on a library of hundreds of components every page is read over a few builds, each of which still ends on time. The line says since when every component page has been read.
 
+A page with other themes is then read in each of them: the page's own pages and one component's, at a phone's and a desktop's width, in light and dark. The windows are shared out among the themes, and each build starts with the theme and the pages read longest ago, so every theme is read over a few builds. When each was read is kept in `.design-system-engine-out/pages-read.json`: a build that starts from an empty folder each time, as on a CI runner, has to bring that file from the build before.
+
 ### Requests
 
 What teams ask your system for, and what your team decided. Status is what the system owes itself. Requests is what others ask it for.
