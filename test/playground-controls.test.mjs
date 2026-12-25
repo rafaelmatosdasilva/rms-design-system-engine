@@ -128,3 +128,8 @@ test('a part of a table offers no words to put in it, since only rows or cells c
   assert.equal(at(`<tr>${mark}</tr>`).noControl[0].short, 'Rows or cells');
   assert.equal(at(`<td>${mark}</td>`).fills.length, 1);
 });
+
+test('words the code leaves out by default are a text, as Figma has them', () => {
+  const [k] = codeControls([], { props: [{ name: 'shelfWords', default: 'false' }] }, { 'Shelf words#1:2': { type: 'TEXT', defaultValue: 'Shelf' } }, []);
+  assert.deepEqual([k.type, k.default], ['TEXT', 'Shelf']);
+});
