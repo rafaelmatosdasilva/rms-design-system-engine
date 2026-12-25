@@ -1973,7 +1973,8 @@
     if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
     var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || (TC && TC.family ? TC.family.split(',')[0].replace(/["']/g, '').trim() : '');
     var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (!v && TC && TC.family ? TC.family + ', ' : v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
-    var px = function (o) { var v = String(o && o.value || ''); return (parseFloat(v) || 0) * (/rem$/.test(v) ? 16 : 1); };
+    var px = function (o) { var v = String(o && (o.at && o.at[0] || o.value) || '');   // the widest, as the sample is drawn
+      return (parseFloat(v) || 0) * (/rem$/.test(v) ? 16 : 1); };
     var sorted = STYLES.slice().sort(function (a, b) { return px(b.size) - px(a.size) || px(b.weight) - px(a.weight); });
     // Only the parts some style sets: a system with no letter spacing has no column of dashes.
     var PARTS = [['Size', 'size', 'font-size'], ['Line height', 'lh', 'line-height'], ['Weight', 'weight', 'font-weight'], ['Letter spacing', 'ls', 'letter-spacing'], ['Case', 'textTransform', 'text-transform']].filter(function (p) { return STYLES.some(function (st) { return st[p[1]]; }); });
@@ -1990,10 +1991,11 @@
       var t = o && o.var && TOK[o.var], i = t && t.modes ? t.modes.indexOf(bp) : -1;
       return i >= 0 ? { v: String(t.values[i]), alias: t.aliases && t.aliases[i] } : { v: o ? String(o.value) : '' };
     };
+    // A bare line height in the code is so many times the letters (1.19), as CSS has it.
     // A size Figma gives as a bare number is in pixels: drawn as one, or CSS drops the size and reads the line height as
     // that many lines (37 → 37 × the font, a row 500px tall). Weight and case have no unit.
     var UNIT = { 'font-size': 1, 'line-height': 1, 'letter-spacing': 1 };
-    var cssOf = function (prop, v) { return UNIT[prop] && /^-?[\d.]+$/.test(String(v).trim()) ? String(v).trim() + 'px' : v; };
+    var cssOf = function (prop, v) { if (TC && prop === 'line-height' && parseFloat(v) < 4) return v; return UNIT[prop] && /^-?[\d.]+$/.test(String(v).trim()) ? String(v).trim() + 'px' : v; };
     // Its slant and its line (italic, underline) as Figma has them, after its parts.
     var styleOf = function (st, bp) { return 'font-family:' + famOf(st) + ';' + PARTS.map(function (p) { var o = st[p[1]]; return o ? p[2] + ':' + cssOf(p[2], at(o, bp).v) + ';' : ''; }).join('') + (st.fontStyle ? 'font-style:' + st.fontStyle.value + ';' : '') + (st.textDecoration ? 'text-decoration-line:' + st.textDecoration.value + ';' : ''); };
     // One column per part, its value from the widest breakpoint to the narrowest, and one line of heads (the owner's,

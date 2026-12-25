@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -195,4 +195,13 @@ test('a Figma prop with no control says which one sets it, that using it shows i
   assert.equal(by.Touch.short, 'By using it');
   assert.match(by.Unfolded.why, /with open, so/);
   assert.equal(by.Shelf.short, 'Only in Figma');
+});
+
+test('a Figma choice drawn the same every time is no control, and names the one that sets it', () => {
+  const c = { controls: [{ label: 'Icon', type: 'BOOLEAN', default: false }, { label: 'Glow', type: 'BOOLEAN', default: false }, { label: 'Wide', type: 'BOOLEAN', default: false }],
+    renders: [{ props: { Icon: false, Glow: false, Wide: false }, markup: '<b></b>' }, { props: { Icon: true, Glow: false, Wide: false }, markup: '<b></b>' }, { props: { Icon: false, Glow: true, Wide: false }, markup: '<b></b>' }, { props: { Icon: false, Glow: false, Wide: true }, markup: '<b class="wide"></b>' }] };
+  const { controls, still } = stillControls(c, { connect: [{ figma: 'Icon', code: 'mark', role: 'condition' }], fills: [{ label: 'Swap icon', slot: 'mark' }] });
+  assert.deepEqual(controls.map((k) => k.label), ['Wide']);
+  assert.deepEqual(still.map((n) => [n.label, n.short]), [['Icon', 'Set elsewhere'], ['Glow', 'No change']]);
+  assert.match(still[0].why, /with Swap icon, so/);
 });

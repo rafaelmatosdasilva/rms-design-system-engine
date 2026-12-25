@@ -47,7 +47,8 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
       const bps = [...kit.querySelectorAll('.cc-bk-tm-bps i')], last = bps[bps.length - 1]; if (last) last.click();
       const wide = px();
       const ty = [...document.querySelectorAll('#typography tr[data-ty-row]')].map((e) => e.innerText || e.textContent);
-      return { bps: bps.map((e) => e.textContent), wide, ty, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
+      const lines = [...document.querySelectorAll('#typography tr[data-ty-row] .cc-ty-sample span')].map((e) => e.style.lineHeight);
+      return { bps: bps.map((e) => e.textContent), wide, ty, lines, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
         sizes, durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),
         shown: [...new Set((kit.textContent.match(hex) || []).map((h) => h.toLowerCase()))],
         held: [...new Set((JSON.stringify([window.CC_DATA.allVars, window.CC_DATA.coloursFromPackage || []]).match(hex) || []).map((h) => h.toLowerCase()))] };
@@ -86,5 +87,6 @@ test('text styles that change by breakpoint in the system’s own type package d
   assert.deepEqual(v.bps, ['SM', 'MD', 'MAX']);
   assert.deepEqual([v.sizes, v.wide], [[32, 14], [64, 14]], 'the largest grows, the body stays');
   assert.equal(v.ty.length, 2);
+  assert.deepEqual(v.lines, ['1.1', '1.4'], 'so many times the letters, never as many pixels');
   assert.match(v.ty[0].replace(/\s+/g, ' '), /heading 07.*4rem → 2rem.*1\.1 → 1\.25/);
 });

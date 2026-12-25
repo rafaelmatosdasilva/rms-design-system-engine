@@ -122,3 +122,16 @@ test('a switch turned on is given the words it has beside it, so they show and c
   assert.equal(own.give.wrongText, 'Wrong text');
   assert.ok(more.some((c) => c.give.wide === true));
 });
+
+test('a switch that needs a number, as the number\'s own comment says, is given one', () => {
+  const api = { props: { counter: { type: 'boolean' }, most: { type: 'number', description: 'Needed for counter to show' }, rows: { type: 'number', description: 'How many rows' } } };
+  const on = { label: 'Count=true', props: {}, give: { counter: true } };
+  optionCases([{ label: 'default', props: {}, give: {} }, on], api);
+  assert.deepEqual(on.give, { counter: true, most: 100 });
+});
+
+test('two properties that each turn one switch on: it is on when either says so', () => {
+  const api = { props: { hideLabel: { type: 'boolean' } } }, connect = [{ figma: 'Bare', code: 'hideLabel', kind: 'enum', values: { True: 'true' }, role: 'value' }, { figma: 'Show label', code: 'hideLabel', kind: 'boolean', role: 'value', negated: true }];
+  assert.equal(asCode({ Bare: 'True', 'Show label': true }, api, connect).hideLabel, true);
+  assert.equal(asCode({ Bare: 'False', 'Show label': true }, api, connect).hideLabel, false);
+});
