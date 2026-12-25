@@ -806,7 +806,8 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   began to fail or passes again, tasks found, a difference from Figma fixed. **Products:** a version taken, a component used for the first time. **Requests:** one made, one
   built. **Themes:** one added or removed, a value changed. What a build finds moved is kept in `values-history.json` (`value-history.mjs`), and what was there before is read back
   (`activity-past.mjs`): up to 2,000 commits, the last 100 Figma reads in git, the audits' record, each product's own git beside the system. Contracts, themes and requests
-  start with the first build. **Author** names the person alone (who-did-it.mjs): one person under two names on the page (an account `qa.lead`
+  start with the first build. The rows of one moment (a read of Figma, one person's decisions of a day) share their Date, Source and Author in one cell that stays in view
+  under the head as they scroll. **Author** names the person alone (who-did-it.mjs): one person under two names on the page (an account `qa.lead`
   and the `QA Lead` it signs as) by the name they sign with, a Windows sign-in without its domain. **Affects** shows five components, then "N more". An issue more
   than one commit names says how many ("· 3 commits"), and a click shows those alone. Chips (All, then each source that
   has rows) filter it, each with its own address (`#history?show=decisions`). **Contracts** (`contract-history.mjs`): what
