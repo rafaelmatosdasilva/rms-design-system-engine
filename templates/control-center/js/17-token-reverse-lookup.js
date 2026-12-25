@@ -86,7 +86,8 @@
         r.selectorText.split(',').forEach(function (sel) { var ok = false; try { ok = at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
       });
       if (!best && at.getAttribute && at.getAttribute(prop)) best = at.getAttribute(prop);
-      if (best) { var m = /var\(\s*(--[\w-]+)/.exec(best); return m ? m[1] : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(at.parentElement, /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) ? declaredVar(at, 'color') : ''); }
+      // The page's own variable (--cc-text) is none of the component's: a colour it takes from the page around it is set by nothing of its own.
+      if (best) { var m = /var\(\s*(--[\w-]+)/.exec(best); return m ? (inPreview && /^--cc-/.test(m[1]) ? '' : m[1]) : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(at.parentElement, /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) ? declaredVar(at, 'color') : ''); }
       if (at.classList && at.classList.contains('pg-preview')) return '';   // never past the stage: the page's own text is not the component's
     }
     return inPreview ? '' : null;
