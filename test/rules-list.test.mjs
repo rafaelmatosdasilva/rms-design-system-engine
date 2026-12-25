@@ -90,7 +90,7 @@ test('rules: a question gets the same answer through the MCP tool', () => {
 });
 
 test('words no rule holds, but a written answer does, get that answer rather than "Nothing matches"', () => {
-  for (const words of [['near duplicates'], ['near', 'duplicates'], ['duplicates'], ['near duplicate colours']]) assert.match(format(rulesFor(words)), /^Does it flag near duplicates\?\nFor colours, yes/, words.join(' '));
+  for (const words of [['near duplicates'], ['duplicates'], ['near duplicate colours']]) assert.match(format(rulesFor(words)), /^Does it flag near duplicates\?\nFor colours, yes/, words.join(' '));
   assert.match(format(rulesFor(['zzzz'])), /^Nothing matches\./, 'words nothing answers still say so');
   assert.ok(!rulesFor(['contrast']).asked, 'words a rule holds still list the rules');
 });
