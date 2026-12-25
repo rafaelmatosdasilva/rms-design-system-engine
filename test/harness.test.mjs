@@ -25,7 +25,7 @@ test('a project with nothing switched on says each layer off, in the order it ru
 });
 
 test('a project that switched on only the MCP server is told the layers that hold an agent are missing', () => {
-  const dir = makeFixture({ '.mcp.json': { mcpServers: { ds: { command: 'node', args: ['/e/mcp.mjs'] } } } });
+  const dir = makeFixture({ 'tools/mcp.mjs': '', '.mcp.json': { mcpServers: { ds: { command: 'node', args: ['tools/mcp.mjs'] } } } });
   const layers = harnessOf(dir, {}, { engineDir: '/e' });
   const ask = layers.find((l) => l.layer === 'A way to ask');
   assert.ok(ask.parts[1].on);
