@@ -51,8 +51,8 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 @media (min-width: 1101px) {
   .cc-top-i.cc-about-btn:not(#cc-none) { position: relative; top: -4px; }
 }
-/* Beside the title the i stays while its panel is open, pressed */
-.cc-main .cc-top-i.cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: 32px; min-width: 32px; margin-left: 0; border-width: 1px; overflow: visible; pointer-events: auto; background: var(--cc-hover-fill); color: var(--cc-text); }
+/* Beside the title the i leaves while its panel is open */
+.cc-main .cc-top-i.cc-about-btn[aria-expanded="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { width: 32px; min-width: 32px; margin-left: 0; border-width: 1px; opacity: 0 !important; visibility: hidden !important; pointer-events: none; }   /* gone while its panel is open, which has its own X: its place kept, so the title never moves (the owner's, 25 December 2026) */
 @media (max-width: 1100px) {
   .cc-section > h2 .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2) { margin-right: auto; }
   .cc-section > h2 > .cc-title-words { flex: 0 1 auto !important; }
@@ -62,9 +62,9 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: none !important; }
 }
-/* The same gap at every width: 8px from the title to the icon as drawn */
-@media (max-width: 720px) {
-  .cc-main .cc-section > h2 > .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-left: calc(-1 * var(--cc-space-s)); }
+/* The same gap at every width: 8px from the title to the button, whose own ground shows on pointing (a smaller screen's title line has that gap of its own) */
+@media (min-width: 1101px) {
+  .cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin-left: var(--cc-space-s); }
 }
 /* Whatever order they are made in: the title, its i, then the page's own buttons */
 @media (max-width: 1100px) {

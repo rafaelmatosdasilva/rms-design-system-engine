@@ -189,7 +189,7 @@
     dock.classList.add('is-open'); dock.removeAttribute('aria-hidden'); dockSec = sec; pressed();
   };
   // The button opens it, and closes it again when it is open on this page.
-  var toggle = function (sec, b) { if (dock && dock.classList.contains('is-open') && dockSec === sec) closeDock(); else open(sec, b); };
+  var toggle = function (sec, b) { if (dock && dock.classList.contains('is-open') && dockSec === sec) closeDock(); else { open(sec, b); if (dock && dock.classList.contains('is-open')) dock.querySelector('.cc-about-close').focus({ preventScroll: true }); } };   // the button leaves as its panel opens, so the keyboard goes to the panel's own X
   // Every title line's actions as the same square button, its icon alone, its name said on pointing and to a screen
   // reader (the owner's, 1 December 2026; Add a product too, its plus alone, filled: 10 December 2026).
   var iconOnly = function (row) {

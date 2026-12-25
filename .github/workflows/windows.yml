@@ -127,7 +127,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node lib/dsds-release.mjs fetch
+      # Kept between runs too, one version's schema being the same every time: WordPress's site answering 503 once failed
+      # a run before any test of it started (25 December 2026).
+      - name: Name the WordPress version whose schema the exports are checked against
+        id: wp
+        shell: bash
+        run: echo "version=$(node -e "import('./lib/token-exports.mjs').then((m) => console.log(m.WP_VERSION))")" >> "$GITHUB_OUTPUT"
+      - name: Restore WordPress's theme.json schema fetched before
+        id: wp-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: test/.wp-schema
+          key: wp-schema-${{ runner.os }}-${{ steps.wp.outputs.version }}-${{ hashFiles('lib/wp-schema.mjs') }}
       - name: Fetch WordPress's theme.json schema the exports are checked against
+        if: steps.wp-cache.outputs.cache-hit != 'true'
         run: node lib/wp-schema.mjs fetch
       # The browser tests use the runner's Chrome (found on PATH); one that skips without it fails the run.
       # Each failing test is also written as an annotation, so its name and first error lines show on the check.

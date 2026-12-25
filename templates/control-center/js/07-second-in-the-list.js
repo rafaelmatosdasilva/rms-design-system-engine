@@ -1228,8 +1228,9 @@
     // Its name and its values pills too: "breakpoint" "a" → "b", "showIcon" renamed "Show Icon" (the owner's, 15 November 2026).
     var figmaChangeHTML = function (t) {
       var s0 = figmaChange(t), val = function (v) { return v ? pill(v) : quiet('nothing'); };
-      var ch = /^(\S+) "(.*)" → "(.*)"$/.exec(s0); if (ch) return pill(ch[1]) + ' ' + val(ch[2]) + ' → ' + val(ch[3]);
-      var rn = /^(\S+) renamed (.+)$/.exec(s0); if (rn) return pill(rn[1]) + ' renamed ' + pill(rn[2]);
+      var ch = /^(.+?) "(.*)" → "(.*)"$/.exec(s0); if (ch) return pill(ch[1]) + ' ' + val(ch[2]) + ' → ' + val(ch[3]);
+      var rn = /^(.+?) renamed (.+)$/.exec(s0); if (rn) return pill(rn[1]) + ' renamed ' + pill(rn[2]);
+      var ad = /^property (.+) (added|removed)$/.exec(String(t)); if (ad) return pill(ad[1]) + ' ' + ad[2];   // a name of several words is one name
       var m = /^(?!and\b)(\S+)(\s[\s\S]*)$/.exec(s0); return m ? pill(m[1]) + esc(m[2]) : esc(s0);
     };
     // A read's changes to one component: the first few, the rest behind the chevron pill every list on the page uses.
@@ -1327,12 +1328,18 @@
     // Who changed it, when the read could not tell: nobody is named, and the row says how many people saved the file
     // between the reads (16 December 2026: naming them all put everyone on every row).
     var figmaNotKnown = function (c) { var n = (c.maybe || []).length; return !figmaBys(c).length && n > 1 ? line(quiet('Who changed it is not known: ' + n + ' people saved the file between these reads.')) : ''; };
+    // When each was made (figma-created.mjs), by who saved the version that first held it: those made in one save are one row
+    var madeIn = {}, madeAt = {};
+    COMPONENTS.forEach(function (c) { var m = c.figmaCreated; if (!m) return; madeIn[c.name] = m; if (m.at) (madeAt[m.at] = madeAt[m.at] || { by: m.by, names: [] }).names.push(c.name); });
+    Object.keys(madeAt).forEach(function (at) { var m = madeAt[at], names = m.names.sort(); add(at, 'figma', 'Figma', line('Created in Figma'), m.by ? [m.by] : [], pillsHTML(names, 'history'), null, 'created:' + at, null, names, null, { act: 'Created', said: 'Created in Figma' }); });
     order.forEach(function (g) {
       if (!g.read) return;
       var x = g.read, saved = line(quiet('Saved in ') + shaLink(x.r.url, x.r.short || ''));
       x.comps.filter(function (c) { return !isFirst(c); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (c) { add(x.r.date, 'figma', 'Figma', saved + figmaChangesHTML(c.changed) + figmaNotKnown(c), figmaBys(c), pillsHTML([c.name], 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, [c.name], null, { said: c.changed.length === 1 ? figmaChangeHTML(c.changed[0]) : esc(c.changed.length + ' changes'), more: c.changed.length > 1 ? figmaChangesHTML(c.changed) : '', place: saved }); });
-      var first = x.comps.filter(isFirst).map(function (c) { return c.name; }).sort();
-      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time'), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first, null, { act: 'First read', said: 'Read for the first time', place: saved });
+      // The first time the engine looked says nothing of when a component was made: one whose day is known is a row of its own, on that day
+      var first = x.comps.filter(isFirst).map(function (c) { return c.name; }).filter(function (n) { return !(madeIn[n] && madeIn[n].at); }).sort();
+      var older = first.map(function (n) { return madeIn[n] && madeIn[n].before; }).filter(Boolean)[0];
+      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time') + (older && first.every(function (n) { return madeIn[n]; }) ? line(quiet('Made before ' + esc(dayShort(older)) + ', the oldest version Figma keeps')) : ''), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first, null, { act: 'First read', said: 'Read for the first time', place: saved });
     });
     // The comments left on a component in Figma (figma-comments.mjs): a thread a row, what it says, its replies, and
     // whether it is resolved; who wrote it and who answered. No link to the file: only a Figma task carries one.
@@ -1471,7 +1478,7 @@
       } else {
         var theme = b.kind === 'theme' ? 'The ' + b.name + ' theme' : '', whole = b.change ? theme + ' ' + b.change : theme ? theme + ': ' + plural(n, 'value', 'values') + ' changed' : plural(n, 'token', 'tokens') + ' changed';
         var only1 = l.length === 1 && n === 1;
-        add(b.at, b.source, type, line('<strong>' + esc(whole) + '</strong>') + list(l, moved) + cut + from, [], quiet(esc(theme || 'Tokens')), null, null, null, [], null,
+        add(b.at, b.source, type, line('<strong>' + esc(whole) + '</strong>') + list(l, moved) + cut + from, b.by ? [b.by] : [], quiet(esc(theme || 'Tokens')), null, null, null, [], null,
           { act: b.change === 'added' ? 'Created' : b.change === 'removed' ? 'Removed' : 'Updated', said: only1 ? (theme ? esc(theme) + ': ' : '') + moved(l[0]) : esc(whole), more: only1 ? '' : list(l, moved) + cut, place: from, tokens: true });
       }
     });

@@ -1111,7 +1111,7 @@ Activity is the control center's page for everything that changed or was decided
 | Source | What it lists |
 |---|---|
 | Code | Each commit, with its release and the value before and after of every token it moved. A release is said on its own day. |
-| Figma | What each read of Figma changed in a component or a token, comments left in the file, and changes made as asked. |
+| Figma | The day each component was created, what each read of Figma changed in a component or a token, comments left in the file, and changes made as asked. |
 | Intent layer | Each change to your team's written pages. |
 | Contracts | Each [contract change](#contract-changes-in-activity) between two builds. |
 | Documentation | The Markdown pages a commit wrote outside the intent layer. |
@@ -1129,6 +1129,7 @@ Activity is the control center's page for everything that changed or was decided
 Most of it is read from records that were already there, so the first build shows the past too:
 
 - **From git:** up to 2,000 commits of the system, the last 100 reads of Figma saved in the repository, and the commits of each product kept beside the system on the same computer.
+- **From Figma's version history:** with `FIGMA_TOKEN`, the day each component was created and who saved that version. It is the first version that holds the component as it is now, so one drawn again from nothing has the later day. One older than the versions Figma keeps says before which day. Each is looked up once and kept in `figma-created.snapshot.json`, beside your other snapshots. Figma takes only a few of these requests a minute, so a file with many versions adds a minute or so to its first audits, and each one finds some more.
 - **From the audits:** each run kept in `design-system-engine-history.json`, and the day each open task was found.
 - **Only from the first build on:** a change to a contract, a theme, a request, or a token in code that no commit holds. That build records what it read, and the next one can say what moved.
 - **From a GitLab store:** the last 10 releases, since each one is asked for over the network.
@@ -1145,6 +1146,8 @@ Most of it is read from records that were already there, so the first build show
 - **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
 - **A token in the code,** under Code, on the commit that moved it. One no commit explains is said by the build that found it, followed to the value it comes to in each mode.
 - **A difference from Figma fixed,** on the component it was on. It is said only when a later full audit, by the same version of the engine and with every check the last one ran, no longer finds it. One you decided to keep is not fixed.
+
+A change a read of Figma brought in names its author when one person alone saved the file between that read and the one before. When several did, it says how many and names nobody.
 
 A build finds some changes and does not make them, so their Author is empty, and the commit beside them says who did. What builds found is kept in `values-history.json`, in the engine's output.
 
