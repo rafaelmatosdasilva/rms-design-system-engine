@@ -616,6 +616,7 @@ Ask how healthy your design system is and the engine answers from what it alread
   - **Evaluation**, is it used: products on the system and keeping up, whether the checks are still trusted or worked around, whether an agent can learn it, whether the corrections the team makes stay fixed, and whether what agents build with it passes.
 - Each answer is good, mixed or poor, with the evidence behind it, such as "9 of 12 checks pass".
 - Each says what the engine did not see, such as a browser that is not installed.
+- An agent can reach the system through an MCP server whose file is there, or an instruction file that names the system. The report says which of the two is missing, and which servers it could not check.
 - A question with no evidence is left unanswered. It says why and names the command that would answer it, and never guesses.
 - Each names what only the team can tell, such as who decides what goes into the system.
 - Each report is kept, so the next one says which answers got better or worse.
@@ -1511,7 +1512,7 @@ What people most often ask the engine is whether it looks at something at all. E
 | Values written by hand in the code | Each edit an agent makes, and the code's styles (`--census`) | Yes | Story files are left out of the edit check. |
 | Variables named in the docs | The doc pages listed in `docs.surfaces` in `ds-config.json` | Partly | Only when `docs.surfaces` is set: a variable or token path that does not exist fails, and a value written by hand is left alone. |
 | Whether each component is documented | Each component's intent layer page and code comments: what it is for, when to use it, its props and an example | Yes | It says whether an example is there, not whether it is a good one. |
-| Whether an agent can learn the system | Whether `llms.txt`, the contracts and the intent layer are there for an agent to read | Yes | It says whether they are there. `llms.txt` is written by the engine from the checked facts, so it is not checked again. |
+| Whether an agent can learn the system | Whether `llms.txt`, the contracts and the intent layer are there for an agent to read, and whether an MCP server or an instruction file leads an agent to them | Yes | It says whether they are there. A server that runs from a package or on another address is said as not checked. `llms.txt` is written by the engine from the checked facts, so it is not checked again. |
 | Screens an agent builds | In an evaluation run, per screen: values written by hand, invented variables, inline styles and the system's components it uses | Yes | It runs when you start an evaluation, not on every build. |
 | Where a deviation in an agent's screen came from | The evaluation runs, with and without each kind of guidance | No | Not measured: a single value is not traced to the example it was copied from. Comparing the runs shows which kind of guidance helps. |
 | Component performance | Load time, bundle size and drawing speed | No | Not measured. |
