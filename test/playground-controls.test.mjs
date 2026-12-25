@@ -24,7 +24,7 @@ test('markup and CSS: an icon in the part its switch shows, a slot where the pag
 });
 
 test("a framework's slot is found where its build drew the mark, and one its build left out says so", () => {
-  const c = { name: 'AcmeCard', renders: [{}], markup: '<div></div>', controls: [], api: { slots: ['default', 'footer', 'icon'], props: [{ name: 'items', type: 'array' }, { name: 'onPick', type: 'function' }, { name: 'columns', type: 'number' }] } };
+  const c = { name: 'AcmeCard', renders: [{}], markup: '<div><svg></svg><p></p></div>', controls: [], api: { slots: ['default', 'footer', 'icon'], props: [{ name: 'items', type: 'array' }, { name: 'onPick', type: 'function' }, { name: 'columns', type: 'number' }] } };
   const { fills, noControl } = playgroundFills(c, { icons: ICONS, drawn: `<div>${slotMark('icon')}<p>${slotMark('default')}</p></div>` });
   assert.deepEqual(fills.map((f) => [f.label, f.kind, f.slot]), [['Content', 'slot', 'default'], ['icon', 'icon', 'icon']]);
   assert.deepEqual(noControl.map((n) => [n.label, n.short]), [['footer', 'Not shown'], ['items', 'A list'], ['onPick', 'Behaviour'], ['columns', 'A number']]);
