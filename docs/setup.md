@@ -563,8 +563,8 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
   - Only an answer is saved, never a line figma-cli printed instead of one. A chunk saved as an error would be asked for again and again.
 - With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) set up in the project or for you, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
   - It starts the server an MCP config names, for that read only, and stops it after.
-  - The project's config is read first: `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or `.codex/config.toml`.
-  - Then your own, where Claude Code, Cursor and Codex keep a server set up for every project: `~/.claude.json` (user scope, or this project's local scope, which comes first), `~/.cursor/mcp.json` and `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
+  - The project's config is read first: `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json` or `.codex/config.toml`.
+  - Then your own, where Claude Code, Cursor, Gemini CLI and Codex keep a server set up for every project: `~/.claude.json` (user scope, or this project's local scope, which comes first), `~/.cursor/mcp.json`, `~/.gemini/settings.json` and `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
   - Found in none of them, the read says so and names every place it looked.
   - Its Desktop Bridge plugin, open in Figma Desktop, finds the server on its own within a few seconds, beside the one your Claude session runs.
   - Every script runs in the file `figmaFileKey` names, so another file open in Figma is never read.

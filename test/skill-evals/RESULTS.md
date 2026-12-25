@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Figma Console MCP is found where Gemini CLI keeps it (continuous evaluation)
+
+What changed since the entry below (engine e8737316): The configuration reference names Gemini CLI's settings among the places Figma Console MCP is looked for. The guide changed in `reference/config.md`.
+
+Guide set measured: `b65158bcf34a` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1ab66085` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md ee92cc57` `reference/gates.md d76676f0` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 1024cf80` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine 98f23a25 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 85/85 | 84/85 |
+| Mean cost a run | 0.052 | 0.049 |
+| Input a run | 90k | 80k |
+| Turns a run | 3.4 | 3.2 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 1 of 85 runs failed, fewer passes than the entry below. Failed: engine-asks #0: asks the engine, not its memory; engine-asks #0: says near duplicates are colours, for review. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-25-figma-console-mcp-is-found`.
+
 ## 2026-12: The guide says Activity's columns, and one person under one name (continuous evaluation)
 
 What changed since the entry below (engine e8737316): Ask: a question in a terminal is answered, less is told as sure without guidance, and what changed since the last check (#1170); Every theme keeps the control center's own backgrounds (#1176); Activity shows a value before and after, and Ask counts every source of a change (#1178); The daily overrides pull request is made again when it conflicts with main (#1175); A property or a colour the code has under another name is found before it is called missing (#1180); First run on a large design system: fewer false alarms, real themes, web components read inside (#1179); Activity records every change and decision, the past ones too (#1181); test-tools: patched versions for what no update reaches (#1141); The width link test waits for the component page, not for half a second (#1182); Activity shows when each component was made in Figma, on a timeline that stays short (#1183); The control center's page checks read every theme, served as a team opens it (#1177); A brand's own stylesheet is no longer counted as values written by hand (#1184); A Figma token that is no longer accepted is said in the terminal, on Status and in Activity (#1185); The health report and --harness agree on whether agents can reach the system (#1186); Activity names the tokens a change affects, lists a person once, and its Info covers every source. The guide changed in `reference/usage.md`.
