@@ -278,6 +278,26 @@ export class AcmeNotice extends LitElement {
   assert.match(r.markup.Notice, /Saved/);
 });
 
+test('a part that stops without its whole is drawn inside it, and a class others are built from is no component', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-parts-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
+  put('layer.ts', "import { LitElement } from 'lit';\nexport abstract class Layer extends LitElement { up = false; }\n");
+  put('panel.ts', "import { LitElement } from 'lit';\nexport class Panel extends LitElement { wide = false; }\n");
+  put('rail.ts', "import { html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\nimport { Panel } from './panel';\n@customElement('acme-rail')\nexport class AcmeRail extends Panel { say() { return 'Rooms'; } render() { return html`<nav><slot></slot></nav>`; } }\n");
+  put('stop.ts', "import { LitElement, html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\n@customElement('acme-stop')\nexport class AcmeStop extends LitElement { render() { return html`<b>${(this.closest('acme-rail') as any).say()}</b>`; } }\n");
+  put('rail.stories.ts', "import { html } from 'lit';\nimport './rail';\nimport './stop';\nexport default { title: 'Rail' };\nexport const Default = { render: () => html`<acme-rail><acme-stop></acme-stop></acme-rail>` };\n");
+  // One that holds a page's content with nothing of its own to draw, and one that puts an attribute on itself as it is made.
+  put('lane.ts', "import { LitElement } from 'lit';\nimport { customElement } from 'lit/decorators.js';\n@customElement('acme-lane')\nexport class AcmeLane extends LitElement { createRenderRoot() { return this; } }\n");
+  put('crumb.ts', "import { LitElement, html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\n@customElement('acme-crumb')\nexport class AcmeCrumb extends LitElement { constructor() { super(); this.setAttribute('role', 'listitem'); } render() { return html`<i>Home</i>`; } }\n");
+  const names = codeComponents(dir, CFG).map((c) => c.name);
+  for (const n of ['layer', 'panel']) assert.ok(!names.includes(n), n);
+  for (const n of ['rail', 'stop', 'lane', 'crumb']) assert.ok(names.includes(n), n);
+  const r = await renderedLit(dir, CFG, ['stop', 'lane', 'crumb'], { locate: (n) => join(at, `${n}.ts`), max: 2, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.stop, /^<acme-stop[\s\S]*Rooms/, 'alone, with what its whole gave it');
+  assert.match(r.markup.lane, /^<acme-lane[^>]*>Lane</);
+  assert.match(r.markup.crumb, /^<acme-crumb[^>]*role="listitem"[\s\S]*Home/);
+});
+
 test("the build reads the components' and their stories' files before the page asks for any", () => {
   // In a large system a package found while a story loaded had every package built again under it, and the story was
   // refused: a dialog came out empty. A small project does not show it, so what the build is told is read here.
