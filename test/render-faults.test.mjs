@@ -276,3 +276,10 @@ test('a hard edge in the element\'s own colour, or a clear one, is no shadow cut
   assert.equal(await cut('rgb(250, 250, 250) 3px 0 0 0, rgba(0, 0, 0, 0) 4px 0 6px 0'), 0);
   assert.equal(await cut('rgb(200, 0, 0) 3px 0 0 0'), 1);
 });
+
+test('a fixed box inside a contained one is cut by what cuts that one, so its words are drawn over nothing; one held by the window is not', { skip, timeout: 120000 }, async () => {
+  const page = (contain) => `<style>body{margin:0}.stage{height:60px;overflow:auto}.held{position:relative;height:300px;contain:${contain}}.dialog{position:fixed;top:100px;left:0;width:200px;height:40px}</style><div class="stage"><div class="held"><div class="dialog">Shelf name</div></div></div><p style="position:absolute;top:100px;left:0;margin:0">Words below</p>`;
+  const over = async (contain) => { let n; await withPage(page(contain), async (send, sessionId) => { n = (await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] })).findings.filter((f) => f.kind === 'textovertext').length; }); return n; };
+  assert.equal(await over('layout'), 0);
+  assert.equal(await over('none'), 1);
+});
