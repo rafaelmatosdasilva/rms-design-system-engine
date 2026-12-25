@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, neverGiven, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -105,4 +105,12 @@ test('a control opens on what the first drawing was given, never on the code\'s 
   assert.deepEqual(got.map((k) => k.default), [true, 'Multi', 'md', false, 'Words'], 'a prop the case names keeps its own, and so does a value that is none of its options');
   assert.equal(controls[0].default, false, 'the controls given are left as they were');
   assert.deepEqual(openAsDrawn(controls, [], { open: true }), controls, 'nothing drawn, nothing changed');
+});
+
+test('a prop the drawing was not given, with no default of its own, is left out of the code until it is set', () => {
+  const k = (prop, type, more = {}) => ({ label: prop, prop, type, fromCode: true, ...more });
+  const controls = [k('size', 'VARIANT'), k('hint', 'TEXT'), k('title', 'TEXT'), k('tone', 'VARIANT'), k('label', 'TEXT'), k('icon', 'TEXT'), k('flush', 'BOOLEAN'), { label: 'Kind', prop: 'kind', type: 'VARIANT' }];
+  const api = { props: [{ name: 'size' }, { name: 'hint' }, { name: 'title' }, { name: 'tone', default: 'calm' }, { name: 'label', required: true }, { name: 'icon' }, { name: 'flush' }, { name: 'kind' }] };
+  assert.deepEqual(neverGiven(controls, api, { props: { title: 'Words' }, left: ['icon'] }), ['size', 'hint']);
+  assert.deepEqual(neverGiven(controls, api, null), [], 'what it was given is not known, so nothing is left out');
 });

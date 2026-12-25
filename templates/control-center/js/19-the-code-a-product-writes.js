@@ -30,6 +30,7 @@
     };
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
+      if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.

@@ -1184,6 +1184,10 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   assert.equal(callCode({ api: one }, [{ label: 'Is open', prop: 'Is open', type: 'BOOLEAN' }, { label: 'Show shelf', prop: 'Show shelf', type: 'BOOLEAN' }], { 'Is open': true, 'Show shelf': true }), '<Tile isOpen />');
   // Words are written as words, an empty one not at all, and what is no data (an icon, an element) is left to the product.
   assert.equal(callCode({ api: one, codeLists: { id: 'Tile', className: '' }, codeLeft: ['renderIcon', 'children'] }, [], {}), '<Tile renderIcon={…} id="Tile">{…}</Tile>');
+  // One the preview was not given is written only once a person sets it.
+  const hint = [{ label: 'hint', prop: 'hint', type: 'TEXT', default: 'Hint', fromCode: true }];
+  assert.equal(callCode({ api: one, codeUnset: ['hint'] }, hint, { hint: 'Hint' }), '<Tile />');
+  assert.equal(callCode({ api: one, codeUnset: ['hint'] }, hint, { hint: 'Soon' }), '<Tile hint="Soon" />');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {
