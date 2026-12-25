@@ -163,3 +163,12 @@ test('a large library\'s long names, large type and lifted bars draw clean on th
   const faults = r.pages.flatMap((p) => p.findings.map((f) => `#${p.page}: ${faultLine(f)}`));
   assert.deepEqual(faults, [], (await pageFaultLines(r)).join('\n'));
 });
+
+test('a link of a component\'s own, drawn in a preview, is no page of the control center', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { MENU_PAGES } = await import('../lib/control-center-render.mjs');
+  // One link in the menu, one in the page's own top line, one in a header component a preview draws.
+  const link = (href, inside) => ({ getAttribute: () => href, closest: (q) => q.split(',').some((x) => inside.includes(x.trim())) });
+  const all = [link('#status', ['nav', 'aside']), link('#c-tile', ['header']), link('#main', ['header', 'nav', '.cc-main .pg-preview'])];
+  assert.deepEqual([...runInNewContext(MENU_PAGES, { document: { querySelectorAll: () => all } })], ['#status', '#c-tile']);
+});
