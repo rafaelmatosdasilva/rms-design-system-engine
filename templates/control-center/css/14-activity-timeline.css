@@ -276,7 +276,8 @@
 /* The table's columns: Date, Source, Action, What, Affects, Author */
 .pg-par-table.cc-log :is(th, td):nth-child(2):not(#cc-none) { width: 10.5em; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(3):not(#cc-none) { width: 9em; white-space: nowrap; }
-.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; min-width: 16em; }   /* What holds the lists of values: never squeezed by a long name in Affects */
+.pg-par-table.cc-log td:nth-child(5) :is(a, .cc-link-words):not(#cc-none) { white-space: normal; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(5):not(#cc-none) { width: 18%; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(6):not(#cc-none) { width: 13%; }
 /* Too narrow for both columns: their words lead What */
