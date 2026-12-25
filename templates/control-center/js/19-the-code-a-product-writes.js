@@ -28,6 +28,15 @@
       return syn === 'vue' ? ':' + name + '="' + v.replace(/"/g, '&quot;') + '"' : syn === 'angular' ? '[' + name + ']="' + v.replace(/"/g, '&quot;') + '"'
         : syn === 'lit' ? '.' + name + '=${' + v + '}' : syn === 'html' ? null : name + '={' + v + '}';
     };
+    // What the project's Code Connect file says a control's value is in the code (Large is lg, Alone is false).
+    var inCode = function (p, name, v) {
+      var cc = ((c.codeConnect || {}).props || []).filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label) && (x.values || x.negated); })[0];
+      if (!cc || p.fromCode) return { v: v };
+      if (p.type === 'BOOLEAN') return { v: cc.values ? (cc.values[v] == null ? v : String(cc.values[v]) === 'true') !== !!cc.negated : !!v !== !!cc.negated };
+      if (!cc.values) return { v: v };
+      var to = cc.values[v];
+      return to == null ? { none: true } : { v: to, flag: /^(true|false)$/.test(String(to)) };
+    };
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
       if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
@@ -35,8 +44,12 @@
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
       if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
+      var said = inCode(p, name, v);
+      if (said.none && !(q && (q.values || []).some(function (x) { return low(x) === low(v); }))) return;   // a choice of Figma's the code writes nothing for
+      if (!said.none) v = said.v;
       // Every prop the Playground sets, at its value now, the defaults too: the code draws what the preview shows.
-      if (p.type === 'BOOLEAN') {
+      if (p.type === 'BOOLEAN' || said.flag) {
+        v = v === true || String(v) === 'true';
         // An Angular input takes the value written as it is: a bare name gives it an empty string, which is not true.
         attrs.push(!v ? bind(name, 'false') : syn === 'angular' ? bind(name, 'true') : name);
       } else if (p.type === 'VARIANT') {

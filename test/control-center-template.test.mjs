@@ -1188,6 +1188,12 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   const hint = [{ label: 'hint', prop: 'hint', type: 'TEXT', default: 'Hint', fromCode: true }];
   assert.equal(callCode({ api: one, codeUnset: ['hint'] }, hint, { hint: 'Hint' }), '<Tile />');
   assert.equal(callCode({ api: one, codeUnset: ['hint'] }, hint, { hint: 'Soon' }), '<Tile hint="Soon" />');
+  // What the project's Code Connect file says of each value: a size's short name, a yes, a no said the other way round.
+  const shelf = { api: { tag: 'Tile', syntax: 'jsx', props: [{ name: 'size' }, { name: 'inline' }, { name: 'hideWords' }] }, codeConnect: { props: [
+    { role: 'value', figma: 'Size', code: 'size', values: { Large: 'lg' } }, { role: 'value', figma: 'Type', code: 'inline', values: { Inline: 'true', Alone: 'false' } }, { role: 'value', figma: 'Words', code: 'hideWords', kind: 'boolean', negated: true }] } };
+  const has = [{ label: 'Size', prop: 'size', type: 'VARIANT' }, { label: 'Type', prop: 'inline', type: 'VARIANT' }, { label: 'Words', prop: 'hideWords', type: 'BOOLEAN' }];
+  assert.equal(callCode(shelf, has, { Size: 'Large', Type: 'Alone', Words: true }), '<Tile size="lg" inline={false} hideWords={false} />');
+  assert.equal(callCode(shelf, has, { Size: 'Huge', Type: 'Inline', Words: false }), '<Tile inline hideWords />', 'a choice the file writes nothing for is left out');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {

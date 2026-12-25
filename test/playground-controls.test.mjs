@@ -112,6 +112,7 @@ test('a prop the drawing was not given, with no default of its own, is left out 
   const controls = [k('size', 'VARIANT'), k('hint', 'TEXT'), k('title', 'TEXT'), k('tone', 'VARIANT'), k('label', 'TEXT'), k('icon', 'TEXT'), k('flush', 'BOOLEAN'), { label: 'Kind', prop: 'kind', type: 'VARIANT' }];
   const api = { props: [{ name: 'size' }, { name: 'hint' }, { name: 'title' }, { name: 'tone', default: 'calm' }, { name: 'label', required: true }, { name: 'icon' }, { name: 'flush' }, { name: 'kind' }] };
   assert.deepEqual(neverGiven(controls, api, { props: { title: 'Words' }, left: ['icon'] }), ['size', 'hint']);
+  assert.deepEqual(neverGiven([k('checked', 'BOOLEAN'), k('flush', 'BOOLEAN')], { props: [{ name: 'checked' }, { name: 'defaultChecked' }, { name: 'flush' }] }, { props: {} }), ['checked'], 'one with a starting value beside it');
   assert.deepEqual(neverGiven(controls, api, null), [], 'what it was given is not known, so nothing is left out');
 });
 
@@ -132,4 +133,12 @@ test('a part of a table offers no words to put in it, since only rows or cells c
 test('words the code leaves out by default are a text, as Figma has them', () => {
   const [k] = codeControls([], { props: [{ name: 'shelfWords', default: 'false' }] }, { 'Shelf words#1:2': { type: 'TEXT', defaultValue: 'Shelf' } }, []);
   assert.deepEqual([k.type, k.default], ['TEXT', 'Shelf']);
+});
+
+test('a state starts as the code starts it, and words the code has open the field', () => {
+  const of = (p) => codeControls([], { props: [p] }, {}, [])[0].default;
+  assert.equal(of({ name: 'active', type: 'boolean', default: 'true' }), true);
+  assert.equal(of({ name: 'active', type: 'boolean' }), false);
+  assert.equal(of({ name: 'closeLabel', type: 'string', default: 'Empty the shelf' }), 'Empty the shelf');
+  assert.equal(of({ name: 'closeLabel', type: 'string', default: "t('close')" }), 'Close label');
 });
