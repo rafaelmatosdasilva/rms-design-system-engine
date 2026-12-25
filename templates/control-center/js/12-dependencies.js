@@ -412,8 +412,8 @@
       var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = /dark/.test(h.getAttribute('data-cc-scheme') || '') ? 'dark' : 'light'; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
       // A mode's icon, the page's own (VIEW_MARK): a sun or a moon for a colour mode, the playground's device for a
       // breakpoint named for one (the owner's, 9 December 2026: the same icons as the component's Playground).
-      var modeMark = function (m) { var w = String(m.value + ' ' + m.label).toLowerCase(); return /dark|night/.test(w) ? 'dark' : /light|day/.test(w) ? 'light' : ['desktop', 'laptop', 'tablet', 'phone', 'watch'].filter(function (d) { return w.indexOf(d) >= 0; })[0] || ''; };
-      var MODES = AX ? (AX.colour ? AX.values.slice().sort(function (a, b) { return /dark|night/i.test(a.label) - /dark|night/i.test(b.label); }) : AX.values.slice()) : [];
+      var modeMark = function (m) { var w = String(m.value + ' ' + m.label).toLowerCase(); return AX && AX.colour && AX.kind === 'themes' ? '' : modeDark(m.label) ? 'dark' : /light|day/.test(w) ? 'light' : ['desktop', 'laptop', 'tablet', 'phone', 'watch'].filter(function (d) { return w.indexOf(d) >= 0; })[0] || ''; };
+      var MODES = AX ? (AX.colour ? AX.values.slice().sort(function (a, b) { return modeDark(a.label) - modeDark(b.label); }) : AX.values.slice()) : [];
       // Its value now in a mode, read where that mode is drawn (inside the brand, as a preview is).
       var readIn = function (m) { var pr = document.createElement('div'); pr.className = 'cc-wi-view'; pr.style.cssText = 'position:absolute;visibility:hidden'; pr.setAttribute(AX.attr, m.value); document.body.appendChild(pr); var v = getComputedStyle(pr).getPropertyValue(n.v).trim(); pr.remove(); return v; };
       var FIELDS = MODES.length ? MODES.map(function (m) { return { key: m.value, label: m.label, now: readIn(m) || now }; }) : [{ key: '', label: '', now: now }];
@@ -423,7 +423,7 @@
       var linkOf = function (val) { var m = /^var\((--[\w-]+)\)$/.exec(String(val || '').trim()); return m ? m[1] : null; };
       var PICKED = {};   // the token's own name for a variable picked or typed: several Figma tokens can share one variable
       var linkName = function (v) { if (PICKED[v]) return PICKED[v]; var l = LINKS.filter(function (x) { return x.v === v; })[0]; return l ? l.name : v; };
-      var linkHex = function (v, key) { var l = LINKS.filter(function (x) { return x.v === v; })[0]; if (!l) return ''; var dk = /dark|night/i.test(key || ''), i = l.modes.findIndex(function (m) { return /dark|night/i.test(m) === dk; }); return hexOf(l.values[i < 0 ? 0 : i] || ''); };
+      var linkHex = function (v, key) { var l = LINKS.filter(function (x) { return x.v === v; })[0]; if (!l) return ''; var dk = modeDark(key), i = l.modes.findIndex(function (m) { return modeOf(m) && modeOf(m) === modeOf(key); }); if (i < 0) i = l.modes.findIndex(function (m) { return modeDark(m) === dk; }); return hexOf(l.values[i < 0 ? 0 : i] || ''); };
       var exportOf = function (name) { return '--' + String(name).split('/').map(function (x) { return String(x).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); };   // the Tokens table's exported name (tkExportOfPath, 11)
       var shownAs = function (val) { var v = linkOf(val); return v ? '{' + linkName(v) + '}' : val; };
       var readTyped = function (txt) { var m = /^\{(.+)\}$/.exec(txt); if (!m) return txt; var l = LINKS.filter(function (x) { return x.name.toLowerCase() === m[1].trim().toLowerCase(); })[0]; if (l) PICKED[l.v] = l.name; return l ? 'var(' + l.v + ')' : txt; };
@@ -923,7 +923,7 @@
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode [data-v]');
       // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
       // It opens in the mode the page is in (the owner's, 9 December 2026): its light or dark, or its size.
-      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
+      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; var on = AX && AX.colour && SGModes.current(AX); if (on) return on.value; return (MODES.filter(function (m) { return modeDark(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
       // It opens in the mode most of the tokens reading it are read in, not the page's (the owner's, 21 December 2026: a
       // white primitive, read in Light only, opened in Dark on dozens of cards that did not change): a tie, the page's.
       var bestMode = function () {
@@ -940,13 +940,13 @@
         Array.prototype.forEach.call(after, function (el) {
           // Each view in its own mode, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
           var md = el.hasAttribute('data-m') ? el.getAttribute('data-m') : shown, t = tried[md]   // a mode whose value is '' (Desktop, the root's) is a mode too, never every one || (MODES.length ? '' : tried['']);
-          if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = /dark|night/i.test((el.getAttribute('data-label') || '') + ' ' + md) ? 'dark' : 'light'; }
-          ALSO.forEach(function (a) { var v = alsoNow[a.attr]; el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });   // and in the mode and breakpoint chosen
+          if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = modeDark(el.getAttribute('data-label')) || modeDark(md) ? 'dark' : 'light'; }
+          ALSO.forEach(function (a) { var v = alsoNow[a.attr]; el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = modeDark(v) ? 'dark' : 'light'; });   // and in the mode and breakpoint chosen
           // Its name at its corner, every view in every choice (the owner's, 21 December 2026): its breakpoint and its mode.
           el.setAttribute('data-tag', [el.getAttribute('data-label') || ''].concat(ALSO.map(function (a) { var m = a.values.filter(function (x) { return x.value === alsoNow[a.attr]; })[0]; return m ? m.label : ''; })).filter(Boolean).join(' · ') + (el.__still ? ' · Unchanged' : ''));
           // An axis the token takes no value on (no switch for it): the page's own, so the components show as the control
           // center does, dark in a dark one (the owner's, 9 December 2026).
-          (CC.axes || []).forEach(function (a) { if (!a.attr || (a.values || []).length < 2 || (AX && a.attr === AX.attr) || ALSO.indexOf(a) >= 0) return; var v = alsoPage(a); el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });
+          (CC.axes || []).forEach(function (a) { if (!a.attr || (a.values || []).length < 2 || (AX && a.attr === AX.attr) || ALSO.indexOf(a) >= 0) return; var v = alsoPage(a); el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = modeDark(v) ? 'dark' : 'light'; });
           if (el.__rw !== md) { el.__rw = md; rewire(el, md); }   // its aliases as they read in the mode it is drawn in: set once a mode (149 of them a view, each a style of its own)
           if (on && t && t !== (FIELDS.filter(function (f) { return f.key === md; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
         });

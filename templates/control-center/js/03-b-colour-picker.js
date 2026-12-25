@@ -26,7 +26,7 @@
     // and the Colors page's primitives Figma does not list (each name once), each with its value in the mode asked for.
     var tokenList = function (dark) {
       var out = [], seen = {};
-      var pickMode = function (modes, values) { if (!values || !values.length) return null; var i = (modes || []).findIndex(function (m) { return /dark|night/i.test(m) === dark; }); return values[i < 0 ? 0 : i]; };
+      var pickMode = function (modes, values) { if (!values || !values.length) return null; var i = (modes || []).findIndex(function (m) { return modeDark(m) === dark; }); return values[i < 0 ? 0 : i]; };
       var add = function (col, name, v, hex) { hex = norm(hex); if (!v || !hex || seen[name]) return; seen[name] = 1; var p = String(name).split('/'); out.push({ col: col, group: p.slice(0, -1).join('/'), leaf: p[p.length - 1], name: name, v: v, hex: hex }); };
       ((window.CC && CC.allVars) || []).forEach(function (t) { if (/colou?r/i.test(t.type || '')) add(t.collection || 'Tokens', t.figma, t.var, pickMode(t.modes, t.values)); });
       var cols = (typeof TOKENS !== 'undefined' && TOKENS && TOKENS.colors) || (window.CC && CC.tokens && CC.tokens.colors) || [];
@@ -175,7 +175,7 @@
       // The mode the field is for: its own (data-mode, or its tag's word), else the page's.
       var box = input.closest('.cc-ts-colour'), tag = box && box.querySelector('.cc-ts-mode-tag');
       var mode = (input.getAttribute('data-mode') || (tag && tag.textContent) || '').toLowerCase();
-      var dark = mode ? /dark|night/.test(mode) : document.documentElement.getAttribute('data-cc-scheme') === 'dark';
+      var dark = mode ? modeDark(mode) : document.documentElement.getAttribute('data-cc-scheme') === 'dark';
       pop.querySelector('.cc-cp-list').innerHTML = listHTML(tokenList(dark));
       var find = pop.querySelector('.cc-cp-find'); find.value = ''; find.dispatchEvent(new Event('input'));
       // On System when the field links to a token already, else the tab last used.

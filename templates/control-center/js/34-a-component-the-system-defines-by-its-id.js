@@ -271,6 +271,28 @@
     sync();
     return { sync: sync, refresh: function () { fill(); sync(); } };
   }
+  // A system whose colour modes are themes (White, Gray 10, Gray 90, or a brand in light and in dark): the same Theme menu
+  // its brands have, in the same place and on the same pages (38-b), one row a theme. Beside a system's brands it takes the
+  // name Figma gives the collection, so no two menus are called Theme.
+  (function () {
+    var ax = AXES.filter(function (a) { return a.colour && a.kind === 'themes'; })[0]; if (!mount || !ax) return;
+    var fam = ax.values.some(function (v) { return v.family; }), rows = [];
+    ax.values.forEach(function (v) { var n = fam ? v.family : v.label; if (!rows.some(function (r) { return r === n; })) rows.push(n); });
+    if (rows.length < 2) return;
+    var nameOf = function (v) { return v ? (fam ? v.family : v.label) : ''; };
+    var tWrap = document.createElement('div'), tId = 'cc-theme-select'; tWrap.className = 'cc-brand-ctl cc-theme-ctl';
+    tWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + tId + '-label" for="' + tId + '">' + esc(DATA.brands && DATA.brands.list && DATA.brands.list.length ? (/^theme$/i.test(ax.label) ? 'Mode' : ax.label) : 'Theme') + '</label><span class="cc-dd"><select id="' + tId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
+      rows.map(function (n) { return '<option value="' + esc(n) + '"' + (ax.values.every(function (v) { return nameOf(v) !== n || v.notInCode; }) ? ' disabled' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></span>';
+    var tSel = tWrap.querySelector('select'), tDrop = customSelect(tSel, tId + '-label');
+    tWrap._sync = function () { tSel.value = nameOf(SGModes.current(ax)); tDrop.sync(); };
+    tSel.addEventListener('change', function () {
+      var on = SGModes.current(ax), same = ax.values.filter(function (v) { return nameOf(v) === tSel.value; });
+      var to = same.filter(function (v) { return !!v.dark === !!(on && on.dark); })[0] || same[0]; if (!to) return;   // as light or as dark as the page was, where the theme has it
+      if (ax.attr) document.querySelectorAll('.pg-preview[' + ax.attr + '], .cc-scope[' + ax.attr + ']').forEach(function (p) { p.removeAttribute(ax.attr); p.style.colorScheme = ''; });
+      SGModes.choose(ax, to.value); redrawAll(); SGModes.syncAll();
+    });
+    mount.appendChild(tWrap); SGModes.register(tWrap); tWrap._sync();
+  })();
   var BRANDS = DATA.brands && DATA.brands.list && DATA.brands.list.length ? DATA.brands : null, BRAND_CTL = null;
   if (BRANDS) {
     var bst = document.createElement('style'); bst.id = 'cc-brand-css'; bst.textContent = (BRANDS.faces || '') + '\n' + (BRANDS.css || ''); document.head.appendChild(bst);

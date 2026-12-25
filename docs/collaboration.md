@@ -497,6 +497,13 @@ The whole control center is reachable without a pointer, and a change of view ne
 
 Every page fits a 320 pixel screen (WCAG 1.4.10).
 
+- **Themes, or light and dark.** Figma calls both modes, so the page looks at what each one draws:
+  - **One light and one dark** is the sun and moon button, whatever the two are called.
+  - **Any other set** (four greys, or a brand each) is the **Theme** menu, on the pages a theme changes and no other.
+  - **Themes that each have a light and a dark** (Acme Light, Acme Dark, Retail Light, Retail Dark) get both: the menu lists Acme and Retail, and the button switches light and dark.
+  - **Light or dark is read from the theme's own page background** when its name does not say, and the page opens in one that suits your device.
+  - **To correct it,** add `"scheme": "dark"` (or `"light"`) and `"theme": "Acme"` to that mode in `ds-config.json`, under `figma.modes`.
+- **The system's name.** With no `name` in `ds-config.json`, the page takes the full name from the package's description, the README's title or the Figma file's name (Acme Design System), and only one that shares a word with the package's own name. Else it is the package's name, without its scope's signs. A `name` you set always wins.
 - **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines and, where the theme changes the page, the Theme choice. The menu slides in over the page, so the page keeps the whole width. The search, Dark and Light and the system's name are in the menu.
 - **One type scale.** Four text sizes, the same on every screen: 12, 14, 16 and 20 pixels. Three display sizes for the largest words (a page's title, a card's number): 30, 48 and 60 pixels on a laptop or a desktop, a step smaller on a tablet (721 to 1100 pixels) and two on a phone, with tighter padding.
 - **Tables.** On any screen, a table keeps its first column and the arrow that opens a row, and drops its other columns, least important first, only while they do not fit, so nothing in a cell ever runs into the next one. A smaller screen shows fewer columns, and a table that fits looks as it was drawn. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.

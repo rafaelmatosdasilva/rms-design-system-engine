@@ -31,7 +31,7 @@ test('the page\'s colour switch has Light and Dark only, starts in the device\'s
   const tpl = templateText();
   assert.doesNotMatch(tpl, /label: 'Auto', title: 'Follows this device/);
   assert.match(tpl, /var c = effective\(axis, scope\), on = c;/);
-  assert.match(tpl, /AXES\.forEach\(function \(a\) \{ if \(darkOf\(a\) && !html\.hasAttribute\(a\.attr\) && !fixed\[a\.attr\]\) AUTO\[a\.attr\] = true; \}\);/);
+  assert.match(tpl, /AXES\.forEach\(function \(a\) \{ if \(darkOf\(a\) && !\(a\.attr && html\.hasAttribute\(a\.attr\)\) && !fixed\[idOf\(a\)\]\) AUTO\[idOf\(a\)\] = true; \}\);/);
   assert.match(tpl, /SGModes\.prefers\.addEventListener\('change'/);
 });
 

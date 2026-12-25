@@ -21,9 +21,9 @@
     var bkName = function (n) { var p = String(n).split('/'), k = p.length - 1; while (k > 0 && /^(colou?r|value|default|base|fill)$/i.test(p[k])) k--; return p[k]; };
     // Figma's value for the mode the page shows: its dark one on a dark page, the widest screen for a size.
     var bkFig = function (t) {
-      var m = t.modes || [], d = m.findIndex(function (x) { return /dark|night/i.test(x); }), i = m.length - 1;
+      var m = t.modes || [], d = modeNow(m), i = m.length - 1;
       // A colour, or any token with a light and a dark mode (a switch on in light and off in dark), in the page's mode.
-      if (bkIsCol(t) || d >= 0) { var dark = document.documentElement.getAttribute('data-cc-scheme') === 'dark', l = m.findIndex(function (x) { return !/dark|night/i.test(x); }); i = dark && d >= 0 ? d : Math.max(0, l); }
+      if (bkIsCol(t) || d >= 0) i = Math.max(0, d);
       var v = t.values[Math.max(0, i)]; return v == null ? '' : String(v);
     };
     // A token's value as the brand chosen has it: its variable's value on the page (a brand or mode changes it), else
@@ -929,7 +929,7 @@
       // One loop goes through the components people meet most: in the first card the outline glides to its height in
       // Figma and its radius (one scale), in the second its corner grows from square to its radius, in the third the hue
       // runs round its tiles' edges. Each card's caption names it. A shape, a corner or a tile picks a component and holds it.
-      var crMi = function (t) { var m = t.modes || [], d = m.findIndex(function (x) { return /dark|night/i.test(x); }); if (d < 0) return m.length - 1; var l = m.findIndex(function (x) { return !/dark|night/i.test(x); }); return darkPage ? d : Math.max(0, l); };
+      var crMi = function (t) { var m = t.modes || [], d = modeNow(m); return d < 0 ? m.length - 1 : d; };
       var crBy = {}; BK_ALL.forEach(function (t) { crBy[t.figma.toLowerCase()] = t; });
       var crEnd = function (t) { var cur = t, name = t.figma; for (var g = 0; cur && g < 8; g++) { var a = (cur.aliases || [])[crMi(cur)]; if (!a) break; name = a; cur = crBy[String(a).toLowerCase()]; } return name; };
       var crRad = BK_ALL.filter(function (t) { return /\/radius\//i.test(t.figma); });
@@ -1467,7 +1467,7 @@
         // Each layer's shadow as its tokens: x y blur spread and the colour, each with the token it is read from and,
         // after an arrow, every alias it follows down to the primitive, in this theme and mode; a layer whose shadow is
         // off says so, the page has none.
-        var dpMi = function (t) { var m = t.modes || [], d = m.findIndex(function (x) { return /dark|night/i.test(x); }); if (d < 0) return m.length - 1; var l = m.findIndex(function (x) { return !/dark|night/i.test(x); }); return document.documentElement.getAttribute('data-cc-scheme') === 'dark' ? d : Math.max(0, l); };
+        var dpMi = function (t) { var m = t.modes || [], d = modeNow(m); return d < 0 ? m.length - 1 : d; };
         var dpChain = function (t) { var out = [t.figma], cur = t; for (var g = 0; cur && g < 8; g++) { var a = (cur.aliases || [])[dpMi(cur)]; if (!a) break; out.push(a); cur = dpBy[String(a).toLowerCase()]; } return out; };
         var dpTkName = function (n) { return esc(String(n).replace(/^(advanced|semantic|base)\//, '')); };
         var dpChainHtml = function (t) { var c = dpChain(t); return dpTkName(c[0]) + (c.length > 1 ? ' <span>→ ' + c.slice(1).map(dpTkName).join(' → ') + '</span>' : ''); };
@@ -1504,7 +1504,7 @@
       // The personality is the brand's, not the mode's: every token is read in light (colour in each mode, averaged), so
       // the words and the shape are the same in light and dark.
       (function () {
-        var fx = AXES.filter(function (a) { return a.colour && a.attr && !a.classes; })[0], fxL = fx && fx.values.filter(function (v) { return !(v.value && /dark|night/i.test(v.label + ' ' + v.value)); })[0];
+        var fx = AXES.filter(function (a) { return a.colour && a.attr && !a.classes; })[0], fxL = fx && fx.values.filter(function (v) { return !(v.value && v.dark); })[0];
         var fxWas = fx ? bkOut.getAttribute(fx.attr) : null;
         if (fx && fxL) { bkOut.setAttribute(fx.attr, fxL.value || 'light'); bkMemo = {}; }
         try { return (function () {
@@ -1523,7 +1523,7 @@
         COMPONENTS.forEach(function (c) { compUse[norm(c.name)] = 1 + (c.usage || []).length; });
         var useOf = function (t) { var p = t.figma.split('/'); for (var i = 0; i < p.length; i++) { var w = compUse[norm(p[i])]; if (w) return w; } return /app-?background|base\//i.test(t.figma) ? 20 : 1; };
         var mAx = AXES.filter(function (a) { return a.colour && a.attr && !a.classes; })[0];
-        var mDark = mAx && mAx.values.filter(function (v) { return v.value && /dark|night/i.test(v.label + ' ' + v.value); })[0], mLight = mAx && mAx.values.filter(function (v) { return v !== mDark; })[0];
+        var mDark = mAx && mAx.values.filter(function (v) { return v.value && v.dark; })[0], mLight = mAx && mAx.values.filter(function (v) { return !v.dark; })[0];
         var MODES = mDark && mLight ? [['light', mLight.value || 'light'], ['dark', mDark.value]] : [['', null]];
         var txT = bkCols.filter(function (t) { return /(^|\/)text\/(primary|default|main)|text-?(primary|default|main)/i.test(t.figma) && !/button|link|chip|tag|badge|input/i.test(t.figma); })[0];
         var bgT = bkCols.filter(function (t) { return /app-?background/i.test(t.figma); })[0];
