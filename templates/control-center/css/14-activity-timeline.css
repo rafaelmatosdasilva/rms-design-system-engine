@@ -215,8 +215,10 @@
 }
 /* The kinds, at the top of the Affects filter */
 .tl-kinds { display: flex; }
+.cc-dd-finds:has(.tl-kinds):not(#cc-none) { overflow-x: hidden; }   /* its own scrollbar takes room from the switch: never a second one under it */
 .tl-kinds > * { flex: 1; display: flex; }
 .tl-kinds button { flex: 1 1 auto; }
+.cc-seg-mark { flex: none; width: 16px; height: 16px; }   /* its drawing's own size, however narrow the switch */
 .cc-dd-option.tl-not { display: none; }
 /* The search and the kinds hold still at the top of the Affects filter */
 .cc-dd-finds:has(.tl-kinds) > .cc-dd-find:not(#cc-none):not(#cc-none-2) { margin-bottom: 0; z-index: 2; }
@@ -280,14 +282,17 @@
 .tl-empty.cc-empty:not(#cc-none) { flex: 1; padding-bottom: calc(var(--cc-space-xxl) * 2); }
 .tl-chart.is-empty::before, .tl-chart.is-empty::after { bottom: auto; height: var(--tl-headh, 80px); }
 .tl-empty.cc-empty:not(#cc-none) { position: relative; z-index: 10; background: var(--cc-bg); }
-/* The table's columns: Date, Source, Action, What, Affects, Author */
+/* The table's columns: Date, Source, Action, Affects, Author. What changed is said in the panel a row opens */
 .pg-par-table.cc-log :is(th, td):nth-child(2):not(#cc-none) { width: 10.5em; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(3):not(#cc-none) { width: 9em; white-space: nowrap; }
-.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; min-width: 16em; }   /* What holds the lists of values: never squeezed by a long name in Affects */
-.pg-par-table.cc-log td:nth-child(5) :is(a, .cc-link-words):not(#cc-none) { white-space: normal; }
+.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; min-width: 16em; }
+.pg-par-table.cc-log td.cc-log-aff :is(a, .cc-link-words):not(#cc-none) { white-space: normal; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(5):not(#cc-none) { width: 18%; }
-.pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(6):not(#cc-none) { width: 13%; }
-/* Too narrow for both columns: their words lead What */
+/* A change's components, its tokens and where it was made: each list of names wraps with the same room all round */
+.pg-par-table.cc-log .cc-log-aff .cc-il-codes:not(#cc-none) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs); margin: 0 0 var(--cc-space-xs); }
+.pg-par-table.cc-log .cc-log-aff > .cc-il-codes:last-child:not(#cc-none):not(#cc-none-2) { margin-bottom: 0; }
+.pg-par-table.cc-log .cc-log-aff .cc-il-codes > .cc-name:not(#cc-none) { display: inline-flex; align-items: center; min-height: var(--cc-control-h-s); box-sizing: border-box; margin: 0; }   /* a token the system no longer has, as tall as the ones it links to */
+/* Too narrow for both columns: their words lead Affects */
 .tl-both { display: none; }
 .cc-log:has(th[data-sort="Source"].cc-col-off) .tl-both { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-bottom: var(--cc-space-s); }
 .cc-log:not(:has(th[data-sort="Source"].cc-col-off)):has(th[data-sort="Action"].cc-col-off) .tl-both { display: flex; margin-bottom: var(--cc-space-xs); }
@@ -310,9 +315,9 @@
 .pg-par-table.cc-log { --cc-log-first: calc((var(--cc-control-h-s) - 1lh) / 2); }
 .cc-main .pg-par-table.cc-log td:not(#cc-none) { vertical-align: top; padding-top: var(--cc-space-m); }
 .pg-par-table.cc-log td > .cc-log-stick:has(> .cc-il-line:first-child) { padding-top: var(--cc-log-first); }
-.cc-main .pg-par-table.cc-log td:is(.cc-log-what, .cc-log-act:not(:has(> .cc-log-stick)), .cc-log-who:not(:has(> .cc-log-stick)), :not([class]):not(:has(> .cc-btn:first-child))):not(#cc-none) { padding-top: calc(var(--cc-space-m) + var(--cc-log-first)); }
-.cc-main .pg-par-table.cc-log:has(th[data-sort="Source"].cc-col-off) tr:not(.cc-log-more) > td.cc-log-what:not(#cc-none) { padding-top: var(--cc-space-m); }
-.cc-main .pg-par-table.cc-log td:has(> .cc-btn--table:first-child):not(#cc-none) { padding-top: calc(var(--cc-space-m) - var(--cc-space-xxs)); }   /* less the button's own margin */
+.cc-main .pg-par-table.cc-log td:is(.cc-log-words, .cc-log-act:not(:has(> .cc-log-stick)), .cc-log-who:not(:has(> .cc-log-stick)), :not([class]):not(:has(> .cc-btn:first-child))):not(#cc-none) { padding-top: calc(var(--cc-space-m) + var(--cc-log-first)); }
+.cc-main .pg-par-table.cc-log:has(th[data-sort="Source"].cc-col-off) tr:not(.cc-log-more) > td.cc-log-aff:not(#cc-none) { padding-top: var(--cc-space-m); }
+.cc-main .pg-par-table.cc-log td:is(:has(> .cc-btn--table:first-child), :has(> .tl-both + .cc-btn--table)):not(#cc-none) { padding-top: calc(var(--cc-space-m) - var(--cc-space-xxs)); }   /* less the button's own margin */
 .cc-main .pg-par-table.cc-log td.tl-go > .cc-cell-acts:not(#cc-none) { align-items: flex-start; padding-top: var(--cc-space-m); box-sizing: border-box; }
 /* What stays in sight while its row scrolls past keeps a cell's own padding from the head */
 .pg-par-table.cc-log td > .cc-log-stick:not(#cc-none) { top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--cc-log-head-h, 0px) + var(--cc-space-m)); }

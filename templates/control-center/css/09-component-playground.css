@@ -150,7 +150,7 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-chips { display: flex; flex-wrap: wrap; align-items: center; }
 .cc-chip--menu > .cc-chip-label { color: var(--cc-muted); }
 .cc-chip--menu > .cc-chip-n { margin-left: calc(-1 * var(--cc-space-xxs)); }   /* the chosen state's count 6px from its word */   /* its column's name, quieter than what is chosen (All, or a state), as the Brand selector's */
-.cc-dd-option[hidden] { display: none; }
+.cc-dd-option[hidden]:not(#cc-none) { display: none; }   /* outweighs a list's own display: a choice with nothing to show stayed in it */
 .cc-mx-clear { padding: 0 var(--cc-space-s); }   /* its look the page's one text button (03) */
 .cc-chip-dd { position: relative; display: inline-flex; }
 .cc-chip--menu > .cc-dd-mark { margin-left: calc(-1 * var(--cc-space-xxs)); }

@@ -288,7 +288,7 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 /* Nothing to show, one look on every page (the owner's, 3 December 2026): its mark, a title and a quieter line, left,
    in line with the page's edge */
 .cc-empty:not(#cc-none) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--cc-space-xs); margin: 0; padding: var(--cc-space-xxl) var(--cc-main-pad, var(--cc-page-x)); }   /* one empty state everywhere, centred in its room (the owner's, 6 December 2026) */
-.cc-empty[hidden] { display: none; }
+.cc-empty[hidden]:not(#cc-none):not(#cc-none-2) { display: none; }   /* outweighs the display above: a note put away stayed drawn under the rows */
 .cc-empty-mark { display: inline-flex; margin-bottom: var(--cc-space-s); color: var(--cc-muted); }
 .cc-empty-ic { width: calc(var(--cc-space-xxl) * 1.5); height: calc(var(--cc-space-xxl) * 1.5); }
 /* Drawn three times a 16px mark's size, so its line is thinned to read as the page's own 1.5px icons do, every empty
