@@ -31,3 +31,17 @@ test('only the rules a check stands for are run, and every kind they name is one
   for (const [id, why] of Object.entries(KNOWN)) assert.ok(String(why).length > 20, `${id} says why it is known`);
   assert.match(ACT_COMMIT, /^[0-9a-f]{40}$/);
 });
+
+test('a server busy for a moment is asked again for the case, three times in all, and a file that is not there is said at once', async () => {
+  const { fetchCases } = await import('../lib/act-rules.mjs');
+  const { tempDir } = await import('./helpers.mjs');
+  const asked = async (statuses) => {
+    let n = 0;
+    const fetchImpl = async () => { const status = statuses[n++] ?? 200; return { ok: status === 200, status, text: async () => '{"testcases":[]}' }; };
+    const said = await fetchCases({ fetchImpl, into: tempDir('act-busy-'), retryAfterMs: 0 }).then(() => 'read', (e) => e.message);
+    return [n, said];
+  };
+  assert.deepEqual(await asked([503]), [2, 'read']);
+  assert.deepEqual(await asked([503, 429, 502]), [3, 'testcases.json: 502']);
+  assert.deepEqual(await asked([404]), [1, 'testcases.json: 404']);
+});
