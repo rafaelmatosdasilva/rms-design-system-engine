@@ -46,9 +46,11 @@ test('Vue: a large, untidy library is drawn whole from its code under the limit 
     close();
   } finally { c.kill(); }
   // Its accessibility tried as a build tries it: ended by its deadline, whatever the video players.
-  const { bakeA11y } = await import('../lib/control-center-bake.mjs');
+  const { bakeA11y, ASK_MS } = await import('../lib/control-center-bake.mjs');
   const t0 = Date.now();
   const b = await bakeA11y(file, { jobs: 2, timeoutMs: 90000 });
   assert.equal(b.dead, false, JSON.stringify(b.errors));
-  assert.ok(Date.now() - t0 < 90000 + 60000, `ended by its deadline (${Date.now() - t0} ms)`);
+  // After the deadline it still reads what the page measured: four questions, each given askMs when the page answers
+  // none. Starting and closing Chrome come on top, so a bound of those reads alone failed by a second on a busy runner.
+  assert.ok(Date.now() - t0 < 90000 + 4 * ASK_MS + 30000, `ended by its deadline (${Date.now() - t0} ms)`);
 });

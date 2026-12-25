@@ -54,3 +54,54 @@ test('a code page\'s copy is read from its markup, and the check says what it he
   assert.ok(c.lines.some((l) => /no check reads/.test(l)), 'what no check reads is said for whoever reviews the copy');
   assert.deepEqual(copyCheck({ entities: [intent.entities[2]] }, texts), { rules: [], unread: [], findings: [], lines: [] }, 'with no content guidance it says nothing');
 });
+
+test('a line written in Portuguese gives the same rule an English one does, European and Brazilian', () => {
+  const term = (avoid, use) => ({ kind: 'term', avoid, use });
+  const cases = [
+    ['Use "iniciar sessão", não "fazer login".', term(['fazer login'], 'iniciar sessão')],
+    ['Use «guardar» em vez de «salvar».', term(['salvar'], 'guardar')],
+    ['Diga "tela" e não "ecrã"', term(['ecrã'], 'tela')],
+    ['Em vez de "submeter", escreva "enviar".', term(['submeter'], 'enviar')],
+    ['Evite "clique aqui".', term(['clique aqui'], null)],
+    ['Não use "ups"', term(['ups'], null)],
+    ['Nunca escreva as palavras "simplesmente" e "por favor" nos erros.', term(['simplesmente', 'por favor'], null)],
+    ['Não use "fazer login", use "entrar".', term(['fazer login'], 'entrar')],
+    ['Os botões começam com um verbo.', { kind: 'verb' }],
+    ['O texto dos botões é um verbo', { kind: 'verb' }],
+    ['Os botões devem começar por um verbo no infinitivo.', { kind: 'verb' }],
+    ['Os erros nunca culpam a pessoa.', { kind: 'blame' }],
+    ['Nunca culpe o usuário.', { kind: 'blame' }],
+    ['As mensagens de erro não devem culpar o utilizador.', { kind: 'blame' }],
+    ['Use maiúscula apenas na primeira palavra.', { kind: 'case', case: 'sentence' }],
+    ['Só a primeira letra leva maiúscula.', { kind: 'case', case: 'sentence' }],
+    ['Use maiúsculas em todas as palavras dos títulos.', { kind: 'case', case: 'title' }],
+  ];
+  for (const [line, rule] of cases) {
+    assert.deepEqual(ruleOf(line), rule, line);
+    assert.deepEqual(ruleOf(line.normalize('NFD')), rule, `${line} (decomposed accents)`);
+  }
+});
+
+test('a Portuguese line no check can hold stays unread, never guessed', () => {
+  for (const line of ['Soa como um colega prestável.', 'Evite frases longas.', 'Use a voz ativa, não a passiva.', 'Não use maiúsculas em todas as palavras.', 'Os botões não começam com um verbo.', 'Evite "clique aqui" exceto em "ajuda".', 'Os erros explicam o que fazer.'])
+    assert.equal(ruleOf(line), null, line);
+});
+
+test('pages about words are found by their Portuguese names', () => {
+  for (const name of ['Voz e tom', 'Tom', 'Escrita', 'Conteúdo', 'Terminologia', 'Linguagem', 'Glossário', 'Microcopy'])
+    assert.equal(contentGuidance({ entities: [{ name, rules: ['Não use "ups".'] }] }).rules.length, 1, name);
+  assert.equal(contentGuidance({ entities: [{ name: 'Átomo', rules: ['Não use "ups".'] }] }).rules.length, 0);
+  const section = { name: 'Diálogo', sections: [{ title: 'Escrita', text: 'Um aviso é curto. É proibido gritar. Não use "ups".' }] };
+  assert.equal(contentGuidance({ entities: [section] }).rules.length, 1);
+});
+
+test('Portuguese copy is held to the rules: verb-first buttons, blame and case know its words', () => {
+  const rules = contentGuidance({ entities: [{ name: 'Conteúdo', rules: ['Os botões começam com um verbo.', 'Os erros nunca culpam a pessoa.', 'Use maiúscula apenas na primeira palavra.'] }] }).rules;
+  const found = (text, role = 'text') => copyFindings([{ text, component: 'X', role }], rules).map((f) => f.kind);
+  for (const text of ['A sua conta', 'O meu perfil', 'Sim', 'Não']) assert.deepEqual(found(text, 'button'), ['verb'], text);
+  for (const text of ['Abrir conta', 'Ações', 'Ativar avisos']) assert.deepEqual(found(text, 'button'), [], text);
+  for (const text of ['Introduziu um email inválido', 'Esqueceu-se da palavra-passe', 'Não selecionou um ficheiro']) assert.deepEqual(found(text, 'error'), ['blame'], text);
+  for (const text of ['O email precisa de um @', 'O pagamento falhou. Tente de novo.']) assert.deepEqual(found(text, 'error'), [], text);
+  assert.deepEqual(found('Definições de Segurança'), ['case']);
+  assert.deepEqual(found('Definições de segurança'), []);
+});

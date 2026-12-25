@@ -148,7 +148,8 @@ test('drawn with its own React, Tailwind and Radix: each variant as it ships, a 
   try {
     const { send } = await connectCDP(browser.wsUrl);
     const { sessionId } = await openPage(send, h.url);
-    await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true });
+    // A cold Vite compiles the page on its first load, which a busy Windows runner took over a minute to do.
+    assert.equal(await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: budget(1200), intervalMs: 50, tolerateErrors: true }), true, 'the harness page is ready');
     const inPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result?.value;
     assert.deepEqual(JSON.parse(await inPage('JSON.stringify(window.__dseHarnessFailed)')), [], 'every component drew');
     // Its variants are cases, read from its cva call: one per option of each axis.
