@@ -412,3 +412,26 @@ export default { example: figma.code\`<Tile\${renderProp('heading', heading)}\${
   assert.deepEqual(of('Show state'), [['onText', 'condition', false], ['offText', 'condition', false]]);
   assert.deepEqual(of('State text'), [['onText', 'value', false], ['offText', 'value', false]]);
 });
+
+test('a property whose value another one chooses is read with both, in either form, and given to the code as the two say', async () => {
+  const { asCode } = await import('../lib/component-harness.mjs');
+  const files = { template: `// url=https://www.figma.com/design/x/?node-id=1-2
+// component=Tip
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const align = instance.getEnum('Position', {
+  Top: instance.getEnum('Alignment', { Start: 'top-start', Center: 'top', End: 'top-end' }),
+  Left: 'left',
+});
+export default { id: 'Tip', example: figma.code\`<><TipLabel>Label</TipLabel><Tip align="\${align}"><b>Words</b></Tip></>\` };`,
+  classic: `figma.connect(Tip, 'https://www.figma.com/design/x/?node-id=1-2', { props: { align: figma.enum('Position', { Top: figma.enum('Alignment', { Start: 'top-start', Center: 'top', End: 'top-end' }), Left: 'left' }) }, example: ({ align }) => <Tip align={align} /> })` };
+  for (const [form, text] of Object.entries(files)) {
+    const [m] = parseConnectFile(text, 'Tip.figma.ts');
+    assert.equal(m.tag, 'Tip', `${form}: the component the file is for, never the label written before it`);
+    const p = m.props.find((x) => x.code === 'align');
+    assert.deepEqual([p.figma, p.values, p.by], ['Position', { Top: 'top', Left: 'left' }, { figma: 'Alignment', values: { Top: { Start: 'top-start', Center: 'top', End: 'top-end' } } }], form);
+    const api = { props: { align: { options: ['top', 'top-start', 'top-end', 'left'] } } };
+    assert.deepEqual(asCode({ Position: 'Top', Alignment: 'End' }, api, m.props), { align: 'top-end' });
+    assert.deepEqual(asCode({ Position: 'Left', Alignment: 'End' }, api, m.props), { align: 'left' });
+  }
+});

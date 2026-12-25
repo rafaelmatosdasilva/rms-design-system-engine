@@ -276,8 +276,11 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
   put('Knob.jsx', 'export function Knob({ children }) { return <button type="button" className="bc-knob">{children || "Knob"}</button>; }');
   put('KnobSet.jsx', 'export function KnobSet({ children }) { return <div className="bc-knob-set">{children}</div>; }');
   put('KnobSet.stories.js', "import { KnobSet } from './KnobSet.jsx';\nimport { Knob } from './Knob.jsx';\nexport default { component: KnobSet, args: { knobs: 2 }, argTypes: { knobs: { mapping: { 2: ['One', 'Two'] } } } };\nexport const Default = ({ knobs }) => <KnobSet>{knobs.map((k) => <Knob key={k}>{k}</Knob>)}</KnobSet>;\n");
+  // One whose story shows a label and a second one beside it: the first of its own is what is kept.
+  put('Crest.jsx', 'export function CrestLabel({ children }) { return <span className="bc-crest-label">{children}</span>; }\nexport function Crest({ children }) { return children ? <h2>{children}</h2> : <CrestLabel />; }');
+  put('Crest.stories.js', "import { Crest, CrestLabel } from './Crest.jsx';\nexport default { component: Crest };\nexport const Default = () => <><CrestLabel>Beside</CrestLabel><Crest>North</Crest><section><Crest>South</Crest></section></>;\n");
   put('KnobTray.jsx', 'export function KnobTray({ children }) { return <div className="bc-knob-tray">{children}</div>; }');
-  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell', 'Knob', 'KnobSet', 'KnobTray'], { locate: locate(dir) });
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell', 'Knob', 'KnobSet', 'KnobTray', 'Crest'], { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
   try {
@@ -289,6 +292,7 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
     assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
     assert.equal((await box('KnobSet')).replace(/ type="button"/g, ''), '<div class="bc-knob-set"><button class="bc-knob">One</button><button class="bc-knob">Two</button></div>', 'what the count stands for');
     assert.equal(await box('KnobTray'), '<div class="bc-knob-tray"></div>', 'never drawn as its so-called parent, which would show the parent alone');
+    assert.equal(await box('Crest'), '<h2>North</h2>', 'its own element, never the label or the second one its story puts beside it');
     assert.match(await box('Bell'), /loud<\/b><i>star/, 'drawn by its story');
     const given = (await send('Runtime.evaluate', { expression: 'JSON.stringify(Object.values(window.__dseGiven.Bell)[0])', returnByValue: true }, sessionId)).result?.value;
     assert.deepEqual(JSON.parse(given), { props: { tone: 'loud' }, left: ['icon'] }, "what the component got, never the story's own knobs");

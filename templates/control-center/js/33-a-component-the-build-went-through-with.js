@@ -2429,7 +2429,8 @@ var pgSelN = 0;
         var v = state[p.label];
         // Disabled on: the native controls in it are disabled too, as a product sets them, so Tab passes them by and a
         // screen reader says so; a look of disabled alone leaves them working.
-        if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT')) {
+        // One its own build drew disabled is as that drawing has it (a file button that only says so).
+        if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT') && !renderedWith(c, p, p.type === 'BOOLEAN' ? true : v)) {
           var off = p.type === 'BOOLEAN' ? !!v : /^(true|yes|on)$/i.test(String(v));
           // Off, what it drew disabled of its own (the first page's "Previous") stays so: only a component disabled whole is let go.
           var ctls = [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).filter(function (k) { return /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName); });

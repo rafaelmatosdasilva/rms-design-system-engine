@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -204,4 +204,22 @@ test('a Figma choice drawn the same every time is no control, and names the one 
   assert.deepEqual(controls.map((k) => k.label), ['Wide']);
   assert.deepEqual(still.map((n) => [n.label, n.short]), [['Icon', 'Set elsewhere'], ['Glow', 'No change']]);
   assert.match(still[0].why, /with Swap icon, so/);
+  const said = { controls: [], api: { props: [{ name: 'openSide' }] }, noControl: [{ label: 'Position', prop: 'openSide', side: 'Code', why: 'Always the same' }] };
+  assert.equal(propsAnswered(said).find((x) => x.label === 'openSide').why, 'said by its Figma name');
+});
+
+test('a value handed through to the element is said in the code, though the component never lists it as a prop', () => {
+  const drawn = '<a class="tile" href="/a?b=1&amp;c=2" title="Shelf">Tile</a>';
+  assert.equal(onElement(drawn, 'href', '/a?b=1&c=2'), true);
+  assert.equal(onElement(drawn, 'title', 'Shelf'), true);
+  assert.equal(onElement(drawn, 'loud', 'yes'), false, 'given, and nowhere on the drawing');
+  assert.equal(onElement(drawn, 'className', 'tile'), false, "the component's own class is not a value to give");
+});
+
+test('a control opens at the choice the first case was drawn with, and a case says the names it gives a screen reader', () => {
+  const status = { label: 'Status', type: 'VARIANT', prop: 'status', default: 'Active', options: [{ label: 'Active' }, { label: 'Success' }] };
+  assert.equal(openAsDrawn([status], [{ label: 'default', props: { Status: 'Success' } }], { status: 'finished' })[0].default, 'Success');
+  assert.equal(openAsDrawn([status], [{ label: 'default', props: { Status: 'Other' } }], {})[0].default, 'Active', 'a value it does not offer changes nothing');
+  const c = { api: { props: [{ name: 'open' }] } };
+  assert.deepEqual(caseCode(c, { props: { open: false, 'aria-expanded': false } }, { props: { open: true, 'aria-expanded': true } }), { props: { open: true, 'aria-expanded': true } });
 });

@@ -135,3 +135,17 @@ test('two properties that each turn one switch on: it is on when either says so'
   assert.equal(asCode({ Bare: 'True', 'Show label': true }, api, connect).hideLabel, true);
   assert.equal(asCode({ Bare: 'False', 'Show label': true }, api, connect).hideLabel, false);
 });
+
+test("a prop the Code Connect file reads from one property is never taken by another whose name is spelt like it", () => {
+  const connect = [{ figma: 'Shelf words', code: 'tileWords', kind: 'string', role: 'value' }], api = { props: { tileWords: { type: 'string' } } };
+  const drawn = { 'Tile words': 'Label', tileWords: 'Label', 'Shelf words': 'Choice', shelfWords: 'Choice' };
+  assert.equal(asCode(drawn, api, connect).tileWords, 'Choice');
+  assert.equal(asCode({ ...drawn, tileWords: 'Mine' }, api, connect).tileWords, 'Mine', 'one a case sets in the code\'s own words stays');
+});
+
+test('a value the first case is given and never names gets a case of its own, last, so choosing it shows its drawing', () => {
+  const api = { props: { pace: { options: ['slow', 'fast'], default: 'slow' }, open: { type: 'boolean' } } };
+  const base = { label: 'default', props: {}, give: { pace: 'fast' } };
+  assert.deepEqual(optionCases([base], api).map((c) => c.label), ['pace=slow', 'open=true', 'pace=fast']);
+  assert.deepEqual(optionCases([{ ...base, props: { pace: 'fast' } }], api).map((c) => c.label), ['pace=slow', 'open=true']);
+});

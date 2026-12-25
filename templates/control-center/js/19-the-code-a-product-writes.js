@@ -67,7 +67,9 @@
       if (cc.kind === 'enum' && !cc.values) return { none: true };
       if (p.type === 'BOOLEAN') return { v: cc.values ? (cc.values[v] == null ? v : String(cc.values[v]) === 'true') !== !!cc.negated : !!v !== !!cc.negated };
       if (!cc.values) return { v: v };
-      var to = cc.values[v];
+      // One chosen beside another (Position, whose Top is top-start by Alignment).
+      var other = cc.by && Object.keys(state).filter(function (k) { return low(k) === low(cc.by.figma); })[0], beside = other !== undefined && other && (cc.by.values[v] || {})[state[other]];
+      var to = beside || cc.values[v];
       return to == null ? { none: true } : { v: to, flag: /^(true|false)$/.test(String(to)) };
     };
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
