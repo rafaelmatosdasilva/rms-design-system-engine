@@ -38,6 +38,11 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     const { sessionId } = await openPage(send, `file://${page}#accessibility`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+    // The page as it is still answers while the new one loads: it is marked, so only the new one counts as loaded.
+    const again = async () => {
+      await send('Runtime.evaluate', { expression: 'window.__before = true; location.reload()' }, sessionId);
+      assert.ok(await waitForTrue(send, sessionId, `!window.__before && ${FILE_PAGE_LOADED}`, { attempts: 600, tolerateErrors: true }), 'the page loaded again');
+    };
     const row = `[...document.querySelectorAll('#accessibility tr[data-row-detail]')].find((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent) && tr.getAttribute('data-status') === 'todo')`;
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true, 'the badge\'s contrast task is a row');
     // One row per criterion: the pairs never split the table.
@@ -100,8 +105,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
       s.push({ ...x, id: 'b', now: { token: 'text/muted/color', value: null }, proposed: { token: 'chip/label/color', rank: 'borrowed', borrowed: 'chip' } });
       s.push({ ...x, id: 'g', now: { token: 'text/faint/color', value: null }, proposed: null, gap: true, after: {}, colours: { light: { now: '#cccccc', on: '#ffffff' } } });
     })(self.CC_DATA);`);
-    await run('location.reload()');
-    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    await again();
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
     const dev = await run(open);
     assert.equal(dev.who, 'A developer, in the code');
@@ -123,8 +127,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
       const f = c.a11yFindings.find((x) => x.pair);
       c.a11yFindings.push({ wcag: f.wcag, what: '1.5:1 on Label, needs 4.5:1.', from: 'Tested on badge at the last audit' });
     })(self.CC_DATA);`);
-    await run('location.reload()');
-    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    await again();
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
     assert.deepEqual(await run(`[...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent)).map((tr) => tr.cells[3].textContent.trim())`),
       ['A designer, in Figma', 'A developer, in the code'], 'one task each, Figma\'s first');
