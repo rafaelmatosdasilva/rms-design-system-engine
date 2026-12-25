@@ -151,3 +151,10 @@ test('a value the first case is given and never names gets a case of its own, la
   const plain = { label: 'default', props: {}, give: {} };
   assert.deepEqual(optionCases([plain], api, [], 96, { told: (p) => p === 'pace' }).map((c) => c.label), ['pace=fast', 'open=true', 'pace=slow'], 'a story writes it, so it can start elsewhere');
 });
+
+test('a number is drawn with a few of different lengths, after every other option, never with its own again', () => {
+  const api = { props: { count: { type: 'number', default: '1' }, open: { type: 'boolean' }, step: { type: 'number', options: ['4', '8'] } } };
+  const out = optionCases([{ label: 'default', props: {}, give: {} }], api);
+  assert.deepEqual(out.map((c) => c.label), ['open=true', 'step=4', 'step=8', 'count=0', 'count=10', 'count=100']);
+  assert.equal(out.at(-1).give.count, 100, 'as a number');
+});

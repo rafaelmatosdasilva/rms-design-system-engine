@@ -101,6 +101,9 @@
 .cc-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--cc-space-xxl) * 6), 1fr)); }   /* equal cells: every icon lines up across and down */
 
 .icon-chip svg { width: var(--cc-icon); height: var(--cc-icon); color: var(--cc-text); }
+.icon-chip .cc-picto svg { display: block; width: 64px; height: 64px; }   /* a pictogram is drawn to be larger than an icon */
+.icon-chip .cc-picto svg:not([fill]) { fill: currentColor; }
+.cc-picto-more { display: flex; justify-content: center; padding: var(--cc-space-m); }
 
 /* Typography (the owner's, 3 December 2026): the family in its own letters, then a row per text style, its sample set
    in the style's own tokens, what it is made of beside it */

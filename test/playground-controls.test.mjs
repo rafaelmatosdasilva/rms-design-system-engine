@@ -241,3 +241,13 @@ test('what Figma says the other way round from the code is set by the code\'s ow
   assert.deepEqual(r.controls.map((k) => k.label), ['hideTitle']);
   assert.match(r.still[0].why, /with hideTitle, so/);
 });
+
+test('a number is a choice between those its build drew differently, and says so when none changed anything', () => {
+  const r = (n, markup) => ({ label: `count=${n}`, props: { count: n }, markup }), at = { label: 'default', props: {}, markup: '<b>4</b>' };
+  const api = { props: [{ name: 'count', type: 'number' }] };
+  const [k] = codeControls([], api, {}, [], { props: { count: 4 }, renders: [at, r(0, '<b></b>'), r(10, '<b>10</b>'), r(100, '<b>99+</b>')] });
+  assert.deepEqual([k.type, k.number, k.default, k.options.map((o) => o.label)], ['VARIANT', true, '4', ['0', '4', '10', '100']]);
+  const same = [at, r(0, at.markup), r(10, at.markup)];
+  assert.deepEqual(codeControls([], api, {}, [], { renders: same }), []);
+  assert.equal(playgroundFills({ api: { ...api, slots: [] }, renders: same, controls: [] }).noControl[0].short, 'No change');
+});

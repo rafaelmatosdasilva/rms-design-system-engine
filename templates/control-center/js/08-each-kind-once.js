@@ -104,6 +104,9 @@
     if (c.agentRating) rows.push(mk('example', 'Example', ex ? (exDraft ? '<p>An example of it in use is drafted, to approve.</p>' : '<p>An example of it in use is written.</p>') : '<p class="pg-missing">No example yet.</p>', ex ? (exDraft ? 'check' : 'done') : 'todo',
       exDraft ? 'Read the drafted example in contract.authored.json, under its guidance: keep it by taking off its Draft: mark, or write your own.' : 'Write an example of it in use (a code block, or Do and don\'t with its markup) ' + WHERE_TO_WRITE()));
     if (exDraft) rows[rows.length - 1].src = ['Its contract (contract.authored.json)'];
+    // None yet: it is the intent layer's to hold where the system has one, never held against a description in Figma that
+    // says what the component is, only because that was read too.
+    if (rows.length && !ex && DATA.intentLayer) rows[rows.length - 1].src = ['the intent layer'];
     // Still to write: a ready example from its own import and props, to start from.
     if (rows.length && !ex) { var exHow = 'Write an example of it in use (a code block, or Do and don\'t with its markup) ' + WHERE_TO_WRITE(); rows[rows.length - 1].todo = notesHTML(docNotes('Example', c), exHow); rows[rows.length - 1].notes = docNotes('Example', c); rows[rows.length - 1].how = exHow; }
     // Its properties, in its contract. The one everybody reads is in the intent layer: done while it still lists what the

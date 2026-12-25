@@ -94,7 +94,8 @@
       } else if (p.type === 'VARIANT') {
         // A value of Figma's its code has no word for sets nothing there, so none is written.
         var val = q && (q.values || []).length ? q.values.find(function (x) { return low(x) === low(v); }) : v;
-        if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
+        if (p.number && String(val) !== '') attrs.push(bind(name, String(val)) || name + '="' + val + '"');
+        else if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
       } else if (p.type === 'TEXT' && v) {
         attrs.push(name + '="' + attrText(v) + '"');
       }

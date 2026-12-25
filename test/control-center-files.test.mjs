@@ -329,6 +329,15 @@ test('what the first screen never shows goes into later files; the data keeps ea
   assert.deepEqual(pageFiles(join(d, 'index.html')).size, files.size + 1, 'published with the page: the page and every file, the later ones too');
 });
 
+test('the pictograms are a later file too: the list keeps each name, its drawing loaded with the Iconography page', () => {
+  const data = { pictograms: [{ id: 'anchor', svg: '<svg viewBox="0 0 1 1"></svg>' }, { id: 'harbor', svg: '<svg></svg>' }] };
+  const { files } = splitPage(pageWith(data), 'index'), ctx = { self: {} };
+  runInNewContext(files.get([...files.keys()].find((f) => /\.data\./.test(f))), ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA.pictograms)), [{ id: 'anchor', svg: '' }, { id: 'harbor', svg: '' }]);
+  const d = tempDir('cc-later-pictos-'); writeControlCenter(join(d, 'index.html'), pageWith(data));
+  assert.deepEqual(pageData(join(d, 'index.html')).pictograms, data.pictograms);
+});
+
 // Each product's own built page is a later file too, loaded the first time someone opens one: the list keeps each
 // product's place, its page empty, and reading the page back puts every page where it was. An invented product (Acme).
 test('a product\'s built page goes into a later file of its own; the list keeps its place, empty; read back, the same', () => {

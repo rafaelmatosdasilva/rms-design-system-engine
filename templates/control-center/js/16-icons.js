@@ -1,8 +1,9 @@
   /* ── Icons: every icon is a real one from the system's symbol sheet, referenced by id ───────────────────────── */
-  if ((DATA.icons || []).length) {
-    hr(); foundationLink('iconography'); navCount('iconography', DATA.icons.length);   // Iconography, name and address alike (the owner's, 3 December 2026), with how many icons, as Tokens and Typography say theirs (the owner's, 9 December 2026)
+  var PICTOS = DATA.pictograms || [];
+  if ((DATA.icons || []).length || PICTOS.length) {
+    hr(); foundationLink('iconography'); navCount('iconography', DATA.icons.length + PICTOS.length);   // Iconography, name and address alike (the owner's, 3 December 2026), with how many icons, as Tokens and Typography say theirs (the owner's, 9 December 2026)
     var is = section('iconography', 'Foundations', 'Iconography', null);
-    foundationLead(is, plural(DATA.icons.length, 'icon', 'icons') + ' of the system, each at its own size.');
+    foundationLead(is, [DATA.icons.length ? plural(DATA.icons.length, 'icon', 'icons') : '', PICTOS.length ? plural(PICTOS.length, 'pictogram', 'pictograms') : ''].filter(Boolean).join(' and ') + ' of the system, each at its own size.');
     // Every icon out of the page at the top right, as the Tokens page exports its tokens: one SVG file per icon (a .zip),
     // or the system's sheet. A sheet of <symbol>s alone draws nothing where it is opened (a symbol shows only where a
     // <use> calls it), so the sheet carries a grid of every icon too: it opens showing them, and still serves as a sprite.
@@ -61,7 +62,7 @@
         if (k === 'each') saveFile(ICON_FILES[0][2], 'application/zip', zipOf(iconFiles()));
         else if (k === 'sheet') saveFile(ICON_FILES[1][2], 'image/svg+xml', iconSheet());
       } }));
-    (is.querySelector(':scope > h2') || is).appendChild(dl);
+    if (DATA.icons.length) (is.querySelector(':scope > h2') || is).appendChild(dl);
     // Each icon at the size Figma gives it, named as in Figma; the symbol's own viewBox when Figma does not list it (own, above).
     var idm = document.createElement('div'); is.appendChild(idm);
     // Its stroke widths are tokens, listed on the Tokens page with the rest: this page is the icon library alone (the
@@ -84,6 +85,21 @@
       }).join('');
     }
     drawIcons();
+    // The pictograms after the icons, the first of them and the rest at once: drawn when the page is shown, since their
+    // drawings are in a file of their own.
+    if (PICTOS.length) {
+      var pic = document.createElement('div'), PIC_SHOWN = 100, picAll = false; pic.className = 'cc-token-cards'; is.appendChild(pic);
+      var drawPictos = function () {
+        if (needLater('pictograms', function (ok) { if (ok) drawPictos(); else openAgain(LATER.pictograms); })) return;
+        var list = picAll ? PICTOS : PICTOS.slice(0, PIC_SHOWN);
+        pic.innerHTML = '<div class="pg-inspect cc-icon-card cc-picto-card"><div class="pg-inspect-head">Pictograms</div><div class="cc-icon-grid">' + list.map(function (p) {
+          return '<div class="icon-chip"><span class="cc-picto" aria-hidden="true">' + p.svg + '</span><span class="color-chip-value">' + esc(p.id) + '</span></div>';
+        }).join('') + '</div>' + (list.length < PICTOS.length ? '<div class="cc-picto-more">' + pillsMore(PICTOS.length - list.length, 'data-pictos-more') + '</div>' : '') + '</div>';
+      };
+      pic.addEventListener('click', function (e) { if (e.target.closest('[data-pictos-more]')) { picAll = true; drawPictos(); } });
+      var picShown = function () { if (/^#iconography/.test(location.hash) && !pic.firstChild) drawPictos(); };
+      if (laterHere('pictograms')) drawPictos(); else { window.addEventListener('hashchange', picShown); picShown(); }
+    }
   }
   if (!document.getElementById('iconography')) emptyPage('iconography', null, 'Foundations', 'Iconography', 'No icons yet', 'The system\'s icons show here, each at its own size, once it has them.', null, true);
 

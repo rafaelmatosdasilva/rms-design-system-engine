@@ -129,3 +129,15 @@ test('the control center gets each case as Angular drew it, with the styles Angu
   assert.ok((r.cases['acme-button'] ?? []).length >= 2, 'each case is kept');
   assert.equal(r.build, 'Angular compiler');
 });
+
+test('an Angular component that draws nothing by itself is drawn as its own story shows it, its parts inside', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('ng-stories-'), at = join(dir, 'src', 'components'), file = (n, t) => writeFileSync(join(at, n), t);
+  file('acme-book.component.ts', "import { Component, input } from '@angular/core';\n@Component({ selector: 'acme-book', template: '<b class=\"book\">{{ title() }}</b>' })\nexport class AcmeBookComponent { title = input(''); }\n");
+  file('acme-shelf.component.ts', "import { Component, contentChildren, input } from '@angular/core';\nimport { AcmeBookComponent } from './acme-book.component';\n@Component({ selector: 'acme-shelf', template: '@if (books().length) {<div class=\"shelf\" [class.tall]=\"tall()\"><ng-content /></div>}', host: { '[style.display]': '\"block\"' } })\nexport class AcmeShelfComponent { tall = input(false); books = contentChildren(AcmeBookComponent); }\n");
+  file('acme-shelf.stories.ts', "import type { Meta, StoryObj } from '@storybook/angular';\nimport { argsToTemplate, moduleMetadata } from '@storybook/angular';\nimport { AcmeShelfComponent } from './acme-shelf.component';\nimport { AcmeBookComponent } from './acme-book.component';\nconst meta: Meta<AcmeShelfComponent> = { component: AcmeShelfComponent, decorators: [moduleMetadata({ imports: [AcmeBookComponent] })] };\nexport default meta;\nexport const Default: StoryObj<any> = { args: { tall: false }, render: (args: any) => ({ props: args, template: `<main><acme-shelf ${argsToTemplate(args)}><acme-book title=\"Atlas\" /></acme-shelf></main>` }) };\n");
+  const r = await renderedAngular(dir, CFG, ['acme-shelf'], { locate: () => join(at, 'acme-shelf.component.ts'), max: 4 });
+  assert.equal(r.why, undefined, r.why);
+  assert.deepEqual(r.failed, []);
+  assert.match(r.markup['acme-shelf'], /^<acme-shelf[\s\S]*<b[^>]*class="book"[^>]*>Atlas<\/b>/, 'the shelf alone, never what the story puts round it');
+  assert.match(r.cases['acme-shelf'].find((c) => c.label === 'tall=true').markup, /class="shelf tall"/, 'each case sets its own option over the story');
+});

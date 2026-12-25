@@ -6,7 +6,7 @@ import { typeByWidth } from '../lib/code-type.mjs';
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { iconImports, iconId, packageIcons, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, packageType, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
+import { iconImports, iconId, packageIcons, packagePictograms, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, packageType, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
 import { looseStructure, looseStructureLine } from '../lib/structure-file.mjs';
 import { allVariables } from '../lib/control-center-data.mjs';
 import { tempDir } from './helpers.mjs';
@@ -155,4 +155,14 @@ test('the text styles a package of the system’s own scope exports, each with w
   assert.deepEqual(by.styles[0].at, { sm: { size: '2rem', lh: '1.25' }, md: { size: '3rem', lh: '1.25' }, lg: { size: '3rem', lh: '1.1' } }, 'what one does not say stays as the one under it left it');
   assert.equal(by.styles[1].at, undefined);
   assert.equal(typeByWidth(type, widths, {}).widths, undefined, 'no style that changes: no breakpoints to choose');
+});
+
+test('the pictograms a package of the system’s own scope keeps as files are all read, each with ids of its own', () => {
+  const root = project({ 'package.json': { name: '@acme/react' }, 'node_modules/@acme/pictograms/package.json': { name: '@acme/pictograms' },
+    'node_modules/@acme/pictograms/svg/harbor.svg': '<svg viewBox="0 0 32 32"><g id="a"/><use href="#a"/></svg>', 'node_modules/@acme/pictograms/svg/anchor.svg': '<svg width="48" height="48"><path d="M0,0\t1,1"/></svg>',
+    'node_modules/@acme/pictograms/art/harbor.svg': '<svg viewBox="0 0 1 1"/>', 'node_modules/@other/pictograms/svg/no.svg': '<svg viewBox="0 0 1 1"></svg>' });
+  assert.deepEqual(packagePictograms(root), [
+    { id: 'anchor', svg: '<svg viewBox="0 0 48 48"><path d="M0,0 1,1"/></svg>' },
+    { id: 'harbor', svg: '<svg viewBox="0 0 32 32"><g id="pictogram-harbor__a"/><use href="#pictogram-harbor__a"/></svg>' }]);
+  assert.deepEqual(packagePictograms(project({ 'package.json': { name: 'acme' } })), []);
 });

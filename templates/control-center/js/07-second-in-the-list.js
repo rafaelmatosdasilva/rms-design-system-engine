@@ -2542,7 +2542,7 @@
     // such list (a template, a flow), or none in that source, keeps the page's own state.
     var srcState = function (p, w) {
       var c = docComp(p), list = [];
-      try { if (c) list = docIssueRows(c).filter(function (r) { return docSrcNames(r.src || []).indexOf(w) >= 0; }); } catch (e) { list = []; }
+      try { if (c) list = docIssueRows(c).filter(function (r) { return r.kind !== 'Its tokens' && docSrcNames(r.src || []).indexOf(w) >= 0; }); } catch (e) { list = []; }
       if (!list.length) return DOC_STATE[statusOf(p)] || 'fix';
       if (list.some(function (r) { return r.st === 'todo'; })) return 'fix';
       return list.some(isOpen) ? 'check' : 'done';
