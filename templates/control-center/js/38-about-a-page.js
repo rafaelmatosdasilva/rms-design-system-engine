@@ -16,7 +16,7 @@
     decisions: 'The calls your team makes along the way. When someone chooses, rules out, keeps an exception or confirms something on the Rules, Documentation, Accessibility or Requests pages, it lands here, with who decided and why. That way the same question never has to be asked twice. Outcome says what came of each: We do this, We don\'t do this (never proposed again), Exception (different on purpose), Confirmed (checked and still true), and for a rule the engine offered to check, Checked on every change, or Not checked automatically (people read and follow it).',
     accessibility: 'This shows whether your components work for everyone. Each one is opened in a browser and tried, variant by variant, against the WCAG 2.2 criteria at levels A and AA. The cards count the criteria no component fails, and each row tells you what needs a review or a fix, and who should act on it.',
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
-    history: 'Everything that was done and decided in the system, newest first. A decision says whether it is still in force. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
+    history: 'Everything that was done and decided in the system, in one place: when it happened, what it affects and who did it. Open a change to read exactly what changed.\n\nThe table lists every change, newest first. The timeline puts the same changes on their dates, one row for each component, and shows what led to what. Filter both by source, by component or token, and by author.',
     personality: 'What your brand looks like it says, read from its own tokens: eight pairs of opposites, how far each one leans, and which tokens make it so.',
     voice: 'How your brand speaks, read from its words. It is coming soon.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
@@ -39,7 +39,7 @@
   // Learn more only where the engine's documentation has a page about that very area (the owner's, 1 December 2026).
   var LEARN = {
     status: 'audit.md', rules: 'audit.md', documentation: 'documentation.md', decisions: 'documentation.md',
-    accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md'
+    accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md', history: 'documentation.md#follow-every-change-in-activity'
   };
   // Which of the team's files each page reads: its Figma file and its code (Documentation reads its own sources, said
   // on the page).
@@ -145,6 +145,8 @@
     // The page's own paragraph says what its cards show, in running words (the owner's, 1 December 2026).
     var body = '<div class="cc-about">' + (text ? part('What it is', String(text).split('\n\n').map(function (t) { return '<p class="cc-about-text">' + esc(t) + '</p>'; }).join('')) : '') +
       (links.length ? part('Your sources', '<div class="cc-about-links">' + links.join('') + '</div>') : '') +
+      // Activity brings together many sources: each one Activity knows, under its own tag, said once in its own list (06-b-timeline.js)
+      (id === 'history' ? part('What it lists', '<ul class="cc-about-list">' + window.CC.logSources.map(function (s) { return '<li>' + window.CC.logTag(s.key) + '<span class="cc-about-text">' + esc(s.brings) + (sec.querySelector('tr[data-chip="' + s.key + '"]') ? '' : '<span class="cc-about-none">Nothing yet</span>') + '</span></li>'; }).join('') + '</ul>') : '') +
       (sec._aboutParts || []).map(function (r) { return part(r[0], '<p class="cc-about-text">' + r[1] + '</p>'); }).join('') +
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)

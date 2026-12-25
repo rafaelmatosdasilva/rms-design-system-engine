@@ -733,6 +733,8 @@
       var fit = drawAt(s, el, box); fit();
       return { el: el, fit: fit };
     },
+    // Every source Activity lists, for its Info and for Ask: its name, what it brings and its tag
+    logSources: Object.keys(LOG_SOURCE).map(function (k) { return { key: k, name: LOG_SOURCE[k], brings: LOG_BRINGS[k] || '' }; }), logTag: logTag,
     foundRules: function () { return RULE_ROWS ? RULE_ROWS() : []; },   // the rules the search finds
     openPanel: function (o) {
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');

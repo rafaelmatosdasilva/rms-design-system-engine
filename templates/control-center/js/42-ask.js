@@ -3889,7 +3889,8 @@
     var p = pageNamed(lq); if (!p) return '';
     var L = D.links || [], sys = function (k) { var l = L.filter(function (x) { return k === 'figma' ? /figma/i.test(x.label) || /figma\.com/.test(x.url) : /code|repo/i.test(x.label); })[0]; return l ? l.url : null; };
     var names = { figma: 'your Figma file', code: 'your code', intent: 'your team’s own pages (the intent layer)', contracts: 'the contracts' };
-    var reads = (p.reads || []).map(function (k) { return names[k]; }).filter(Boolean);
+    // Activity reads more than files: every source it lists, by the name it gives each
+    var reads = p.id === 'history' && window.CC.logSources ? window.CC.logSources.map(function (s) { return s.name; }) : (p.reads || []).map(function (k) { return names[k]; }).filter(Boolean);
     var readsLine = reads.length ? 'The ' + p.name + ' page reads ' + reads.join(reads.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') + '.' : '';
     var btns = (p.reads || []).map(function (k) { return k === 'figma' || k === 'code' ? srcBtn(sys(k), k) : ''; }).join('');
     var built = (function () { var d = new Date(document.lastModified); return isNaN(d) ? '' : dayKeyOf(d); })();

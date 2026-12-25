@@ -57,25 +57,28 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history tr[data-chip="intent"]')`, { attempts: 200 }), true, 'History has its rows');
     // One table, a row each: its date and time, its source, what it did, what it affects, who did it.
-    // What was done is said again inside What only where its own column finds no room, which goes by the machine's fonts: left out here.
+    // What was done is said again above Affects only where its own column finds no room, which goes by the machine's fonts: left out here.
     await run(`document.head.insertAdjacentHTML('beforeend', '<style>.tl-both { display: none !important; }</style>')`);
-    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'What', 'Affects', 'Author', 'Open']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'Affects', 'Author', 'Open']);
     const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(rows.length, 2);
     assert.match(rows[0][0], /^3[01] Oct, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort)');
-    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Updated', 'Committed in c2d4e6f8 2 pages changed Also changed: 1 page Saving', 'button', 'Quokka · pushed by Wombat', '']);
-    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Updated', 'Committed in b0b1b2b3 1 file changed, none of them a page', 'The whole system', '', '']);
+    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Updated', 'button', 'Quokka · pushed by Wombat', '']);
+    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Updated', 'The whole system', '', '']);
+    // What changed is said in the panel its row opens, with its commit.
+    const opened = async (row) => { await run(`document.querySelector('${row} .tl-go').click()`); await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tl-panel .pg-par-card, #cc-tl-panel .cc-lead-card, #cc-tl-panel .cc-il-line')`); const said = await run(`document.querySelector('#cc-tl-panel').innerText.replace(/\\s+/g, ' ')`); const commit = await run(`!!document.querySelector('#cc-tl-panel a[href^="https://github.com/acme/guidelines/commit/"]')`); await run(`document.querySelector('#cc-tl-panel')._shut()`); return [said, commit]; };
+    const [said, commit] = await opened('#history tr[data-chip="intent"]');
+    assert.match(said, /2 pages changed/); assert.match(said, /Saving/); assert.equal(commit, true, 'its commit linked');
     assert.equal(await run(`document.querySelectorAll('#history .pg-par-card').length`), 1, 'one table, never a card per change, in the card every table of the guide has');
-    assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href^="https://github.com/acme/guidelines/commit/"]') !== null`), true, 'its commit linked');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
     // A chip of its own when History has another kind beside it (one kind alone needs none).
-    assert.match(templateText(), /var kinds = \[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['docs', 'Documentation'\], \['decisions', 'Decisions'\], \['requests', 'Requests'\], \['audit', 'Audit'\], \['products', 'Products'\], \['themes', 'Themes'\]\]/);
+    assert.match(templateText(), /var kinds = Object\.keys\(LOG_SOURCE\)\.map/, 'the one list of sources');
     assert.deepEqual(await run(`[...document.querySelectorAll('#history .cc-chip')].filter((c) => c.getClientRects().length).map((c) => c.querySelector('.cc-chip-label').textContent)`), [], 'one kind alone: no filter shows');
     // The button's own History: the change to its page.
     await run(`location.hash = '#c-button/history'`);
     // The History page's own table, its heads and its row, filtered to the button: the change to its page alone.
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#c-button [data-area="log"] table.cc-log tr[data-chip="intent"]')`, { attempts: 200 }), true, 'the button\'s History has its row');
-    assert.deepEqual(await run(`[...document.querySelectorAll('#c-button [data-area="log"] table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'What', 'Affects', 'Author', 'Open']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#c-button [data-area="log"] table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'Affects', 'Author', 'Open']);
     const own = await run(`[...document.querySelectorAll('#c-button [data-area="log"] tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(own.length, 1, 'only the change that affects it');
     assert.deepEqual(own[0].slice(1), rows[0].slice(1), 'the same row as History\'s');
@@ -114,17 +117,16 @@ test('the code on History: a row each commit, the issues it names, how many comm
     const rows = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => [...tr.cells].slice(1).map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     const all = await rows();
     assert.equal(all.length, 3, 'a row each commit');
-    assert.match(all[0][2], /^Updated #11 · 3 commits #12 REV-1 Code review [0-9a-f]{7}$/, 'every issue it names, each with how many commits it has when more than one, then what it says');
-    assert.deepEqual(all.map((x) => x[4]), ['Quokka da Wombat', 'wombat', 'Quokka da Wombat'], 'one person by the name they sign with; a Windows sign-in by its name alone');
+    assert.match(all[0][1], /^Updated$/, 'what was done');
+    assert.deepEqual(all.map((x) => x[3]), ['Quokka da Wombat', 'wombat', 'Quokka da Wombat'], 'one person by the name they sign with; a Windows sign-in by its name alone');
     // The release it shipped in sits under the day it was made, in the page's own version tag, and nowhere else: a
     // commit no release holds yet carries none, and so does everything that ships in no release.
     const when = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.cells[0].innerText.replace(/\\s+/g, ' ').trim())`);
     assert.match((await when())[2], /^15 Oct, \d\d:\d\d v1\.0\.0$/, 'its day, its time, then the release it shipped in');
     assert.equal(await run(`document.querySelectorAll('#history .cc-log-release').length`), 1, 'only the commit a release holds is tagged');
     assert.equal(await run(`!!document.querySelector('#history .cc-log-release .cc-status')`), true, 'the page\'s own version tag, as beside the system\'s name');
-    assert.equal(await run(`document.querySelector('#history tr[data-chip="code"] .cc-log-what').innerText.indexOf('Released in')`), -1, 'no longer a line of its own in What');
     // Sorted by Date, newest first, as the page opens; only the columns rows of one moment share can sort.
-    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log th[data-sort]')].map((th) => th.getAttribute('data-sort'))`), ['Date', 'Source', 'Action', 'Author'], 'never What or Affects, which are one row\'s own');
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log th[data-sort]')].map((th) => th.getAttribute('data-sort'))`), ['Date', 'Source', 'Action', 'Author'], 'never Affects, which is one row\'s own');
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'descending', 'newest first as it opens, and the head says so');
     await run(`document.querySelector('#history th[data-sort="Date"] .cc-mx-sort').click()`);
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'ascending');
@@ -132,7 +134,12 @@ test('the code on History: a row each commit, the issues it names, how many comm
     await run(`document.querySelector('#history th[data-sort="Date"] .cc-mx-sort').click()`);
     assert.deepEqual((await when()).map((d) => d.split(',')[0]), ['17 Oct', '16 Oct', '15 Oct'], 'newest first again, clicked twice');
     // An issue's count shows its commits alone, and a way back to every change.
-    await run(`document.querySelector('#history [data-ticket="#12"], #history [data-ticket="#11"]').click()`);
+    await run(`document.querySelector('#history tr[data-chip="code"] .tl-go').click()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tl-panel [data-ticket="#11"]')`), true, 'the panel counts the commits of each issue');
+    const code = await run(`document.querySelector('#cc-tl-panel').innerText.replace(/\\s+/g, ' ')`);
+    for (const w of [/#11 · 3 commits/, /#12/, /REV-1/, /Code review/]) assert.match(code, w);
+    await run(`document.querySelector('#cc-tl-panel [data-ticket="#11"]').click()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history .cc-log-only-bar') && !document.querySelector('#history .cc-log-only-bar').hidden`), true, 'pressed, the table shows them alone');
     assert.equal((await rows()).length, 3);
     assert.match(await run(`document.querySelector('#history .cc-log-only-bar').innerText`), /The commits of #11/);
     await run(`document.querySelector('#history [data-ticket-all]').click()`);
@@ -156,6 +163,8 @@ test('History filters by what a change affects', { timeout: budget(300000) }, as
   touch('components/HbButton.vue', 'The button, tighter', '2026-10-15T10:00:00Z');
   touch('components/HbBadge.vue', 'The badge, rounder', '2026-10-16T10:00:00Z');
   touch('components/HbButton.vue', 'The button, again', '2026-10-17T10:00:00Z');
+  const css = join(dir, 'styles/tokens.css'); writeFileSync(css, readFileSync(css, 'utf8').replace('--hb-text-default: #15202b', '--hb-text-default: #101820'));
+  git('add', '-A'); git('commit', '-qm', 'The text, darker', '--date', '2026-10-18T10:00:00Z');
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
@@ -170,7 +179,7 @@ test('History filters by what a change affects', { timeout: budget(300000) }, as
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history [data-aff-menu]')`, { attempts: 200 }), true, 'History has an Affects filter');
-    const subjects = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.querySelector('.cc-log-what').innerText.replace(/\\s+/g, ' ').trim())`);
+    const subjects = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.querySelector('.cc-log-aff').innerText.replace(/\\s+/g, ' ').trim())`);
     const names = await run(`[...document.querySelectorAll('#history [data-aff-pick]')].map((o) => o.getAttribute('data-aff-pick')).filter(Boolean)`);
     assert.ok(names.length >= 2, 'the components the rows touch: ' + names);
     const badge = names.find((n) => /badge/i.test(n)), button = names.find((n) => /button/i.test(n) && !/icon/i.test(n));
@@ -179,13 +188,36 @@ test('History filters by what a change affects', { timeout: budget(300000) }, as
     assert.equal(await run(`!!document.querySelector('#history .cc-dd-finds [data-dd-find]')`), true, 'a search of its own');
     await run(`document.querySelector('#history [data-aff-pick="${badge}"]').click()`);
     const onlyBadge = await subjects();
-    assert.ok(onlyBadge.some((s) => /badge, rounder/.test(s)), onlyBadge.join(' | '));
-    assert.ok(!onlyBadge.some((s) => /button/.test(s)), 'the button\'s changes are left out: ' + onlyBadge.join(' | '));
+    assert.ok(onlyBadge.length && onlyBadge.every((s) => s.includes(badge)), onlyBadge.join(' | '));
     assert.equal(await run(`document.querySelector('#history [data-aff-menu] .cc-chip-word').textContent`), badge);
     await run(`document.querySelector('#history [data-pb-clear]').click()`);
     const all = await subjects();
-    assert.ok(all.some((s) => /button, again/.test(s)) && all.some((s) => /badge, rounder/.test(s)), 'Clear filters shows every change again: ' + all.join(' | '));
+    assert.ok(all.some((s) => s.includes(button)) && all.some((s) => s.includes(badge)), 'Clear filters shows every change again: ' + all.join(' | '));
     assert.equal(await run(`document.querySelector('#history [data-aff-menu] .cc-chip-word').textContent`), 'All');
+    // Both, Components or Tokens, and a token is chosen by its name as a component is: its changes alone, named in Affects.
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history [data-aff-kind]')].map((b) => [b.textContent, !!b.querySelector('svg')])`), [['Both', false], ['Components', true], ['Tokens', true]]);
+    const token = await run(`[...document.querySelectorAll('#history [data-aff-pick]')].map((o) => o.getAttribute('data-aff-pick')).find((n) => /text-default/.test(n))`);
+    assert.ok(token, 'the token the commit moved is in the list');
+    await run(`document.querySelector('#history [data-aff-menu]').click()`);
+    await run(`document.querySelector('#history [data-aff-kind="Tokens"]').click()`);
+    const listed = await run(`[...document.querySelectorAll('#history [data-aff-pick]')].filter((o) => o.getClientRects().length).map((o) => o.getAttribute('data-aff-pick')).filter(Boolean)`);
+    assert.ok(listed.includes(token) && !listed.includes(badge), listed.join(', '));
+    await run(`document.querySelector('#history [data-aff-pick="${token}"]').click()`);
+    const moved = await subjects();
+    assert.ok(moved.length >= 1 && moved.every((s) => s.includes(token)), moved.join(' | '));
+    // The timeline keeps the choice: the tokens' row, and no component's.
+    await run(`document.querySelector('#history [data-tl-view="timeline"]').click()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history .tl-row, #history .tl-empty')`), true);
+    await run(`(document.querySelector('#history .tl-empty [data-tl-at]') || document.body).click()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history .tl-row')`), true);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history .tl-row')].map((r) => r.getAttribute('aria-label'))`), ['Tokens']);
+    await run(`document.querySelector('#history [data-tl-view="table"]').click()`);
+    // Info names every source, and says which have nothing yet.
+    await run(`document.querySelector('#history .cc-about-btn').click()`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-about-list')`), true);
+    const info = await run(`[...document.querySelectorAll('.cc-about-list > li')].map((l) => [l.querySelector('.cc-status').textContent, !!l.querySelector('.cc-about-none')])`);
+    assert.deepEqual(info.map((x) => x[0]), ['Code', 'Figma', 'Intent layer', 'Contracts', 'Documentation', 'Decisions', 'Requests', 'Audit', 'Products', 'Themes']);
+    assert.equal(info[0][1], false, 'the code has changes'); assert.equal(info[9][1], true, 'no theme has');
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

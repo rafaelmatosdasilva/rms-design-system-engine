@@ -4,6 +4,12 @@
   // Where a change comes from, said the same in the table, the timeline and the panels: first the source, in the Source
   // filter's own word, then what was done ("Code · Updated"), so what a filter leaves always opens on its word.
   var LOG_SOURCE = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', audit: 'Audit', products: 'Products', themes: 'Themes' };
+  // What each one brings, a line each, for the page's Info (38-about-a-page.js)
+  var LOG_BRINGS = {
+    code: 'Commits and releases', figma: 'Components, tokens and comments', intent: 'Your team\'s written pages', contracts: 'What agents read about each component',
+    docs: 'Markdown pages kept with the code', decisions: 'What your team decided, and why', requests: 'What was asked of the system, and when it was built',
+    audit: 'Checks that fail or pass again, tasks found and differences fixed', products: 'Versions adopted and components first used', themes: 'Themes added, removed or changed'
+  };
   var LOG_MARKS = {
     figma: '<path d="M8 1.75H5.9a2.08 2.08 0 0 0 0 4.17H8zM8 1.75h2.1a2.08 2.08 0 0 1 0 4.17H8zM8 5.92H5.9a2.08 2.08 0 0 0 0 4.16H8zM8 10.08H5.9A2.08 2.08 0 1 0 8 12.17z"/><circle cx="10.1" cy="8" r="2.08"/>',
     code: '<path d="M5.25 4.25 1.75 8l3.5 3.75M10.75 4.25 14.25 8l-3.5 3.75M9.1 3.25 6.9 12.75"/>',
@@ -35,7 +41,11 @@
       '<div class="tl-facts">' + (who === null ? '' : logFact('Author', ln(who && who.length ? esc(who.join(', ')) : '<span class="pg-dim">Not known</span>'))) + logFact('Date', ln(date ? esc(date) : '<span class="pg-dim">Not known</span>')) + '</div>', { lead: true });
   }
   // A related change, pressed in a panel, opens in its place: by the timeline that opened the panel.
-  var LOG_OPEN = null;
+  // The tokens kept behind a row's "N more", drawn when it is pressed, in the table and in a change's panel alike.
+  var LOG_TOKENS = [];
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-log-tokens]'); if (b) b.outerHTML = LOG_TOKENS[+b.getAttribute('data-log-tokens')].join(' '); });
+  var LOG_OPEN = null, LOG_TICKET = null;   // LOG_TICKET: an issue's commits alone, pressed in a panel, by the table that opened it
+  document.addEventListener('click', function (e) { var b = LOG_TICKET && e.target.closest && e.target.closest('#cc-tl-panel [data-ticket]'); if (!b) return; var m = b.closest('#cc-tl-panel'), t = b.getAttribute('data-ticket'); m._shut(); LOG_TICKET(t); });
   document.addEventListener('click', function (e) { var b = LOG_OPEN && e.target.closest && e.target.closest('[data-tl-open]'); if (b) LOG_OPEN(+b.getAttribute('data-tl-open'), document.querySelector('.tl [data-tl-i="' + b.getAttribute('data-tl-open') + '"]')); });
   // sec: the page (or a component's area) whose table was just drawn. ROWS: its rows. RELEASES: [{ v, at, commits }].
   // only: a component's name, on its own page. Answers whether a row passes the filters it adds (Author, Status), and opens a row.
@@ -50,7 +60,9 @@
     var q = new URLSearchParams((location.hash.split('?')[1] || ''));
     var S = { on: q.get('view') === 'timeline', ms: 0, all: false, who: '', st: '', focus: null, open: {}, sort: '' };
     // ── What is drawn ── a row's changes, each at its day: the same thing done to the same component on one day is one mark
-    var it = [], byKey = {}, linked = {};
+    var it = [], byKey = {}, linked = {}, TOKS = {}; ROWS.forEach(function (x) { x.toks.forEach(function (n) { TOKS[n] = 1; }); });
+    // A token chosen in Affects, never a component of the same name
+    var isTok = function (a) { return !!TOKS[a] && !REAL[a]; }, hasTok = function (x, a) { return !!x.tokSet && x.tokSet[a] === 1; };
     ROWS.forEach(function (x) {
       if (isNaN(Date.parse(x.at))) return;
       var a = daysAgo(x.at), on = only ? [only] : x.names.concat(x.tokens ? ['Tokens'] : []); if (!on.length) on = ['System'];
@@ -71,11 +83,15 @@
     var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Found: 'findings', Fixed: 'fixes', Created: 'additions', Removed: 'removals', Commented: 'comments', Proposed: 'proposals', Built: 'builds', Passed: 'passes', Failed: 'failures' };
     var times = function (o) { return o.rels ? o.rels.length : o.l.length; }, actOf = function (o) { return o.rels ? 'Released' : o.act; };
     var count = function (l) { var n = l.reduce(function (m, o) { return m + times(o); }, 0), k = actOf(l[0]); return n + ' ' + (l.every(function (o) { return actOf(o) === k; }) && NOUN[k] || 'changes'); };
-    it.forEach(function (o) {
+    var sayIt = function (o) {
       o.say = LOG_SOURCE[o.src] + ' · ' + (times(o) < 2 ? o.act : o.act === 'First used' ? 'First used in ' + o.l.length + ' products' : count([o]));
       o.tag = o.say + (o.holds && o.holds.k === 'off' ? ', replaced' : o.holds && o.holds.k === 'again' ? ', look again' : '');
       o.full = o.c + ': ' + o.say + (o.holds ? ', ' + o.holds.say.toLowerCase() : '') + ', ' + day(ago(o.a));
-    });
+      return o;
+    };
+    it.forEach(sayIt);
+    // With one token chosen, a day's mark holds only the changes that moved that token
+    var narrow = function (o) { var a = o.l.length > 1 && words().Affects; if (!a || !isTok(a)) return o; var l = o.l.filter(function (x) { return hasTok(x, a); }); return l.length && l.length < o.l.length ? sayIt(Object.assign({}, o, { l: l })) : o; };
     // Which change led to which, said in its panel, only where it is known: a change in the code to its release, a decision to the one that replaced it
     var tie = function (a, b) { if (a && b && a !== b && a.to.indexOf(b) < 0) { a.to.push(b); b.from.push(a); } };
     it.forEach(function (o) {
@@ -95,7 +111,8 @@
     };
     var srcChip = function () { return Array.prototype.filter.call(bar.querySelectorAll('.cc-chip--menu'), function (b) { return b.querySelector('.cc-chip-label').textContent === 'Source'; })[0]; };
     var isNew = function (o) { return !!o.rels || o.act === 'Created'; };
-    var kindOf = function (c) { return !c || c === 'All' ? '' : c === 'Tokens' || c === 'System' ? c : 'Components'; }, affIn = function (a, c) { return a === 'All' || a === c || a === 'Components' && kindOf(c) === a; };
+    var kindOf = function (c) { return !c || c === 'All' ? '' : c === 'Tokens' || c === 'System' ? c : isTok(c) ? 'Tokens' : 'Components'; }, affIn = function (a, c) { return a === 'All' || a === c || a === 'Components' && kindOf(c) === a || c === 'Tokens' && isTok(a); };
+    var affIt = function (a, o) { return isTok(a) ? o.c === 'Tokens' && o.l.some(function (x) { return hasTok(x, a); }) : affIn(a, o.c); };
     var NAMES = []; it.forEach(function (o) { if (NAMES.indexOf(o.c) < 0) NAMES.push(o.c); });
     // ── A story, down the page ── one item's changes, newest first: in its panel, and in a component's own Activity
     var ln = function (t) { return t ? '<p class="cc-il-line">' + t + '</p>' : ''; };
@@ -124,7 +141,7 @@
       var p = h.querySelector('.cc-panel-purpose'); if (p) p.textContent = o.c;
       h.querySelector('h2').innerHTML = '<span class="tl-src tl-src--head tl-pt--' + o.src + (isNew(o) ? ' tl-src--new' : '') + '">' + icon(o) + '</span>' + esc(o.say);
     };
-    function open(i, from) { var o = it.filter(function (y) { return y.i === i; })[0]; if (o) openItem(o, from); }
+    function open(i, from) { var o = it.filter(function (y) { return y.i === i; })[0]; if (o) openItem(narrow(o), from); }
     var byHour = function (o) {
       var many = whoOf(o).length > 1, out = [];
       o.l.slice().sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); }).forEach(function (y) { var at = [hourOf(y.at), many ? y.who.join(', ') : ''].filter(Boolean).join(' · '), g = out[out.length - 1]; if (g && g.at === at) g.l.push(y); else out.push({ at: at, l: [y] }); });
@@ -178,8 +195,8 @@
       stSay();
       var f = words(), src = SRC[f.Source];
       var n = function (p) {
-        if (S.on) return whoAll.filter(function (o) { return (!p || whoOf(o).indexOf(p) >= 0) && (!src || o.src === src) && affIn(f.Affects, o.c); }).length;
-        return ROWS.filter(function (x) { var a = f.Affects; return (!p || x.who.indexOf(p) >= 0) && (!src || x.chip === src) && (a === 'All' || x.names.indexOf(a) >= 0 || a === 'Components' && x.names.length > 0 || a === 'Tokens' && x.tokens); }).length;
+        if (S.on) return whoAll.filter(function (o) { return (!p || whoOf(o).indexOf(p) >= 0) && (!src || o.src === src) && affIt(f.Affects, o); }).length;
+        return ROWS.filter(function (x) { var a = f.Affects; return (!p || x.who.indexOf(p) >= 0) && (!src || x.chip === src) && (a === 'All' || x.names.indexOf(a) >= 0 || isTok(a) && hasTok(x, a) || a === 'Components' && x.names.length > 0 || a === 'Tokens' && x.tokens); }).length;
       };
       var m = whoDD.querySelector('[data-who-menu]'), w = m.querySelector('.cc-chip-word'), k = n(S.who); if (w.textContent !== (S.who || 'All')) w.textContent = S.who || 'All';
       m.setAttribute('aria-pressed', String(!!S.who)); m.querySelector('.cc-chip-n').innerHTML = S.who ? countHTML(k) : '';
@@ -194,7 +211,7 @@
     chips.insertBefore(stDD, clearWho && clearWho.parentElement === chips ? clearWho : null);
     var stSay = function () {
       var f = words(), dec = f.Source === 'Decisions'; if (!dec) S.st = ''; if (stDD.hidden === dec) stDD.hidden = !dec; if (!dec) return;
-      var l = whoAll.filter(function (o) { return o.src === 'decisions' && (!S.who || whoOf(o).indexOf(S.who) >= 0) && affIn(f.Affects, o.c); }), n = function (st) { return l.filter(function (o) { return stOk(o.holds, st); }).length; };
+      var l = whoAll.filter(function (o) { return o.src === 'decisions' && (!S.who || whoOf(o).indexOf(S.who) >= 0) && affIt(f.Affects, o); }), n = function (st) { return l.filter(function (o) { return stOk(o.holds, st); }).length; };
       var m = stDD.querySelector('[data-st-menu]'), w = m.querySelector('.cc-chip-word'), t = STATES.filter(function (p) { return p[0] === S.st; })[0][1]; if (w.textContent !== t) w.textContent = t;
       if (m.getAttribute('aria-pressed') !== String(!!S.st)) m.setAttribute('aria-pressed', String(!!S.st)); m.querySelector('.cc-chip-n').innerHTML = S.st ? countHTML(n(S.st)) : '';
       Array.prototype.forEach.call(stDD.querySelectorAll('[data-st]'), function (o) { var p = o.getAttribute('data-st'); if (o.getAttribute('aria-selected') !== String(p === S.st)) o.setAttribute('aria-selected', String(p === S.st)); o.querySelector('.cc-count').outerHTML = countHTML(n(p)); });
@@ -319,10 +336,10 @@
     var shape = function (rows) { return rows.map(function (r) { return used(r.c).join('.'); }).join(); };
     // Which rows the window leaves, in an order that never depends on the window
     function rowsNow() {
-      var f = words(), src = SRC[f.Source], ok = function (o) { return (!src || o.src === src) && byWho(o); };
+      var f = words(), src = SRC[f.Source], ok = function (o) { return (!src || o.src === src) && byWho(o) && affIt(f.Affects, o); };
       var newest = function (l) { return l.reduce(function (m, o) { return Math.min(m, Math.max(0, o.a)); }, 9999); };
       var named = NAMES.filter(function (c) { return affIn(f.Affects, c); });
-      var of = {}; it.forEach(function (o) { if (ok(o)) (of[o.c] = of[o.c] || []).push(o); });
+      var of = {}; it.forEach(function (o) { if (ok(o)) (of[o.c] = of[o.c] || []).push(narrow(o)); });
       var rows = named.map(function (c) { var l = of[c] || []; laid[c] = marksOf(c, l); return { c: c, it: l, on: laid[c].some(inView), n: newest(l) }; });
       var still = rows.filter(function (r) { return !r.on; }); if (!S.all || src || S.who) rows = rows.filter(function (r) { return r.on; });
       // The latest changed first, or by name either way, as the table's own heads sort
@@ -343,15 +360,18 @@
 
     var lst = bar.querySelector('[data-aff-pick]'), someTokens = ROWS.some(function (x) { return x.tokens; });
     // What is affected, by kind, at the top of its own filter: the list under it holds only that kind
-    if (lst && someTokens) lst.closest('.cc-dd-found').insertAdjacentHTML('beforebegin', '<span class="tl-kinds">' + segHTML([{ v: '', label: 'All' }, { v: 'Components', label: 'Components' }, { v: 'Tokens', label: 'Tokens' }], 'What is affected') + '</span>');
+    if (lst && someTokens) lst.closest('.cc-dd-found').insertAdjacentHTML('beforebegin', '<span class="tl-kinds">' + segHTML([{ v: '', label: 'Both' }, { v: 'Components', label: 'Components', mark: NAV_MARK.component }, { v: 'Tokens', label: 'Tokens', mark: NAV_MARK.tokens }], 'What is affected') + '</span>');
     var kindBox = bar.querySelector('.tl-kinds'), KINDS = ['', 'Components', 'Tokens'];
     if (kindBox) Array.prototype.forEach.call(kindBox.querySelectorAll('button'), function (b, i) { b.setAttribute('data-aff-kind', KINDS[i]); });
     function kinds() {
       if (!kindBox) return; var f = words(), k = kindOf(f.Affects), src = SRC[f.Source];
-      if (S.on) bar.querySelector('[data-aff-menu] .cc-chip-n').innerHTML = f.Affects === 'All' ? '' : countHTML(it.filter(function (o) { return affIn(f.Affects, o.c) && (!src || o.src === src) && byWho(o); }).length);
+      if (S.on) bar.querySelector('[data-aff-menu] .cc-chip-n').innerHTML = f.Affects === 'All' ? '' : countHTML(it.filter(function (o) { return affIt(f.Affects, o) && (!src || o.src === src) && byWho(o); }).length);
       Array.prototype.forEach.call(kindBox.querySelectorAll('[data-aff-kind]'), function (b) { var on = String(b.getAttribute('data-aff-kind') === k); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+      // Counted once for every name: a system can have moved thousands of tokens
+      var of = Object.create(null), any = 0, plus = function (n) { of[n] = (of[n] || 0) + 1; };
+      if (S.on) it.forEach(function (o) { if (src && o.src !== src || !byWho(o)) return; if (affIn(k || 'All', o.c)) any++; plus(o.c); if (o.c !== 'Tokens') return; var had = Object.create(null); o.l.forEach(function (x) { x.toks.forEach(function (n) { if (!had[n]) { had[n] = 1; if (isTok(n)) plus(n); } }); }); });
       Array.prototype.forEach.call(bar.querySelectorAll('[data-aff-pick]'), function (op) {
-        var n = op.getAttribute('data-aff-pick'), c = S.on ? it.filter(function (o) { return (n ? o.c === n : affIn(k || 'All', o.c)) && (!src || o.src === src) && byWho(o); }).length : null;
+        var n = op.getAttribute('data-aff-pick'), c = n ? of[n] || 0 : any;
         op.classList.toggle('tl-not', !!k && !!n && kindOf(n) !== k); if (S.on) { op.querySelector('.cc-count').outerHTML = countHTML(c); op.hidden = !!n && !c; }
       });
     }
@@ -551,7 +571,7 @@
     // ── What a person does ──
     var stateNow = function () { var f = words(); return [S.on, S.all, S.z, S.sort, f.Source, f.Affects, S.who, S.st].join('|'); };
     // A state whose decisions all fell in another time: the timeline goes to the newest of them, never an empty page
-    var toFound = function () { if (!S.on || !S.st || !G || chart.querySelector('.tl-row')) return; var l = it.filter(function (o) { return o.holds && byWho(o) && affIn(words().Affects, o.c); }).sort(function (a, b) { return a.a - b.a; }); if (l[0]) glide(ago(l[0].a).getTime() - G.a - winMs / 2); };
+    var toFound = function () { if (!S.on || !S.st || !G || chart.querySelector('.tl-row')) return; var l = it.filter(function (o) { return o.holds && byWho(o) && affIt(words().Affects, o); }).sort(function (a, b) { return a.a - b.a; }); if (l[0]) glide(ago(l[0].a).getTime() - G.a - winMs / 2); };
     whoDone = function () { redraw(); toFound(); if (S.who || S.st) clear.hidden = false; };
     var redraw = function () { fitFind(); whoSay(); if (!S.on) sec.dispatchEvent(new CustomEvent('tl-table')); kinds(); if (stateNow() !== drawnFor) draw(); clearSay(); };
     bar.addEventListener('click', function (e) {
