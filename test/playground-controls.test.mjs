@@ -165,6 +165,17 @@ test('a value the file never hands over reads as what the case drew: the code\'s
   const by = { default: { props: {} }, 'Position=left': { props: { side: 'left' } }, 'Position=Right': { props: { side: 'right' } } };
   assert.deepEqual(drawnValues(controls, renders, {}, by, { side: 'right' }).map((r) => r.props.Position), ['right', 'left', 'Right']);
   assert.deepEqual(drawnValues(controls, renders, {}, by).map((r) => r.props.Position), ['Left', 'left', 'Right'], 'no default said: nothing is guessed');
+  // The code's own option, which its story hands to a part of it and never to the component: the case asked for it, and drew it.
+  assert.deepEqual(drawnValues([{ label: 'moves', prop: 'moves', type: 'VARIANT', fromCode: true, options: [{ label: 'alone' }, { label: 'asked' }] }], [{ label: 'default', props: {} }, { label: 'moves=asked', props: { moves: 'asked' } }], {}, { default: { props: {} }, 'moves=asked': { props: {} } }, { moves: 'alone' })[1].props.moves, 'asked');
+});
+
+test('two drawings that differ only in the ids React makes up are one, and a wait is no choice', async () => {
+  const { numberCases, withoutMadeIds } = await import('../lib/component-harness.mjs'), { numberControl } = await import('../lib/control-center-data.mjs');
+  assert.equal(withoutMadeIds('<i id="tab-_r_2k_" aria-controls=":r1:"></i>'), withoutMadeIds('<i id="tab-_r_7_" aria-controls=":rb:"></i>'));
+  const p = { name: 'count', type: 'number' }, at = (m) => ({ renders: [{ label: 'default', props: {}, markup: '<b id="_r_1_">1</b>' }, { label: 'count=10', props: { count: 10 }, markup: m }] });
+  assert.equal(numberControl(p, at('<b id="_r_2_">1</b>')), null);
+  assert.equal(numberControl(p, at('<b id="_r_2_">10</b>')).number, true);
+  assert.deepEqual(numberCases({ props: {} }, { props: { hideDelayMs: { type: 'number' }, scrollDebounceWait: { type: 'number' }, count: { type: 'number', default: '1' } } }).map((c) => c.label), ['count=0', 'count=10', 'count=100']);
 });
 
 test('what a case was given beside the first drawing goes with it: a value, one taken away, one that is no data, never a handler', () => {
