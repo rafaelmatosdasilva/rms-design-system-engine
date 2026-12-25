@@ -8,7 +8,7 @@ import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startReactHarness, renderedReact, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
-import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes } from '../lib/react-stories.mjs';
+import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes, storyWrites } from '../lib/react-stories.mjs';
 import { codeComponents, rendersNothingOfItsOwn } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -249,6 +249,8 @@ test("a component's own story is found beside its file, and what the story needs
   assert.equal(storyOf(shelf, 'Shelf'), null, 'an experiment is not how it is shown');
   at('Shelf/Shelf.stories.js', 'export default { component: Shelf };\nexport const Skeleton = () => null;\nexport const WithBooks = (a) => <Shelf {...a} />;');
   assert.equal(storyOf(shelf, 'Shelf').story, 'WithBooks', 'nor is its loading look');
+  at('Shelf/Room.stories.js', 'export const Default = () => <Shelf tall={false} />;');
+  assert.deepEqual(['tall', 'wide'].map(storyWrites(shelf, 'Shelf')), [true, false], 'what a story writes on it, in its own file or in another');
   const grid = at('Grid/Grid.jsx');
   at('Grid/stories/Grid-sorting.stories.js', 'export default { component: Grid };\nexport const Default = () => null;');
   at('Grid/stories/Grid-basic.stories.js', 'export default { component: Grid };\nexport const Default = () => null;');

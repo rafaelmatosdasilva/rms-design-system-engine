@@ -148,4 +148,6 @@ test('a value the first case is given and never names gets a case of its own, la
   const base = { label: 'default', props: {}, give: { pace: 'fast' } };
   assert.deepEqual(optionCases([base], api).map((c) => c.label), ['pace=slow', 'open=true', 'pace=fast']);
   assert.deepEqual(optionCases([{ ...base, props: { pace: 'fast' } }], api).map((c) => c.label), ['pace=slow', 'open=true']);
+  const plain = { label: 'default', props: {}, give: {} };
+  assert.deepEqual(optionCases([plain], api, [], 96, { told: (p) => p === 'pace' }).map((c) => c.label), ['pace=fast', 'open=true', 'pace=slow'], 'a story writes it, so it can start elsewhere');
 });

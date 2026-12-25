@@ -2430,7 +2430,7 @@ var pgSelN = 0;
         // Disabled on: the native controls in it are disabled too, as a product sets them, so Tab passes them by and a
         // screen reader says so; a look of disabled alone leaves them working.
         // One its own build drew disabled is as that drawing has it (a file button that only says so).
-        if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT') && !renderedWith(c, p, p.type === 'BOOLEAN' ? true : v)) {
+        if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT') && (drawn.added || !renderedWith(c, p, p.type === 'BOOLEAN' ? true : v))) {
           var off = p.type === 'BOOLEAN' ? !!v : /^(true|yes|on)$/i.test(String(v));
           // Off, what it drew disabled of its own (the first page's "Previous") stays so: only a component disabled whole is let go.
           var ctls = [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).filter(function (k) { return /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName); });
@@ -2442,6 +2442,7 @@ var pgSelN = 0;
             applyEffect(e, p.on, !!v); applyEffect(e, p.off, !v);
             if (v && p.part && !partsOf(e, p.part).some(function (k) { return k !== e; })) addPart(e, p);   // an off modifier's part no instance holds
           }
+          else if (p.part && !drawn.added && renderedWith(c, p, !!v)) { /* its build drew it so: with its part, or without */ }
           else if (p.part) {
             var have = v ? partsOf(e, p.part).filter(function (k) { return k !== e; }) : wordsOff(e, p, props) || partsOf(e, p.part).filter(function (k) { return k !== e; });
             if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }

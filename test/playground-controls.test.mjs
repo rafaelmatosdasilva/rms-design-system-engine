@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -222,4 +222,22 @@ test('a control opens at the choice the first case was drawn with, and a case sa
   assert.equal(openAsDrawn([status], [{ label: 'default', props: { Status: 'Other' } }], {})[0].default, 'Active', 'a value it does not offer changes nothing');
   const c = { api: { props: [{ name: 'open' }] } };
   assert.deepEqual(caseCode(c, { props: { open: false, 'aria-expanded': false } }, { props: { open: true, 'aria-expanded': true } }), { props: { open: true, 'aria-expanded': true } });
+});
+
+test('a choice nobody gave opens on Not set, and a pair no control reaches is left out', () => {
+  const size = { label: 'size', type: 'VARIANT', fromCode: true, prop: 'size', default: 's', options: [{ label: 's' }, { label: 'm' }] }, on = { label: 'open', type: 'BOOLEAN', default: false };
+  const [a, b] = unsetChoices([size, on], ['size', 'open']);
+  assert.deepEqual([a.default, a.options.map((o) => o.label)], ['', ['', 's', 'm']]);
+  assert.equal(b, on, 'a switch says no as well as nothing does');
+  assert.equal(unsetChoices([size], [])[0], size);
+  const pairs = [{ label: 'size=m + open=true', props: { size: 'm', open: true, Style: 'Plain' } }, { label: 'size=m + Style=Inline', props: { size: 'm', Style: 'Inline' } }];
+  assert.deepEqual(reachablePairs(pairs, [size, on], { Style: 'Plain' }).map((r) => r.label), ['size=m + open=true']);
+});
+
+test('what Figma says the other way round from the code is set by the code\'s own control, and named as such', () => {
+  const yes = (label, extra) => ({ label, type: 'BOOLEAN', fromCode: true, prop: label, default: false, ...extra });
+  const c = { api: { props: [{ name: 'hideTitle' }] }, controls: [yes('hideTitle'), yes('Show title', { default: true })], renders: [{ label: 'default', props: { 'Show title': true }, markup: '<b>x</b>' }, { label: 'Show title=false', props: { 'Show title': false }, markup: '<b>x</b>' }] };
+  const r = stillControls(c);
+  assert.deepEqual(r.controls.map((k) => k.label), ['hideTitle']);
+  assert.match(r.still[0].why, /with hideTitle, so/);
 });
