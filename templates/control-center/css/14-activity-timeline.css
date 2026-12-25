@@ -20,7 +20,7 @@
 .tl-axis { position: relative; height: 22px; font-size: var(--cc-xs); color: var(--cc-muted); }
 .tl-grp { position: absolute; top: 4px; font-weight: var(--cc-heading-weight); color: var(--cc-text); white-space: nowrap; }
 .tl-col { position: absolute; top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tl-today { position: absolute; top: 1px; transform: translateX(-50%); background: var(--cc-text); color: var(--cc-bg); font-weight: var(--cc-heading-weight); border-radius: var(--cc-space-xs); padding: 0 calc(var(--cc-space-xs) + var(--cc-space-xxs)); line-height: var(--cc-line-m); z-index: 3; }
+.tl-today { position: absolute; top: 1px; translate: -50% 0; background: var(--cc-text); color: var(--cc-bg); font-weight: var(--cc-heading-weight); border-radius: var(--cc-space-xs); padding: 0 calc(var(--cc-space-xs) + var(--cc-space-xxs)); line-height: var(--cc-line-m); z-index: 3; }
 .tl-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--cc-line-colour); opacity: .55; pointer-events: none; }
 .tl-line--today { opacity: 1; background: var(--cc-text); z-index: 1; }
 .tl-ahead { position: absolute; top: 0; bottom: 0; background: var(--cc-tint); pointer-events: none; }
@@ -53,7 +53,6 @@
 .tl-say, .tl-grp { display: inline-block; width: max-content; }
 .tl-pt { display: flex; align-items: center; }
 .tl-pt i { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-text); flex: none; }
-.tl-pt--flip { flex-direction: row-reverse; }
 .tl-say, .tl-out { display: inline-flex; }
 .tl-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-say { position: absolute; top: 0; padding: 0; line-height: var(--cc-line-m); background: var(--cc-bg); border-radius: var(--cc-space-xs); }
@@ -81,7 +80,6 @@
 /* A colour a source, the control center's own and one purple for Figma, always with its mark and words. No outline: the colour is the
    background, light where something changed, strong where it was created or released */
 .tl-pt { border: 0; line-height: var(--cc-space-xxl); padding: 0 calc(var(--cc-space-s) + var(--cc-space-xxs)) 0 var(--cc-space-s); background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 20%, transparent); --cc-tl-ground: linear-gradient(var(--cc-tl-bg), var(--cc-tl-bg)), var(--cc-bg); }
-.tl-pt--flip { padding: 0 var(--cc-space-s) 0 calc(var(--cc-space-s) + var(--cc-space-xxs)); }
 .tl-pt--figma { --cc-tl-k: light-dark(#5121c8, #9258fb); }
 .tl-pt--code { --cc-tl-k: var(--cc-positive); }
 .tl-pt--contracts { --cc-tl-k: var(--cc-danger); }
@@ -161,7 +159,7 @@
 .tl-head .tl-axis + .tl-axis { margin-top: var(--cc-space-xs); }
 .tl-head > .tl-track { min-height: calc(42px + 2 * var(--cc-space-m)); }
 .tl-head .tl-lay { top: calc(var(--cc-space-m) - 4px); }
-.tl-head > .tl-name--head { padding-bottom: calc(var(--cc-space-m) - 2px); }
+.tl-head > .tl-name--head { padding-bottom: var(--cc-space-s); }
 /* The table's own What, line under line */
 .tl-step-what { display: grid; gap: var(--cc-space-xs); margin-top: 2px; }
 .tl-step-what p:where(:not(.pg-preview *, .pg-frame *)) { margin: 0; }
@@ -188,19 +186,26 @@
 .tl-src--head { width: 40px; height: 40px; flex: none; }
 .tl-src--head .tl-ic { width: 20px; height: 20px; }
 .tl-lead + .cc-il-line { margin-top: var(--cc-space-s); }
-/* What led to what: thin lines under the items, stronger for the one pointed at */
-.tl-ties { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: color-mix(in srgb, var(--cc-text) 60%, transparent); stroke-width: 1px; }
-.tl-ties--over { left: var(--tl-name); right: calc(-1 * var(--cc-main-pad, 0px)); width: calc(100% - var(--tl-name) + var(--cc-main-pad, 0px)); overflow: hidden; }
-.tl-ties path { transition: opacity .15s; }
-.tl-ties path.is-tied { stroke: var(--cc-text); }
 @media (prefers-reduced-motion: reduce) {
-  .tl-ties path, .tl-row .tl-pt { transition: none; }
+  .tl-row .tl-pt { transition: none; }
 }
+/* Several changes in one panel, by the hour: the hour leads, what was done then is under it, a thin line between two hours */
+:is(#cc-tl-panel, .tl--one) .tl-many { list-style: none; margin: 0; padding: 0; display: grid; }
+#cc-tl-panel .tl-many > li { margin: 0; padding: var(--cc-space-l) 0; display: grid; gap: var(--cc-space-m); border-top: var(--cc-line); }
+#cc-tl-panel .tl-many > li:first-child { padding-top: 0; border-top: 0; }
+#cc-tl-panel .tl-many .cc-il-line:not(#cc-none) { margin: 0; }
+#cc-tl-panel .tl-many .tl-many-v:not(#cc-none) { font-weight: var(--cc-heading-weight); }
+#cc-tl-panel .tl-many .tl-many-at:not(#cc-none) { color: var(--cc-muted); margin-bottom: calc(-1 * var(--cc-space-s)); }
+/* The values a change moved: a line each with air between them, 4px under what the change says */
+#cc-tl-panel .cc-log-changes { display: grid; justify-items: start; gap: var(--cc-space-s); margin-top: var(--cc-space-xs); }
+#cc-tl-panel .cc-log-changes > .cc-il-line:not([hidden]):not(#cc-none) { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-xs) var(--cc-space-s); margin: 0; }
+#cc-tl-panel .cc-log-changes .cc-name:not(#cc-none) { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+#cc-tl-panel .cc-log-changes + .cc-il-line:not(#cc-none) { margin-top: var(--cc-space-s); }
+#cc-tl-panel .cc-log-changes + .cc-il-line > .pg-log-date:only-child:not(#cc-none) { color: var(--cc-muted); }
 .tl-tags { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cc-space-s); }
 .tl-tags li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-m); }
 .tl-tags + .cc-il-line { margin-top: var(--cc-space-m); }
 /* What was done is the main thing in the panel: its card leads, its first line larger */
-.tl-ties--over { stroke-dasharray: 4 4; }
 /* On a phone the filters scroll in their own line, never the page */
 @media (max-width: 720px) {
   .tl-bar > .cc-chips:not(#cc-none):not(#cc-none-2) { max-width: 100%; min-width: 0; box-sizing: border-box; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
@@ -222,22 +227,24 @@
 /* Created in Figma: a lighter purple on white, so its words read well */
 .tl-pt--figma.tl-pt--new:not(#cc-none), .tl-pt--figma.tl-pt--new:not(#cc-none):hover { --cc-tl-bg: light-dark(color-mix(in srgb, var(--cc-tl-k) 40%, transparent), color-mix(in srgb, var(--cc-tl-k) 52%, transparent)); }
 .tl-src--new.tl-pt--figma.tl-src { --cc-tl-tint: light-dark(color-mix(in srgb, var(--cc-tl-k) 40%, transparent), color-mix(in srgb, var(--cc-tl-k) 52%, transparent)); background: var(--cc-tl-tint); }
-/* While the scale changes: the links wait, and come back once everything stands still */
-.tl-ties { transition: opacity .2s; }
-.is-scaling .tl-ties { opacity: 0; transition: none; }
 .is-scaling .tl-row { box-sizing: border-box; pointer-events: none; }
 .is-scaling .tl-row .tl-track { min-height: 0 !important; }
 .is-scaling .tl-row .tl-pt { transition: none; }
 /* A lead card's own title, on its tinted ground: the muted ink, which reads on it */
 #cc-tl-panel .cc-lead-card .pg-inspect-head:not(#cc-none):not(#cc-none-2) { color: var(--cc-muted) !important; }
-/* What a chosen change has no tie to steps back by losing its colour, never its legibility */
-.is-tracing .tl-row .tl-pt:not(.is-tied):not(#cc-none):not(#cc-none-2) { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 7%, transparent); color: var(--cc-muted) !important; }
-.is-tracing .tl-row .tl-pt:not(.is-tied) .tl-ic { color: var(--cc-muted); }
 .tl-row .tl-pt { transition: background-color .15s, color .15s; }
+/* Several changes of one source as one mark: its arrow turns while they are open under it */
+.tl-sum { flex: none; margin-left: auto; transition: transform .15s; }
+[aria-expanded="true"] > .tl-sum { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .tl-sum { transition: none; }
+}
 /* The text the items are measured on; a row's own name wraps rather than runs into the lanes */
 .tl { position: relative; }
 .tl-probe { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: nowrap; font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); }
 .tl-row > .tl-name > span { white-space: normal; }
+/* A tall row's name stays in sight under the dates while the row scrolls past */
+.tl-row > .tl-name { position: sticky; top: calc(var(--tl-top, 0px) + var(--tl-headh, 80px)); }
 .tl-head > .tl-track { cursor: pointer; }
 /* A decision that no longer holds: its colour goes, its words say it */
 .tl-pt--off:not(#cc-none):not(#cc-none-2) { --cc-tl-bg: color-mix(in srgb, var(--cc-status-grey) 12%, transparent); color: var(--cc-muted) !important; }
@@ -299,3 +306,32 @@
   .tl-bar .cc-chips:not(#cc-none) > .cc-sep:first-child { display: none; }
 }
 .tl-chart > .tl-grid { top: 1px; }
+/* A row reads from its top, however long the cell beside it: each cell's first line is centred in the height of a tag, so a date, a tag, a sentence, a link and the arrow all start on one line */
+.pg-par-table.cc-log { --cc-log-first: calc((var(--cc-control-h-s) - 1lh) / 2); }
+.cc-main .pg-par-table.cc-log td:not(#cc-none) { vertical-align: top; padding-top: var(--cc-space-m); }
+.pg-par-table.cc-log td > .cc-log-stick:has(> .cc-il-line:first-child) { padding-top: var(--cc-log-first); }
+.cc-main .pg-par-table.cc-log td:is(.cc-log-what, .cc-log-act:not(:has(> .cc-log-stick)), .cc-log-who:not(:has(> .cc-log-stick)), :not([class]):not(:has(> .cc-btn:first-child))):not(#cc-none) { padding-top: calc(var(--cc-space-m) + var(--cc-log-first)); }
+.cc-main .pg-par-table.cc-log:has(th[data-sort="Source"].cc-col-off) tr:not(.cc-log-more) > td.cc-log-what:not(#cc-none) { padding-top: var(--cc-space-m); }
+.cc-main .pg-par-table.cc-log td:has(> .cc-btn--table:first-child):not(#cc-none) { padding-top: calc(var(--cc-space-m) - var(--cc-space-xxs)); }   /* less the button's own margin */
+.cc-main .pg-par-table.cc-log td.tl-go > .cc-cell-acts:not(#cc-none) { align-items: flex-start; padding-top: var(--cc-space-m); box-sizing: border-box; }
+/* What stays in sight while its row scrolls past keeps a cell's own padding from the head */
+.pg-par-table.cc-log td > .cc-log-stick:not(#cc-none) { top: calc(var(--cc-sticky-top, 0px) + var(--pg-areas-h, 0px) + var(--cc-stick-gap) + var(--cc-log-head-h, 0px) + var(--cc-space-m)); }
+/* Under the pointer, one band from the date to the arrow at that row's own height, across the cells several rows share too:
+   the row draws it behind them, and pointing at a shared cell points at the row beside it */
+.pg-par-table.cc-log > tbody { position: relative; z-index: 0; }
+.pg-par-table.cc-log tr.cc-row-open { position: relative; }
+.cc-main .pg-par-table.cc-log tr.cc-row-open > td.tl-go:not(#cc-none) { position: static; }
+.cc-main .pg-par-table.cc-log tr.cc-row-open:hover > td:not(#cc-none) { background: none; }
+.pg-par-table.cc-log tr.cc-row-open > td.tl-go::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+.pg-par-table.cc-log tr.cc-row-open:hover > td.tl-go::before { background: var(--cc-a3); }
+.pg-par-table.cc-log td[rowspan] { pointer-events: none; }
+.pg-par-table.cc-log td[rowspan] :is(a, button, [title]) { pointer-events: auto; }
+/* The head in the table heads' one label style: Affects, the months, the days and Today */
+.tl-name--head, .tl-head .tl-axis, .tl-head :is(.tl-grp, .tl-col, .tl-today), .tl-sort { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-control-weight); letter-spacing: .05em; text-transform: uppercase; }
+.tl-name--head, .tl-head .tl-col, .tl-sort { color: var(--cc-label-colour); }
+.tl-sort { display: inline-flex; align-items: center; gap: var(--cc-space-xs); padding: 0; border: 0; background: none; line-height: inherit; cursor: pointer; }
+.tl-sort:hover .cc-mx-tri { opacity: .5; }
+.tl-sort:not([data-tl-sort=""]) { color: var(--cc-text); }
+.tl-sort:not([data-tl-sort=""]) .cc-mx-tri { opacity: 1; }
+.tl-sort[data-tl-sort="az"] .cc-mx-tri { transform: rotate(180deg); }
+.tl-sort:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }

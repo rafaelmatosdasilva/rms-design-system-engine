@@ -48,9 +48,9 @@
     var daysAgo = function (t) { var d = new Date(t); d.setHours(12, 0, 0, 0); return Math.round((today - d) / DAY); };
     var day = function (d) { return dayShort(d.toISOString()); };
     var q = new URLSearchParams((location.hash.split('?')[1] || ''));
-    var S = { on: q.get('view') === 'timeline', ms: 0, all: false, who: '', st: '', focus: null };
+    var S = { on: q.get('view') === 'timeline', ms: 0, all: false, who: '', st: '', focus: null, open: {}, sort: '' };
     // ── What is drawn ── a row's changes, each at its day: the same thing done to the same component on one day is one mark
-    var it = [], byKey = {}, linked = {}, LINKS = [], tied = {}, ACROSS = [];
+    var it = [], byKey = {}, linked = {};
     ROWS.forEach(function (x) {
       if (isNaN(Date.parse(x.at))) return;
       var a = daysAgo(x.at), on = only ? [only] : x.names.concat(x.tokens ? ['Tokens'] : []); if (!on.length) on = ['System'];
@@ -61,21 +61,28 @@
         it.push(o); if (x.key) linked[x.key] = o;
       });
     });
-    if (!only) RELEASES.forEach(function (r) { it.push({ i: it.length, c: 'System', rel: r, l: [], a: daysAgo(r.at), src: 'code', act: 'Released ' + r.v, from: [], to: [] }); });
-    it.forEach(function (o) {
-      o.say = LOG_SOURCE[o.src] + ' · ' + o.act;
-      o.tag = o.say + (o.l.length > 1 ? ' × ' + o.l.length : '') + (o.holds && o.holds.k === 'off' ? ', replaced' : o.holds && o.holds.k === 'again' ? ', look again' : '');
-      o.full = o.c + ': ' + o.say + (o.l.length > 1 ? ', ' + o.l.length + ' changes' : '') + (o.holds ? ', ' + o.holds.say.toLowerCase() : '') + ', ' + day(ago(o.a));
+    // The versions released on one day are one mark, as anything else done more than once on a day is
+    if (!only) RELEASES.forEach(function (r) {
+      var a = daysAgo(r.at), o = byKey['released|' + a]; if (o) { o.rels.push(r); return; }
+      it.push(byKey['released|' + a] = { i: it.length, c: 'System', rels: [r], l: [], a: a, src: 'code', from: [], to: [] });
     });
-    // Which change led to which, only where it is known: a change in the code to its release, a decision to the one that replaced it
-    var tie = function (a, b) { if (a && b && a !== b && a.to.indexOf(b) < 0) { a.to.push(b); b.from.push(a); var l = [a, b]; LINKS.push(l); if (a.c === b.c) (tied[a.c] = tied[a.c] || []).push(l); else ACROSS.push(l); } };
+    it.forEach(function (o) { if (o.rels) o.act = 'Released ' + o.rels[0].v; });
+    // Several changes are said one way everywhere: how many, and of what (5 updates), or changes where they are not all the same
+    var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Found: 'findings', Fixed: 'fixes', Created: 'additions', Removed: 'removals', Commented: 'comments', Proposed: 'proposals', Built: 'builds', Passed: 'passes', Failed: 'failures' };
+    var times = function (o) { return o.rels ? o.rels.length : o.l.length; }, actOf = function (o) { return o.rels ? 'Released' : o.act; };
+    var count = function (l) { var n = l.reduce(function (m, o) { return m + times(o); }, 0), k = actOf(l[0]); return n + ' ' + (l.every(function (o) { return actOf(o) === k; }) && NOUN[k] || 'changes'); };
     it.forEach(function (o) {
-      if (o.rel) return;
-      o.l.forEach(function (x) { if (x.release) tie(o, it.filter(function (y) { return y.rel && y.rel.v === x.release.k; })[0]); });
+      o.say = LOG_SOURCE[o.src] + ' · ' + (times(o) < 2 ? o.act : o.act === 'First used' ? 'First used in ' + o.l.length + ' products' : count([o]));
+      o.tag = o.say + (o.holds && o.holds.k === 'off' ? ', replaced' : o.holds && o.holds.k === 'again' ? ', look again' : '');
+      o.full = o.c + ': ' + o.say + (o.holds ? ', ' + o.holds.say.toLowerCase() : '') + ', ' + day(ago(o.a));
+    });
+    // Which change led to which, said in its panel, only where it is known: a change in the code to its release, a decision to the one that replaced it
+    var tie = function (a, b) { if (a && b && a !== b && a.to.indexOf(b) < 0) { a.to.push(b); b.from.push(a); } };
+    it.forEach(function (o) {
+      if (o.rels) return;
+      o.l.forEach(function (x) { if (x.release) tie(o, it.filter(function (y) { return y.rels && y.rels.some(function (r) { return r.v === x.release.k; }); })[0]); });
       var d = o.holds && o.holds.k === 'off' && DEC_ALL.filter(function (z) { return 'dec:' + z.key === o.l[0].key; })[0]; if (d && d.replacedBy) tie(o, linked['dec:' + d.replacedBy]);
     });
-    // Everything before it that led to it, and everything after it that came of it
-    var chain = function (o) { var seen = {}, go = function (n, w) { n[w].forEach(function (m) { if (!seen[m.i]) { seen[m.i] = 1; go(m, w); } }); }; seen[o.i] = 1; go(o, 'from'); go(o, 'to'); return seen; };
     var whoOf = function (o) { var out = []; o.l.forEach(function (x) { x.who.forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); }); }); return out; };
     var icon = function (o) { return logMark(o.src); };
     // The same mark and colour beside each source in its filter, and beside the one chosen
@@ -87,25 +94,29 @@
       if ((had ? had.getAttribute('data-k') : '') !== want) { if (had) had.remove(); if (want) { w.insertAdjacentHTML('beforebegin', mark(want)); chip.querySelector('.tl-src').setAttribute('data-k', want); } }
     };
     var srcChip = function () { return Array.prototype.filter.call(bar.querySelectorAll('.cc-chip--menu'), function (b) { return b.querySelector('.cc-chip-label').textContent === 'Source'; })[0]; };
-    var isNew = function (o) { return !!o.rel || o.act === 'Created'; };
+    var isNew = function (o) { return !!o.rels || o.act === 'Created'; };
     var kindOf = function (c) { return !c || c === 'All' ? '' : c === 'Tokens' || c === 'System' ? c : 'Components'; }, affIn = function (a, c) { return a === 'All' || a === c || a === 'Components' && kindOf(c) === a; };
     var NAMES = []; it.forEach(function (o) { if (NAMES.indexOf(o.c) < 0) NAMES.push(o.c); });
     // ── A story, down the page ── one item's changes, newest first: in its panel, and in a component's own Activity
-    var ln = function (t) { return t ? '<p class="cc-il-line">' + t + '</p>' : ''; }, dim = function (t) { return '<span class="pg-dim">' + esc(t) + '</span>'; };
-    var relHTML = function (r) { return r.commits.map(function (c) { return ln(esc(c.subject) + (c.short ? ' <code>' + esc(c.short) + '</code>' : '')); }).join(''); };
+    var ln = function (t) { return t ? '<p class="cc-il-line">' + t + '</p>' : ''; };
+    var commitsHTML = function (r) { return r.commits.map(function (c) { return ln(esc(c.subject) + (c.short ? ' <code>' + esc(c.short) + '</code>' : '')); }).join(''); };
+    var relHTML = function (o) { return o.rels.length < 2 ? commitsHTML(o.rels[0]) : '<ol class="tl-many">' + o.rels.map(function (r) { return '<li><p class="cc-il-line tl-many-v">' + esc(r.v) + '</p>' + commitsHTML(r) + '</li>'; }).join('') + '</ol>'; };
     var story = function (l) {
       var was = 0;
       return '<ol class="tl-story"><li class="tl-step tl-step--now"><span class="tl-step-day">Today</span><span class="tl-step-mark" aria-hidden="true"><i></i></span><span></span></li>' + l.map(function (o) {
         var gap = o.a - was, h = Math.round(Math.min(96, gap * 2)); was = o.a;
         return (gap > 0 ? '<li class="tl-gap" style="height:' + h + 'px" aria-hidden="true"><span></span><span class="tl-gap-line"></span><span></span></li>' : '') +
           '<li class="tl-step"><span class="tl-step-day">' + day(ago(o.a)) + '</span><span class="tl-step-mark"><span class="tl-src tl-src--big tl-pt--' + o.src + (isNew(o) ? ' tl-src--new' : '') + '">' + icon(o) + '</span></span>' +
-          '<div class="tl-step-body"><strong>' + esc(o.say) + '</strong><div class="tl-step-what">' + (o.rel ? relHTML(o.rel) : o.l.map(function (x) { return x.what; }).join('')) + '</div>' + (whoOf(o).length ? '<p class="tl-step-by">' + esc(whoOf(o).join(', ')) + '</p>' : '') + '</div></li>';
+          '<div class="tl-step-body"><strong>' + esc(o.say) + '</strong><div class="tl-step-what">' + (o.rels ? relHTML(o) : o.l.map(function (x) { return x.what; }).join('')) + '</div>' + (whoOf(o).length ? '<p class="tl-step-by">' + esc(whoOf(o).join(', ')) + '</p>' : '') + '</div></li>';
       }).join('') + '</ol>';
     };
     // ── One card a change: the page's own side panel ── headed by the tag that opened it: its words, its mark, its colour
-    var tags = function (l, o) { return l.length ? '<ul class="tl-tags">' + l.slice().sort(function (a, b) { return b.a - a.a; }).map(function (y) { return '<li><button type="button" class="tl-ref cc-status tl-pt tl-pt--in tl-pt--' + y.src + (isNew(y) ? ' tl-pt--new' : '') + (gone(y) ? ' tl-pt--off' : '') + '" data-tl-open="' + y.i + '">' + icon(y) + '<span class="tl-what">' + esc(y.tag) + '</span></button><span class="pg-dim">' + (y.c === o.c || y.rel ? '' : esc(y.c) + ', ') + esc(day(ago(y.a))) + '</span></li>'; }).join('') + '</ul>' : ''; };
+    var tags = function (l, o) { return l.length ? '<ul class="tl-tags">' + l.slice().sort(function (a, b) { return b.a - a.a; }).map(function (y) { return '<li><button type="button" class="tl-ref cc-status tl-pt tl-pt--in tl-pt--' + y.src + (isNew(y) ? ' tl-pt--new' : '') + (gone(y) ? ' tl-pt--off' : '') + '" data-tl-open="' + y.i + '">' + icon(y) + '<span class="tl-what">' + esc(relTag(y, o)) + '</span></button><span class="pg-dim">' + (y.c === o.c || y.rels ? '' : esc(y.c) + ', ') + esc(day(ago(y.a))) + '</span></li>'; }).join('') + '</ul>' : ''; };
+    // A change led to its own version, also where that day's versions share one mark
+    function relTag(y, o) { var v = y.rels && y.rels.length > 1 ? o.l.map(function (x) { return x.release && x.release.k; }).filter(function (k, n, a) { return k && a.indexOf(k) === n && y.rels.some(function (r) { return r.v === k; }); }) : []; return v.length === 1 ? LOG_SOURCE.code + ' · Released ' + v[0] : y.tag; }
     function gone(y) { return !!y.holds && y.holds.k === 'off'; }
     var timeOf = function (at) { return whenShort(at); };
+    var hourOf = function (at) { var d = dayShort(at) + ', ', t = whenShort(at); return t.indexOf(d) === 0 ? t.slice(d.length) : ''; };   // the hour alone, where the day is already said
     var show1 = function (id, title, body, from, o) {
       LOG_OPEN = open;
       CC.openPanel({ id: 'cc-tl-panel', title: title, crumbs: ['Governance', 'Activity'], body: body, from: from });
@@ -114,22 +125,28 @@
       h.querySelector('h2').innerHTML = '<span class="tl-src tl-src--head tl-pt--' + o.src + (isNew(o) ? ' tl-src--new' : '') + '">' + icon(o) + '</span>' + esc(o.say);
     };
     function open(i, from) { var o = it.filter(function (y) { return y.i === i; })[0]; if (o) openItem(o, from); }
+    var byHour = function (o) {
+      var many = whoOf(o).length > 1, out = [];
+      o.l.slice().sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); }).forEach(function (y) { var at = [hourOf(y.at), many ? y.who.join(', ') : ''].filter(Boolean).join(' · '), g = out[out.length - 1]; if (g && g.at === at) g.l.push(y); else out.push({ at: at, l: [y] }); });
+      return out;
+    };
     function openItem(o, from) {
-      if (o.rel) {
-        var n = o.rel.commits.length;
-        show1(o.i, o.say, logLead(n + (n === 1 ? ' change' : ' changes') + ' released', relHTML(o.rel), '', null, timeOf(o.rel.at)) + panelCard('Affects', ln('The whole system')), from, o); return;
+      if (o.rels) {
+        var n = o.rels.reduce(function (m, r) { return m + r.commits.length; }, 0);
+        show1(o.i, o.say, logLead(n + (n === 1 ? ' change' : ' changes') + ' released', relHTML(o), '', null, o.rels.length > 1 ? day(ago(o.a)) : timeOf(o.rels[0].at)) + panelCard('Affects', ln('The whole system')), from, o); return;
       }
       var x = o.l[0], one = o.l.length === 1;
       if (one && x.key) { fcOpenKey(x.key, from); return; }   // a decision, or a change made through the engine: its own card
       var body = one ? logLead(x.said, x.more, '', x.who, timeOf(x.at))
-        : logLead(o.l.length + ' changes', '<div class="tl-many">' + o.l.map(function (y) { return '<div>' + ln(y.said) + (y.more || '') + ln(dim([y.who.join(', '), timeOf(y.at)].filter(Boolean).join(' · '))) + '</div>'; }).join('') + '</div>', '', whoOf(o), day(ago(o.a)));
+        // By the hour, newest first: the hour leads and what was done then is under it, with who only where they are not all one person's. The card says the person and the day once
+        : logLead('', '<ol class="tl-many">' + byHour(o).map(function (g) { return '<li><p class="cc-il-line tl-many-at">' + esc(g.at) + '</p>' + g.l.map(function (y) { return '<div>' + ln(y.said) + (y.more || '') + '</div>'; }).join('') + '</li>'; }).join('') + '</ol>', '', whoOf(o), day(ago(o.a)));
       show1(o.i, o.say, body + panelCard('Came from', tags(o.from, o)) + panelCard('Led to', tags(o.to, o)) + panelCard('Affects', ln(x.affects)) + panelCard('Where', o.l.map(function (y) { return y.place || ''; }).filter(function (h, n, a) { return h && a.indexOf(h) === n; }).join('')), from, o);
       if (typeof pillLinks === 'function') { var m = document.getElementById('cc-tl-panel'); if (m) pillLinks(m); }
     }
     // Everything that ever happened to one of them, newest first, whatever the period and the filters
     function openAll(c, from) { show1('all', c, panelCard('History', story(it.filter(function (o) { return o.c === c; }).sort(function (a, b) { return a.a - b.a; }))), from); }
     // A row of the table opens the one change it is
-    var openRow = function (x, from) { var o = it.filter(function (y) { return y.l.indexOf(x) >= 0; })[0]; if (o) openItem({ i: o.i, c: o.c, l: [x], a: o.a, src: o.src, act: o.act, say: o.say, holds: o.holds, from: o.from, to: x.release || x.key ? o.to : [] }, from); };
+    var openRow = function (x, from) { var o = it.filter(function (y) { return y.l.indexOf(x) >= 0; })[0]; if (o) openItem({ i: o.i, c: o.c, l: [x], a: o.a, src: o.src, act: o.act, say: LOG_SOURCE[o.src] + ' · ' + o.act, holds: o.holds, from: o.from, to: x.release || x.key ? o.to : [] }, from); };
     // ── The page ──
     if (!sec.querySelector(':scope > .cc-todo-head')) return null;   // a component drawn off the page to be tried has no head yet
     var box = sec.querySelector(':scope > .pg-cards'), bar = sec.querySelector(':scope > .cc-todo-head'), chips = bar.querySelector('.cc-chips');
@@ -141,7 +158,7 @@
     var ar = function (d) { return '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
     tl.innerHTML =
       '<span class="tl-period cc-hidden-text" aria-live="polite"></span>' +
-      '<div class="tl-chart" role="group" aria-label="Timeline of the changes, a row a component. Drag, scroll sideways or click a date to move in time. Enter on a row opens all its history. Arrow keys move between the changes, Enter opens one."></div>' +
+      '<div class="tl-chart" role="group" aria-label="Timeline of the changes, a row a component. Drag, scroll sideways or click a date to move in time. Enter on a row opens all its history. Arrow keys move between the changes, Enter opens one, or a source\'s many changes under it."></div>' +
       '<div class="tl-float" hidden></div><div class="tl-foot"></div>';
 
     sec.insertBefore(tl, box);
@@ -229,7 +246,7 @@
     var pillW = function (t) { if (wide[t]) return wide[t]; var was = probe.textContent; probe.textContent = t; var w = Math.ceil(probe.getBoundingClientRect().width); probe.textContent = was; return w ? wide[t] = w + 46 : 180; };
     var probeW = 0; new ResizeObserver(function () { var w = probe.getBoundingClientRect().width; if (!w || w === probeW) return; var first = !probeW; probeW = w; wide = {}; if (!first && S.on) draw(); }).observe(probe);
     if (document.fonts) { var again = function () { wide = {}; if (S.on) draw(); }; document.fonts.ready.then(again); document.fonts.addEventListener('loadingdone', again); }   // widths measured before the page's own typeface came are measured again
-    var tw = function (t) { cv.font = '600 12px "Schibsted Grotesk", sans-serif'; return Math.ceil(cv.measureText(t).width) + 2; };
+    var tw = function (t) { cv.font = '560 12px "JetBrains Mono", monospace'; return Math.ceil(cv.measureText(t.toUpperCase()).width + t.length * .6) + 2; };   // as the head writes it: mono capitals, a little apart
 
     // The window at rest: as many weeks or months as fit, today near the right with a little of what is to come
     var MIN = -Math.min(3650, Math.max(365, Math.max.apply(null, [0].concat(it.map(function (o) { return o.a; }))) + 120)) * DAY, MAX = 270 * DAY;
@@ -262,16 +279,42 @@
       // The page's own space under it is the grid's too
       tl.style.marginBottom = '0px'; var under = 0; for (var e = tl.parentElement; e && e !== document.body; e = e.parentElement) { var g = getComputedStyle(e); under += (parseFloat(g.paddingBottom) || 0) + (parseFloat(g.marginBottom) || 0); if (e.matches('.cc-main')) break; } tl.style.marginBottom = -under + 'px'; };
     listen('resize', function () { fill(); });
-    var stick = function () { chart.style.setProperty('--tl-top', ((parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight) + 'px'); };
+    var stick = function () { chart.style.setProperty('--tl-top', ((parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight) + 'px'); var hd = chart.querySelector('.tl-head'); if (hd) chart.style.setProperty('--tl-headh', hd.offsetHeight + 'px'); };
     listen('scroll', function () { if (S.on) stick(); }, { passive: true });
     var headWas = '', rowEls = {}, drawnFor = '', glued = [], G = null, shownKey = '';
-    // Where a change stands, in the drawing's own pixels: its mark on its day, its words after it, or before it where they would run over today
-    var place = function (o) { var tx = (today.getTime() - G.a) * G.ppm, x = (ago(o.a).getTime() - G.a) * G.ppm, pw = pillW(o.tag), left = false; return { a: left ? x + 16 - pw : x - 16, w: pw, left: left }; };
+    // Where a change stands, in the drawing's own pixels: its mark on its day, its words after it
+    var place = function (o) { return { a: (ago(o.a).getTime() - G.a) * G.ppm - 16, w: pillW(o.tag) }; };
     // In sight as long as any of it is, not only its day
-    var inView = function (o) { var p = place(o), x = S.ms * G.ppm; return p.a + p.w > x + 4 && p.a < x + G.W - 4; };
+    var inView = function (z) { var x = S.ms * G.ppm; return z.e > x + 4 && z.a < x + G.W - 4; };
+    // The days several changes cover, for whoever hears the mark rather than sees where it stands
+    var span = function (l) { var a = day(ago(l[0].a)), b = day(ago(l[l.length - 1].a)), m = a.indexOf(' '); return a === b ? a : a.slice(m) === b.slice(b.indexOf(' ')) ? a.slice(0, m) + '–' + b : a + ' – ' + b; };
+    var sumTag = function (l) { return LOG_SOURCE[l[0].src] + ' · ' + count(l); };
+    // A row's marks, each on its line. A source has one line: its changes that would cover each other are one mark, which opens on the
+    // lines under it. A mark gathers only what stands under its own words, so a busy source is a mark every few weeks, never one for all of them.
+    // The places are the same wherever the window is, so moving never makes anything jump
+    function marksOf(c, l) {
+      var by = {}, out = [], n = 0; l.forEach(function (o) { (by[o.src] = by[o.src] || []).push(o); });
+      Object.keys(LOG_SOURCE).forEach(function (src) {
+        if (!by[src]) return; var marks = [], cur = null, under = [], byDay = ZOOM[S.z].u === 'd';
+        // On the first line free for it, from line `from` of this source's own
+        var lay = function (o, from) { var p = place(o), k = 0; while (under[k] > p.a - 10) k++; under[k] = p.a + p.w; out.push({ a: p.a, e: p.a + p.w, n: from + k, l: [o] }); };
+        var old = by[src].slice().sort(function (a, b) { return b.a - a.a; });
+        if (byDay) { old.forEach(function (o) { lay(o, n); }); n += under.length; return; }   // Day by day, every change is seen on its own
+        old.forEach(function (o) {
+          var p = place(o); if (cur && p.a < cur.e + 10) { cur.l.push(o); cur.e = cur.a + pillW(sumTag(cur.l)) + 24; } else marks.push(cur = { a: p.a, e: p.a + p.w, n: n, l: [o] });
+        });
+        marks.forEach(function (m) {
+          out.push(m); if (m.l.length < 2) return; m.key = c + '|' + m.l[0].i; m.open = !!S.open[m.key]; if (!m.open) return;
+          m.l.forEach(function (o) { lay(o, n + 1); });
+        });
+        n += 1 + under.length;
+      });
+      return out;
+    }
     // A row is as tall as what stands in the window needs, not as its busiest time ever was
     // and a line with nothing in sight takes no room between those that have something
-    var LH = 44, laid = {}, used = function (c) { var x = S.ms * G.ppm, u = []; (laid[c] || []).forEach(function (z) { if (z.e > x && z.a < x + G.W && u.indexOf(z.n) < 0) u.push(z.n); }); return u.sort(function (a, b) { return a - b; }); };
+    var SUM_MARK = '<svg class="tl-sum" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
+    var LH = 44, laid = {}, used = function (c) { var u = []; (laid[c] || []).forEach(function (z) { if (inView(z) && u.indexOf(z.n) < 0) u.push(z.n); }); return u.sort(function (a, b) { return a - b; }); };
     var tall = function (c) { return Math.max(1, used(c).length) * LH + 6; };
     var shape = function (rows) { return rows.map(function (r) { return used(r.c).join('.'); }).join(); };
     // Which rows the window leaves, in an order that never depends on the window
@@ -280,18 +323,20 @@
       var newest = function (l) { return l.reduce(function (m, o) { return Math.min(m, Math.max(0, o.a)); }, 9999); };
       var named = NAMES.filter(function (c) { return affIn(f.Affects, c); });
       var of = {}; it.forEach(function (o) { if (ok(o)) (of[o.c] = of[o.c] || []).push(o); });
-      var rows = named.map(function (c) { var l = of[c] || []; return { c: c, it: l, on: l.some(inView), n: newest(l) }; });
+      var rows = named.map(function (c) { var l = of[c] || []; laid[c] = marksOf(c, l); return { c: c, it: l, on: laid[c].some(inView), n: newest(l) }; });
       var still = rows.filter(function (r) { return !r.on; }); if (!S.all || src || S.who) rows = rows.filter(function (r) { return r.on; });
-      rows.sort(function (a, b) { return b.on - a.on || a.n - b.n || (a.c < b.c ? -1 : 1); });
+      // The latest changed first, or by name either way, as the table's own heads sort
+      var az = function (a, b) { return a.c.localeCompare(b.c, 'en', { sensitivity: 'base' }); };
+      rows.sort(S.sort ? function (a, b) { return S.sort === 'az' ? az(a, b) : az(b, a); } : function (a, b) { return b.on - a.on || a.n - b.n || az(a, b); });
       return { rows: rows, still: still, named: named, f: f, src: src, key: rows.map(function (r) { return r.c + (r.on ? '' : '-'); }).join() };
     }
     // Moving only slides what is already drawn. A name inside a bar, and the month at the left, stay in sight
-    var xNow = '', lays = [], drawnX = 0, spots = {};
+    var lays = [], drawnX = 0;
     // Only what is in the window, and as much again to each side, is drawn: a busy system has thousands
     var near = function (z) { return z.e > drawnX - G.W && z.a < drawnX + 2 * G.W; };
     function slide() {
       var x = S.ms / winMs * trackW, dpr = window.devicePixelRatio || 1; x = Math.round(x * dpr) / dpr;
-      xNow = 'translateX(' + -x + 'px)'; lays.forEach(function (e) { e.style.transform = xNow; });   // each set on its own: a value every tag inherits would have them all worked out again
+      var xNow = 'translateX(' + -x + 'px)'; lays.forEach(function (e) { e.style.transform = xNow; });   // each set on its own: a value every tag inherits would have them all worked out again
       glued.forEach(function (g) { var m = Math.max(0, Math.min(g.max, x + 8 - g.l)); if (m !== g.m) { g.m = m; g.el.style.transform = m ? 'translateX(' + m + 'px)' : ''; } });
     }
     function say() { period.textContent = day(new Date(G.a + S.ms)) + ' – ' + day(new Date(G.b + S.ms - DAY)); }
@@ -310,15 +355,15 @@
         op.classList.toggle('tl-not', !!k && !!n && kindOf(n) !== k); if (S.on) { op.querySelector('.cc-count').outerHTML = countHTML(c); op.hidden = !!n && !c; }
       });
     }
-    // ── From one scale to the next, in one movement: every change, line and date travels from where it stood to where it
+    // ── From one scale to the next, in one movement: every change and date travels from where it stood to where it
     // now stands, the rows grow or shrink, and the dates of the scale before fade out as the new ones fade in ──
     var moving = null, each = function (l, f) { Array.prototype.forEach.call(l, f); };
     function settle() { if (moving) moving.end(); }
     // What is on screen now, also in the middle of a movement
     function seen() {
-      var m = moving, v = { ppm: m ? m.ppm : G.ppm, t: m ? m.t : G.a + S.ms, u: ZOOM[S.z].u, y: {}, h: {}, order: [], ghost: [], g: { a: G.a, ppm: G.ppm } };
+      var m = moving, v = { ppm: m ? m.ppm : G.ppm, t: m ? m.t : G.a + S.ms, u: ZOOM[S.z].u, y: {}, h: {}, order: [], ghost: [], g: { a: G.a, ppm: G.ppm }, said: {} };
       each(chart.querySelectorAll('.tl-row:not(.tl-going)'), function (e) { var c = e.getAttribute('aria-label'); v.order.push(c); v.h[c] = e.lastChild.offsetHeight; });
-      each(chart.querySelectorAll('.tl-row:not(.tl-going) [data-tl-i]'), function (e) { v.y[e.getAttribute('data-tl-i')] = parseFloat(e.style.top) + (e._dy || 0); });
+      each(chart.querySelectorAll('.tl-row:not(.tl-going) [data-tl-i]'), function (e) { v.y[e.getAttribute('data-tl-i')] = parseFloat(e.style.top) + (e._dy || 0); v.said[e.getAttribute('data-tl-i')] = e.textContent; });
       var time = function (e) { return G.a + parseFloat(e.style.left) / G.ppm; };
       each(chart.querySelectorAll('.tl-grid .tl-line:not(.tl-line--today):not(.tl-ghost), .tl-head .tl-col:not(.tl-ghost), .tl-head .tl-grp:not(.tl-ghost)'), function (e) {
         var x = (time(e) - v.t) * v.ppm; if (x > -200 && x < G.W + 50) v.ghost.push({ n: e.cloneNode(true), t: time(e), p: e.classList.contains('tl-line') ? 0 : e.classList.contains('tl-grp') ? 1 : 2, x: x });
@@ -326,25 +371,42 @@
       var rows = {}; each(chart.querySelectorAll('.tl-row:not(.tl-going)'), function (e) { rows[e.getAttribute('aria-label')] = e.cloneNode(true); }); v.rows = rows;
       if (m) m.end(); return v;
     }
-    function morph(was, ax) {
+    // At one scale, the rows alone: each opens, closes or grows to what it now holds, its changes moving with it. The dates stand
+    // still, so it goes on while the timeline is moved sideways
+    function redrawn() { if (!G || !S.on) { draw(); return; } var was = seen(); draw(); morph(was, 0, true); }
+    function morph(was, ax, level) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !G) return;
       var p1 = G.ppm, t1 = G.a + S.ms, W = G.W, unit = ZOOM[S.z].u, cross = unit !== was.u, items = [], tracks = [], extra = [];
       // Where a day stood before, and where it stands now, on screen
       var near = function (t) { var a = (t - was.t) * was.ppm, b = (t - t1) * p1; return Math.max(a, b) > -260 && Math.min(a, b) < W + 60; };
       each(chart.querySelectorAll('.tl-row [data-tl-i]'), function (e) {
-        var l = parseFloat(e.style.left), t = G.a + (l + 16) / p1, i = e.getAttribute('data-tl-i'), y = was.y[i]; if (!near(t)) return;
+        var l = parseFloat(e.style.left), t = G.a + (l + 16) / p1, i = e.getAttribute('data-tl-i'), y = was.said[i] === e.textContent ? was.y[i] : null; if (!near(t)) return;
         items.push({ e: e, l: l + 16, t: t, dy: y == null ? 0 : y - parseFloat(e.style.top), fade: y == null });
       });
       var sameHead = unit === was.u, head = chart.querySelector('.tl-head .tl-lay'), lay = chart.querySelector('.tl-grid .tl-lay'), axes = head.querySelectorAll('.tl-axis'), months = unit !== 'm' && was.u !== 'm';
-      each(chart.querySelectorAll('.tl-grid .tl-line, .tl-grid .tl-ahead, .tl-head .tl-col, .tl-head .tl-grp, .tl-head .tl-today'), function (e) {
+      if (!level) each(chart.querySelectorAll('.tl-grid .tl-line, .tl-grid .tl-ahead, .tl-head .tl-col, .tl-head .tl-grp, .tl-head .tl-today'), function (e) {
         var l = parseFloat(e.style.left), t = G.a + l / p1; if (!e.classList.contains('tl-ahead') && !near(t)) return;
         var k = e.classList, still = k.contains('tl-ahead') || k.contains('tl-today') || k.contains('tl-line--today') || k.contains('tl-grp') && months;
         items.push({ e: e, l: l, t: t, dy: 0, fade: cross && !still, grp: k.contains('tl-grp') });
+      });
+      // What a row that stays no longer shows, or now says in other words (a group opened by coming closer), fades where it stood as what follows it comes in
+      each(chart.querySelectorAll('.tl-row'), function (e) {
+        var old = was.rows[e.getAttribute('aria-label')], into = e.querySelector('.tl-lay'), has = {}; if (!old || !into) return; each(e.querySelectorAll('[data-tl-i]'), function (b) { var i = b.getAttribute('data-tl-i'); if (was.said[i] === b.textContent) has[i] = 1; });
+        each(old.querySelectorAll('[data-tl-i]'), function (b) {
+          if (has[b.getAttribute('data-tl-i')]) return; var l = parseFloat(b.style.left) + 16, t = was.g.a + l / was.g.ppm; if (!near(t)) return;
+          b.style.transform = ''; b.style.left = '-16px'; b.removeAttribute('data-tl-i'); b.removeAttribute('data-tl-sum'); b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1; into.appendChild(b); extra.push(b); items.push({ e: b, l: null, t: t, dy: 0, out: true });
+        });
       });
       if (cross) was.ghost.forEach(function (g) {
         if (g.p === 1 && months) return; var into = g.p === 0 ? lay : axes[g.p - 1]; g.n.classList.add('tl-ghost'); g.n.setAttribute('aria-hidden', 'true'); g.n.removeAttribute('data-max'); g.n.style.left = '0px'; into.appendChild(g.n); extra.push(g.n);
         items.push({ e: g.n, l: null, t: g.t, dy: 0, out: true, grp: g.p === 1 });
       });
+      // At the same unit, a date that made way for Today, or comes back from under it, fades too
+      if (!cross && !level) {
+        var there = {}, had = {}; each(head.querySelectorAll('.tl-col:not(.tl-ghost)'), function (e) { there[Math.round((G.a + parseFloat(e.style.left) / p1) / 36e5)] = 1; });
+        was.ghost.forEach(function (g) { if (g.p !== 2) return; var k = Math.round(g.t / 36e5); had[k] = 1; if (there[k]) return; g.n.classList.add('tl-ghost'); g.n.setAttribute('aria-hidden', 'true'); g.n.style.left = '0px'; axes[1].appendChild(g.n); extra.push(g.n); items.push({ e: g.n, l: null, t: g.t, dy: 0, out: true }); });
+        items.forEach(function (o) { if (!o.out && o.e.classList.contains('tl-col') && !had[Math.round(o.t / 36e5)] && Math.abs(o.t - today.getTime()) * was.ppm < 60) o.fade = true; });
+      }
       // The rows: one that stays changes height, one that comes opens, one that goes closes where it stood
       var now = {}; each(chart.querySelectorAll('.tl-row'), function (e) { var c = e.getAttribute('aria-label'); now[c] = e; tracks.push({ e: e, tr: e.lastChild, h0: was.h[c] == null ? 0 : was.h[c], h1: e.lastChild.offsetHeight, come: was.h[c] == null }); });
       var after = chart.querySelector('.tl-head');
@@ -353,23 +415,25 @@
         tracks.push({ e: e, tr: e.lastChild, h0: was.h[c], h1: 0, go: true });
         each(e.querySelectorAll('[data-tl-i]'), function (b) { var l = parseFloat(b.style.left) + 16; b.style.transform = ''; items.push({ e: b, l: null, own: true, t: was.g.a + l / was.g.ppm, dy: 0 }); b.removeAttribute('data-tl-i'); b.style.left = '-16px'; });
       });
-      var M = moving = { ppm: was.ppm, t: was.t, end: function () {
+      var M = moving = { level: level, ppm: was.ppm, t: was.t, end: function () {
         if (moving !== M) return; moving = null; cancelAnimationFrame(M.raf); chart.classList.remove('is-scaling'); extra.forEach(function (n) { n.remove(); });
         items.forEach(function (o) { o.e.style.transform = ''; o.e.style.opacity = ''; o.e._dy = 0; });
         tracks.forEach(function (o) { o.e.style.height = o.e.style.overflow = o.e.style.opacity = ''; });
         glued.forEach(function (g) { g.m = NaN; }); slide(); fill();
       } };
       chart.classList.add('is-scaling');
-      var ta0 = was.t + ax / was.ppm, ta1 = t1 + ax / p1, t0 = performance.now(), x0 = S.ms * p1;
+      var ta0 = was.t + ax / was.ppm, ta1 = t1 + ax / p1, t0 = performance.now(), x0 = (t1 - G.a) * p1;
       var step = function (at) {
         if (moving !== M) return; var k = Math.min(1, Math.max(0, (at - t0) / 420)), q = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-        var ppm = was.ppm * Math.pow(p1 / was.ppm, q), ta = ta0 + (ta1 - ta0) * q; M.ppm = ppm; M.t = ta - ax / ppm;
+        var ppm = was.ppm * Math.pow(p1 / was.ppm, q), ta = ta0 + (ta1 - ta0) * q; M.ppm = ppm; M.t = level ? G.a + S.ms : ta - ax / ppm;
         var fin = Math.max(0, Math.min(1, (q - .35) / .65)), fout = Math.max(0, 1 - q / .6), lead = null;
         items.forEach(function (o) {
           var x = ax + (o.t - ta) * ppm, dy = o.dy * (1 - q); if (o.grp) x = Math.max(8, x);
           o.e._dy = dy; o.e.style.transform = 'translate(' + (x - (o.l == null ? 0 : o.l) + x0) + 'px,' + dy + 'px)';
           if (o.fade) o.e.style.opacity = fin; else if (o.out) o.e.style.opacity = fout;
         });
+        // No date is ever drawn over Today as they pass each other
+        var nowX = ax + (today.getTime() - ta) * ppm; items.forEach(function (o) { if (!o.e.classList.contains('tl-col')) return; var d = ax + (o.t - ta) * ppm - nowX, clearOf = Math.max(0, Math.min(1, (d < 0 ? -50 - d : d - 32) / 14 + 1)); o.e.style.opacity = Math.min(o.fade ? fin : o.out ? fout : 1, clearOf); });
         // Of the months glued to the left edge only the last one is read
         [false, true].forEach(function (gh) { var l = items.filter(function (o) { return o.grp && !!o.out === gh; }).sort(function (a, b) { return a.t - b.t; }); l.forEach(function (o, i) { var n = l[i + 1]; if (!n) return; var hide = ax + (n.t - ta) * ppm < 8 + tw(o.e.textContent) + 10 && ax + (o.t - ta) * ppm < 8; o.e.style.opacity = hide ? 0 : o.fade ? fin : o.out ? fout : 1; }); });
         tracks.forEach(function (o) { o.e.style.overflow = 'clip'; o.e.style.height = o.h0 + (o.h1 - o.h0) * q + 1 + 'px'; if (o.come) o.e.style.opacity = fin; if (o.go) o.e.style.opacity = fout; });
@@ -377,9 +441,15 @@
       };
       step(t0);
     }
+    // Affects sorts the rows: A to Z, Z to A, then the latest changed first again
+    var SORTS = { '': ['the latest changed first', 'az', 'A to Z'], az: ['A to Z', 'za', 'Z to A'], za: ['Z to A', '', 'the latest changed first'] };
+    function sortHTML() { var k = SORTS[S.sort]; return '<button type="button" class="tl-sort" data-tl-sort="' + S.sort + '" aria-label="Affects, ' + k[0] + '. Sort by ' + k[2] + '" title="Sort by ' + k[2] + '">Affects' + MX_TRI + '</button>'; }
+    function resort() {
+      S.sort = SORTS[S.sort][1]; draw(); var b = chart.querySelector('.tl-sort'); if (b) b.focus({ preventScroll: true });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) each(chart.querySelectorAll('.tl-row'), function (e, i) { if (e.animate && i < 40) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); });
+    }
     function draw() {
       settle();
-      if (traced != null) trace(null);
       drawnFor = stateNow();
       Array.prototype.forEach.call(bar.querySelectorAll('[data-tl-view]'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-tl-view') === 'timeline') === S.on)); });
       tl.hidden = !S.on; box.hidden = S.on; if (!S.on) return;
@@ -394,38 +464,22 @@
       for (; d.getTime() < end; wk ? d.setDate(d.getDate() + (U === 'd' ? 1 : 7)) : d.setMonth(monthNo(d) + 1)) {
         var cx = X(d.getTime()), key = wk ? d.getFullYear() * 12 + monthNo(d) : d.getFullYear();
         if (!groups.length || groups[groups.length - 1].k !== key) groups.push({ k: key, x: cx, t: wk ? MONTHS[monthNo(d)] + ' ' + d.getFullYear() : String(d.getFullYear()) });
-        if (cx + 20 < tx - 24 || cx > tx + 26) h += '<span class="tl-col" style="left:' + cx + 'px">' + (wk ? d.getDate() : MONTHS[monthNo(d)]) + '</span>';
+        if (cx + 20 < tx - 30 || cx > tx + 32) h += '<span class="tl-col" style="left:' + cx + 'px">' + (wk ? d.getDate() : MONTHS[monthNo(d)]) + '</span>';
         lines += '<i class="tl-line' + (U === 'd' && d.getDay() !== 1 ? ' tl-line--day' : '') + '" style="left:' + cx + 'px"></i>';
       }
       var gh = groups.map(function (g, j) { var w = tw(g.t) + 10, room = (groups[j + 1] ? groups[j + 1].x : 1e6) - g.x; return '<span class="tl-grp" data-l="' + g.x + '" data-max="' + Math.max(0, room - w) + '" style="left:' + g.x + 'px">' + g.t + '</span>'; }).join('');
       lines = '<i class="tl-ahead" style="left:' + tx + 'px;width:' + (X(end) - tx) + 'px"></i>' + lines + '<i class="tl-line tl-line--today" style="left:' + tx + 'px"></i>';
-      drawnX = S.ms * G.ppm; spots = {};
-      var html = '<div class="tl-grid" aria-hidden="true"><div class="tl-lay">' + lines + '</div></div><div class="tl-head"><span class="tl-name tl-name--head">Affects</span><div class="tl-track"><div class="tl-lay"><div class="tl-axis">' + gh + '</div><div class="tl-axis">' + h + '<span class="tl-today" style="left:' + tx + 'px">Today</span></div></div></div></div>';
+      drawnX = S.ms * G.ppm;
+      var html = '<div class="tl-grid" aria-hidden="true"><div class="tl-lay">' + lines + '</div></div><div class="tl-head"><span class="tl-name tl-name--head">' + sortHTML() + '</span><div class="tl-track"><div class="tl-lay"><div class="tl-axis">' + gh + '</div><div class="tl-axis">' + h + '<span class="tl-today" style="left:' + tx + 'px">Today</span></div></div></div></div>';
       float.hidden = false; float.innerHTML = zoomHTML().replace('</button><button', '</button><span class="tl-ctl-say" aria-live="polite">' + ZOOM[S.z].name.split(',')[0] + '</span><button') + '<i></i>' + TODAY;
 
-      // Each row: its bars, in as many lines as they need so nothing covers anything. The places are the same wherever the
-      // window is, so moving never makes anything jump
+      // Each row: a line a source, those in sight first
       var made = rows.map(function (r) {
-        var lanes = [], put = [], out = '', last = 0, stands = laid[r.c] = [], ends = -1e9, at = {}, ties = '';
-        r.it.slice().sort(function (a, b) { return b.a - a.a; }).forEach(function (o) {
-          // Oldest first, from the top: a later one never stands above an earlier one beside it, and past them all it starts at the top again
-          // A pill whose mark stands on its day, its words after it, or before it where they would run over today or the edge
-          var P = place(o), left = P.left, a = P.a, e = a + P.w;
-          // Where changes never pause, the steps down end after six: the next one takes the first line free from the top, so a busy row never runs off the page
-          var full = function (k) { return lanes[k] && lanes[k].some(function (z) { return a < z[1] + 10 && e > z[0] - 10; }); }, n = a >= ends + 10 ? 0 : last;
-          while (full(n)) n++; if (n > 5) for (n = 0; full(n);) n++;
-          (lanes[n] = lanes[n] || []).push([a, e]); stands.push({ a: a, e: e, n: n }); last = n; ends = Math.max(ends, e);
-          put.push({ o: o, a: a, e: e, n: n, left: left });
+        var out = '', inSight = used(r.c), all = laid[r.c].map(function (z) { return z.n; }).sort(function (a, b) { return a - b; }), order = inSight.concat(all.filter(function (k, i) { return all.indexOf(k) === i && inSight.indexOf(k) < 0; }));
+        laid[r.c].forEach(function (z) {
+          if (!near(z)) return; var o = z.l[0], sum = z.l.length > 1, tag = sum ? sumTag(z.l) : o.tag;
+          out += '<button type="button" class="cc-status tl-pt tl-pt--' + o.src + (z.l.every(isNew) ? ' tl-pt--new' : '') + (z.l.every(gone) ? ' tl-pt--off' : '') + '" tabindex="-1" data-tl-i="' + (sum ? 'g' : '') + o.i + '"' + (sum ? ' data-tl-sum="' + esc(z.key) + '" aria-expanded="' + z.open + '"' : '') + ' data-a="' + z.a + '" data-e="' + z.e + '" aria-label="' + esc(sum ? r.c + ': ' + tag + ', ' + span(z.l) : o.full) + '" style="left:' + z.a + 'px;width:' + (z.e - z.a) + 'px;top:' + (order.indexOf(z.n) * LH + 6) + 'px">' + icon(o) + '<span class="tl-what">' + esc(tag) + '</span>' + (sum ? SUM_MARK : '') + '</button>';
         });
-        // The lines in sight first, in their order, then the others
-        var inSight = used(r.c), order = inSight.concat(lanes.map(function (_, k) { return k; }).filter(function (k) { return inSight.indexOf(k) < 0; }));
-        put.forEach(function (x) {
-          var o = x.o, a = x.a, e = x.e, left = x.left, n = order.indexOf(x.n);
-          at[o.i] = spots[o.i] = { c: r.c, a: a, e: e, m: left ? e - 16 : a + 16, y: n * LH + 22 };
-          if (near(at[o.i])) out += '<button type="button" class="cc-status tl-pt tl-pt--' + o.src + (isNew(o) ? ' tl-pt--new' : '') + (o.holds && o.holds.k === 'off' ? ' tl-pt--off' : '') + (left ? ' tl-pt--flip' : '') + '" tabindex="-1" data-tl-i="' + o.i + '" data-a="' + a + '" data-e="' + e + '" aria-label="' + esc(o.full) + '" style="left:' + a + 'px;width:' + (e - a) + 'px;top:' + (n * LH + 6) + 'px">' + icon(o) + '<span class="tl-what">' + esc(o.tag) + '</span></button>';
-        });
-        (tied[r.c] || []).forEach(function (l) { var p = at[l[0].i], q = at[l[1].i]; if (p && q && near({ a: Math.min(p.a, q.a), e: Math.max(p.e, q.e) })) ties += tiePath(p, q, l); });
-        if (ties) out = '<svg class="tl-ties" aria-hidden="true">' + ties + '</svg>' + out;
         return { c: r.c, name: (REAL[r.c] ? '<a href="#' + esc(cid(r.c)) + '/history" title="' + esc(r.c) + '">' + esc(r.c) + '</a>' : '<span title="' + esc(r.c) + '">' + esc(r.c) + '</span>') , h: tall(r.c), t: '<div class="tl-lay">' + out + '</div>' + (r.on ? '' : '<span class="cc-hidden-text">Nothing in this period</span>') };
       });
       shownKey += '|' + shape(rows);
@@ -441,7 +495,7 @@
       var act = document.activeElement, hadI = chart.contains(act) && act.getAttribute('data-tl-i');
       chart.style.setProperty('--tl-name', NAME + 'px'); chart.style.setProperty('--tl-pad', pad + 'px'); // Only what differs is drawn again: a row that stays keeps its name, and its track where nothing in it moved
       if (html !== headWas) { headWas = html; Array.prototype.forEach.call(chart.querySelectorAll('.tl-grid, .tl-head'), function (e) { e.remove(); }); chart.insertAdjacentHTML('afterbegin', html); }
-      var gone = chart.querySelector('.tl-empty'); if (gone) gone.remove();
+      var was = chart.querySelector('.tl-empty'); if (was) was.remove();
       var at0 = chart.querySelector('.tl-head'), keep = {};
       made.forEach(function (m) {
         var k = rowEls[m.c]; keep[m.c] = 1;
@@ -455,41 +509,8 @@
       lays = Array.prototype.slice.call(chart.querySelectorAll('.tl-lay')); glued = Array.prototype.map.call(chart.querySelectorAll('[data-max]'), function (el) { return { el: el, l: +el.getAttribute('data-l'), max: +el.getAttribute('data-max'), m: NaN }; }); slide();
       foot.innerHTML = !src && !S.who && /^(All|Components|Tokens)$/.test(f.Affects) && still.length && (rows.length || S.all) ? pillsMore(still.length, 'data-tl-all aria-expanded="' + S.all + '" title="' + (S.all ? 'Hide' : 'Show') + ' the items with nothing in this period"').replace(/<svg[\s\S]*$/, function (m) { return S.all ? ar('M3.5 8h9') + 'Show less</button>' : m; }) : '';
       var back = hadI && chart.querySelector('[data-tl-i="' + hadI + '"]'); if (back) back.focus({ preventScroll: true });
-      tabStop(); across(null);
+      tabStop();
     }
-    // From the earlier one to the later one, in right angles: down from its mark, then along to where the other begins
-    function tiePath(p, q, l) {
-      var d, h, STEM = 16, R = 5;
-      if (Math.abs(p.y - q.y) < 2) { d = 'M' + p.e + ' ' + p.y + 'H' + (q.a - 3); h = [q.a - 3, q.y, 'r']; }
-      else { var s1 = q.y > p.y ? 1 : -1, y0 = p.y + s1 * STEM;
-        if (q.a - 10 > p.m) { d = 'M' + p.m + ' ' + y0 + 'V' + (q.y - s1 * R) + 'Q' + p.m + ' ' + q.y + ' ' + (p.m + R) + ' ' + q.y + 'H' + (q.a - 3); h = [q.a - 3, q.y, 'r']; }
-        else if (q.e + 10 < p.m) { d = 'M' + p.m + ' ' + y0 + 'V' + (q.y - s1 * R) + 'Q' + p.m + ' ' + q.y + ' ' + (p.m - R) + ' ' + q.y + 'H' + (q.e + 3); h = [q.e + 3, q.y, 'l']; }
-        else { var y1 = q.y - s1 * (STEM + 2); d = 'M' + p.m + ' ' + y0 + 'V' + y1; h = [p.m, y1, s1 > 0 ? 'd' : 'u']; } }
-      var a = { r: 'm-4 -3.5l4 3.5l-4 3.5', l: 'm4 -3.5l-4 3.5l4 3.5', d: 'm-3.5 -4l3.5 4l3.5 -4', u: 'm-3.5 4l3.5 -4l3.5 4' }[h[2]];
-      return '<path data-l="' + l[0].i + '-' + l[1].i + '" d="' + d + 'M' + h[0] + ' ' + h[1] + a + '"/>';
-    }
-    // Pointed at, or reached by keyboard: what it is connected to stays, across the rows, and the rest steps back
-    var over = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), traced = null, wait = 0, touched = false; over.setAttribute('class', 'tl-ties tl-ties--over'); over.setAttribute('aria-hidden', 'true');
-    // Between rows, always there, so nothing hangs on a pointer: it moves with the lanes. The releases only for the one chosen: they are too many at once
-    function across(on) {
-      var d = '', top = {}, pos = function (n) { var z = spots[n.i]; if (!z) return null; if (top[z.c] == null) top[z.c] = rowEls[z.c].e.offsetTop; return { a: z.a, e: z.e, m: z.m, y: top[z.c] + z.y }; };
-      ACROSS.forEach(function (l) { var t = !!on && !!on[l[0].i] && !!on[l[1].i]; if (l[1].rel && !t) return; var z0 = spots[l[0].i], z1 = spots[l[1].i]; if (!z0 || !z1 || !near({ a: Math.min(z0.a, z1.a), e: Math.max(z0.e, z1.e) })) return; d += tiePath(pos(l[0]), pos(l[1]), l).replace('<path', t ? '<path class="is-tied"' : '<path'); });
-      over.innerHTML = d ? '<g>' + d + '</g>' : ''; lays = lays.filter(function (e) { return e.tagName !== 'g'; }); if (d) { over.firstChild.style.transform = xNow; lays.push(over.firstChild); } if (over.parentNode !== chart) chart.insertBefore(over, chart.firstChild);
-    }
-    function trace(i) {
-      if (traced === i) return; traced = i; var o = i != null && it.filter(function (y) { return y.i === i; })[0], on = o && o.from.length + o.to.length ? chain(o) : null;
-      chart.classList.toggle('is-tracing', !!on);
-      Array.prototype.forEach.call(chart.querySelectorAll('.tl-row [data-tl-i]'), function (b) { b.classList.toggle('is-tied', !!on && !!on[b.getAttribute('data-tl-i')]); });
-      Array.prototype.forEach.call(chart.querySelectorAll('.tl-row [data-l]'), function (p) { var l = p.getAttribute('data-l').split('-'); p.classList.toggle('is-tied', !!on && !!on[l[0]] && !!on[l[1]]); });
-      across(on);
-    }
-    var soon = function (i, ms) { clearTimeout(wait); wait = setTimeout(function () { if (!down) trace(i); }, ms); };
-    chart.addEventListener('pointerover', function (e) { touched = e.pointerType === 'touch'; if (touched) return; var b = e.target.closest('.tl-row [data-tl-i]'); soon(b ? +b.getAttribute('data-tl-i') : null, b ? 120 : 200); });
-    chart.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') soon(null, 200); });
-    // By touch, the one touched stays chosen after its panel closes, until another is touched, or none
-    chart.addEventListener('click', function (e) { if (e.pointerType !== 'touch') return; var b = e.target.closest('.tl-row [data-tl-i]'); clearTimeout(wait); trace(b ? +b.getAttribute('data-tl-i') : null); touched = true; });
-    chart.addEventListener('focusin', function (e) { var b = e.target.closest('.tl-row [data-tl-i]'); if (b && b.matches(':focus-visible')) soon(+b.getAttribute('data-tl-i'), 0); });
-    chart.addEventListener('focusout', function () { if (!touched) soon(null, 200); });
     // One stop for Tab, on something in sight
     var stop = null;
     function tabStop() {
@@ -501,10 +522,10 @@
     // ── Moved sideways: dragged, or scrolled with two fingers (or Shift and the wheel); the buttons do the same by keyboard ──
     var clamp = function (m) { return Math.max(MIN, Math.min(MAX, m)); }, raf = 0, idle = 0, dragged = false, down = false;
     // Once it stops, and only then, the rows with nothing in the new period leave and the others come in
-    var rest = function () { if (down) return; say(); var now = rowsNow(); if (now.key + '|' + shape(now.rows) !== shownKey || Math.abs(S.ms * G.ppm - drawnX) > G.W * .4) draw(); else tabStop(); };
-    function pan(px) { settle(); if (traced != null) trace(null); S.ms = clamp(S.ms + px / trackW * winMs); if (!raf) raf = requestAnimationFrame(function () { raf = 0; slid(); }); clearTimeout(idle); idle = setTimeout(rest, 400); }
+    var rest = function () { if (down) return; say(); var now = rowsNow(); if (now.key + '|' + shape(now.rows) !== shownKey || Math.abs(S.ms * G.ppm - drawnX) > G.W * .4) redrawn(); else tabStop(); };
+    function pan(px) { if (moving && !moving.level) settle(); S.ms = clamp(S.ms + px / trackW * winMs); if (!raf) raf = requestAnimationFrame(function () { raf = 0; slid(); }); clearTimeout(idle); idle = setTimeout(rest, 400); }
     // Far from what is drawn, the next stretch is drawn before it is reached
-    function slid() { slide(); if (Math.abs(S.ms * G.ppm - drawnX) > G.W * .8) draw(); }
+    function slid() { slide(); if (Math.abs(S.ms * G.ppm - drawnX) > G.W * .8) redrawn(); }
     function glide(to) {
       settle(); to = clamp(to); clearTimeout(idle); var from = S.ms, t0 = performance.now(), my = ++run;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) { S.ms = to; slide(); rest(); return; }
@@ -528,7 +549,7 @@
     chart.addEventListener('click', function (e) { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
 
     // ── What a person does ──
-    var stateNow = function () { var f = words(); return [S.on, S.all, S.z, f.Source, f.Affects, S.who, S.st].join('|'); };
+    var stateNow = function () { var f = words(); return [S.on, S.all, S.z, S.sort, f.Source, f.Affects, S.who, S.st].join('|'); };
     // A state whose decisions all fell in another time: the timeline goes to the newest of them, never an empty page
     var toFound = function () { if (!S.on || !S.st || !G || chart.querySelector('.tl-row')) return; var l = it.filter(function (o) { return o.holds && byWho(o) && affIn(words().Affects, o.c); }).sort(function (a, b) { return a.a - b.a; }); if (l[0]) glide(ago(l[0].a).getTime() - G.a - winMs / 2); };
     whoDone = function () { redraw(); toFound(); if (S.who || S.st) clear.hidden = false; };
@@ -542,11 +563,13 @@
     function fitFind() { var l = kindBox && kindBox.closest('.cc-select-list'), fd = l && l.querySelector('.cc-dd-find'); if (fd && fd.offsetHeight) { l.style.setProperty('--tl-find', fd.offsetHeight + 'px'); l.style.scrollPaddingTop = fd.offsetHeight + kindBox.offsetHeight + 'px'; } }
     tl.addEventListener('click', function (e) {
       var b = e.target.closest('button'), rw = e.target.closest('.tl-row'); if (!b) { if (rw && !e.target.closest('a')) openAll(rw.getAttribute('aria-label'), rw); return; }
-      if (b.hasAttribute('data-tl-zoom')) { var by = +b.getAttribute('data-tl-zoom'); zoom(by, null, String(by)); }
+      if (b.hasAttribute('data-tl-sort')) resort();
+      else if (b.hasAttribute('data-tl-zoom')) { var by = +b.getAttribute('data-tl-zoom'); zoom(by, null, String(by)); }
       else if (b.hasAttribute('data-tl-at')) { glide(+b.getAttribute('data-tl-at') - G.a - winMs / 2); chart.tabIndex = -1; chart.focus({ preventScroll: true }); }
       else if (b.hasAttribute('data-tl-out')) { clear.hidden = false; clear.click(); setTimeout(function () { var at = chart.querySelector('[data-tl-at]'); if (at) at.click(); }, 60); }
       else if (b.hasAttribute('data-tl-go')) { var g = +b.getAttribute('data-tl-go'), inEmpty = !!b.closest('.tl-empty'); glide(g ? S.ms + g * winMs / 2 : home); if (inEmpty) { var r1 = chart.querySelector('.tl-row'); if (r1) r1.focus({ preventScroll: true }); }; }
-      else if (b.hasAttribute('data-tl-all')) { S.all = !S.all; draw(); foot.querySelector('button').focus(); }
+      else if (b.hasAttribute('data-tl-all')) { S.all = !S.all; redrawn(); foot.querySelector('button').focus(); }
+      else if (b.hasAttribute('data-tl-sum')) { var sk = b.getAttribute('data-tl-sum'); if (S.open[sk]) delete S.open[sk]; else S.open[sk] = 1; S.focus = b.getAttribute('data-tl-i'); b.focus({ preventScroll: true }); redrawn(); }
       else if (b.hasAttribute('data-tl-i')) { S.focus = b.getAttribute('data-tl-i'); open(+S.focus, b); }
     });
     chart.addEventListener('keydown', function (e) {
@@ -566,11 +589,14 @@
     new ResizeObserver(function () {
       if (!S.on || !chart.clientWidth) return;
       var narrow = chart.clientWidth < 560, W = chart.clientWidth - (narrow ? 118 : 176) + edge();
-      if (!G || G.narrow !== narrow) { draw(); return; }
+      if (!G) { draw(); return; }
       if (W === G.W) return;
       settle();
-      G.W = W; G.b = G.a + W / G.ppm; winMs = G.b - G.a; trackW = W; stick();
-      clearTimeout(sized); sized = setTimeout(function () { if (S.ms === home) { var g = base(W), d = g.a - G.a; if (d) { var now = today.getTime(); if (now > G.b - DAY) { home = d; glide(home); return; } } } rest(); }, 300);
+      // What is beside the timeline pushes it (Info opening at the right): the dates at its right edge stay there, and today with them
+      var by = (G.W - W) / G.ppm; S.ms = clamp(S.ms + by); home += by;
+      if (G.narrow !== narrow) { draw(); return; }
+      G.W = W; G.b = G.a + W / G.ppm; winMs = G.b - G.a; trackW = W; stick(); slide();
+      clearTimeout(sized); sized = setTimeout(rest, 300);
     }).observe(tl);
     draw();
     return { passes: passes, openRow: openRow };

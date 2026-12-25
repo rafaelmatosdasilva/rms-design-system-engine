@@ -270,6 +270,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.cc-switch > button, .cc-switch > [data-v], .cc-switch label, .cc-view-switch > button');
     if (!b || b.disabled || b.getAttribute('aria-pressed') === 'true' || b.classList.contains('selected')) return;
+    if (b.hasAttribute('data-tl-view')) return;   // Activity's table and timeline change places at once: a whole page fading from nothing read as a flash (the owner's, 25 December 2026)
     var sw = b.closest('.cc-switch, .cc-view-switch'), scope = sw.closest('.cc-section, .cc-comp-panel, dialog, .pg-inspect, .pg-card-section, .cc-wi-preview') || document.body;
     var key = sw.getAttribute('aria-label') || '', scopeId = scope.id;
     requestAnimationFrame(function () {
