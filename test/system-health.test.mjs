@@ -37,7 +37,7 @@ test('each question is answered from its own evidence', () => {
     governance: { rules: { major: { file: 'CONTRIBUTING.md' } }, gaps: { checked: { releases: 5 }, breaking: [{ tag: 'v3.0.0' }], unconventional: null } },
     products: [{ name: 'shop', uses: '2.1.0' }, { name: 'admin', uses: '3.0.0' }, { name: 'docs', uses: null }], latest: '3.0.0', compare: compareVersions, departures: ['shop'],
     machine: { llms: true, contracts: 4, intentLayer: true, guidance: 'partial' },
-    agents: { mcp: true, rules: ['AGENTS.md'], codeConnect: 0 },
+    agents: { servers: [{ file: '.mcp.json', name: 'ds', state: 'there', path: 'mcp.mjs' }], rules: ['AGENTS.md'], silent: [], codeConnect: 0 },
     evals: { rate: 60, violations: 3, at: '2026-11-19' }, invented: { components: { Card2: { right: 'Card', times: 2 } }, props: {}, values: {}, events: {} },
   });
   assert.equal(at(rows, 'current').rating, 'good');
