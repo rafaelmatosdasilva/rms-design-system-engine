@@ -1288,7 +1288,7 @@ table.cc-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word;
 
 table.cc-fit-tight .cc-fit-title { min-width: 0; }
 table.cc-fit-tight > tbody > tr > td, table.cc-fit-tight > thead th, table.cc-fit-tight > tbody > tr > .cc-fit-title * { overflow-wrap: anywhere; white-space: normal; }   /* a status's line under its word wraps rather than widen the table */
-table.cc-fit-tight .pg-par-status { white-space: normal; align-items: flex-start; } table.cc-fit-tight .pg-par-status > .pg-par-sign { margin-top: calc((1lh - var(--cc-dot)) / 2); }   /* a status's words wrap under each other in a table even its kept columns do not fit ("Needs a decision" at 320px beside a scroll bar), its dot beside the first line */
+table.cc-fit-tight .pg-par-status { white-space: normal; align-items: flex-start; } table.cc-fit-tight .pg-par-status > .pg-par-sign { font-size: inherit; margin-top: calc((1lh - var(--cc-dot)) / 2); }   /* a status's words wrap under each other in a table even its kept columns do not fit ("Needs a decision" at 320px beside a scroll bar), its dot beside the first line */
 table.cc-fit .cc-col-off { display: none !important; }
 table.cc-fit-cut > tbody > tr { cursor: pointer; }
 /* The last column shown ends the row as the table's own last one does: its corner rounded, the card's padding after

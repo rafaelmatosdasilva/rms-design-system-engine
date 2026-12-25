@@ -16,13 +16,16 @@ const CHROME = findChrome({ playwright: true });
 function datesProject() {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-width-');
   const edit = (p, fn) => writeFileSync(join(dir, p), fn(readFileSync(join(dir, p), 'utf8')));
-  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] } }));
-  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; return JSON.stringify(c); });
-  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n"));
+  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] } }));
+  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; return JSON.stringify(c); });
+  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n"));
   const row = '<div class="tp-date-range"><div class="tp-date-range__day">Start</div><div class="tp-date-range__day">End</div></div>';
   writeFileSync(join(dir, 'src', 'components', 'DateRange.jsx'), `export function DateRange() {\n  return ${row.replace(/class=/g, 'className=')};\n}\n`);
-  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n</main>`));
-  appendFileSync(join(dir, 'src', 'theme.css'), '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n');
+  // A box over the window: on a phone, what is in it is fixed to the window too.
+  const note = '<div class="tp-note-box"><div class="tp-note-box__words">A note</div></div>';
+  writeFileSync(join(dir, 'src', 'components', 'NoteBox.jsx'), `export function NoteBox() {\n  return ${note.replace(/class=/g, 'className=')};\n}\n`);
+  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n</main>`));
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
   return dir;
 }
 
@@ -59,5 +62,12 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`(${frame} || { days: [] }).days[0] === 120`);
     await run(`${menu}.querySelector('[data-v="fit"]').click()`);
     await until(`document.querySelector('${at} .pg-frame').hidden`);
+    // On a phone, a part fixed to the window stays in the stage, never over the page's own heading.
+    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId);
+    await run(`location.hash = '#c-noteBox'`);
+    const words = `document.querySelector('#c-noteBox .pg-preview .tp-note-box__words')`;
+    await until(`!!${words} && ${words}.getBoundingClientRect().width > 0 && getComputedStyle(${words}).position === 'fixed'`);
+    const out = await run(`(() => { const w = ${words}.getBoundingClientRect(), p = ${words}.closest('.pg-preview').getBoundingClientRect(); return { top: w.top - p.top, left: w.left - p.left }; })()`);
+    assert.ok(out.top >= 0 && out.left >= 0, `in the stage: ${JSON.stringify(out)}`);
   } finally { close(); browser.kill(); }
 });

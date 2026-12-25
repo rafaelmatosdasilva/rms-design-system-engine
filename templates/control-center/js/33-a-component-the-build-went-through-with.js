@@ -2413,7 +2413,8 @@ var pgSelN = 0;
       // (a tooltip at the pointer), not an overlay: drawn in place in the playground.
       var ecs = getComputedStyle(e);
       if (c.cls && (ecs.opacity === '0' || ecs.visibility === 'hidden')) { var sc = showClass(c); if (sc) { e.classList.add(sc); e.style.transition = 'none'; } }
-      if (ecs.position === 'fixed' && !(c.motion && c.motion.overlay)) { e.style.position = 'relative'; e.style.inset = 'auto'; }
+      // It is then the window of whatever is fixed inside it (a dialog's box, on a phone), which would else cover the page.
+      if (ecs.position === 'fixed' && !(c.motion && c.motion.overlay)) { e.style.position = 'relative'; e.style.inset = 'auto'; e.style.contain = 'layout'; }
       // A component that lives inside another (one segment of a segmented control): drawn once, inside its parent,
       // and its props act on it, not on the parent.
       // A part that is not a selector the browser parses draws the whole, so one bad name never stops the page.

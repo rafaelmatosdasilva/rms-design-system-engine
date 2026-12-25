@@ -106,6 +106,7 @@
   function htmlCode(e) {
     var copy = e.cloneNode(true);
     copy.style.removeProperty('margin'); copy.style.removeProperty('width');
+    if (copy.style.contain === 'layout') ['contain', 'position', 'inset'].forEach(function (k) { copy.style.removeProperty(k); });   // placed in the stage, not the system's own
     Array.prototype.forEach.call(copy.querySelectorAll('.pg-slot-fill'), function (n) { n.remove(); });   // the Playground's slot mark
     if (!copy.getAttribute('style')) copy.removeAttribute('style');
     var known = systemClasses();
