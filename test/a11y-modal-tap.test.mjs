@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget, jsonFrom } from './helpers.mjs';
@@ -69,6 +70,10 @@ test('a modal that lets Tab reach the page behind it, and a tip a tap closes as 
   const mb = run(dir, 'modal-bad.html'), mg = run(dir, 'modal-good.html'), tb = run(dir, 'tip-bad.html'), tg = run(dir, 'tip-good.html');
   assert.match(of(mb, 'modalescape').join('\n'), /^div\.sheet "Export": Tab leaves it for button#behind "Behind the modal", on the page behind it/, all(mb));
   assert.deepEqual(of(mg, 'modalescape'), [], all(mg));
+  // The same dialog closed and kept off to the side, out of sight: nothing is open, so Tab reaching the page is right.
+  writeFileSync(join(dir, 'modal-closed.html'), page(modal(false).replace('position:fixed;inset:0;', 'position:fixed;top:0;left:100%;width:300px;visibility:hidden;')));
+  const mc = run(dir, 'modal-closed.html');
+  assert.deepEqual(of(mc, 'modalescape'), [], all(mc));
   assert.match(of(tb, 'tapcontent').join('\n'), /^span\.info: what it shows on hover \(div#tip "How it is counted"\) never shows on a tap$/, all(tb));
   assert.deepEqual(of(tg, 'tapcontent'), [], all(tg));
 });
