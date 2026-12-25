@@ -480,6 +480,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
    arrives through its token's variable: a colour as --bk (the words on it as --bk-on), the kit's corners as --bk-rad
    (-s, -l), its hues as --bk-1 and --bk-2. */
 .cc-bk { display: flex; flex-direction: column; gap: var(--cc-card-gap); --bk-card: color-mix(in srgb, var(--cc-text) 4%, var(--cc-bg)); }   /* one ground for every card that is not a colour sample: the page's own, a step up */
+.cc-bk { --cc-line-colour: color-mix(in srgb, var(--cc-text) 12%, var(--cc-bg)); }   /* light as dark, below: two of them one over the other (a block inside a block) drew a line twice as marked (the owner's, 25 December 2026) */
 [data-cc-scheme="dark"] .cc-bk { --cc-line-colour: color-mix(in srgb, var(--cc-text) 14%, var(--cc-bg)); }   /* every edge on the page one solid colour: see-through, it took the colour of what it sat on */
 .cc-bk-hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--cc-card-gap); min-height: calc(var(--cc-space-xxl) * 10 + var(--cc-space-s)); }
 .cc-bk-tile { display: flex; flex-direction: column; justify-content: space-between; gap: var(--cc-space-xl); min-height: calc(var(--cc-space-xxl) * 9); padding: var(--cc-space-l); border-radius: var(--bk-rad, var(--cc-radius)); background: var(--bk); color: var(--bk-on); box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), var(--bk-shadow, 0 0 #0000); }

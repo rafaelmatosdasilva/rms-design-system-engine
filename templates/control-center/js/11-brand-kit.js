@@ -737,6 +737,7 @@
       if (btnRadT) bkOut.style.setProperty('--bk-btn-r', bkCss(btnRadT, 'px')); else bkOut.style.removeProperty('--bk-btn-r');
       if (radCard) { bkOut.style.setProperty('--bk-rad', bkCss(radCard.t, 'px')); bkOut.style.setProperty('--bk-rad-s', bkCss(radPos[0].t, 'px')); bkOut.style.setProperty('--bk-rad-l', bkCss(radPos[radPos.length - 1].t, 'px')); }
       else ['--bk-rad', '--bk-rad-s', '--bk-rad-l'].forEach(function (p) { bkOut.style.removeProperty(p); });
+      if (!radCard && radPos.length) bkOut.style.setProperty('--bk-rad-l', bkCss(radPos[radPos.length - 1].t, 'px'));   // a system whose one radius is fully round: its pills take it
       // The kit's cards are drawn as the brand draws its own: its border thickness, and its shadow only when the brand
       // has shadows on (its "display" switch for all of them).
       var lineT = BK_ALL.filter(function (t) { return /(^|\/)border\/(all|left|top|width)$/i.test(t.figma) && bkPx(t) != null; }).sort(function (a, b) { return a.figma.split('/').length - b.figma.split('/').length; })[0];
