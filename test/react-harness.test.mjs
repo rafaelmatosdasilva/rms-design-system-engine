@@ -141,6 +141,8 @@ test('a file that draws nothing of its own is not a component, and one that draw
   assert.equal(rendersNothingOfItsOwn('export function M({ children }) { return useMedia("(min-width: 1px)") ? children : null; }'), true);
   assert.equal(rendersNothingOfItsOwn('export function B() { return <button />; }'), false);
   assert.equal(rendersNothingOfItsOwn('export function Card() { return <Box><Heading /></Box>; }'), false, 'one made of other components is one');
+  assert.equal(rendersNothingOfItsOwn('const P: FC<PProps> = ({ children }) => <Ctx.Provider value={v}>{children}</Ctx.Provider>;'), true, 'a type is no tag');
+  assert.equal(rendersNothingOfItsOwn('export function List({ children, rows }) { return children({ rows, cell }); }'), false, 'one that calls what it is given draws with it');
   assert.equal(rendersNothingOfItsOwn('export const Link = styled.a`color: red`;'), false);
 });
 
@@ -160,10 +162,11 @@ test('what React threw while drawing is said, a part is drawn inside its parent,
   put('ChoiceListItem', `import { useContext } from 'react';\nimport { ChoiceCtx } from './ChoiceList.jsx';\nexport function ChoiceListItem() { if (!useContext(ChoiceCtx)) throw new Error('ChoiceListItem must be inside a ChoiceList'); return <li className="bc-choice">One</li>; }`);
   put('Broken', `export function Broken() { throw new Error('needs a value it was not given'); }`);
   put('Closed', `export function Closed({ open = false }) { return open ? <div role="dialog" /> : null; }`);
+  put('Silent', `export function Silent({ at }) { return at instanceof Date ? <time>{at.toISOString()}</time> : null; }`);
   // Draws nothing without the keys it shows; its story gives them.
   put('KeyHint', `export function KeyHint({ keys = [] }) { return keys.length ? <kbd className="bc-keys">{keys.join(' + ')}</kbd> : null; }`);
   writeFileSync(join(dir, 'src', 'components', 'KeyHint.stories.jsx'), "export default { title: 'KeyHint' };\nexport const Default = { args: { keys: ['Mod', 'K'] } };\n");
-  const names = ['ChoiceList', 'ChoiceListItem', 'Broken', 'Closed', 'KeyHint'];
+  const names = ['ChoiceList', 'ChoiceListItem', 'Broken', 'Closed', 'Silent', 'KeyHint'];
   const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, names, { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
@@ -177,8 +180,9 @@ test('what React threw while drawing is said, a part is drawn inside its parent,
     assert.equal(of('ChoiceListItem').length, 0, 'the part drew, inside its parent: ' + JSON.stringify(failed));
     assert.equal(await inPage(`document.querySelector('[data-dse-component="ChoiceListItem"] [data-dse-case]').getAttribute('data-dse-inside') + ':' + Boolean(document.querySelector('[data-dse-component="ChoiceListItem"] .bc-choices .bc-choice'))`), 'ChoiceList:true');
     assert.match(of('Broken')[0]?.why ?? '', /needs a value it was not given/, 'what it threw while React drew it is said');
-    assert.match(of('Closed')[0]?.why ?? '', /drew nothing/, 'and one that drew nothing says so, not a blank box');
-    assert.equal(of('Closed')[0]?.nothing, true);
+    assert.match(of('Silent')[0]?.why ?? '', /drew nothing/, 'and one that drew nothing says so, not a blank box');
+    assert.equal(of('Silent')[0]?.nothing, true);
+    assert.equal(of('Closed').length, 0, 'a layer nobody opened is opened');
     assert.equal(of('KeyHint').length, 0, 'one that needs content draws with its stories\' props');
     assert.equal(await inPage(`document.querySelector('[data-dse-component="KeyHint"] [data-dse-case]').getAttribute('data-dse-example') + ':' + document.querySelector('[data-dse-component="KeyHint"] .bc-keys')?.textContent`), 'Default:Mod + K');
   } finally { browser.kill(); await h.close?.(); }
@@ -400,4 +404,17 @@ test('the places a component\'s content goes are marked with what its story give
   assert.equal(r.markup?.Rack, '<section class="bc-rack"><b>Novels</b><i>Atlas</i></section>', JSON.stringify(r.failed ?? r.why));
   assert.equal(places('Rack'), '<section class="bc-rack"><b>Novels</b><span data-dse-slot="default"></span></section>');
   assert.equal(places('Choice'), '<button class="bc-choice">First</button>', 'one whose text wins over what is put in it has no place for it');
+});
+
+test('a dialog sent to the page is read as it draws, never as the button that opens it, and an icon it takes is given', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-layers-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Letter.jsx', "import { createPortal } from 'react-dom';\nexport function Letter({ open, children }) { return open ? createPortal(<aside className=\"bc-letter\"><p>Dear reader</p>{children}</aside>, document.body) : null; }\n");
+  put('Parcel.jsx', "import { createPortal } from 'react-dom';\nimport { useState } from 'react';\nexport function Parcel({ open, children }) { return open ? createPortal(<aside className=\"bc-parcel\">{children}</aside>, document.body) : null; }\n");
+  put('Parcel.stories.jsx', "import { useState } from 'react';\nimport { Parcel } from './Parcel.jsx';\nexport default { component: Parcel };\nexport const Default = () => { const [open] = useState(true); return <><button>Open</button><Parcel open={open}><i>Atlas</i></Parcel></>; };\n");
+  put('Stamp.jsx', 'export function Stamp({ renderIcon: Icon }) { return <span className="bc-stamp"><Icon /></span>; }');
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Letter', 'Parcel', 'Stamp'], { locate: locate(dir), chromePath: CHROME, max: 4, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.Letter, /^<aside class="bc-letter"><p>Dear reader<\/p>/, 'opened, with no story');
+  assert.equal(r.markup.Parcel, '<aside class="bc-parcel"><i>Atlas</i></aside>');
+  assert.match(r.markup.Stamp, /^<span class="bc-stamp"><svg/);
 });

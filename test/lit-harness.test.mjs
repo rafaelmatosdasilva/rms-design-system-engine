@@ -263,6 +263,21 @@ export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme
   assert.doesNotMatch(places, /Books/);
 });
 
+test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-notice-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'notice.ts'), `import { LitElement, html } from 'lit';
+import { customElement } from 'lit/decorators.js';
+@customElement('acme-notice')
+export class AcmeNotice extends LitElement {
+  firstUpdated() { if (this.parentNode !== document.body) document.body.append(this); }
+  render() { return html\`<p>Saved</p>\`; }
+}
+`);
+  const r = await renderedLit(dir, CFG, ['Notice'], { locate: () => join(at, 'notice.ts'), max: 2, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.Notice, /Saved/);
+});
+
 test("the build reads the components' and their stories' files before the page asks for any", () => {
   // In a large system a package found while a story loaded had every package built again under it, and the story was
   // refused: a dialog came out empty. A small project does not show it, so what the build is told is read here.

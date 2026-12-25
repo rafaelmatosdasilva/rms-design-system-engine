@@ -135,9 +135,11 @@ test('an Angular component that draws nothing by itself is drawn as its own stor
   file('acme-book.component.ts', "import { Component, input } from '@angular/core';\n@Component({ selector: 'acme-book', template: '<b class=\"book\">{{ title() }}</b>' })\nexport class AcmeBookComponent { title = input(''); }\n");
   file('acme-shelf.component.ts', "import { Component, contentChildren, input } from '@angular/core';\nimport { AcmeBookComponent } from './acme-book.component';\n@Component({ selector: 'acme-shelf', template: '@if (books().length) {<div class=\"shelf\" [class.tall]=\"tall()\"><ng-content /></div>}', host: { '[style.display]': '\"block\"' } })\nexport class AcmeShelfComponent { tall = input(false); books = contentChildren(AcmeBookComponent); }\n");
   file('acme-shelf.stories.ts', "import type { Meta, StoryObj } from '@storybook/angular';\nimport { argsToTemplate, moduleMetadata } from '@storybook/angular';\nimport { AcmeShelfComponent } from './acme-shelf.component';\nimport { AcmeBookComponent } from './acme-book.component';\nconst meta: Meta<AcmeShelfComponent> = { component: AcmeShelfComponent, decorators: [moduleMetadata({ imports: [AcmeBookComponent] })] };\nexport default meta;\nexport const Default: StoryObj<any> = { args: { tall: false }, render: (args: any) => ({ props: args, template: `<main><acme-shelf ${argsToTemplate(args)}><acme-book title=\"Atlas\" /></acme-shelf></main>` }) };\n");
-  const r = await renderedAngular(dir, CFG, ['acme-shelf'], { locate: () => join(at, 'acme-shelf.component.ts'), max: 4 });
+  file('acme-notice.component.ts', "import { Component, ElementRef, inject } from '@angular/core';\n@Component({ selector: 'acme-notice', template: '<p class=\"notice\">Saved</p>' })\nexport class AcmeNoticeComponent { constructor() { const el = inject(ElementRef).nativeElement; queueMicrotask(() => document.body.appendChild(el)); } }\n");
+  const r = await renderedAngular(dir, CFG, ['acme-shelf', 'acme-notice'], { locate: (n) => join(at, `${n}.component.ts`), max: 4 });
   assert.equal(r.why, undefined, r.why);
   assert.deepEqual(r.failed, []);
   assert.match(r.markup['acme-shelf'], /^<acme-shelf[\s\S]*<b[^>]*class="book"[^>]*>Atlas<\/b>/, 'the shelf alone, never what the story puts round it');
   assert.match(r.cases['acme-shelf'].find((c) => c.label === 'tall=true').markup, /class="shelf tall"/, 'each case sets its own option over the story');
+  assert.match(r.markup['acme-notice'], /^<acme-notice[\s\S]*>Saved</, 'one that moves itself to the page is read in its own box');
 });
