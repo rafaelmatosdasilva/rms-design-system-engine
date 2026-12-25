@@ -357,3 +357,15 @@ test('a component that draws several elements side by side is kept whole, and on
   assert.ok(r.markup.Disclosure);
   assert.doesNotMatch(r.markup.Disclosure, /data-dse-whole/);
 });
+
+test('a group given nothing to hold is drawn with what its story puts in it, and one its case fills keeps its own', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-holds-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Picks.jsx', 'export function Picks({ title = "Pick one", wide = false, children }) { return <fieldset className={"bc-picks" + (wide ? " bc-picks--wide" : "")}><legend>{title}</legend>{children}</fieldset>; }');
+  put('Picks.stories.jsx', "import { Picks } from './Picks.jsx';\nexport default { component: Picks };\nexport const Default = (args) => <main><Picks {...args}><label><input type=\"radio\" />Atlas</label></Picks></main>;\n");
+  put('Plain.jsx', 'export function Plain({ title = "Plain", children }) { return <section className="bc-plain"><h3>{title}</h3>{children}</section>; }');
+  put('Plain.stories.jsx', "import { Plain } from './Plain.jsx';\nexport default { component: Plain };\nexport const Default = () => <Plain title=\"Elsewhere\" />;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Picks', 'Plain'], { locate: locate(dir), chromePath: CHROME, max: 6 });
+  assert.equal(r.markup?.Picks, '<fieldset class="bc-picks"><legend>Pick one</legend><label><input type="radio">Atlas</label></fieldset>', JSON.stringify(r.failed ?? r.why));
+  assert.match(r.cases.Picks.find((c) => c.props.wide)?.markup ?? '', /bc-picks--wide.*Atlas/, 'in each of its cases, with the case\'s own props');
+  assert.match(r.markup.Plain, /<h3>Plain<\/h3><\/section>/, 'a story that puts nothing in it changes nothing');
+});
