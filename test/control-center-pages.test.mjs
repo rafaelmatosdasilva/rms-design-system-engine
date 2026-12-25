@@ -42,7 +42,10 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const html = readFileSync(page, 'utf8'), end = html.lastIndexOf('</body>');   // the last one: the page's code writes the word too
   writeFileSync(planted, `${html.slice(0, end)}<script>addEventListener('hashchange', function () { var id = location.hash.slice(1).split(/[/?]/)[0]; if (id === 'tokens' || id === 'rules') console.error('planted on ' + id); });</script>${html.slice(end)}`);
   const shape = (x) => x.pages.map((p) => [p.page, p.findings.map((f) => faultLine(f))]);
-  const one = await checkPages(planted, { tabs: 1, themes: [] }), three = await checkPages(planted, { tabs: 3, themes: [] });
+  // Every page was read above. Some of them say whether the windows agree: the two planted, a few more, two components'.
+  const all = r.pages.map((p) => p.page), few = [...new Set(['rules', 'tokens', ...all.slice(0, 4), ...all.filter((id) => id.startsWith('c-')).slice(0, 2)])];
+  assert.ok(few.filter((id) => id.startsWith('c-')).length === 2 && few.length >= 6, few.join(', '));
+  const one = await checkPages(planted, { tabs: 1, themes: [], pages: few }), three = await checkPages(planted, { tabs: 3, themes: [], pages: few });
   assert.ok(!one.why && !three.why, one.why ?? three.why);
   assert.deepEqual(shape(one).filter(([, f]) => f.length), [['rules', ['the page reported an error: planted on rules']], ['tokens', ['the page reported an error: planted on tokens']]], 'one window finds each page\'s own error');
   assert.deepEqual(shape(three), shape(one), 'three windows find what one does, said in the same order');
@@ -68,39 +71,43 @@ test('every page of the engine\'s own control center draws clean at each width, 
   let asked = 0;
   const cutAt = await checkPages(page, { tabs: 1, ended: () => ++asked > 2 });
   assert.equal(cutAt.pages.length, 1, 'the first page, whole');
-  assert.equal(cutAt.pages[0].page, one.pages[0].page);
-  assert.deepEqual(cutAt.pages[0].findings, one.pages[0].findings, 'read as it is with all the time');
-  assert.equal(cutAt.unread[0], one.pages[1].page, 'the page cut is left for the next build');
+  assert.equal(cutAt.pages[0].page, r.pages[0].page);
+  assert.deepEqual(cutAt.pages[0].findings, r.pages[0].findings, 'read as it is with all the time');
+  assert.equal(cutAt.unread[0], r.pages[1].page, 'the page cut is left for the next build');
   // What is left is named as the menu names it, and two links may lead to one page: every page but the first is among
   // them, the one cut first, in the menu's order.
-  for (const p of one.pages.slice(1)) assert.ok(cutAt.unread.includes(p.page), `${p.page} is left for the next build`);
-  assert.ok(!cutAt.unread.includes(one.pages[0].page), 'the page read is not left');
-  assert.equal(cutAt.unread.find((id) => one.pages.some((p) => p.page === id)), one.pages[1].page, 'the page cut comes first');
+  for (const p of r.pages.slice(1)) assert.ok(cutAt.unread.includes(p.page), `${p.page} is left for the next build`);
+  assert.ok(!cutAt.unread.includes(r.pages[0].page), 'the page read is not left');
+  assert.equal(cutAt.unread.find((id) => r.pages.some((p) => p.page === id)), r.pages[1].page, 'the page cut comes first');
   assert.deepEqual(cutAt.unread, late.unread.filter((id) => cutAt.unread.includes(id)), 'in the order they are read');
   assert.ok(asked <= 3 + cutAt.unread.length, `no width or scheme read once out of time (${asked} looks at the time)`);
   // An answer a busy machine never gave loses no page already read. The first page is begun again, and read whole even
   // when the time ran out meanwhile. A later one is left for the next build, and the pages after it are read.
   const lose = (from, times) => (send) => { let n = 0; return (method, ...rest) => method === 'Emulation.setDeviceMetricsOverride' && ++n >= from && n < from + times ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, ...rest); };
+  // A few pages say it as well as all of them, a component's the last: read whole twice more, the site took this test past
+  // its fifteen minutes on a busy runner (25 December 2026).
+  const several = [...r.pages.slice(0, 3), r.pages.at(-1)].map((p) => p.page);
+  assert.ok(several.at(-1).startsWith('c-'), several.join(', '));
   let sized = 0;
-  await checkPages(page, { tabs: 1, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sized++; return send(method, ...rest); } });
+  await checkPages(page, { tabs: 1, themes: [], pages: several, sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sized++; return send(method, ...rest); } });
   let looks = 0;
   const [begun, back, gone] = await Promise.all([   // the first size is the planted page's, the second the first page's
     checkPages(page, { tabs: 1, sends: lose(2, 1), ended: () => ++looks > 1 }),
-    checkPages(page, { tabs: 1, themes: [], sends: lose(sized - 5, 1) }),   // the last four sizes are its scrolled reading's, two widths light and dark
+    checkPages(page, { tabs: 1, themes: [], pages: several, sends: lose(sized - 5, 1) }),   // the last four sizes are its scrolled reading's, two widths light and dark
     checkPages(page, { tabs: 1, sends: lose(2, 1e9) })]);
-  assert.deepEqual(begun.pages, [{ page: one.pages[0].page, findings: one.pages[0].findings }], 'the first page, begun again');
+  assert.deepEqual(begun.pages, [{ page: r.pages[0].page, findings: r.pages[0].findings }], 'the first page, begun again');
   assert.ok(!back.why, back.why);
   assert.equal(back.unread.length, 1, `one page left: ${back.unread.join(', ')}`);
-  assert.deepEqual(back.pages.map((p) => p.page), one.pages.map((p) => p.page).filter((id) => id !== back.unread[0]), 'every other page is read');
-  assert.ok(!gone.why && !gone.pages.length && gone.unread.length >= one.pages.length, 'a browser that never answers reads nothing, and the step still ends');
+  assert.deepEqual([...back.pages.map((p) => p.page), ...back.unread], several, 'the last page is left, and every other page is read');
+  assert.ok(!gone.why && !gone.pages.length && gone.unread.length >= r.pages.length, 'a browser that never answers reads nothing, and the step still ends');
   // Lost in the reading of a page scrolled, only that reading goes, and it is said; lost in another theme, the page is
   // said as not read in that theme. The page itself is read either way.
-  let few = 0;
+  let sizes = 0;
   const some = { tabs: 1, pages: ['status'], schemes: ['light'] };
-  await checkPages(page, { ...some, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') few++; return send(method, ...rest); } });
+  await checkPages(page, { ...some, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sizes++; return send(method, ...rest); } });
   const [still, theme] = await Promise.all([
-    checkPages(page, { ...some, themes: [], sends: lose(few, 1) }),
-    checkPages(page, { ...some, sends: lose(few + 1, 1) })]);
+    checkPages(page, { ...some, themes: [], sends: lose(sizes, 1) }),
+    checkPages(page, { ...some, sends: lose(sizes + 1, 1) })]);
   assert.deepEqual([still.why, still.pages.length, still.unread, still.slow], [undefined, 1, [], ['status']]);
   assert.match((await pageFaultLines(still)).join('\n'), /Too slow to answer, so not read for what is see-through or has no value: #status\./);
   assert.deepEqual([theme.why, theme.pages.length, theme.unread, theme.themes], [undefined, 1, [], { read: [], left: [{ theme: 'dune', pages: 1 }] }]);
