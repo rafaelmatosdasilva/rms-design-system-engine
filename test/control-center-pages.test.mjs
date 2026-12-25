@@ -63,6 +63,21 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.equal(cutAt.unread.find((id) => one.pages.some((p) => p.page === id)), one.pages[1].page, 'the page cut comes first');
   assert.deepEqual(cutAt.unread, late.unread.filter((id) => cutAt.unread.includes(id)), 'in the order they are read');
   assert.ok(asked <= 3 + cutAt.unread.length, `no width or scheme read once out of time (${asked} looks at the time)`);
+  // An answer a busy machine never gave loses no page already read. The first page is begun again, and read whole even
+  // when the time ran out meanwhile. A later one is left for the next build, and the pages after it are read.
+  const lose = (from, times) => (send) => { let n = 0; return (method, ...rest) => method === 'Emulation.setDeviceMetricsOverride' && ++n >= from && n < from + times ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, ...rest); };
+  let sized = 0;
+  await checkPages(page, { tabs: 1, sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sized++; return send(method, ...rest); } });
+  let looks = 0;
+  const [begun, back, gone] = await Promise.all([   // the first size is the planted page's, the second the first page's
+    checkPages(page, { tabs: 1, sends: lose(2, 1), ended: () => ++looks > 1 }),
+    checkPages(page, { tabs: 1, sends: lose(sized - 1, 1) }),
+    checkPages(page, { tabs: 1, sends: lose(2, 1e9) })]);
+  assert.deepEqual(begun.pages, [{ page: one.pages[0].page, findings: one.pages[0].findings }], 'the first page, begun again');
+  assert.ok(!back.why, back.why);
+  assert.equal(back.unread.length, 1, `one page left: ${back.unread.join(', ')}`);
+  assert.deepEqual(back.pages.map((p) => p.page), one.pages.map((p) => p.page).filter((id) => id !== back.unread[0]), 'every other page is read');
+  assert.ok(!gone.why && !gone.pages.length && gone.unread.length >= one.pages.length, 'a browser that never answers reads nothing, and the step still ends');
   // A library too large for one build: the next starts with the component page read longest ago, so over a few
   // builds every page is read, and the line says since when.
   const comps = late.unread.filter((id) => id.startsWith('c-'));
