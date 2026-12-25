@@ -43,6 +43,13 @@ test('each drawing names the stylesheet it shares, and the page draws it with it
     await waitForTrue(send, sessionId, `!!document.querySelector('acme-shelf')?.shadowRoot && ${chips}.every((c) => c.shadowRoot)`);
     const { result } = await send('Runtime.evaluate', { expression: `JSON.stringify(${chips}.map((c) => getComputedStyle(c.shadowRoot.querySelector('p')).color))`, returnByValue: true }, sessionId);
     assert.deepEqual(JSON.parse(result.value), ['rgb(1, 2, 3)', 'rgb(1, 2, 3)']);
+    // One whose own style fixes it to the window: the stage reads where it sits as soon as it is put there.
+    const fixed = '<acme-tray><template shadowrootmode="open"><style>:host { position: fixed; inset: 0; }</style><slot></slot></template>Books</acme-tray>';
+    const read = async (attach) => (await send('Runtime.evaluate', { expression: `(() => { const at = document.getElementById('at'); at.innerHTML = ${JSON.stringify(fixed)}; ${attach ? 'attachShadows(at);' : ''} return getComputedStyle(at.firstElementChild).position; })()`, returnByValue: true }, sessionId)).result.value;
+    assert.equal(await read(false), 'static');
+    assert.equal(await read(true), 'fixed');
+    const stage = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '33-a-component-the-build-went-through-with.js'), 'utf8');
+    assert.ok(stage.indexOf('attachShadows(preview)') > 0 && stage.indexOf('attachShadows(preview)') < stage.indexOf("ecs.position === 'fixed'"), 'before it is asked');
     close();
   } finally { kill(); }
 });

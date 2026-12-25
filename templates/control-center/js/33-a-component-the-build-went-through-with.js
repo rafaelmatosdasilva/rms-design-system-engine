@@ -2396,6 +2396,7 @@ var pgSelN = 0;
       preview.innerHTML = '';
       var drawn = drawFor(c, state), e = baseElement(c, drawn.markup);
       preview.appendChild(e);
+      attachShadows(preview);   // its own styles now, not a moment later: what follows reads where it sits (a dialog fixed to the window)
       sayMix(!!drawn.added);
       // A component that takes its width from where it is placed (a divider line) draws nothing in a centred stage:
       // it gets the stage's width, as it would in a product's row.

@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
+import { scanned } from '../lib/react-stories.mjs';
 import { codeComponents } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -200,16 +201,21 @@ export class AcmeTile extends LitElement {
   render() { return html\`<b>\${this.heading}</b><slot></slot>\`; }
 }
 `);
+  // A package only the story asks for, built on Lit too.
+  mkdirSync(join(dir, 'src', 'node_modules', 'acme-rows'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'node_modules', 'acme-rows', 'package.json'), JSON.stringify({ name: 'acme-rows', version: '1.0.0', type: 'module', main: 'index.js' }));
+  writeFileSync(join(dir, 'src', 'node_modules', 'acme-rows', 'index.js'), "import { html } from 'lit';\nimport { directive, Directive } from 'lit/directive.js';\nconst say = directive(class extends Directive { render(x) { return x; } });\nexport const row = (x) => html`<acme-tile>${say(x)}</acme-tile>`;\n");
   // Its prefix filled in, an addon that is not installed, and an option the case has to say itself.
   writeFileSync(join(at, 'shelf.stories.ts'), `import { html } from 'lit';
 import { action } from 'storybook/actions';
+import { row } from 'acme-rows';
 import styles from './gone.scss?lit';
 import './shelf';
 import './tile';
 const prefix = 'acme';
 export default { title: 'Shelf', args: { value: 'two' } };
 export const Default = { args: { first: 1 }, argTypes: { first: { mapping: { 1: 'One' } } }, render: ({ first, value }) => html\`<style>\${styles}</style>
-  <acme-shelf class="mine" flush value="\${value}" @change=\${action('change')}><acme-tile .heading=\${first}>first</acme-tile><acme-tile>second</acme-tile></acme-shelf>\` };
+  <acme-shelf class="mine" flush value="\${value}" @change=\${action('change')}><acme-tile .heading=\${first}>first</acme-tile>\${row('second')}</acme-shelf>\` };
 `);
   writeFileSync(join(dir, 'src', 'components', 'acme-button.stories.ts'), `import { html } from 'lit';
 import './acme-button';
@@ -227,4 +233,11 @@ export const Default = { render: () => html\`<acme-button>Send</acme-button>\` }
   assert.ok(r.cases['acme-shelf'].some((c) => /^<acme-shelf[^>]* flush/.test(c.markup) && /second/.test(c.markup)), 'and each case has the parts');
   assert.deepEqual(r.given['acme-shelf'][r.cases['acme-shelf'][0].label].left, ['children'], 'so the code beside it says there is more');
   assert.match(r.markup['acme-button'], />Acme Button<\/acme-button>$/);
+});
+
+test("the build reads the components' and their stories' files before the page asks for any", () => {
+  // In a large system a package found while a story loaded had every package built again under it, and the story was
+  // refused: a dialog came out empty. A small project does not show it, so what the build is told is read here.
+  assert.deepEqual(scanned(['/src/a/shelf.stories.ts', '/src/a/shelf.stories.ts', '/src/(b)/tile.ts']), ['src/a/shelf.stories.ts', 'src/\\(b\\)/tile.ts'], 'from the root, each once, never as a pattern');
+  for (const f of ['lit-harness.mjs', 'react-harness.mjs']) assert.match(readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8'), /optimizeDeps: \{[^\n]*entries: scanned\([^\n]*(?:stories|story)/, f);
 });
