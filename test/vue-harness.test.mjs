@@ -395,6 +395,7 @@ test('a text the code compares with words takes those words; a part never loads 
   const { comparedWords, variantsFromCode } = await import('../lib/component-harness.mjs');
   const text = "<script setup>\nconst props = defineProps({ view: String })\nswitch (props.view) { case 'week': a(); break; case 'month': b() }\nif (props.view === 'day') c()\n</script>";
   assert.deepEqual(comparedWords(text, 'view'), ['day', 'week', 'month']);
+  assert.deepEqual(comparedWords("if (typeof gap === 'string') x(gap); if (typeof props.gap !== 'number') y()", 'gap'), [], 'a type is no value to draw');
   assert.deepEqual(variantsFromCode(textComponentApi('Planner.vue', text), text).map((c) => c.label), ['default', 'view=week', 'view=month'], 'never view="View", which it would refuse');
   const { asyncChoices } = await import('../lib/vue-harness.mjs');
   const dir = tempDir('vue-own-');
