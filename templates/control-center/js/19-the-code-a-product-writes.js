@@ -32,6 +32,8 @@
     props.forEach(function (p) {
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
+      // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
+      if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
       // Every prop the Playground sets, at its value now, the defaults too: the code draws what the preview shows.
       if (p.type === 'BOOLEAN') {
         // An Angular input takes the value written as it is: a bare name gives it an empty string, which is not true.
@@ -43,8 +45,9 @@
         attrs.push(name + '="' + attrText(v) + '"');
       }
     });
+    var left = (c.codeLeft || []).filter(function (n) { return n !== 'children'; });
     (api.props || []).forEach(function (q) {
-      if (q.required && !attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(q.name); })) attrs.push(syn === 'html' || syn === 'vue' ? q.name + '="…"' : bind(q.name, '…'));
+      if ((q.required || left.indexOf(q.name) >= 0) && !attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(q.name); })) attrs.push(syn === 'html' || syn === 'vue' ? q.name + '="…"' : bind(q.name, '…'));
     });
     // Each list it was drawn with (a bar's tabs), written as the code takes it.
     Object.keys(c.codeLists || {}).forEach(function (k) {
@@ -54,7 +57,9 @@
         if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(function (f) { return f + ': ' + lit(v[f]); }).join(', ') + ' }';
         return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : String(v);
       };
-      attrs.push(bind(k, lit(c.codeLists[k])));
+      var v = c.codeLists[k];
+      if (v === '') return;
+      attrs.push(typeof v === 'string' && syn !== 'lit' ? k + '="' + attrText(v) + '"' : bind(k, lit(v)));
     });
     // An icon the code names by a word, and what is put in each slot, as this framework takes it.
     var inside = [];
@@ -72,6 +77,7 @@
     });
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
     if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
+    else if (!inside.length && (c.codeLeft || []).indexOf('children') >= 0 && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     attrs = attrs.filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';
     var open = '<' + api.tag + (one.length > 60 ? '\n  ' + attrs.join('\n  ') + '\n' : one);

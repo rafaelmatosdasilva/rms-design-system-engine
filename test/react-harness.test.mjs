@@ -269,7 +269,10 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
   put('Shelf.stories.js', "import React from 'react';\nimport { action } from 'storybook/actions';\nimport docs from './Shelf.mdx';\nimport { Shelf } from './Shelf.jsx';\nexport default { component: Shelf, parameters: { docs: { page: docs } } };\nexport const Default = (args) => <div className=\"frame\"><Shelf {...args} onPick={action('pick')}><li>Atlas</li></Shelf></div>;\n");
   put('Tray.jsx', 'export function Tray({ children }) { return <div className="bc-tray">{children}</div>; }');
   put('Tray.stories.js', "import { Tray } from './Tray.jsx';\nexport default { component: Tray };\nexport const Default = () => { throw new Error('needs a server'); };\n");
-  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray'], { locate: locate(dir) });
+  // A story whose knobs are its own: it looks the icon up by name, and the component is given the icon itself.
+  put('Bell.jsx', 'export function Bell({ icon: Icon, tone }) { return Icon ? <div className="bc-bell"><b>{tone}</b><Icon /></div> : <div className="bc-bell"><button type="button"><svg /></button></div>; }');
+  put('Bell.stories.js', "import { Bell } from './Bell.jsx';\nconst icons = { Star: () => <i>star</i> };\nexport default { component: Bell, args: { icon: 'Star', loud: true } };\nexport const Default = ({ icon, loud }) => <Bell icon={icons[icon]} tone={loud ? 'loud' : 'soft'} />;\n");
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell'], { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
   try {
@@ -279,6 +282,9 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
     const box = async (n) => (await send('Runtime.evaluate', { expression: `document.querySelector('[data-dse-component="${n}"] [data-dse-case]').innerHTML`, returnByValue: true }, sessionId)).result?.value;
     assert.match(await box('Shelf'), /^<ul class="bc-shelf[^>]*><li>Atlas<\/li><\/ul>$/, 'with what its story puts in it, and without the frame round it');
     assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
+    assert.match(await box('Bell'), /loud<\/b><i>star/, 'drawn by its story');
+    const given = (await send('Runtime.evaluate', { expression: 'JSON.stringify(Object.values(window.__dseGiven.Bell)[0])', returnByValue: true }, sessionId)).result?.value;
+    assert.deepEqual(JSON.parse(given), { props: { tone: 'loud' }, left: ['icon'] }, "what the component got, never the story's own knobs");
   } finally { browser.kill(); await h.close?.(); }
 });
 

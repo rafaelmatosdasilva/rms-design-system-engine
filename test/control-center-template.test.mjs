@@ -1179,6 +1179,11 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   assert.equal(callCode({ api: api('jsx') }, props, { Size: 'md', Disabled: false, Label: 'Save' }), '<Button size="md" disabled={false} label="Save" icon={…} />', 'the code draws what the preview shows, defaults included; a required prop never left out');
   assert.equal(callCode({ api: api('vue') }, [{ label: 'On', prop: 'on', type: 'BOOLEAN', default: true }], { On: false }), '<Button :on="false" label="…" icon="…" />');
   assert.equal(callCode({ api: { tag: 'ds-tag', syntax: 'html', props: [] } }, [{ label: 'Tone', prop: 'tone', type: 'VARIANT', default: 'a' }], { Tone: 'b' }), '<ds-tag tone="b"></ds-tag>');
+  // A prop written as the code spells it, and a name only Figma has, that no tag can hold, left out.
+  const one = { tag: 'Tile', syntax: 'jsx', props: [{ name: 'isOpen' }, { name: 'renderIcon' }] };
+  assert.equal(callCode({ api: one }, [{ label: 'Is open', prop: 'Is open', type: 'BOOLEAN' }, { label: 'Show shelf', prop: 'Show shelf', type: 'BOOLEAN' }], { 'Is open': true, 'Show shelf': true }), '<Tile isOpen />');
+  // Words are written as words, an empty one not at all, and what is no data (an icon, an element) is left to the product.
+  assert.equal(callCode({ api: one, codeLists: { id: 'Tile', className: '' }, codeLeft: ['renderIcon', 'children'] }, [], {}), '<Tile renderIcon={…} id="Tile">{…}</Tile>');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {
