@@ -1700,8 +1700,10 @@ test('in the browser: with a width chosen, a link to another component opens it'
     await new Promise((r) => setTimeout(r, 300));
     await run(`(() => { const h = location.hash.replace(/([?&])width=[^&]*&?/, '$1').replace(/[?&]$/, ''); location.hash = h + (h.includes('?') ? '&' : '?') + 'width=desktop'; })()`); await new Promise((r) => setTimeout(r, 300));
     await run(`document.querySelector('.cc-nav a[href="#c-button"]').click()`);
-    await new Promise((r) => setTimeout(r, 500));
-    assert.equal(await run(`[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`), 'c-button', errors.join('\n'));
+    // The component's own part is a file read on the click, and the page says it is loading until then: waited for, not timed.
+    const shown = `[...document.querySelectorAll('main > section')].filter((s) => !s.hidden).map((s) => s.id).join()`;
+    await waitForTrue(send, sessionId, `${shown} === 'c-button' && !!document.querySelector('#c-button .pg-frame iframe')?.contentDocument?.querySelector('.pg-frame-stage')`, { attempts: 400, intervalMs: 50, tolerateErrors: true });
+    assert.equal(await run(shown), 'c-button', errors.join('\n'));
     assert.match(await run(`location.hash`), /^#c-button(\?width=desktop)?$/, 'no test text leaks into the address');
     assert.equal(await run(`!!document.querySelector('#c-button .pg-frame iframe') && document.querySelector('#c-button .pg-frame iframe').contentDocument.querySelector('.pg-frame-stage') !== null`), true, 'drawn at the width chosen');
     // The accessibility check's part of the measuring page draws only the components it names.
