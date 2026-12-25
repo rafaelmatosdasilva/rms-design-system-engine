@@ -31,6 +31,18 @@ test('every check finds its own planted fault', { skip, timeout: 120000 }, async
   });
 });
 
+test('a row that sticks to the top is no bar at the bottom, wherever it stands; one fixed there is', { skip, timeout: 120000 }, async () => {
+  const rows = (n) => Array.from({ length: n }, (_, i) => `<p class="row">Row ${i}</p>`).join('');
+  // A filter row that sticks to the top, standing at the window's bottom edge with rows under it: nothing holds it there.
+  const top = `<style>html,body{margin:0;height:100vh;overflow:hidden}.head{position:sticky;top:0;height:40px;background:#fff}.row{height:60px;margin:0}</style><div style="height:560px"></div><div class="head">Filters</div>${rows(6)}`;
+  await withPage(top, async (send, sessionId) => assert.deepEqual((await readScroll(send, sessionId)).filter((f) => f.kind === 'endhidden'), []));
+  const fixed = `<style>body{margin:0}.bar{position:fixed;left:0;right:0;bottom:0;height:80px;background:#fff}.row{height:60px;margin:0}</style>${rows(30)}<div class="bar">Bar</div>`;
+  await withPage(fixed, async (send, sessionId) => {
+    const end = (await readScroll(send, sessionId)).filter((f) => f.kind === 'endhidden');
+    assert.deepEqual(end.map((f) => [f.bar, f.text]), [['.bar', 'Row 29']]);
+  });
+});
+
 test('the planted page names each fault where it is', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], errors: ['TypeError: x is undefined'] });

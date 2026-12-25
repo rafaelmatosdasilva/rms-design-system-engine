@@ -422,6 +422,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 - What a component and each of its props is for in your code's own words, where no guidance is written yet, said as a description and never as guidance.
 - Offers up to four questions while you type, made from what is recorded about the component you name, so each one has an answer.
 - When it is not certain, it says so and shows the two to four nearest facts it holds, each with the component it is about, instead of one answer that may be wrong.
+- Where nothing approved is written about a component, an answer that speaks of something else than what was asked is shown as the nearest it has, never as the answer.
+- What changed since the last check: what is new, what is no longer found and what changed, for the whole system or one component, with the components changed meanwhile.
 - Offers components with their picture when several could fit a need, so the right one is seen at once.
 - Says no when a written rule settles it, with the rule under it.
 - Keeps the component of the question before, so "which tokens does it use?" needs no name, and on a component's own page the empty search already offers its questions.
@@ -430,7 +432,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Learns your team's words for a component: list them once, and "wobbler" finds the component you call that. See [Your team's words](setup.md#your-teams-words-for-a-component).
 - Remembers the suggestion you picked and answers the same question with it next time, in your browser only. One click undoes it.
 - Tests itself: `--ask --check` asks it questions made from your own data and lists the ones it gets wrong.
-- Gives the same answers in a terminal, with `--ask "<question>"`, and to an agent, with the MCP server's `ask` tool, both read from the control center already built.
+- Gives the same answers in a terminal, with `--ask "<question>"` or the question alone, and to an agent, with the MCP server's `ask` tool, both read from the control center already built.
 - Offers up to two other questions beside an answer that chooses a component, so the right one is a click away when the first is not what you meant.
 - How the engine works and how to do something with it, from the engine's docs as they were when the page was built, each answer linking to where the docs say it.
 - Counts and rankings as the page shows them: how many components, tokens and icons there are, and which checks fire most, drawn with the page's own bars.
