@@ -328,7 +328,7 @@ test('components: every answer fits the Figma tool, each component is checked ag
   a.z = a.z.slice(0, 100) + (a.z[100] === 'A' ? 'B' : 'A') + a.z.slice(101); save(dir, one, a);
   const again = readComponents(dir);
   assert.match(again.bad[0], new RegExp(`^${one.replace('.', '\\.')}: its checksum does not match`));
-  assert.deepEqual(again.todo, Object.keys(json(dir, one).sums).filter((id) => again.entries.some((e) => e.id === id)));
+  assert.deepEqual([...again.todo].sort(), Object.keys(json(dir, one).sums).filter((id) => again.entries.some((e) => e.id === id)).sort());
   // An answer the saving wrapped in lines still reads.
   save(dir, one, { ...kept, z: kept.z.replace(/.{76}/g, '$&\n') });
   assert.deepEqual(readComponents(dir).bad, []);
@@ -346,8 +346,8 @@ test('components: the import writes the five files, keeps what the capture does 
   writeFileSync(join(root, 'src/figma-component-props.snapshot.json'), JSON.stringify({ _note: 'props', button1: { properties: {}, figmaDocs: 'kept' }, removedOne: { properties: {} } }));
   writeFileSync(join(root, 'component-values.snapshot.json'), JSON.stringify({ _note: 'values', button1: { nums: [1], colors: [] }, removedOne: { nums: [2], colors: [] } }));
   writeFileSync(join(root, 'component-state-bindings.json'), JSON.stringify({ removedOne: { 'State=Default': { props: {}, bindings: [] } } }));
-  const sums = componentsCall(join(root, 'cap'), 'sums', { cfg });
-  save(dir, sums.save, await runIn(f)(sums.script));
+  // The checksums alone, as a refresh asks them.
+  save(dir, 'components-sums.json', await runIn(f)(componentsScript('sums')));
   let r = await importComponents(root, cfg, { dir });
   assert.equal(r.ok, false);
   assert.equal(r.todo.length, 34);
@@ -488,7 +488,7 @@ test('components: the resting variant is the State axis\'s first value no person
 test('components: kept by component id, so a component added mid-capture shifts no other; a refresh reads only what changed', async () => {
   const f = makeFile(), root = project(), dir = join(root, 'cap');
   // The checksums in pages of one component each (as when Figma is slow): every page continues where the last stopped.
-  for (let first = true; ; first = false) { const call = componentsCall(dir, 'sums', { cfg, fresh: first, time: 0 }), a = await runIn(f)(call.script); save(dir, call.save, a); if (a.after == null) break; }
+  for (let a = null, n = 0; !a || a.after != null; n++) { a = await runIn(f)(componentsScript('sums', { time: 0, pass: a?.pass ?? null, after: a?.after ?? null })); save(dir, n ? `components-sums-${n}.json` : 'components-sums.json', a); }
   const c = readComponents(dir);
   assert.equal(c.pages, 34);
   assert.equal(c.entries.length, 34);
@@ -536,7 +536,20 @@ test('components: the commands write each script and import the answers saved', 
   const whole = realpathSync(out).replace(/\\/g, '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   assert.match(r.stdout, new RegExp(`NEXT: run it unchanged with the Figma tool \\(use_figma\\) on the design system's file, save its answer as it came to ${whole}/components-sums\\.json, then run rms-design-system-engine --capture-import: it names each chunk to read\\.$`, 'm'));
   const f = makeFile(4), run = runIn(f);
-  save(out, 'components-sums.json', await run(readFileSync(join(out, 'components-sums.js'), 'utf8')));
+  // The first answer holds the checksums and what the components hold: a small file is read in that one.
+  const first = await run(readFileSync(join(out, 'components-sums.js'), 'utf8'));
+  assert.ok(Buffer.byteLength(JSON.stringify(first)) <= ANSWER);
+  const small = project(), at = join(small, 'cap');
+  save(at, 'components-sums.json', first);
+  assert.equal((await importComponents(small, cfg, { dir: at })).ok, true, 'one answer, every component');
+  // The one component a call could not finish, read without its layer tree or left out by name.
+  for (const [which, n] of [['light', 1], ['skip', 2]]) {
+    r = cli('--capture-script', 'components', which);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(readFileSync(join(out, 'components-sums.js'), 'utf8'), new RegExp(`const LEVEL=${n},`));
+  }
+  // The checksums alone, as a refresh asks them.
+  save(out, 'components-sums.json', await run(componentsScript('sums')));
   r = cli('--capture-import');
   assert.equal(r.status, 1);
   assert.match(r.stdout, /8 of 8 components still to read\./);
@@ -758,7 +771,7 @@ test('components: a call through figma-cli reads for less than Safe Mode stops i
     const f = makeFile(), root = project(), dir = join(root, 'cap'), times = [];
     const r = await captureWithFigmaCli(root, cfg, { run: async (code) => { times.push(timeOf(code)); return JSON.stringify(await runIn(f)(code)); }, dir, kind: 'components', via });
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.ok(times.length >= 2, `${via}: the checksums and a read`);
+    assert.ok(times.length >= (via === 'figma-cli' ? 1 : 2), `${via}: a read, the checksums before it where they are apart`);
     assert.deepEqual([...new Set(times)], [want], `${via}: every call reads for ${want} ms`);
   }
 });
@@ -812,7 +825,51 @@ test('components: a call stopped for time is asked again with half the time, and
   let n = 0;
   await assert.rejects(captureWithFigmaCli(project(), cfg, { run: async () => { n++; throw new Error('figma-cli eval did not finish, once: Plugin execution timeout (25s)'); }, dir: join(project(), 'cap'), kind: 'components' }),
     /Plugin execution timeout/);
-  assert.equal(n, 5, '10 s, 5 s, 2.5 s, 1.25 s and 1 s, then it stops');
+  assert.equal(n, 7, '10 s, 5 s, 2.5 s, 1.25 s and 1 s, then that component lighter, then left out, then it stops');
+});
+
+// The owner's rule: a read of Figma never gives up. A component no call can finish is read lighter, then left out by
+// name with what was saved of it kept, and every other component is read whole.
+test('components: a component no call can finish is read lighter or left out by name, and every other is read whole', async () => {
+  const pageOf = (code) => /AFTER=("[^"]*"|null)/.exec(code)[1], levelOf = (code) => Number(/const LEVEL=(\d)/.exec(code)[1]);
+  for (const via of ['figma-cli', 'Figma Console MCP']) for (const [finishesAt, left] of [[1, /skeleton: it takes longer/], [2, /structure: it takes longer/]]) {
+    const f = makeFile(), root = project(), dir = join(root, 'cap');
+    let calls = 0, stuck = null;
+    const run = async (code) => {
+      calls++;
+      if (calls === 1) return JSON.stringify(await runIn(f)(code.replace(/TIME=\d+/, 'TIME=0')));   // one component, then the heavy one
+      stuck ??= pageOf(code);
+      if (pageOf(code) === stuck && levelOf(code) < finishesAt) throw new Error('figma-cli eval did not finish, once: spawnSync figma-cli ETIMEDOUT');
+      return JSON.stringify(await runIn(f)(code));
+    };
+    const r = await captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', via });
+    assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+    assert.equal(new Set(r.errors.map((e) => e.name)).size, 1, 'one component, no other');
+    assert.match(importLines(r, 'cap').join('\n'), left);
+    const held = Object.keys(json(root, 'src/figma-structure.snapshot.json').components);
+    assert.equal(held.includes(r.errors[0].name), finishesAt === 1);
+    assert.ok(held.length >= 30, `${held.length} components read`);
+  }
+});
+
+// A first read through figma-cli reads each component once: the same snapshots as the checksums and reads apart.
+test('components: read whole through figma-cli, the snapshots are the ones the parted read gives, in fewer calls', async () => {
+  const out = [];
+  for (const via of ['figma-cli', 'Figma Console MCP']) {
+    const root = project(), calls = [], f = makeFile();
+    const r = await captureWithFigmaCli(root, cfg, { run: async (code) => { calls.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f)(code)); }, dir: join(root, 'cap'), kind: 'components', via });
+    assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+    out.push({ calls, components: json(root, 'src/figma-structure.snapshot.json').components });
+  }
+  // The checksums, then the reads apart, as a refresh asks them.
+  const root = project(), dir = join(root, 'cap'), run = runIn(makeFile());
+  save(dir, 'components-sums.json', await run(componentsScript('sums')));
+  await readAll(dir, run);
+  assert.equal((await importComponents(root, cfg, { dir })).ok, true);
+  assert.deepEqual(out[0].components, json(root, 'src/figma-structure.snapshot.json').components);
+  assert.deepEqual(out[0].components, out[1].components);
+  assert.deepEqual([...new Set(out[0].calls)], ['both']);
+  assert.ok(out[0].calls.length < out[1].calls.length);
 });
 
 // On a large file figma-cli's snapshot can run past the 25 s Safe Mode gives a script, and its plugin is then gone for a
@@ -835,13 +892,13 @@ test('components: a large file read in chunks through figma-cli survives the plu
     // An answer figma-cli wrapped in lines of its own: only the answer is kept.
     return `⚠ Daemon error, trying sync path...\n${JSON.stringify(await new AsyncFunction('figma', code)(figma))}\n`;
   };
-  const r = await captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', pause, clock: () => clock });
+  const r = await captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', pause, clock: () => clock, time: 0 });
   assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
   assert.equal(r.counts.components, 60);
   assert.ok(r.counts.chunks >= 4, `${r.counts.chunks} chunks: read a few at a time, never in one go`);
   // While it was gone: 5, 10, 20 and 40 s, each pause longer than the one before, and the fifth call found it back.
   assert.deepEqual(paused, [5000, 10000, 20000, 40000]);
-  assert.equal(calls, readdirSync(dir).length + 4, 'one call for each answer saved, and the four made while the plugin was gone');
+  assert.equal(calls, readdirSync(dir).length / 2 + 4, 'one call for each answer saved (its checksums and what it holds), and the four made while the plugin was gone');
   for (const file of readdirSync(dir)) {
     const text = readFileSync(join(dir, file), 'utf8');
     assert.doesNotMatch(text, /✗|fetch failed|Plugin not connected|Daemon error/, `${file} holds the answer alone`);
@@ -854,14 +911,14 @@ test('components: a plugin that never comes back ends the capture within its bou
   const f = makeFile(), root = project(), dir = join(root, 'cap');
   let clock = 0, calls = 0;
   const run = async (code) => (++calls === 1 ? JSON.stringify(await runIn(f)(code)) : '✗ fetch failed\n');
-  await assert.rejects(captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', pause: async (ms) => { clock += ms; }, clock: () => clock, dropWaitMs: 120000 }),
-    /^Error: figma-cli lost Figma and it did not come back in 120 s \(\d+ tries for the components\): ✗ fetch failed$/);
+  await assert.rejects(captureWithFigmaCli(root, cfg, { run, dir, kind: 'components', pause: async (ms) => { clock += ms; }, clock: () => clock, dropWaitMs: 120000, time: 0 }),
+    /^Error: figma-cli lost Figma and it did not come back in 120 s \(\d+ tries for the components [^:]*\): ✗ fetch failed$/);
   assert.ok(clock >= 120000 && clock < 120000 + 60000, `${clock} ms waited, within the bound`);
   assert.ok(calls <= 8, `${calls} calls: bounded, not one every few seconds`);
-  // The checksums were saved, the read Figma never answered was not: the next capture asks for that read, not for an
-  // error.
-  assert.deepEqual(readdirSync(dir).filter((x) => !x.startsWith('components-sums')), []);
-  const c = readComponents(dir);
-  assert.deepEqual(c.bad, []);
-  assert.equal(c.todo.length, 34);
+  // What the first call read was saved, the one Figma never answered was not: the next capture reads the rest, and no
+  // error is ever taken for an answer.
+  assert.equal(readdirSync(dir).length, 2);
+  assert.deepEqual(readComponents(dir).bad, []);
+  const r = await captureWithFigmaCli(root, cfg, { run: async (code) => JSON.stringify(await runIn(f)(code)), dir, kind: 'components' });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
 });
