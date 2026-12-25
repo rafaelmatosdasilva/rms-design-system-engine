@@ -2,7 +2,11 @@
 // (playground-drawn.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { codeCase, codeCases, literal, drawnLines, drawnLine } from '../lib/playground-drawn.mjs';
+import { READERS, codeCase, codeCases, literal, drawnLines, drawnLine } from '../lib/playground-drawn.mjs';
+import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
+import { budget } from './helpers.mjs';
+
+const CHROME = findChrome({ playwright: true });
 
 test('a literal is read as code writes it, and anything else is refused', () => {
   assert.deepEqual(literal("[{ label: 'It\\'s', selected: true, n: -1.5 }, null]"), [{ label: "It's", selected: true, n: -1.5 }, null]);
@@ -40,4 +44,22 @@ test('what each check read is said, and what it could not', () => {
   assert.match(lines, /1 component as HTML on the page\./);
   assert.match(lines, /the code of 1 component not drawn again: its own build did not draw it\./);
   assert.match(drawnLine({ kind: 'pair-not-as-drawn', control: 'a + b', was: '<b>', now: '<i>' }), /it drew <b>, and the preview has <i>/);
+});
+
+test('two drawings alike but for a size a script measured, a made-up address or a place, read the same, and one of another look does not', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-drawn-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, 'about:blank');
+    const pairs = [
+      ['<div class="shelf" style="--shelf-top: 12px; --shelf-tone: red"><b>One</b></div>', '<div class="shelf" style="--shelf-top: -40.5px; --shelf-tone: red"><b>One</b></div>'],
+      ['<nav><a href="#main">Skip</a></nav>', '<nav><a href="#main-sg12">Skip</a></nav>'],
+      ['<p><i style="position: fixed; left: 4px">Tip</i></p>', '<p><i style="position: fixed; left: 90px">Tip</i></p>'],
+      ['<div style="--shelf-tone: red">One</div>', '<div style="--shelf-tone: blue">One</div>'],
+    ];
+    const expression = `(() => {${READERS}
+      return JSON.stringify(${JSON.stringify(pairs)}.map((two) => new Set(two.map((h) => words(parsed(h)).join(''))).size === 1)); })()`;
+    const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
+    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
+  } finally { browser.kill(); }
 });
