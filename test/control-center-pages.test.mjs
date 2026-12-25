@@ -93,7 +93,7 @@ test('every page of the engine\'s own control center draws clean at each width, 
   let looks = 0;
   const [begun, back, gone] = await Promise.all([   // the first size is the planted page's, the second the first page's
     checkPages(page, { tabs: 1, sends: lose(2, 1), ended: () => ++looks > 1 }),
-    checkPages(page, { tabs: 1, themes: [], pages: several, sends: lose(sized - 5, 1) }),   // the last four sizes are its scrolled reading's, two widths light and dark
+    checkPages(page, { tabs: 1, themes: [], pages: several, sends: lose(sized - 1, 1) }),
     checkPages(page, { tabs: 1, sends: lose(2, 1e9) })]);
   assert.deepEqual(begun.pages, [{ page: r.pages[0].page, findings: r.pages[0].findings }], 'the first page, begun again');
   assert.ok(!back.why, back.why);
@@ -105,8 +105,10 @@ test('every page of the engine\'s own control center draws clean at each width, 
   let sizes = 0;
   const some = { tabs: 1, pages: ['status'], schemes: ['light'] };
   await checkPages(page, { ...some, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sizes++; return send(method, ...rest); } });
+  // The first is the planted page's, the second the page's own.
+  const loseReading = (send) => { let n = 0; return (method, params, ...rest) => method === 'Runtime.evaluate' && /4242/.test(params.expression) && ++n === 2 ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, params, ...rest); };
   const [still, theme] = await Promise.all([
-    checkPages(page, { ...some, themes: [], sends: lose(sizes, 1) }),
+    checkPages(page, { ...some, themes: [], sends: loseReading }),
     checkPages(page, { ...some, sends: lose(sizes + 1, 1) })]);
   assert.deepEqual([still.why, still.pages.length, still.unread, still.slow], [undefined, 1, [], ['status']]);
   assert.match((await pageFaultLines(still)).join('\n'), /Too slow to answer, so not read for what is see-through or has no value: #status\./);
