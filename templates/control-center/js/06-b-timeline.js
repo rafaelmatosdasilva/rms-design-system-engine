@@ -3,13 +3,18 @@
   // two never say a different thing, and it shares its filters.
   // Where a change comes from, said the same in the table, the timeline and the panels: first the source, in the Source
   // filter's own word, then what was done ("Code · Updated"), so what a filter leaves always opens on its word.
-  var LOG_SOURCE = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', decisions: 'Decisions' };
+  var LOG_SOURCE = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', audit: 'Audit', products: 'Products', themes: 'Themes' };
   var LOG_MARKS = {
     figma: '<path d="M8 1.75H5.9a2.08 2.08 0 0 0 0 4.17H8zM8 1.75h2.1a2.08 2.08 0 0 1 0 4.17H8zM8 5.92H5.9a2.08 2.08 0 0 0 0 4.16H8zM8 10.08H5.9A2.08 2.08 0 1 0 8 12.17z"/><circle cx="10.1" cy="8" r="2.08"/>',
     code: '<path d="M5.25 4.25 1.75 8l3.5 3.75M10.75 4.25 14.25 8l-3.5 3.75M9.1 3.25 6.9 12.75"/>',
     intent: '<path d="M8 2 14 5 8 8 2 5z"/><path d="M2 8.2 8 11.2l6-3"/><path d="M2 11.2 8 14.2l6-3"/>',
     contracts: '<rect x="2.5" y="2.25" width="11" height="11.5" rx="1.25"/><path d="M5.75 2.25V1.75h4.5v.5"/><path d="M5.25 6.75h5.5M5.25 9.75h3.25"/>',
-    decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>'
+    decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>',
+    docs: '<path d="M8 4.25C6.5 3 4.5 2.75 2 3v9.5c2.5-.25 4.5 0 6 1.25 1.5-1.25 3.5-1.5 6-1.25V3c-2.5-.25-4.5 0-6 1.25z"/><path d="M8 4.25v9.5"/>',
+    requests: '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>',
+    audit: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.15 1.85 1.85 3.4-3.75"/>',
+    products: '<path d="M2.5 3h11v2.5h-11z"/><path d="M3.25 5.5v7a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-7"/><path d="M6.5 8.25h3"/>',
+    themes: '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z"/>'
   };
   function logMark(k) { return '<svg class="tl-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LOG_MARKS[k] + '</svg>'; }
   function logTag(k) { return '<span class="cc-status tl-pt tl-pt--in tl-pt--' + k + '">' + logMark(k) + '<span class="tl-what">' + esc(LOG_SOURCE[k]) + '</span></span>'; }
@@ -48,7 +53,7 @@
     var it = [], byKey = {}, linked = {}, LINKS = [], tied = {}, ACROSS = [];
     ROWS.forEach(function (x) {
       if (isNaN(Date.parse(x.at))) return;
-      var a = daysAgo(x.at), on = only ? [only] : x.names.length ? x.names : [x.tokens ? 'Tokens' : 'System'];
+      var a = daysAgo(x.at), on = only ? [only] : x.names.concat(x.tokens ? ['Tokens'] : []); if (!on.length) on = ['System'];
       on.forEach(function (c) {
         var k = [c, a, x.chip, x.act, x.key || ''].join('|'), o = byKey[k];
         if (o) { o.l.push(x); return; }

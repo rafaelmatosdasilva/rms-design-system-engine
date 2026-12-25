@@ -7,6 +7,7 @@ How the engine writes each component's contract and gathers the intent layer. Wh
 - [Write component specs](#write-component-specs)
 - [Maintain usage guidelines](#maintain-usage-guidelines)
 - [Record design decisions](#record-design-decisions)
+- [Follow every change in Activity](#follow-every-change-in-activity)
 
 ## Write component specs
 
@@ -505,19 +506,7 @@ Each build of the control center compares the contracts with the ones the last b
 - **A component's contract:** a property, option, state, slot, event or token added or removed, a default changed. A change that breaks a product says so.
 - **A pattern's or a flow's:** a rule added or removed at its level, a component it uses added or removed.
 - **Only real changes.** A build that writes the same contracts again adds nothing, and the first build only records what it read.
-- **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule. A scheduled build names the schedule.
-
-### Values before and after, in Activity
-
-Each build of the control center also keeps the values it read, and Activity lists what moved since the build before, with the value before and the value after:
-
-- **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
-- **A token in the code,** under Code: a CSS variable, followed to the value it comes to in each mode.
-- **A theme,** under the side it is kept on: one added or removed, or each value it changed.
-- **A difference from Figma fixed,** on the component it was on. It is said only when a later full audit, by the same version of the engine and with every check the last one ran, no longer finds it. One you decided to keep is not fixed.
-- **A request built,** and **a change asked for in Figma made as asked,** each on its day.
-
-The first build only records what it read. A build finds these changes and does not make them, so their Author is empty, and the commit beside them says who did. They are kept in `values-history.json`, in the engine's output, for a year of builds.
+- **Done by a person, never the engine.** Where your contracts are kept in a GitLab store (`stores.contracts`, a project and a path in it, your intent layer's repository included), the author GitLab recorded on the store's newest commit there: the person whose run wrote them, named as your intent layer's commits are. Without a store: in a pipeline, whoever pushed or started it; on your computer, the GitLab account whose token the engine reads with (the token needs the `read_user` scope to say whose it is), else your git name (`git config --global user.name`). A scheduled build names the schedule.
 
 ### Options a component never takes together
 
@@ -1031,26 +1020,7 @@ The control center shows them in **Activity**, under Governance, with everything
 - **Every name a check uses is found where the system has it, never guessed.** A component of the system opens its page. A name the component list leaves out opens the page the documentation has for it: by its name ("Drawer Template" for Drawer), or by the code file ds-config.json → componentFiles gives it. A part (toolbar/Search) opens its component. A name the system has only in Figma, or only as tokens, is plain text, saying so when pointed at. Each link is a pill, in the table and on the card alike. A check naming something the system has nowhere can never flag anything, and its card says so.
 - **Shown where it applies, too.** A decision that names one of a component's props or options gets a mark beside it in the Playground, asking in the decision's own words ("Why no Large size?"). One that repeats a rule's words gets "Why this rule?" on its row of the Rules page. One that names a token is said in that token's details panel, under Decisions, in plain words with why and who decided it and an Open decision button, and never on its row of the Tokens list, and only when the decision is about the token itself: an answer on a rule of the intent layer (held as a check, or rewritten) only quotes what the rule names, and a name inside quoted words does not count. Each mark, and that button, opens the decision's card. A replaced decision marks nothing.
 
-The control center shows them in **Activity** (its address is `#history`): of what changed in the code, what changed in Figma, what changed in the intent layer and what was decided, as a table or as a timeline. The table has a row per change, newest first. Its columns are Date (the day and time on one line, the release under them), Source (Code, Figma, Intent layer, Contracts, Decisions), Action (what was done: Updated, Released, Decided), What, Affects and Author, and a row opens its change. Each commit is a row of its own, with the person who made it and, for the code, the release it shipped in. A commit no release held yet is asked about again once a day, so a release tagged later shows. A Source filter shows only one source, an Affects list (with a search) shows only the changes to one component or to the tokens, an Author filter shows one person's, all of them together when chosen, and an issue with several commits shows them alone in a click. Each component's Activity area lists the changes to that component, with the same two views and filters. Ask counts the same sources: asked what changed last, on a component or in the whole system, it gives the newest of them and says where it was made.
-
-- **The timeline** puts the same changes on their dates, a row for each component, one for the tokens and one for the system as a whole. Each tag says its source, then what was done (Figma · Updated, Code · Released v2.5.0), in the colour and with the mark the table uses. Drag it, scroll it sideways or click a date to move in time. Its bar shows more or less time, from days to months, and Today brings it back. By keyboard, the arrow keys move between changes, + and - change the scale and T goes to today.
-- **What led to what** is drawn as an arrow from one change to the next, where the engine knows it: a replaced decision to the one after it, a change to the release it shipped in.
-- **A tag opens its change,** in a side panel: what, why (when it is kept), author and date, then what it came from, what it led to, what it affects and where it is. A row opens everything that ever happened to that component.
-
-- **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
-- **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.
-- **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
-  - **One person:** the commit's author.
-  - **Somebody else brought it in:** the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
-  - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Done by the schedule*.
-  - **An account:** a host's merge button, an app or an access token's bot is said as *a pipeline*, never as if it were a person.
-  - **A read of Figma:** each component's row names the designers who changed that component in Figma, never whoever ran the read or rebuilt the control center. A read only brings the change in.
-    - Figma keeps a version at every save, each with its author, but never says which component a save changed. The engine compares the component across the versions saved since the read before and credits the people whose versions changed it.
-    - When one person saved every version, they are named without any extra read.
-    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), nobody is named: the row says who changed it is not known, and how many people saved the file in that window. Saves Figma makes itself are never counted as a person.
-    - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
-    - When a read brings in changes by different people, each component's row shows its own people.
-  - **A name only**, never an address: the guide is shared with the whole team.
+Activity lists everything else that happened too: see [Follow every change in Activity](#follow-every-change-in-activity).
 
 The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
 
@@ -1131,3 +1101,79 @@ rms-design-system-engine --accept-reason "--border-strong" --by "<who>"
 That writes a decision record in your own decisions folder, in the words you were shown and never retyped, with where it was found, who wrote it and who accepted it. From there it is a decision like any other: agents read it before they change the value, and it shows on the Decisions page and on the component's own.
 
 `gh` and a Figma token are optional, as everywhere else. Without them it reads the git log alone.
+
+## Follow every change in Activity
+
+Activity is the control center's page for everything that changed or was decided, under Governance (its address is `#history`). Each component's Activity area lists the changes to that component, with the same two views and filters.
+
+### Where each change comes from
+
+| Source | What it lists |
+|---|---|
+| Code | Each commit, with its release and the value before and after of every token it moved. A release is said on its own day. |
+| Figma | What each read of Figma changed in a component or a token, comments left in the file, and changes made as asked. |
+| Intent layer | Each change to your team's written pages. |
+| Contracts | Each [contract change](#contract-changes-in-activity) between two builds. |
+| Documentation | The Markdown pages a commit wrote outside the intent layer. |
+| Decisions | What your team decided, and the rules it answered. |
+| Requests | A request made of the system, and the day it was built. |
+| Audit | A check that began to fail or passes again, tasks found, and a difference from Figma fixed. |
+| Products | A product that moved to another version, and the first time it used a component. |
+| Themes | A theme added or removed, and each value it changed. |
+
+- **A commit that wrote pages and code is two rows,** one under Code and one under Documentation or Intent layer. One that only wrote pages is a single row.
+- **A source with nothing recorded has no filter.** It shows once there is something to list.
+
+### How far back it goes
+
+Most of it is read from records that were already there, so the first build shows the past too:
+
+- **From git:** up to 2,000 commits of the system, the last 100 reads of Figma saved in the repository, and the commits of each product kept beside the system on the same computer.
+- **From the audits:** each run kept in `design-system-engine-history.json`, and the day each open task was found.
+- **Only from the first build on:** a change to a contract, a theme, a request, or a token in code that no commit holds. That build records what it read, and the next one can say what moved.
+- **From a GitLab store:** the last 10 releases, since each one is asked for over the network.
+
+### When a change does not show
+
+- **It is not committed or read yet.** Code shows once it is committed, and Figma once it is read again.
+- **It is older than the limits above,** or its history was cut short. A shallow clone, as many pipelines make, holds only the last commits.
+- **Nothing moved.** A line of CSS that only changed place, or a read that found the same values, is no change.
+- **The product is somewhere else.** Its versions are read from its own git folder on this computer.
+
+### Values before and after
+
+- **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
+- **A token in the code,** under Code, on the commit that moved it. One no commit explains is said by the build that found it, followed to the value it comes to in each mode.
+- **A difference from Figma fixed,** on the component it was on. It is said only when a later full audit, by the same version of the engine and with every check the last one ran, no longer finds it. One you decided to keep is not fixed.
+
+A build finds some changes and does not make them, so their Author is empty, and the commit beside them says who did. What builds found is kept in `values-history.json`, in the engine's output.
+
+### The table and the timeline
+
+- **The table** has a row per change, newest first. Its columns are Date (the release under it), Source, Action (what was done: Updated, Released, Decided), What, Affects and Author, and a row opens its change.
+- **Filters:** Source shows one source, Affects (with a search) shows the changes to one component or to the tokens, and Author shows one person's. An issue with several commits shows them alone in a click. A change that moved tokens and a component is found under both.
+- **A commit no release held yet** is asked about again once a day, so a release tagged later shows.
+- **The timeline** puts the same changes on their dates, a row for each component, one for the tokens and one for the system as a whole. Each tag says its source, then what was done (Figma · Updated, Code · Released v2.5.0), in the colour and with the mark the table uses. Drag it, scroll it sideways or click a date to move in time. Its bar shows more or less time, from days to months, and Today brings it back. By keyboard, the arrow keys move between changes, + and - change the scale and T goes to today.
+- **What led to what** is drawn as an arrow from one change to the next, where the engine knows it: a replaced decision to the one after it, a change to the release it shipped in.
+- **A tag opens its change,** in a side panel: what, why (when it is kept), author and date, then what it came from, what it led to, what it affects and where it is. A row opens everything that ever happened to that component.
+
+### What a row says, and who did it
+
+- **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
+- **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.
+- **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
+  - **One person:** the commit's author.
+  - **Somebody else brought it in:** the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
+  - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Done by the schedule*.
+  - **An account:** a host's merge button, an app or an access token's bot is said as *a pipeline*, never as if it were a person.
+  - **A read of Figma:** each component's row names the designers who changed that component in Figma, never whoever ran the read or rebuilt the control center. A read only brings the change in.
+    - Figma keeps a version at every save, each with its author, but never says which component a save changed. The engine compares the component across the versions saved since the read before and credits the people whose versions changed it.
+    - When one person saved every version, they are named without any extra read.
+    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), nobody is named: the row says who changed it is not known, and how many people saved the file in that window. Saves Figma makes itself are never counted as a person.
+    - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
+    - When a read brings in changes by different people, each component's row shows its own people.
+  - **A name only**, never an address: the guide is shared with the whole team.
+
+### Ask about it
+
+Ask counts the same sources. Asked what changed last, on a component or in the whole system, it gives the newest change and says where it was made. What an audit found and what a product took change nothing in the system, so Ask tells them when you ask for them: "what did the last audit find?", "which products updated last?".

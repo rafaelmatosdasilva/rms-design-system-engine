@@ -407,5 +407,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-23-the-gates-page-says-it` | The 26 guide tasks on Haiku (engine 3611c4e4) | "The gates page says it is not the list of what the engine checks, and names the command that answers" |
 | `what-the-products-ask` | The 26 guide tasks on Haiku (engine 5628524b) | "Everything the products ask of the system in one list" |
 | `2026-12-23-the-guide-says-a-component` | The 26 guide tasks on Haiku (engine 4839f596) | "The guide says a component's API is read from its code first, a generated file filling the rest" |
+| `2026-12-25-the-guide-says-how-rows` | The 26 guide tasks on Haiku (engine e8737316) | "The guide says every source of Activity, and how far back it reads" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

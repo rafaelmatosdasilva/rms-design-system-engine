@@ -35,13 +35,13 @@ test('the first build says nothing, a change is dated by the read that brought i
   assert.deepEqual(log, [{ at: '2026-11-05T09:00:00Z', source: 'figma', kind: 'tokens', total: 1, items: [{ name: 'text/color', change: 'changed', mode: 'light', from: '#111111', to: '#000000' }] }]);
 });
 
-test('a theme made, changed and removed is said by its name, under the side it is kept on', () => {
+test('a theme made, changed and removed is said by its name, under Themes', () => {
   const file = join(tempDir('value-history-themes-'), 'values-history.json');
   const theme = (key, v, css) => ({ key, name: key.toUpperCase(), css, own: 1, ownOverrides: { 'text/color': { Light: v } } });
   const build = (at, l) => withValueHistory(file, at, { themes: themeTokens(l) });
   build('2026-11-01T10:00:00Z', [theme('coast', '#111'), theme('north', { alias: 'ink/strong' }, true)]);
   const log = build('2026-11-02T10:00:00Z', [theme('coast', '#222'), theme('reef', '#333')]);
-  assert.deepEqual(log.map((e) => [e.name, e.source, e.change ?? e.items.map((x) => `${x.from} → ${x.to}`).join()]), [['COAST', 'figma', '#111 → #222'], ['NORTH', 'code', 'removed'], ['REEF', 'figma', 'added']]);
+  assert.deepEqual(log.map((e) => [e.name, e.source, e.change ?? e.items.map((x) => `${x.from} → ${x.to}`).join()]), [['COAST', 'themes', '#111 → #222'], ['NORTH', 'themes', 'removed'], ['REEF', 'themes', 'added']]);
 });
 
 test('a difference gone is fixed only where the same engine looked again with every check it had', () => {
@@ -58,6 +58,6 @@ test('a request says when it was built, once', () => {
   const file = join(tempDir('value-history-requests-'), 'values-history.json');
   const build = (at, built) => withValueHistory(file, at, { requests: [{ key: 'component|date picker', need: 'A date picker', built }] });
   assert.deepEqual(build('2026-11-01T10:00:00Z', false), []);
-  assert.deepEqual(build('2026-11-02T10:00:00Z', true), [{ at: '2026-11-02T10:00:00Z', source: 'code', kind: 'built', name: 'A date picker' }]);
+  assert.deepEqual(build('2026-11-02T10:00:00Z', true), [{ at: '2026-11-02T10:00:00Z', source: 'requests', kind: 'built', name: 'A date picker' }]);
   assert.equal(build('2026-11-03T10:00:00Z', true).length, 1);
 });
