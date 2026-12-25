@@ -127,8 +127,17 @@ test('a part of a table offers no words to put in it, since only rows or cells c
   const mark = '<span data-dse-slot="default"></span>';
   assert.equal(at(`<tbody class="rows">${mark}</tbody>`).fills.length, 0);
   assert.equal(at(`<tr>${mark}</tr>`).noControl[0].short, 'Rows or cells');
+  assert.equal(at(`<tr><td>One</td>${mark}</tr>`).noControl[0].short, 'Rows or cells', 'after a cell of its own');
   assert.equal(at(`<td>${mark}</td>`).fills.length, 1);
   assert.equal(at(mark).noControl[0].short, 'Only its content', 'a provider round a page');
+});
+
+test('a slot in a part the component draws only once it is given something has no place at rest, and says so', () => {
+  const mark = '<span data-dse-slot="branches"></span>', c = { api: { props: [], slots: ['branches'] }, controls: [], markup: '<li><img src="a.png"><b>Shelf</b></li>' };
+  const at = (html, more = {}) => playgroundFills({ ...c, ...more }, { drawn: html });
+  assert.equal(at(`<li><img src="a.png"><b>Shelf</b><ul>${mark}</ul></li>`).noControl[0].short, 'Set in code');
+  assert.equal(at(`<li><img src="a.png"><b>${mark}</b></li>`).fills.length, 1);
+  assert.equal(at(`<li>${mark}</li>`).fills.length, 1);
 });
 
 test('words the code leaves out by default are a text, as Figma has them', () => {
