@@ -234,6 +234,31 @@ export const Default = { render: () => html\`<acme-button>Send</acme-button>\` }
   assert.match(r.markup['acme-button'], />Acme Button<\/acme-button>$/);
 });
 
+test("one Figma gives a text its code has no prop for is drawn with its story's content, never as an empty box", { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-worded-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'tray.ts'), `import { LitElement, html, css } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-tray')
+export class AcmeTray extends LitElement {
+  static styles = css\`div { padding: 8px; background: #eee; }\`;
+  @property({ type: Boolean, reflect: true }) open = false;
+  render() { return html\`<div><slot></slot></div>\`; }
+}
+@customElement('acme-tray-title')
+export class AcmeTrayTitle extends LitElement { render() { return html\`<b><slot></slot></b>\`; } }
+`);
+  writeFileSync(join(at, 'tray.stories.ts'), `import { html } from 'lit';
+import './tray';
+export default { title: 'Tray' };
+export const Default = { render: () => html\`<acme-tray><acme-tray-title>Books</acme-tray-title></acme-tray>\` };
+`);
+  const propsSnap = { Tray: { properties: { 'Label#1:2': { type: 'TEXT', defaultValue: 'Label' }, Open: { type: 'VARIANT', defaultValue: 'True', variantOptions: ['True', 'False'] } } } };
+  const r = await renderedLit(dir, CFG, ['Tray'], { locate: () => join(at, 'tray.ts'), propsSnap, max: 4 });
+  assert.equal(r.why, undefined, r.why);
+  assert.ok(r.cases.Tray.length > 1);
+  for (const c of r.cases.Tray) assert.match(c.markup, /Books/, c.label);
+});
+
 test("the build reads the components' and their stories' files before the page asks for any", () => {
   // In a large system a package found while a story loaded had every package built again under it, and the story was
   // refused: a dialog came out empty. A small project does not show it, so what the build is told is read here.
