@@ -128,7 +128,7 @@ test('in Chrome: the timeline gathers a source\'s changes, opens them, and moves
     const stuck = await run(`(() => { const s = document.querySelector('#history .cc-log-stick'), head = document.querySelector('#history .cc-log thead'); return Math.round(parseFloat(getComputedStyle(s).top) - parseFloat(getComputedStyle(head.querySelector('th')).top) - head.offsetHeight); })()`);
     assert.equal(stuck, 12, 'a cell\'s own padding under the head');
     // A component made in Figma is a row on the day it was made, by who made it
-    assert.deepEqual(await run(`[...document.querySelectorAll('#history .cc-log tbody tr')].filter((r) => r.textContent.includes('Created in Figma')).map((r) => [r.querySelector('.cc-log-act').textContent.trim(), r.querySelector('.cc-log-who').textContent.trim(), r.dataset.aff])`), [['Created', 'Design', `|${first}|`]]);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#history .cc-log tbody tr')].filter((r) => r.querySelector('.cc-log-act')?.textContent.trim() === 'Created').map((r) => [r.querySelector('.cc-log-act').textContent.trim(), r.querySelector('.cc-log-who').textContent.trim(), r.dataset.aff])`), [['Created', 'Design', `|${first}|`]]);
     // Pointed at, a row is one band from the date to the arrow at its own height, over the cells several rows share too
     const band = await run(`(() => { const lead = [...document.querySelectorAll('#history .cc-log tbody tr')].find((r) => r.querySelector('td[rowspan]') && r.offsetWidth) || document.querySelector('#history .cc-log tbody tr.cc-row-open');
       const row = lead.querySelector('td[rowspan]') ? lead.nextElementSibling : lead; row.scrollIntoView({ block: 'center' });

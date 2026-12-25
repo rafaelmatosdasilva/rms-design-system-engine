@@ -1164,8 +1164,11 @@ A build finds some changes and does not make them, so their Author is empty, and
 
 ### The table and the timeline
 
-- **The table** has a row per change, newest first. Its columns are Date (the release under it), Source, Action (what was done: Updated, Released, Decided), What, Affects and Author, and a row opens its change.
-- **Filters:** Source shows one source, Affects (with a search) shows the changes to one component or to the tokens, and Author shows one person's. An issue with several commits shows them alone in a click. A change that moved tokens and a component is found under both.
+- **The table** has a row per change, newest first. Its columns are Date (the release under it), Source, Action (what was done: Updated, Released, Decided), Affects and Author. A row opens its change in a side panel, which says exactly what changed.
+- **Affects** names the components and the tokens a change touched, the first five of each, with the rest behind "N more". A component links to its page and a token to its own panel. A token the system no longer has is named with no link.
+- **Filters:** Source shows one source, Affects shows the changes to one component or one token, and Author shows one person's. Affects lists both at first, or only Components or only Tokens, and its search finds a token by its name in the code or in Figma.
+- **An issue with several commits** says how many in the change's panel, and a click shows them alone.
+- **A change that moved tokens and a component** is found under both.
 - **A commit no release held yet** is asked about again once a day, so a release tagged later shows.
 - **The timeline** puts the same changes on their dates, a row for each component, one for the tokens and one for the system as a whole. Each tag says its source, then what was done (Figma · Updated, Code · Released v2.5.0), in the colour and with the mark the table uses. Drag it, scroll it sideways or click a date to move in time. Its bar shows more or less time, from days to months, and Today brings it back. By keyboard, the arrow keys move between changes, + and - change the scale and T goes to today.
 - **What led to what** is drawn as an arrow from one change to the next, where the engine knows it: a replaced decision to the one after it, a change to the release it shipped in.
@@ -1174,7 +1177,7 @@ A build finds some changes and does not make them, so their Author is empty, and
 ### What a row says, and who did it
 
 - **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
-- **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.
+- **What kind of row it is** (a Decision, a Lesson, a Comment) is said by its Source and its Action.
 - **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
   - **One person:** the commit's author.
   - **Somebody else brought it in:** the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
@@ -1187,6 +1190,11 @@ A build finds some changes and does not make them, so their Author is empty, and
     - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
     - When a read brings in changes by different people, each component's row shows its own people.
   - **A name only**, never an address: the guide is shared with the whole team.
+- **One person is listed once,** however many names their computers and hosts sign with:
+  - Names that share an email in git are one person, shown by the name they sign with most.
+  - Names that only look alike are never joined: two people can share a name.
+  - Somebody with several emails is joined only when your repository says so, in git's own `.mailmap` file.
+  - An address many people share (a host's or a machine's no-reply) joins nobody. Emails are compared while the page is built and never written to it.
 
 ### Ask about it
 

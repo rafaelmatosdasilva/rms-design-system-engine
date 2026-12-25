@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
-import { rulesList, allChecks, format, askEngine, isQuestion } from '../lib/rules-list.mjs';
+import { rulesList, allChecks, format, askEngine, isQuestion, rulesFor } from '../lib/rules-list.mjs';
 import { callTool, forMcp, TOOLS } from '../lib/mcp.mjs';
 import { ENGINE_RULES } from '../lib/agent-rules.mjs';
 import { checkCounts } from '../lib/check-counts.mjs';
@@ -87,4 +87,10 @@ test('rules: a question gets the same answer through the MCP tool', () => {
   assert.equal(t.isError, false);
   assert.equal(t.content[0].text, forMcp(cli(q).stdout.trim()).trim());
   assert.equal(forMcp("Run rms-design-system-engine --rules 'does it flag what nobody'\\''s using?'"), "Call the rules tool (words: does it flag what nobody's using?)");
+});
+
+test('words no rule holds, but a written answer does, get that answer rather than "Nothing matches"', () => {
+  for (const words of [['near duplicates'], ['duplicates'], ['near duplicate colours']]) assert.match(format(rulesFor(words)), /^Does it flag near duplicates\?\nFor colours, yes/, words.join(' '));
+  assert.match(format(rulesFor(['zzzz'])), /^Nothing matches\./, 'words nothing answers still say so');
+  assert.ok(!rulesFor(['contrast']).asked, 'words a rule holds still list the rules');
 });

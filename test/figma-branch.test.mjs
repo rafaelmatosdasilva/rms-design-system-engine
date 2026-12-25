@@ -111,7 +111,7 @@ test('--figma-branch: the branch read in its own folder, compared from the same 
     const { sessionId } = await openPage(send, `file://${join(dir, OUT, 'control-center', 'index.html')}#history`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history table.cc-log tbody tr')`, { attempts: 300 }), true, 'History opens');
-    const rows = (await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('#history table.cc-log tbody tr')].map((tr) => tr.textContent.replace(/\\s+/g, ' '))`, returnByValue: true }, sessionId)).result.value;
+    const rows = (await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('#history table.cc-log tbody tr')].map((tr) => { tr.querySelector('.tl-go').click(); const p = document.querySelector('#cc-tl-panel'), said = p.textContent; p._shut(); return (tr.textContent + ' ' + said).replace(/\\s+/g, ' '); })`, returnByValue: true }, sessionId)).result.value;
     assert.ok(rows.some((t) => /Would change this contract if the Figma branch bigger chips merges.*State options removed: Hover.*Breaks a product/.test(t)), rows.join('\n'));
     assert.ok(rows.some((t) => /Would change this contract if the Figma branch bigger chips merges.*Size options added: XL/.test(t)), rows.join('\n'));
     assert.deepEqual(errors, []);

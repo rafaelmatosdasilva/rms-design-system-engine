@@ -60,10 +60,10 @@ test('a decision asked for in words goes to --decision with what was ruled out a
 
 test('History: one table of the code\'s changes, Figma\'s, the intent layer\'s and the decisions, each row tagged, a chip each type', async () => {
   const tpl = templateText();
-  for (const [chip, type] of [['code', 'Code'], ['figma', 'Figma'], ['intent', 'Intent layer'], ['contracts', 'Contracts']]) assert.ok(tpl.includes(`'${chip}', '${type}'`), chip);
+  assert.match(tpl, /var kinds = Object\.keys\(LOG_SOURCE\)\.map\(/, 'a chip each source, from that one list');
   assert.match(tpl, /add\(d\.at, 'decisions', type,/, 'a decision, tagged as one');
   assert.match(tpl, /'<tr data-chip="' \+ x\.chip \+ '"'/, 'every row says its type for the chips');
-  assert.match(tpl, /\[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['docs', 'Documentation'\], \['decisions', 'Decisions'\], \['requests', 'Requests'\], \['audit', 'Audit'\], \['products', 'Products'\], \['themes', 'Themes'\]\]/);
+  assert.match(tpl, /var LOG_SOURCE = \{ code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', audit: 'Audit', products: 'Products', themes: 'Themes' \};/, 'every source and its name, said once');
   assert.doesNotMatch(tpl, /box\.innerHTML = order\.map/, 'one table, never a card per release');
 });
 
