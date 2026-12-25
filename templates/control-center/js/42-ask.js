@@ -692,6 +692,33 @@
     (D.allVars || []).forEach(function (v) { var w = Array.from(new Set(splitName(String(v.figma)).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(stemW))); of[v.figma] = w; w.forEach(function (x) { df[x] = (df[x] || 0) + 1; }); }); TOF = D;
     return (TWORDS = { of: of, idf: function (w) { return Math.log(1 + n / (df[w] || 1)); } });
   }
+  // A commit that wrote pages and nothing else is a change to the documentation (or the intent layer), as on Activity.
+  function wroteOnly(sha) {
+    var hit = ''; if (!sha) return hit;
+    (D.releaseLog || []).forEach(function (g) { (g.commits || []).forEach(function (r) { if (r.wroteOnly && String(r.sha || '').slice(0, 7) === String(sha).slice(0, 7)) hit = r.docs ? 'docs' : 'intent'; }); });
+    return hit;
+  }
+  // What a build found moved, in a sentence: a token, a theme, a request, a check, a product's version.
+  function movedSaid(b) {
+    var l = b.items || [], n = b.total || l.length, many = function (k, one, more) { return k + ' ' + (k === 1 ? one : more); }, list = function (a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+    if (b.kind === 'built') return 'A request is built: ' + b.name;
+    if (b.kind === 'asked') return 'Asked of the system: ' + b.name;
+    if (b.kind === 'checks') return l.slice(0, 3).map(function (x) { return x.name + ' ' + x.change; }).join(', ') + (n > 3 ? ' and ' + many(n - 3, 'other', 'others') : '');
+    if (b.kind === 'found') return many(n, 'task', 'tasks') + ' found';
+    if (b.kind === 'adopted') return list(b.names || []) + ' moved to ' + b.to + (b.from ? ', from ' + b.from : '');
+    if (b.kind === 'using') return b.name + ' uses ' + (n === 1 ? l[0] : n + ' components') + ' for the first time';
+    if (b.change) return 'The ' + b.name + ' theme ' + b.change;
+    return (b.kind === 'theme' ? 'The ' + b.name + ' theme: ' : '') + (n === 1 && l[0] && l[0].change === 'changed' ? l[0].name + ' ' + l[0].from + ' → ' + l[0].to : (b.kind === 'theme' ? many(n, 'value', 'values') : many(n, 'token', 'tokens')) + ' changed');
+  }
+  // The audit's and the products' rows of Activity: what a check found and what a product took changes nothing in the
+  // system, so each is told when it is asked for by name, never as the system's last change.
+  function besideAnswer(lq) {
+    if (!/\b(last|latest|newest|recent\w*|changed?|when|new)\b/.test(lq) || /\bengine\b|\bhow (do|can|to)\b/.test(lq)) return '';
+    var src = /\baudits?\b|\bchecks?\b.*\b(fail\w*|began|turned|pass(es|ed)? again)\b/.test(lq) ? 'audit' : /\bproducts?\b/.test(lq) && /\b(adopt\w*|mov(e|ed)|upgrad\w*|updat\w*|took)\b/.test(lq) ? 'products' : ''; if (!src) return '';
+    var l = (D.valueChanges || []).filter(function (b) { return b.source === src && b.kind !== 'fixed'; }).sort(function (a, b) { return (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); }).slice(0, 5); if (!l.length) return '';
+    var PT = LANG === 'pt';
+    return '<p class="cc-ask-lead">' + (src === 'audit' ? (PT ? 'O que as últimas auditorias encontraram.' : 'What the latest audits found.') : (PT ? 'O que os produtos adotaram por último.' : 'What the products took last.')) + '</p><ul class="cc-ask-key">' + l.map(function (b) { return '<li>' + esc(dayOf(b.at)) + ' · ' + esc(movedSaid(b)) + '</li>'; }).join('') + '</ul><div class="cc-about-links cc-ask-key"><a class="cc-btn" href="#history" data-ask-go-page>' + (PT ? 'Abrir a página Activity' : 'Open the Activity page') + '</a></div>';
+  }
   // Every change to a component, newest first, from every source Activity counts: the code's commits, what a read of Figma
   // changed, the intent layer's pages, its contract, what the team decided, a difference from Figma fixed. Each in the
   // changelog's own shape ({ date, subject, by, release, url }), with src: the source it comes from.
@@ -702,7 +729,7 @@
       return l.slice(0, 3).join(', ') + end;
     };
     var ofIt = function (l) { return (l || []).indexOf(c.name) >= 0; };
-    (c.changelog || []).forEach(function (e) { put('code', e.date, e.subject, e.by, e); });
+    (c.changelog || []).forEach(function (e) { put(wroteOnly(e.sha) || 'code', e.date, e.subject, e.by, e); });
     (c.figmaLog || []).forEach(function (e) { put('figma', e.date, few(e.changed || []), (e.editors || []).join(', '), { sha: e.sha, url: e.url }); });
     (D.figmaChanges || []).forEach(function (x) { if (x.component === c.name && x.status === 'made') put('figma', x.readAt, x.asked, x.authorSaid); });
     (D.intentChanges || []).forEach(function (x) { if (ofIt(x.components)) put('intent', x.at, x.says, x.by, { url: x.url }); });
@@ -722,14 +749,15 @@
     (D.intentChanges || []).forEach(function (x) { if (x.at && !(x.components || []).length) one('', { src: 'intent', date: String(x.at), subject: x.says || '', by: x.by || '', url: x.url }); });
     (D.contractChanges || []).forEach(function (b) { (b.changes || []).forEach(function (x) { if (x.kind !== 'component') one('', { src: 'contracts', date: String(b.at), subject: x.name + ' ' + x.change, by: b.by || '' }); }); });
     (D.decisions || []).forEach(function (d) { if (d.at && !d.component && !(d.components || []).length) one('', { src: 'decisions', date: String(d.at), subject: d.what || d.title || '', by: d.by || '' }); });
+    (D.releaseLog || []).forEach(function (g) { (g.commits || []).forEach(function (r) { var w = r.docs || r.intent; if (r.wroteOnly && w && !(w.components || []).length) one('', { src: r.docs ? 'docs' : 'intent', date: String(r.date), subject: r.subject || '', by: r.by || '', sha: r.sha, url: r.url }); }); });
     (D.valueChanges || []).forEach(function (b) {
-      if (b.kind === 'fixed') return; var n = b.total || (b.items || []).length;
-      one('', { src: b.source, date: String(b.at), by: '', subject: b.kind === 'built' ? 'A request is built: ' + b.name : b.change ? 'The ' + b.name + ' theme ' + b.change : (b.kind === 'theme' ? 'The ' + b.name + ' theme: ' : '') + (n === 1 && b.items[0].change === 'changed' ? b.items[0].name + ' ' + b.items[0].from + ' → ' + b.items[0].to : n + (b.kind === 'theme' ? (n === 1 ? ' value' : ' values') : n === 1 ? ' token' : ' tokens') + ' changed') });
+      if (b.kind === 'fixed' || b.source === 'audit' || b.source === 'products') return;
+      one('', { src: b.source, date: String(b.at), by: '', subject: movedSaid(b), sha: b.sha, url: b.url });
     });
     return out.sort(function (a, b) { return (Date.parse(b.e.date) || 0) - (Date.parse(a.e.date) || 0); });
   }
   // The source of a change, as a sentence says it: "in Figma", "in its contract".
-  function whereSaid(e) { return ({ code: ['in the code', 'no código'], figma: ['in Figma', 'no Figma'], intent: ['in the intent layer', 'na camada de intenção'], contracts: ['in the contract', 'no contrato'], decisions: ['as a decision', 'numa decisão'] }[e.src] || ['', ''])[LANG === 'pt' ? 1 : 0]; }
+  function whereSaid(e) { return ({ code: ['in the code', 'no código'], figma: ['in Figma', 'no Figma'], intent: ['in the intent layer', 'na camada de intenção'], contracts: ['in the contract', 'no contrato'], decisions: ['as a decision', 'numa decisão'], docs: ['in the documentation', 'na documentação'], requests: ['as a request', 'num pedido'], themes: ['in a theme', 'num tema'], audit: ['in an audit', 'numa auditoria'] }[e.src] || ['', ''])[LANG === 'pt' ? 1 : 0]; }
   function capSaid(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   // When a component first appears in the system's own history
   function createdAnswer(c) {
@@ -2486,6 +2514,7 @@
     // A page of the control center: what it shows, where its data comes from, when it was built (each page's Info)
     var pa = pageAnswer(lqa); if (pa) return note + pa;
     // The latest decisions, and deprecations in the history: lists, not a search
+    var bs = besideAnswer(lqa); if (bs) return note + bs;
     // "Who made the last change to the system": its components' own history, the commits that changed them, never the
     // docs on how the engine updates itself (the owner's, 15 December 2026).
     if (/\b(who|when|what)\b/.test(lqa) && /\b(last|latest|newest|most recent|recent)\b/.test(lqa) && /\b(changes?|changed|edits?|edited|updates?|updated|commits?)\b/.test(lqa) && !/\b(engine|install\w*|version|release notes?)\b/.test(lqa) && !compsNamed(q).length) {

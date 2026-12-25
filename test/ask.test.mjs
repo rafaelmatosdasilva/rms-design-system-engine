@@ -591,6 +591,15 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.match(recent.text, /In Figma: text\/color/); assert.match(recent.text, /No large size/); assert.match(recent.text, /Clearer words/);
       assert.match(count.text, /\b1 recorded change\b(?!s)/, 'one is said in the singular: ' + count.text);
       assert.match(pt.text, /no contrato/, pt.text); assert.ok(![ink, pact, page, choice, mend, code, whole, recent, count, pt].some((a) => /undefined|\[object|NaN/.test(a.text)));
+      // The pages a commit wrote and a theme are changes to the system. What an audit found and what a product took are told
+      // when asked for by name, and never as the system's last change.
+      const MORE = { ...EVERY, releaseLog: [{ commits: [{ sha: 'aa1', date: '2026-10-01T09:00:00Z', subject: 'Older commit', wroteOnly: true, docs: { pages: ['codeTile'], components: ['codeTile'] } }, { sha: 'dd4', date: '2026-11-11T09:00:00Z', subject: 'How to start', by: 'writer.two', wroteOnly: true, docs: { pages: ['setup'], components: [] } }] }],
+        valueChanges: [{ at: '2026-11-10T09:00:00Z', source: 'themes', kind: 'theme', name: 'REEF', change: 'added' }, { at: '2026-11-12T09:00:00Z', source: 'audit', kind: 'checks', total: 1, items: [{ name: 'Clean CSS', change: 'fails' }] }, { at: '2026-11-13T09:00:00Z', source: 'products', kind: 'adopted', names: ['Harbour', 'Pier'], from: 'v1.0.0', to: 'v1.1.0' }] };
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(MORE)}; })()`);
+      const [paged, last, lately, audit, taken] = await answers(['when did codeTile last change?', 'who made the last change to the system?', 'what changed recently?', 'what did the last audit find?', 'which products updated last?']);
+      assert.match(paged.text, /in the documentation/, paged.text); assert.match(last.text, /in the documentation/, last.text); assert.match(last.text, /How to start/);
+      assert.match(lately.text, /In a theme: The REEF theme added/, lately.text); assert.ok(!/Clean CSS|Harbour/.test(last.text + lately.text));
+      assert.match(audit.text, /Clean CSS fails/, audit.text); assert.match(taken.text, /Harbour and Pier moved to v1\.1\.0, from v1\.0\.0/, taken.text);
       await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
     });
     await t.test('a rule that says no is told as a no, and a question that leans on the one before keeps its component', async () => {
