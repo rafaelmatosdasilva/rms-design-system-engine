@@ -158,6 +158,16 @@ test('a field flush with the foot of a panel that scrolls has its ring cut; a pa
   }
 });
 
+test('a ring drawn mostly over its control, and a control kept to a pixel, have no ring cut', { skip, timeout: 120000 }, async () => {
+  const page = `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.box{overflow:hidden;width:200px;height:40px}
+    .in{width:200px;height:40px}.in:focus{outline:3px solid #06c;outline-offset:-2px}.out:focus{outline:3px solid #06c}.dot{width:1px;height:1px;padding:0;border:0;overflow:hidden}</style></head><body>
+    <div class="box"><button class="in">Inside</button></div><div class="box"><button class="in out">Outside</button></div><div class="box"><button class="in out dot">Unseen</button></div></body></html>`.replace('.out:focus{', '.in.out:focus{outline-offset:0;').replace('.dot{', '.in.dot{');
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'clippedring').map((f) => f.text), ['Outside']);
+  });
+});
+
 test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
   const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}main{padding:24px}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
   await withPage(clean, async (send, sessionId) => {
