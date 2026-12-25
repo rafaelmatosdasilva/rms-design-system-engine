@@ -552,3 +552,11 @@ test('[bugfix] a component that is a class in the stylesheet, with no file of it
   assert.equal(out.badge, 'theme.css', 'its class is in the stylesheet');
   assert.equal(out.toast, undefined, 'a class that only starts with its name (toast-error) is not its own');
 });
+
+test('beside a components folder, a page with a usage or accessibility section is guidance, and "elements" holds foundations by name', () => {
+  const page = (title) => `---\ntitle: ${title}\n---\n\nWhat it is.\n\n## Accessibility\n\n- Say it in words.\n`;
+  const layers = (files) => Object.fromEntries(readMarkdown(new Map(files.map(([f, t]) => [f, page(t)]))).entities.map((e) => [e.name, e.layer]));
+  assert.deepEqual(layers([['components/tile/usage.mdx', 'Tile'], ['elements/color/usage.mdx', 'Color'], ['elements/chip/usage.mdx', 'Chip'], ['charts/legends/index.mdx', 'Legends']]),
+    { Tile: 'components', Color: 'foundations', Chip: 'components', Legends: 'system' });
+  assert.equal(layers([['tile.md', 'Tile']]).Tile, 'components', 'with no such folder, the section still says it is a component');
+});
