@@ -1790,6 +1790,11 @@ test('Variants: a component with a variant prop or an on/off prop has the list; 
   assert.deepEqual(rows([{ type: 'BOOLEAN', label: 'Show Close Button', part: '.modal-close' }, { type: 'BOOLEAN', label: 'Show Actions', part: '.modal-footer' }, { type: 'TEXT', label: 'Title' }]), ['Show Close Button', 'Show Actions'], 'on/off props are variants');
   assert.deepEqual(rows([{ type: 'VARIANT', label: 'Size', options: [{ label: 'S' }, { label: 'M' }] }]), ['Size']);
   assert.deepEqual(rows([{ type: 'TEXT', label: 'Label' }, { type: 'SLOT', label: 'Slot' }, { type: 'INSTANCE_SWAP', label: 'Icon' }]), [], 'nothing to vary');
+  // An option whose value is an empty text is named in both menus.
+  const optionName = new Function(`${/function optionName\(v\) \{[^\n]*\}/.exec(tpl)[0]}\nreturn optionName;`)();
+  assert.deepEqual(['', ' ', 'contained'].map(optionName), ['Not set', 'Not set', 'contained']);
+  assert.match(tpl, /name: optionName\(o\.v\)/);
+  assert.match(tpl, /'Off' : optionName\(o\.label\)/);
   // Choosing a variant is the Playground's own list (the owner's, 8 December 2026); the Variants area holds only the grid of what each option changes.
   assert.match(tpl, /\(ALL \|\| !\(c\.optionParts && c\.optionParts\.cells\.length\) \? '' : '<div class="pg-area" data-area="variants">/);
   assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && c\.optionParts && c\.optionParts\.cells\.length\)/);

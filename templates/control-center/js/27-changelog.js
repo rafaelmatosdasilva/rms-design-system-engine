@@ -294,6 +294,8 @@
   var PANE = 'tokens', PANE_PROPS = true;   // Tokens first and open at first (the owner's, 9 December 2026)   // PANE_PROPS: on a narrow page the properties are one of the column's panes, open at first (the owner's, 8 December 2026)   // the properties have a column of their own (the owner's, 8 December 2026)
   // The props whose options are its variants (two or more built), in Figma's order.
   function variantProps(c) { return (c.controls || []).filter(function (p) { return p.type === 'VARIANT' && (p.options || []).filter(function (o) { return !o.unbuilt; }).length > 1; }); }
+  // An option whose value is no text at all (a code's own plain one): said, never an empty line in a menu.
+  function optionName(v) { return String(v == null ? '' : v).trim() === '' ? 'Not set' : v; }
   // What the Variants area shows: each variant prop's options, and each on/off prop the code builds as off and on.
   function variantRows(c) {
     return (c.controls || []).filter(function (p) { return p.type === 'BOOLEAN' ? !!(p.on || p.off || p.part) : variantProps(c).indexOf(p) >= 0; })
