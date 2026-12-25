@@ -730,6 +730,7 @@
     };
     var ofIt = function (l) { return (l || []).indexOf(c.name) >= 0; };
     (c.changelog || []).forEach(function (e) { put(wroteOnly(e.sha) || 'code', e.date, e.subject, e.by, e); });
+    if (c.figmaCreated && c.figmaCreated.at) put('figma', c.figmaCreated.at, 'Created in Figma', c.figmaCreated.by);
     (c.figmaLog || []).forEach(function (e) { put('figma', e.date, few(e.changed || []), (e.editors || []).join(', '), { sha: e.sha, url: e.url }); });
     (D.figmaChanges || []).forEach(function (x) { if (x.component === c.name && x.status === 'made') put('figma', x.readAt, x.asked, x.authorSaid); });
     (D.intentChanges || []).forEach(function (x) { if (ofIt(x.components)) put('intent', x.at, x.says, x.by, { url: x.url }); });

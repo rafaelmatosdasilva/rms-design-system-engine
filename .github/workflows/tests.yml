@@ -126,17 +126,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node lib/dsds-release.mjs fetch
-      # Kept between runs as the DSDS releases are, one file a WordPress version, so its site is asked once a version.
-      - name: Name the WordPress version the exports are written for
+      # Kept between runs too, one version's schema being the same every time: WordPress's site answering 503 once failed
+      # a run before any test of it started (25 December 2026).
+      - name: Name the WordPress version whose schema the exports are checked against
         id: wp
         shell: bash
         run: echo "version=$(node -e "import('./lib/token-exports.mjs').then((m) => console.log(m.WP_VERSION))")" >> "$GITHUB_OUTPUT"
-      - name: Restore WordPress's schema fetched before
+      - name: Restore WordPress's theme.json schema fetched before
         id: wp-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: test/.wp-schema
-          key: wp-schema-${{ runner.os }}-${{ steps.wp.outputs.version }}
+          key: wp-schema-${{ runner.os }}-${{ steps.wp.outputs.version }}-${{ hashFiles('lib/wp-schema.mjs') }}
       - name: Fetch WordPress's theme.json schema the exports are checked against
         if: steps.wp-cache.outputs.cache-hit != 'true'
         run: node lib/wp-schema.mjs fetch

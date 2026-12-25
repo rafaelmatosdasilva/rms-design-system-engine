@@ -33,6 +33,9 @@ test('each read of Figma kept in git says what moved since the one before, the f
   const l = figmaPast(dir, { vars: 'vars.json', skip: (n) => n.startsWith('chip/'), repo: 'https://github.com/example/system' });
   assert.deepEqual(l.map(({ sha, short, url, ...e }) => e), [{ at: '2026-03-05T10:00:00.000Z', source: 'figma', kind: 'tokens', total: 1, items: [{ name: 'text/color', change: 'changed', from: '#111111', to: '#222222' }] }]);
   assert.match(l[0].url, /^https:\/\/github\.com\/example\/system\/commit\/[0-9a-f]{40}$/);
+  // Who made it comes from Figma's versions between the two reads, never from the commit.
+  const asked = [], by = figmaPast(dir, { vars: 'vars.json', who: (before, at) => { asked.push([before.slice(0, 10), at.slice(0, 10)]); return 'Design'; } });
+  assert.deepEqual([by.map((e) => e.by), asked], [['Design'], [['2026-03-01', '2026-03-05']]]);
 });
 
 test('an audit says the checks that turned, never one it could not run', () => {

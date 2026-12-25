@@ -2125,6 +2125,13 @@ test('History: a row per change, newest first, whatever its type: a commit to th
     ['decisions', 'Decision', 'No large tile'],
     ['code', 'Code', '#11 · 2 commits REV-1 the tile'],
   ], 'newest first, whatever the type: an issue a count of its commits; a read of Figma a row a component it changed, the new ones named once');
+  // Made in Figma (figma-created.mjs): on the day it was made and by who made it, those of one save one row; the read that
+  // first held it says nothing more of it, and one older than what Figma keeps says before which day.
+  const made = run([{ k: '', commits: [], read }], [{ name: 'cardRow', figmaCreated: { at: '2026-04-28T10:00:00Z', by: 'Design' } }, { name: 'iconRow', figmaCreated: { at: '2026-04-28T10:00:00Z', by: 'Design' } }, { name: 'chipRow', figmaCreated: { before: '2026-04-11T10:00:00Z' } }]).ROWS;
+  assert.deepEqual(made.filter((x) => /Created|first time/.test(x.what)).map((x) => [x.act, x.at, x.names, x.bys, /Made before/.test(x.what)]), [
+    ['First read', '2026-10-27T10:00:00Z', ['chipRow'], [], true],
+    ['Created', '2026-04-28T10:00:00Z', ['cardRow', 'iconRow'], ['Design'], false],
+  ]);
   // The release a commit shipped in is the row's own, shown under its date: never a line of its own in What, and never
   // on a row that ships in no release (a read of Figma, the intent layer, a decision, a commit no release holds yet).
   assert.deepEqual(fns.ROWS.map((x) => (x.release ? x.release.k : null)), [null, null, null, null, null, null, 'v2.0.0'], 'only the commit a release holds carries one');
@@ -2247,6 +2254,9 @@ test('History says the other pages a change touched on one line, in counts by ki
   const out = changes(['property showLabel added', 'property density VARIANT · compact, comfy · comfy → VARIANT · compact, comfy, roomy · comfy', 'property show-icon renamed Show Icon', 'property iconSlot removed', 'property tone added']);
   assert.match(out, /<p class="cc-il-line"><code class="cc-name">density<\/code> <code class="cc-name">compact, comfy · comfy<\/code> → <code class="cc-name">compact, comfy, roomy · comfy<\/code><\/p>/);
   assert.match(out, /<code class="cc-name">show-icon<\/code> renamed <code class="cc-name">Show Icon<\/code>/);
+  // A name of several words is one name, never its first word alone
+  assert.match(changes(['property show dividerLine Top renamed Show Divider Line Top']), /<code class="cc-name">show dividerLine Top<\/code> renamed <code class="cc-name">Show Divider Line Top<\/code>/);
+  assert.match(changes(['property Show Icon added']), /<code class="cc-name">Show Icon<\/code> added/);
   assert.match(out, /<p class="cc-il-line" hidden><code class="cc-name">tone<\/code> added<\/p><button data-pills-more>1 more<\/button><\/div>$/);
   assert.doesNotMatch(changes(['property a added']), /data-pills-more/);
   assert.match(src, /line\(whatHTML\(x\.what\)/);

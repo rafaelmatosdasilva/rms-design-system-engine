@@ -164,6 +164,9 @@ What every page shares:
 - **A panel says what it is.** A small label over its title names the kind of panel (Details, Edit value, Theme). When one panel opens over another, its back link names the one under it.
 - **Pages open in one piece.** A page shows once its menu is built and its fonts are in, so nothing appears, moves or disappears as it opens.
 - **The chosen one is outlined.** In a segmented control and in every dropdown list, the chosen item has an outline. The other items are quieter until you point at them. Choosing what is already chosen does nothing.
+- **Activity's timeline stays short.** Each component is a row and each source (Code, Figma, Audit) one line in it. Changes too close together to read are one mark that says how many, such as "Code · 76 updates", or "Code · 92 changes" when they are not all the same. Press it to open them under it, and again to close them.
+- **Sort it by name.** Press Affects to list the rows A to Z, then Z to A, then with the latest changed first again.
+- **Closer shows more.** Seen in days, every change has a mark of its own. The versions released on one day are always one mark.
 - **Changes in Figma say what to do.** In Activity, a change waiting to be made, or made but not as said, opens on what to do in Figma, with See in Figma.
 - **A token's naming rule says the new name.** A token whose parts are out of the system's order (its state, its size, its kind's word) is listed with the whole name it takes, beside the name it has. The rule's title is one short sentence. Its panel says, under What to do, where most names put each part, with one of your own names that does.
 
