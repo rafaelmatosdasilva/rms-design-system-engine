@@ -861,6 +861,17 @@ test('components: read whole through figma-cli, the snapshots are the ones the p
     assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
     out.push({ calls, components: json(root, 'src/figma-structure.snapshot.json').components });
   }
+  // Stopped part-way, it goes on from there: no component is read a second time.
+  const cut = project(), at = join(cut, 'cap'), f2 = makeFile(), seen = [];
+  const go = (stop) => captureWithFigmaCli(cut, cfg, { dir: at, kind: 'components', via: 'Figma Console MCP', run: async (code) => {
+    if (seen.length === stop) throw new Error('the terminal was closed');
+    seen.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f2)(code));
+  } });
+  assert.ok(out[1].calls.length > 1);
+  await assert.rejects(go(1), /terminal was closed/);
+  assert.equal((await go(-1)).ok, true);
+  assert.deepEqual(seen, out[1].calls, 'the calls of one read, never more');
+  assert.deepEqual(json(cut, 'src/figma-structure.snapshot.json').components, out[1].components);
   // The checksums, then the reads apart, as a refresh asks them.
   const root = project(), dir = join(root, 'cap'), run = runIn(makeFile());
   save(dir, 'components-sums.json', await run(componentsScript('sums')));
