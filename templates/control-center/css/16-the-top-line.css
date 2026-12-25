@@ -23,7 +23,7 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 /* The page's own buttons stop where the theme and the search begin */
 .cc-section > h2 > .cc-section-actions:not(#cc-none), .pg-head > .cc-section-actions:not(#cc-none), .pg-head h2:where(:not(.pg-preview *, .pg-frame *)) > .cc-section-actions:not(#cc-none) { right: calc(var(--cc-top-w, 0px) + 8px); }
 /* The note of a check that runs: at the foot, never in the line */
-.cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { position: fixed; left: calc(var(--cc-top-l, 0px) + 16px); bottom: 16px; width: auto; max-width: 560px; padding: var(--cc-space-m) var(--cc-space-l); margin: 0; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-sizing: border-box; }
+.cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { position: fixed; left: calc(var(--cc-top-l, 0px) + 16px); right: 16px; bottom: 16px; width: fit-content; max-width: 560px; padding: var(--cc-space-m) var(--cc-space-l); margin: 0; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-sizing: border-box; }
 @media (max-width: 1100px) {
   .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { margin: calc(var(--cc-space-xl) + var(--cc-space-xs)) 0 calc(var(--cc-space-xxl) + var(--cc-space-m) + var(--cc-space-xxs) + .4px); top: 28px; }
   .cc-main:not(#cc-none) { padding-top: 0; }

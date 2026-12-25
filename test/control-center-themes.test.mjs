@@ -8,12 +8,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname, normalize, sep } from 'node:path';
-import { createServer } from 'node:http';
+import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixtureProject, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
+import { serveStatic } from '../lib/storybook-stories.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
@@ -50,15 +50,8 @@ test('in every theme, light and dark, on a phone and a laptop: the menu, the tit
   assert.equal(b.status, 0, b.stdout + b.stderr);
   const r = run('--control-center', '--no-a11y-bake');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const site = join(dir, '.design-system-engine-out', 'control-center');
-  const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml' };
-  const server = createServer((req, res) => {
-    const file = normalize(join(site, decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/\/$/, '/index.html')));
-    try { if (!file.startsWith(site + sep)) throw new Error('outside'); const body = readFileSync(file); res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }); res.end(body); }
-    catch { res.writeHead(404); res.end(); }
-  });
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const url = `http://127.0.0.1:${server.address().port}/`;
+  const server = await serveStatic(join(dir, '.design-system-engine-out', 'control-center'));
+  const url = `${server.url}/`;
   const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-themes-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
@@ -77,5 +70,5 @@ test('in every theme, light and dark, on a phone and a laptop: the menu, the tit
       if (found.length) bad.push(`${theme}, ${scheme}, ${width}px: ${found.join(', ')}`);
     }
     assert.deepEqual(bad, [], 'see-through where the page scrolls under it');
-  } finally { close(); browser.kill(); server.closeAllConnections(); server.close(); }
+  } finally { close(); browser.kill(); await server.close(); }
 });
