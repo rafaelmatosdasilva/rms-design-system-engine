@@ -24,7 +24,7 @@ test('in Chrome: a token, a theme and a difference fixed are rows of Activity, w
   const vars = JSON.parse(readFileSync(varsPath, 'utf8')); vars._updated = '2026-02-02T09:00:00.000Z'; vars.color.dark['text/default/color'] = '#fafafa'; writeFileSync(varsPath, JSON.stringify(vars));
   const css = readFileSync(cssPath, 'utf8'), at = /--hb-radius-control:\s*4px/; assert.match(css, at); writeFileSync(cssPath, css.replace(at, '--hb-radius-control: 9px'));
   theme('#dddddd'); audited('2026-02-03T10:00:00.000Z', []); build();
-  assert.deepEqual(read().log.map((e) => `${e.source} ${e.kind}`).sort(), ['code fixed', 'code tokens', 'figma theme', 'figma tokens']);
+  assert.deepEqual(read().log.map((e) => `${e.source} ${e.kind}`).sort(), ['audit fixed', 'code tokens', 'figma tokens', 'themes theme']);
 
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
@@ -40,7 +40,7 @@ test('in Chrome: a token, a theme and a difference fixed are rows of Activity, w
     const has = (...words) => assert.ok(rows.some((r) => words.every((w) => r.includes(w))), `${words.join(' · ')} in ${JSON.stringify(rows)}`);
     has('Figma', '1 token changed', 'text/default/color', 'in Dark', '#e7edf3', '#fafafa');
     has('Code', '1 token changed', '--hb-radius-control', '4px → 9px');
-    has('Figma', 'The Coast theme: 1 value changed', '#cccccc', '#dddddd');
+    has('Themes', 'The Coast theme: 1 value changed', '#cccccc', '#dddddd');
     has('Fixed', '1 difference from Figma fixed', 'badge');
     assert.deepEqual(errors, []);
     close();

@@ -69,7 +69,7 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href^="https://github.com/acme/guidelines/commit/"]') !== null`), true, 'its commit linked');
     assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
     // A chip of its own when History has another kind beside it (one kind alone needs none).
-    assert.match(templateText(), /var kinds = \[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['decisions', 'Decisions'\]\]/);
+    assert.match(templateText(), /var kinds = \[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['docs', 'Documentation'\], \['decisions', 'Decisions'\], \['requests', 'Requests'\], \['audit', 'Audit'\], \['products', 'Products'\], \['themes', 'Themes'\]\]/);
     assert.deepEqual(await run(`[...document.querySelectorAll('#history .cc-chip')].filter((c) => c.getClientRects().length).map((c) => c.querySelector('.cc-chip-label').textContent)`), [], 'one kind alone: no filter shows');
     // The button's own History: the change to its page.
     await run(`location.hash = '#c-button/history'`);
@@ -93,10 +93,10 @@ test('the code on History: a row each commit, the issues it names, how many comm
   const git = (who, ...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: who, GIT_COMMITTER_NAME: who, GIT_AUTHOR_EMAIL: 'a@example.test', GIT_COMMITTER_EMAIL: 'a@example.test' } });
   git('x', 'init', '-q', '-b', 'main');
   git('Setup', 'add', '-A'); git('Setup', 'commit', '-qm', 'The system as it was', '--date', '2026-10-01T09:00:00Z');   // its Figma snapshots: a read of Figma, not a row of the code
-  writeFileSync(join(dir, 'notes.md'), 'zero\n'); git('Quokka da Wombat', 'add', '-A'); git('Quokka da Wombat', 'commit', '-qm', '#11 - the tile, first', '--date', '2026-10-15T10:57:00Z');
+  writeFileSync(join(dir, 'notes.txt'), 'zero\n'); git('Quokka da Wombat', 'add', '-A'); git('Quokka da Wombat', 'commit', '-qm', '#11 - the tile, first', '--date', '2026-10-15T10:57:00Z');
   git('x', 'tag', 'v1.0.0');
-  writeFileSync(join(dir, 'notes.md'), 'one\n'); git('ACME\\wombat', 'add', '-A'); git('ACME\\wombat', 'commit', '-qm', '#11 - the tile, second', '--date', '2026-10-16T14:47:00Z');
-  writeFileSync(join(dir, 'notes.md'), 'two\n'); git('quokka.da.wombat', 'add', '-A'); git('quokka.da.wombat', 'commit', '-qm', '[#11 #12 - REV-1] Code review', '--date', '2026-10-17T10:06:00Z');
+  writeFileSync(join(dir, 'notes.txt'), 'one\n'); git('ACME\\wombat', 'add', '-A'); git('ACME\\wombat', 'commit', '-qm', '#11 - the tile, second', '--date', '2026-10-16T14:47:00Z');
+  writeFileSync(join(dir, 'notes.txt'), 'two\n'); git('quokka.da.wombat', 'add', '-A'); git('quokka.da.wombat', 'commit', '-qm', '[#11 #12 - REV-1] Code review', '--date', '2026-10-17T10:06:00Z');
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
