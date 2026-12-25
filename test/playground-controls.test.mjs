@@ -82,3 +82,17 @@ test('the build says how many components each check read, and what it could not'
   assert.match(text, /1 of 3 pairs of options drawn together by the component itself, in 1 component\. The other 2 are put together/);
   assert.equal(r.findings.filter((f) => f.kind === 'prop-no-control').length, 2);
 });
+
+test('a control in the code\'s values finds the drawing Figma\'s name asked for, by its Code Connect file', async () => {
+  const { codeControls, inCodeWords } = await import('../lib/control-center-data.mjs');
+  const connect = [
+    { figma: 'Size', code: 'size', kind: 'enum', role: 'value', values: { Large: 'lg', Small: 'sm' } },
+    { figma: 'State', code: 'disabled', kind: 'enum', role: 'value', values: { Disabled: 'true' } },
+    { figma: 'State', code: 'invalid', kind: 'enum', role: 'value', values: { Error: 'true' } },
+  ];
+  const api = { props: [{ name: 'size', values: ['sm', 'lg'] }, { name: 'disabled', type: 'boolean' }, { name: 'invalid', type: 'boolean' }] };
+  const controls = codeControls([], api, { Size: { type: 'VARIANT', defaultValue: 'Large' }, State: { type: 'VARIANT', defaultValue: 'Rest' } }, connect);
+  assert.deepEqual(controls.map((k) => [k.label, k.default]), [['Size', 'lg'], ['disabled', false], ['invalid', false]]);
+  const cases = inCodeWords([{ label: 'default', props: { Size: 'Large', State: 'Rest', state: 'Rest' } }, { label: 'State=Error', props: { Size: 'Small', State: 'Error', state: 'Error' } }], controls, connect);
+  assert.deepEqual(cases.map((c) => c.props), [{ Size: 'lg', disabled: false, invalid: false }, { Size: 'sm', disabled: false, invalid: true }]);
+});

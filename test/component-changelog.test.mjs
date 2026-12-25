@@ -80,3 +80,16 @@ test('Figma reads in git are walked once: each commit read is kept, and a later 
   // cache: false reads every commit as it is.
   assert.deepEqual(figmaChangelogs(dir, files, ['cardTile'], { cache: false }).cardTile[1].changed, ['property Size VARIANT · S · S → VARIANT · S, M · S']);
 });
+
+test('a link to a file goes through the folder of the repository the project is', async () => {
+  const { fileUrlFrom } = await import('../lib/component-changelog.mjs');
+  const { mkdirSync } = await import('node:fs');
+  const REPO = 'https://github.com/acme/ui', link = (dir) => fileUrlFrom(dir)(REPO, 'main', 'src/Tile.tsx', 3);
+  const dir = tempDir('one-folder-');
+  run(dir, 'init', '-q', '-b', 'main');
+  assert.equal(link(dir), `${REPO}/blob/main/src/Tile.tsx#L3`);
+  mkdirSync(join(dir, 'packages', 'tiles'), { recursive: true });
+  assert.equal(link(join(dir, 'packages', 'tiles')), `${REPO}/blob/main/packages/tiles/src/Tile.tsx#L3`);
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ repository: { url: REPO, directory: 'packages/tiles' } }));
+  assert.equal(link(dir), `${REPO}/blob/main/packages/tiles/src/Tile.tsx#L3`);
+});

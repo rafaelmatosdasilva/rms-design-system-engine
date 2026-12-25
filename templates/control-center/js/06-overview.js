@@ -268,6 +268,7 @@
   };
   function fitThumb(at) {
     var k = at.querySelector('.cc-thumb-live'); if (!k || !at.clientWidth) return;
+    stageMode(at);
     // A still picture: a component's own animation (a modal that scales in) would hold its transform over the fit.
     k.style.animation = 'none'; k.style.transition = 'none'; k.style.transform = '';
     // A tile of the component grid (the Components page) is fitted as every grid's tiles are, its size following its

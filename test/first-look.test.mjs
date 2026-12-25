@@ -7,7 +7,7 @@ import { join, dirname, basename, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixtureProject, bareEnv, tempDir, budget } from './helpers.mjs';
-import { fingerprint, changedFiles, lookDir, lookReport, setupPlan, cssPrint, firstLook } from '../lib/first-look.mjs';
+import { fingerprint, changedFiles, lookDir, lookReport, setupPlan, cssPrint, firstLook, codeAloneOf } from '../lib/first-look.mjs';
 import { plainAction } from '../lib/run-diff.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -138,4 +138,26 @@ test('"change X to match Figma" names the component or the file, never a word of
   const records = [{ check: 'Structure', component: null, evidence: 'src/Chip.vue draws a part Figma does not have', verdict: 'fails', difference: true }];
   assert.match(lookReport(records, { project: 'acme', sources: { figma: true, code: true } }).markdown, /change src\/Chip\.vue to match Figma/);
   assert.doesNotMatch(lookReport(records, { project: 'acme', sources: { figma: true, code: true } }).markdown, /change src to match/);
+});
+
+test('with nothing compared the look says so first, with what the code alone shows, never "no disagreement"', () => {
+  const codeAlone = codeAloneOf({ files: { markup: 3, styles: 2 }, findings: [{ file: 'src/chip.css', line: 4, desc: '.chip removes the focus outline' }] }, null);
+  const r = lookReport([], { project: 'acme', sources: { code: true }, compared: false, codeAlone });
+  assert.match(r.lines[0], /nothing was compared yet, because no Figma file was given/);
+  for (const text of [r.lines.join('\n'), r.markdown]) {
+    assert.doesNotMatch(text, /[Nn]o disagreement/);
+    assert.match(text, /1 accessibility finding in 3 markup and 2 style files, and no component was opened in a browser/);
+    assert.match(text, /src\/chip\.css:4/);
+  }
+  const both = lookReport([], { project: 'acme', sources: { figma: true, code: true }, compared: true });
+  assert.match(both.lines[0], /no disagreement found between the sources it compared/);
+  const stopped = lookReport([], { project: 'acme', sources: { figma: true, code: true }, compared: false });
+  assert.match(stopped.lines[0], /nothing was compared yet, because the audit stopped/);
+});
+
+test('what the code alone shows is only said of a check that ran', () => {
+  assert.equal(codeAloneOf(null, null), null);
+  const c = codeAloneOf(null, { pages: 1, issues: [{ component: 'chip', issue: 'contrast', selector: 'span.chip', fix: 'Darken it' }] });
+  assert.deepEqual([c.styles, c.opened, c.findings.length], [null, 1, 1]);
+  assert.match(c.findings[0].desc, /chip · contrast · span\.chip\. Darken it/);
 });

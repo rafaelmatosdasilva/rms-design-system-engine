@@ -90,6 +90,13 @@
     // One option alone, or one that its build drew nothing for, is no mix.
     return { markup: start.outerHTML, added: (from ? 1 : 0) + cases.length > 1 };
   }
+  // Why what the page shows of a component is not the component itself, or '' when it is: its own code could not be
+  // drawn, or the code has no markup for it. Nothing about it is measured then, and the page says why.
+  function standInWhy(c, el) {
+    if (!el || !el.matches || !el.matches('[data-cc-standin]')) return '';
+    return c.notDrawn ? 'Its own code could not be drawn here (' + c.notDrawn + '), so its accessibility is not tested: what the Playground shows is only read from its source.'
+      : 'The code has no markup for it, so there is nothing to test: what the Playground shows only stands for it.';
+  }
   function squashKey(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
   // Whether its own build drew it with this value of the prop (a Vue component's every case): then the preview shows it.
   function renderedWith(c, p, v) { return (c.renders || []).some(function (r) { return p.label in r.props && String(r.props[p.label]).toLowerCase() === String(v).toLowerCase(); }); }
@@ -103,11 +110,13 @@
       if (first) {
         if (!built) ['disabled', 'aria-disabled', 'hidden', 'style'].forEach(function (a) { first.removeAttribute(a); });
         uniqueIds(first);
+        // Read from its source because its own code could not be drawn: what it shows is not the component as it runs.
+        if (!built && c.notDrawn) first.setAttribute('data-cc-standin', c.notDrawn);
         // Its text props' own default words, as the playground draws it at rest: a probe written to measure a text style
         // holds one letter (checkBoxGroup's "L"), and a card or the token editor would show that letter for its label.
         (c.controls || []).forEach(function (k) {
           if (k.type !== 'TEXT' || !k.part || k.fromCode || k.default == null || k.default === '') return;
-          try { var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
+          try { if (built && drawnText(c, first, k) !== null) return; var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
         });
         return first;
       }
@@ -123,7 +132,7 @@
       default: e = document.createElement('span');
     }
     // A stand-in, not the code's markup: the accessibility check says it is not checked instead of reading it.
-    e.setAttribute('data-cc-standin', '');
+    e.setAttribute('data-cc-standin', c.notDrawn || '');
     clsTokens(clsName(c)).forEach(function (k) { e.classList.add(k); });
     // Its name as the words only when no text prop fills it.
     if (e.tagName !== 'INPUT' && !(c.controls || []).some(function (k) { return k.type === 'TEXT'; })) e.textContent = c.name.charAt(0).toUpperCase() + c.name.slice(1);
@@ -297,6 +306,14 @@
     var hit = null;
     Array.prototype.forEach.call([root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))), function (k) { if (!hit || hit.contains(k)) { if ((k.textContent || '').trim() === words.trim() && words.trim()) hit = k; } });
     return hit;
+  }
+  // Where a component its own build drew shows a text prop's default words: the element they are in, or the field whose
+  // placeholder or value they are. null: a guess by the prop's name may be tried; false: the code has the prop and its
+  // drawing shows none of it (a value while the field is empty), so nothing of it is written on another part's words.
+  function drawnText(c, e, p) {
+    if (!c.built || !p.prop || p.default == null || p.default === '') return null;
+    var words = String(p.default), field = Array.prototype.find.call(e.querySelectorAll('input, textarea'), function (k) { return k.getAttribute('placeholder') === words || k.getAttribute('value') === words; });
+    return (/placeholder|value/i.test(p.prop) && field) || wordsAt(e, words) || field || (p.prop === p.label ? null : false);
   }
   function setText(el, v) {
     if (!el.children.length) { el.textContent = v; return; }

@@ -794,18 +794,22 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   "nodeId", "caption" }]`, fetched with `FIGMA_TOKEN`). Within the page's Figma image budget. A variant image of another
   scale says so in its name (`Size=L@1x.png`); 2x by default. The Figma panel says its image is in the mode its frame
   uses in Figma.
-- **Activity** (view `#history`, when the code has history or a decision is recorded; an old `#changelog` or `#whats-new` link opens it): every change in one
-  table, newest first, in the card every table of the guide has (its head sticks with the card's corners). Columns: Date (the day and the time as the
-  reader's clock says it, on one line, its release under them), Source (Code, Figma, Intent layer, Contracts, Decisions, as its chips; a contract changed by a build Done by a person: kept in a GitLab store (`stores.contracts`), the author of the store's newest commit on its path (`lastWriterOf`); else who started the pipeline, else the GitLab account of the token (which needs `read_user`), else their git name; a scheduled build, the schedule; the kind of a decision
-  or note, Lesson or Comment, the first line of What), What, Affects, Done by. A row per commit to the code (the issues it names, what it says, its commit, and "Released in
+- **Activity** (view `#history`, when the code has history or a decision is recorded; an old `#changelog` or `#whats-new` link opens it): every change and
+  every decision, as a table or a timeline (`?view=timeline`: the same rows on their dates, a lane a component, one for the tokens, one for the system). The table is newest first, in the card every table of the guide has (its head sticks with the card's corners). Columns: Date (the day and the time as the
+  reader's clock says it, on one line, its release under them), Source (Code, Figma, Intent layer, Contracts, Documentation, Decisions, Requests, Audit, Products, Themes, as its chips; a contract changed by a build has a person as its Author: kept in a GitLab store (`stores.contracts`), the author of the store's newest commit on its path (`lastWriterOf`); else who started the pipeline, else the GitLab account of the token (which needs `read_user`), else their git name; a scheduled build, the schedule; the kind of a decision
+  or note, Lesson or Comment, the first line of What), Action (Updated, Released, Decided …), What, Affects, Author. A row per commit to the code (the issues it names, what it says, its commit, each token value it moved, and "Released in
   v2.1.0 on …" once a release holds it, nothing before), a row per component a read of Figma changed (what changed in it), a row per commit to the intent
   layer (what it says, what it Added apart from what it Changed, each a line of pages counted by kind, component pages, other pages named while
   five or fewer and token pages, every name behind Show all; its commit; a merge or a commit that changed no file is left out; a change the engine
   sent in parts, "… (part 2 of 3)", is one row with each commit named), a row per decision (Decision, Lesson, Rule or Sign-off: what was ruled out, why) with the page it
-  is about. The rows of one moment (a read of Figma, one person's decisions of a day) share their Date, Source and Done by in one cell that stays in view
-  under the head as they scroll. **Done by** names the person alone (who-did-it.mjs): one person under two names on the page (an account `qa.lead`
+  is about. **Documentation:** the Markdown pages a commit wrote outside the intent layer (one that wrote only pages is no Code row). **Audit:** a check that
+  began to fail or passes again, tasks found, a difference from Figma fixed. **Products:** a version taken, a component used for the first time. **Requests:** one made, one
+  built. **Themes:** one added or removed, a value changed. What a build finds moved is kept in `values-history.json` (`value-history.mjs`), and what was there before is read back
+  (`activity-past.mjs`): up to 2,000 commits, the last 100 Figma reads in git, the audits' record, each product's own git beside the system. Contracts, themes and requests
+  start with the first build. The rows of one moment (a read of Figma, one person's decisions of a day) share their Date, Source and Author in one cell that stays in view
+  under the head as they scroll. **Author** names the person alone (who-did-it.mjs): one person under two names on the page (an account `qa.lead`
   and the `QA Lead` it signs as) by the name they sign with, a Windows sign-in without its domain. **Affects** shows five components, then "N more". An issue more
-  than one commit names says how many ("· 3 commits"), and a click shows those alone. Chips (All, Code, Figma, Intent layer, Contracts, Decisions, each when it
+  than one commit names says how many ("· 3 commits"), and a click shows those alone. Chips (All, then each source that
   has rows) filter it, each with its own address (`#history?show=decisions`). **Contracts** (`contract-history.mjs`): what
   changed in the contracts since the build before, kept in `contracts-history.json` in the engine's output; the first build only
   records, a build that writes the same contracts adds nothing, a change that breaks a product says so. **Issues:** every one the message starts with (`#4521 - …`,
@@ -865,9 +869,8 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   description or annotations, or `@deprecated` / `@beta` / `@status x` in its code; never guessed. Coverage is its own
   file's line coverage from Istanbul's json-summary (`controlCenter.coverage`, else `coverage/coverage-summary.json`).
   The overview counts each status and says what each group holds (`controlCenter.groups: { foundations, components }`).
-- **Activity**, an area of its own (`#c-chip/history`; an old `/changelog` link opens it): what the team decided about it first, then when Figma was last read for it, then each commit that changed it (its own file,
-  or a line of the shared stylesheet holding its class; the project's own files only), grouped by the release tag
-  (`v*`) that holds it, each linked to its commit and its pull request.
+- **Activity**, an area of its own (`#c-chip/history`; an old `/changelog` link opens it): the Activity page's own table and timeline, holding only the changes that affect it.
+  A commit counts when it changed its own file, or a line of the shared stylesheet holding its class (the project's own files only). Under it, when Figma was last read for it.
 - **Parts** (`#c-<root>/parts`): the components placed only inside it (`component-parts.mjs`), each a card to its own
   page, then what the root's page says of each under its Parts section (`### <part>`), or where to write it. A part is
   found when its Figma path sits under the component's (`grid/Row`), or when its name carries the root's (or both share

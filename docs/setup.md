@@ -655,6 +655,8 @@ In the terminal it is `rms-design-system-engine --look`.
 - **Your token CSS too.** Add `--theme-css=<file>` when setup should read a stylesheet it would not find, and `--figma-source-url=<link>` for an upstream Figma file. The look keeps what you gave it for the next one.
 - **Set up again when it matters.** A later look sets the copy up again when you give `--theme-css`, when another option differs from the last look, or when one of the project's stylesheets changed since then. A project with a `ds-config.json` of its own is always read with it.
 - **What you get.** Where Figma, the code and the docs already disagree, grouped and ranked, what to fix first, and who would change each one. A source it could not read is named, and the rest is still reported.
+- **With no Figma file, it says so first.** Nothing is compared until there are two sources, so the look opens with that, never with "no disagreement", and gives what the code alone shows: the accessibility findings in your markup and styles, and in a browser when your components can be opened in one.
+- **Your own themes.** Each theme your CSS holds is read under its own name, however many there are and whatever they are called. A theme is told by what it sets (most of the colours the others set), never by a word in its name.
 - **Proved, not promised.** Every file of the project is checked before and after. The run ends by saying all of them are as they were, or names any that changed.
 - **The copy stays outside the project** (`~/.cache/rms-design-system-engine/look/`, or `DESIGN_SYSTEM_ENGINE_LOOK_DIR`), with the full list in `first-look.md`. A second look copies only what changed and reuses what it read of Figma.
 
@@ -700,5 +702,10 @@ Three things look alike and are not, so each is said apart:
 - **401** — the token is wrong, expired or revoked. Reissue it.
 - **403** — the token is fine; it lacks the permission, or the thing was never shared with it. Notion's most common cause is the second: an integration cannot see a page until someone adds it under **Connections**.
 - **404** — the link may be wrong, *or* it is private and your token cannot reach it. A private page with no access looks exactly like one that does not exist, so both are named rather than sending you to check a link that was right.
+
+**A Figma file that is not yours.** A design system's site often links the file its own team uses, which opens for nobody else. The copy for everyone is another file, on Figma's community.
+
+- **What works.** Open the public or community file with your own account, duplicate it to your drafts, and give the engine the copy's link.
+- **When you hear it.** A link to a community page is recognised before anything runs, by setup, the first look and a token export. A file that refuses your token (403 or 404) says the same, and so does the agent when its Figma tool has no access.
 
 The token itself is never printed.
