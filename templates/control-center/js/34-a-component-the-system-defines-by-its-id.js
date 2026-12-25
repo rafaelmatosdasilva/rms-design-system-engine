@@ -291,8 +291,11 @@
       Array.prototype.forEach.call(document.styleSheets, function (sh) {
         var rules; try { rules = sh.cssRules; } catch (e) { return; }
         Array.prototype.forEach.call(rules || [], function (r) {
-          var sel = r.selectorText || '', isDark = /data-cc-scheme="dark"/.test(sel) && /:root/.test(sel);
-          if (!r.style || !(isDark || /(^|,)\s*:root\b/.test(sel))) return;
+          // The root's own rules only (:root, with or without its scheme), never a rule for something inside it: the search
+          // panel's ":root .cc-finder { --cc-bg: ... }" was once taken for the page's, and every theme lost its background.
+          var own = (r.selectorText || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^(:root|:where\(:root\))(\[[^\]]*\])*$/.test(x); });
+          if (!r.style || !own.length) return;
+          var isDark = own.every(function (x) { return /data-cc-scheme="dark"/.test(x); });
           for (var i = 0; i < r.style.length; i++) { var k = r.style[i], v = r.style.getPropertyValue(k).trim(); if (/^--cc-/.test(k) && /var\(/.test(v) && (LOOK.test(k) || (MADE.test(v) && isColour(k)))) (isDark ? dark : decl)[k] = v; }
         });
       });
